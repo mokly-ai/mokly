@@ -13,6 +13,7 @@ use runner_receiver::{
 
 use crate::retry::{Backoff, Retry};
 use crate::runtime::Runtime;
+use crate::store_error::log_and_convert;
 use crate::transaction::DatabaseAttempt;
 
 use self::connection::RunnerPool;
@@ -176,8 +177,5 @@ async fn blocking<T: Send + 'static>(
         .await
         .context("join runner store worker")
         .and_then(|result| result);
-    if let Err(error) = &outcome {
-        tracing::error!(operation, error = ?error, "runner store operation failed");
-    }
-    outcome.or(Err(StoreError))
+    log_and_convert(operation, outcome, StoreError)
 }

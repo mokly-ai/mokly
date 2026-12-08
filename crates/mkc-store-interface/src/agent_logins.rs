@@ -106,6 +106,23 @@ pub struct AgentLoginWrite {
     pub at: DateTime<Utc>,
 }
 
+/// One stored login with its sealed credential bytes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredAgentLogin {
+    /// Login identity.
+    pub id: Uuid,
+    /// Owner of the login.
+    pub owner: AgentLoginOwner,
+    /// Agent that uses the login.
+    pub agent: SessionAgent,
+    /// Credential kind.
+    pub kind: AgentLoginKind,
+    /// ID of the key that sealed the credential.
+    pub secret_key_id: String,
+    /// Nonce and ciphertext of the credential.
+    pub secret: Vec<u8>,
+}
+
 /// Personal and workspace candidates read in one database snapshot.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TurnLoginCandidates {
@@ -144,6 +161,8 @@ impl TurnLoginCandidates {
 /// Login queries used inside the caller's transaction.
 #[unimock::unimock(api = AgentLoginsMock)]
 pub trait AgentLogins {
+    /// Read one login and its sealed credential by ID.
+    fn agent_login_by_id(&mut self, id: Uuid) -> Result<Option<StoredAgentLogin>>;
     /// Read only the metadata of an owner's login for the agent.
     fn agent_login(
         &mut self,

@@ -26,16 +26,8 @@ pub(crate) struct SealedSecret {
 }
 
 /// Recovered secret bytes with redacted diagnostics.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Stored secrets are opened by a later consumer.")
-)]
 pub(crate) struct OpenedSecret(Vec<u8>);
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Stored secrets are opened by a later consumer.")
-)]
 impl OpenedSecret {
     pub(crate) fn expose(&self) -> &[u8] {
         &self.0
@@ -128,10 +120,6 @@ impl KeyRing {
         })
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "The gateway will open stored logins.")
-    )]
     pub(crate) fn open(
         &self,
         key_id: &str,

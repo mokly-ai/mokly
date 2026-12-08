@@ -37,7 +37,9 @@ rpc-error = { git = "https://github.com/futex-ai/rpc-error.git", rev = "ecf4e367
 internal-error = { git = "https://github.com/futex-ai/internal-error.git", rev = "6477922a1c4db8c3e35189af69f0147464004b99", package = "internal-error" }
 sandbox-interface = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
 sandbox-e2b = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
-runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "b9bd2d688a75fdc523c689d951d3324d0a0ee5ed" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "d0ea2631781f811a6d53f8d9af26a89a3a73d5b9" }
+runner-sidecar = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "d0ea2631781f811a6d53f8d9af26a89a3a73d5b9" }
+runner-protocol = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "d0ea2631781f811a6d53f8d9af26a89a3a73d5b9" }
 
 mkc-api = { path = "crates/mkc-api" }
 mkc-auth = { path = "crates/mkc-auth" }

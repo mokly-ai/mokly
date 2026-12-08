@@ -208,6 +208,18 @@ spec:
     - { name: http, port: 8080, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1002,6 +1014,31 @@ spec:
             backend:
               service:
                 name: api
+                port: { name: http }
+
+---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-gateway
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: "pr-42.preview.api.example.invalid"
+      http:
+        paths:
+          - path: /gateway/
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
                 port: { name: http }
 
 ---

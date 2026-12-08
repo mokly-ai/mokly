@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: No gateway reports a refused login yet, and no turn uses a stored login. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds the report, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
+Status: No turn uses a stored login yet, and the gateway holds no Mokly key. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of

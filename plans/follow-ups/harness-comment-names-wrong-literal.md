@@ -23,5 +23,6 @@
 - **Left out:** A grammar lint. It adds a new gate, which the repository rules block without the user's approval.
 - **Wider fix:** C. It is a one-time detection step. No structural fix exists for an article that a mechanical rename leaves behind. The PR #77 review ran the search over the paths of its branch and found only this case.
 - **Previous examples:** None found. The PR #77 review found no comparable fix in the commit history of `origin/main`.
+- **Related:** `plans/follow-ups/comments-name-plan-milestones.md` rewords the same line, because a comment names no plan milestone. Its options conflict with option D here, which keeps "the Billing plan's Milestone 1 review", so one branch applies both.
 - **Recommendation:** D. The sentence records a past event, so it keeps the past name and gains the plan name. The first pass recommended A.
 - **Action:** ask the user, because condition 6 holds: the review-fix rule leaves code-structure findings to the user.

@@ -29,9 +29,10 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` draws the capped notice. Draw it before B lands. Close it only after B lands and removes the capped state.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, same class. It holds the other app list reads that stop at their first page.
+  - `plans/follow-ups/comments-name-plan-milestones.md`, same class: it rewords the other comments that name plan milestones, and leaves the Milestone 13J comment of `switcher.tsx:116` to this item.
 - **Recommendation:** B. A server search reaches every reference.
 - **Action:** ask the user, because condition 3 holds: B is Large.
 
-`packages/app/src/viewer/panels/switcher.tsx:113` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
+`packages/app/src/viewer/panels/switcher.tsx:116` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
 
 Source: [Milestone 13J](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L607-L632) and [Milestone 13P](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L633-L659) of the deleted plan.

@@ -25,6 +25,7 @@ use uuid::Uuid;
 
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
+use crate::model_gateway::composition::ModelGateway;
 
 use super::runtime::test_runtime;
 use super::seed::seed;
@@ -60,7 +61,7 @@ impl Reader {
         Uuid::from_u128(self as u128 + 1).into()
     }
 
-    pub(super) fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Self::Owner => "Workspace owner",
             Self::Admin => "Workspace admin",
@@ -84,12 +85,13 @@ impl Reader {
 
 pub(crate) struct Fixture {
     pub(crate) router: Router,
-    pub(super) store: Arc<dyn Store>,
+    pub(crate) store: Arc<dyn Store>,
+    pub(crate) model_gateway: Option<Arc<ModelGateway>>,
     _files: TempDir,
     schema: ScratchSchema,
 }
 
-pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(101));
+pub(crate) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(101));
 pub(super) const OTHER: ProjectId = ProjectId(Uuid::from_u128(102));
 
 impl Fixture {
@@ -158,9 +160,11 @@ impl Fixture {
         .connect(schema.scoped_url())
         .unwrap();
         store.transaction(&mut Callback(&mut seed)).unwrap();
+        let model_gateway = app.model_gateway.clone();
         Some(Self {
             router: app.build_router(Arc::new(Unimock::new(()))).unwrap(),
             store,
+            model_gateway,
             _files: files,
             schema,
         })

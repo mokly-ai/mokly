@@ -1,8 +1,10 @@
 //! Connect application services to their configured adapters.
 
+use std::mem;
 use std::sync::{Arc, Mutex};
 
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
+use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
 use mkc_db::migration::{
     DieselMigrations, MigrationRunner, MigrationStatusFactory, PooledMigrationStatusFactory,
@@ -27,10 +29,12 @@ use crate::github_composition::{GitHubComposer, GitHubComposition};
 use crate::health::{DatabaseHealth, HealthCheck, SystemHealthClock};
 use crate::live::access::DatabaseSocketAccess;
 use crate::live::handler::LiveComposition;
+use crate::model_gateway;
 use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
+use crate::secret_sealing::KeyRing;
 
 impl ConfiguredApplicationFactory {
     pub(crate) fn compose(&self, mut settings: Settings) -> Result<ApiApplication> {
@@ -43,6 +47,13 @@ impl ConfiguredApplicationFactory {
         };
         let store = factory.connect(&settings.database_url)?;
         let runtime = self.runtime.clone();
+        let key_parts = mem::take(&mut settings.secret_keys)
+            .into_iter()
+            .map(SecretKey::into_parts)
+            .collect::<Vec<_>>();
+        let key_ring = KeyRing::new(key_parts.iter().cloned())
+            .context("initialize stored secret keys")?
+            .map(Arc::new);
         let mailer: Arc<dyn Mailer> = match &settings.mail {
             Mail::Log => Arc::new(LogMailer),
             Mail::Postmark {
@@ -128,8 +139,22 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
         });
 
-        let agent_logins =
-            agent_logins::service::compose(&mut settings, store.clone(), runtime.clone())?;
+        let agent_logins = agent_logins::service::compose(
+            key_ring.clone(),
+            store.clone(),
+            runtime.clone(),
+            settings.http_loopback,
+        );
+        let model_gateway = match key_ring {
+            Some(key_ring) => Some(Arc::new(model_gateway::composition::compose(
+                &key_parts,
+                key_ring,
+                store.clone(),
+                runtime.clone(),
+                &settings.api_origin,
+            )?)),
+            None => None,
+        };
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -177,6 +202,7 @@ impl ConfiguredApplicationFactory {
                 relay: self.live_relay.clone(),
                 event_kinds: self.live_event_kinds,
             },
+            model_gateway,
         })
     }
 }

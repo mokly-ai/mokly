@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The API stores agent branches and their sessions and serves their routes, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, the [GitHub access milestone](../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the members' GitHub tokens in turns, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -43,9 +43,10 @@ Mokly protocol docs, as the
 ### The API
 
 The API is one process. Its HTTP surface is the REST API that the app and
-the producer call. The API's Rust types generate the OpenAPI document of that
-surface; the API serves exactly the document's operations, and the app's
-typed client is generated from it. Its services own the behavior of each
+the producer call, and the model gateway of [agent sessions](#agent-sessions).
+The API's Rust types generate the OpenAPI document of the REST API; the REST
+API serves exactly the document's operations, and the app's typed client is
+generated from it. Its services own the behavior of each
 record: the account and platform services own users, workspaces,
 projects, grants, slugs, and publishing tokens; the authentication service
 owns magic links, desktop grants, sessions, and rate limits; the GitHub integration service
@@ -133,7 +134,9 @@ the sandbox and the API. A command that any API replica takes reaches the
 runner of the branch's sandbox. The API serves the model gateway, the
 `runner-sidecar` gateway of agent-runner, on a Kubernetes Service of its own:
 the sandbox holds only a turn token, and the gateway adds the stored login to
-each model request and meters the answers on Mokly credits. The API also
+each model request and meters the answers on Mokly credits. Every API replica
+serves the gateway, and the replicas share the stored logins and a record of
+each turn in the database. The API also
 keeps each member's GitHub user token, and in a turn the runner's Git
 credential helper gets the turn starter's token from the API, so the agent
 commits and pushes with `git` and `gh`. Outside a turn, the sandbox has no
@@ -151,7 +154,7 @@ requirements.
 | Origin           | Hosts                                                             | Serves                                                         |
 | ---------------- | ----------------------------------------------------------------- | -------------------------------------------------------------- |
 | Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews  | The site at its declared paths and the app at every other path |
-| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API and the live channel                              |
+| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API, the live channel and the model gateway           |
 | Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication | The publication's files                                        |
 
 Published catalogues are user-authored HTML, so they are served only from

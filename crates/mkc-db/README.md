@@ -54,6 +54,12 @@ each user or organization. Subscriptions belong to users. Deleting a
 user or organization deletes its logins. Each refusal record has both
 a time and a reason. Logins start without a refusal.
 
+The agent turn table holds one row for each turn of a session. A row holds
+the login ID and the digest of the turn token, the start and the expiry.
+Nullable times record the token's revocation and the turn's end. The expiry
+follows the start, and neither the login ID nor the digest is empty.
+Deleting a session deletes its turns.
+
 The agent branch migration clears development session and runner records in
 both directions. Its rollback restores the session schema. These records
 have no production data.
@@ -83,7 +89,7 @@ cargo run -p mkc-api -- migrate
 cargo install diesel_cli --version '~2.3' --no-default-features --features postgres
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test scripts/cloud/db-schema.sh
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
-  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_branches agent_sessions agent_session_events agent_session_messages \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_branches agent_sessions agent_session_events agent_session_messages agent_turns \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_sessions.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_pool_periods agent_trial_credits agent_usage_entries \
@@ -133,6 +139,7 @@ the existing rows are preserved.
 - [Agent branch migration](./migrations/202612040256_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
+- The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
 - [Agent usage migration](./migrations/202612081200_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
 - [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.

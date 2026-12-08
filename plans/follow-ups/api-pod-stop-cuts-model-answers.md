@@ -1,0 +1,34 @@
+# API pod stop cuts open model answers
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-model-gateway-hf2i`, a problem outside the scope of review round 1.
+- **Location:** `infra/helm/mokly-cloud/templates/workloads.yaml:15-18` (`minReadySeconds: 35`) and `:37` (`terminationGracePeriodSeconds: 30`), `infra/helm/mokly-cloud/templates/services.yaml:37` (`timeoutSec: 3600` of the `api-gateway` BackendConfig) and `:38` (`drainingTimeoutSec: 30`), `infra/docker/mkc-api.Dockerfile:20` (`STOPSIGNAL SIGINT`), `crates/mkc-api/src/application_server.rs:73-151` (`serve_router`) and `crates/mkc-api/src/cli.rs:139`.
+- **Reason:** No model request reaches the gateway until production code starts turns, so no deploy cuts an answer today.
+
+- **Terms:**
+  - **Model gateway:** the `runner-sidecar` gateway of `Firna-AI/agent-runner` that the API serves under `/gateway`, which streams each model answer from the provider to Claude in a sandbox.
+  - **Gateway drain:** `Gateway::finish()`, which waits for the background refusal reports and revocation saves of the gateway, and with a usage sink also stops the reads of answers that the agent left and waits for their usage records.
+  - **Grace period:** the time that Kubernetes gives a pod between its stop signal and SIGKILL.
+  - **BackendConfig:** the GKE resource that sets the request timeout and the connection draining of the GCE load balancer for one Service.
+- **Background:**
+  - The API container stops on SIGINT (`STOPSIGNAL` in `mkc-api.Dockerfile:20`), and the API handles SIGINT and SIGTERM alike (`application_shutdown.rs`).
+  - The API pod has a grace period of 30 seconds. `workloads.yaml:37` sets it for the `api`, `app` and `catalogue` workloads in one loop, and `minReadySeconds: 35` must stay longer than it, so that a rollout step leaves at most one outgoing pod.
+  - The BackendConfig of the `api-gateway` Service lets a request run for 3,600 seconds, and its connection draining closes the open connections of a removed pod after 30 seconds.
+  - `docs/protocol/cloud/model-gateway.md`, "Services", requires a request timeout that covers the longest model answer.
+  - At the stop signal, the API stops accepting requests, lets the build hand-off run for up to 15 seconds, waits for its open requests, a model stream included, then runs the live-socket wait and the gateway drain (`serve_router`). The runtime then gets up to 5 more seconds to stop (`cli.rs:139`).
+  - A deploy that replaces the API pods while an answer streams kills the pod after 30 seconds. The stream is cut, and the drain does not run.
+  - Each push to `main` deploys the cloud.
+- **Problem:** The grace period of the API pod is shorter than the longest model answer that the gateway serves, so a deploy cuts open answers and can skip the gateway drain.
+- **Impact if no action:** Once turns run, each deploy fails the model requests that stream at that moment, and the gateway can lose refusal reports and, with a usage sink, usage records.
+- **Root question:** How does an API deploy end the open model answers of the gateway and still run the gateway drain before the pod stops?
+- **Options:**
+  - **A.** Raise the grace period of the API pod alone to cover a long answer, for example 15 minutes, with `drainingTimeoutSec` to match. Then either `minReadySeconds` grows past it, and each rollout step waits that long, or several API pods stop at once, past the connection counts of `plans/follow-ups/database-connection-budget.md`. Effort: Small.
+  - **B.** At the stop signal, refuse new gateway requests at once, give open answers a fixed budget, then cut them and run the drain within the 30 seconds. The build hand-off of up to 15 seconds runs during the HTTP drain, and up to 5 seconds of runtime stop follow it, so a budget of 20 seconds leaves about 5 seconds for the drain. `model-gateway.md` then states the cut at deploy. Whether Claude Code sends a cut request again is not checked. Effort: Medium.
+  - **C.** Serve the gateway from a Deployment of its own with a long grace period, so that a deploy of the REST API waits for no answer. It adds a workload, its Helm values and its network rules, and `model-gateway.md` changes where the API serves the gateway. Effort: Large.
+- **Left out:** A `preStop` sleep alone, because it delays the stop but bounds no open answer.
+- **Wider fix:** None, because each option sets how the stop of the API treats its long gateway requests, and the live channel closes its own sockets with a close code.
+- **Previous examples:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`, which asks for a stop budget of about 25 seconds for the build stop work.
+- **Related:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`, the same 30 seconds: the answer budget of B and its stop-work tracker share them. `plans/follow-ups/api-worker-loops-have-no-stop-step.md`, the same stop sequence. `plans/follow-ups/database-connection-budget.md`, which A breaks through `minReadySeconds`. `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`, the same BackendConfig and the same long answers. `plans/follow-ups/agent-session-runtime.md`, the same cause: an API rollout must not lose an agent turn. `plans/follow-ups/build-worker-shares-api-process.md`, whose option B has the shape of C: a Deployment of its own with its own grace period. `plans/follow-ups/dev-cloud-stop-signal-skips-drain.md`, which says that SIGTERM skips the drain, while the code handles it as SIGINT.
+- **Recommendation:** B. It keeps each deploy within the existing 30 seconds and runs the drain, and only the answers that stream at a deploy end early.
+- **Action:** ask the user, because no option is clearly best: B cuts open answers, A slows every deploy or exceeds the connection budget, and C adds a workload.

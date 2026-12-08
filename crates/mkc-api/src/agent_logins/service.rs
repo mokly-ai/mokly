@@ -1,11 +1,8 @@
 //! Authorize each login operation and bind replacement credentials to their row.
 
-use std::mem;
 use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
-use mkc_config::secret_keys::SecretKey;
-use mkc_config::settings::Settings;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_logins::{AgentLoginKind, AgentLoginOwner, AgentLoginWrite};
@@ -34,28 +31,26 @@ pub(crate) trait AgentLoginsApi: Send + Sync {
 struct AgentLoginsService {
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
-    keys: KeyRing,
+    keys: Arc<KeyRing>,
     http_loopback: bool,
 }
 
-/// Compose the login service when at least one sealing key is configured.
+/// Compose the login service when the key ring that seals logins exists.
+///
+/// The model gateway opens the stored logins with the same key ring.
 pub(crate) fn compose(
-    settings: &mut Settings,
+    keys: Option<Arc<KeyRing>>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
-) -> Result<Option<Arc<dyn AgentLoginsApi>>> {
-    let keys = mem::take(&mut settings.secret_keys);
-    let keys = KeyRing::new(keys.into_iter().map(SecretKey::into_parts))
-        .context("initialize stored secret keys")?;
-    let Some(keys) = keys else {
-        return Ok(None);
-    };
-    Ok(Some(Arc::new(AgentLoginsService {
+    http_loopback: bool,
+) -> Option<Arc<dyn AgentLoginsApi>> {
+    let keys = keys?;
+    Some(Arc::new(AgentLoginsService {
         store,
         runtime,
         keys,
-        http_loopback: settings.http_loopback,
-    })))
+        http_loopback,
+    }))
 }
 
 impl AgentLoginsApi for AgentLoginsService {
@@ -108,11 +103,7 @@ impl AgentLoginsService {
         agent: SessionAgent,
         input: &SetAgentLogin,
     ) -> Result<Reply> {
-        let (kind, credential) = input.credential(self.http_loopback)?;
-        let plaintext = match serde_json::to_vec(&credential) {
-            Ok(bytes) => bytes,
-            Err(_) => return Err(ApiError::internal(WriteError::Encode)),
-        };
+        let (kind, plaintext) = input.credential(self.http_loopback)?;
         let id = self.runtime.id();
         let at = self.runtime.now();
         let nonce =
@@ -144,12 +135,6 @@ impl AgentLoginsService {
     }
 }
 
-#[derive(Debug, thiserror::Error)]
-enum WriteError {
-    #[error("[mkc-api/agent_logins] cannot encode credential")]
-    Encode,
-}
-
 fn authorize(
     queries: &mut dyn Queries,
     actor: UserId,
@@ -175,7 +160,7 @@ fn authorize(
     Ok(())
 }
 
-pub(super) fn associated_data(
+pub(crate) fn associated_data(
     id: Uuid,
     owner: AgentLoginOwner,
     agent: SessionAgent,

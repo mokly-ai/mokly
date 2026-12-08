@@ -3,6 +3,7 @@
 use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
 use crate::agent_sessions::AgentSessions;
+use crate::agent_turns::AgentTurns;
 use crate::agent_usage::AgentUsageQueries;
 use crate::billing_checkout::BillingCheckoutSessions;
 use crate::billing_customer::BillingCustomers;
@@ -80,6 +81,7 @@ pub trait Queries:
     + AgentSessions
     + AgentUsageQueries
     + AgentOverageDelivery
+    + AgentTurns
     + AgentLogins
 {
 }

@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: Mokly serves no model gateway yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) serves the gateway.
+Status: The gateway holds no Mokly key and meters no answer yet, and no turn gets a turn token yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, the usage sink and the refusal of a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn, and the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds the Git credential route to the turn credential.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of

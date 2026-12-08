@@ -11,22 +11,22 @@ The stable-environment IDs below have prefix `mkc-<environment>-` in project
 `mokly-508518`, with environment `production` or `main-preview`. No PR IDs
 are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 
-| Suffix                  | Consumer / owner                                      | Rotation                                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalogue-signing-key` | API and catalogue capability signing / operations     | Generate 32 random bytes as lowercase hex; add version and restart both workloads; existing grants/cookies expire                                                            |
-| `secret-keys`           | API encryption of stored secrets / operations         | Add a new first key and retain keys that open stored values. See [enablement](#agent-login-encryption-keys).                                                                 |
-| `postmark-token`        | API mail adapter / Postmark sync / operations         | Replace Postmark server token, add version, roll API, revoke old token after smoke                                                                                           |
-| `origin-tls-key`        | Ingress bootstrap / operations                        | Generate new key and Cloudflare Origin CA certificate together before expiry                                                                                                 |
-| `origin-tls-id`         | Legacy stable certificate history / operations        | Retained stable identifiers; no new per-PR history ID                                                                                                                        |
-| `origin-tls-cert`       | Ingress bootstrap / operations                        | Same rotation as key; includes internal app-origin, public API and catalogue wildcard SANs                                                                                   |
-| `github-app-key`        | API GitHub App signer / GitHub App owner              | Add replacement App key, roll API, then revoke the old key                                                                                                                   |
-| `github-client-secret`  | API GitHub OAuth / GitHub App owner                   | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
-| `github-webhook-secret` | API webhook verification / GitHub App owner           | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
-| `e2b-api-key`           | API cloud build sandboxes / E2B team owner            | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
-| `publish-smoke-token`   | Operator publish proof / project owner                | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
-| `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
-| `stripe-secret-key`     | API billing provider / Stripe account owner           | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
-| `stripe-webhook-secret` | API webhook verification / Stripe account owner       | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
+| Suffix                  | Consumer / owner                                                                       | Rotation                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalogue-signing-key` | API and catalogue capability signing / operations                                      | Generate 32 random bytes as lowercase hex; add version and restart both workloads; existing grants/cookies expire                                                            |
+| `secret-keys`           | API encryption of stored secrets and turn-token keys of the model gateway / operations | See [key format, enablement and rotation](#agent-login-encryption-keys).                                                                                                     |
+| `postmark-token`        | API mail adapter / Postmark sync / operations                                          | Replace Postmark server token, add version, roll API, revoke old token after smoke                                                                                           |
+| `origin-tls-key`        | Ingress bootstrap / operations                                                         | Generate new key and Cloudflare Origin CA certificate together before expiry                                                                                                 |
+| `origin-tls-id`         | Legacy stable certificate history / operations                                         | Retained stable identifiers; no new per-PR history ID                                                                                                                        |
+| `origin-tls-cert`       | Ingress bootstrap / operations                                                         | Same rotation as key; includes internal app-origin, public API and catalogue wildcard SANs                                                                                   |
+| `github-app-key`        | API GitHub App signer / GitHub App owner                                               | Add replacement App key, roll API, then revoke the old key                                                                                                                   |
+| `github-client-secret`  | API GitHub OAuth / GitHub App owner                                                    | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
+| `github-webhook-secret` | API webhook verification / GitHub App owner                                            | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
+| `e2b-api-key`           | API cloud build sandboxes / E2B team owner                                             | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
+| `publish-smoke-token`   | Operator publish proof / project owner                                                 | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
+| `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner                                  | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
+| `stripe-secret-key`     | API billing provider / Stripe account owner                                            | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
+| `stripe-webhook-secret` | API webhook verification / Stripe account owner                                        | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
 
 The chart mounts all three GitHub secrets into the API only when
 `github.enabled` is true, and `e2b-api-key` only when `builds.enabled` is true;
@@ -397,6 +397,10 @@ comma-separated list of `keyId:base64url` pairs. Each key contains 32 random
 bytes encoded as base64url without padding. Use a unique ID for each key.
 The first key seals new values. All listed keys can open values that they sealed.
 
+The API also derives the keys that sign and check the turn tokens of the
+model gateway from this list. The first key signs new turn tokens, and the
+first two keys check them. Without the list, the API serves no model gateway.
+
 Let [Foundation](./foundation.md) create the stable secret IDs and grant each
 environment's API service account access to its own ID.
 
@@ -420,9 +424,22 @@ start the API pods with the mounted key. Check that `GET /v1/configuration`
 returns `agentLogins: true`. The default and both stable overlays set the flag
 to `false` until provisioning.
 
-For a rotation, add a version with the new key first and the previous keys
-after it. Restart the API pods to load the new version. Keep every key that
-still opens a stored value.
+Rotate in two restarts, because the API pods restart one at a time and the
+old pods must know the new key before a new pod uses it:
+
+1. Add a version with the new key in second place: the current first key,
+   then the new key, then the earlier keys. Restart the API pods, and wait
+   until each pod runs the new version. Each pod then opens values and
+   checks turn tokens of the new key, but still seals and signs with the
+   current first key.
+2. Add a version with the new key first, then the previous first key, then
+   the earlier keys. Restart the API pods again.
+3. Keep the previous first key in second place for at least 2 hours 10
+   minutes after the second restart, the life of a turn token. A turn token
+   signed by a key in third place or later stops working. So start the next
+   rotation only after that time.
+
+Keep every key that still opens a stored value.
 
 ## Preview Secrets
 

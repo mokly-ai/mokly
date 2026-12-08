@@ -39,6 +39,12 @@ spec:
       http:
         paths:
           {{- if and (eq $name "api") (eq $.Values.database.mode "cloudsql") }}
+          - path: /gateway/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-gateway
+                port: { name: http }
           - path: /v1/live/*
             pathType: ImplementationSpecific
             backend:
@@ -74,6 +80,29 @@ spec:
             backend:
               service:
                 name: api
+                port: { name: http }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-gateway
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 100m
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: {{ include "mkc.host" (dict "root" . "kind" "api") | quote }}
+      http:
+        paths:
+          - path: /gateway/
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
                 port: { name: http }
 {{- end }}
 {{- end }}

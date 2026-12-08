@@ -17,6 +17,7 @@ use crate::check_runtime::{CheckWorkerLoop, TokioCheckClock};
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
+use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
 
 impl Application for ApiApplication {
@@ -62,7 +63,11 @@ impl ApiApplication {
             origins: self.origins.clone(),
             billing_configured: self.settings.billing.is_some(),
         };
-        builder.build()
+        let router = builder.build()?;
+        Ok(match &self.model_gateway {
+            Some(model_gateway) => router.merge(model_gateway.router()),
+            None => router,
+        })
     }
 
     async fn serve_router(
@@ -125,6 +130,13 @@ impl ApiApplication {
             clock: Arc::new(TokioCheckClock),
         };
         let reconciliation: &dyn WorkerLoop = &reconciliation;
+        let renewal = LoginRenewalLoop {
+            gateway: self
+                .model_gateway
+                .as_ref()
+                .map(|model_gateway| model_gateway.gateway.clone()),
+        };
+        let renewal: &dyn WorkerLoop = &renewal;
         let serving = async {
             let result = tokio::select! {
                 result = server.into_future() => result.context("serve API"),
@@ -135,21 +147,30 @@ impl ApiApplication {
                 () = overage_worker.run() => Ok(()),
                 () = overage_verifier.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
+                () = renewal.run() => Ok(()),
             };
             live.shutdown();
             result
         };
-        let result = serve_with_handoff(shutdown, signal, serving, builds.run()).await;
-        live.wait().await;
-        result
+        let drain = async {
+            live.wait().await;
+            if let Some(model_gateway) = &self.model_gateway {
+                model_gateway.gateway.finish().await;
+            }
+        };
+        serve_with_handoff(shutdown, signal, serving, builds.run(), drain).await
     }
 }
 
+/// Serve until `signal`, stop the builds while HTTP drains, and wait for the
+/// build hand-off. Only then run `drain`, the stop work that needs the
+/// requests and the workers to be gone, and return after it ends.
 async fn serve_with_handoff(
     shutdown: BuildShutdown,
     signal: impl Future<Output = ()>,
     serving: impl Future<Output = Result<()>>,
     builds: impl Future<Output = ()>,
+    drain: impl Future<Output = ()>,
 ) -> Result<()> {
     let serving = async {
         tokio::pin!(serving);
@@ -165,6 +186,7 @@ async fn serve_with_handoff(
         result
     };
     let (result, ()) = tokio::join!(serving, builds);
+    drain.await;
     result
 }
 
