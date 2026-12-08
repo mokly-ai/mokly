@@ -23,3 +23,4 @@
 - **Impact if no action:** Every preview deploy warns that the store has no verifier, and previews accept no password, so reviewers still need `kubectl` log access to sign in.
 - **Needs:** The merged change, operator access to Secret Manager in `mokly-508518`, and a labelled PR.
 - **Done when:** A labelled PR signs in with the stored password, refuses a wrong one, and accepts only the new password after one rotation.
+- **Related:** `plans/follow-ups/pr-preview-runs-main-chart.md`: the same cause for the Helm chart. A PR preview installs the chart of `main`, so no chart change of a pull request runs in its own preview.
