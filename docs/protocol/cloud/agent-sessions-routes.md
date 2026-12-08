@@ -48,11 +48,14 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
 - The list gives the default branch of the project's linked repository first.
   Then come the other branches of that repository that the API observed and
-  that GitHub did not delete, newest change first, then by name.
+  that GitHub did not delete, newest commit first, then by name. The branches
+  with no commit date come after them, by name.
 - Each row gives the branch's `name`, and `default`, which says whether it is
-  the default branch. Its `updatedAt` gives the time at which the API last
-  saw a change of the branch.
-- `updatedAt` is null for a default branch that the API never saw.
+  the default branch. Its `committedAt` gives the committer date of the
+  branch's head commit. The API keeps that date from its last read of the
+  branch on GitHub, at a push, a build request or a setup build.
+- `committedAt` is null when the API has no date for the branch, such as for
+  a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
   `search` holds 1 to 2048 UTF-8 bytes after one URL decode, with no control
   characters. Another value gets `validation-failed`.

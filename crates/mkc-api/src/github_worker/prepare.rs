@@ -167,19 +167,20 @@ impl GitHubHandlers {
             return Ok(Prepared::Ignored);
         };
         let updated_at = self.runtime.now();
-        let head_sha =
+        let head =
             match self
                 .repositories
                 .branch(event.installation.id, &repository.full_name, name)
             {
-                Ok(branch) => Some(branch.commit.sha),
+                Ok(branch) => Some(branch.commit),
                 Err(Error::NotFound) => None,
                 Err(error) => return Err(ApiError::from(error)),
             };
         let record = Branch {
             repository_id: repository.id,
             name: name.to_owned(),
-            head_sha,
+            committed_at: head.as_ref().and_then(|commit| commit.committed_at()),
+            head_sha: head.map(|commit| commit.sha),
             updated_at,
         };
         let builds = self.builds(BuildReference::Branch(record.clone()), BuildTrigger::Push)?;

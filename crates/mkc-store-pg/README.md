@@ -70,9 +70,9 @@ reads unmarked grants saved strictly before the cutoff through a partial
 index.
 
 The start branch query lists the default branch of the project's linked
-repository first, with the time of its observation when it has a head, then
-the repository's other branches with a head, newest observation first, then
-bytewise name, in one statement. Its search compares the lowercased name with
+repository first, with its `committed_at` when it has a head, then the
+repository's other branches with a head, newest `committed_at` first with null
+dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
 
 The publication modules enforce the conditional lifecycle transitions, the
@@ -252,7 +252,7 @@ and provider calls stay in the service.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, and record a revocation or an end.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
-- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest observation first, then bytewise name, with the optional name search.
+- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
 - [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store and both model gateway stores use it.

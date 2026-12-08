@@ -916,7 +916,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the branches from which a member starts an agent branch: the default branch first, then newest change first. */
+        /** List the branches from which a member starts an agent branch: the default branch first, then newest commit first. */
         get: operations["listStartBranches"];
         put?: never;
         post?: never;
@@ -2591,10 +2591,10 @@ export interface components {
             default: boolean;
             /**
              * Format: date-time
-             * @description The time at which the API last observed the branch, or null for a
-             *     default branch that it never observed.
+             * @description The committer date of the branch's head commit, or null when the API
+             *     holds no date for it.
              */
-            updatedAt: string | null;
+            committedAt: string | null;
         };
         Subscription: {
             /** @enum {string} */

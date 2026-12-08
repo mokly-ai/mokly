@@ -1,11 +1,11 @@
 //! The start branches of a project's linked repository in one statement.
 //!
 //! The default branch comes first, whether or not the API observed it. The
-//! other observed branches that GitHub did not delete follow, newest
-//! observation first, then by name. Names compare bytewise (`COLLATE "C"`),
-//! so the keyset predicate and the `ORDER BY` agree under any collation. A
-//! search keeps the names that contain it after both sides are lowercased,
-//! with no pattern characters.
+//! other observed branches that GitHub did not delete follow, newest head
+//! commit first, then the branches with no commit date, then by name. Names
+//! compare bytewise (`COLLATE "C"`), so the keyset predicate and the
+//! `ORDER BY` agree under any collation. A search keeps the names that
+//! contain it after both sides are lowercased, with no pattern characters.
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
@@ -21,7 +21,7 @@ struct Row {
     #[diesel(sql_type = Bool)]
     is_default: bool,
     #[diesel(sql_type = Nullable<Timestamptz>)]
-    updated_at: Option<DateTime<Utc>>,
+    committed_at: Option<DateTime<Utc>>,
     #[diesel(sql_type = Text)]
     name: String,
 }
@@ -38,7 +38,7 @@ impl StartBranches for PgQueries<'_> {
             .bind::<diesel::sql_types::Uuid, _>(project.0)
             .bind::<Nullable<Text>, _>(search)
             .bind::<Nullable<Bool>, _>(after.map(|key| key.is_default))
-            .bind::<Nullable<Timestamptz>, _>(after.and_then(|key| key.updated_at))
+            .bind::<Nullable<Timestamptz>, _>(after.and_then(|key| key.committed_at))
             .bind::<Nullable<Text>, _>(after.map(|key| &key.name))
             .bind::<BigInt, _>(limit.clamp(1, 101))
             .load(self.connection)
@@ -47,7 +47,7 @@ impl StartBranches for PgQueries<'_> {
             .into_iter()
             .map(|row| StartBranch {
                 is_default: row.is_default,
-                updated_at: row.updated_at,
+                committed_at: row.committed_at,
                 name: row.name,
             })
             .collect())

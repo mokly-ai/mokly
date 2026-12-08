@@ -8,16 +8,17 @@ use crate::error::Result;
 
 /// One start branch, which is also its complete ordering key.
 ///
-/// The default branch comes first. The other branches follow, newest
-/// observation first, then by name.
+/// The default branch comes first. The other branches follow, newest head
+/// commit first, then the branches with no commit date, then by name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartBranch {
     /// Whether the branch is the linked repository's default branch.
     pub is_default: bool,
-    /// Time of the API's last observation of the branch; absent for a default
-    /// branch that the API never observed.
-    pub updated_at: Option<DateTime<Utc>>,
+    /// Committer date of the branch's head commit; absent when the API holds
+    /// no date, such as for a default branch that it never observed or a
+    /// branch saved before it kept the date.
+    pub committed_at: Option<DateTime<Utc>>,
     /// Branch name, including any slashes.
     pub name: String,
 }

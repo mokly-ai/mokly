@@ -134,6 +134,7 @@ async fn the_start_and_the_branch_read_give_on_github_and_the_pull_request() {
         name: name.into(),
         head_sha: head.map(|head| head.repeat(40)),
         updated_at: observed() + TimeDelta::minutes(minutes),
+        committed_at: None,
     };
     store(&fixture, &mut |queries| {
         queries.save_github_branch(&tip(Some("a"), 1))

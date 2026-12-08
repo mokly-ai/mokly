@@ -58,6 +58,7 @@ fn tip(repository: RepositoryId, head: Option<&str>, at: i64) -> Branch {
         name: NAME.into(),
         head_sha: head.map(|sha| sha.repeat(40)),
         updated_at: time(at),
+        committed_at: None,
     }
 }
 
