@@ -115,24 +115,29 @@ If Mokly cannot load `main.*` or read valid `stories`, it reports
 
 ## Rendering and styles
 
-`renderer` names a consumer module that wraps React screens and components.
-It receives a React node and returns React content, or `{ node, resources }`.
-Mokly assembles the document and its head. Storybook uses its decorators.
-Pages own their complete documents.
+`renderer` names a consumer module that wraps the React screens and
+components of its part. It receives a React node and returns React content, or
+`{ node, resources }`. A React component that an HTML entry of another part
+uses as a custom element renders with the renderer of its own part. Mokly
+assembles the document and its head. Storybook uses its decorators. Pages own
+their complete documents.
 
 `colorSchemes` defaults to `["light"]`. A declared list includes `light` and
 has no duplicates. Screens and components can restrict that set.
 
-The first matching `stylesheets` rule supplies the links for an entry.
+The first matching `stylesheets` rule of the entry's part supplies the links
+for an entry. The rules of other parts do not apply.
 Its `match` reads the entry route ending in `index.html`, before view axes are
 added. Its shared list comes first, then `lightStylesheets` or
-`darkStylesheets`, then the renderer's imported CSS, then the entry's imported
-CSS. Use the string `$componentStylesheets` in the shared list to place
-component declarations there. Without that token, declarations follow the
-shared sheets. Local paths and HTTP(S) stylesheet URLs are supported.
+`darkStylesheets`, then the CSS that the renderer of the entry's part imports,
+then the renderer CSS of each other part whose components the entry uses as
+custom elements, then the entry's imported CSS. Use the string
+`$componentStylesheets` in the shared list to place component declarations
+there. Without that token, declarations follow the shared sheets. Local paths
+and HTTP(S) stylesheet URLs are supported.
 
-`postcss` names a config-relative consumer PostCSS module.
-See [styles](/docs/authoring/styles/).
+`postcss` names the consumer PostCSS module of a part, relative to the part's
+base folder. See [styles](/docs/authoring/styles/).
 
 ## Resolve consumer modules
 
@@ -264,7 +269,8 @@ The configuration declares no output directory and no build recipe.
 | `watch`                     | Additional watch rules and the debounce interval                                               |
 
 A configuration sets `parts` or the flat fields `roots`, `renderer`,
-`postcss`, `stylesheets`, and `storybook`, not both.
+`postcss`, `stylesheets`, and `storybook`, not both. The
+[Parts](/docs/authoring/config/#parts) section gives the error.
 
 `compiler` also accepts an object with a required `name`. Only `"vite"`
 accepts `config`, which names an optional Vite file:
@@ -310,7 +316,36 @@ level and apply to every part.
 | `stylesheets` | Ordered route rules for the documents of the part's entries                                                    |
 | `storybook`   | The Storybook folder of the part and an optional published URL; the default is `.storybook` in the base folder |
 
-The paths of a part resolve from its base folder. In a flat configuration, the
-base folder is the configuration's directory. `repoRoot`, `parts[].dir`,
-`compiler.config`, and `moduleResolution.packageRoots` always resolve from the
-configuration's directory.
+The paths of a part resolve from its base folder. This includes the root
+directories, the renderer, the PostCSS module, the local stylesheet paths of
+the rules, the Storybook folder, and the stylesheet paths that the part's
+components declare. In a flat configuration, the base folder is the
+configuration's directory. `repoRoot`, `parts[].dir`, `compiler.config`, and
+`moduleResolution.packageRoots` always resolve from the configuration's
+directory.
+
+Each file belongs to the part of the root that matches it. The renderer, the
+PostCSS module, the stylesheet rules, and the Storybook folder of a part apply
+to the part's own entries. Under the Vite adapter, each part has its own Vite
+setup, as [Use the project setup](/docs/authoring/vite/#use-the-project-setup)
+explains.
+
+Mokly reports `config-invalid` in these cases:
+
+- `parts` is an empty list.
+- The `dir` of a part does not name an existing directory inside `repoRoot`.
+  It follows the same rules as the `dir` of a root.
+- A configuration with `parts` also sets a part field at the top level. The
+  message names the first such field, in the order `roots`, `renderer`,
+  `postcss`, `stylesheets`, `storybook`:
+
+```text
+renderer: a configuration with parts sets this field in a part, not at the top level
+```
+
+A message names a part setting by its position in `parts`, such as
+`parts[1].dir` or `parts[1].roots[0].dir`. A flat configuration keeps names
+without a part, such as `roots[0].dir`.
+
+Two parts cannot give two entries the same catalogue path. Two parts can use
+the same stylesheet `match`.
