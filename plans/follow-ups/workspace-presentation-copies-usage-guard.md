@@ -1,0 +1,39 @@
+# Workspace presentation copies the usage guard
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #766 on the branch `calummoore/element-inspection-layers-model-m21-ekdl`: a problem outside the scope of round 2 of its review.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:132-137` (`presentWorkspaceInspection`, with the hand-written test at line 134). `packages/viewer/src/shell/frame_instances.ts:153-155` (`validFrameUsage`) and lines 166-188 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/viewer/src/shell/workspace_inspection_runtime.ts:78-99` (`inspectionAvailability`). `packages/viewer/src/shell/README.md:741-748`, which names `frameUsageState` as the one guard.
+- **Reason:** The hand-written test dates from 2026-09-21, before the guard existed, and the review that found it covered only the changes of its own branch.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Usage:** the record of the component instances and their ranges that the page of a frame renders. A frame's session holds it as `session.usage`.
+  - **Highlight components:** the switch that outlines each component of each shown frame and puts each frame in mode `pick`.
+  - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
+  - **Usage guard:** `frameUsageState(session)` in `packages/viewer/src/shell/frame_instances.ts`. It gives the usage of a session as the viewer's readers take it.
+- **Background:**
+  - The usage guard gives pending usage while the page loads or the usage is pending. It gives unavailable usage without a session, for a page that failed to load, for unavailable usage, and for usage beyond the inspector's bounds. `validFrameUsage` tests the last two: it requires `usage.status === "ready"` and usage inside the bounds. Else it gives the ready usage. `readyFrameUsage` and `readyFrameRanges` read it.
+  - Escape, the frame states of the canvas selection, the copy rules, and the Layers sources read the guard, as the shell README says.
+  - `presentWorkspaceInspection` puts each shown frame in mode `pick` for Highlight components. Before it does, it throws "Frame inspection is unavailable." when a frame fails its own test: `session.status !== "ready" || !validFrameUsage(session)` (line 134).
+  - That test gives the same answer as `!readyFrameUsage(session)` today: both reject a page that loads or failed, and usage that is pending, unavailable, or beyond the bounds.
+  - `inspectionAvailability` in the same file tests the same states one by one, because it gives Highlight components a separate reason for a failed page, a page that loads, and usage that the viewer cannot inspect.
+- **Problem:** The rule of a usable frame is written out again in `presentWorkspaceInspection`. A change inside the guard, such as a new session state, changes the selection rules and the Layers tree but not Highlight components.
+- **Impact if no action:** Highlight components and the selection rules can then disagree on which frame the viewer can inspect. A frame could take mode `pick` while the selection treats it as unavailable, or the other way.
+- **Root question:** How does `presentWorkspaceInspection` decide with the same guard as the other readers whether a frame's usage is usable?
+- **Options:**
+  - **A.** Replace the test at line 134 with `!readyFrameUsage(session)`. No result changes today. Effort: Small.
+  - **B.** Do A, and also move each other test of a session's usage onto the guard where it tests a whole session: these nine boolean calls of `validFrameUsage`: `frame_element_session.ts:169`, `frame_geometry.ts:193`, `frame_inspection_controller.ts:139` and `:220`, `frame_instances.ts:53` and `:61`, and `frame_markers.ts:118`, under `packages/viewer/src/shell`, and `host_bridge_element_pick.ts:87` and `host_bridge_events.ts:129`, under `packages/viewer/src/viewer`. B leaves `workspace_inspection_runtime.ts:92` in `inspectionAvailability`, which **Left out** keeps. Cost: the element session, the markers, the geometry reads, the inspection controller, the two helpers `frameHasInstance` and `frameEntryKeys` of `frame_instances.ts`, and the host bridge each read again, and some of them test the usage without the page status on purpose. Effort: Medium.
+- **Left out:** Change nothing, because the two copies can then drift. A move of `inspectionAvailability` onto the guard, because the three states of the guard do not tell a failed page from unusable usage, and that function needs a reason for each. A lint against calls of `validFrameUsage` outside `frame_instances.ts`, because a new lint needs the user, and some calls test only the usage.
+- **Wider fix:** B. It leaves one copy, `inspectionAvailability`, which needs a separate reason for each state, and every other whole-session test then reads the guard.
+- **Previous examples:** Commit `2459809fc` of 2026-12-08 moved the copy rules, Escape, and the Layers sources from two helpers onto the one guard `frameUsageState`.
+- **Related:**
+  - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same function. Its option A changes `validFrameUsage`, which both the guard and line 134 here call, and its list of callers names the calls that B here would move. Neither answer depends on the other.
+  - [frame-mode-clears-lack-one-owner.md](./frame-mode-clears-lack-one-owner.md): the same function, `presentWorkspaceInspection`, which this item cites for the workspace presentation and its mode `pick`. Neither answer depends on the other.
+  - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same function, `presentWorkspaceInspection`, which puts the probe in pick mode at line 149. Neither answer depends on the other.
+  - [highlight-reason-for-outdated-frame.md](./highlight-reason-for-outdated-frame.md): the same state. Option B of that item gives the session one typed lifecycle state, and line 134 and the guard both read `session.status`. That is the new session state of the **Problem** here. If A here lands first, B there has one reader fewer to change. `inspectionAvailability`, which gives the reason of that item, stays as it is under A here.
+  - [highlight-reason-after-failed-details.md](./highlight-reason-after-failed-details.md): a weak link, the same file. `inspectionAvailability` picks the reason that this item changes, and A here leaves it as it is.
+  - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md): a weak link, the same file. That item rewords the comment of `inspectionAvailability` (`workspace_inspection_runtime.ts:61-65`), which A here leaves as it is. Neither answer depends on the other.
+- **Recommendation:** A. It removes the copy with no change of result, for one line.
+- **Action:** fix after merge, apply A, because the copy is older than the branch that found it and lies outside the changes that its review covered.

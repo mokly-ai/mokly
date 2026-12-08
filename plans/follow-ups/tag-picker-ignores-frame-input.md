@@ -12,7 +12,8 @@
   `onKeyDown`, which reaches `shellKeyDown` through
   `packages/viewer/src/shell/store_host.ts:286`);
   `packages/viewer/src/shell/canvas_input.ts:84` (`listenForShellKeys`);
-  `packages/viewer/src/shell/use_canvas_selection.ts:224-231` (the step up on
+  `packages/viewer/src/shell/use_canvas_selection.ts:225-232` (the step up of
+  `useCanvasSelection` on
   a forwarded `escape`, through `useCanvasEscape`); `docs/protocol/mokly-shell-design-tag-picker.md:38-40`.
 - **Reason:** The change that forwards Escape from canvas frames owned only
   the canvas selection and the search field, and the fix belongs in the

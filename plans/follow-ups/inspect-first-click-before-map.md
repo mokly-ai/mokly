@@ -132,7 +132,7 @@
   - A frame whose usage is pending cannot select a component either. The
     Components section shows "Waiting for the component preview."
     (`WAITING_REASON` in
-    `packages/viewer/src/shell/workspace_inspection_runtime.ts:22`). The
+    `packages/viewer/src/shell/workspace_inspection_runtime.ts:23`). The
     Layers head uses this as its usage line.
   - The orchestrator of Milestone 26 made these design calls on
     2026-12-04. The section "Browse and Inspect", part "The Layers tree",

@@ -413,7 +413,7 @@ modes.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation. The options check of decision 7 found it on 2026-12-01, and a second options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `packages/frame/src/probe/runtime.ts:165-186`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
+- **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_selection.ts:189-223` (the click handler of `useCanvasSelection`, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
   - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
@@ -875,7 +875,7 @@ rules.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:143`, `packages/viewer/src/shell/frame_inspection_controller.ts:158`, the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, `docs/protocol/mokly-viewer-selection.md:108-112`, `docs/protocol/mokly-viewer-element-selection.md:179-180`, and the design section "Browse and Inspect" of this plan.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:149` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:154` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:106-107` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
 - **Background:**
@@ -894,7 +894,7 @@ rules.
   - The calls as written, where a host highlight keeps its mode in Browse, because links inside it then stop following, against decision 8.
   - Every highlight keeps its mode in Browse, because links inside Highlight components then also stop following, against decision 8.
 - **Wider fix:** A. One rule for every highlight in Browse, the rule that element highlights already follow, also covers a future kind of highlight.
-- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-selection.md:179-180`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
+- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:106-107`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
 - **Related:** Decision 20 adds the frame's Inspect state, and B adds another frame mode. Decision 18 sets the first mode, which decides how often C hides a host highlight.
 - **Recommendation:** A. It keeps decision 8's rule for Browse with no frame change, and it gives instance highlights the rule that element highlights already have.
 - **Action:** ask the user, because A changes the contract rule that a highlight limits hover and click to its components. B adds a frame mode at the public adapter, and C hides a host highlight.
@@ -3376,6 +3376,17 @@ reports of the implementors are in `.context/element-inspection/m21/`.
 - The count line counts instance records, so an instance with copies counts
   once. Reason: the head takes the count line of the Components section,
   which counts records.
+- A host `scrollToInstance` that rejects leaves the selection and its chosen
+  copy as they are. Reason: the copy follows the copy that the scroll brings
+  into view, and a rejected scroll brings none. The section "Chosen Copy" of
+  `docs/protocol/mokly-viewer-instance-copies.md` spells it out, with no new
+  requirement.
+- A selection with a copy that its caller gives, on a frame that the viewer
+  cannot inspect yet, keeps no copy until the usage of the frame becomes
+  usable. Such a frame's page loads, or its usage is not ready or lies beyond
+  the inspector's bounds. The next reconcile then names the first copy.
+  Reason: one guard of a session's usage serves every copy rule, and the first
+  copy is the fallback of every rule without a copy.
 
 The `non-ui implementor` of the milestone made these calls on the same day,
 and the orchestrator accepted them:
@@ -4839,8 +4850,8 @@ Depends on: 6, 7, 17, 20, 26, 27, 30
 
 Add the two modes to the shell: the switch, the split panel, the first mode,
 and the canvas rules of each mode. Milestone 20 gives the frame's Inspect
-state. Milestone 7 gives the canvas selection with its element and its
-Escape rules, which the rules of each mode extend. This milestone also builds
+state. Milestone 7 gives the canvas selection with its element rules, and
+Milestone 21 gives its Escape rules, which the rules of each mode extend. This milestone also builds
 Cal's answers of 2026-12-04 to items 127, 128, 129, and 144. Milestones 26 and
 27 draw and state them first, and Milestone 30 draws item 144. It also builds
 Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.

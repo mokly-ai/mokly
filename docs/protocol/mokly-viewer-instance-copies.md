@@ -36,7 +36,8 @@ chosen copy beside the key:
   brings into view: the first copy whose range shows a box in the frame's
   first list of instance boundaries after the scroll, else the first copy.
   Until that list comes, the chosen copy stays. A call that names another
-  instance leaves the selection as it is.
+  instance leaves the selection as it is. A call that rejects leaves it as it
+  is too.
 
 A click that selects such an instance gives the copy that holds the clicked
 [element](./mokly-frame-elements.md#element-under-the-pointer). When no copy
