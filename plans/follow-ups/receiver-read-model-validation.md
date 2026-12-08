@@ -355,3 +355,9 @@
     `readers::index_lenient`. Its relation checks scan a whole record list
     for each variant, each use case path and each flow step. So on each
     upload, their work grows with the square of the record count.
+  - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
+    changes the decode of tagged props in `mokly-model`, which the readers
+    of this task run on every upload.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
+    removes a second encode from `usage_context::validate_with`, which step 3
+    of this task runs on every uploaded detail.
