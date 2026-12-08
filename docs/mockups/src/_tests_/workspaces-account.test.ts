@@ -69,6 +69,7 @@ test("every reader who can create a project is offered the CLI form their worksp
     "product/account/choose-repository/open": connected,
     "product/account/choose-repository/one-account": connected,
     "product/account/choose-repository/slug-taken": connected,
+    "product/account/choose-repository/config-paths": connected,
   };
   for (const [id, form] of Object.entries(offered))
     for (const viewport of viewports)

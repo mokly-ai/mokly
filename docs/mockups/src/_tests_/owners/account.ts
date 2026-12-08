@@ -240,6 +240,11 @@ export const accountOwners = {
     region: "panelled",
     files: ["screens/account/choose-repository-screen.tsx"],
   },
+  // Drawn before the application reads the paths; its field answers later.
+  "product/account/choose-repository/config-paths": {
+    region: "panelled",
+    pending: "screens/account/config-path-field.tsx",
+  },
   "product/account/choose-repository/creating": {
     region: "panelled",
     files: ["screens/account/choose-repository-screen.tsx"],

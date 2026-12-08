@@ -50,8 +50,13 @@ list is flat. With several, it groups repositories under their GitHub account
 names. **Manage repository access** opens GitHub when the workspace has one
 account. With several accounts, it opens the GitHub accounts settings pane.
 
-The config path defaults to `mokly.config.json`. It can be any repository-relative
-`.json` path without absolute paths or `..` segments.
+When you pick a repository, Mokly fills Config path with the
+`mokly.config.json` nearest the root of its default branch. When it finds more
+than one, the others follow "Also found:" under the field. Choose one to use
+it. When it finds none, Config path keeps `mokly.config.json`.
+
+You can type any other repository-relative path that ends in `.json`, without
+absolute paths or `..` segments.
 
 Creating a project for a repository and config path that already has one opens
 the existing project instead of making a second.
@@ -61,7 +66,8 @@ the existing project instead of making a second.
 **Publish with the CLI instead** opens a form titled **Publish with the CLI**.
 Enter **Repository**, Config path and the project slug, then choose
 **Create project**. Repository accepts `<host>/<owner>/<name>` from any Git
-host. A two-segment `<owner>/<name>` uses `github.com`.
+host. A two-segment `<owner>/<name>` uses `github.com`. Config path starts as
+`mokly.config.json`.
 
 The project has no repository link. Publish with the Mokly CLI by hand or from
 CI, using a project token. Mokly hosts the catalogue, compares versions and

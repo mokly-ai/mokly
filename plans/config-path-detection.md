@@ -1,0 +1,233 @@
+# Config path detection
+
+Status: Active. On branch `calummoore/determining-mock-path-mfid`, no pull
+request yet. The pull request that completes the work deletes this plan, as
+the `plans` skill says.
+
+The **Choose a repository** step of cloud onboarding asks for a Config path:
+the repository-relative path of the Mokly JSON configuration that cloud builds
+pass to `mokly --config`. Today the app pre-fills the fixed value
+`mokly.config.json` and never looks at the repository. A repository that keeps
+its configuration elsewhere, such as `apps/web/mokly.config.json`, gets a wrong
+default, and its first cloud build fails when the reader does not notice. The
+local `mokly` CLI already searches upward for `mokly.config.json`; the cloud
+form has no such step.
+
+This change detects the configuration from the chosen repository. When the
+reader picks a repository, the app asks the API for the paths of the files
+named `mokly.config.json` on the head of the repository's default branch. The
+API reads the repository's Git tree through the GitHub App, which already holds
+Contents read. The form fills the field with the best match, offers the other
+matches, and keeps `mokly.config.json` when nothing is found or the read fails.
+The change does not cover the **Publish with the CLI** form, whose typed
+repository the App may not be able to read, and it does not change the API
+rule that a config path is a required input with no API default.
+
+Contract owners:
+
+- [Platform model](../docs/protocol/cloud/platform-model.md#projects-and-visibility),
+  the config path rules.
+- [GitHub App](../docs/protocol/cloud/github-app.md), the repository reads.
+- [REST API](../docs/protocol/cloud/rest-api.md), the endpoint and its reasons.
+- [Product accounts and roles](../docs/protocol/cloud/product-accounts-and-roles.md)
+  and [account mockups](../docs/protocol/cloud/product-mockups-account.md), the
+  form behaviour and its drawings.
+- The READMEs of `crates/mkc-github-interface`, `crates/mkc-github`,
+  `crates/mkc-github-double`, `crates/mkc-api`, `packages/app` and
+  `docs/mockups`.
+
+## Decisions
+
+1. **Detect the config path from the repository.** Cal chose option A on
+   2026-12-08 in this workspace's session: build detection on the **Choose a
+   repository** form, with the protocol doc change. The alternatives were B,
+   keep the fixed default and improve the build error that names the missing
+   path, and C, do nothing now. Reason: the App can already read repository
+   contents, and detection removes a likely first-build failure.
+
+## Design
+
+Design calls, made by the orchestrator on 2026-12-08 unless noted:
+
+- **Endpoint.** `GET /v1/github/repositories/{repositoryId}/config-paths`,
+  operation `listConfigPaths`, tag `GitHub`, session authentication. The
+  response is `ConfigPaths { paths: string[], complete: boolean }`. It is not
+  paginated. Reason: a repository UUID is unique, project creation already
+  takes `repositoryId` alone, and the list is short and bounded.
+- **Authorization.** The repository must be active, in an active, connected
+  installation bound to a workspace where the caller holds a role that may
+  create a project. An unknown repository, an inactive one, or one in a
+  workspace that the caller is not a member of answers `not-found`, so a
+  guessed ID discloses nothing. A member whose role may not create a project
+  gets `permission-denied`, the reason project creation gives that role. Reason: the only consumer is the
+  project form, and a file list of a private repository discloses more than
+  its name.
+- **Reads.** The handler resolves the default branch's head with the existing
+  `Repositories::branch` read. It then reads the tree of that commit with a new
+  `Repositories::tree` read, `GET /repos/{owner}/{repo}/git/trees/{sha}?recursive=1`,
+  with the installation token. The interface returns the blob paths and
+  GitHub's `truncated` flag. Filtering stays in `mkc-api`. Reason: one tree
+  call covers the whole repository; code search is not used, because its index
+  can be late and it skips some repositories.
+- **Match rule.** Keep a blob path whose last segment is exactly
+  `mokly.config.json`, the name the local CLI searches for, that passes
+  `mkc_domain::validation::config_path`, and that has no `node_modules`
+  segment. Sort by segment count, then by byte order, so the root file comes
+  first. Keep at most 20 paths.
+- **Completeness.** `complete` is false when GitHub truncated the tree, when
+  the tree response passes the client's response bound, or when the 20-path
+  cap dropped a match. An unreadable tree from a too-large response is
+  `{ paths: [], complete: false }`, not an error. A default branch that does
+  not exist, as in an empty repository, is `{ paths: [], complete: true }`.
+  Reason: the graceful-handling rule; the form then keeps its default.
+- **Errors.** The handler uses the mappings that the GitHub errors already
+  use in `crates/mkc-api/src/github/mapping.rs`: absent GitHub settings give
+  `operation-unavailable`, a GitHub rate limit gives `rate-limited`, and a
+  GitHub outage gives `unavailable`. A caller outside the workspace gets
+  `not-found`, and a member whose role may not create a project gets
+  `permission-denied`, as project creation does. Corrected on 2026-12-08 by
+  the orchestrator after the docs implementor found that the first wording
+  (`operation-unavailable` for every provider failure) disagreed with the
+  existing mapping.
+- **Form.** Only the **Choose a repository** form detects. Picking a repository
+  starts the read. The field stays editable while the read runs. A result
+  fills the field with its first path only when the reader has not edited the
+  field since the last fill; a later repository change fills again under the
+  same rule. With two or more paths, the form offers the paths that the field
+  does not hold under the field, so one press puts a path in the field, as
+  **Offered paths** draws it. No path, an incomplete empty
+  result or a failed read keeps `mokly.config.json` and shows no message,
+  because the repository may get its configuration later.
+- **Offered paths.** Design call of the ui implementor, 2026-12-08. One line
+  under the Config path field holds the muted text "Also found:". A wrapping
+  row under that line holds one small secondary **Button** for each detected
+  path that the field does not hold, in the order of the response, so a
+  wrapped button lines up with the first. After a press, the first path is offered in
+  turn. The button's label is the path, which is also its accessible name.
+  The field, the line and the row form one block, as the Repository field and
+  its "Don’t see it?" line do. With one detected path, the
+  line is absent.
+  While **Create project**'s write runs, the field is read only. The mockups
+  draw the line on the sibling page
+  `product/account/choose-repository/config-paths`; the canonical page draws
+  one detected path, `apps/web/mokly.config.json`, and no line. Reason:
+  `@firna/ui` has no free-text combobox, the line reuses the registered Button
+  and the existing field-note layout, and two words of copy name what the
+  buttons are. A quiet Button was tried first: without a border, its padding
+  made a wrapped path look indented and the paths did not read as controls.
+- **CLI form.** It keeps the fixed default `mokly.config.json`.
+- **Project config in the mockups.** Design call of the orchestrator,
+  2026-12-08. The project-created page and the project settings form show the
+  detected path, `apps/web/mokly.config.json`, for the project that the
+  repository step creates, so `flows/product-onboarding` shows one config path
+  throughout. The drawings of a project that the CLI form creates, which
+  cannot build (`product/account/project-created/empty` and
+  `product/settings/project/no-builds`), keep `mokly.config.json`.
+
+## Milestone 1: Mockups
+
+Tags: mockup
+
+Depends on: none
+
+Draw the detection on the **Choose a repository** screen of the cloud
+mockups under `docs/mockups`: the field filled with a detected nested path,
+and the form that offers several detected paths. The `@firna/ui` 4.0.0 library
+has no single-select combobox that also takes free text, so the offered paths
+are drawn under the text field.
+
+- [x] Update the canonical `product/account/choose-repository` page so the
+      Config path holds a detected nested path.
+- [x] Draw the several-paths situation: the field filled with the first path,
+      the other paths offered under it.
+- [x] Update the browser specs of the changed mockup pages.
+- [x] Run the mockup checks from `docs/mockups/README.md`. Smoke-test the
+      changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+- [x] Found by the mockups: the `flows/product-onboarding` flow showed the
+      repository step with `apps/web/mokly.config.json` and then
+      `product/account/project-created` with `mokly.config.json`. Resolved by
+      the design call **Project config in the mockups**.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1
+
+State the new requirements in the protocol docs, with a status line that links
+the milestone that builds each one.
+
+- [x] Update `docs/protocol/cloud/platform-model.md`: the app suggests a
+      detected path on the repository form; the API still applies no default.
+- [x] Update `docs/protocol/cloud/github-app.md` with the tree read and its
+      Contents read use.
+- [x] Update `docs/protocol/cloud/rest-api.md` with the endpoint, its
+      authorization and its reasons.
+- [x] Update `docs/protocol/cloud/product-accounts-and-roles.md` and
+      `docs/protocol/cloud/product-mockups-account.md` with the form behaviour
+      and the new drawings.
+- [x] Update the external guide
+      `apps/site/src/content/docs/cloud/connect-a-repository.md` (external
+      docs).
+
+## Milestone 3: GitHub tree read
+
+Depends on: 2
+
+Add the tree read to the GitHub interface, the client and the test double.
+
+- [ ] Add `Repositories::tree` and its types to `mkc-github-interface`.
+- [ ] Implement it in `mkc-github` with the installation token, the response
+      bound and the existing error mapping.
+- [ ] Serve the trees route in `mkc-github-double`, with seedable entries.
+- [ ] Tests for the client and the double. Update the three crate READMEs.
+
+## Milestone 4: Config paths endpoint
+
+Depends on: 3
+
+Add `listConfigPaths` to `mkc-api`.
+
+- [ ] Add the handler, the match rule, the completeness rule and the error
+      mapping, with unit tests and an endpoint test against the double.
+- [ ] Add the OpenAPI contract and the operation. Run `cargo xtask openapi`
+      and commit the document and the generated app types.
+- [ ] Seed detected paths for the dev stack and the preview seed where the
+      repository step reads the double.
+- [ ] Update the `mkc-api` README. Narrow the status lines of milestone 4.
+
+## Milestone 5: Repository form detection
+
+Tags: ui
+
+Depends on: 4
+
+Use the endpoint on the **Choose a repository** form, as the mockups draw it.
+
+- [ ] Read the config paths when a repository is chosen, and apply the fill
+      rule of the design.
+- [ ] Offer the other paths as the mockup draws them.
+- [ ] Unit tests for the fill rule and a browser spec for the form.
+- [ ] Update the `packages/app` README. Remove the status lines of this plan.
+
+## Milestone 6: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
+
+## Post-merge follow-up (non-blocking)
+
+- [ ] Connect a real repository with a nested `mokly.config.json` on the
+      deployed app, and check that the form fills its path.

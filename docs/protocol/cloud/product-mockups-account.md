@@ -5,18 +5,18 @@ Its paths match the current source and generated catalogue.
 
 ## Account And Onboarding
 
-| Path                                | Canonical content and action                                                          | Empty / missing data                                               | Error recovery                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `product/account/sign-in`           | GitHub/email sign-in                                                                  | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
-| `product/account/sign-up`           | GitHub/email account entry                                                            | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
-| `product/account/magic-link`        | Check your email; resend/change email                                                 | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
-| `product/account/callback`          | Signing in from an email link or a desktop grant                                      | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
-| `product/account/connect-desktop`   | The browser's account; Open Mokly and Use another account                             | Link without a valid challenge                                     | Open Mokly refused beside it; try again                                                         |
-| `product/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                  | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
-| `product/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                               | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
-| `product/account/choose-repository` | Repository select grouped by account, config path, slug/address; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
-| `product/account/project-created`   | Address, repository/config, publishing; Open                                          | Nothing publishing; the CI setup guide leads                       | This project couldn't load; retry                                                               |
-| `product/account/invitation-accept` | Accepting a pending invitation                                                        | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
+| Path                                | Canonical content and action                                                                   | Empty / missing data                                               | Error recovery                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `product/account/sign-in`           | GitHub/email sign-in                                                                           | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
+| `product/account/sign-up`           | GitHub/email account entry                                                                     | Untouched account form                                             | Send refused beside its control; address on its field; GitHub refused or opening soon beside it |
+| `product/account/magic-link`        | Check your email; resend/change email                                                          | No pending link; enter email                                       | Link couldn't be sent; request another                                                          |
+| `product/account/callback`          | Signing in from an email link or a desktop grant                                               | Missing or invalid link                                            | Email expiry/use/failure; desktop expiry/failure                                                |
+| `product/account/connect-desktop`   | The browser's account; Open Mokly and Use another account                                      | Link without a valid challenge                                     | Open Mokly refused beside it; try again                                                         |
+| `product/account/create-workspace`  | Name, slug, address preview and Create; Back to a remembered project                           | Empty name, disabled submit                                        | Invalid, reserved or taken slug beside its field                                                |
+| `product/account/install-app`       | Install on GitHub, the one action; the CLI form beneath                                        | Nothing bound (repeats the canonical drawing)                      | Suspended on GitHub; resume there, then install                                                 |
+| `product/account/choose-repository` | Repository select grouped by account, detected config path, slug/address; the CLI form beneath | No repositories yet; manage repository access                      | Load failure, retry; taken slug with a suggested recovery                                       |
+| `product/account/project-created`   | Address, repository/config, publishing; Open                                                   | Nothing publishing; the CI setup guide leads                       | This project couldn't load; retry                                                               |
+| `product/account/invitation-accept` | Accepting a pending invitation                                                                 | Link unavailable to this account; sign in with the invited address | Temporary failure; retry                                                                        |
 
 Every workspace or project slug control uses the registered input's
 identifier type. It renders without automatic capitalization, correction or
@@ -163,18 +163,21 @@ canonical page draws a workspace with two connected GitHub accounts, so the
 select takes one section for each account, titled with the account name.
 Under the field one sentence says "Don’t see it? Manage repository access".
 With several accounts, its link opens the GitHub accounts pane. Config path,
-the project slug with its address preview and **Create project** follow. The
-empty page draws the select disabled over "No repositories yet", with the same
-sentence. A list that fails says "Repositories couldn’t load" and offers **Try
-again**. Screens beside the step draw its other situations:
+which holds the detected `apps/web/mokly.config.json`, the project slug with
+its address preview and **Create project** follow. The empty page draws the
+select disabled over "No repositories yet", with the same sentence, and keeps
+`mokly.config.json` in Config path with no message. A list that fails says
+"Repositories couldn’t load" and offers **Try again**. Screens beside the step
+draw its other situations:
 
-| Path                                            | What it draws                                                                                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `product/account/choose-repository/open`        | The select open: the registered `design/options-list` under the field, with the search field and one titled section for each account |
-| `product/account/choose-repository/one-account` | A workspace with one account: a flat select, and a sentence whose link opens that installation's page on GitHub in a new tab         |
-| `product/account/choose-repository/slug-taken`  | The taken-address refusal, and as its Empty variant an address suggestion that could not load                                        |
-| `product/account/choose-repository/creating`    | The step while its write runs: the form, with **Create project** busy with "Creating…"                                               |
-| `product/account/choose-repository/cli`         | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
+| Path                                             | What it draws                                                                                                                                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product/account/choose-repository/open`         | The select open: the registered `design/options-list` under the field, with the search field and one titled section for each account                                                            |
+| `product/account/choose-repository/one-account`  | A workspace with one account: a flat select, and a sentence whose link opens that installation's page on GitHub in a new tab                                                                    |
+| `product/account/choose-repository/config-paths` | A repository with several configurations: Config path holds the shallowest path, and a line under it reads "Also found:" and offers each other path as a small button that puts it in the field |
+| `product/account/choose-repository/slug-taken`   | The taken-address refusal, and as its Empty variant an address suggestion that could not load                                                                                                   |
+| `product/account/choose-repository/creating`     | The step while its write runs: the form, with **Create project** busy with "Creating…"                                                                                                          |
+| `product/account/choose-repository/cli`          | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant                                                                        |
 
 The CLI form, `/:workspace/-/new/cli`, is step 3 of the strip, with the title
 **Publish with the CLI**. It asks for **Repository**, Config path and the

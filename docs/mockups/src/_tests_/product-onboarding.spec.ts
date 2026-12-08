@@ -116,9 +116,12 @@ for (const viewport of productViewports)
           "product/settings/github",
         );
         await expect(manage).not.toHaveAttribute("target", "_blank");
+        // The config path is the one found in the chosen repository, and one
+        // path found offers nothing beside it.
         await expect(
           page.getByRole("textbox", { name: "Config path" }),
-        ).toHaveValue(onboarding.config);
+        ).toHaveValue(onboarding.configPaths[0]);
+        await expect(page.getByText("Also found:")).toHaveCount(0);
         // The project's address follows the repository: the slug suggested
         // for it, the address that slug gives, and what a project created on
         // the free plan will be.
@@ -144,6 +147,12 @@ for (const viewport of productViewports)
         await expect(
           page.getByRole("link", { name: "Manage repository access" }),
         ).toHaveAttribute("data-mokly-link", "product/settings/github");
+        // With nothing to choose nothing is found, so the field keeps the
+        // default name and says nothing about it.
+        await expect(
+          page.getByRole("textbox", { name: "Config path" }),
+        ).toHaveValue(onboarding.config);
+        await expect(page.getByText("Also found:")).toHaveCount(0);
         // With nothing to choose there is nothing to suggest an address from.
         await expect(
           page.getByRole("textbox", { name: "Project slug" }),
@@ -161,6 +170,36 @@ for (const viewport of productViewports)
         await expect(retry).toHaveCount(1);
         await expect(retry).toHaveText("Try again");
         await expect(page.getByTestId("firna-button-secondary")).toHaveCount(0);
+      },
+    );
+
+    test(
+      "several config paths fill the field with the first and offer the rest: " +
+        label,
+      async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.goto(url("product/account/choose-repository/config-paths"));
+        const [first, ...others] = onboarding.configPaths;
+        await expect(
+          page.getByRole("textbox", { name: "Config path" }),
+        ).toHaveValue(first);
+        await expect(page.getByText("Also found:")).toBeVisible();
+        // Each other path is one control that puts it in the field; the path
+        // already in the field is not offered again.
+        for (const path of others)
+          await expect(
+            page.getByRole("button", { name: path, exact: true }),
+          ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: first, exact: true }),
+        ).toHaveCount(0);
+        // The rest of the step is the canonical form.
+        await expect(
+          page.getByRole("textbox", { name: "Project slug" }),
+        ).toHaveValue(onboarding.projectSlug);
+        const create = page.getByTestId("firna-button-primary");
+        await expect(create).toHaveCount(1);
+        await expect(create).toHaveText("Create project");
       },
     );
 

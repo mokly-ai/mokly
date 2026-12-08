@@ -9,6 +9,7 @@ import { AccountShell } from "./account-shell";
 import { RepositoryForm } from "./choose-repository-form";
 import type { RepositoryActivity } from "./choose-repository-form";
 import { PublishWithCli } from "./cli-link";
+import type { ConfigPaths } from "./config-path-field";
 import type { Accounts } from "./repository-field";
 
 /**
@@ -23,6 +24,7 @@ function ChooseRepositoryPage({
   accounts = "several",
   open,
   slugRefused,
+  configPaths,
   activity,
   screen,
 }: {
@@ -30,6 +32,7 @@ function ChooseRepositoryPage({
   accounts?: Accounts;
   open?: boolean;
   slugRefused?: boolean;
+  configPaths?: ConfigPaths;
   activity?: RepositoryActivity;
   screen?: string;
 }) {
@@ -45,6 +48,7 @@ function ChooseRepositoryPage({
       accounts={accounts}
       open={open}
       slugRefused={slugRefused}
+      configPaths={configPaths}
       activity={activity}
       waiting={waiting}
     />
@@ -151,6 +155,22 @@ export function ChooseRepositoryOneAccountScreen(_props: {
       state="default"
       accounts="one"
       screen="product/account/choose-repository/one-account"
+    />
+  );
+}
+
+/**
+ * A repository with several configurations: Config path holds the first, and
+ * the others are offered beneath it.
+ */
+export function ChooseRepositoryConfigPathsScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      configPaths="several"
+      screen="product/account/choose-repository/config-paths"
     />
   );
 }

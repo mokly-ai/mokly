@@ -8,6 +8,7 @@ import {
   billing,
   causes,
   failureReference,
+  projectConfig,
 } from "../../../fixtures/product-states";
 import { Action, Facts } from "../page-parts";
 import { ControlPlaceholder, factPlaceholder, TextBar } from "../placeholders";
@@ -62,6 +63,7 @@ export function ProjectForm({
   scopeLoading,
   visibility,
   visibilityScreen,
+  builds,
 }: {
   state: ScreenState;
   /** The pane was asked for by its address while the settings scope loads. */
@@ -70,6 +72,8 @@ export function ProjectForm({
   visibility: string;
   /** The drawing that the visibility change's question opens. */
   visibilityScreen: string;
+  /** The project can build, so it came from the repository step. */
+  builds: boolean;
 }) {
   const pending = state === "loading";
   const save = scopeLoading ? (
@@ -117,7 +121,7 @@ export function ProjectForm({
                     </span>,
                   ],
                   ["Repository", sample.repository],
-                  ["Config", <code key="config">{sample.config}</code>],
+                  ["Config", <code key="config">{projectConfig(builds)}</code>],
                   [
                     "Visibility",
                     <span className="fo-fact-action" key="visibility">

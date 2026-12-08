@@ -1,5 +1,7 @@
 # Product Accounts And Roles
 
+Status: The repository step does not detect config paths yet. The [repository form detection milestone](../../../plans/config-path-detection.md#milestone-5-repository-form-detection) builds it.
+
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in
@@ -89,7 +91,16 @@ link opens that installation's manage page on GitHub in a new tab. With several
 bound accounts, it opens the `github` settings pane.
 
 Config path and the project slug with its address preview follow the select.
-**Create project** submits the selected repository's API identifier. Below the
+Choosing a repository reads its [config paths](./rest-api.md#config-paths).
+The field stays editable while the read runs. A result fills the field with
+its first path only when the reader has not edited the field since the last
+fill. A later repository change fills the field again under the same rule.
+With two or more paths, a line under the field reads "Also found:" and offers
+each path that the field does not hold, in the order of the result. One press
+puts that path in the field. No path, an incomplete empty result or a failed
+read keeps `mokly.config.json` and shows no message, because the repository
+may get its configuration later. While the write of **Create project** runs,
+the field is read only. **Create project** submits the selected repository's API identifier. Below the
 select, **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
 owners, admins and members. Reviewers get no link. An empty list shows the
 disabled select over "No repositories yet". The manage sentence and CLI link
@@ -111,8 +122,9 @@ Its required slug is suggested from the repository and config path, remains
 editable, and previews the resulting address. A free workspace's project is
 created public and the repository step and the finished project both say so,
 while a Team workspace's projects stay private by default (see
-[Billing plan gates](./billing-plan-gates.md)). The config
-path defaults to `mokly.config.json`. It accepts a
+[Billing plan gates](./billing-plan-gates.md)). The CLI form fills the config
+path with `mokly.config.json`, and the repository step fills it as above. It
+accepts a
 repository-relative path that ends in `.json` and rejects absolute paths, `..`
 segments and every other extension, as
 [Platform model](./platform-model.md#projects-and-visibility) defines.
