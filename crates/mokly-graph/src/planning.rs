@@ -131,6 +131,7 @@ pub(crate) fn documents(
                     &styles::LinkInput {
                         matchers,
                         config,
+                        part: config.part_index_for_root(entry.metadata.root_index),
                         path: &entry.metadata.path,
                         route: &route,
                         scheme,

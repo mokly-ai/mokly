@@ -55,10 +55,12 @@ pub(crate) fn document(
             linked_resource(&session.state.resources, route, href)
                 .is_some_and(|resource| !resource.root.local_css && resource.asset.is_none())
         });
+        let config = &session.state.config;
         let hrefs = styles::links(
             &styles::LinkInput {
                 matchers: &session.state.matchers,
-                config: &session.state.config,
+                config,
+                part: config.part_index_for_root(entry.metadata.root_index),
                 path: &entry.metadata.path,
                 route,
                 scheme: plan.color_scheme,

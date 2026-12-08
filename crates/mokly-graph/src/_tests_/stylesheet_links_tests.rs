@@ -148,6 +148,7 @@ fn folder_documents_link_their_renderer_or_story_preview_in_order() {
                 &LinkInput {
                     matchers: &matchers,
                     config: &config,
+                    part: 0,
                     path: "card",
                     route,
                     scheme: ColorScheme::Light,
@@ -225,6 +226,7 @@ fn part_paths_link_the_stylesheets_of_their_own_base_folder() {
             &LinkInput {
                 matchers: &Matchers::new(&config).unwrap(),
                 config: &config,
+                part: 0,
                 path: "card",
                 route: "card/index.mobile.html",
                 scheme: ColorScheme::Light,

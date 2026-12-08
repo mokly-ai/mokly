@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use globset::{GlobBuilder, GlobMatcher};
 use mokly_catalogue::config_compiler::CompilerName;
-use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::config_types::{ResolvedConfig, StylesheetRule};
 use mokly_css::names::ModuleNames;
 use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
 use mokly_html::tree;
@@ -31,37 +31,46 @@ pub(crate) fn register_modules(
     }
 }
 
-/// Compiled stylesheet `match` globs and registered routes for one generation.
-/// `literal_separator` keeps `*` and `?` inside one path segment. Backslash escaping is
-/// off on every platform, because globset turns it on by default only where `\` is not
-/// a path separator, so the same pattern would match differently on Windows.
+/// Compiled stylesheet `match` globs of each part and registered routes for one
+/// generation. `literal_separator` keeps `*` and `?` inside one path segment. Backslash
+/// escaping is off on every platform, because globset turns it on by default only where
+/// `\` is not a path separator, so the same pattern would match differently on Windows.
 pub(crate) struct Matchers {
-    globs: Vec<GlobMatcher>,
+    parts: Vec<Vec<GlobMatcher>>,
     routes: OnceLock<StylesheetRoutes>,
 }
 
 impl Matchers {
     pub(crate) fn new(config: &ResolvedConfig) -> Result<Self> {
-        let mut matchers = Vec::new();
-        for (_, rule) in config.stylesheet_rules() {
-            match GlobBuilder::new(&rule.r#match)
-                .literal_separator(true)
-                .backslash_escape(false)
-                .build()
-            {
-                Ok(glob) => matchers.push(glob.compile_matcher()),
-                Err(source) => {
-                    return Err(invalid(
-                        &rule.r#match,
-                        format!("invalid stylesheet match: {source}"),
-                    ));
-                }
-            }
-        }
+        let parts = (0..config.part_count())
+            .map(|part| {
+                config
+                    .part_stylesheets(part)
+                    .iter()
+                    .map(matcher)
+                    .collect::<Result<Vec<_>>>()
+            })
+            .collect::<Result<Vec<_>>>()?;
         Ok(Self {
-            globs: matchers,
+            parts,
             routes: OnceLock::new(),
         })
+    }
+
+    /// The first rule of a part whose `match` matches the catalogue route of an
+    /// entry path. The rules of other parts never apply.
+    fn rule<'a>(
+        &self,
+        config: &'a ResolvedConfig,
+        part: usize,
+        path: &str,
+    ) -> Option<&'a StylesheetRule> {
+        let route = format!("{path}/index.html");
+        config
+            .part_stylesheets(part)
+            .iter()
+            .zip(self.parts.get(part)?)
+            .find_map(|(rule, glob)| glob.is_match(&route).then_some(rule))
     }
 
     pub(crate) fn routes(
@@ -141,6 +150,8 @@ pub fn local_roots(
 pub(crate) struct LinkInput<'a> {
     pub(crate) matchers: &'a Matchers,
     pub(crate) config: &'a ResolvedConfig,
+    /// The part of the entry, whose rules alone apply to the document.
+    pub(crate) part: usize,
     pub(crate) path: &'a str,
     pub(crate) route: &'a str,
     pub(crate) scheme: ColorScheme,
@@ -149,10 +160,11 @@ pub(crate) struct LinkInput<'a> {
     pub(crate) resources: &'a BTreeMap<String, ResourcePlan>,
 }
 
-/// Build ordered stylesheet links. A configured local value resolves from the base
-/// folder of the part of the matching rule, and a declared value is already a
-/// repository path. Local values without a repository path are skipped; loading
-/// and declaration validation reject them for normal inputs.
+/// Build ordered stylesheet links from the first matching rule of the entry's part.
+/// A configured local value resolves from the base folder of that part, and a declared
+/// value is already a repository path, resolved from the base folder of its own
+/// component's part. Local values without a repository path are skipped; loading and
+/// declaration validation reject them for normal inputs.
 pub(crate) fn links<'a>(
     input: &LinkInput<'_>,
     module_links: impl IntoIterator<Item = &'a String>,
@@ -160,6 +172,7 @@ pub(crate) fn links<'a>(
     let LinkInput {
         matchers,
         config,
+        part,
         path,
         route,
         scheme,
@@ -169,31 +182,24 @@ pub(crate) fn links<'a>(
     } = input;
     let registered = matchers.routes(config, resources);
     let mut links = Vec::new();
-    let mut shared = Vec::new();
-    let mut specific = Vec::new();
-    let mut matched_part = 0;
-    for ((part, rule), matcher) in config.stylesheet_rules().into_iter().zip(&matchers.globs) {
-        if !matcher.is_match(format!("{path}/index.html")) {
-            continue;
-        }
-        matched_part = part;
-        shared = rule.stylesheets;
-        specific = match scheme {
-            ColorScheme::Light => rule.light_stylesheets.unwrap_or_default(),
-            ColorScheme::Dark => rule.dark_stylesheets.unwrap_or_default(),
-        };
-        break;
-    }
+    let rule = matchers.rule(config, *part, path);
+    let shared = rule.map_or(&[][..], |rule| rule.stylesheets.as_slice());
+    let specific = rule
+        .and_then(|rule| match scheme {
+            ColorScheme::Light => rule.light_stylesheets.as_deref(),
+            ColorScheme::Dark => rule.dark_stylesheets.as_deref(),
+        })
+        .unwrap_or_default();
     let configured = |path: &String| {
         if external(path) {
             Some(path.clone())
         } else {
-            config.part_repository_path(matched_part, path)
+            config.part_repository_path(*part, path)
         }
     };
     let configured_paths: Vec<_> = shared
         .iter()
-        .chain(&specific)
+        .chain(specific)
         .filter(|path| !path.starts_with('$'))
         .filter_map(configured)
         .collect();
@@ -212,7 +218,7 @@ pub(crate) fn links<'a>(
     };
     let mut ordered = Vec::new();
     let mut marker = false;
-    for value in &shared {
+    for value in shared {
         if value == "$componentStylesheets" {
             ordered.extend(component_paths());
             marker = true;
@@ -262,6 +268,21 @@ pub(crate) fn install(nodes: &mut [Node], stylesheets: &[String]) {
 
 fn external(value: &str) -> bool {
     value.starts_with("http://") || value.starts_with("https://")
+}
+
+/// Compile the `match` glob of one stylesheet rule.
+fn matcher(rule: &StylesheetRule) -> Result<GlobMatcher> {
+    match GlobBuilder::new(&rule.r#match)
+        .literal_separator(true)
+        .backslash_escape(false)
+        .build()
+    {
+        Ok(glob) => Ok(glob.compile_matcher()),
+        Err(source) => Err(invalid(
+            &rule.r#match,
+            format!("invalid stylesheet match: {source}"),
+        )),
+    }
 }
 
 #[cfg(test)]

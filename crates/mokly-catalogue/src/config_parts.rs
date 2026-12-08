@@ -128,6 +128,11 @@ impl ResolvedConfig {
         self.input.effective_parts()
     }
 
+    /// The number of parts. The flat shape is one part.
+    pub fn part_count(&self) -> usize {
+        self.input.parts.as_ref().map_or(1, Vec::len)
+    }
+
     /// The part of the configured root that owns a resolved root. A root that
     /// `main.*` of a Storybook folder gives keeps the part of its configured root.
     pub fn part_index_for_root(&self, root_index: usize) -> usize {
@@ -199,6 +204,16 @@ impl ResolvedConfig {
                     .map(move |rule| (index, rule))
             })
             .collect()
+    }
+
+    /// The stylesheet rules of a part, in authored order. They apply only to
+    /// the documents of the part's own entries.
+    pub fn part_stylesheets(&self, part: usize) -> &[StylesheetRule] {
+        match &self.input.parts {
+            Some(parts) => parts.get(part).and_then(|part| part.stylesheets.as_deref()),
+            None => self.input.stylesheets.as_deref(),
+        }
+        .unwrap_or_default()
     }
 }
 
