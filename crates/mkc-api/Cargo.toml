@@ -44,6 +44,7 @@ mkc-github-interface.workspace = true
 mkc-github.workspace = true
 mkc-email-interface.workspace = true
 mkc-email-postmark.workspace = true
+mkc-title-model.workspace = true
 mkc-live = { workspace = true }
 mkc-live-interface = { workspace = true, features = ["openapi"] }
 mkc-live-pg = { workspace = true }

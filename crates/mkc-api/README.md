@@ -5,10 +5,10 @@ factory behind it. The crate is the composition root of the platform. It wires
 the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
 GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
-`mkc-build-sandbox` and the file stores), serves every `/v1` operation and the
+`mkc-build-sandbox`, `mkc-title-model` and the file stores), serves every `/v1` operation and the
 model gateway under `/gateway`, maps every outcome to HTTP, and runs the
-GitHub delivery, check delivery, build, billing delivery, seat and overage
-workers in the same process. Use the binary for
+GitHub delivery, check delivery, build, billing delivery, seat, overage and
+session title workers in the same process. Use the binary for
 local development and deployments, or `ApplicationFactory` to embed the server
 in a test. It serves no app pages and no publication HTML;
 `mkc-catalogue-server` is the catalogue origin.
@@ -19,6 +19,7 @@ Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
 publication uploads, viewer reads, cloud builds, agent branches, session records and agent logins.
 Serve the model gateway of agent turns.
+Give each agent session its title once, from its first message.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -281,6 +282,27 @@ define request bodies and response schemas.
 Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
+Every replica runs the session title loop. Each run claims the oldest session
+with no title for 2 minutes, reads its first message, and writes its title
+once, which sends the session's live notice. The loop runs again at once while
+sessions wait. Else it polls every 30 seconds, and both starts wake the loop of
+their replica after their transaction commits. With a title key, the worker
+asks Claude Haiku 5.5 through `mkc-title-model` at most three times, with waits
+of one and two seconds, or the `retry-after` seconds of the answer, at most ten.
+After a refusal, after the last failed try, or with no title key, the title is
+the first line of the first message, and the worker logs one warning for each
+fallback after a model call, with the session ID and the cause but never the
+key or the message.
+
+`MKC_TITLE_KEY` is optional. It holds the Anthropic API key of the title calls.
+An absent or empty value means no title key, and the API logs one line at
+start. A value that is not 1 to 4,096 visible ASCII characters also means no
+title key, with one warning at start that never holds the value. The API never
+refuses to start for this setting. With no title key, every session gets the
+first line of its first message as its title. The
+[names and tabs contract](../../docs/protocol/cloud/agent-sessions-names-and-tabs.md#session-titles)
+defines the title rules.
+
 Optional billing verifies both seat prices once at startup. A failed seat
 price check makes Checkout unavailable, omits the unverified amount and
 prevents seat writes. A separate meter and overage price check enables overage,
@@ -501,7 +523,7 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use. A test puts a GitHub token source double in its `github_tokens` field. Production leaves the field empty and uses the gateway's source.
+- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, `WorkerIntervals`, and `title_models`, the factory of the session title model, for embedded use. A test puts a GitHub token source double in its `github_tokens` field. Production leaves the field empty and uses the gateway's source.
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. The login routes and the model gateway share one key ring.
 - [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the upgraded sockets, waits for the build worker to hand off its work, and then stops the gateway.
 - [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key.
@@ -534,7 +556,7 @@ setting or test detection that selects the fake runner. The
 - Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.
-- [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop and the build claim loop. The default holds the production pauses: one second, five seconds and two seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
+- [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop, the build claim loop and the session title loop. The default holds the production pauses: one second, five seconds, two seconds and 30 seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
 - [views/](./src/views/) — response schema modules preserve component names and required nullable fields beside the serde wire types.
 - [router.rs](./src/router.rs) — `RouterFactory::build` registers document paths and methods by their `Operation` IDs from one in-memory `ApiDoc`, and grants credentialed CORS to exactly the admitted app and desktop origins.
 - [route_contract.rs](./src/route_contract.rs) — validates operation IDs, methods, duplicate routes and anonymous-read capabilities before registration.
@@ -562,7 +584,8 @@ setting or test detection that selects the fake runner. The
 - [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub` and `pullRequest`.
+- [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub` and `pullRequest`.
 - [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, opens the pull request and stores GitHub's answer. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
 - [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish.
 - [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
@@ -609,3 +632,4 @@ setting or test detection that selects the fake runner. The
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md), [Publish smoke](../../docs/ops/publish-smoke.md), [Build template](../../docs/ops/build-template.md), [Maintenance](../../docs/ops/maintenance.md) and [Check recovery](../../docs/ops/check-recovery.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.
+- [Architecture: the API](../../docs/architecture/cloud-api.md) — the API process, the services that own each record, the workers that it runs, and its composition root.

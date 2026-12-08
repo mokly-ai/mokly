@@ -11,9 +11,7 @@ use axum::http::{Method, Request, header};
 use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::Runtime;
 use mkc_config::github::GitHubSettings;
-use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
-use mkc_config::settings::{Mail, Settings};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
@@ -27,9 +25,11 @@ use uuid::Uuid;
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
 use crate::model_gateway::composition::ModelGateway;
+use crate::session_titles::composition::Titles;
 
 use super::runtime::test_runtime;
 use super::seed::seed;
+use super::settings::{TitleSetup, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
 pub(super) const NOW: &str = "2026-12-03T12:00:00Z";
@@ -88,6 +88,7 @@ pub(crate) struct Fixture {
     pub(crate) router: Router,
     pub(crate) store: Arc<dyn Store>,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,
+    pub(crate) titles: Titles,
     _files: TempDir,
     schema: ScratchSchema,
 }
@@ -102,7 +103,12 @@ impl Fixture {
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
         let runtime = Arc::new(test_runtime(collide));
-        Self::build(factory(runtime), None, Vec::new(), false)
+        Self::build(factory(runtime), None, Vec::new(), false, TitleSetup::off())
+    }
+
+    pub(super) fn with_titles(titles: TitleSetup) -> Option<Self> {
+        let runtime = Arc::new(test_runtime(false));
+        Self::build(factory(runtime), None, Vec::new(), false, titles)
     }
 
     pub(crate) fn with_agent_logins(
@@ -110,49 +116,40 @@ impl Fixture {
         http_loopback: bool,
     ) -> Option<Self> {
         let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
-        Self::build(factory(runtime), None, secret_keys, http_loopback)
+        Self::build(
+            factory(runtime),
+            None,
+            secret_keys,
+            http_loopback,
+            TitleSetup::off(),
+        )
     }
 
     /// The API that `factory` composes over a seeded scratch schema, with
-    /// `github` as its GitHub settings.
+    /// `github` as its GitHub settings and the title key and title model
+    /// factory of `titles`.
     pub(super) fn build(
         factory: ConfiguredApplicationFactory,
         github: Option<GitHubSettings>,
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
+        titles: TitleSetup,
     ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
-        let address = "127.0.0.1:0".parse().unwrap();
-        let app = factory
-            .compose(Settings {
-                bind: address,
-                database_url: schema.scoped_url().into(),
-                trusted_proxies: Default::default(),
-                app_origin: ORIGIN.into(),
-                api_origin: "https://api.mokly.example".into(),
-                desktop_client: false,
-                mail: Mail::Log,
-                preview_sign_in: None,
-                github,
-                billing: None,
-                builds: None,
-                secret_keys,
-                http_loopback,
-                publications: PublicationSettings {
-                    upload_memory_bytes: 536_870_912,
-                    upload_blob_gzip: false,
-                    ingest_workers: 1,
-                    domain: "catalogues.example.net".into(),
-                    scheme: "https".into(),
-                    port: None,
-                    bind: address,
-                    signing_key: "a".repeat(64),
-                    storage: FileStorage::Local(files.path().to_owned()),
-                    hot_cache_bytes: 0,
-                },
-            })
-            .unwrap();
+        let app = ConfiguredApplicationFactory {
+            title_models: titles.models,
+            ..factory
+        }
+        .compose(settings(
+            schema.scoped_url(),
+            files.path(),
+            github,
+            secret_keys,
+            http_loopback,
+            titles.key,
+        ))
+        .unwrap();
         let store = PgStoreFactory {
             runtime: Arc::new(SystemRuntime),
         }
@@ -164,6 +161,7 @@ impl Fixture {
             router: app.build_router(Arc::new(Unimock::new(()))).unwrap(),
             store,
             model_gateway,
+            titles: app.titles.clone(),
             _files: files,
             schema,
         })

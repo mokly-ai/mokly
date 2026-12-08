@@ -20,7 +20,8 @@ use uuid::Uuid;
 
 use super::notice_cases::{
     Case, RollbackSession, agent_branch_notice, agent_event_notice, agent_session_notice,
-    assert_cases, collect_notices, record_case, records, send_fence, time, user_row,
+    assert_cases, collect_notices, record_case, record_title_cases, records, send_fence, time,
+    user_row,
 };
 
 #[test]
@@ -141,15 +142,11 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             &mut cases,
         );
 
-        diesel::update(agent_sessions::table.find(session.id))
-            .set(agent_sessions::title.eq(Some("Named session".to_owned())))
-            .execute(&mut connection)
-            .unwrap();
-        record_case(
+        record_title_cases(
+            store.as_ref(),
             &mut connection,
             project,
-            "title",
-            vec![agent_session_notice(session.id, 2)],
+            session.id,
             &mut cases,
         );
 
