@@ -19,6 +19,8 @@
     component, the supplied slots.
 - **Background:**
   - `crates/mokly-model/README.md:91-106` says what detail validation checks.
+    It is part of the paragraph at lines 56-106. Its sentences that start
+    "Detail validation checks" are at lines 85 and 91.
     Lines 97-100 describe the optional `reasons` of each entry, and they link
     the entry details contract. Lines 100-101 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that
@@ -73,8 +75,8 @@
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     paragraph. Its option D rewords the position sentence at
-    `crates/mokly-model/README.md:93-96`, in the paragraph that starts
-    "Detail validation checks", whose lines 97-102 this item edits. Make both
+    `crates/mokly-model/README.md:93-96`, in the paragraph at lines 56-106,
+    whose lines 97-102 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the

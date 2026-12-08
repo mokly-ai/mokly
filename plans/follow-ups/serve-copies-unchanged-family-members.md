@@ -72,9 +72,12 @@
     the rebuild build and replace each family whole, so their members always
     share one stored revision.
   - Serve keeps one in-memory `EntryDetail` for each member, which its
-    producers build and the shared encoder takes. A design call of 2026-11-28
-    keeps these in-memory types, because the render answer, the frame
-    adapters, inspection and Changes keep their inputs.
+    producers build and the shared encoder takes.
+  - A design call of 2026-11-28 says that each reader decodes a detail file
+    into today's in-memory types, because the render answer, the frame
+    adapters, inspection and Changes keep their inputs. It does not name the
+    encoder input or the Serve store. Since the user's answer of 2026-12-05,
+    it holds for the viewer's `decodeEntryDetail` only.
   - The Rust readers do not return `EntryDetail`. On 2026-12-05 the user chose
     that they keep the record table and the head of a file once. So
     `readers::detail` and `readers::detail_lenient` return one

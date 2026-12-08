@@ -40,8 +40,11 @@
     `ContractViolation::ComponentVariant`,
     `ContractViolation::FlowMembership` or `ContractViolation::FlowStep`. The
     rejection loop of `crates/mokly-model/src/_tests_/public_reader_tests.rs`
-    covers a missing screen parent, at line 94, with an `is_err()` assertion
-    only.
+    covers a missing screen parent, at line 112, with an `is_err()` assertion
+    only. That case never reaches the `ScreenVariant` scan. Its screen keeps
+    the `detailId` of `metadata()`, at line 15, so `check_id_placement`
+    rejects it with `DetailIdentity` at `crates/mokly-model/src/readers.rs:67`,
+    before `validate` runs. So no test reaches any of the four checks.
   - No product code in this repository calls the index readers yet. Step 2 of
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     reads the index of each upload with `readers::index_lenient`.

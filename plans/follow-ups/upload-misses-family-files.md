@@ -29,7 +29,7 @@
   - `validate_family(&mut self, file)` at lines 50-99 takes one `DetailFileRead`. It requires the file to hold the family of the index in index order. Then it checks the fence once, each member against its index record, each table record once, and each view.
   - `validate_family` takes the parent path from the read file, not from the archive path of the file. So it cannot detect a file at another path, or a family without a file.
   - The planned receiver task, steps 3 and 4 of `plans/follow-ups/receiver-read-model-validation.md`, reads each current and each removed detail file that the upload holds. Its step 4 says to add no rule that the readers do not apply.
-  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 146-148 give the reason: the check depends on the index of this upload.
+  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 151-153 give the reason: the check depends on the index of this upload.
   - The receiver example at `crates/mokly-model/README.md:202-242` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
 - **Problem:** An upload can lack a family file or a historical file, or put a file at another path. It still passes every rule that a receiver must apply. The viewer then fails that page, and Try again cannot fix it.
 - **Impact if no action:** A damaged or hand-made upload is published. Its readers see failed pages until the next upload.

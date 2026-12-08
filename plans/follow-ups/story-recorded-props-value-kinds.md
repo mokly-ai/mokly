@@ -15,8 +15,10 @@
   - **Recorded props:** the props of a use in the data form of the record,
     under the section "Value Forms" of the recorded props page.
   - **Props key:** a digest of the recorded props of a use. The sidecar
-    computes it, and the Rust core computes it again from the record with
-    `props_key`.
+    computes it. The detail readers of the Rust core compute it again from
+    the record with `material::decode_keyed`, through `keyed_usage_props`,
+    and the in-memory usage check computes it with `props_key`. Both give the
+    same digest.
   - **Implementation proof:** a pair of uses with equal inputs and different
     output. Changes then lists the receiving component as changed.
   - **Changes:** Mokly's comparison of the working catalogue with a base
@@ -182,6 +184,10 @@
   - [story-content-container-copies.md](./story-content-container-copies.md):
     a weak link. It cites the same `copyContainer` function, for the record
     of an array subclass.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md): the
+    same line. Its option A replaces the `props_key` call at
+    `crates/mokly-model/src/usage_context.rs:58`, which the Location here
+    names. The digest stays the same, so the fixes do not conflict.
 - **Recommendation:** E, changed from the review's C by its check, with the
   check of the record that the second review added. E checks the record that
   Changes compares, so it closes every collision that the probes found, also

@@ -43,10 +43,10 @@
 - **Previous examples:**
   - The two decodes above, fixed in `54782b79c` and `4c94c4d61`.
   - Commit `5cba4dc4b` of 2026-11-20, which moved Mokly Cloud into this repository, brought the allocation regressions of `crates/mkc-mokly-contract/tests/memory.rs` for large arrays and object maps.
+  - The core detail readers of `crates/mokly-model` copied each shared record into every view that names it, so a hostile upload could exhaust the memory of the receiver. Since the smaller catalogue JSON change, `readers::detail_lenient` returns one `DetailFileRead` for each file, which keeps the head and the record table once.
 - **Related:**
-  - `plans/follow-ups/receiver-read-model-validation.md`: the same class. It would run the core readers on uploads, and they build a whole tree, which option C does not see, because it scans only `crates/mkc-mokly-contract/src`.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same class. It would run the core readers on uploads, and they build a whole tree, which option C does not see, because it scans only `crates/mkc-mokly-contract/src`. The whole-tree parse into one `serde_json::Value` is at `crates/mokly-model/src/readers.rs:141-144`.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same class. It moves the receiver onto the types of `crates/mokly-model`, whose readers build a whole tree outside the files that option C scans.
-  - The core detail readers had a case of the same class, receiver memory when they read a hostile upload: they copied each shared record into every view that names it. Now `readers::detail_lenient` returns one `DetailFileRead` for each file, which keeps the head and the record table once. The whole-tree parse into one `serde_json::Value` at `crates/mokly-model/src/readers.rs:141-144` stays. Option C here does not see that parse, because it scans only `crates/mkc-mokly-contract/src`.
   - `plans/follow-ups/write-failure-rule-matches-shapes.md`: the same kind of fix. It shows that a shape rule needs a new case for each way around it, so the rule of option C must also match imports and aliases.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same files. One of its options also adds a rule under `rules/rust` with its test under `rules/_tests_`.
   - `plans/follow-ups/two-decoders-for-tagged-props.md`: the same class in the Mokly core, where the sidecar client and the model readers decode tagged props with two decoders. Neither fix covers the other.

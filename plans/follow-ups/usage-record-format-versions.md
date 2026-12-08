@@ -54,8 +54,9 @@
   - No production caller of the released contextual reader exists yet.
     Mokly Cloud will be one:
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)
-    plans a receiver check with `readers::detail_lenient` and
-    `detail_context::validate_with`.
+    plans a receiver check with `readers::detail_lenient`,
+    `FamilyValidation::new` and `validate_family`, in its step 3, at
+    `receiver-read-model-validation.md:221-231`.
   - The cloud receiver gates only the upload envelope and the index version,
     at `crates/mkc-mokly-contract/src/index.rs:28-43`.
 - **Problem:**

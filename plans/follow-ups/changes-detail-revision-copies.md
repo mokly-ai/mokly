@@ -503,7 +503,15 @@
     a publication that changes one member of a family copies its unchanged
     members, and that item holds the fix. Its option C changes
     `RecentDetails::publish`, and option I here adds a record form to the
-    same function. The later change adapts to the earlier one.
+    same function. The later change adapts to the earlier one. The copy of
+    unchanged members at `crates/mokly-server/src/detail_encoding.rs:42-46`
+    and the stamp in `crates/mokly-server/src/detail_publication.rs` share
+    one cause: a per-member `EntryDetail` that repeats family data. The Rust
+    readers no longer have that cause: they return one `DetailFileRead` for
+    each file, at `crates/mokly-model/src/detail_read.rs`, which Serve does
+    not use. Option D of that item would carry one family value into the
+    Serve snapshot. If that value lands first, the ready record of I keeps
+    that family value, not a list of member details.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md):
     the same code, the reuse branch of `RecentDetails::publish` at
     `crates/mokly-server/src/detail_publication.rs:63-72` and the family
@@ -512,18 +520,6 @@
     they reuse also skips the encoder that gives the `detail-size` warning.
     Under option C of that item, Serve reports the warning from the installed
     files, so I then needs no change for it.
-  - The copy of unchanged family members at
-    `crates/mokly-server/src/detail_encoding.rs:42-46` and the stamp in
-    `crates/mokly-server/src/detail_publication.rs` share one cause: a
-    per-member `EntryDetail` that repeats family data. The Rust readers no
-    longer have that cause. On 2026-12-05 the user chose that they keep the
-    record table and the head of a file once, so they return one
-    `DetailFileRead` for each file, at `crates/mokly-model/src/detail_read.rs`.
-    Serve does not use that value. Option D of
-    [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
-    would carry one family value into the Serve snapshot. If that value lands
-    first, the ready record of I keeps that family value, not a list of member
-    details.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same code. Its option D changes the index encode at
     `crates/mokly-server/src/changes.rs:212-215`, inside `changes::project`.

@@ -206,6 +206,12 @@
     [cloud-contract-types-use-mokly-model.md](./cloud-contract-types-use-mokly-model.md)
     replaces the cloud's own Mokly contract types in `mkc-mokly-contract`
     with the `mokly-model` types. Both changes touch the same crate.
+  - History: an item of 2026-11-28, "The catalogue index nears the file
+    ceiling", proposed moving per-entry fields out of the index. Index 11
+    does so and already updates the receiver's index gate.
+  - History: #667 settled the earlier
+    [marker checks proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-reader-checks.md).
+    Readers accept `sameDocument` without checking its three facts.
 - **Task:**
   1. Add `mokly-model` as a workspace dependency of `mkc-mokly-contract`.
      The receiver and the embedded workspace `@mokly/viewer` then read the
@@ -216,10 +222,13 @@
      check it with `validate_family` of one
      `mokly_model::family_validation::FamilyValidation` for the upload, which
      also requires the family of the index in index order. With entry detail
-     version 5, each current detail file is a family file. Build the
-     validation with `FamilyValidation::new` from the index and the read
-     component family files, each a `DetailFileRead`. The head of each of
-     those files supplies the component schema, so read those files first.
+     version 5, each current detail file is a family file. The component
+     family files are the family files of the component parents of the
+     index. Build the validation with `FamilyValidation::new` from the index
+     and the read component family files, each a `DetailFileRead`. The head
+     of each of those files supplies the component schema, so read those
+     files first. The receiver example at `crates/mokly-model/README.md:202-242`
+     shows this read order.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
      do not apply.
@@ -242,7 +251,8 @@
      - Publish a good catalogue, such as `examples/basic/mokly.config.json`.
        Cloud accepts it, and the embedded viewer shows it.
      - Publish a bad catalogue, for example one with `usage` in an index
-       record or a detail with an invalid instance key. Cloud answers 400
+       record, or a detail whose usage row has an invalid `instanceKey`. A
+       table record stores no key since entry detail 5. Cloud answers 400
        or 422, and the CLI reports `upload-invalid-bundle`.
   9. Remove the receiver clauses of the status lines that link this item
      from `docs/protocol/mokly-upload-validation.md`,
@@ -317,9 +327,6 @@
     records the earlier compatibility gap for story usage. Index 11 and
     entry detail 5 carry those usage rules together. This task runs their
     current readers at upload.
-  - The 2026-11-28 "The catalogue index nears the file ceiling" item
-    proposed moving per-entry fields out of the index. Index 11 does so and
-    already updates the receiver's index gate.
   - [receiver-buffered-decode-lint.md](./receiver-buffered-decode-lint.md)
     covers the same class: the core readers that this task runs on uploads
     parse the whole text into one `serde_json::Value`, and its lint covers
@@ -330,8 +337,6 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
-  - #667 settled the earlier [marker checks proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-reader-checks.md).
-    Readers accept `sameDocument` without checking its three facts.
   - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
     a check that protects this work. Its option E publishes the real
     `mokly publish --base HEAD` output, whose comparison generation holds no
@@ -359,6 +364,9 @@
     of this task run on every upload.
   - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
     removes a second encode from `usage_context::validate_with`, the
-    in-memory usage check. Step 3 of this task runs the file checks of
-    `FamilyValidation`, which compute each props key with
-    `material::decode_keyed`, so the task does not run that check.
+    in-memory usage check. Step 3 of this task does not run that check. The
+    reader computes each props key once: `keyed_usage_props` at
+    `crates/mokly-model/src/detail_records.rs:132` calls
+    `material::decode_keyed`. `FamilyValidation` computes no key, and its
+    table check only decodes the props, at
+    `crates/mokly-model/src/detail_view_check.rs:23`.

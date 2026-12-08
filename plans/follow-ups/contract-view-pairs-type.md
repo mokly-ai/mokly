@@ -43,6 +43,7 @@
 - **Previous examples:**
   - The repeated pairs of the crafted index above, fixed in commit `4c94c4d61`.
   - The same commit gave the store the fixed set of `ScreenViews` for the same reason.
+  - The core detail readers of `crates/mokly-model` copied each table record once for each view that names it. Since the smaller catalogue JSON change, `readers::detail_lenient` returns one `DetailFileRead` for each file, which keeps the head and the record table once, so its memory stays in proportion to the file. Option C here runs these readers in completion.
 - **Related:**
   - `plans/follow-ups/receiver-read-model-validation.md`: the same rule. Option C here is the content check of that item, whose core reader refuses repeated pairs.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same code. It replaces `ViewAxes`, `Viewport` and `ColorScheme` with the types of `crates/mokly-model`, and option B here builds a new type on them, so one branch should do both or the later one adapts.
@@ -51,7 +52,6 @@
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: the same lines. Its doc fix checks whether `crates/mkc-publications/src/screens.rs:28-40` still drops a screen without views, and option B here changes that code.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option C changes the strings of the public `Screen` type, and option B here changes its views, so one branch should change the type once.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model` beside the contract `ViewAxes`.
-  - The core detail readers had a case of the same class: they copied each table record once for each view that names it. Now `readers::detail_lenient` returns one `DetailFileRead` for each file, which keeps the head and the record table once, so its memory stays in proportion to the file. Option C here runs the core readers in completion, as `plans/follow-ups/receiver-read-model-validation.md` plans.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same class and the same file, receiver memory from one crafted upload in `crates/mkc-mokly-contract/src/index_document.rs`. Commit `4c94c4d61` fixed the repeated view pairs here and the version probe there. Its option C adds a lint against buffered decodes. B here gives the views of a screen a type without repeats, so the fixes do not overlap.
 - **Recommendation:** B. It removes repeats in the one type that every reader uses, without the Large content check.
 - **Action:** fix after merge, apply B, because it changes a public type of `crates/mkc-mokly-contract` and its callers, and the removal in `screens::current` covers both readers today.
