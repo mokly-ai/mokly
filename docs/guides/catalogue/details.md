@@ -78,7 +78,7 @@ component. For an element outside every component, the chip names the entry.
 
 While the pointer rests on a frame, a thin outline and a tag show what a click
 there selects: a component or an element. Where a click would select nothing,
-such as on a component's own text, no outline shows. A touch screen shows no
+such as on a component's own text, no outline shows. A narrow screen shows no
 outline. Elements become selectable when the frame's element details are
 ready, and component clicks work while they load. A frame without element
 details reads `Element details aren’t available for this frame.` under a

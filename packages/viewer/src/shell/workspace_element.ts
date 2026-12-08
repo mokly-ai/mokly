@@ -2,20 +2,18 @@
  * What a workspace reads for an element selection and for its hover
  * outline: the titles of the catalogue's components, the selected element
  * with its name and its Selection details, the canvas's hover outline in the
- * canvas mode of the shown tab, and the press of the chip that names a
- * selected element's holding component. That press selects the copy of the
- * component that holds the element, shows it in Selection, and, on a phone,
- * pans it above the open panel sheet, as each control of the sheet that
- * names a selection does.
+ * canvas mode that the canvas's clicks read, and the press of the chip that
+ * names a selected element's holding component. That press selects the copy
+ * of the component that holds the element, shows it in Selection, and, on a
+ * phone, pans it above the open panel sheet, as each control of the sheet
+ * that names a selection does.
  */
 
 import { useMemo } from "react";
 
-import type { PanelTab } from "@mokly/ui/panel-tabs";
-
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasHoverOutline } from "./canvas_hover_reader.js";
-import { workspaceCanvasMode } from "./canvas_modes.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import type {
   ShellFrameRegistry,
@@ -32,15 +30,16 @@ import type { WorkspaceData } from "./workspace_data.js";
 
 export function useWorkspaceElement({
   data,
+  mode,
   picks,
   plan,
   registry,
   session,
   sourceOf,
-  tab,
-  wide,
 }: {
   data: WorkspaceData;
+  /** The canvas mode of the shown tab, which the canvas's clicks read. */
+  mode: CanvasMode;
   picks: WorkspaceCanvasSelection;
   /** The frame that holds the selection. */
   plan: CanvasFramePlan | undefined;
@@ -49,8 +48,6 @@ export function useWorkspaceElement({
   session: ShellFrameSession | undefined;
   /** The source file of an entry, by its path. */
   sourceOf(path: string): string | undefined;
-  tab: PanelTab;
-  wide: boolean;
 }): {
   element: SelectedElementView | undefined;
   hover: CanvasHoverOutline | undefined;
@@ -78,11 +75,10 @@ export function useWorkspaceElement({
     titles,
   });
   const hover = useCanvasHover({
-    mode: workspaceCanvasMode(tab, data.removed === true),
+    mode,
     selected,
     sessions: picks.sessions,
     titles,
-    wide,
   });
   return { element, hover, titles };
 }

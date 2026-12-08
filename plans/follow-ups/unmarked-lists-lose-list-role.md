@@ -20,7 +20,7 @@
       `packages/ui/src/instance-tree/instance-tree.css:10`.
     - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
       list, and `.mbk-inspect-variants` at
-      `packages/ui/src/inspect-panel/inspect-panel.css:128`.
+      `packages/ui/src/inspect-panel/inspect-panel.css:142`.
     - `packages/ui/src/compared-rail/compared-rail.tsx:51`, the Compared rail,
       an `ol`, and `.mbk-compared-rail` at
       `packages/ui/src/compared-rail/compared-rail.css:6`.

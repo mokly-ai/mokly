@@ -110,7 +110,7 @@ test("an element with its own line names its holding component, its tag, id and 
       instanceId: "top",
     },
     tag: "div",
-    id: "bar",
+    idAttribute: "bar",
     classes: ["toolbar", "actions", "main"],
     source: { kind: "element", path: TEMPLATE, line: 3 },
   });
@@ -126,9 +126,8 @@ test("an element without its own line shows the line where its holding component
       instanceId: "save",
     },
     tag: "button",
-    id: undefined,
     classes: ["action"],
-    source: { kind: "use", component: "Action", path: SCREEN, line: 27 },
+    source: { kind: "use", path: SCREEN, line: 27 },
   });
   // Welcome writes the paragraph into the Toolbar's slot, so the Toolbar
   // holds it, and its source is the line where Welcome uses the Toolbar.
@@ -141,9 +140,8 @@ test("an element without its own line shows the line where its holding component
       instanceId: "top",
     },
     tag: "p",
-    id: undefined,
     classes: [],
-    source: { kind: "use", component: "Toolbar", path: SCREEN, line: 12 },
+    source: { kind: "use", path: SCREEN, line: 12 },
   });
 });
 
@@ -151,7 +149,6 @@ test("an element of the entry without its own line shows the entry's file withou
   assert.deepEqual(details(0), {
     owner: { kind: "entry", title: "Welcome" },
     tag: "main",
-    id: undefined,
     classes: ["page"],
     source: { kind: "entry", path: SCREEN },
   });

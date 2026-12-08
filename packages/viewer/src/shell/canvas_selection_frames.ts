@@ -1,8 +1,8 @@
 /**
  * The frames that the canvas selection follows: the mounted session of each
- * frame of a workspace's canvas, or of a use case's step frames, the state that the selection reads of each
- * frame, the selection that a route names, and the frame that a variant
- * set's selected frame moves to in the compact layout.
+ * frame of a workspace's canvas, or of a use case's step frames, the state that
+ * the selection reads of each frame, the selection that a route names, and the
+ * frame that a variant set's selected frame moves to in the compact layout.
  */
 
 import type { CanvasFramePlan } from "./canvas_frames.js";

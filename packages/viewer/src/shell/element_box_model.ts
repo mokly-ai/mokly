@@ -10,11 +10,10 @@
  * without the element, measures nothing.
  */
 
-import { FrameBoxReader } from "./frame_box_reader.js";
+import { FrameBoxReader, type BoxReading } from "./frame_box_reader.js";
 import { sessionCheckedElements } from "./frame_element_details.js";
 import type { ShellFrameSession } from "./frame_registry.js";
-import type { InstanceBoxReading } from "./instance_box_model.js";
-import { instanceBoxSizes, smallestBox } from "./instance_box_sizes.js";
+import { elementBoundaryBox, instanceBoxSizes } from "./instance_box_sizes.js";
 
 /** Serialize the measurements of a selected element. */
 export class ElementBoxModelReader extends FrameBoxReader<number> {
@@ -29,7 +28,7 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
   read(
     session: ShellFrameSession | undefined,
     element: number | undefined,
-  ): InstanceBoxReading | undefined {
+  ): BoxReading | undefined {
     return this.readTarget(session, element);
   }
 
@@ -45,7 +44,7 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
     session: ShellFrameSession,
     _mounted: NonNullable<ShellFrameSession["mounted"]>,
     element: number,
-    apply: (reading: InstanceBoxReading | undefined) => void,
+    apply: (reading: BoxReading | undefined) => void,
   ): Promise<void> {
     const checked = sessionCheckedElements(this.registry, session);
     if (!checked?.map.rows[element]) return;
@@ -62,11 +61,7 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
       "element",
       () => mounted.listElementBoundaries([element]),
     );
-    const box = smallestBox(
-      boundaries.flatMap((boundary) =>
-        boundary.element === element ? boundary.boxes : [],
-      ),
-    );
+    const box = elementBoundaryBox(boundaries, element);
     apply(box ? { box } : undefined);
   }
 }

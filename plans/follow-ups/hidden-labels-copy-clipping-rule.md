@@ -26,7 +26,7 @@
     - `packages/ui/src/canvas-frame/canvas-frame.css:162`,
       `.mbk-canvas-frame-step-word`, drawn at
       `packages/ui/src/canvas-frame/frame-label.tsx:128`.
-    - `packages/ui/src/inspect-panel/inspect-panel.css:189`,
+    - `packages/ui/src/inspect-panel/inspect-panel.css:203`,
       `.mbk-inspect-variant-changed-text`, drawn at
       `packages/ui/src/inspect-panel/inspect-head.tsx:128`.
     - `packages/ui/src/comparison-evidence/comparison-evidence.css:173`,

@@ -7,7 +7,10 @@
   finding 3. It is the wider fix C that the branch split off. It also holds
   the problem of the path chip that the finding check found outside the scope.
   On 2026-12-04 review round 2, finding 8, added the selector-row mode of C,
-  the wider fix of that finding.
+  the wider fix of that finding. On 2026-12-08 the branch
+  `calummoore/element-inspection-element-selection-ui-2bh9`, review round 1,
+  finding 1, added the Selection source line, a third place with its own copy
+  of the part rule.
 - **Location:**
   - `packages/ui/src/metadata-row/metadata-row.tsx:109`, `MetadataPath`, the
     path chip of the Path row. It puts each segment in a `.mbk-path-part` span,
@@ -15,29 +18,47 @@
     path never wraps inside a segment.
   - `packages/ui/src/metadata-row/metadata-row.css:56-65`, the rules
     `.mbk-path` and `.mbk-path-part`, with `white-space: nowrap` at line 64.
-  - `packages/ui/src/inspect-panel/inspect-panel.css:110`,
+  - `packages/ui/src/inspect-panel/inspect-panel.css:124`,
     `.mbk-inspect .mbk-code`, the wrap rule of a code chip in the panel.
   - `packages/ui/src/comparison-evidence/file-card.tsx:22`, `Parts`, which
     draws the parts of a file's folder and of a selector, and
     `packages/ui/src/comparison-evidence/wrap-parts.ts`, which splits them.
   - `.mbk-evidence-part`, the part rule of the card, at
     `packages/ui/src/comparison-evidence/comparison-evidence.css:149`.
+  - `packages/ui/src/inspect-selection/selection-parts.tsx:84`,
+    `sourcePathParts`, which splits the path of the Selection source line with
+    `pathParts`, and `:96`, `SourceLine`, which draws each part in a
+    `.mbk-inspect-source-part` span.
+  - `.mbk-inspect-source-part`, the copy of the card's part rule for the
+    source line, at `packages/ui/src/inspect-selection/inspect-selection.css:97`.
   - The rule `.mbk-evidence-selectors code > .mbk-evidence-part:first-child`
-    at line 225 of the same sheet, which makes the first part of a selector
+    at `packages/ui/src/comparison-evidence/comparison-evidence.css:225`, which makes the first part of a selector
     inline text.
   - `examples/basic/specs/design/canvas/parts/inspect.tsx:20`, `WrappingPath`,
     the copy of the path chip parts in the Canvas mockups, and `.cv-path-part`
-    at `examples/basic/design-canvas-inspect.css:272`.
+    at `examples/basic/design-canvas-inspect.css:272`. Its seven call sites,
+    under `examples/basic/specs/design/canvas/`: `parts/inspect.tsx:165` and
+    `:170`, `parts/inspect_entries.tsx:50` and `:134`,
+    `parts/inspect_selection.tsx:99` and `parts/inspect_element.tsx:61`, the
+    Selection source line of the mockups, and
+    `outcomes/parts/invoice_inspect.tsx:62`.
   - The path chip tests, which check markup only:
     `packages/ui/tests/inspect-panel.test.tsx:151` and
     `packages/viewer/tests/nav_rows_render.test.tsx:65`.
   - `tests/browser/comparison_evidence_wrap.spec.ts`, the bare-page browser
     test of the card, and its entry
     `tests/browser/comparison_evidence_wrap_entry.tsx`.
+  - `tests/browser/inspect_source_wrap.spec.ts:103`, the bare-page browser
+    test of the source line in the 312px and the 284px panel, and its entry
+    `tests/browser/inspect_source_wrap_entry.tsx`.
   - The other files that name `.mbk-evidence-part`:
     `tests/helpers/evidence_card_markup.ts:38`,
     `packages/ui/tests/evidence-card-fixture.tsx:19`, and
     `tests/browser/comparison_evidence_wrap.spec.ts:33`.
+  - The other files that name `.mbk-inspect-source-part`:
+    `tests/browser/inspect_source_wrap.spec.ts:32`,
+    `packages/ui/tests/inspect-selection.test.tsx:78`, and
+    `packages/ui/tests/inspect-element.test.tsx:158`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
   - `packages/ui/README.md:229-231`, the sentence of `MetadataPath`, and
@@ -89,9 +110,21 @@
     monospace chips that may wrap after each `/`.
   - `MetadataPath` puts each segment in a span with `white-space: nowrap`, and
     a `<wbr>` after its `/`.
-  - So the package holds two copies of the rule that a line breaks only
-    between parts, each with its own markup and its own stylesheet. The
-    Canvas mockups hold a third copy for the path chip, in `WrappingPath`.
+  - The Selection section of Inspect ends with a source line, such as
+    `Action at src/components/toolbar/toolbar.mokly.tsx:27`. Since
+    2026-12-08 it draws each folder with its `/` as a part, and the file name
+    with its line number as the last part. Its class
+    `.mbk-inspect-source-part` copies the card's part rule:
+    `display: inline-block`, `max-width: 100%`, `text-indent: 0`,
+    `overflow-wrap: anywhere`, and `vertical-align: top`. It took its own
+    class so that the Selection sheet does not depend on the card's sheet.
+  - So the package holds three copies of the rule that a line breaks only
+    between parts, each with its own markup and its own stylesheet: the card,
+    the path chip, and the source line. The Canvas mockups hold a fourth copy
+    for the path chip, in `WrappingPath`. The mockups also draw their
+    Selection source line with `WrappingPath`, with `.cv-path-part` and
+    `white-space: nowrap`, so the mockup source line follows the rule of the
+    path chip, not the part rule of `SourceLine`.
   - The card's rule had only DOM tests, which cannot see a line break. On
     2026-12-04 the branch added `tests/browser/comparison_evidence_wrap.spec.ts`.
     It renders an open card in the 312px Changes tab, with long folders, a
@@ -107,8 +140,8 @@
 - **Problem:** A path segment wider than the chip cannot wrap, because
   `.mbk-path-part` sets `white-space: nowrap`. So a long folder or entry name
   runs past the edge of the chip, by the CSS rules, and no test measures it.
-  The card and the chip follow two copies of one rule, so a fix of one copy
-  does not reach the other.
+  The card, the chip, and the source line follow three copies of one rule,
+  so a fix of one copy does not reach the others.
 - **Screenshot:** None, because no browser ran when the branch recorded this
   item. A picture would box the Path row of the head where a folder name wider
   than the chip runs past the chip's edge.
@@ -132,8 +165,19 @@
     - A segment wider than the chip then wraps inside the chip. Update the
       comment of `MetadataPath`, which says that a path never wraps inside a
       segment.
+    - Move the Selection source line to the component: `SourceLine` draws its
+      parts with it, and `.mbk-inspect-source-part` goes. Update the three
+      files that name that class. `SourceLine` stays in
+      `selection-parts.tsx`, so the entry of `InspectSelection` at
+      `packages/ui/README.md:696-700`, which names the source line of
+      `selection-parts.tsx`, stays true and does not change. Keep the checks of
+      `tests/browser/inspect_source_wrap.spec.ts`: each folder and file name
+      stays whole, a name with a hyphen does not break at the hyphen, and a
+      name wider than the line wraps inside the panel, at 312px and 284px.
     - Make `WrappingPath` of the Canvas mockups render the same component, as
-      `AGENTS.md` asks for a shared component that `@mokly/ui` provides.
+      `AGENTS.md` asks for a shared component that `@mokly/ui` provides. Its
+      seven call sites in **Location** then draw the new parts, the
+      Selection source line of the mockups included.
       Delete `.cv-path-part` and the copied chip rule at
       `examples/basic/design-canvas-inspect.css:266`.
     - Give the component one bare-page browser test of both halves of the
@@ -150,10 +194,11 @@
       at lines 734-749.
     - Import the new component sheet in each sheet that loads the parts:
       - `packages/ui/src/styles.css`, which sets the cascade order. It loads
-        `metadata-row.css` at line 16, and `comparison-evidence.css` at line
-        25 of the same list. Place the new sheet so that each rule that
-        restyles a part, such as the first-part rule of the selector rows,
-        still wins.
+        `metadata-row.css` at line 16, `inspect-selection.css`, which holds
+        the copy of the part rule for the source line, at line 19, and
+        `comparison-evidence.css` at line 25 of the same list. Place the new
+        sheet so that each rule of these sheets that restyles a part, such
+        as the first-part rule of the selector rows, still wins.
       - `examples/basic/design-canvas-changes.css:9`, beside the import of the
         evidence sheet.
       - `examples/basic/design-library/inspector/metadata-row.css:5`, beside
@@ -164,17 +209,17 @@
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`.
     - Cost: a new package component with its stylesheet. It also changes two
-      components, three importing sheets, the Canvas mockups, and the three
-      test files that name the part class.
+      components and the Selection source line, three importing sheets, the
+      Canvas mockups, and the six test files that name the two part classes.
       The path chip also changes on screen: a segment wider than the chip then
       wraps inside it.
   - **D.** Fix the path chip alone. Give `.mbk-path-part` the card's part rule:
     an inline block with `max-width: 100%` and `overflow-wrap: anywhere`, in
     place of `white-space: nowrap`. Add a bare-page browser test of the chip,
     and update the comment of `MetadataPath`. The design library imports
-    `metadata-row.css`, so D needs the mockup check too. Cost: the two copies
-    of the rule stay, and the Canvas mockups keep their own copy. Effort:
-    Small.
+    `metadata-row.css`, so D needs the mockup check too. Cost: the copies
+    of the rule in the card and the source line stay, and the Canvas mockups
+    keep their own copy. Effort: Small.
 - **Left out:**
   - A, a browser case in an existing evidence spec with long inputs. The
     branch applied B, a bare-page test of the card, in its place.
@@ -226,7 +271,19 @@
   - `plans/follow-ups/evidence-cards-share-state-across-a-variant-set.md`: the
     same `file-card.tsx`. Its option C changes the disclosure of `FileCard`,
     and C here moves `Parts` out of the file. They do not conflict.
+  - `plans/follow-ups/canvas-component-heads-details-rows.md`: the same
+    mockup code. Its recommended option C draws the Details rows of the
+    design heads with one package component, which replaces `WrappingPath`
+    in the Path row, and C here changes `WrappingPath` too. Make the two
+    changes agree on the Path row. Neither item waits for the other.
+  - `plans/follow-ups/ui-design-package-import.md`: the same imports. That
+    item decides the form of the design imports of `@mokly/ui`, and C here
+    adds repository-path imports of the new sheet to
+    `examples/basic/design-canvas-changes.css` and
+    `examples/basic/design-library/inspector/metadata-row.css`. Use the form
+    that item settles. Neither item waits for the other.
 - **Recommendation:** C. One component and one browser test then hold both
-  halves of the rule for the card, the path chip, and the mockups.
+  halves of the rule for the card, the path chip, the source line, and the
+  mockups.
 - **Action:** fix after merge, apply C, because C changes `MetadataPath`,
   outside the diff and the task scope of the branch that found it.

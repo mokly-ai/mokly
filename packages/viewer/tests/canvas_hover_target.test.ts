@@ -1,9 +1,9 @@
 /**
  * What the hover outline shows at the pointer, under the element selection's
  * "Escape And Hover" and the element pick of the host features: what a click
- * at that point would select in Inspect, nothing where the click would keep
- * the selection, and during a host's element pick the element under the
- * pointer in every tab.
+ * at that point would select in Inspect, also another copy of the selected
+ * instance, nothing where the click would keep the selection, and during a
+ * host's element pick the element under the pointer in every tab.
  */
 
 import assert from "node:assert/strict";
@@ -13,6 +13,7 @@ import { canvasHoverTarget } from "../src/shell/canvas_hover.js";
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
 
 import { checkedPage } from "./layers_fixture.js";
+import { GALLERY } from "./layers_pages_fixture.js";
 
 // A Toolbar whose slot holds an Action that the entry writes: `main` (0),
 // the Toolbar's `div.toolbar` (1), the slot's `p` (2), and the Action's
@@ -66,11 +67,47 @@ test("in Inspect the outline shows what a click would select: the component unde
   );
 });
 
-test("no outline shows outside Inspect or in the compact layout, and under Highlight components it shows the highlighted component under the pointer, never an element", () => {
+test("over another copy of the selected instance the outline shows that copy, and over the selected copy its element", () => {
+  const badge = (copy: string) =>
+    ({ kind: "instance", frame, key: "badge", copy }) as const;
+  const hover = (
+    selected: CanvasSelected,
+    number: number,
+    claim?: "workspace",
+  ) =>
+    canvasHoverTarget({
+      ...base,
+      map: GALLERY.map,
+      ranges: GALLERY.usage.ranges,
+      key: "badge",
+      element: number,
+      selected,
+      claim,
+    });
+  // The Badge's first copy holds element 2, and its later copy element 4.
+  assert.deepEqual(hover(badge("r-3"), 4), badge("r-6"));
+  assert.deepEqual(hover(badge("r-6"), 4), element(4));
+  // Under Highlight components, the outline over the selected copy shows
+  // none, and over the other copy that copy.
+  assert.equal(hover(badge("r-6"), 4, "workspace"), undefined);
+  assert.deepEqual(hover(badge("r-6"), 2, "workspace"), badge("r-3"));
+});
+
+test("no outline shows outside Inspect or in the compact layout, under Highlight components it shows the highlighted component under the pointer, never an element, and a host's instance highlight keeps the outline of Inspect", () => {
   const over = { ...base, key: toolbar, element: 1 };
   for (const mode of ["browse", "changes"] as const)
     assert.equal(canvasHoverTarget({ ...over, mode }), undefined, mode);
   assert.equal(canvasHoverTarget({ ...over, wide: false }), undefined);
+  // The host's highlight leaves the clicks of Inspect as they are, so the
+  // outline over the selected Toolbar shows the element that it holds.
+  assert.deepEqual(
+    canvasHoverTarget({
+      ...over,
+      claim: "highlight",
+      selected: toolbarCopy as CanvasSelected,
+    }),
+    element(1),
+  );
   const highlight = { ...over, claim: "workspace" as const };
   assert.deepEqual(
     canvasHoverTarget({ ...highlight, selected: element(1) as CanvasSelected }),

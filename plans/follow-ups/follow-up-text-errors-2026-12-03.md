@@ -265,6 +265,7 @@
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
     item. Neither item waits for the other.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): options that interact. That item decides the form of line pointers, a section link for a doc rule and a symbol for code. The re-anchor pass here can use the form of its answer. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

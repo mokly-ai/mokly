@@ -33,7 +33,7 @@
   `docs/protocol/mokly-component-workspace-design.md:36-90`, and
   `docs/protocol/mokly-viewer-selection-presentation.md:19-20` and lines
   39-82 in "Selected Instance". The last page gives the fixed label size at
-  lines 154-159, section "Tags At A Small Zoom". `docs/protocol/mokly-viewer-instance-copies.md:17-19`
+  lines 161-166, section "Tags At A Small Zoom". `docs/protocol/mokly-viewer-instance-copies.md:17-19`
   gives the copy that a label selects. "Browse and Inspect", part
   "Highlight components", in `plans/element-inspection.md` records the
   Milestone 26 calls.
@@ -216,7 +216,7 @@
     result at every zoom. The shipped viewer and the protocol keep the label
     at its size while the boxes scale (the `left` and `top` of
     `workspaceHighlightLabels` at `workspace_inspection_labels.tsx:65-66`
-    and line 85, and `docs/protocol/mokly-viewer-selection-presentation.md:154-159`).
+    and line 85, and `docs/protocol/mokly-viewer-selection-presentation.md:161-166`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
     "Highlight components" uses the sizes the canvas draws for the test.

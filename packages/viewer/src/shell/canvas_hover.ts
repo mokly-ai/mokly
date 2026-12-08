@@ -2,12 +2,14 @@
  * What the hover outline shows at the pointer, under the
  * [hover rule](../../../../docs/protocol/mokly-viewer-element-selection.md#escape-and-hover):
  * what a click at that point would select, by the click's own rule,
- * `canvasClickSelection`, with the copy of `clickCopy`. The outline shows in
- * Inspect only, never in the compact layout, and not where a click would
- * keep the selection or select what is selected already, because such a
- * click changes nothing. Under Highlight components, it follows the click,
- * so it shows the highlighted component under the pointer and never an
- * element. During a host's
+ * `canvasClickSelection`, which also decides the shown tab and the
+ * inspection's claim. So the outline shows in Inspect only, and under
+ * Highlight components it follows the click: it shows the highlighted
+ * component under the pointer and never an element. The hover adds its own
+ * rules: it never shows in the compact layout, and not where a click would
+ * keep the selection or select what is selected already, the same place of
+ * an instance or the same element, because such a click changes nothing.
+ * During a host's
  * [element pick](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick),
  * in every tab, it shows the element under the pointer that the pick
  * offers, and the canvas's own outline shows during no host pick.
@@ -15,34 +17,27 @@
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
-import { canvasClickSelection } from "./canvas_click_selection.js";
-import { clickSelects, type CanvasMode } from "./canvas_modes.js";
+import {
+  canvasClickSelection,
+  samePlace,
+  type CanvasClickTarget,
+} from "./canvas_click_selection.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import type { ShellInspectionKind } from "./frame_inspection_types.js";
 
 /** What a hover outline shows: an instance with its copy, or an element. */
-export type CanvasHoverTarget = Extract<
-  CanvasSelected,
-  { kind: "instance" | "element" }
->;
+export type CanvasHoverTarget = CanvasClickTarget;
 
-/** Whether two selections name the same frame, instance copy, or element. */
+/** Whether a target is selected already: the same place, or the same element. */
 function sameSelection(
-  left: CanvasSelected | undefined,
-  right: CanvasSelected | undefined,
+  target: CanvasHoverTarget,
+  selected: CanvasSelected | undefined,
 ): boolean {
-  if (!left || !right) return left === right;
-  if (left.kind !== right.kind || left.frame !== right.frame) return false;
-  if (left.kind === "instance")
-    return (
-      right.kind === "instance" &&
-      left.key === right.key &&
-      left.copy === right.copy
-    );
-  return (
-    left.kind !== "element" ||
-    (right.kind === "element" && left.element === right.element)
-  );
+  if (selected?.frame !== target.frame) return false;
+  return target.kind === "instance"
+    ? selected.kind === "instance" && samePlace(target, selected)
+    : selected.kind === "element" && selected.element === target.element;
 }
 
 /** The target of the hover outline at a frame's `hover` event, if any. */
@@ -81,17 +76,15 @@ export function canvasHoverTarget({
     return elementPick && element !== undefined && map?.rows[element]
       ? { kind: "element", frame, element }
       : undefined;
-  if (!clickSelects(mode)) return undefined;
   const target = canvasClickSelection({
-    frame,
-    selected,
-    key,
+    claim,
     element,
+    frame,
+    key,
     map,
+    mode,
     ranges,
-    componentsOnly: claim === "workspace",
+    selected,
   });
-  return target?.kind === "frame" || sameSelection(target, selected)
-    ? undefined
-    : target;
+  return target && !sameSelection(target, selected) ? target : undefined;
 }

@@ -72,6 +72,14 @@ test("a selected instance shows its component, frame, props, size, box model and
     section.textContent ?? "",
     /src\/components\/action\/action\.mokly\.tsx$/u,
   );
+  const source = section.querySelector(".mbk-inspect-source");
+  assert.ok(source);
+  assert.deepEqual(
+    [...source.querySelectorAll(".mbk-inspect-source-part")].map(
+      (part) => part.textContent,
+    ),
+    ["src/", "components/", "action/", "action.mokly.tsx"],
+  );
 });
 
 test("a selected frame shows its size, variant and scheme", () => {

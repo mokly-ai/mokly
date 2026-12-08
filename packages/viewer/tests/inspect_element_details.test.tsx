@@ -2,7 +2,9 @@
  * Inspect's Selection section while the element details of the frame that
  * Inspect lists load: the note `Loading element details…` shows while the
  * frame's element state is pending, in every state of the section, and goes
- * once the map read and its runtime check settle, whatever their result.
+ * once the map read and its runtime check settle, whatever their result. A
+ * failed check gives a selected instance the unavailable note in its place,
+ * and a passed check gives no note.
  */
 
 import assert from "node:assert/strict";
@@ -32,6 +34,7 @@ import {
 import { deferred } from "./frame_inspection_fixture.js";
 
 const LOADING = "Loading element details…";
+const UNAVAILABLE = "Element details aren’t available for this frame.";
 
 /** The Selection section's states, which each keep the note's place. */
 const selections = {
@@ -58,10 +61,12 @@ function Probe() {
   return null;
 }
 
-/** Whether the Selection section in `container` shows the note. */
-function noteShown(container: HTMLElement): boolean {
+/** The element-details notes that the Selection section in `container` shows. */
+function notes(container: HTMLElement): string[] {
   const section = within(container).getByRole("region", { name: "Selection" });
-  return within(section).queryByText(LOADING) !== null;
+  return [LOADING, UNAVAILABLE].filter(
+    (note) => within(section).queryByText(note) !== null,
+  );
 }
 
 /** Render Inspect of `frame` with `selection`, in a shell frame registry. */
@@ -111,9 +116,9 @@ test("Selection notes that element details load while the listed frame's check i
   assert.ok(frame);
   for (const [name, selection] of Object.entries(selections)) {
     const { container } = renderInspect(frame, selection);
-    assert.equal(
-      noteShown(container),
-      false,
+    assert.deepEqual(
+      notes(container),
+      [],
       name + " before Inspect shows a frame",
     );
 
@@ -127,13 +132,17 @@ test("Selection notes that element details load while the listed frame's check i
       showFrame(frame, mounted);
       await checkStarted.promise;
     });
-    assert.equal(noteShown(container), true, name + " while the check runs");
+    assert.deepEqual(
+      notes(container),
+      [LOADING],
+      name + " while the check runs",
+    );
 
     await act(async () => {
       check.resolve();
       await flush();
     });
-    assert.equal(noteShown(container), false, name + " after the check passes");
+    assert.deepEqual(notes(container), [], name + " after the check passes");
     cleanup();
   }
 });
@@ -164,35 +173,50 @@ test("Selection takes the note from the head's rule: a frame that waits for its 
       titles: new Map(),
     });
     assert.equal(head.elementDetails, "loading");
-    assert.equal(noteShown(container), true);
+    assert.deepEqual(notes(container), [LOADING]);
   } finally {
     cleanup();
   }
 });
 
-test("the note leaves once a failed runtime check settles, while the frame stays shown", async (t) => {
+test("once a failed runtime check settles, the loading note leaves, and with an instance selected the unavailable note takes its place", async (t) => {
   registerDom(t);
   const frame = canvasPlans("product/browse/home")[0];
   assert.ok(frame);
-  const { container } = renderInspect(frame, selections.none);
-  const checkStarted = deferred<void>();
-  const check = deferred<void>();
-  const mounted = elementMount(async () => {
-    checkStarted.resolve();
-    await check.promise;
-  });
-  const shown = await act(async () => {
-    const added = showFrame(frame, mounted);
-    await checkStarted.promise;
-    return added;
-  });
-  assert.equal(noteShown(container), true, "while the check runs");
+  // The notes of each state once the check fails.
+  const cases = [
+    ["none", []],
+    ["instance", [UNAVAILABLE]],
+  ] as const;
+  for (const [name, failed] of cases) {
+    const { container } = renderInspect(frame, selections[name]);
+    const checkStarted = deferred<void>();
+    const check = deferred<void>();
+    const mounted = elementMount(async () => {
+      checkStarted.resolve();
+      await check.promise;
+    });
+    const shown = await act(async () => {
+      const added = showFrame(frame, mounted);
+      await checkStarted.promise;
+      return added;
+    });
+    assert.deepEqual(
+      notes(container),
+      [LOADING],
+      name + " while the check runs",
+    );
 
-  await act(async () => {
-    check.reject(new Error("The page changed."));
-    await flush();
-  });
-  assert.equal(registry!.elements.getState(shown.session).kind, "unavailable");
-  assert.equal(noteShown(container), false, "after the check fails");
-  cleanup();
+    await act(async () => {
+      check.reject(new Error("The page changed."));
+      await flush();
+    });
+    assert.equal(
+      registry!.elements.getState(shown.session).kind,
+      "unavailable",
+      name,
+    );
+    assert.deepEqual(notes(container), failed, name + " after the check fails");
+    cleanup();
+  }
 });

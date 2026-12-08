@@ -120,9 +120,16 @@ For an instance with copies, the outline holds the boxes of the
 [copy](./mokly-viewer-instance-copies.md#chosen-copy) that the click would
 give. The outline has no handles, no size tag, and no redline, and its name
 tag hides at a small zoom, as [tags at a small zoom](#tags-at-a-small-zoom)
-says. A phone draws no hover. Decision: hover shows what the next click
-selects, so a reader sees in advance whether a click selects a component or
-an element.
+says. The compact layout draws no hover outline. Decision: hover shows what
+the next click selects, so a reader sees in advance whether a click selects a
+component or an element.
+
+The outline takes only the part of its box that stands on its frame, as the
+selection does, and it draws nothing over another frame. Where the outline
+meets the selection, its name tag stands over the selection's name tag.
+Decision of the element inspection orchestrator on 2026-12-08: the hover's
+name tag stays on top, because it names what the next click selects. The
+selection's name tag on top was rejected, because it hides that name.
 
 Where such a click selects nothing, as on text that the selected component
 renders outside its own elements, the hover draws no outline. It draws none

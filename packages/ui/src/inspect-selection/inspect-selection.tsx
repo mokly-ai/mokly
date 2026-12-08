@@ -126,7 +126,7 @@ function SelectedInstanceBody({ selection }: { selection: SelectedInstance }) {
       )}
       <PropSlots slots={selection.slots} />
       {selection.source === undefined ? null : (
-        <SourceLine glyph="document">{selection.source}</SourceLine>
+        <SourceLine glyph="document" path={selection.source} />
       )}
     </>
   );

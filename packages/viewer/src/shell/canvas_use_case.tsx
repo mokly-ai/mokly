@@ -72,7 +72,6 @@ export function CanvasUseCaseStage({
     selected: undefined,
     sessions: useFrameSessions(useOptionalShellFrameRegistry(), plans),
     titles: NO_TITLES,
-    wide,
   });
   const one = !wide && picked !== undefined;
   return (

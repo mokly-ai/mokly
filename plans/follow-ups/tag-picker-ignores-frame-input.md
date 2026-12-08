@@ -136,6 +136,7 @@
     the same code, `onShellKeyDown` at `store_host.ts:286`, which its option B
     splits, so the branch that applies that B corrects the pointer here.
     Neither answer depends on the other.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same code, a weak link. Its option B changes how `useCanvasEscape` reads the claim kinds. Neither item waits for the other.
 - **Recommendation:** C. It applies both rules of the tag picker page inside
   frames, with a small change in the shell's bindings. D reads an event that
   the viewer already hears, but it holds only for frames that subscribe to

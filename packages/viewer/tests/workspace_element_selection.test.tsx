@@ -132,6 +132,26 @@ test("Selection shows a selected element's holding component, frame, tag, classe
   assert.equal(details.tag, "main");
 });
 
+test("on the frame of another row of the variant set, an element outside every component names that row, with the entry's file as its source", async (t) => {
+  const workspace = await renderElementWorkspace(t, {
+    frame: "Default · Light",
+    shape: measured,
+  });
+  const { emit, registry, seen, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  emit(click(null, 0));
+  await act(flush);
+  const details = seen.views?.details;
+  assert.equal(details?.kind, "element");
+  // The route stays on the Action, and the frame shows its `Default` row.
+  assert.deepEqual(details.holder, { kind: "entry", title: "Default" });
+  // Each row of the Action's set has the Action's file in the catalogue.
+  assert.deepEqual(details.source, {
+    kind: "entry",
+    path: "packages/ui/src/action/index.mockup.tsx",
+  });
+});
+
 test("the chip of an element's holding component selects the copy of that component that holds the element, and shows it in Selection", async (t) => {
   const workspace = await renderElementWorkspace(t, { shape: measured });
   const { container, emit, plan, registry, seen, session } = workspace;

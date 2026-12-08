@@ -82,6 +82,41 @@ test("a click outside every component selects its element once the frame's runti
   assert.deepEqual(selected(), main);
 });
 
+test("a navigation takes back only the selection of its own click: after a click that keeps the selection, or that a host pick takes, the earlier click's selection stays", async (t) => {
+  const canvas = await renderElementCanvas(t);
+  const { emit, plan, registry, selected, session } = canvas;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  t.mock.method(window, "open", () => null);
+  const navigation = {
+    type: "navigation",
+    navigation: {
+      screenPath: "components/action",
+      target: { kind: "self" },
+      activation: "modified",
+    },
+  } as const;
+  const frame = plan.key;
+  emit(click(TOOLBAR, 1));
+  // The Toolbar's own text stands in `main`, so its click keeps the
+  // selection, and the navigation that follows it takes nothing back.
+  emit(click(TOOLBAR, 0));
+  emit(navigation);
+  assert.deepEqual(selected(), {
+    kind: "instance",
+    frame,
+    key: TOOLBAR,
+    copy: "r-0",
+  });
+  emit(click(TOOLBAR, 1));
+  const element = { kind: "element", frame, element: 1 };
+  assert.deepEqual(selected(), element);
+  // A host pick takes the click on the Action.
+  act(() => void registry.inspection.claim("pick"));
+  emit(click(ACTION, 3));
+  emit(navigation);
+  assert.deepEqual(selected(), element);
+});
+
 test("while Highlight components is on a click selects components only, and a host pick takes the click", async (t) => {
   const canvas = await renderElementCanvas(t);
   const { emit, plan, registry, selected, session } = canvas;

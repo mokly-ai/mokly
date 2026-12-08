@@ -17,7 +17,11 @@ import type { CanvasHoverTarget } from "./canvas_hover.js";
 import type { CheckedElements } from "./frame_element_details.js";
 import { elementName } from "./frame_element_targets.js";
 import type { ShellFrameSession } from "./frame_registry.js";
-import { boundaryBox, smallestBox } from "./instance_box_sizes.js";
+import {
+  boundaryBox,
+  elementBoundaryBox,
+  smallestBox,
+} from "./instance_box_sizes.js";
 import { copiesOf } from "./instance_copies.js";
 
 type ReadyUsage = Extract<CatalogueUsage, { status: "ready" }>;
@@ -43,10 +47,10 @@ export async function hoverBox(
     const { element } = target;
     if (!checked) return { box: undefined, name: "" };
     const boundaries = await checked.mounted.listElementBoundaries([element]);
-    const boxes = boundaries.flatMap((boundary) =>
-      boundary.element === element ? boundary.boxes : [],
-    );
-    return { box: smallestBox(boxes), name: elementName(checked.map, element) };
+    return {
+      box: elementBoundaryBox(boundaries, element),
+      name: elementName(checked.map, element),
+    };
   }
   const { copy, key } = target;
   const component = usage.instances.find(

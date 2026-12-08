@@ -9,7 +9,6 @@
 
 import type { ComponentInstanceRecord } from "@mokly/model";
 import type {
-  ElementSource,
   InspectSelectionState,
   SelectedElement,
 } from "@mokly/ui/inspect-selection";
@@ -30,8 +29,7 @@ import {
   type CanvasFramePlan,
 } from "./canvas_frames.js";
 import type { CanvasSelected } from "./canvas_selection.js";
-import type { InstanceBoxReading } from "./instance_box_model.js";
-import type { SelectedElementSource } from "./selected_element.js";
+import type { BoxReading } from "./frame_box_reader.js";
 import type { SelectedElementView } from "./use_selected_element.js";
 import { SCHEME_LABELS } from "./view_marks.js";
 import type { WorkspaceData } from "./workspace_data.js";
@@ -73,7 +71,7 @@ function frameName(plan: CanvasFramePlan): string {
 
 /** The size and the box model of a reading, as the Selection section shows them. */
 function measuredParts(
-  reading: InstanceBoxReading | undefined,
+  reading: BoxReading | undefined,
 ): Pick<SelectedElement, "boxModel" | "size"> {
   const sizes = reading?.sizes;
   return {
@@ -98,34 +96,24 @@ function measuredParts(
 }
 
 /**
- * An element's source as the Selection section shows it: the section writes
- * the holding component's title before the line where it is used.
+ * What the Selection section shows of a selected element: its own fields as
+ * the details give them, with its holder, its frame, and its measurements.
  */
-function elementSource(source: SelectedElementSource): ElementSource {
-  return source.kind === "use"
-    ? { kind: "use", path: source.path, line: source.line }
-    : source;
-}
-
-/** What the Selection section shows of a selected element. */
 function elementState(
   { details }: SelectedElementView,
   plan: CanvasFramePlan,
-  reading: InstanceBoxReading | undefined,
+  reading: BoxReading | undefined,
 ): SelectedElement {
-  const { classes, id, owner, source, tag } = details;
+  const { owner, ...own } = details;
   return {
     kind: "element",
     ...measuredParts(reading),
-    classes,
+    ...own,
     frame: frameName(plan),
     holder:
       owner.kind === "component"
         ? { kind: "instance", id: owner.instanceId, title: owner.title }
         : { kind: "entry", title: owner.title },
-    ...(id === undefined ? {} : { idAttribute: id }),
-    ...(source ? { source: elementSource(source) } : {}),
-    tag,
   };
 }
 
@@ -148,7 +136,7 @@ export function selectionDetails({
   /** The source file of a component, by its path. */
   sourceOf(path: string): string | undefined;
   plans: readonly CanvasFramePlan[];
-  reading: InstanceBoxReading | undefined;
+  reading: BoxReading | undefined;
   record: SelectedInstanceRecord | undefined;
   selected: CanvasSelected | undefined;
 }): InspectSelectionState {
@@ -213,7 +201,7 @@ export type PillDetails =
  */
 export function pillDetails(
   details: InspectSelectionState,
-  reading: InstanceBoxReading | undefined,
+  reading: BoxReading | undefined,
   element: SelectedElementView | undefined,
 ): PillDetails | undefined {
   const padding = reading?.sizes?.padding.left;

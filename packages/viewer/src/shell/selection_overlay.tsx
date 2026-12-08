@@ -21,7 +21,7 @@ import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasHoverOutline as HoverTarget } from "./canvas_hover_reader.js";
 import type { CanvasSelected } from "./canvas_selection.js";
-import type { InstanceBoxReading } from "./instance_box_model.js";
+import type { BoxReading } from "./frame_box_reader.js";
 
 /** The part of a box that stands on a frame of a size, if any. */
 function boxOnFrame(
@@ -65,7 +65,7 @@ function selectionMarks({
 }: {
   name: string | undefined;
   plan: CanvasFramePlan;
-  reading: InstanceBoxReading | undefined;
+  reading: BoxReading | undefined;
   ref?: Ref<HTMLDivElement> | undefined;
   selected: CanvasSelected | undefined;
   size: CanvasFrameSize;
@@ -125,7 +125,7 @@ export function selectionOverlay({
    */
   name: string | undefined;
   plan: CanvasFramePlan;
-  reading: InstanceBoxReading | undefined;
+  reading: BoxReading | undefined;
   /** Receives the drawn selection, such as for the sheet pan. */
   ref?: Ref<HTMLDivElement> | undefined;
   selected: CanvasSelected | undefined;

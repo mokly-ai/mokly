@@ -10,15 +10,12 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { CanvasSelected } from "./canvas_selection.js";
 import { ElementBoxModelReader } from "./element_box_model.js";
-import type { FrameBoxReader } from "./frame_box_reader.js";
+import type { BoxReading, FrameBoxReader } from "./frame_box_reader.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-import {
-  InstanceBoxModelReader,
-  type InstanceBoxReading,
-} from "./instance_box_model.js";
+import { InstanceBoxModelReader } from "./instance_box_model.js";
 
 /** Render again at each reading of `reader`, and keep it connected. */
 function useConnected<Target>(reader: FrameBoxReader<Target> | undefined) {
@@ -36,7 +33,7 @@ export function useSelectionBoxModel(
   registry: ShellFrameRegistry | undefined,
   session: ShellFrameSession | undefined,
   selected: CanvasSelected | undefined,
-): InstanceBoxReading | undefined {
+): BoxReading | undefined {
   const { copy, key } = selected?.kind === "instance" ? selected : {};
   const element = selected?.kind === "element" ? selected.element : undefined;
   const readers = useMemo(

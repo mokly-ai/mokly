@@ -195,6 +195,16 @@ With a frame of a variant set selected, the section's head holds a Frame chip
 with the frame's size, and its rows name the variant and the scheme that the
 frame shows.
 
+The count of a section head never breaks inside, such as the frame label
+`Desktop · Light` in the head of Selection. When the chip and the count do
+not fit on one line, the count moves whole to the next line and stays at the
+right edge. Decision of the element inspection orchestrator on 2026-12-08: the
+count stays whole, because the chip of an element with its instance id, such
+as `Action · primary`, is longer than the chip of an instance, and a narrow
+panel then broke the frame label in two. A count that breaks inside was
+rejected, because it reads as two values. An ellipsis on the chip was
+rejected, because it hides the component's name.
+
 ## Changes And Evidence
 
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change

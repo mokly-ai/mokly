@@ -1,13 +1,15 @@
 /**
- * One measurement of a selected target's box on its frame, which the
- * readers of a selected instance and of a selected element share. A reader
- * measures its target when the caller selects it, and again after each
- * `geometry` event of the target's frame. It keeps one request in flight and
- * one trailing measurement, and it fences each result to the session
- * revision that asked for it: a result applies only while the target, the
- * session, its readiness, its mount, its usage revision, and the evidence
- * that the measurement read stay the same.
+ * One measurement of a selected target's box on its frame, and the reading
+ * that it gives, which the readers of a selected instance and of a selected
+ * element share. A reader measures its target when the caller selects it,
+ * and again after each `geometry` event of the target's frame. It keeps one
+ * request in flight and one trailing measurement, and it fences each result
+ * to the session revision that asked for it: a result applies only while the
+ * target, the session, its readiness, its mount, its usage revision, and the
+ * evidence that the measurement read stay the same.
  */
+
+import type { Box, InstanceBoxModel } from "@mokly/frame";
 
 import {
   captureFrame,
@@ -18,9 +20,25 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-import type { InstanceBoxReading } from "./instance_box_model.js";
+import type { InstanceBoxSizes } from "./instance_box_sizes.js";
 
 type Mount = NonNullable<ShellFrameSession["mounted"]>;
+
+/**
+ * The box of a selected instance or element, as the frame's
+ * `elementBoxModel` also gives an element an `InstanceBoxModel`.
+ */
+export interface BoxReading {
+  /**
+   * The border box, or without a box model the smallest rectangle that holds
+   * the target's boxes, in the frame's CSS pixels.
+   */
+  box: Box;
+  /** The box model, when the frame measured one. */
+  model?: InstanceBoxModel;
+  /** The rounded sizes of the box model. */
+  sizes?: InstanceBoxSizes;
+}
 
 /** Serialize the measurements of one target and fence them to their session revision. */
 export abstract class FrameBoxReader<Target> {
@@ -31,7 +49,7 @@ export abstract class FrameBoxReader<Target> {
   private mounted: ShellFrameSession["mounted"];
   private evidenceToken: unknown;
   private capture: ShellFrameCapture | undefined;
-  private value: InstanceBoxReading | undefined;
+  private value: BoxReading | undefined;
   private readonly listeners = new Set<() => void>();
   private connected = false;
   private pending = false;
@@ -53,7 +71,7 @@ export abstract class FrameBoxReader<Target> {
     session: ShellFrameSession,
     mounted: Mount,
     target: Target,
-    apply: (reading: InstanceBoxReading | undefined) => void,
+    apply: (reading: BoxReading | undefined) => void,
   ): Promise<void>;
 
   /**
@@ -64,7 +82,7 @@ export abstract class FrameBoxReader<Target> {
     return undefined;
   }
 
-  snapshot = (): InstanceBoxReading | undefined => this.value;
+  snapshot = (): BoxReading | undefined => this.value;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -130,7 +148,7 @@ export abstract class FrameBoxReader<Target> {
   protected readTarget(
     session: ShellFrameSession | undefined,
     target: Target | undefined,
-  ): InstanceBoxReading | undefined {
+  ): BoxReading | undefined {
     return session === this.session &&
       this.same(target, this.target) &&
       this.capture &&
@@ -139,7 +157,7 @@ export abstract class FrameBoxReader<Target> {
       : undefined;
   }
 
-  private publish(value: InstanceBoxReading | undefined): void {
+  private publish(value: BoxReading | undefined): void {
     if (this.value === value) return;
     this.value = value;
     for (const listener of this.listeners) listener();
@@ -166,7 +184,7 @@ export abstract class FrameBoxReader<Target> {
       return;
     const capture = captureFrame(session);
     const request = this.request;
-    const apply = (reading: InstanceBoxReading | undefined) => {
+    const apply = (reading: BoxReading | undefined) => {
       if (
         request === this.request &&
         target === this.target &&

@@ -1,12 +1,13 @@
 /**
- * The box of a selected instance from its frame's boundary list, the
- * smallest rectangle that holds a list of boxes, and the rounded sizes of a
- * box model, in the frame's CSS pixels.
+ * The box of a selected instance, and of an element, from its frame's
+ * boundary list, the smallest rectangle that holds a list of boxes, and the
+ * rounded sizes of a box model, in the frame's CSS pixels.
  */
 
 import type {
   Box,
   BoxSides,
+  ElementBoundary,
   InstanceBoundary,
   InstanceBoxModel,
 } from "@mokly/frame";
@@ -36,6 +37,21 @@ export function boundaryBox(
           copy === undefined || range.id === copy ? range.boxes : [],
         ),
       ),
+  );
+}
+
+/**
+ * The smallest rectangle that holds the boxes of the element numbered
+ * `element`, if it has any.
+ */
+export function elementBoundaryBox(
+  boundaries: readonly ElementBoundary[],
+  element: number,
+): Box | undefined {
+  return smallestBox(
+    boundaries.flatMap((boundary) =>
+      boundary.element === element ? boundary.boxes : [],
+    ),
   );
 }
 

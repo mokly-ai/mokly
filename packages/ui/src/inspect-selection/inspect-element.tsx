@@ -107,18 +107,14 @@ function ElementSourceLine({
   holder: ElementHolder;
   source: ElementSource;
 }) {
-  const path =
-    source.kind === "entry" ? source.path : `${source.path}:${source.line}`;
   const use = source.kind === "use";
   return (
-    <SourceLine glyph={use ? "component" : "document"}>
-      {use && holder.kind === "instance" ? (
-        <span className="mbk-inspect-source-owner mbk-reset">
-          {holder.title} at{" "}
-        </span>
-      ) : null}
-      {path}
-    </SourceLine>
+    <SourceLine
+      glyph={use ? "component" : "document"}
+      line={source.kind === "entry" ? undefined : source.line}
+      owner={use && holder.kind === "instance" ? holder.title : undefined}
+      path={source.path}
+    />
   );
 }
 

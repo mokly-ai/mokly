@@ -1,19 +1,22 @@
 /**
- * The clicks of the canvas's frames on the canvas selection. In Inspect,
- * `canvasClickSelection` decides each click from the frame's checked map:
- * the innermost component under the pointer decides, a later click selects
- * the element under the pointer only when that component holds it, else the
+ * The clicks of the canvas's frames on the canvas selection.
+ * `canvasClickSelection` decides each click from the shown tab, the
+ * inspection's claim, and the frame's checked map: only Inspect selects, the
+ * innermost component under the pointer decides, a later click selects the
+ * element under the pointer only when that component holds it, else the
  * selection stays, and a click outside every component selects its element
  * once the frame's runtime check passed. While Highlight components is on, a
  * click selects components only. A host pick takes the click in every tab.
- * On a mount without the Inspect state, a click that follows a link selects
- * nothing: the navigation of that click takes the selection back.
+ * A click that follows a link selects nothing: the navigation of that click
+ * takes the selection back. That is each click on a mount without the
+ * Inspect state, and on every mount a modified or a middle click on a marked
+ * link, which the Inspect state does not stop.
  */
 
 import { useEffect, type Dispatch, type RefObject } from "react";
 
 import { canvasClickSelection } from "./canvas_click_selection.js";
-import { clickSelects, type CanvasMode } from "./canvas_modes.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import type {
   CanvasSelectionAction,
   CanvasSelectionState,
@@ -56,16 +59,16 @@ export function useCanvasClicks(
       click = undefined;
       const { mode, sessions, state } = latest.current;
       const frame = sessionFrame(sessions, session);
-      const claim = registry.inspection.getSnapshot().active?.kind;
-      if (!frame || !clickSelects(mode()) || claim === "pick") return;
+      if (!frame) return;
       const selected = canvasClickSelection({
-        frame,
-        selected: state.selected,
-        key: event.key,
+        claim: registry.inspection.getSnapshot().active?.kind,
         element: event.element,
+        frame,
+        key: event.key,
         map: sessionCheckedElements(registry, session)?.map,
+        mode: mode(),
         ranges: readyFrameRanges(session),
-        componentsOnly: claim === "workspace",
+        selected: state.selected,
       });
       if (!selected) return;
       click = { before: state, session };

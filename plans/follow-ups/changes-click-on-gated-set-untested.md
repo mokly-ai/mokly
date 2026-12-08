@@ -5,19 +5,22 @@
 - **Added:** 2026-11-23, from the branch
   `calummoore/m12-variant-rows-lifecycle-qne8`.
 - **Location:**
-  - `packages/viewer/src/shell/workspace.tsx:76-104`: the `mode` ref, its
-    getter, the set gate, the shown tab, and the canvas mode of that tab.
+  - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
+    getter, the set gate, and the shown tab. The canvas mode of that tab
+    comes from `useWorkspaceSelection` at
+    `packages/viewer/src/shell/workspace_selection_view.tsx:98`, and line 158
+    of `workspace.tsx` writes it to the ref.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_clicks.ts:55-77`, the frame click
-    of `useCanvasClicks`, which `useCanvasSelection` runs. Line 60 asks the
+  - `packages/viewer/src/shell/use_canvas_clicks.ts:58-80`, the frame click
+    of `useCanvasClicks`, which `useCanvasSelection` runs. Line 69 asks the
     getter.
   - `packages/viewer/src/shell/use_canvas_selection.ts:165-174`, `escape` of
     `useCanvasSelection`: the Escape step, which asks the getter.
   - `packages/viewer/src/shell/canvas_active_frame.ts:79-81`, the canvas's
     one Escape listener, through `useCanvasEscape` of
     `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
-    `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
+    `packages/viewer/src/shell/workspace_selection_view.tsx:164` gives as
     `onEscape`.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
@@ -81,8 +84,9 @@
     `packages/viewer/src/shell/canvas_escape_step.ts`), which clears a
     selected frame.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
-    set gate. At line 104 it writes to a ref, `mode`, the canvas mode of the
-    shown tab. A removed entry gets the mode of Changes in every tab
+    set gate. At line 158 it writes to a ref, `mode`, the canvas mode of the
+    shown tab, which `useWorkspaceSelection` computes at
+    `workspace_selection_view.tsx:98`. A removed entry gets the mode of Changes in every tab
     (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
     77-78 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`
@@ -157,9 +161,12 @@
     clicks that a test of that item needs. Neither answer depends on the
     other.
   - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same
-    code. The frame click at `use_canvas_clicks.ts:55-77` reads the frame's
-    usage through the guard at lines 66-67, which that item says can throw
+    code. The frame click at `use_canvas_clicks.ts:58-80` reads the frame's
+    usage through the guard at lines 68 and 70, which that item says can throw
     for malformed usage. Neither answer depends on the other.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same test file and harness, `packages/viewer/tests/canvas_shell_keys.test.tsx` and `canvas_shell_keys_fixture.tsx`. Its option A adds an Escape case under a host's instance highlight. The cases do not conflict. Neither item waits for the other.
+  - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class in the viewer canvas. Its mutation run would report a change of the mode rule that every test passes. Neither item waits for the other.
+  - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the listener of `useCanvasClicks` at `use_canvas_clicks.ts:58-80`, whose link record its option B changes. Neither item waits for the other.
 - **Recommendation:** B. It is the only option that checks the workspace's own
   value without a margin of time.
 - **Action:** fix after merge, apply B, because it needs a new unit harness and

@@ -258,10 +258,10 @@ and the redline of its left padding, which hides while the padding is too
 narrow on screen to read. An instance's tag names its component, and an
 element's tag gives its tag and first class, such as `a.firna-view`, after
 the element glyph. A selected frame has a handle at each corner.
-`CanvasHoverOutline` draws what a click at the pointer would select, an
-element or an instance: a 1px outline at its box with its name in a soft tag,
-and no handles, size tag, or redline. It lets the pointer through to the
-frame, and assistive technology skips it, because it follows the pointer. `CanvasFrame`
+`CanvasHoverOutline` draws what a click at the pointer would select, an element
+or an instance: a 1px outline at its box with its name in a soft tag, and no
+handles, size tag, or redline. It lets the pointer through to the frame, and
+assistive technology skips it, because it follows the pointer. `CanvasFrame`
 holds the selection as its `marks`, over its document and outside its
 clip. With `selected`, the frame's label reads in the signal colour, and with
 `onSelect`, its name is a button. `CanvasSelection` gives its element to `ref`,

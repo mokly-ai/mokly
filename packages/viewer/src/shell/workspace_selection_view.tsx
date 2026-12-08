@@ -6,12 +6,13 @@
  * element's holding component, Inspect's Components section, the variant
  * set's chosen row, the Frames filter's changes, and the pill above the
  * compact layout's dock. The canvas draws, clears, and selects under the
- * rules of the shown tab in `canvas_modes.ts`. A highlight label selects its
- * instance and selects Inspect, and in an entry without Inspect it only
- * draws. A selection from the component tree also scrolls the frame's
- * document to the instance. On a phone, a selection that a control of the
- * open panel sheet makes, such as a Components row or the holder's chip,
- * pans above the sheet.
+ * rules of the shown tab in `canvas_modes.ts`, and the canvas mode that the
+ * views give the hover outline is the one that the workspace gives its
+ * clicks and its Escape. A highlight label selects its instance and selects
+ * Inspect, and in an entry without Inspect it only draws. A selection from
+ * the component tree also scrolls the frame's document to the instance. On
+ * a phone, a selection that a control of the open panel sheet makes, such as
+ * a Components row or the holder's chip, pans above the sheet.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -33,6 +34,7 @@ import {
   canvasClears,
   drawnSelection,
   frameLabelSelects,
+  workspaceCanvasMode,
 } from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
@@ -92,6 +94,8 @@ export function useWorkspaceSelection({
     Readonly<Record<string, CanvasFrameSize>>
   >({});
   const selected = picks.state.selected;
+  // The one canvas mode of the hover outline and of the canvas's clicks.
+  const mode = workspaceCanvasMode(tab, data.removed === true);
   const drawn = drawnSelection(tab, selected);
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
@@ -101,13 +105,12 @@ export function useWorkspaceSelection({
     store.catalogue.byPath.get(path)?.details.sourcePath;
   const { element, hover, titles } = useWorkspaceElement({
     data,
+    mode,
     picks,
     plan,
     registry,
     session,
     sourceOf,
-    tab,
-    wide,
   });
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
@@ -186,6 +189,8 @@ export function useWorkspaceSelection({
   return {
     canvas,
     details,
+    /** The canvas mode of the shown tab, which the canvas's clicks read. */
+    mode,
     frames: useMemo(
       () =>
         frames.map((frame) => ({

@@ -14,6 +14,12 @@ import { act } from "@testing-library/react";
 import type { Box, ElementBoundary, InstanceBoundary } from "@mokly/frame";
 
 import {
+  elementBox,
+  elementBoxes,
+  hover,
+  WHOLE,
+} from "./canvas_hover_fixture.js";
+import {
   BADGE,
   CARD,
   checkedCopiesPage,
@@ -30,31 +36,6 @@ import { deferred } from "./frame_inspection_fixture.js";
 
 const FIRST: Box = { x: 10, y: 20, width: 30, height: 10 };
 const LATER: Box = { x: 40, y: 120, width: 50, height: 20 };
-const WHOLE: Box = { x: 0, y: 0, width: 300, height: 200 };
-
-/** The elements' boxes: two boxes each, whose smallest rectangle is known. */
-function elementBoxes(elements: readonly number[]): ElementBoundary[] {
-  return elements.map((element) => ({
-    element,
-    boxes: [
-      { x: element, y: 10, width: 10, height: 5 },
-      { x: element + 5, y: 12, width: 10, height: 8 },
-    ],
-  }));
-}
-const elementBox = (element: number): Box => ({
-  x: element,
-  y: 10,
-  width: 15,
-  height: 10,
-});
-
-const hover = (key: string | null, element?: number, boxes = [WHOLE]) => ({
-  type: "hover" as const,
-  key,
-  boxes: key === null ? [] : boxes,
-  ...(element === undefined ? {} : { element }),
-});
 
 test("the outline of an instance with copies takes the box of the copy that a click there gives, from the frame's boundary list", async (t) => {
   const page = checkedCopiesPage();

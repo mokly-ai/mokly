@@ -324,6 +324,7 @@
     and test. That item pins the records of the valid cases, and this item
     covers the rejected ones. If both change the case format, design one
     format. Neither item waits for the other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the same kind of tool, a mutation run over the changed files of `packages/viewer/src` and `packages/ui/src`, as option E here adds a `cargo-mutants` suite. One approval can serve both. Neither item waits for the other.
 - **Recommendation:** D, changed from A on 2026-12-04, because the call of
   that day makes its exhaustive `match` a contract of the code, not a
   rejection. D gives every rule a rejected document, as A does, and a later

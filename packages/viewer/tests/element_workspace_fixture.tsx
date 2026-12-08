@@ -4,7 +4,9 @@
  * gives its canvas, Inspect with the Selection section that the workspace
  * gives, and the compact layout's pill. The page is `checkedPage` of
  * `element_canvas_fixture.tsx`, whose Action records the line where the
- * entry uses it. The component titles are those of the Layers fixtures.
+ * entry uses it, on the frame of the Action's set that the test chooses. The
+ * routed entry is the Action, as on the Action's component page. The
+ * component titles are those of the Layers fixtures.
  */
 
 import type { TestContext } from "node:test";
@@ -94,7 +96,7 @@ function Workspace({
     plans,
     routed: {
       compact: !wide,
-      path: plan.entry.path,
+      path: data.entry.path,
       savedVariant: false,
       scheme: "light",
     },

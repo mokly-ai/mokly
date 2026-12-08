@@ -413,7 +413,7 @@ modes.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation. The options check of decision 7 found it on 2026-12-01, and a second options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_selection.ts:193-227` (the click handler of `useCanvasSelection`, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
+- **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_clicks.ts:48-81` (`useCanvasClicks`, the click handler that `useCanvasSelection` installs, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
   - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
@@ -605,7 +605,7 @@ unavailable states, so it needs no new copy.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-component-explorer.md:115-153`, `docs/protocol/mokly-viewer-element-selection.md:95-108`, `docs/protocol/mokly-component-inspector-design.md:62-65` and `:96-103`, `packages/ui/src/instance-tree/instance-tree.tsx`, and `packages/viewer/src/shell/workspace_instances.tsx`.
+- **Location:** `docs/protocol/mokly-component-explorer.md:115-153`, `docs/protocol/mokly-viewer-element-selection.md:99-112`, `docs/protocol/mokly-component-inspector-design.md:62-65` and `:96-103`, `packages/ui/src/instance-tree/instance-tree.tsx`, and `packages/viewer/src/shell/workspace_instances.tsx`.
 - **Terms:**
   - **Components section:** Inspect's folded section that lists the instances of one frame's view as a tree by owner, after a count line. It is on `origin/main`.
   - **Keyboard path:** the planned buttons of the Selection section: the path from the component to the element, the element's children, and a component's Elements row. It is not built.
@@ -651,7 +651,7 @@ has no own line, so its source falls back to the holder's invocation.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, as the first root question of its item 16. The options check of 2026-12-02 ran on it, and a second options check of the same day read it after the split.
 - **Category:** Docs or spec.
-- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:13-20` and `:110-117`, `docs/protocol/mokly-component-inspector-design.md:105-117`, and `docs/protocol/mokly-component-usage-records.md:19-22`.
+- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:13-20` and `:114-121`, `docs/protocol/mokly-component-inspector-design.md:105-117`, and `docs/protocol/mokly-component-usage-records.md:19-22`.
 - **Terms:**
   - **Slot content:** markup that a screen or a component passes into another component's slot. Welcome passes a paragraph into the Toolbar's slot.
   - **Holding component:** the innermost component whose region holds an element on the page. For Welcome's paragraph, it is the Toolbar.
@@ -704,7 +704,7 @@ component.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, inside its item 16. The options check found a second root question in that item, so the item split in two. The options check of 2026-12-02 ran on it, and a second options check of the same day read the split, with its option C.
 - **Category:** Docs or spec.
-- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:58-66`, `docs/protocol/mokly-viewer-selection-canvas.md:30-32`, and `packages/viewer/src/shell/canvas_selection.ts`.
+- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:62-70`, `docs/protocol/mokly-viewer-selection-canvas.md:30-32`, and `packages/viewer/src/shell/canvas_selection.ts`.
 - **Background:**
   - Escape steps up one level, as decision 2 chose. On an element it selects the parent element, and on a top element of its component's region it selects that component.
   - On a selected component, Escape clears the selection, also on a component inside another component. The canvas selection contract and the element selection page state this rule.
@@ -875,7 +875,7 @@ rules.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:132-133` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:132-133` (the element highlight rule, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll)), and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
 - **Background:**
@@ -894,7 +894,7 @@ rules.
   - The calls as written, where a host highlight keeps its mode in Browse, because links inside it then stop following, against decision 8.
   - Every highlight keeps its mode in Browse, because links inside Highlight components then also stop following, against decision 8.
 - **Wider fix:** A. One rule for every highlight in Browse, the rule that element highlights already follow, also covers a future kind of highlight.
-- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:132-133`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
+- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:132-133`, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll). Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
 - **Related:** Decision 20 adds the frame's Inspect state, and B adds another frame mode. Decision 18 sets the first mode, which decides how often C hides a host highlight.
 - **Recommendation:** A. It keeps decision 8's rule for Browse with no frame change, and it gives instance highlights the rule that element highlights already have.
 - **Action:** ask the user, because A changes the contract rule that a highlight limits hover and click to its components. B adds a frame mode at the public adapter, and C hides a host highlight.
@@ -2623,10 +2623,7 @@ protocol pages state them.
   Copy" of `docs/protocol/mokly-viewer-instance-copies.md` states the rule.
   Milestone 21 built the rule of each copy in the viewer: `clickCopy` in
   `packages/viewer/src/shell/canvas_click_copy.ts`, which the canvas click
-  reads, and `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts`. No
-  hover outline reads `clickCopy` yet, and no control calls `scrollToCopy`
-  yet. Milestone 8 draws the hover outline with that copy, and Milestone 19
-  wires the press and the scroll of a row.
+  reads, and `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts`.
 - On a variant set, a cleared instance leaves its frame selected. A frame
   replacement and an instance that leaves its frame's ready usage both clear
   the instance. This is option A of
@@ -3573,9 +3570,16 @@ orchestrator accepted each one.
     has a mounted session whose element details are pending. Reason: the
     viewer's own pending state covers a mount that still loads, and a frame
     with no session has no state. The note is plain and not a live region.
+    Note of 2026-12-08: the first call of
+    [Design calls of Milestone 8](#design-calls-of-milestone-8) replaced this
+    rule. Selection takes the line from the rule of the Layers head, so the
+    idle state and a ready map of another usage revision read as loading too.
   - The package prop is the boolean `elementDetailsLoading` of
     `InspectSelection`. Rejected: a status union, which Milestone 8 can add
     with the unavailable line.
+    Note of 2026-12-08: the call on the `elementDetails` status prop in
+    [Design calls of Milestone 8](#design-calls-of-milestone-8) replaced this
+    boolean with the status union, with `"loading"` or `"unavailable"`.
   - The cloud drawings draw the Browse tab of a branch and Changes of a pull
     request, and no drawing opens Inspect, which keeps its tab in the strip.
     `published-inspect.tsx` became `published-browse.tsx`. Rejected: a drawn
@@ -3837,9 +3841,11 @@ orchestrator accepted each one.
     element.
   - An element outside every component belongs to the entry of its own frame.
     On a variant set, that entry is the frame's variant, with its title and
-    its file. Reason: the variant's file holds the elements of its frame.
-    Rejected: the routed entry, whose file does not hold another variant's
-    elements.
+    its file. Each variant of a set takes its source file from its parent's
+    document (`crates/mokly-catalogue/src/prepare_entry.rs`), so the frame's
+    variant and the routed entry give the same file, and only the title
+    differs. Reason: the chip names the variant that the frame shows.
+    Rejected: the routed entry, whose title names another variant.
   - A press on the chip of the holding component scrolls no page. On a phone
     it requests the pan above the open panel sheet, as each control of the
     sheet that names a selection does. Reason: the holding component holds
@@ -3883,6 +3889,100 @@ orchestrator accepted each one.
     with the action and the text for a component does not name the redline.
   - The sentence "the link does not follow" stays without a condition, under
     the guide call of Milestone 18.
+
+The orchestrator of the Milestone 8 workspace made these calls on 2026-12-08,
+in the fix round of the first review of the milestone. Each call settles an
+edge case inside a recorded decision or answer, as the section "Process from
+2026-12-05" says.
+
+- The selected component of a click is a place: the chosen copy of a selected
+  instance, else the first copy, or the copy that holds a selected element. A
+  click on another copy of that instance selects that copy first, where the
+  click names its copy: a copy holds the clicked element, or only one copy
+  lies directly in it, or the key has one copy. A click that names no copy
+  keeps the key rule, so a fallback to the first copy never moves the
+  selection. The hover outline shows the same. While Highlight components is
+  on, every click selects its component, as before. Reason: the outline,
+  Escape, and the holder chip already use the chosen copy, and a click on
+  another place of the same instance then selects that place first, as a click
+  on another component does. This settles an edge case inside Cal's decision
+  of 2026-12-02 on the component that decides a click and his answer of
+  2026-12-04 on the chosen copy. It replaces the reading in the Related lines
+  of the deleted items
+  [`second-click-on-instance-text-leaves-it.md` at commit `e5871be8f`](https://github.com/mokly-ai/mokly/blob/e5871be8f82bb978f00fedb31f1a1929975f3a93/plans/follow-ups/second-click-on-instance-text-leaves-it.md)
+  and
+  [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md),
+  under which a click on another copy counted as a click on the selected
+  component. Rejected: the key rule, under which a reader reaches another copy
+  only through Escape; a place rule only for a selected instance; and a rule
+  under which a fallback copy can move the selection. The section "Clicks" of
+  `docs/protocol/mokly-viewer-element-selection.md` and the section "Chosen
+  Copy" of `docs/protocol/mokly-viewer-instance-copies.md` state the rule.
+- One entry point of the click rule decides for each tab and each claim what
+  a click selects, and the hover outline asks the same function. Only the
+  Highlight components switch makes a click select components only. Reason:
+  no caller can then skip the tab and claim rule or pass its own components
+  rule, and the hover keeps only its own rules: the compact layout, the pick
+  outline, and the check for what is selected already. Rejected: a helper
+  that each caller calls before the click rule, which a caller can skip.
+- The hover outline reads the canvas mode of the clicks and the shell's layout
+  itself. Its name tag stands over the selection's name tag by its stacking
+  rule, whatever the order of the two marks. This replaces the order "draws
+  after the selection" of the implementors' call above on the cut of the
+  outline. Reason: the layout, the stacking, and the canvas mode then each
+  have one owner, so a later caller or mode rule cannot split them. Rejected:
+  a layout that each caller passes, a canvas mode that the hover computes
+  apart from the clicks, and a screenshot test of the stacking, which would be
+  the first screenshot baseline of the repository. The section "Hover Outline"
+  of `docs/protocol/mokly-viewer-selection-presentation.md` states the cut and
+  the stacking.
+- The count of a section head in Inspect, such as the frame label
+  `Desktop · Light` of the Selection head, never breaks inside. When the chip
+  and the count do not fit on one line, the count moves whole to the next line
+  and stays at the right edge. The folded sections keep their heads. Reason:
+  the element chip with its instance id, such as `Action · primary`, is longer
+  than an instance chip, and at the 284px panel the label broke as
+  "Desktop ·" and "Light". Rejected: a count that breaks inside, which reads
+  as two values, and an ellipsis on the chip, which hides the component's
+  name. The mockups draw the 312px panel, where the label fits, so their
+  stylesheet needs no change. The section "Selection" of
+  `docs/protocol/mokly-component-inspector-design.md` states the rule.
+
+The implementors of the fix round made these calls on the same day. The
+orchestrator accepted each one.
+
+- The place of a selected instance is its kept copy: the chosen copy while
+  the frame's usage gives it, else the first copy. That is the copy that the
+  canvas outline draws and that Escape steps from. Rejected: the raw chosen
+  copy, because an instance selected before its usage was ready has no copy,
+  and a click that names its first copy would then select the instance again
+  in place of its element.
+- A key with one copy counts as named, and a key without a copy in the
+  frame's ranges gives no copy. Reason: one copy is unambiguous, so the
+  selected copy and the clicked copy are the same, and no result changes.
+- Highlight components ignores the place: each click selects its component,
+  as before. The hover outline then hides only over the selected copy,
+  because it compares places.
+- The clicks read the frame's checked map and its ready ranges at each click
+  in every tab, before the tab and claim rule. Reason: one entry point, and
+  the hover already reads the same at each hover in every tab. Cost: for a
+  malformed usage, the read that
+  `plans/follow-ups/valid-frame-usage-throws.md` records can now throw at a
+  click outside Inspect too. Rejected: a lazy read inside the click rule,
+  which complicates both callers and every test, and a cheap gate before the
+  reads, which is the second copy of the rule that one entry point removes.
+- The Selection source line breaks a path only after a slash. Each folder
+  with its slash is one part, and the file name with its line number is the
+  last part, so a line number never stands apart from its file name. A part
+  wider than the line breaks inside itself and stays inside the panel. A path
+  that ends in a slash draws no empty part. Reason: the mockup draws the path
+  in parts, and a part rule keeps a hyphen in a name from breaking it.
+- Only the head of an open section lets its count move to the next line. The
+  head of a folded section, such as Props or Components, keeps its layout, and
+  its count still never breaks inside. Reason: a fold's count sits in its
+  title, and a chevron follows the title, so a wrap there would push the
+  chevron to its own line. Rejected: the wrap on every head, and a new class
+  on the head, which needs a markup change.
 
 ### Size and cost
 

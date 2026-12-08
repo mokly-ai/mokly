@@ -8,8 +8,10 @@
  * The frame stands on a canvas whose Escape steps the selection up, as the
  * canvas stage asks the workspace. The test reads the box of the selection
  * and the hover outline of the canvas. `renderElementShell` renders another
- * body around the same frame, such as a workspace's selection views, and can
- * narrow the shell to the compact layout.
+ * body around the same frame, such as a workspace's selection views, can
+ * narrow the shell to the compact layout, and can stand the page on another
+ * frame of the Action's variant set, such as its `Default` row's, while the
+ * route stays on the Action.
  */
 
 import assert from "node:assert/strict";
@@ -30,11 +32,11 @@ import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import type { CanvasHoverOutline } from "../src/shell/canvas_hover_reader.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
 import type { CanvasMode } from "../src/shell/canvas_modes.js";
+import type { BoxReading } from "../src/shell/frame_box_reader.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
-import type { InstanceBoxReading } from "../src/shell/instance_box_model.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 import { useShellRoot } from "../src/shell/root_context.js";
 import { useSelectionBoxModel } from "../src/shell/selection_box_model.js";
@@ -56,6 +58,9 @@ import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
 import { checkedPage, type ReadyUsage } from "./layers_fixture.js";
 import { TITLES } from "./layers_pages_fixture.js";
 
+/** The variant set whose canvas frames the page stands on, and its route. */
+const SET = "components/action";
+
 export const PAGE = checkedPage();
 export const [TOOLBAR, ACTION] = PAGE.usage.instances.map(({ key }) => key) as [
   string,
@@ -68,13 +73,13 @@ export interface Seen {
   hover?: CanvasHoverOutline | undefined;
   picks?: WorkspaceCanvasSelection;
   /** The box of the canvas selection on its frame. */
-  reading?: InstanceBoxReading | undefined;
+  reading?: BoxReading | undefined;
   registry?: ShellFrameRegistry | undefined;
 }
 
-function pagePlan(page: { usage: ReadyUsage }): CanvasFramePlan {
-  const [base] = canvasPlans("components/action");
-  assert.ok(base?.preview?.usage);
+function pagePlan(page: { usage: ReadyUsage }, frame: string): CanvasFramePlan {
+  const base = canvasPlans(SET).find((plan) => plan.label === frame);
+  assert.ok(base?.preview?.usage, frame);
   const usage = { ...base.preview.usage, ...page.usage };
   return { ...base, preview: { ...base.preview, usage } };
 }
@@ -84,12 +89,10 @@ function Canvas({
   mode,
   plan,
   seen,
-  wide,
 }: {
   mode: CanvasMode;
   plan: CanvasFramePlan;
   seen: Seen;
-  wide: boolean;
 }) {
   const root = useShellRoot();
   const [state, dispatch] = useCanvasSelectionState(undefined);
@@ -121,7 +124,6 @@ function Canvas({
     selected,
     sessions: picks.sessions,
     titles: TITLES,
-    wide,
   });
   const active = useCanvasActiveFrame(false, plan.entry.path, picks.escape);
   return (
@@ -154,6 +156,8 @@ export function layout(t: TestContext): void {
 /** The page of a shell's frame, its runtime check, and its mount's shape. */
 export interface ElementShellOptions {
   check?: () => Promise<void>;
+  /** The label of the set's frame that the page stands on. */
+  frame?: string;
   /** Whether the shell is narrower than the layout breakpoint, as a phone. */
   narrow?: boolean;
   page?: { usage: ReadyUsage; map: ElementMapV1 };
@@ -171,6 +175,7 @@ export async function renderElementShell<S extends Seen>(
   t: TestContext,
   {
     check = async () => undefined,
+    frame = "Action · Light",
     narrow = false,
     page = PAGE,
     shape = () => undefined,
@@ -188,7 +193,7 @@ export async function renderElementShell<S extends Seen>(
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
-  const plan = pagePlan(page);
+  const plan = pagePlan(page, frame);
   const scrolls: boolean[] = [];
   let mount: FrameMount | undefined;
   const adapter: FrameAdapter = {
@@ -208,13 +213,7 @@ export async function renderElementShell<S extends Seen>(
       atMapUrl(String(input), page.map),
     delivery: () => ({ kind: "live" }) as const,
   };
-  const view = renderInShell(
-    adapter,
-    plan.entry.path,
-    body(plan),
-    "",
-    environment,
-  );
+  const view = renderInShell(adapter, SET, body(plan), "", environment);
   unmount = view.unmount;
   await act(flush);
   const registry = seen.registry;
@@ -239,13 +238,12 @@ export async function renderElementCanvas(
   t: TestContext,
   {
     mode = "inspect",
-    wide = true,
     ...options
-  }: ElementShellOptions & { mode?: CanvasMode; wide?: boolean } = {},
+  }: ElementShellOptions & { mode?: CanvasMode } = {},
 ) {
   const seen: Seen = {};
   const shell = await renderElementShell(t, options, seen, (plan) => (
-    <Canvas mode={mode} plan={plan} seen={seen} wide={wide} />
+    <Canvas mode={mode} plan={plan} seen={seen} />
   ));
   const hovered = () => seen.hover;
   return { ...shell, hovered, seen };

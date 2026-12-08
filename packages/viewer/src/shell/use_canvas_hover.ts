@@ -4,7 +4,8 @@
  * Inspect, or the element under the pointer during a host's element pick, on
  * one of the canvas's frames, with its name and its box; none where nothing
  * shows. The container passes the canvas's frames, its selection, the canvas
- * mode of the shown tab, the layout, and the titles of the components.
+ * mode that its clicks read, and the titles of the components. The hook reads
+ * the layout itself, so the compact layout draws no outline on any canvas.
  */
 
 import {
@@ -19,6 +20,7 @@ import {
   CanvasHoverReader,
   type CanvasHoverOutline,
 } from "./canvas_hover_reader.js";
+import { useCanvasLayout } from "./canvas_layout.js";
 import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import {
@@ -31,19 +33,17 @@ export function useCanvasHover({
   selected,
   sessions,
   titles,
-  wide,
 }: {
-  /** The canvas mode of the shown tab, as `workspaceCanvasMode` gives it. */
+  /** The canvas mode of the shown tab, which the canvas's clicks read. */
   mode: CanvasMode;
   selected: CanvasSelected | undefined;
   /** The mounted session of each canvas frame, by the frame's key. */
   sessions: ReadonlyMap<string, ShellFrameSession>;
   /** The title of each component, by its path. */
   titles: ReadonlyMap<string, string>;
-  /** Whether the canvas has the wide layout, from `useCanvasLayout`. */
-  wide: boolean;
 }): CanvasHoverOutline | undefined {
   const registry = useOptionalShellFrameRegistry();
+  const wide = useCanvasLayout();
   const reader = useMemo(
     () => registry && new CanvasHoverReader(registry),
     [registry],

@@ -71,8 +71,9 @@ button.mbk-inspect-chip {
   white-space: nowrap;
 }
 
-/* The component's source file, a quiet line under the box model, which
-   wraps between its folders. */
+/* The source of the selection, a quiet line under the box model: an
+   instance's component file, or an element's own line, the line where its
+   holding component is used, or the entry's file. */
 .mbk-inspect-source {
   display: flex;
   align-items: flex-start;
@@ -87,6 +88,18 @@ button.mbk-inspect-chip {
 .mbk-inspect-source > svg {
   flex: none;
   margin-top: 1px;
+}
+
+/* A part of the source path: a folder with its slash, or the file's name
+   with its line. A line breaks between two parts, so a hyphen in a name is
+   no break, and inside a part only where the part alone is wider than the
+   line. The comparison evidence draws its parts by the same rule. */
+.mbk-inspect-source-part {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
 }
 
 /* An element's source line names its holding component before the line

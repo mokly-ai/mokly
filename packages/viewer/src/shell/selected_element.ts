@@ -1,16 +1,23 @@
 /**
- * What Inspect's Selection section says of a selected element, in the
- * viewer's terms, under the "Selection" rules of the
+ * What Inspect's Selection section says of a selected element, under the
+ * "Selection" rules of the
  * [inspector design](../../../../docs/protocol/mokly-component-inspector-design.md#selection).
  * The owner is the element's holding component, as a component row of the
  * Layers tree names it, also for slot content, or the entry when no instance
  * holds the element. The source is the element's own line, else the line
- * where its holding component is used, after the component's title, else,
- * for an element of the entry, the entry's file without a line. A holding
- * component whose use records no source gives no source.
+ * where its holding component is used, which the section writes after the
+ * owner's title, else, for an element of the entry, the entry's file without
+ * a line. A holding component whose use records no source gives no source.
+ * The element's own fields, its tag, `id`, classes, and source, take the
+ * names and the types of the Selection section, which shows them as they
+ * are.
  */
 
 import type { CatalogueUsage, ElementMapV1 } from "@mokly/model";
+import type {
+  ElementSource,
+  SelectedElement,
+} from "@mokly/ui/inspect-selection";
 
 import {
   elementClasses,
@@ -37,25 +44,15 @@ export type SelectedElementOwner =
     }
   | { kind: "entry"; title: string };
 
-/** Where a selected element comes from. */
-export type SelectedElementSource =
-  /** The element's own line, in the file of its writer. */
-  | { kind: "element"; path: string; line: number }
-  /** The line where its holding component, by title, is used. */
-  | { kind: "use"; component: string; path: string; line: number }
-  /** The entry's source file, for an element of the entry. */
-  | { kind: "entry"; path: string };
-
-export interface SelectedElementDetails {
-  owner: SelectedElementOwner;
-  /** The element's tag, such as `button`. */
-  tag: string;
-  /** The element's authored `id`, if it has one. */
-  id: string | undefined;
-  /** The classes of its authored `class`, in their order. */
-  classes: readonly string[];
-  source: SelectedElementSource | undefined;
-}
+/**
+ * The details of a selected element: its owner, and its own fields as the
+ * Selection section takes them, without the keys of an `id` or a source that
+ * it lacks.
+ */
+export type SelectedElementDetails = Pick<
+  SelectedElement,
+  "classes" | "idAttribute" | "source" | "tag"
+> & { owner: SelectedElementOwner };
 
 /**
  * The Selection section's details of `element`, from its frame's checked map
@@ -82,32 +79,32 @@ export function selectedElementDetails({
   const holder = elementHolder(map, usage.ranges, element);
   const record =
     holder && usage.instances.find((candidate) => candidate.key === holder.key);
-  const title = record
-    ? (titles.get(record.componentId) ?? record.componentId)
-    : "";
   const owner: SelectedElementOwner = holder
     ? {
         kind: "component",
         key: holder.key,
         copy: holder.id,
-        title,
+        title: record
+          ? (titles.get(record.componentId) ?? record.componentId)
+          : "",
         instanceId: record?.id ?? "",
       }
     : { kind: "entry", title: entry.title };
   const own = elementLine(map, element);
   const use = record?.source;
-  const source: SelectedElementSource | undefined = own
+  const source: ElementSource | undefined = own
     ? { kind: "element", ...own }
     : holder
-      ? use && { kind: "use", component: title, path: use.path, line: use.line }
+      ? use && { kind: "use", path: use.path, line: use.line }
       : entry.source === undefined
         ? undefined
         : { kind: "entry", path: entry.source };
+  const id = elementId(map, element);
   return {
     owner,
     tag: elementTag(map, element),
-    id: elementId(map, element),
+    ...(id === undefined ? {} : { idAttribute: id }),
     classes: elementClasses(map, element),
-    source,
+    ...(source === undefined ? {} : { source }),
   };
 }

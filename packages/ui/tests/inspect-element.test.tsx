@@ -117,11 +117,12 @@ test("an element that belongs to the entry names the entry in a picture of the c
   assertSameElement(within(section).queryByRole("img"), null);
 });
 
-test("an element's source line gives its own line, the line where its holding component is used, or the entry's file", () => {
+test("an element's source line gives its own line, the line where its holding component is used, or the entry's file, a part for each folder and for the file", () => {
   const cases = [
     {
       source: { kind: "element", line: 14, path: "src/screens/invoice.html" },
       text: "src/screens/invoice.html:14",
+      parts: ["src/", "screens/", "invoice.html:14"],
       owner: null,
       glyph: "document",
     },
@@ -132,17 +133,19 @@ test("an element's source line gives its own line, the line where its holding co
         path: "src/components/toolbar/toolbar.mokly.tsx",
       },
       text: "Action at src/components/toolbar/toolbar.mokly.tsx:27",
+      parts: ["src/", "components/", "toolbar/", "toolbar.mokly.tsx:27"],
       owner: "Action at ",
       glyph: "component",
     },
     {
       source: { kind: "entry", path: "src/screens/welcome.mokly.tsx" },
       text: "src/screens/welcome.mokly.tsx",
+      parts: ["src/", "screens/", "welcome.mokly.tsx"],
       owner: null,
       glyph: "document",
     },
   ] as const;
-  for (const { glyph: name, owner, source, text } of cases) {
+  for (const { glyph: name, owner, parts, source, text } of cases) {
     const { unmount } = render(
       <InspectSelection selection={{ ...LINK, source }} />,
     );
@@ -151,6 +154,13 @@ test("an element's source line gives its own line, the line where its holding co
       .querySelector(".mbk-inspect-source");
     assert.ok(line, source.kind);
     assert.equal(line.textContent, text, source.kind);
+    assert.deepEqual(
+      [...line.querySelectorAll(".mbk-inspect-source-part")].map(
+        (part) => part.textContent,
+      ),
+      parts,
+      source.kind,
+    );
     assert.equal(
       line.querySelector(".mbk-inspect-source-owner")?.textContent ?? null,
       owner,

@@ -1,66 +1,144 @@
 /**
- * What a canvas click in Inspect selects, under the
+ * What a canvas click selects, under the
  * [element clicks](../../../../docs/protocol/mokly-viewer-element-selection.md#clicks),
- * from the frame's checked evidence. The innermost component under the
- * pointer decides the click. When it is the selected component, or the
- * holding component of the selected element, the click selects the element
- * under the pointer only when that component holds the element; otherwise
- * the selection stays. Another component takes the click, with the copy of
- * `clickCopy`. A click outside every component selects its element at once,
- * once the frame has a checked map. While Highlight components is on, a
- * click selects components only. The hover outline shows what this rule
- * gives at the pointer.
+ * from the shown tab, the inspection's claim, and the frame's checked
+ * evidence: the one rule of the clicks and of the hover outline. A click
+ * selects only in Inspect, and a host pick takes every click. The innermost
+ * component under the pointer decides the click. The selected component is a
+ * place: the chosen copy of a selected instance, or the copy that holds a
+ * selected element. A click on that place selects the element under the
+ * pointer only when that component holds it; otherwise the selection stays.
+ * A click on another copy of the same instance selects that copy first, where
+ * the click names its copy; a click that names no copy counts by its key
+ * alone, so its fallback to the first copy never moves the selection.
+ * Another component takes the click, with the copy of `clickCopy`. A click
+ * outside every component selects its element at once, once the frame has a
+ * checked map. While Highlight components is on, a click selects components
+ * only, and a host's instance highlight keeps the clicks of Inspect.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
 import { clickCopy } from "./canvas_click_copy.js";
+import { clickSelects, type CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
+import type { ShellInspectionKind } from "./frame_inspection_types.js";
 import { elementHolder, holdingRanges } from "./holding_component.js";
+import { copiesOf, keptCopy } from "./instance_copies.js";
+
+/** What a click selects: an instance with its copy, or an element. */
+export type CanvasClickTarget = Extract<
+  CanvasSelected,
+  { kind: "instance" | "element" }
+>;
+
+/** A place of a component on the page: an instance, and one of its copies. */
+export interface ComponentPlace {
+  key: string;
+  /** The range id `r-n` of the copy. */
+  copy: string | undefined;
+}
+
+/** Whether two places are the same copy of the same instance. */
+export function samePlace(
+  left: ComponentPlace,
+  right: ComponentPlace,
+): boolean {
+  return left.key === right.key && left.copy === right.copy;
+}
+
+/**
+ * The place of the selected component on `frame`, as Escape and the holder's
+ * chip give it: the chosen copy of a selected instance, or the copy that
+ * holds a selected element. None on another frame, for a selected frame, and
+ * for an element that no component holds or that no checked map names.
+ */
+function selectedPlace(
+  frame: string,
+  selected: CanvasSelected | undefined,
+  map: ElementMapV1 | undefined,
+  ranges: readonly ComponentRangeRecord[],
+): ComponentPlace | undefined {
+  if (selected?.frame !== frame) return undefined;
+  if (selected.kind === "instance")
+    return {
+      key: selected.key,
+      copy: keptCopy(copiesOf(ranges, selected.key), selected.copy),
+    };
+  if (selected.kind !== "element" || !map) return undefined;
+  const holder = elementHolder(map, ranges, selected.element);
+  return holder && { key: holder.key, copy: holder.id };
+}
+
+/**
+ * What clicks select under the claim of the inspection that owns the frames:
+ * nothing during a host pick, which takes the click, components only under
+ * Highlight components, and anything under a host's instance highlight or
+ * without a claim. A new claim kind needs its rule here.
+ */
+function claimClicks(
+  claim: ShellInspectionKind | undefined,
+): "none" | "components" | "any" {
+  switch (claim) {
+    case "pick":
+      return "none";
+    case "workspace":
+      return "components";
+    case "highlight":
+    case undefined:
+      return "any";
+  }
+}
 
 interface CanvasClick {
   frame: string;
   selected: CanvasSelected | undefined;
+  /** The click event's `key`: the innermost component under the pointer. */
   key: string | null;
+  /** The click event's `element`. */
   element: number | undefined;
   /** The frame's checked map, from `checkedElements`. */
   map: ElementMapV1 | undefined;
   ranges: readonly ComponentRangeRecord[];
-  /** Whether a click selects components only, as under Highlight components. */
-  componentsOnly?: boolean | undefined;
+  /** The canvas mode of the shown tab. */
+  mode: CanvasMode;
+  /** The kind of the inspection that owns the frames, if one does. */
+  claim: ShellInspectionKind | undefined;
 }
 
 /**
- * Decide what a canvas click can select with the frame's checked evidence,
- * or none when the selection stays.
+ * Decide what a canvas click selects with the frame's checked evidence, or
+ * none when the selection stays.
  */
 export function canvasClickSelection({
-  frame,
-  selected,
-  key,
+  claim,
   element,
+  frame,
+  key,
   map,
+  mode,
   ranges,
-  componentsOnly = false,
-}: CanvasClick): CanvasSelected | undefined {
-  const current =
-    selected?.frame === frame && !componentsOnly ? selected : undefined;
-  const component =
-    current?.kind === "instance"
-      ? current.key
-      : current?.kind === "element" && map
-        ? elementHolder(map, ranges, current.element)?.key
-        : undefined;
-  if (key !== null && key !== component)
-    return {
-      kind: "instance",
-      frame,
-      key,
-      copy: clickCopy({ element, key, map, ranges }),
-    };
-  if (componentsOnly || element === undefined || !map?.rows[element]) return;
+  selected,
+}: CanvasClick): CanvasClickTarget | undefined {
+  const clicks = clickSelects(mode) ? claimClicks(claim) : "none";
+  if (clicks === "none") return undefined;
+  const componentsOnly = clicks === "components";
+  if (key !== null) {
+    // Under Highlight components each click selects its component.
+    const place = componentsOnly
+      ? undefined
+      : selectedPlace(frame, selected, map, ranges);
+    const { copy, named } = clickCopy({ element, key, map, ranges });
+    const onPlace =
+      place !== undefined &&
+      (named ? samePlace(place, { key, copy }) : place.key === key);
+    if (!onPlace) return { kind: "instance", frame, key, copy };
+  }
+  if (componentsOnly || element === undefined || !map?.rows[element])
+    return undefined;
   if (key === null) return { kind: "element", frame, element };
   const region = map.rows[element]?.[3];
   for (const holder of holdingRanges(ranges, region ?? undefined))
     if (holder.key === key) return { kind: "element", frame, element };
+  return undefined;
 }

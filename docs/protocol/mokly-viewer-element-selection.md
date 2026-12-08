@@ -54,6 +54,10 @@ the pointer. The
 says which activations select in each tab, and what every other activation
 does.
 
+For an instance with copies, the selected component is one copy, and a click
+on another copy selects that copy first, as
+[Chosen Copy](./mokly-viewer-instance-copies.md#chosen-copy) says.
+
 Decision by Cal on 2026-12-02: the innermost component under the pointer
 decides, because the first click then selects a component at every nesting
 level, and the rule needs no state that the reader cannot see. With the

@@ -10,33 +10,11 @@
  * chosen copy's range.
  */
 
-import type { Box, InstanceBoxModel } from "@mokly/frame";
-
-import { FrameBoxReader } from "./frame_box_reader.js";
+import { FrameBoxReader, type BoxReading } from "./frame_box_reader.js";
 import { frameHasInstance, readyFrameRanges } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
-import {
-  boundaryBox,
-  instanceBoxSizes,
-  type InstanceBoxSizes,
-} from "./instance_box_sizes.js";
+import { boundaryBox, instanceBoxSizes } from "./instance_box_sizes.js";
 import { copiesOf, keptCopy } from "./instance_copies.js";
-
-/**
- * The box of a selected instance or element, as the frame's
- * `elementBoxModel` also gives an element an `InstanceBoxModel`.
- */
-export interface InstanceBoxReading {
-  /**
-   * The border box, or without a box model the smallest rectangle that holds
-   * the target's boxes, in the frame's CSS pixels.
-   */
-  box: Box;
-  /** The box model, when the frame measured one. */
-  model?: InstanceBoxModel;
-  /** The rounded sizes of the box model. */
-  sizes?: InstanceBoxSizes;
-}
 
 /** An instance to measure: its key, and its chosen copy. */
 interface InstanceTarget {
@@ -59,7 +37,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     session: ShellFrameSession | undefined,
     key: string | undefined,
     copy?: string,
-  ): InstanceBoxReading | undefined {
+  ): BoxReading | undefined {
     return this.readTarget(
       session,
       key === undefined ? undefined : { key, copy },
@@ -74,7 +52,7 @@ export class InstanceBoxModelReader extends FrameBoxReader<InstanceTarget> {
     session: ShellFrameSession,
     mounted: NonNullable<ShellFrameSession["mounted"]>,
     { copy, key }: InstanceTarget,
-    apply: (reading: InstanceBoxReading | undefined) => void,
+    apply: (reading: BoxReading | undefined) => void,
   ): Promise<void> {
     if (!frameHasInstance(session, key)) return;
     const copies = copiesOf(readyFrameRanges(session), key);

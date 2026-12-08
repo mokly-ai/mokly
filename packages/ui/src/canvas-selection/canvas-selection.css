@@ -170,10 +170,13 @@
 /* What a click at the pointer would select: a 1px signal outline with no
    handles, no size tag and no redline, and its name tag in the soft signal
    with a signal ring, so it reads apart from the selection. Like the
-   selection, it stands over the document and lets the pointer through. */
+   selection, it stands over the document and lets the pointer through. It
+   stands one layer over the selection, so its name tag covers the
+   selection's name tag where the two meet, whatever the order of the two
+   marks. */
 .mbk-canvas-hover {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   box-shadow: 0 0 0 1px var(--cv-signal);
   pointer-events: none;
 }

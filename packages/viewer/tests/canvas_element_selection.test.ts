@@ -59,11 +59,13 @@ const toolbar = {
   copy: "r-0",
 } as const;
 const toolbarElement = { kind: "element", frame, element: 1 } as const;
+/** A click on the frame in Inspect, while no inspection claims the frames. */
+const inspect = { frame, mode: "inspect", claim: undefined } as const;
 
 test("a ready click can select an entry element or an element held by the previously selected component", () => {
   assert.deepEqual(
     canvasClickSelection({
-      frame,
+      ...inspect,
       selected: undefined,
       key: null,
       element: 0,
@@ -74,7 +76,7 @@ test("a ready click can select an entry element or an element held by the previo
   );
   assert.deepEqual(
     canvasClickSelection({
-      frame,
+      ...inspect,
       selected: undefined,
       key: "toolbar",
       element: 1,
@@ -85,7 +87,7 @@ test("a ready click can select an entry element or an element held by the previo
   );
   assert.deepEqual(
     canvasClickSelection({
-      frame,
+      ...inspect,
       selected: toolbar,
       key: "toolbar",
       element: 2,
@@ -98,7 +100,7 @@ test("a ready click can select an entry element or an element held by the previo
 
 test("clicking a component's text in its parent keeps the selection, and a nested component can take the click", () => {
   for (const selected of [toolbar, toolbarElement]) {
-    const click = { frame, selected, map, ranges };
+    const click = { ...inspect, selected, map, ranges };
     assert.equal(
       canvasClickSelection({ ...click, key: "toolbar", element: 0 }),
       undefined,
@@ -112,7 +114,7 @@ test("clicking a component's text in its parent keeps the selection, and a neste
   }
   assert.deepEqual(
     canvasClickSelection({
-      frame,
+      ...inspect,
       selected: { kind: "element", frame, element: 2 },
       key: "toolbar",
       element: 1,
@@ -125,7 +127,7 @@ test("clicking a component's text in its parent keeps the selection, and a neste
 
 test("clicks that would select an element keep the selection until a checked map can name it", () => {
   for (const key of [null, "toolbar"]) {
-    const click = { frame, selected: toolbar, key, ranges };
+    const click = { ...inspect, selected: toolbar, key, ranges };
     assert.equal(
       canvasClickSelection({ ...click, element: 1, map: undefined }),
       undefined,
