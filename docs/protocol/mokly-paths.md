@@ -1,7 +1,5 @@
 # Paths, Roots, And Identity
 
-Status: A root still names its own Storybook folder. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
-
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with

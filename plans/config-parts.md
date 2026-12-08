@@ -2243,46 +2243,46 @@ The `storybook` field moves from the root to the part. Under the Vite adapter,
 the folders of the parts form the graphs. The entries of a part without a
 folder run in the graph of the first part with one until Milestone 10.
 
-- [ ] Schema: add `storybook` to the part and to the top level of the flat
+- [x] Schema: add `storybook` to the part and to the top level of the flat
       shape. Delete it from roots. A root without `dir` needs its part's
       `storybook` (C15).
-- [ ] Core:
-  - [ ] Delete `RootConfig.storybook`, and resolve the part's folder from its
+- [x] Core:
+  - [x] Delete `RootConfig.storybook`, and resolve the part's folder from its
         base folder.
-  - [ ] Move `url` and the story URLs to the part.
-  - [ ] Name `storybook`, `storybook.url`, `parts[{p}].storybook`, and
+  - [x] Move `url` and the story URLs to the part.
+  - [x] Name `storybook`, `storybook.url`, `parts[{p}].storybook`, and
         `parts[{p}].storybook.url` in messages.
-  - [ ] Put each part's effective folder into the keys, without `url`
+  - [x] Put each part's effective folder into the keys, without `url`
         (`storybook_links.rs:24-50`).
-- [ ] Reads before discovery (`storybook_roots.rs:213-286`): a root without
+- [x] Reads before discovery (`storybook_roots.rs:213-286`): a root without
       `dir` reads its part's `main.*`, and a part with `url` reads `main.*` for
       the titles. Mokly reads each folder once.
-- [ ] Give each resolved root a copy of its part's folder (C32), so that the
+- [x] Give each resolved root a copy of its part's folder (C32), so that the
       readers in `crates/mokly-graph` and `crates/mokly-render` keep working.
       Move the readers in `crates/mokly-catalogue` to the part:
       `config_warnings.rs:56-60`, `discovery.rs:137` and `:183`,
       `config_types.rs:244-255`, and `storybook_roots.rs`.
-- [ ] The default folder of answer A of Decision 2: a part without
+- [x] The default folder of answer A of Decision 2: a part without
       `storybook` uses `.storybook` in its base folder, when that folder
       exists, in `config.rs:164` and
       `crates/mokly-graph/src/render_preparation.rs:52-57`.
-  - [ ] The configuration of `tests/sidecar_storybook_folders.test.ts:40-75`
+  - [x] The configuration of `tests/sidecar_storybook_folders.test.ts:40-75`
         sits in `tools/`, and its second root uses the repository's
         `.storybook` by default. Its second part then names that folder, as
         `storybook: "../.storybook"`, or sets `dir: ".."`, so that its
         assertions stay.
-  - [ ] Test, in `crates/mokly-catalogue`: a part whose base folder holds
+  - [x] Test, in `crates/mokly-catalogue`: a part whose base folder holds
         `.storybook` gets that folder without the field, and a flat
         configuration in a subfolder no longer takes the repository's
         `.storybook`. Break: the default folder is the repository's
         `.storybook`.
-- [ ] Move each Node file that authors `roots[].storybook` to the part's field,
+- [x] Move each Node file that authors `roots[].storybook` to the part's field,
       with every assertion. A configuration whose roots name several folders
       becomes one part for each folder, each with the same renderer and rules.
       `tests/fixtures/design/expectations.json` and
       `examples/basic/specs/design/canvas/stories/_folder.json` stay, because
       their `storybook` is a view fact and an entry slug, not the field.
-  - [ ] 18 tests under `tests/`: `sidecar_storybook_changes`,
+  - [x] 18 tests under `tests/`: `sidecar_storybook_changes`,
         `sidecar_storybook_discovery_changes`, `sidecar_storybook_folders`,
         `sidecar_storybook_reads`, `sidecar_storybook_roots`,
         `sidecar_vite_folder_graph_story_uses`, `sidecar_vite_storybook_cli`,
@@ -2292,37 +2292,37 @@ folder run in the graph of the first part with one until Milestone 10.
         `storybook_preview_changes`, `storybook_preview_module_styles`,
         `storybook_preview_styles`, `storybook_renderer_styles`, and
         `storybook_stylesheet_setups`, each with `.test.ts`.
-  - [ ] The fixture builders `tests/fixtures/storybook_folder_graphs.ts`,
+  - [x] The fixture builders `tests/fixtures/storybook_folder_graphs.ts`,
         `storybook_vite.ts`, `storybook_stylesheet_setups.ts`, and
         `storybook_renderer_styles.ts`, and
         `tests/browser/storybook_links_fixture.ts`.
-- [ ] Move the 25 Rust test files that build `RootConfig` with `storybook` or
+- [x] Move the 25 Rust test files that build `RootConfig` with `storybook` or
       author `roots[].storybook`:
-  - [ ] 8 in `crates/mokly-catalogue`: `config_tests.rs`,
+  - [x] 8 in `crates/mokly-catalogue`: `config_tests.rs`,
         `config_storybook_url_tests.rs`, `storybook_links_tests.rs`,
         `tests/config_storybook_tests.rs`, `declared_controls_tests.rs`,
         `discovery_tests.rs`, `protection_tests.rs`, and `reference_tests.rs`.
-  - [ ] 4 in `crates/mokly-cli`: `tests/build_tests.rs`,
+  - [x] 4 in `crates/mokly-cli`: `tests/build_tests.rs`,
         `tests/changes_build_tests.rs`, `_tests_/serve_base/policy_tests.rs`,
         and `serve_watch_tests.rs`.
-  - [ ] 4 in `crates/mokly-render`: `key_fallback_tests.rs`,
+  - [x] 4 in `crates/mokly-render`: `key_fallback_tests.rs`,
         `preview_stylesheet_tests.rs`, `storybook_cache_tests.rs`, and
         `bundle_inputs_tests.rs`.
-  - [ ] `crates/mokly-graph/src/_tests_/policy_paths_tests.rs`,
+  - [x] `crates/mokly-graph/src/_tests_/policy_paths_tests.rs`,
         `crates/mokly-html/src/_tests_/support.rs`, 5 files in
         `crates/mokly-static`, and 2 files in `crates/mokly-watch`.
-- [ ] Delete the old way: `RootConfig.storybook`, the root `storybook` of the
+- [x] Delete the old way: `RootConfig.storybook`, the root `storybook` of the
       schema and of the generated type, and the messages with
       `roots[{n}].storybook`. Search `docs/`, `plans/`, and every `README.md`
       for the old field. Record each plan edit for the pull request.
-- [ ] Test: two parts that name two folders give each part's stories the
+- [x] Test: two parts that name two folders give each part's stories the
       preview of their own folder, in `tests/sidecar_storybook_folders.test.ts`.
       Break: a story gets the preview of the other part.
 - [ ] Update the field tables of `docs/guides/authoring/config.md`: the root
       table loses `storybook`, and the part and top-level tables gain it.
-- [ ] Run `cargo xtask mokly-fixtures`, and commit its output.
-- [ ] Update the README of `crates/mokly-catalogue`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Run `cargo xtask mokly-fixtures`, and commit its output.
+- [x] Update the README of `crates/mokly-catalogue`.
+- [x] Remove or narrow each status line that links this milestone.
 
 ## Milestone 5: Stylesheet rules of each part
 

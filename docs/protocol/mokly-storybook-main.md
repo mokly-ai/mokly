@@ -1,6 +1,6 @@
 # Storybook Main Files
 
-Status: `storybook` and its `url` are still root fields, so a root without `dir` reads the `main.*` of its own folder, and a root with `url` reads `main.*` for the titles of its own files. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves these reads to the part. Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: Mokly does not read a `stories` function in `main.*` or the `stories` entries that Storybook presets add yet. The [Storybook stories function item](../../plans/follow-ups/storybook-stories-function-not-read.md) adds both. Mokly's tests cover only Storybook 10.6.2, the floor of the Storybook range that a failure message names, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines each read of the `main.*` file of a

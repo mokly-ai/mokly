@@ -1,7 +1,5 @@
 # View Comparison Reuse
 
-Status: A root still names its own Storybook folder, so the configuration check uses the effective folder of each root. [Milestone 4 of the configuration parts plan](../../plans/config-parts.md#milestone-4-storybook-folder-on-the-part) moves the folder to the part.
-
 Continuation of [Comparison Generation And Serving](./mokly-comparison-serving.md).
 
 Serve keeps the view comparisons of one classification, its last accepted
