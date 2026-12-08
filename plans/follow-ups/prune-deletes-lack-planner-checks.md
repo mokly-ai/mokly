@@ -51,5 +51,6 @@
   - `plans/follow-ups/github-prune-tests-miss-row-identities.md`: the same GitHub planner check, which asserts only the index name and `Index Cond:`. Option A here adds a sort check to it, and that item adds survivor checks to the GitHub prune test. One branch can change both.
   - `plans/follow-ups/retention-index-superseded-not-dropped.md`: the same migration file, `202609171200_retention_indexes/up.sql`, and the same kind of fix: a forward index migration that `EXPLAIN` checks. One branch can carry both migrations.
   - `plans/follow-ups/retention-protocol-restores-test-mechanics.md`: the same kind of requirement. Its option C states, for publication retention, that the cost of a selection does not grow with history, which planner checks of the kind of option A here protect.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same connect link delete and its planner test. Its design call of 2026-12-07 keeps the retention query and its index for the link records of members.
 - **Recommendation:** A. The class has two cases already, the link delete and the session delete.
 - **Action:** ask the user, because option A adds a test for a defect class, which the `testing` skill reserves for the user.

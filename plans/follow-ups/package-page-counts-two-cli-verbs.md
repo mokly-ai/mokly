@@ -27,5 +27,6 @@
 - **Previous examples:** The option paragraph of the same page listed the options of each command by hand. It missed `--host-origin`, `--base-install-scripts`, and `--no-base-install-scripts` until 2026-12-05, when a link to the help contract replaced the lists.
 - **Related:**
   - `plans/follow-ups/strict-warning-summaries.md`: the same paragraph and the same kind of problem, a short summary that disagrees with the rule that it sums up. That item corrects the summary of strict mode in the next sentence, at `docs/protocol/mokly-package.md:92`. Neither item waits for the other.
+  - `plans/follow-ups/connect-members-guide.md`: the same text. When the top-level help lists `connect`, that item adds `connect` to the command list at `docs/protocol/mokly-package.md:75-84`. A count such as "three verbs" of option A then goes stale again, and C keeps no count.
 - **Recommendation:** C. The page already names every public command at `:75-84` and links the help contract at `:88-89` and `:103`, so the count needs no replacement.
 - **Action:** fix after merge, apply C, because the sentence is base text outside the review scope of the branch that found it, and its fix is a one-sentence doc change that no other work needs.

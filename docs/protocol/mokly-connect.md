@@ -4,8 +4,7 @@
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
 outbound link open until it stops. The host can then show the live screens of
-the checkout and run agent sessions in it. The command names no host. The host
-gives the endpoint and a one-use connect code.
+the checkout and run agent sessions in it. The command names no host.
 
 Decision: `connect` is a command of the MIT CLI and takes an endpoint and a
 code. A command of one hosted service was rejected, because Mokly never
@@ -36,27 +35,34 @@ On `connect`, the global option `--debug-timings` only selects
 accepted, because a `cli-invalid` refusal adds a failure to a harmless option.
 
 The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
-`http:` endpoint is allowed only for a loopback host: `localhost`, an address
-in `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself,
-as the endpoint of publish is its Plan URL, so that each host chooses its own
-paths.
+`http:` endpoint is allowed only for a loopback host: `localhost`, an address in
+`127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself, like
+the Plan URL of publish, so that each host chooses its own paths.
 
-The machine label is `--name`, or else the host name of the computer. The
-command removes control characters and cuts the label to 100 UTF-8 bytes.
+The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
 ## Secrets
 
-The command redacts the code and the link token in every terminal line, by
-the [token exposure rule](./mokly-upload.md#token-exposure) of publish. It
-keeps the link token in memory only and never prints it. Decision: memory
-only, because the agent runs as the same user and can read every file of that
-user. Set the code in `MOKLY_CONNECT_CODE`, not with `--code`, because every
-user can read a command line. Serve and the agent processes do not get
-`MOKLY_CONNECT_CODE` or `MOKLY_ENDPOINT`. Each child process gets only the
-absolute entries of `PATH` and `LD_LIBRARY_PATH`, in their order. A variable
-with no absolute entry is not set. Decision: absolute entries only, because
-relative and empty entries resolve in the work tree, whose files come from the
-branch and from agents, and code from there can read the credentials of a turn.
+The command redacts the code and the link token in every terminal line, by the
+[token exposure rule](./mokly-upload.md#token-exposure) of publish. It keeps the
+link token in memory only and never prints it. Decision: memory only, because
+the agent runs as the same user and can read every file of that user. Set the
+code in `MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a
+command line. Serve and the agent processes do not get `MOKLY_CONNECT_CODE` or
+`MOKLY_ENDPOINT`. Each child process gets only the absolute entries of `PATH`,
+`LD_LIBRARY_PATH`, `LD_PRELOAD`, `LD_AUDIT`, `GCONV_PATH`, `PYTHONPATH`,
+`PYTHONHOME`, `NODE_PATH`, `DYLD_LIBRARY_PATH`, `DYLD_FRAMEWORK_PATH`,
+`DYLD_FALLBACK_LIBRARY_PATH`, `DYLD_FALLBACK_FRAMEWORK_PATH`,
+`DYLD_VERSIONED_LIBRARY_PATH`, `DYLD_VERSIONED_FRAMEWORK_PATH` and
+`DYLD_INSERT_LIBRARIES`, in their order, joined with `:`. Entries split at `:`,
+in `LD_LIBRARY_PATH` also at `;`, and in `LD_PRELOAD` also at spaces. A variable
+with no absolute entry is not set. A child process gets `PYTHONUSERBASE` only
+when it is absolute, and `BASH_ENV` only when it is absolute and holds no `$`
+and no backquote, because Bash expands the value before it reads the file. This
+rule changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and
+`PERL5LIB`. Decision: absolute entries only, because a relative or empty entry
+resolves in the work tree. The rule is no boundary for the credentials of a
+turn, because serve and the agent processes run code of the checkout by design.
 A refusal to start was rejected, because it adds a failure.
 
 ## Checkout
@@ -78,25 +84,22 @@ commit. The exchange describes the checkout with these values:
   machine ID, the real path of the work tree root, and `configPath`, each
   followed by LF.
 
-The machine ID is a random 128-bit value in hexadecimal. The command creates
-it once in the state folder and reads it after that. It is not a secret.
-Decision: the identity includes the machine ID, because two machines can hold
-one repository at the same path.
+The machine ID is a random 128-bit value in hexadecimal. The command creates it
+once in the state folder. It is not a secret. Decision: the identity includes
+the machine ID, because two machines can hold one repository at the same path.
 
 When the command cannot read or write the machine ID there, it prints one
 warning line on stderr, as [Output](#output) says. It then uses a random
 machine ID for this run only. Decision: a run-only ID, not a failure, so that a
 home folder that cannot be written does not stop the link.
 
-The state folder is `$XDG_STATE_HOME/mokly` on Linux, or
-`~/.local/state/mokly` when `XDG_STATE_HOME` is not set. On macOS it is
-`~/Library/Application Support/Mokly`.
+The state folder is `$XDG_STATE_HOME/mokly` on Linux when it is absolute, or
+`~/.local/state/mokly`. On macOS it is `~/Library/Application Support/Mokly`.
 
 The command serves the files of the checkout as they are, uncommitted changes
 included. Decision: no clean checkout is required, unlike publish, because an
-agent session works on the files as they are. When the branch of the checkout
-changes, the command sends the current branch in a `branch`
-[status line](./mokly-connect-link.md#status-channel).
+agent session works on the files as they are. When the branch changes, the
+command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 
 ## Serve
 
@@ -120,9 +123,8 @@ in a `serve` [status line](./mokly-connect-link.md#status-channel).
 
 ## Agents
 
-[Mokly Connect Agents](./mokly-connect-agents.md) gives the requirements of
-the agent runner, its agent programs, the Mokly MCP server, the loopback origin
-of that server, and the runner helpers.
+[Mokly Connect Agents](./mokly-connect-agents.md) specifies the agent runner,
+its agent programs and helpers, the Mokly MCP server and its loopback origin.
 
 ## Output
 
@@ -200,11 +202,10 @@ copy of it. A later signal kills each agent process and ends serve at once,
 with status 0. Decision: `SIGHUP` counts, as in serve, and copies count once,
 as in build, because a closed terminal and the npm launcher send copies.
 
-The host ends the link with close code 4403 or 4409, or with a 401 answer to
-an upgrade. The command then prints the `ended by the host` line, stops each
-running agent process, stops serve, and exits with status 0. Decision: status
-0, because the host asked for the end, so a supervisor must not start the
-command again.
+The host ends the link with close code 4403 or 4409, or with a 401 answer to an
+upgrade. The command then prints the `ended by the host` line, stops each
+running agent process, stops serve, and exits with status 0. Decision: status 0,
+because the host asked for the end, so a supervisor must not restart it.
 
 Before the command exits, it waits for each agent process to exit. Then it
 deletes the private folder of the run. A failure prints `! Connect could not delete the agent runner files: <reason>.`
@@ -217,8 +218,7 @@ with the same process and reconnects with the same link token.
 ## Platforms
 
 The command runs on Linux and macOS. On Windows it fails at once with
-`connect-unsupported-platform`, because the agent runner does not support
-Windows.
+`connect-unsupported-platform`, because the runner does not support Windows.
 
 ## Failures
 
