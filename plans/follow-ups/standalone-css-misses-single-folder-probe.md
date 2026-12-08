@@ -6,7 +6,7 @@
 - **Location:** `packages/mokly/src/sidecar/vite-compiler.ts:147-150`, where the `stylesheet` method keeps the folder probes only for two or more candidates, and `:176-182`, where it checks and returns them. `crates/mokly-render/src/vite_stylesheets.rs:80-86`, where `record_inputs` adds the returned probes to the stamp of the stylesheet record. `crates/mokly-render/src/input_stamp.rs:169-170`, where the stamp checks the probes. `crates/mokly-render/src/stylesheet_cache.rs:99`, where `CachedStylesheets::lookup` reuses a record whose stamp matches. `crates/mokly-sidecar/src/results.rs:165`, the `storybook_setups` field of the `ViteCss` result. `crates/mokly-sidecar/README.md:728-731` and `packages/mokly/src/sidecar/README.md:1186-1188`, which describe the rule of two or more candidates. `tests/storybook_stylesheet_setups.test.ts:184-221`, the Serve test with three candidates, which asserts `navy` at line 219. `docs/protocol/mokly-vite-adapter-inputs.md:22-24`, the rule that each candidate Storybook folder is an input. The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** The rule came with the Storybook support of #664 on 2026-12-03, before the configuration parts branch, and that branch only kept it while it moved the owner of each stylesheet setup.
 
-- **Source:** Implementation. The Milestone 11 implementor found the rule.
+- **Source:** Implementation.
 - **Category:** Product bug.
 - **Terms:**
   - **Part:** one product of a catalogue, with its own base folder, roots,

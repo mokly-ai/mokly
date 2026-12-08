@@ -54,8 +54,9 @@
     part has its own renderer, and each story document links the renderer
     sheet of its own part from the graph of that part. The user chose that
     link on 2026-12-06, answer B of the decision on the renderer stylesheet
-    of a story document. Milestone 8 of the configuration parts change built
-    the renderer sheet of each part on 2026-12-08.
+    of a story document. The core has bundled the renderer sheet of each
+    part since 2026-12-08, when each renderer module became a stylesheet
+    delivery root, once for each graph whose documents link its copy.
   - Each stylesheet root holds the owner of its setup in its `vite_folder`
     field, at `types.rs:20`. `scan` at `bundle_style_roots.rs:184-191` gives
     each preview root the form `Standard`, which has no route prefix, at

@@ -56,9 +56,11 @@
   - `stylesheets::attempt` collects the PostCSS modules of all parts at
     `stylesheets.rs:57-63`. When the compiler is Mokly, not Vite, and that
     set is not empty, it builds the PostCSS context at `:78-107`, and
-    `CapturingCompiler` holds it in its `postcss` field. Design call C28 of
-    the configuration parts plan, 2026-12-08, chose one context for each
-    attempt, whose requests name the module of each root.
+    `CapturingCompiler` holds it in its `postcss` field. A design call of
+    2026-12-03 on the configuration parts change chose one PostCSS context
+    for each attempt, whose `processCss` requests name the module of the
+    owner part of each root. The sidecar keeps a prepared child for each
+    pair of context and module, so each module starts warm.
   - Since commit `c67aa704c`, each root takes the module of its owner part.
     `compile_with` at `stylesheet_compiler.rs:153-158` uses PostCSS only
     when the attempt has a context and the root has a module. A root without
@@ -161,7 +163,8 @@
     sends one sidecar request at a time, so those roots would wait for their
     turn, and the batch would need a second usage path for PostCSS reads.
   - One PostCSS context for each part, with forks for each. It reverses
-    design call C28 for no gain on the plain roots.
+    the design call of 2026-12-03, one PostCSS context for each attempt,
+    for no gain on the plain roots.
 - **Wider fix:** B. A fork for each root makes the batch rule depend on the
   root, not on the attempt, so a later per-root setting cannot make plain
   roots serial again.
