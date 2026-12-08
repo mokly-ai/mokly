@@ -4,11 +4,11 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: two new problems outside the scope that the check of finding 402 found.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:53`, the `ComponentHead` function, which draws `Schemes` at lines 66-68.
-  - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:36`, the `SubjectRows` function of screen pages.
-  - The 11 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:103` and `:166`, `parts/inspect_entries.tsx:99`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:50`, and `props/parts/inspect.tsx:67`.
-  - `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows.
-  - `docs/protocol/mokly-shell-design.md:155-166`, the list of Details rows and the rule of the Changed views row.
+  - `examples/basic/specs/design/canvas/parts/inspect_sets.tsx:56`, the `ComponentHead` function, which draws `Schemes` at lines 73-75.
+  - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:38`, the `SubjectRows` function of screen pages.
+  - The 12 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:110` and `:173`, `parts/inspect_entries.tsx:104`, `parts/inspect_screen.tsx:97`, `components/parts/inspect_default.tsx:103`, `components/parts/inspect_states.tsx:70` and `:125`, `evidence/parts/inspect.tsx:92`, `evidence/parts/inspect_entries.tsx:34`, `loading/parts/inspect.tsx:68` and `:112`, and `props/parts/inspect.tsx:68`. Find them again with `grep -rn '<ComponentHead\|<SubjectRows' examples/basic/specs/design/canvas`.
+  - `packages/viewer/src/shell/inspect_head_rows.tsx:93-134`, the viewer's Details rows.
+  - `docs/protocol/mokly-shell-design.md:156-167`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
 
 - **Source:** Review.
@@ -25,14 +25,14 @@
   - The shell design page lists the Details rows of Inspect's head: "Path,
     Source, Story, Storybook, Address, Moved from, Schemes, Changed views,
     Tags, Related docs, Dependencies and Used by, in that order", at
-    `docs/protocol/mokly-shell-design.md:155-158`.
+    `docs/protocol/mokly-shell-design.md:156-159`.
   - The same page says that the Changed views row names each view as
     `Viewport · Scheme`, mobile before desktop and light before dark, and
-    that the row is hidden while it names no view, at lines 163-166.
+    that the row is hidden while it names no view, at lines 164-167.
   - The viewer draws Schemes for a screen, when the catalogue has dark
     fragments, and Changed views for a screen or a component, at
-    `inspect_head.tsx:104-109`. It draws `Variant of` for a variant, at
-    line 115. It draws no `Dependencies` row.
+    `inspect_head_rows.tsx:110-115`. It draws `Variant of` for a variant, at
+    line 121. It draws no `Dependencies` row.
   - The Canvas family draws the head of a component page with
     `ComponentHead`, and the rows of a screen page with `SubjectRows`. Each
     artboard passes the drawn entry, such as `CHANGED_DEFAULT` of the Action
@@ -47,6 +47,9 @@
     because the viewer draws it for a screen.
   - The shell design page names a `Dependencies` row that neither the viewer
     nor any mockup draws, and it does not name `Variant of`.
+- **Screenshot:** None, because no picture was taken. On the changed Action
+  `Default` page of the Canvas family, Inspect shows a `Schemes` row and no
+  `Changed views` row.
 - **Impact if no action:** The design and the shell design page give
   reviewers and implementers the wrong Details rows. A new page that copies
   a family head copies the wrong rows, as the story pages did.
@@ -63,7 +66,7 @@
       `SubjectRows` takes a subject id. B adds the parent and the changed
       views to that data.
     - `ComponentHead` drops `Schemes`, and both heads draw `Changed views`
-      and `Variant of`. This edits the 11 call sites.
+      and `Variant of`. This edits the 12 call sites.
     - Run the mockup check of `AGENTS.md`: `npm run build`, then
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`.
@@ -92,21 +95,34 @@
   each row from the same facts, so a new page cannot copy wrong rows.
 - **Previous examples:** The story pages of the Canvas family copied the rows
   of `ComponentHead` on the branch `calummoore/mokly-storybook-integration`,
-  at `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:67-69`.
+  at `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:68-70`.
 - **Related:**
   - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the
     same class for the three story pages that the branch added. Its options
     D and E are B and C here, and they fix both items. Its option C is E
     here.
   - [canvas-inventory-after-storybook-stories.md](./canvas-inventory-after-storybook-stories.md):
-    the same list of Details rows at `mokly-shell-design.md:155-158`. Its
-    copy of that list is older than the Story and Storybook rows. One edit
-    of the list can serve both items.
+    a weak link, the same list of Details rows at
+    `mokly-shell-design.md:156-159`. Commit `a071bfcd6` already gave the
+    list the Story and Storybook rows, so that item no longer changes the
+    list. A here edits it alone.
   - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md):
     separate copies of the Story and Storybook rows. C here also closes it.
   - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md):
     the same class in the cloud mockups, which copy the viewer's
     `Changed views` rule.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. A split of the viewer's `inspect_head.tsx` on 2026-12-08
+    left this item's pointers on the old file. Its option C, which waits for the
+    user, would list such pointers at the change.
+  - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
+    the same design head. `ComponentHead` and `SubjectRows` pass their rows to
+    the design copy of `InspectHead` at
+    `examples/basic/specs/design/canvas/parts/inspect.tsx:133`. That item's
+    option B replaces the copy with the package `InspectHead`, and B and C
+    here change the rows that the design heads pass. Apply them in one
+    change, or apply that item's B first, so that the design heads change
+    once.
 - **Recommendation:** C. One package component then draws the rows in the
   viewer and in every design head, and A fixes the shell design page in the
   same change.

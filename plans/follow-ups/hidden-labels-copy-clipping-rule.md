@@ -26,9 +26,9 @@
     - `packages/ui/src/canvas-frame/canvas-frame.css:162`,
       `.mbk-canvas-frame-step-word`, drawn at
       `packages/ui/src/canvas-frame/frame-label.tsx:123`.
-    - `packages/ui/src/inspect-panel/inspect-panel.css:189`,
+    - `packages/ui/src/inspect-panel/inspect-panel.css:200`,
       `.mbk-inspect-variant-changed-text`, drawn at
-      `packages/ui/src/inspect-panel/inspect-head.tsx:128`.
+      `packages/ui/src/inspect-panel/inspect-variants.tsx:58`.
     - `packages/ui/src/comparison-evidence/comparison-evidence.css:173`,
       `.mbk-evidence-count-text`, drawn at
       `packages/ui/src/comparison-evidence/file-card.tsx:62`.
@@ -42,7 +42,7 @@
   - `examples/basic/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at
     `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:136`.
-  - `examples/basic/design-canvas-inspect.css:158`, `.cv-variant-changed-text`,
+  - `examples/basic/design-canvas-inspect.css:171`, `.cv-variant-changed-text`,
     a mockup copy in every state, drawn at
     `examples/basic/specs/design/canvas/parts/inspect_variants.tsx:31`.
   - `examples/basic/design-library/chrome/appearance-selector.css:17`, a
@@ -59,8 +59,8 @@
         share.
   - `packages/ui/README.md`:
     - `:52`, the paragraph of the reset class.
-    - `:518`, the rule that the reset class is last in each class list.
-    - `:580`, the file entry of `src/reset/reset.css`.
+    - `:526`, the rule that the reset class is last in each class list.
+    - `:588`, the file entry of `src/reset/reset.css`.
 - **Reason:** The shared class changes the markup and the styles of controls
   besides the link, outside the diff of the branch that found it.
 
@@ -119,7 +119,7 @@
     `examples/basic/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:518` says that the reset class is last in the class
+  - `packages/ui/README.md:526` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -185,7 +185,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:518` requires, and authors find it among the
+      `packages/ui/README.md:526` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,7 +209,7 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:518`.
+  `packages/ui/README.md:526`.
 - **Previous examples:**
   - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
     same visible label in a design view that misses the link stylesheet.
@@ -262,6 +262,20 @@
     `packages/ui/src/canvas-frame/canvas-frame.css`. C deletes the rule
     `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295 that
     that item cites. Update that pointer with C. They do not conflict.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class.
+    A split of `inspect-head.tsx` on 2026-12-08 left this item's pointer on
+    the old file. Its option C, which waits for the user, would list such
+    pointers at the change.
+  - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
+    the same mockup copy. Its option B renders the package `InspectVariants`
+    in the design mockups and deletes the copied `.cv-variant-changed-text`
+    of `examples/basic/design-canvas-inspect.css:171`, which C here moves to
+    the shared class. When B lands first, C has one mockup copy less to
+    change. Neither item waits for the other.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
+    this item is a case of that class. Its list of copies missed the three
+    copies that came after 2026-11-29, as **Previous examples** says. That
+    item's option B would give the list its pattern and its command.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

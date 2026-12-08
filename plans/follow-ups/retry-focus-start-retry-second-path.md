@@ -3,30 +3,42 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-20, from branch `calummoore/preview-cannot-be-loaded-v2-oe8e`, review finding 14.
-- **Location:** `packages/viewer/src/shell/component_controls.tsx` (`restart`), `packages/viewer/src/shell/focus_after.ts` (the fallback when a focused named element leaves), `packages/viewer/src/shell/retry_focus.ts` (`useNamedRetryContent`).
+- **Location:**
+  - The recovery actions of the component controls: `packages/viewer/src/shell/component_controls.tsx:235-239` (`reset`), `:240-247` (`retry`, for the Try again of a failed render and for Update preview) and `:248-254` (`restart`, the start retry), with the named refs at `:102-103`.
+  - The two helpers: `packages/viewer/src/shell/focus_after.ts:43-48` (the fallback when a focused named element leaves) and `:63-67` (the fallback when the requested element is missing), and `packages/viewer/src/shell/retry_focus.ts:60-64` (`RetryFocus.content`) and `:116-129` (`useNamedRetryContent`).
+  - The Props section's `RetryFocus`: `packages/viewer/src/shell/workspace.tsx:131` (`propsRecovery`), passed as `recovery` at `:136` and as `propsFocus` at `:257`.
+  - The start: `packages/viewer/src/shell/data_context.tsx:35-36` (`LiveEditingStart`, whose failed state carries `retry`), read through `useLiveEditingStart()` at `component_controls.tsx:85`.
+  - The panel: `packages/ui/src/controls-panel/controls-panel.tsx:60` (the heading, with the `heading` ref) and `:193-201` (the "Preparing to edit props…" status, with the `notice` ref), and `packages/viewer/src/shell/component_controls_panel.tsx:60-65` (the alert of a failed render, with Try again).
+  - The requirement: `docs/protocol/mokly-component-controls-design.md:82-87`. The README sentence: `packages/viewer/src/shell/README.md:749-752`.
 - **Reason:** The review that found it ran after the two fix rounds of the branch, so the fix rule gives it a follow-up item.
 
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
+  - **Component controls:** the Props section of Inspect, which edits the props of a component's row live in Serve. `component_controls.tsx` holds its state and its recovery actions.
   - **FocusAfter:** the helper in `packages/viewer/src/shell/focus_after.ts` that focuses a named element after a recovery action of the component controls, such as Reset.
   - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the recovery focus rule of `docs/protocol/mokly-viewer.md`: the status after Try again, then the content.
   - **Start retry:** the Try again of the component controls when live editing could not start ("Editing could not start.").
 - **Background:**
-  - The start retry asks FocusAfter for the "Preparing to edit props…" notice. When the focused notice leaves, the FocusAfter fallback focuses the panel heading. That is the status-then-content rule.
-  - Every other Try again of the shell uses RetryFocus. The Props section's RetryFocus already offers the panel heading as content through `useNamedRetryContent`.
+  - The requirement, `docs/protocol/mokly-component-controls-design.md:82-87`: after Reset, the Try again of a failed render ("The preview could not be updated"), or Update preview, focus moves to the Props heading. After a start retry, focus moves to the status that replaces the button, and to the heading when that status leaves. After the Try again of a failed load, focus moves to "Loading props…" and then to the panel heading.
+  - The start retry asks FocusAfter for the "Preparing to edit props…" notice (`component_controls.tsx:251`). When the focused notice leaves, the FocusAfter fallback focuses the panel heading (`focus_after.ts:43-48`). That is the status-then-content rule.
+  - Reset (`:235-239`) and `retry` (`:240-247`) ask FocusAfter for the heading directly. The Try again of a failed render (`component_controls_panel.tsx:60-65`) and Update preview both call `retry`. So two recovery actions of the same panel that the requirement sends straight to the heading stay on FocusAfter under every option but C.
+  - The Try again of a failed load in Props uses RetryFocus. The Props section's RetryFocus already offers the panel heading as content through `useNamedRetryContent` (`retry_focus.ts:116-129`, used at `component_controls.tsx:103`). The other Try again of the stage, Usage, Inspect's head, the removed stage, and the catalogue also use RetryFocus. The Try again of a preview frame and of the comparison use `focusThen` of `retry_focus.ts`, because their focused element stays on the page (`canvas_live_frame.tsx:119`, `comparison_canvas.tsx:215`).
+  - `packages/viewer/src/shell/README.md:749-752` says that `focus_after.ts` moves focus after a recovery action of the component controls, and `retry_focus.ts` after each other Try again.
   - The user's choice of 2026-11-20 said to apply the rule through one shared viewer helper.
-- **Problem:** Two mechanisms apply one rule, so a change to the rule must be made twice.
+- **Problem:** Two mechanisms apply the status-then-content rule: RetryFocus for each other Try again of the shell, and the FocusAfter fallback for the start retry. A change to the rule must be made twice.
 - **Impact if no action:** The start retry can drift from the rule.
 - **Root question:** How does every Try again of the shell reach the recovery focus rule through one helper?
 - **Options:**
-  - **A.** Keep both, and say in `packages/viewer/src/shell/README.md` that FocusAfter applies the rule for the start retry. Effort: Small.
-  - **B.** Wrap `start.retry` with the Props section's `RetryFocus.retry`, and map the "notice" ref to its `status`. The panel heading is already on the page when the notice leaves, so `RetryFocus` must then focus content that was attached before the status left. Delete the FocusAfter fallback only if no other named element needs it: check Reset first. Effort: Small.
-  - **C.** Merge FocusAfter and RetryFocus into one helper for every recovery action of the shell, also Reset and Update preview. Effort: Medium.
-- **Left out:** None.
-- **Wider fix:** C.
-- **Previous examples:** `f08d02dfb` "refactor(viewer): remove the viewer's leftover layers (#281)".
+  - **A.** Keep both. Edit the sentence of `packages/viewer/src/shell/README.md:749-752` to say that FocusAfter applies the status-then-content rule for the start retry. Cost: the two mechanisms stay, so each change to the rule must still be made twice. Effort: Small.
+  - **B.** Wrap `start.retry` with the Props section's `RetryFocus.retry`. That `RetryFocus` is `propsRecovery` (`workspace.tsx:131`), which reaches `useComponentControls` as `recovery` (`:136`). Map the `notice` name of the named refs (`component_controls.tsx:103`) to its `status`, so the status of `controls-panel.tsx:193-201` attaches to it. The panel heading is already on the page when the notice leaves, so `RetryFocus` must then focus content that was attached before the status left (`retry_focus.ts:60-64` focuses only content that attaches later). Keep the targets of the requirement: Reset, the failed-render Try again, and Update preview still go straight to the heading through FocusAfter. Reset and `retry` request "heading" directly, so they do not need the fallback. The fallback also runs when a focused heading leaves, because `ControlsPanel` and `SavedPropsPanel` each render their own heading with the `heading` ref (`controls-panel.tsx:45-68`, `:169`, `:246`). Delete the fallback only if no such case needs it. Effort: Small.
+  - **C.** Merge FocusAfter and RetryFocus into one helper for every recovery action of the shell, also Reset, the failed-render Try again, and Update preview. Cost: the merged helper must keep each target of the requirement: the heading straight after Reset, the failed-render Try again, and Update preview, the status and then the heading after a start retry and a failed load, and the first enabled field of a named container (`focus_after.ts:5-8`, `:59-62`). Effort: Medium.
+- **Left out:** None. A, B, and C cover keeping both helpers, moving the one Try again, and merging the helpers.
+- **Wider fix:** C. One helper then holds every recovery target of the shell, so a change of the rule is made once.
+- **Previous examples:** `3e09c6150` "fix(viewer): wait for slow previews and recover focus after Try again (#428)" moved the catalogue retry in `packages/viewer/src/standalone/shell.tsx` from `FocusAfter` to `RetryFocus`, so that it also moves focus to the main region after the catalogue loads.
 - **Related:**
   - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same recovery. Its option C changes the props of the failed start of `ControlsPanel` to one package recovery action. B and C here keep the focus of that recovery. Neither item waits for the other.
+  - [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): the same `packages/viewer/src/shell/retry_focus.ts` and the same focus rule. Its open question chooses where focus goes when a Try again fails again. C here merges the focus helpers of every recovery action, so the merged helper applies that answer. Its option A ends the recovery when the status leaves and that commit offers no content. With B here, the heading attached before the notice left, so that commit offers no content, and focus would stay on the body, against `mokly-component-controls-design.md:84-85`. So a branch that applies A there after B here counts the content that attached before the status left as offered. Neither item waits for the other.
+  - [retry-focus-hidden-viewport-frame.md](./retry-focus-hidden-viewport-frame.md): the same `RetryFocus.content` step (`retry_focus.ts:60-64`). Its option A keeps the recovery open while an offered element cannot take focus. B here makes `content` focus content that attached before the status left, and C here merges that helper. Neither item waits for the other. A branch that applies both edits `content` in one pass.
 - **Recommendation:** B.
-- **Action:** fix after merge.
+- **Action:** fix after merge, apply B, because the severity is Low and the review that found it ran after the two fix rounds of its branch.

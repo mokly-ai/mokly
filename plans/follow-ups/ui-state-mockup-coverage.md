@@ -3,18 +3,24 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from branch `calummoore/preview-cannot-be-loaded-fov6`, the blocked wider fix of review finding 2.
-- **Location:** `packages/ui/src/preview-state/preview-state.tsx`, `examples/basic/specs/design`, and `tests/design_catalogue.test.ts`.
-- **Reason:** The fix is a test for a class of defect, and such a test needs the user's approval.
+- **Location:**
+  - `packages/ui/src/preview-state/preview-state.tsx:26-43`, `StageFailure`, the shipped stage failure.
+  - `examples/basic/specs/design/canvas/loading/parts/stage_state.tsx:99-116`, `DetailsCard`, the design part that copies the text of the stage failure.
+  - The artboards that draw it: `examples/basic/specs/design/canvas/loading/entry.tsx:35-39` and `:45`, `examples/basic/specs/design/canvas/stage/document.tsx:81` and `examples/basic/specs/design/canvas/flows/tour.tsx:203-208`.
+  - `tests/design_catalogue.test.ts:53-55`, the test "composition outside the library uses the registered components", beside which option B adds its check.
+- **Reason:** The recommended C builds the stage failure mockups from the shipped parts, and whether those parts stand in a card waits for the user's answer to [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md).
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Terms:**
-  - **Stage failure:** the shipped state "This screen could not be shown", drawn by `StageFailure` in `packages/ui/src/preview-state/preview-state.tsx` when an entry's details fail to load.
+  - **Stage failure:** the shipped state "This screen could not be shown", drawn by `StageFailure` in `packages/ui/src/preview-state/preview-state.tsx` when an entry's details fail to load. Its title names the entry's kind, such as "This document could not be shown".
   - **Design catalogue:** the mockups of Mokly's own screens under `examples/basic/specs/design`.
 - **Background:**
-  - The design catalogue shows each shipped screen state. `design/browse/appearance/status/error` is the only screen that shows the stage failure.
-  - A branch replaced that screen with another failure state by mistake. The review found it, and the branch restored the screen.
-- **Problem:** No check notices when a change removes the only mockup of a shipped state.
+  - The design catalogue shows each shipped screen state. On 2026-11-17 `design/browse/appearance/status/error` was the only screen that showed the stage failure. A branch replaced that screen with another failure state by mistake. The review found it, and the branch restored the screen.
+  - The Canvas redesign, #488 on 2026-11-24, removed the `design/browse` folder. The stage failure now shows in the failed states of three artboards: `design/canvas/loading/entry`, `design/canvas/stage/document` and `design/canvas/flows/tour`.
+  - Each of the three draws the failure with `DetailsCard` at `canvas/loading/parts/stage_state.tsx:99-116`. `DetailsCard` copies the title and the body of `StageFailure` into the design part `EmptyState`. It does not render the shipped `StageFailure`.
+  - `examples/basic/specs/design/library/README.md:16-21` says that each part that a package component provides renders the package component, and that no artboard keeps a copy of its markup.
+- **Problem:** No check notices when a change removes the only mockup of a shipped state. The mockups of the stage failure copy its text, so a change of `StageFailure` does not show in them either.
 - **Impact if no action:** A later change can delete the depiction of a shipped state, and only a review can catch it.
 - **Root question:** How does the repository notice that a shipped state lost its only mockup?
 - **Options:**
@@ -27,5 +33,8 @@
 - **Related:**
   - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the mockups and the shell place the same stage states differently under an open phone sheet.
   - `plans/follow-ups/removed-preview-copy-repeats-title.md`: option C here would remove the copied text of the removed preview that its option A edits by hand.
+  - [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md): the same class, and C here depends on its answer. The mockups draw the routed stage's loading and failed states in a card, and the product draws them without one. Its answer decides which shipped parts C renders for the stage states. Option C here builds each state mockup from the shipped component, which would show such a difference.
+  - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md): the same fix. Its option B renders the package Inspect parts in the design mockups in place of their copies, as C here does for the state mockups. One change can apply both.
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same fix, a weak link. Its option C makes the design mockups draw the package recovery, which C here would render with each shipped state.
 - **Recommendation:** C. It also stops copy drift, and it needs no new gate.
-- **Action:** ask the user, because B adds a new gate and C changes how every state mockup is built.
+- **Action:** ask the user, because C depends on the answer to an open item: `routed-stage-state-has-no-card.md` waits for the user to decide whether the routed stage's state stands in a card, so the shipped parts that C renders in the stage state mockups are not known before that answer. B also waits for the user, because it adds a check.
