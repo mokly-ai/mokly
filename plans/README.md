@@ -8,10 +8,6 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
-- [Build memory when many views are added](./added-views-build-memory.md) —
-  keep only the CSS observations that the closing comparison reads, share the
-  addresses of the affected-consumer records, skip move signatures that cannot
-  pair, and keep one copy of the rule records in a build.
 - [Commit-ordered branch catalogue](./commit-ordered-catalogue.md) — make the
   catalogue that a branch or a pull request opens follow commit order, not
   upload order. Every design decision of the plan waits for the user.
