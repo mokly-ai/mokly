@@ -1310,7 +1310,12 @@ Decided 2026-12-05, Cal: **C**, the process rule of the viewer plan's item
 Not chosen: **A**, keep the process. **B**, design calls without the scope
 freeze.
 
-### 182. Work while Codex refuses: A
+### 182. Work while Codex refuses: A, replaced on 2026-12-08
+
+Replaced on 2026-12-08: Cal moved every action to Claude, in the shared
+`models` skill (`Firna-AI/skills` `435da4b`). No work runs on Codex, so this
+decision no longer applies. The first-pass review runs on Claude Sonnet, and
+every other action on Claude Opus.
 
 Decided 2026-12-06, Cal: **A**. When Codex refuses a step with a rate limit
 or "The endpoint of this login does not serve gpt-6.2-sol", the step waits.
