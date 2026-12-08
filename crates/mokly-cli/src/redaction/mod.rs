@@ -1,0 +1,15 @@
+//! Token redaction and terminal control escaping before presentation.
+//!
+//! A [`Message`] holds Mokly's fixed copy, the values that Mokly computes,
+//! and input from outside Mokly. [`Redactor::redact`] hides each secret that
+//! reaches into input and escapes the control characters of input. It
+//! returns [`SafeText`], which keeps the fixed copy and the computed values
+//! unchanged.
+
+mod message;
+mod redactor;
+mod safe_text;
+
+pub use message::{Computed, Message};
+pub use redactor::Redactor;
+pub use safe_text::SafeText;

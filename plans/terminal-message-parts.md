@@ -85,9 +85,9 @@ pages that apply it.
 
 Depends on: none
 
-- [ ] Add `SecretMatcher::occurrences` and move the tests of
+- [x] Add `SecretMatcher::occurrences` and move the tests of
       `SecretMatcher::redact` to it. Delete `SecretMatcher::redact`.
-- [ ] Add `Message`, `Computed`, `SafeText` and `Redactor::redact` in the
+- [x] Add `Message`, `Computed`, `SafeText` and `Redactor::redact` in the
       `redaction` module tree, with the unit tests of the design.
 
 ## Milestone 3: Error and warning lines

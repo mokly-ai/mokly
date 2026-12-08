@@ -641,7 +641,7 @@ changed.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
-  [`src/redaction.rs`](./src/redaction.rs) select the reporter, fix the error
+  [`src/redaction/mod.rs`](./src/redaction/mod.rs) select the reporter, fix the error
   categories and recovery copy, and redact tokens and terminal controls.
   `select` in `output.rs` returns `Reporter::Text` with a `Mode`, or
   `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. The
