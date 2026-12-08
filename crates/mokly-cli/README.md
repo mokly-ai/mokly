@@ -797,8 +797,7 @@ changed.
   watcher together, so that serve stops only after the runner. `Services::run`
   awaits `EmbeddedRunner::force_stop_agents` before it returns, after a forced
   stop, a graceful stop, an end from the host, a refused exchange, or a stop
-  before the exchange. A forced stop drops the session first, and that drop can
-  interrupt `EmbeddedRunner::force_stop_agents_for_restart`.
+  before the exchange. A forced stop drops the session first.
   `force_stop_agents` then kills each agent process that still runs. After a
   graceful stop or an end from the host, the runner has already closed its
   agents. So `force_stop_agents` ends only an agent process that is left, such
@@ -836,8 +835,10 @@ changed.
   `RunnerSupervisor`, which writes the MCP file once and starts the runner
   again after each early stop. After the warning of each early stop,
   `RunnerSupervisor::run` awaits
-  `EmbeddedRunner::force_stop_agents_for_restart` before the restart delay. The
-  stop of the session does not cancel that call. `ComposedRunner` holds the
+  `EmbeddedRunner::force_stop_agents_for_restart` before the restart delay. A
+  graceful stop or an end from the host lets that call finish. A forced stop
+  drops that call with the session. `EmbeddedRunner::force_stop_agents` then
+  waits for the same agent processes. `ComposedRunner` holds the
   current `runner_cli::AgentProcesses` handle and gives a clone to each
   `Composition` that it runs, through `Composition::with_agent_processes`. Its
   `force_stop_agents_for_restart` calls `AgentProcesses::force_stop` on the

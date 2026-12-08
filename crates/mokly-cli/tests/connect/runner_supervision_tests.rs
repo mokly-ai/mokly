@@ -48,15 +48,19 @@ async fn connect_runner_failure_warns_and_restarts_after_the_pause() {
             run.runner_pauses.try_recv().map(|pause| pause.duration),
             Err(mpsc::error::TryRecvError::Empty)
         );
+        let warning =
+            ["! The agent runner stopped: [runner-core] runner task failed. Retrying in 1 s.\n"];
+        assert_eq!(
+            run.output.lines(true),
+            warning,
+            "runner warning waited for the agent force stop"
+        );
         force_stop.unwrap().send(()).unwrap();
         let pause = run.runner_pauses.recv().await.unwrap();
         calls.lock().unwrap().push("delay");
         assert_eq!(pause.duration, Duration::from_secs(1));
         assert_eq!(starts.try_recv(), Err(mpsc::error::TryRecvError::Empty));
-        assert_eq!(
-            run.output.lines(true),
-            ["! The agent runner stopped: [runner-core] runner task failed. Retrying in 1 s.\n"]
-        );
+        assert_eq!(run.output.lines(true), warning);
         pause.release.send(()).unwrap();
         assert_eq!(starts.recv().await, Some(()));
         run.stop.request();
