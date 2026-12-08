@@ -37,6 +37,7 @@ mod github;
 mod github_composition;
 mod github_dispatch;
 pub mod github_error;
+mod github_grant;
 pub mod github_providers;
 mod github_runtime;
 mod github_worker;

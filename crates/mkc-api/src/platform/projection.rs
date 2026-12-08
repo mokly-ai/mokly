@@ -15,12 +15,17 @@ use crate::views::tokens::TokenView;
 use crate::views::workspaces;
 use crate::views::workspaces::{MemberStatus, MemberView, WorkspaceSlugLookupView, WorkspaceView};
 
-pub(super) fn user(user: User, integration: Option<Integration>) -> UserView {
+pub(super) fn user(
+    user: User,
+    integration: Option<Integration>,
+    github_token_usable: bool,
+) -> UserView {
     UserView {
         id: user.id,
         email: user.email,
         name: user.name,
         github_connected: integration.is_some(),
+        github_token_usable,
     }
 }
 
@@ -66,13 +71,17 @@ pub(super) fn member(member: Member, name: String) -> MemberView {
     }
 }
 
+/// The view of `project`; builds are available when they are configured and
+/// the repository is connected.
 pub(super) fn project(
     project: Project,
     workspace: &Organization,
     role: Option<Role>,
-    builds_available: bool,
+    repository_connected: bool,
+    builds_configured: bool,
 ) -> ProjectView {
     let publishing_allowed = workspace.plan.allows_publication(project.visibility);
+    let builds_available = builds_configured && repository_connected;
     ProjectView {
         id: project.id,
         workspace_id: project.organization_id,
@@ -86,6 +95,7 @@ pub(super) fn project(
         can_admin: role.is_some_and(Role::can_admin),
         publishing_allowed,
         automatic_builds: project.automatic_builds,
+        repository_connected,
         builds_available,
         can_request_builds: builds_available
             && publishing_allowed

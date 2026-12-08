@@ -108,6 +108,7 @@ impl Platform for PlatformService {
     fn session(&self, identity: &Identity) -> Result<SessionView> {
         let mut workspace_ids = Vec::new();
         let mut integration = None;
+        let mut github_token_usable = false;
         self.transact(true, &mut |queries| {
             workspace_ids = queries
                 .user_memberships(identity.user.id)
@@ -118,10 +119,14 @@ impl Platform for PlatformService {
             integration = queries
                 .integration(IntegrationSubject::User(identity.user.id))
                 .context("integration query")?;
+            github_token_usable = queries
+                .usable_github_token(identity.user.id)
+                .context("GitHub grant query")?
+                .is_some();
             Ok(())
         })?;
         Ok(SessionView {
-            user: projection::user(identity.user.clone(), integration),
+            user: projection::user(identity.user.clone(), integration, github_token_usable),
             csrf_token: identity.session.csrf_token.clone(),
             workspace_ids,
         })

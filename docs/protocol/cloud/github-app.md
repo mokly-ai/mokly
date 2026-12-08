@@ -1,6 +1,6 @@
 # GitHub App
 
-Status: The App still requests Contents read, and the `push` handler marks no agent branch as on GitHub yet. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) requests Contents write in the App registration, for the pushes of agent branches, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) marks each agent branch that reaches GitHub.
+Status: The deployed App registrations may still request only Contents read, and the `push` handler marks no agent branch as on GitHub yet. An operator changes each registration to Contents write before the first push of an agent branch in its deployment: the [live proof milestone](../../../plans/agents-panel.md#milestone-17-live-proof) for the deployment that it uses, and the [post-merge follow-up](../../../plans/agents-panel.md#post-merge-follow-up-non-blocking) for production. The [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) marks each agent branch that reaches GitHub.
 
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
 repository state, webhooks, check runs, and the GitHub access of agent
@@ -89,9 +89,9 @@ each environment's state.
    several installations, but an installation belongs to at most one workspace.
    The organization-kind `integrations` row is no longer written or read. The
    user-kind row written by GitHub sign-in is unchanged. The installation flow
-   discards its provider tokens after use. Only
-   [GitHub sign-in](./github-sign-in.md#web-flow) keeps a user token, for
-   agent turns.
+   discards its provider tokens after use.
+   [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a user
+   token.
 
 Workspace reads expose the installation summary defined in
 [Platform model](./platform-model.md#entities). Reads require a session and
@@ -132,6 +132,13 @@ bound to the workspace before cascading local resources, preserving projects
 in workspaces that previously disconnected from the same installation.
 Repository removal disables new provider-backed operations without deleting
 project history.
+
+## Repository Access
+
+The repository access rule says whether Mokly can use a project's repository.
+The rule holds for a linked repository that an installation still selects.
+That installation is connected, not suspended and bound to the project's
+workspace. The project read's `repositoryConnected` reports the rule.
 
 ## Delivery Acceptance And Recovery
 

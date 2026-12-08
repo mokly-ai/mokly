@@ -127,6 +127,7 @@ fn team_starts_with_remaining_overage_room_after_its_minutes_are_spent() {
                 github_user_id: 1,
                 user_id: app.owner.user,
                 login: "editor".into(),
+                name: None,
                 created_at: now,
             })
             .unwrap();

@@ -18,6 +18,8 @@ use crate::pagination::parse_limit;
 use crate::viewer::cursor::{self, Key, Scope};
 use crate::viewer::input::valid_branch;
 
+use super::start_branches::StartBranchQuery;
+
 const MAX_SEQUENCE: i64 = (1 << 53) - 1;
 
 #[derive(Deserialize, ToSchema)]
@@ -56,6 +58,7 @@ pub(crate) enum Action {
     Events(Uuid, EventQuery),
     Send(Uuid, SendAgentSessionMessage),
     Stop(Uuid),
+    StartBranches(StartBranchQuery),
 }
 
 impl Action {
@@ -99,6 +102,9 @@ impl Action {
             }
             Operation::ListAgentSessionEvents if bytes.is_empty() => {
                 Self::Events(id("sessionId")?, EventQuery::parse(query)?)
+            }
+            Operation::ListStartBranches if bytes.is_empty() => {
+                Self::StartBranches(StartBranchQuery::parse(project, query)?)
             }
             _ if bytes.is_empty() && query.is_empty() => match operation {
                 Operation::GetAgentSession => Self::Get(id("sessionId")?),

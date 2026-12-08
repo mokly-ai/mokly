@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: The gateway holds no Mokly key and meters no answer yet, and no turn gets a turn token yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, the usage sink and the refusal of a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn, and the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds the Git credential route to the turn credential.
+Status: The gateway holds no Mokly key and meters no answer yet, and no turn gets a turn token yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, the usage sink and the refusal of a spent pool, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
@@ -53,6 +53,19 @@ session, which would also work in later turns.
 - Mokly then marks the login, as
   [Agent logins](./agent-logins.md#refused-logins) says.
 
+## GitHub Logins
+
+- The login store also holds a GitHub login for each member's kept token, as
+  [GitHub sign-in](./github-sign-in.md#web-flow) keeps it.
+- The gateway's Git route answers a turn with its starter's token, as the
+  agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/credential-sidecar.md#github-credentials)
+  say.
+- The login store names each kept token for renewal before its refresh token
+  can expire.
+- When GitHub refuses to refresh a token, the gateway reports the refusal.
+  Mokly then marks the token as no longer usable.
+
 ## Turn Tokens
 
 - The API signs one turn token for each turn with an Ed25519 key, in the
@@ -69,7 +82,8 @@ session, which would also work in later turns.
 - A turn token names the login of its turn. The gateway refuses each model
   request of a turn whose login was replaced or removed, so the turn ends at
   that request, as [Agent logins](./agent-logins.md#login-order) says.
-- A turn credential also carries the API's Git credential route. So `git`
+- When the turn's starter has a usable GitHub token, the turn token names it,
+  and the turn credential carries the gateway's Git credential route. So `git`
   and `gh` get the GitHub token of the turn's starter while that turn runs,
   as [GitHub App requests](./github-app-requests.md#agent-branches) says.
 

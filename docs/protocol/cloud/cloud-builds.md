@@ -23,11 +23,13 @@ builds group (`MKC_E2B_API_KEY`, `MKC_E2B_BUILD_TEMPLATE`,
 [configuration](./cloud-build-runner.md#configuration). Unconfigured
 deployments, including every PR preview, schedule nothing and run no worker.
 
-A project **can build** when builds are configured and its repository link
-names an active repository in an active, connected installation bound to its
-workspace. Creation with `repositoryId` establishes that link. A project without
-a repository link never can build. It has no builds, GitHub check or pull
-request details. `buildsAvailable` reports exactly this predicate.
+A project **can build** when builds are configured and the
+[repository access rule](./github-app.md#repository-access) holds for the
+project. Creation with `repositoryId` establishes the repository link. A
+project without a repository link never can build. It has no builds, GitHub
+check or pull request details. `buildsAvailable` reports exactly this
+predicate. [`repositoryConnected`](./github-app.md#repository-access) reports
+the repository part of this predicate, without the build configuration.
 A build also publishes only while the project's `publishingAllowed` capability
 of [Platform model](./platform-model.md#roles) holds. A public project permits
 publishing, as does a private project of a Team workspace. No plan sets a

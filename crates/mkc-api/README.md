@@ -82,8 +82,24 @@ each read, with the key ring of the login routes, and keeps no copy. A
 subscription becomes a fixed token, and an own endpoint keeps its address as
 the upstream. A refusal report marks a refused key or token `unauthorized`,
 and a refused refresh `refresh-rejected`. A report for an unknown ID marks
-nothing. No stored login refreshes, so the store gives no rotation right and
-holds no GitHub login.
+nothing. Model logins never refresh, so they take no rotation right and are
+named for no renewal.
+
+The members' kept GitHub grants are the gateway's GitHub logins, named by the
+grant ID. A GitHub login carries the App's client ID and secret, and with a
+development `MKC_GITHUB_WEB_ORIGIN` the token URL of that origin; without
+GitHub settings the store holds no GitHub login. A grant with a refusal mark
+reads as no login, takes no rotation right and is named for no renewal. The
+rotation right is a lease on the grant's row: a random holder ID and an end
+five minutes after the take. A wait reads again after a delay that grows to
+at most one second, and a stopped wait gives back any lease that it took. The
+save locks the row, compares the stored tokens and the holder, and writes the
+new tokens in one transaction. A failed save keeps the right only until the
+lease ends, five minutes after the take. When a database outage lasts past
+that end, another replica can take the lease. Its refresh with the spent
+refresh token is refused, the grant is marked, and the member signs in again.
+The renewal list names each unmarked grant whose newest tokens are older than
+30 days. A refusal report for a GitHub login marks its grant.
 
 The revocation store lets a token start a request only while its
 `agent_turns` row has the token's digest, no revocation and no end. A
@@ -95,6 +111,11 @@ checks the tokens of both.
 The turn issuer signs one token for each turn, which expires 2 hours 10
 minutes after the turn starts. It writes the turn row with a digest of the
 token, and the turn credential names `{API origin}/gateway/v1/model/claude`.
+When the turn's starter has an unmarked grant, the token names it as the
+turn's GitHub login and the credential names the gateway's Git credential
+route `{API origin}/gateway/v1/git/credential`. The commit author of a
+member's turns is the trimmed GitHub display name, or the login when Git
+cannot use the name, with the account's no-reply email.
 No production path starts a turn yet, and the gateway has no usage sink and
 no Mokly key. At shutdown, the API stops HTTP requests and the login renewal,
 waits for the live sockets, and then calls `Gateway::finish`.
@@ -164,6 +185,16 @@ or refreshing it. An installation bound elsewhere returns
 and accept a member-authorized `workspaceId` filter. Workspace reads summarize
 all bindings through `githubInstallationState`. Account names and manage URLs
 come from installation lists.
+GitHub sign-in and the connection of a GitHub account keep the member's
+grant: the user token, its refresh token and its expiry, sealed with the key
+ring of `MKC_SECRET_KEYS` and bound to the grant, the member and the GitHub
+account. Each kept grant gets a new ID and replaces the older one in the
+callback's identity transaction. Without the key ring, or when GitHub gives
+no refresh token or expiry, the callback succeeds, keeps no grant and logs a
+warning. The installation flow keeps none, and a disconnection deletes the
+grant with the identity. Each callback stores the account's display name with
+its login. The session read's `githubTokenUsable` is true while the member has
+an unmarked grant.
 `SystemGitHubProviderFactory` uses the configured GitHub origins, which are
 GitHub's own unless `MKC_ENV=development` sets `MKC_GITHUB_API_ORIGIN` and
 `MKC_GITHUB_WEB_ORIGIN` together. Creating a project takes exactly one of
@@ -218,11 +249,15 @@ an agent branch with its first Claude session and message, read the branch,
 and add sessions with their first messages. Session routes under
 `/v1/projects/{projectId}/agent-sessions` list sessions by agent branch name,
 read sessions and their events, and record starter-only messages and stops.
+`listStartBranches` at `/v1/projects/{projectId}/start-branches` lists the
+Start from branches of the project's linked repository: the default branch
+first, then the observed branches that GitHub did not delete, newest change
+first, with an optional case-insensitive `search`.
 Every start checks member access, the editing role, the workspace plan and a
 connected GitHub account. The shared 16 KiB body limit is the only message
 size limit, and blank messages are refused.
-The [session contract](../../docs/protocol/cloud/agent-sessions.md#routes)
-defines access and start rules. The [generated operations](../../docs/api/openapi.json)
+The [session routes](../../docs/protocol/cloud/agent-sessions-routes.md)
+define access and start rules. The [generated operations](../../docs/api/openapi.json)
 define request bodies and response schemas.
 Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
@@ -451,14 +486,20 @@ setting or test detection that selects the fake runner. The
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. The login routes and the model gateway share one key ring.
 - [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the upgraded sockets, waits for the build worker to hand off its work, and then stops the gateway.
 - [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key.
-- [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read and marks the login of each refusal report.
+- [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read and marks the login of each refusal report; [model_logins.rs](./src/model_gateway/model_logins.rs) reads the model logins.
+- [model_gateway/github_logins.rs](./src/model_gateway/github_logins.rs) — `GitHubApp` and the GitHub login reads, the renewal list and the refusal mark over the kept grants.
+- [model_gateway/token_lease.rs](./src/model_gateway/token_lease.rs) and [token_lock.rs](./src/model_gateway/token_lock.rs) — the rotation lease of a grant, which a dropped wait or a dropped right gives back, and `GitHubTokenLock`, its compare-and-write save.
+- [model_gateway/commit_author.rs](./src/model_gateway/commit_author.rs) — `commit_author`, the Git author of a member's turns from the member's GitHub identity.
+- [github_grant.rs](./src/github_grant.rs) — the sealed document of a grant and the associated data that binds it to the grant, the member and the GitHub account.
+- [github/kept_grant.rs](./src/github/kept_grant.rs) — the grant that a sign-in or a connection keeps in its identity transaction.
+- [agent_sessions/start_branches.rs](./src/agent_sessions/start_branches.rs) — `listStartBranches`: the query, the page and the `StartBranch` view.
 - [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows.
 - [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
-- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token, with a life of 2 hours 10 minutes, and writes its turn row in the caller's transaction.
+- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token, with a life of 2 hours 10 minutes and the starter's usable grant as its GitHub login, and writes its turn row in the caller's transaction.
 - [model_gateway/renewal.rs](./src/model_gateway/renewal.rs) — `LoginRenewalLoop`, which runs the gateway's login renewal beside the other workers, and waits forever when the API has no gateway.
 - [model_gateway/blocking.rs](./src/model_gateway/blocking.rs) — runs the synchronous store calls of both gateway stores on the blocking pool.
 - [agent_logins/credential.rs](./src/agent_logins/credential.rs) — the sealed JSON document of each stored login kind, which the login routes write and the gateway opens.
-- [secret_sealing.rs](./src/secret_sealing.rs) — `KeyRing`, which seals each stored login with AES-256-GCM for the login routes and opens it for the gateway.
+- [secret_sealing.rs](./src/secret_sealing.rs) — `KeyRing`, which seals each stored login and grant with AES-256-GCM and opens it for the gateway.
 - [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.

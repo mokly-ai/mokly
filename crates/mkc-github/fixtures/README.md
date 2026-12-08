@@ -29,6 +29,10 @@ shared token cache. PR detail/list records retain `head.repo.id` and
 `organization-membership.json` model a second installation on `fixture-org`,
 its one repository and the OAuth user's active administrator membership.
 
+`user.json` keeps the `name` of `/user`, the display name that GitHub gives as
+null when the account has none. `oauth-token.json` keeps the refresh token and
+both lifetimes that GitHub adds when the App issues expiring user tokens.
+
 When updating, preserve GitHub's real field names, nullability, status behavior
 and pagination shapes. Sanitize values, retain unknown fields to exercise
 forward compatibility, and run both the provider and API GitHub suites.
@@ -37,4 +41,5 @@ Sources: [installations](https://docs.github.com/en/rest/apps/installations),
 [checks](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference),
 [pull requests](https://docs.github.com/en/rest/pulls/pulls),
 [rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api),
-[user OAuth tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app).
+[user OAuth tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app),
+[the authenticated user](https://docs.github.com/en/rest/users/users#get-the-authenticated-user).

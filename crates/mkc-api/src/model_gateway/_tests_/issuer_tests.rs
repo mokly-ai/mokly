@@ -7,9 +7,11 @@ use std::sync::{Arc, Mutex};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::DateTime;
+use mkc_domain::ids::UserId;
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind};
 use mkc_store_interface::agent_turns::{AgentTurnsMock, NewAgentTurn};
-use runner_protocol::credentials::LoginKind;
+use mkc_store_interface::github_token::GitHubTokensMock;
+use runner_protocol::credentials::{LoginKind, TurnCredential};
 use runner_protocol::turns::Agent;
 use runner_sidecar::token::Claims;
 use sha2::{Digest, Sha256};
@@ -22,36 +24,62 @@ use crate::model_gateway::keys::derive_keys;
 const SESSION: Uuid = Uuid::from_u128(4);
 const TURN: Uuid = Uuid::from_u128(2);
 const LOGIN: Uuid = Uuid::from_u128(3);
+const STARTER: UserId = UserId(Uuid::from_u128(5));
+const GRANT: Uuid = Uuid::from_u128(6);
+const GIT_ROUTE: &str = "https://api.example.test/gateway/v1/git/credential";
+
+fn issuer() -> TurnIssuer {
+    let keys = derive_keys(&[("primary".into(), [7; 32])]).unwrap();
+    TurnIssuer::new(
+        keys.signing,
+        "https://api.example.test/gateway".into(),
+        GIT_ROUTE.into(),
+    )
+}
+
+fn subscription() -> AgentLogin {
+    AgentLogin {
+        id: LOGIN,
+        kind: AgentLoginKind::Subscription,
+        refused: false,
+    }
+}
+
+fn claims(credential: &TurnCredential) -> Claims {
+    let claims = credential.token.expose().split('.').nth(1).unwrap();
+    serde_json::from_slice(&URL_SAFE_NO_PAD.decode(claims).unwrap()).unwrap()
+}
 
 #[test]
 fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap() {
-    let keys = derive_keys(&[("primary".into(), [7; 32])]).unwrap();
-    let issuer = TurnIssuer::new(keys.signing, "https://api.example.test/gateway".into());
     let rows = Arc::new(Mutex::new(Vec::new()));
     let inserted = rows.clone();
-    let mut queries = Unimock::new(
+    let mut queries = Unimock::new((
         AgentTurnsMock::insert_agent_turn
             .some_call(matching!(_))
             .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {
                 inserted.lock().unwrap().push(turn.clone());
                 Ok(())
             })),
-    );
-    let login = AgentLogin {
-        id: LOGIN,
-        kind: AgentLoginKind::Subscription,
-        refused: false,
-    };
+        GitHubTokensMock::usable_github_token
+            .some_call(matching!(&STARTER))
+            .returns(Ok(None)),
+    ));
     let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
 
-    let credential = issuer
-        .issue(&mut queries, SESSION, TURN, login, started_at)
+    let credential = issuer()
+        .issue(
+            &mut queries,
+            SESSION,
+            TURN,
+            STARTER,
+            subscription(),
+            started_at,
+        )
         .unwrap();
 
     assert_eq!(credential.login_kind, LoginKind::Token);
-    let token = credential.token.expose();
-    let claims = token.split('.').nth(1).unwrap();
-    let claims: Claims = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(claims).unwrap()).unwrap();
+    let claims = claims(&credential);
     assert_eq!(claims.kid, "primary");
     assert_eq!(claims.agent, Agent::Claude);
     assert_eq!(claims.login_id, "00000000-0000-0000-0000-000000000003");
@@ -61,6 +89,8 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
     );
     assert_eq!(claims.exp.as_millis(), 1_800_007_800_000);
     assert_eq!(claims.github_login_id, None);
+    assert_eq!(credential.git_credential_url, None);
+    let token = credential.token.expose();
     assert_eq!(
         *rows.lock().unwrap(),
         [NewAgentTurn {
@@ -72,4 +102,34 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
             expires_at: DateTime::from_timestamp(1_800_007_800, 0).unwrap(),
         }]
     );
+}
+
+#[test]
+fn a_starter_with_a_usable_grant_gets_its_github_login_and_the_git_route() {
+    let mut queries = Unimock::new((
+        AgentTurnsMock::insert_agent_turn
+            .some_call(matching!(_))
+            .returns(Ok(())),
+        GitHubTokensMock::usable_github_token
+            .some_call(matching!(&STARTER))
+            .returns(Ok(Some(GRANT))),
+    ));
+    let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+
+    let credential = issuer()
+        .issue(
+            &mut queries,
+            SESSION,
+            TURN,
+            STARTER,
+            subscription(),
+            started_at,
+        )
+        .unwrap();
+
+    assert_eq!(
+        claims(&credential).github_login_id.as_deref(),
+        Some("00000000-0000-0000-0000-000000000006")
+    );
+    assert_eq!(credential.git_credential_url.as_deref(), Some(GIT_ROUTE));
 }

@@ -857,6 +857,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/start-branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the branches from which a member starts an agent branch: the default branch first, then newest change first. */
+        get: operations["listStartBranches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/live/projects/{projectId}": {
         parameters: {
             query?: never;
@@ -2045,6 +2062,10 @@ export interface components {
             items: components["schemas"]["Screen"][];
             nextCursor: string | null;
         };
+        Page_StartBranch: {
+            items: components["schemas"]["StartBranch"][];
+            nextCursor: string | null;
+        };
         Page_Thread: {
             items: components["schemas"]["Thread"][];
             nextCursor: string | null;
@@ -2114,7 +2135,12 @@ export interface components {
              */
             publishingAllowed: boolean;
             automaticBuilds: boolean;
-            /** @description Builds are configured and the active repository has an active connected installation bound to this workspace. */
+            /**
+             * @description The repository access rule holds: an installation still selects the linked repository,
+             *     and that installation is connected, not suspended and bound to this workspace.
+             */
+            repositoryConnected: boolean;
+            /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
@@ -2169,7 +2195,12 @@ export interface components {
              */
             publishingAllowed: boolean;
             automaticBuilds: boolean;
-            /** @description Builds are configured and the active repository has an active connected installation bound to this workspace. */
+            /**
+             * @description The repository access rule holds: an installation still selects the linked repository,
+             *     and that installation is connected, not suspended and bound to this workspace.
+             */
+            repositoryConnected: boolean;
+            /** @description Builds are configured and the repository is connected. */
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
@@ -2464,6 +2495,19 @@ export interface components {
         Start: {
             returnTo?: string;
         };
+        /** @description One branch from which a member can start an agent branch. */
+        StartBranch: {
+            /** @description The branch name. */
+            name: string;
+            /** @description Whether the branch is the default branch of the linked repository. */
+            default: boolean;
+            /**
+             * Format: date-time
+             * @description The time at which the API last observed the branch, or null for a
+             *     default branch that it never observed.
+             */
+            updatedAt: string | null;
+        };
         Subscription: {
             /** @enum {string} */
             status: "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "incomplete" | "incomplete_expired" | "paused";
@@ -2611,6 +2655,8 @@ export interface components {
             /** Format: email */
             email: string;
             githubConnected: boolean;
+            /** @description True while the API holds a GitHub grant of the user that GitHub has not refused. */
+            githubTokenUsable: boolean;
         };
         VerifyMagicLink: {
             token: string;
@@ -4806,6 +4852,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listStartBranches: {
+        parameters: {
+            query?: {
+                /** @description Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters. */
+                search?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Start branch page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StartBranch"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

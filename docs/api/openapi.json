@@ -4588,6 +4588,82 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/start-branches": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List the branches from which a member starts an agent branch: the default branch first, then newest change first.",
+        "operationId": "listStartBranches",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "minLength": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Start branch page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StartBranch"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/live/projects/{projectId}": {
       "get": {
         "tags": [
@@ -9110,6 +9186,28 @@
         },
         "additionalProperties": false
       },
+      "Page_StartBranch": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartBranch"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_Thread": {
         "type": "object",
         "required": [
@@ -9251,6 +9349,7 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
           "agentMinutesSpent",
@@ -9303,9 +9402,13 @@
           "automaticBuilds": {
             "type": "boolean"
           },
+          "repositoryConnected": {
+            "type": "boolean",
+            "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
           "buildsAvailable": {
             "type": "boolean",
-            "description": "Builds are configured and the active repository has an active connected installation bound to this workspace."
+            "description": "Builds are configured and the repository is connected."
           },
           "canRequestBuilds": {
             "type": "boolean",
@@ -9430,6 +9533,7 @@
           "canAdmin",
           "publishingAllowed",
           "automaticBuilds",
+          "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
           "agentMinutesSpent",
@@ -9484,9 +9588,13 @@
           "automaticBuilds": {
             "type": "boolean"
           },
+          "repositoryConnected": {
+            "type": "boolean",
+            "description": "The repository access rule holds: an installation still selects the linked repository,\nand that installation is connected, not suspended and bound to this workspace."
+          },
           "buildsAvailable": {
             "type": "boolean",
-            "description": "Builds are configured and the active repository has an active connected installation bound to this workspace."
+            "description": "Builds are configured and the repository is connected."
           },
           "canRequestBuilds": {
             "type": "boolean",
@@ -10440,6 +10548,34 @@
         },
         "additionalProperties": false
       },
+      "StartBranch": {
+        "type": "object",
+        "description": "One branch from which a member can start an agent branch.",
+        "required": [
+          "name",
+          "default",
+          "updatedAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The branch name."
+          },
+          "default": {
+            "type": "boolean",
+            "description": "Whether the branch is the default branch of the linked repository."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The time at which the API last observed the branch, or null for a\ndefault branch that it never observed."
+          }
+        },
+        "additionalProperties": false
+      },
       "Subscription": {
         "type": "object",
         "required": [
@@ -10862,7 +10998,8 @@
           "id",
           "name",
           "email",
-          "githubConnected"
+          "githubConnected",
+          "githubTokenUsable"
         ],
         "properties": {
           "id": {
@@ -10879,6 +11016,10 @@
           },
           "githubConnected": {
             "type": "boolean"
+          },
+          "githubTokenUsable": {
+            "type": "boolean",
+            "description": "True while the API holds a GitHub grant of the user that GitHub has not refused."
           }
         },
         "additionalProperties": false

@@ -117,6 +117,11 @@ impl AgentSessionsApi for AgentSessionsService {
                     member.stop(queries, user, id, at, &kind)
                 })
             }
+            Action::StartBranches(query) => {
+                run(true, "read start branches", &mut |queries, member| {
+                    member.start_branches(queries, &query)
+                })
+            }
         }
     }
 }

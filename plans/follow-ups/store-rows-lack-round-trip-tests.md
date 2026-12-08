@@ -1,0 +1,35 @@
+# Store rows lack round-trip tests
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from finding 1231 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`. It is the blocked wider fix E of its check.
+- **Location:** `crates/mkc-store-pg/src`, each private `Row` type with its `record` and `dto` functions, for example `crates/mkc-store-pg/src/github_rows/identity.rs`. The kept grant has a `dto` only, in `crates/mkc-store-pg/src/github_rows/token.rs:10-34`, and its save writes a tuple of columns in `crates/mkc-store-pg/src/github_token.rs:17-36`.
+- **Reason:** Each option that closes the class adds a test for a class or a compile-time guard, and both need the user's approval.
+
+- **Terms:**
+  - **Row mapping:** a private `Row` type in `mkc-store-pg`. Its `record` function turns a domain value into a row, and its `dto` function turns the row back.
+  - **Round-trip test:** a test that saves a value through the store, reads it back, and compares each field.
+  - **Full destructure:** a `let` that names every field of a struct with no `..`. A field that the code then does not use is an unused binding.
+- **Background:**
+  - `mkc-store-pg` holds 44 `fn dto` and 37 `fn record` under `crates/mkc-store-pg/src`, as a count on 2026-12-08 shows. The agent logins have no `Row` type.
+  - The review of 2026-12-08 found that no test read back the GitHub display name of `github_user_identities.name`. A mapping that stored `None` passed the whole suite.
+  - That review added `crates/mkc-store-pg/tests/github_identity_tests.rs`. It saves a name, reads it, saves the identity again with no name, and reads null.
+  - Some rows already have round-trip tests, for example `crates/mkc-store-pg/tests/viewer/observations_tests.rs:11` and `crates/mkc-store-pg/tests/billing/plan_constraint_tests.rs:12`.
+  - `GrantBinding::associated_data` at `crates/mkc-api/src/github_grant.rs:42-49` destructures its struct in full. The repository gate runs clippy with `-D warnings`, as `xtask/src/check/rust_commands.rs:168` says, so an unused binding fails the gate.
+- **Problem:** Other row mappings can drop a field in `record` or in `dto` in the same way. A feature test can read back only the ID of a row. For example, `crates/mkc-api/tests/github/auth_tests.rs:46` asserts only `github_user_id` of the GitHub identity.
+- **Impact if no action:** A dropped column loses stored data with no failing test. The loss shows only when a later feature reads the field.
+- **Root question:** How does the store suite prove that each row mapping keeps every field, and not only the fields that a feature test reads?
+- **Options:**
+  - **A.** Keep the feature tests only. Add a round-trip test when a review finds a dropped field. Effort: Small.
+  - **B.** Add one round-trip test for each row mapping in `crates/mkc-store-pg/tests`. Each test fills every field with a value that differs from its default, saves it, reads it, and compares the whole value. It is a test for a class, so it needs the user's approval. Effort: Large.
+  - **C.** Do B first for the rows that hold identities or secrets: the GitHub identity and the kept grants. Effort: Medium.
+  - **D.** Destructure the source in full in each `record` and `dto`, and in the tuple save of the kept grant, as `GrantBinding::associated_data` does. A field that a mapping drops or fills with `None` is then an unused binding, and clippy fails the gate. It is a compile-time guard, so it needs the user's approval like a lint, as option B of `plans/follow-ups/kept-view-charge-misses-new-fields.md` says. A field named as `field: _` still silences it. Effort: Medium.
+- **Left out:**
+  - A generated mapping, because the domain types differ from the rows in their IDs and enums. A generator then needs a rule for each field, as the hand-written code has now.
+- **Wider fix:** D. It covers each stored field at compile time, also a field that a later change adds, with no test to write for each new row.
+- **Previous examples:** The display name of the GitHub identity, found on 2026-12-08. The kept views of `plans/follow-ups/kept-view-charge-misses-new-fields.md` have the same class: a hand-written list of fields that a new field can miss.
+- **Related:**
+  - `plans/follow-ups/github-lease-has-no-model-test.md`: the same class of question, a test for a class that needs the user's approval.
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the same compile-time guard for another hand-written field list. One answer of the user can serve both.
+- **Recommendation:** D. It catches a dropped field in every mapping at the lowest cost to run, and the gate already runs clippy with `-D warnings`.
+- **Action:** ask the user, because B and C are tests for a class, and D is a compile-time guard, and each needs the user's approval.

@@ -123,8 +123,8 @@ login pays for a turn.
 - Its data gives the plan whose pool is spent, the time at which that pool
   resets, and the session minutes that the pool includes.
 - It comes after the permission check and, on a start, the `plan-required`
-  check of [Routes](./agent-sessions.md#routes). It comes before every later
-  refusal, such as the
+  check of [Agent sessions: routes](./agent-sessions-routes.md). It comes
+  before every later refusal, such as the
   [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) and the
   refusal of a message that no login can run. A stop never gets it.
 - While a workspace gets no new sandbox time, the read of one of its projects

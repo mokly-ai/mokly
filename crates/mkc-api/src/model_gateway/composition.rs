@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use mkc_auth::runtime::Runtime;
+use mkc_config::github::GitHubSettings;
 use mkc_store_interface::store::Store;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
@@ -11,6 +12,7 @@ use runner_sidecar::{Gateway, GatewaySettings};
 use crate::error::{ApiErrorResultExt, Result};
 use crate::secret_sealing::KeyRing;
 
+use super::github_logins::GitHubApp;
 use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
@@ -20,6 +22,8 @@ use super::revocation_store::PostgresRevocationStore;
 const GATEWAY_PATH: &str = "/gateway";
 /// The gateway's model base for Claude, which a turn credential names.
 const CLAUDE_MODEL_PATH: &str = "/v1/model/claude";
+/// The gateway's Git credential route, which a turn credential can name.
+const GIT_CREDENTIAL_PATH: &str = "/v1/git/credential";
 
 /// The composed model gateway and the issuer of turn credentials.
 pub(crate) struct ModelGateway {
@@ -40,20 +44,28 @@ impl ModelGateway {
     }
 }
 
-/// Compose the gateway over the logins that `key_ring` sealed and the turn rows.
+/// Compose the gateway over the logins and grants that `key_ring` sealed and
+/// the turn rows.
 ///
-/// `key_parts` is the key list of `MKC_SECRET_KEYS`, in its order.
+/// `key_parts` is the key list of `MKC_SECRET_KEYS`, in its order. Without
+/// `github`, the API's GitHub settings, the gateway holds no GitHub login.
 pub(crate) fn compose(
     key_parts: &[(String, [u8; 32])],
     key_ring: Arc<KeyRing>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
+    github: Option<&GitHubSettings>,
 ) -> Result<ModelGateway> {
+    let github = github
+        .map(GitHubApp::new)
+        .transpose()
+        .context("read the GitHub token URL")?;
     let logins = Arc::new(PostgresLoginStore::new(
         store.clone(),
         key_ring,
         runtime.clone(),
+        github,
     ));
     assemble(key_parts, logins, store, runtime, api_origin)
 }
@@ -75,8 +87,13 @@ pub(super) fn assemble(
     })
     .context("initialize model gateway")?;
     let gateway_url = format!("{api_origin}{GATEWAY_PATH}{CLAUDE_MODEL_PATH}");
+    let git_credential_url = format!("{api_origin}{GATEWAY_PATH}{GIT_CREDENTIAL_PATH}");
     Ok(ModelGateway {
         gateway: Arc::new(gateway),
-        issuer: Arc::new(TurnIssuer::new(keys.signing, gateway_url)),
+        issuer: Arc::new(TurnIssuer::new(
+            keys.signing,
+            gateway_url,
+            git_credential_url,
+        )),
     })
 }
