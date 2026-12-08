@@ -29,5 +29,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same keys. That item records the random key of each Serve edit compile. Where a key uses it, an undo gives a new key, and this item does not happen. If that item makes the keys stable, more views get their old key back, and A here matters for more views.
+  - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, `FrameElementMapCache.read`. When a host transport gives a body whose cancel never finishes, a rejected map read never settles, and the cache gives it to every later frame of that map. A hung read has no kept answer yet, so A here drops it only if A drops every held read. Neither answer depends on the other.
 - **Recommendation:** A. It is a small change in the viewer, it keeps the kept answers of a static build and of Mokly Cloud, whose index does not change in a session, and it needs no change of Serve.
 - **Action:** fix after merge, apply A, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

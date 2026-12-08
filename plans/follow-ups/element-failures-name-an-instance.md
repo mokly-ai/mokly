@@ -30,5 +30,6 @@
   - [element-highlight-clears-at-measurement-error.md](./element-highlight-clears-at-measurement-error.md): the same report. The error of an element highlight's measurement goes through the same `frame` message.
   - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code. Both items change `reportElement` and the catch of `highlightElements`. Do the two in one change, or in order.
   - [viewer-pick-rejection-unasserted.md](./viewer-pick-rejection-unasserted.md): the same failure path. That item asks a browser test to check the rejection of a failed pick. A test of A can share its setup.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same report. A failed second boundary read of an element highlight reports a `frame` error through `reportFrameError`, and option D there adds a rejection through `reportElement`. Both give the message that A here changes. Neither answer depends on the other.
 - **Recommendation:** A. It names the target that the host asked for, and it keeps the shipped instance message.
 - **Action:** fix after merge, apply A, because the defect is wording only, and copy is not one of Cal's questions under the process of 2026-12-05.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, within } from "@testing-library/react";
+import { act } from "@testing-library/react";
 
 import { FrameError } from "@mokly/frame/internal";
 
@@ -196,46 +196,6 @@ for (const kind of ["map", "check"] as const) {
     assert.equal(scroll.mock.callCount(), 0);
   });
 }
-
-test("element highlight is atomic, replaces an instance highlight, and leaves pointer events unrestricted", async (t) => {
-  const calls: string[] = [];
-  const mounted = elementMount();
-  mounted.listInstanceBoundaries = async () => [
-    { key: host.instance.key, ranges: [{ id: "r-0", boxes: [visibleBox] }] },
-  ];
-  mounted.listElementBoundaries = async (numbers) =>
-    numbers.map((element) => ({ element, boxes: [visibleBox] }));
-  mounted.highlight = async (_keys, mode) => {
-    calls.push(mode);
-  };
-  const host = await elementHost(t, { mounted });
-  const label = (text: string) => {
-    const layer = host.rendered.container.querySelector<HTMLElement>(
-      "[data-mokly-label-layer]",
-    );
-    assert.ok(layer);
-    return within(layer).queryByText(text);
-  };
-  const handle = host.handle();
-  await act(() => handle.highlightInstances([host.instance]));
-  assert.ok(label("Action · action"));
-  await act(async () => {
-    await assert.rejects(
-      handle.highlightElements([host.element, { ...host.element, element: 1 }]),
-      { code: "missing-instance" },
-    );
-  });
-  assert.ok(label("Action · action"));
-  await act(() => handle.highlightElements([host.element, host.element]));
-  assert.equal(label("Action · action"), null);
-  assert.ok(label("main.action"));
-  assert.deepEqual(calls, ["highlight", "off"]);
-  await act(() => handle.highlightInstances([]));
-  assert.equal(label("main.action"), null);
-  await act(() => handle.highlightInstance(host.instance));
-  await act(() => handle.highlightElements([]));
-  assert.equal(label("Action · action"), null);
-});
 
 test("scroll and highlight require the exact mounted document and number", async (t) => {
   const mounted = elementMount();

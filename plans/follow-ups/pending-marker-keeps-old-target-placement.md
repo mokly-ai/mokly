@@ -38,5 +38,6 @@
 - **Previous examples:** Before the branch that found this problem, a retargeted instance marker kept its old position for one boundary read, through the same early return at `frame_markers.ts:141`.
 - **Related:**
   - [element-limit-failure-spreads-to-shared-reads.md](./element-limit-failure-spreads-to-shared-reads.md): the same code (`frame_marker_elements.ts` and `frame_markers.ts`). Its fix must not keep a frame's element read pending through a whole split while the hold of the early return stands. E here removes that hold.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same marker evaluation. Its option B makes the check of each `highlightElements` call a read of the element scheduler, so the hold of the early return at `frame_markers.ts:141` covers the markers of the frame during the call, as it covers them today during the second read. Its option A seeds that read, which changes the result that the markers of the frame read. Neither answer depends on the other.
 - **Recommendation:** E. A placement then shows only for the target that the viewer measured, and a pending marker no longer holds the others.
 - **Action:** fix after merge, apply E, because the fix changes the marker store and the marker layer outside the branch that found it, and the hold of one boundary read that instance markers had before it.
