@@ -6,11 +6,11 @@
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
 - **Location:** `crates/mokly-compare/src/projection_removed.rs`
-  (`details_with`, at line 117 and line 124),
+  (`details_with`, at line 115 and line 124),
   `crates/mokly-server/src/comparison_metadata.rs:31`,
   `crates/mokly-compare/src/base_reader.rs:176-186`,
   `crates/mokly-graph/src/session.rs:218` and line 235,
-  `crates/mokly-graph/src/session_render.rs:149-152`,
+  `crates/mokly-graph/src/session_render.rs:160-163`,
   `crates/mokly-server/src/comparison_graph.rs:213-222`, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs`, and
@@ -39,7 +39,7 @@
   - `projection_removed::details` builds the entry detail of each removed
     entry, through `details_with` with no kept usage. For each base document
     plan of the entry, it calls `result.before.render(&plan.route)` at
-    `crates/mokly-compare/src/projection_removed.rs:117`. It then copies only
+    `crates/mokly-compare/src/projection_removed.rs:115`. It then copies only
     the usage of that document into the matching detail view, at lines
     124-127.
   - The details of removed pages and documents have no views, because their
@@ -64,15 +64,15 @@
     `changes_execution.rs:211-221` and
     `crates/mokly-server/src/changes_install.rs:33-35`. So `changes::project`
     skips a second projection, at `crates/mokly-server/src/changes.rs:186-191`.
-  - Since 2026-12-03, a build with Changes captures no side. It runs
+  - Since #734, commit `ddb4bd310` of 2026-12-06, a build with Changes captures no side. It runs
     `projection_removed::details_from_usage` instead, at
     `crates/mokly-static/src/comparison_output.rs:44-48`, in `Output::append`. That function copies
     the base usage that the view pass kept for each removed view, and it reads
     no base document. It skips the plans without a viewport, at
-    `projection_removed.rs:112-114`, because the view pass already read and
+    `projection_removed.rs:110-112`, because the view pass already read and
     validated each base view. A static build then writes one historical
     detail file per removed entry in the comparison generation.
-  - Commit `4a2abae9f` deleted the old static writer, which also called
+  - Commit `ddb4bd310` of #734 deleted the old static writer, which also called
     `details`. So Serve, at `crates/mokly-server/src/comparison_metadata.rs:31`,
     is the only caller of `details` outside the tests.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
@@ -84,7 +84,7 @@
     forward it. Workspace input projection moved to this read. Removed details
     stayed on `render`.
   - Since 2026-11-17, the trait lets a checking wrapper forward this read when
-    it keeps its own checks (`crates/mokly-graph/src/types.rs:173-177`).
+    it keeps its own checks (`crates/mokly-graph/src/types.rs:175-179`).
     `BaseReader` checks cancellation and then forwards it to the kept base, at
     `base_reader.rs:176-186`. When that read fails or finds no usage,
     `BaseReader` reads its own checked `comparison_document`.
@@ -92,7 +92,7 @@
     `comparison_document`:
     - `Session::render` at `crates/mokly-graph/src/session.rs:235` runs the
       document job `artifact` on the render worker pool, at
-      `crates/mokly-graph/src/session_render.rs:149-152`.
+      `crates/mokly-graph/src/session_render.rs:160-163`.
       Its `finish_artifact`, at `session_render.rs:71`, walks the public
       closure of the view again and checks the links. It wraps a closure or
       link failure in
@@ -126,7 +126,7 @@
   - **A.** Change nothing. Removed entries are usually few, so the cost is
     small. Effort: Small.
   - **B.** Call `comparison_usage` in place of `render` in `details_with`, at
-    `projection_removed.rs:120`. A kept view then returns its retained usage.
+    `projection_removed.rs:115`. A kept view then returns its retained usage.
     A captured base keeps its source reads, because its `render` already
     reads `comparison_document`. A kept base keeps the cancellation check of
     `BaseReader`, which forwards this read under that check. A base
@@ -173,7 +173,6 @@
   2026-11-16.
 - **Related:**
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match of `projection_removed::details_with`, at `projection_removed.rs:124-126`, that this item's function holds.
-  - `plans/follow-ups/duplicate-head-closure-walk.md`: the same code, the document job `artifact` and its closure walk in `crates/mokly-graph/src/session_render.rs`. Its option B lets a closure read walk the closure once. Option B here skips that document job for a removed entry over a base without a capture. The two fixes do not conflict.
   - `plans/follow-ups/removed-component-unproven-empty-lists.md`: the same function. Its options A and B check that the usage which `projection_removed::details` copies into each historical view is ready, before `projection_removed::workspaces` gives the usage lists. B, C and D here change how `details` reads that usage, so the check must read the value that the fix here produces.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: the same kind of
     second base read, for the input changes of the workspace projection. Its
@@ -182,10 +181,15 @@
     option D skips the base usage read of a removed view, whose usage this
     item copies. Neither item waits for the other.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same document job,
-    `Session::artifact` at `crates/mokly-graph/src/session_render.rs:149-152`.
+    `Session::artifact` at `crates/mokly-graph/src/session_render.rs:160-163`.
     Its closure walk and its `GraphError::Attempt` wrapper are the checks that
-    option B here drops for a base without a capture. That item names this
-    one. Neither item waits for the other.
+    option B here drops for a base without a capture. Its option B lets a
+    closure read walk the closure once, and option B here skips that
+    document job for a removed entry over a base without a capture. That
+    item names this one. Neither item waits for the other.
+  - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same
+    class. A capture read decodes data that its caller drops, and that item
+    names this one. Neither item waits for the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a wrapper
     without its own body silently gets the default of a `RenderGeneration`
     method. Option C here adds such a method, which `BaseReader` must forward.

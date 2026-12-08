@@ -26,18 +26,21 @@
   `same_document`),
   `crates/mokly-static/src/comparison_embeds.rs:14` (`EmbeddedDocuments`),
   `crates/mokly-static/src/comparison_deferred.rs:12-52`
-  (`DeferredDocuments`), `crates/mokly-compare/src/projection_context.rs:87-100`
+  (`DeferredDocuments`), `crates/mokly-static/src/stage_writer.rs:199-273`
+  (`PendingComparison`), the tests in
+  `crates/mokly-static/src/_tests_/comparison/`,
+  `tests/helpers/comparison_catalogue.ts`,
+  `tests/browser/comparison_modes.spec.ts`, `crates/mokly-static/README.md`,
+  `crates/mokly-compare/src/projection_context.rs:87-100`
   (`eligible`), `crates/mokly-compare/src/projection_workspace.rs:94-95` (the
   row flag `workspace.comparisonEligible`),
-  `docs/protocol/mokly-comparison-serving.md:67-118` (Before Side Of A
+  `docs/protocol/mokly-comparison-serving.md:67-130` (Before Side Of A
   Build), `docs/protocol/mokly-changes-serving.md:52-57`,
   `docs/protocol/mokly-export.md:140-144`, and "Writes" in
   `docs/protocol/mokly-build-pass.md`.
-- **Reason:** On 2026-12-03 the user chose that the smaller catalogue JSON
-  change builds only the case where nothing compares, so the rest of this
-  decided rule ships in its own change after that merge. Since the view
-  pass of #734, the closing work can build the rule by removing staged
-  files.
+- **Reason:** On 2026-12-03 the user moved the rest of this decided rule
+  out of the smaller catalogue JSON change, into its own change after that
+  merge.
 
 - **Source:** Design.
 - **Category:** Performance.
@@ -47,16 +50,12 @@
     `comparisonUrl` names, with the before side of a build with Changes.
   - **Before resource:** a stylesheet, an asset, or a public file that a
     before document reaches, at its relative path under `snapshots/before/`.
-  - **Compared row:** the canvas frames of one screen, component, or
-    component variant, when a reader can open their comparison.
+  - **Compared row:** the canvas frames of one current screen, component,
+    or component variant whose detail flag or index flags say that it
+    compares, under "Before Side Of A Build" of
+    `docs/protocol/mokly-comparison-serving.md`.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page.
-  - **`DocumentComparison`:** the record that the view comparison of the
-    build keeps for each compared document, pages and Markdown documents
-    included, in `crates/mokly-compare/src/comparison_types.rs:31-48`. Its
-    fact `same_document` says that both sides hold its route with the same
-    bytes. It is not the comparison record of a view that
-    `docs/protocol/mokly-removed-previews.md:96-97` names.
   - **View pass:** the step of a build with Changes that reads, compares,
     and writes each view at its own turn, under
     `docs/protocol/mokly-build-pass.md`.
@@ -105,13 +104,13 @@
     changed component that its detail names, in
     `packages/viewer/src/shell/workspace_views.ts:115-123` and
     `packages/viewer/src/shell/comparison_eligible_frames.ts:52`, `:59-65`,
-    and `:133`. `workspaces` in
-    `crates/mokly-model/src/projection_usage.rs:104-114` gives no detail a
-    workspace while the usage of a view is not ready. So the detail flag
-    alone can miss a row that the viewer compares.
-  - In every other build, the build applies the rule of
-    `docs/protocol/mokly-comparison-serving.md:88-118`. It writes no after
-    snapshot, and it skips two kinds of before snapshot:
+    and `:133`. In `build` every render reports its usage, so `workspaces`
+    in `crates/mokly-model/src/projection_usage.rs:104-114` gives each
+    current screen and component detail a workspace. No rule ties the
+    detail flag to the index flags, so the rule reads both, as the viewer
+    does.
+  - In every other build, the build of today writes no after snapshot, and
+    it skips only two kinds of before snapshot:
     - The snapshot of a marked view.
     - The snapshot of a current page or Markdown document whose entry has the
       same path on both sides, and whose before bytes equal its current page
@@ -136,8 +135,8 @@
     - Conductive is the repository `Firna-AI/conductive`, a large Mokly
       catalogue that the team uses to measure build time.
     - On its pull request #709, all 6,868 before documents equal their
-      current pages. A build of #709 at commit `88c63463a` wrote no before
-      document.
+      current pages. A build of #709 with the view pass, before #734
+      merged, wrote no before document.
     - So the view pass holds the bytes of all 6,868 documents. It keeps
       16 MiB of them in memory, spills the rest, and writes none of them.
     - Nobody measured those bytes.
@@ -164,7 +163,7 @@
     `mokly-generated/` names no planned document and no generated resource.
     `EmbeddedDocuments::check_resources`, at
     `crates/mokly-static/src/comparison_embeds.rs:40-45`, finds the second
-    case, under `docs/protocol/mokly-comparison-serving.md:102-104`.
+    case, under `docs/protocol/mokly-comparison-serving.md:111-113`.
     Every other before snapshot stays, such as the snapshots of changed
     documents and of moved, case-renamed, and removed entries. The marker of
     a marked view stays whether its snapshot stays or not, under the
@@ -214,7 +213,7 @@
     such a view needs its before snapshot. Outside a compared row, no reader
     opens it. An example outside a compared row is the `ignored-only` views of
     the screens that share a `<mokly-ignore>` region whose content changed.
-  - Each entry detail publishes a row flag. `workspace.comparisonEligible` is
+  - Each screen and component detail publishes a row flag. `workspace.comparisonEligible` is
     true when the entry "can be compared", under
     `docs/protocol/mokly-entry-details.md:115-116`. The closing work sets it
     on each current detail, at `crates/mokly-static/src/assembly.rs:236-241`
@@ -228,10 +227,13 @@
   - Pages and Markdown documents have no comparison pane.
     `docs/protocol/mokly-removed-previews.md:96-97` says that they have no
     comparison record, the record of a compared view. Each of them still has
-    a `DocumentComparison` with its fact `same_document`. So only a nested
-    frame or a removed preview reads the before snapshot of a page or a
-    Markdown document.
-  - On 2026-12-02, the branch at `2b3abade3` built `examples/basic`:
+    a `DocumentComparison`, the classified view metadata of
+    `crates/mokly-compare/src/comparison_types.rs:31-48`. Its fact
+    `same_document` says that both sides hold the route with the same bytes.
+    So only a nested frame or a removed preview reads the before snapshot of
+    a page or a Markdown document.
+  - On 2026-12-02, the branch of #667, which merged as `deb0bcc13`, built
+    `examples/basic`:
     - With the base equal to `HEAD`, no view changed and no entry was
       removed. The generation held 56 files of 418,245 bytes: 54 before
       resources and the two faces. They were 4.3% of the 1,297 output files
@@ -287,9 +289,11 @@
 - **Root question:** Which before files must a build write so that every
   comparison and previous version that a host can open still loads?
 - **Options:**
-  - **A.** Change nothing. A deployment that needs no Changes builds with
+  - **A.** Change nothing in the build. A deployment that needs no Changes builds with
     `--no-changes`, which writes no generation. A build where no row compares
-    and no entry is removed already writes no generation file. Effort: Small.
+    and no entry is removed already writes no generation file. The before
+    side rule of `docs/protocol/mokly-comparison-serving.md`, which states
+    C, then changes back to the build of today. Effort: Small.
   - **B.** Write the before snapshot of a view only when the view is not
     marked and not added, and its row compares. A row compares when its
     entry detail sets `workspace.comparisonEligible`, or when the index
@@ -301,7 +305,7 @@
     two cases, as D does. Keep every before resource. Keep the scan fallback
     that retains all before documents.
     - Keep every before snapshot of a moved or case-renamed entry, as today,
-      under `docs/protocol/mokly-comparison-serving.md:109-111`.
+      under `docs/protocol/mokly-comparison-serving.md:118-120`.
       `mark_equal_views`, which `BeforeFiles::close` calls, finds the current
       detail of a view by the before path, at
       `crates/mokly-static/src/comparison_pass_files.rs:140-149`. A
@@ -330,9 +334,9 @@
       entry.
     - So B holds no bytes beyond the hold rule of
       `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
-      It changes the before side rule of
-      `docs/protocol/mokly-comparison-serving.md`, and the text on the before
-      side in `crates/mokly-static/README.md`.
+      The before side rule of `docs/protocol/mokly-comparison-serving.md`
+      states C, so B changes its nested-frame bullet and its resource
+      paragraph back to the build of today.
     - Test it with a screen whose mobile view is Changed by a mobile-only
       style rule and whose desktop view is `ignored-only`. In the Overlay
       compare mode with both viewports, both panes of both views load, and no
@@ -353,7 +357,8 @@
       text of the decision of 2026-11-28 kept the viewer-face copies, and
       `docs/protocol/mokly-public-closure.md:134-145` requires both copies in
       a generation with files.
-    - The current document of each marked view of a compared row counts as
+    - A kept document is a before snapshot that the generation keeps. The
+      current document of each marked view of a compared row also counts as
       kept, because its before pane resolves its resources on the before
       side.
     - Find the kept documents, their nested frames, and their resources in
@@ -363,13 +368,17 @@
     - Today `write_resources` copies every route of `resource_routes` and
       every file of `public_files`. `closure` gives the authored files of one
       document. All three are methods of `RenderGeneration`, at
-      `crates/mokly-graph/src/types.rs:251-273`.
+      `crates/mokly-graph/src/types.rs:251`, `:267`, and `:245`.
     - No call gives the generated stylesheets and assets of one document.
       `Closure.files` holds repository-relative authored files and never
-      generated route names, at `crates/mokly-graph/src/closure.rs:42-43`.
-      `DocumentPlan.stylesheets`, at `crates/mokly-graph/src/types.rs:48-49`,
+      generated route names, at `crates/mokly-graph/src/closure.rs:44-45`.
+      `DocumentPlan.stylesheets`, at `crates/mokly-graph/src/types.rs:49-50`,
       lists the stylesheet addresses of one document. So the walk reads the
-      generated stylesheets of a kept document, and the addresses in them.
+      generated stylesheets of a kept document, with
+      `resource_bytes::generated` as `write_resources` does at
+      `crates/mokly-static/src/comparison_files.rs:36-37`, and the addresses
+      in them, with `mokly_css::syntax::references` at
+      `crates/mokly-css/src/syntax.rs:30`.
     - The rule of 2026-12-03 applies first. When it leaves the generation
       empty, no retention exception adds a file: not the rule that keeps
       every snapshot of a moved or case-renamed entry, not the embed
@@ -396,21 +405,22 @@
       the view pass "keeps only the facts that the closing work needs". In
       both cases C holds no bytes beyond the hold rule of
       `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
-    - Rewrite the before side rule at
-      `docs/protocol/mokly-comparison-serving.md:88-118`. Keep its rule of no
-      file, at lines 67-86, first, and keep both faces in its last
-      paragraph. Remove the status lines of
-      `docs/protocol/mokly-comparison-serving.md:3` and
-      `docs/protocol/mokly-changes-serving.md:3`. Remove only the first
-      sentence of `docs/protocol/mokly-export-delivery.md:3`, because the
-      other sentences of that line link two other items. Also update
-      `docs/protocol/mokly-changes-serving.md:52-57`, and widen the sentence
-      under "Writes" in `docs/protocol/mokly-build-pass.md` that says which
-      before documents of the view pass reach the output.
-    - C also changes the sentence of `crates/mokly-static/README.md` that
-      keeps every before resource. The face sentence of that README and the
-      `FONT_FACES` comment at `crates/mokly-model/src/namespace.rs:7-10` stay
-      true, because C keeps both faces.
+    - "Before Side Of A Build" in
+      `docs/protocol/mokly-comparison-serving.md` already states C, at lines
+      88-130, after its rule of no file. C makes the build meet that rule. In the
+      status lines of `docs/protocol/mokly-comparison-serving.md`,
+      `docs/protocol/mokly-changes-serving.md`,
+      `docs/protocol/mokly-export-delivery.md`, and
+      `crates/mokly-static/README.md`, remove the part that links
+      this item. Remove a line that then holds nothing else. Keep each part
+      that links another item.
+    - `docs/protocol/mokly-changes-serving.md:52-57` and "Writes" in
+      `docs/protocol/mokly-build-pass.md` defer to the before side rule, so
+      they stay true. `crates/mokly-static/README.md` links that rule for the
+      before resources, and its status line links this item. C updates its sentences on the omitted and embedded
+      before documents with the code. The face sentence of that README and
+      the `FONT_FACES` comment at `crates/mokly-model/src/namespace.rs:7-10`
+      stay true, because C keeps both faces.
     - These tests in `crates/mokly-static/src/_tests_/comparison/` pin
       today's rule and change with C:
       - `an_eligible_index_view_keeps_the_before_generation_without_workspace_usage`
@@ -424,7 +434,7 @@
         rule. No row of its fixture compares, because its details carry no
         workspace and its index has no ready comparison, so C keeps fewer
         snapshots and public files.
-      - The tests of `embed_tests.rs`. They run the comparison writer with no
+      - The six tests of `embed_tests.rs`. They run the comparison writer with no
         compared row and no removed entry, and expect the documents that
         copied public files embed. Under C, no kept document reaches those
         files.
@@ -436,6 +446,10 @@
       - `marker_follows_the_route_of_the_omitted_snapshot` in
         `marker_route_tests.rs`. It reads the markers after the comparison
         writer runs, so it moves to the one marker pass.
+      - `the_pass_restores_only_equal_documents_reached_from_the_closed_embed_scan`
+        in `pass_files_tests.rs:19`. It expects `frame.html` and the restored
+        `home/index.html` with no compared row. Under C, no kept document
+        embeds them.
     - Add one case to
       `ready_build_writes_no_comparison_files_when_no_row_compares` in
       `no_files_tests.rs`. In its fixture, a page changes only its letter
@@ -459,7 +473,7 @@
       requests. Effort: Large (estimate). The removal step is small, but C
       also adds the walk of the generated stylesheets of each kept document
       and of the addresses in them, rewrites `BeforeFiles::close` around the
-      marker, and changes the five pinned tests above.
+      marker, and changes the 13 pinned tests above.
   - **D.** Write the before snapshot of a current page or Markdown document
     only when a before document or a copied public file embeds it, whatever
     its bytes. Keep the other rules.
@@ -473,16 +487,18 @@
       fallback that retains all before documents.
     - So D holds no bytes beyond the hold rule of
       `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
-      It changes only the page and Markdown document case at
-      `docs/protocol/mokly-comparison-serving.md:93-95`.
+      It builds only the page and Markdown document case of C, at
+      `docs/protocol/mokly-comparison-serving.md:101-102`. The rest of the
+      before side rule then changes back to the build of today.
     - In the example it removes the 2 unread Markdown snapshots of the older
       base. It keeps the unread snapshots of unmarked Unmodified views outside
       compared rows. Effort: Small.
 - **Left out:**
   - Hold the bytes of each differing before document until the closing work
     decides, or render it again after the view pass. A hold keeps the bytes,
-    because commit `4a2abae9f` deleted `DeferredDocuments::defer`, which had
-    held a document by its route only since commit `10379ccb7`. It breaks
+    because commit `ddb4bd310` of #734 deleted `DeferredDocuments::defer`,
+    which held a document by its route only. Commit `90509eac9` of #671 had
+    added it. It breaks
     the hold rule of `docs/protocol/mokly-export.md:140-144`, which allows
     only before documents that repeat a current document, and the write
     rule under "Writes" in `docs/protocol/mokly-build-pass.md`. A render
@@ -543,7 +559,7 @@
     how a pinned pane stays in one deployment. Neither item waits for the
     other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
-    since commit `916e7997d`, the static embed scan in
+    since commit `90509eac9` of #671, the static embed scan in
     `crates/mokly-static/src/comparison_embeds.rs`, which every option here
     keeps, reads the shared element list `source_attribute` in
     `crates/mokly-html/src/embeds.rs`. Option C there builds on the shared
@@ -557,8 +573,9 @@
     clearly. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md): its
     recommended option C keeps `DeferredDocuments` and spills into one
-    unnamed scratch file. Options B and D here hold no more documents than
-    today, because they remove staged files in the closing work. Its option
+    unnamed scratch file. Options B, C, and D here hold no more documents
+    than today, because they remove staged files in the closing work. C can
+    also read kept documents back from the stage. Its option
     E removes the byte hold of `DeferredDocuments`, which every option here
     keeps for the equal before documents. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): options B
@@ -599,22 +616,26 @@
     that a reader can select a comparison. The rule of this item counts the
     compared rows by the same index and detail flags, so that answer
     changes which rows it counts. Neither item waits for the other.
-- **Recommendation:** C. In each generation that holds a file, it removes
-  the before snapshots that B removes, and the before resources and public
-  file copies that no kept document reaches. It keeps both faces, as the
-  plan text of the decision of 2026-11-28 did. C is also the wider fix.
+  - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
+    the same contract fixture,
+    `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, which both items
+    regenerate. Neither item waits for the other.
+- **Recommendation:** C. It removes each before file that no reader opens
+  and keeps both faces, as the user decided on 2026-11-28.
 - **Action:** fix after merge, apply C, because the user decided the rule
   of C on 2026-11-28 and moved its rest out of the smaller catalogue JSON
   change on 2026-12-03, and since the view pass of #734 the closing work can
   build it by removing staged files, with no change to the hold rule of
   `docs/protocol/mokly-export.md` or the write rule of
   `docs/protocol/mokly-build-pass.md`.
-- **Done when:** The before side rule of
-  `docs/protocol/mokly-comparison-serving.md` states C. Its rule of no file
-  applies first: no rename retention, embed retention, or other retention
-  exception adds a file to a generation that the rule of 2026-12-03 leaves
-  empty. The change removes
-  the status lines of `docs/protocol/mokly-comparison-serving.md` and
-  `docs/protocol/mokly-changes-serving.md`, and it removes the part of the
-  status line of `docs/protocol/mokly-export-delivery.md` that links this
-  item.
+- **Done when:** The build meets "Before Side Of A Build" in
+  `docs/protocol/mokly-comparison-serving.md`, which states C. Its rule of
+  no file applies first: no rename retention, embed retention, or other
+  retention exception adds a file to a generation that the rule of
+  2026-12-03 leaves empty. In the status lines of
+  `docs/protocol/mokly-comparison-serving.md`,
+  `docs/protocol/mokly-changes-serving.md`,
+  `docs/protocol/mokly-export-delivery.md`, and `crates/mokly-static/README.md`,
+  the change removes the part that
+  links this item, the unread snapshots item. It removes a line that then
+  holds nothing else, and it keeps each part that links another item.
