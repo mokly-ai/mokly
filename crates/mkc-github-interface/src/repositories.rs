@@ -1,7 +1,10 @@
 //! GitHub installation, repository and branch read contracts.
 
+use std::result;
+
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::de::IgnoredAny;
+use serde::{Deserialize, Deserializer};
 
 use crate::error::Result;
 
@@ -104,16 +107,16 @@ pub struct Signature {
     pub date: Option<DateTime<Utc>>,
 }
 
-fn lenient_date<'de, D>(deserializer: D) -> std::result::Result<Option<DateTime<Utc>>, D::Error>
+fn lenient_date<'de, D>(deserializer: D) -> result::Result<Option<DateTime<Utc>>, D::Error>
 where
-    D: serde::Deserializer<'de>,
+    D: Deserializer<'de>,
 {
     /// Any JSON value, so that an unexpected type never fails the read.
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Date {
         Text(String),
-        Other(serde::de::IgnoredAny),
+        Other(IgnoredAny),
     }
     Ok(match Date::deserialize(deserializer)? {
         Date::Text(text) => DateTime::parse_from_rfc3339(&text)
