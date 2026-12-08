@@ -9,8 +9,8 @@ members' own machines need are under "Later work". Cal answered decisions
 200, 201, 202 and 207 on 2026-12-04, and decisions 203, 208 and 210 to 213 on
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
-2026-12-07. Decisions 215 and 216 are decided. Whether
-Futex and Firna are one owner stays a fact for Cal under 204.
+2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
+Whether Futex and Firna are one owner stays a fact for Cal under 204.
 
 Process rules from the agents panel plan, 2026-12-06: decision 184 D runs
 Milestones 12 and 13 now, beside the other work, and gives a code milestone
@@ -1014,6 +1014,39 @@ name one origin in both headers. The item as it was asked follows.
   is the option with no refusal.
 - **Action:** ask the user, because B and C add a refusal and D and E change
   the framing rule.
+
+### 217. No check of the connect chart before production (open)
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation, item 481 of Milestone 12.
+- **Category:** Process.
+- **Location:** `.github/workflows/preview.yml:466-469`,
+  `infra/scripts/smoke.py` and `.github/workflows/deploy.yml:540-619`. The
+  full item is `plans/follow-ups/pr-preview-runs-main-chart.md`.
+- **Background:** A PR preview runs the pull request's images with the chart
+  of `main`, because the credentialed release trusts only `main`. So the
+  connect objects of the chart (the connect Service and its Ingress path,
+  the two connect NetworkPolicies, and the internal route on port 8090) first
+  run on `main-preview` after the merge. The smoke check there checks health,
+  sign-in and the app, but no connect route.
+- **Problem:** No environment proves the connect objects before production.
+- **Impact if no action:** A wrong connect object can reach production, and
+  the first branch sandbox of the agents panel meets the fault.
+- **Root question:** How does a change of the Helm chart, the connect objects
+  first, get proven on the shared cluster before production relies on it?
+- **Options:** A, a rule in `docs/ops/preview.md` and a manual post-merge
+  proof on `main-preview` for each chart change (Small). B, two smoke
+  requests: an unknown code gets 400 and a bad link token gets 401 (Medium).
+  C, after the `main-preview` smoke, probe the internal route of each API pod
+  on port 8090 from a catalogue pod (421) and an app pod (no answer)
+  (Medium). D, B and C (Medium). E, an operator installs the chart into a
+  scratch namespace before each merge with a chart change (Medium).
+- **Wider fix:** D.
+- **Recommendation:** D. Three cheap requests make the existing gate cover
+  the link and the internal route for every later change. A fits if no new
+  gate is wanted before the agents panel uses the link.
+- **Action:** ask the user, because B, C and D add checks to the gate before
+  production.
 
 ## Design
 
