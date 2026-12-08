@@ -201,10 +201,15 @@ of the `decisions-and-findings` skill: a rule on `main`, the behaviour of
   each identity in one interner for each comparison, keyed by value, so equal
   rules of every view share one copy. My call: interning in `mokly-compare`
   shares the copies even when the 16 MiB resource memo evicts a diff, and it
-  does not change the serialized form of `RuleChange`.
+  does not change the serialized form of `RuleChange`. The route is made
+  once for each observation call, so a view keeps one copy for each owner
+  and each document context that observes the stylesheet. The consumer
+  interns the rules of each view after `observation::merge`, so no signature
+  of `mokly-css` changes, and the interner ends with the view stream.
 - `rule_weight::rules` keeps charging each view for the identity text that it
-  references. My call: the reuse charge of Serve stays an upper bound of the
-  real memory, so the 32 MiB reuse bound holds. The
+  references, and each rule pays for the full allocation of its route and
+  its identity. My call: the reuse charge of Serve stays an upper bound of
+  the real memory, so the 32 MiB reuse bound holds. The
   [kept view charge item](follow-ups/kept-view-charge-misses-new-fields.md)
   keeps its class, and this change adds no field that the charge misses.
 - `SelectorProof.selector` stays a `String`. My call: after the prune, about
@@ -354,24 +359,27 @@ Evidence: `.context/added-views-build-memory/red/milestone-5-before.txt` and
 
 Depends on: 5
 
-- [ ] Change `RuleObservation.stylesheet` to `Arc<str>` and
+- [x] Change `RuleObservation.stylesheet` to `Arc<str>` and
       `RuleObservation.identity` to `Arc<RuleIdentity>`, with deep copies
       first, and move every user: `attribution.rs`, `attribution_records.rs`,
       `observation.rs`, `inline_attribution.rs`, `comparison_resources.rs`,
       `inline_styles.rs`, `owned_styles.rs`, `owned_style_instances.rs`,
       `comparison_consumer.rs`, `rule_weight.rs`, and their tests.
-- [ ] Red tests:
-  - [ ] `crates/mokly-css/src/_tests_/attribution_tests.rs`:
+- [x] Red tests:
+  - [x] `crates/mokly-css/src/_tests_/attribution_prune_tests.rs`:
         `the_rules_of_one_view_and_stylesheet_share_one_route`.
-  - [ ] A new `crates/mokly-compare/src/_tests_/identity_interning_tests.rs`:
+  - [x] A new `crates/mokly-compare/src/_tests_/identity_interning_tests.rs`:
         `two_views_of_one_changed_rule_share_one_identity`.
-- [ ] Make one route for each view and stylesheet, and intern the identities
+- [x] Make one route for each view and stylesheet, and intern the identities
       in one interner for each comparison.
-- [ ] Break the sharing on purpose, see each test fail, and restore it.
-- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`.
+- [x] Break the sharing on purpose, see each test fail, and restore it.
+- [x] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`.
 - [ ] Update the attribution paragraphs of `crates/mokly-css/README.md`: what
       `observe` keeps, the marker rule, and the shared routes and
       identities. Action: `docs implementor`.
+
+Evidence: `.context/added-views-build-memory/red/milestone-6-before.txt` and
+`.context/added-views-build-memory/red/milestone-6-break.txt`.
 
 ## Milestone 7: Affected records share addresses and instance strings
 

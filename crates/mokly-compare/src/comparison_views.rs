@@ -21,6 +21,7 @@ use crate::comparison_routes;
 use crate::comparison_slots::Slots;
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::error::Result;
+use crate::identity_interning::IdentityInterner;
 use crate::instance_policy;
 use crate::instance_proof::InstanceProof;
 use crate::move_inventory::PlanIndex;
@@ -166,6 +167,7 @@ pub(crate) fn collect(
         transparent: &transparent,
         paths_preserved,
     };
+    let identities = IdentityInterner::default();
     let consumers: Vec<_> = pairs
         .iter()
         .map(|pair| {
@@ -192,6 +194,7 @@ pub(crate) fn collect(
                 paths,
                 transparent: &transparent,
                 memo,
+                identities: &identities,
             }
         })
         .collect();

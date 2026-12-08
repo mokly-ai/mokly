@@ -1,6 +1,7 @@
 //! Catalogue-wide own-page membership, nested filtering, and wire evidence.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_model::evidence::RuleEvidence;
 use mokly_model::review_affected::ReviewSide;
@@ -15,7 +16,7 @@ use crate::{attribution_membership, attribution_records};
 pub type RuleIdentity = (Option<(Vec<String>, String)>, Option<(Vec<String>, String)>);
 
 /// Catalogue-wide proof before any nested-component filtering.
-pub type OwnPageMatches = BTreeMap<RuleIdentity, BTreeSet<String>>;
+pub type OwnPageMatches = BTreeMap<Arc<RuleIdentity>, BTreeSet<String>>;
 
 /// Proof retained after the parsed document is released.
 #[derive(Clone, Debug)]
@@ -65,10 +66,11 @@ pub struct SelectorProof {
 /// selector with an empty text.
 #[derive(Clone, Debug)]
 pub struct RuleObservation {
-    /// Delivered public stylesheet route.
-    pub stylesheet: String,
-    /// Rule identity shared across bundles and paths.
-    pub identity: RuleIdentity,
+    /// Delivered public stylesheet route. The rules of one observation call share one copy.
+    pub stylesheet: Arc<str>,
+    /// Rule identity shared across bundles and paths. A caller can give equal identities
+    /// one copy.
+    pub identity: Arc<RuleIdentity>,
     /// Detached selector match proof.
     pub selectors: Vec<SelectorProof>,
 }
@@ -117,11 +119,12 @@ pub fn observe_owned(
     after: Option<&MatchTree>,
     owner: Option<&str>,
 ) -> Vec<RuleObservation> {
+    let route: Arc<str> = stylesheet.into();
     let rules = match matching {
         DocumentMatching::Unresolved(_) => {
             return vec![RuleObservation {
-                stylesheet: stylesheet.into(),
-                identity: (None, None),
+                stylesheet: route,
+                identity: Arc::new((None, None)),
                 selectors: vec![SelectorProof {
                     selector: String::new(),
                     unresolved: true,
@@ -144,20 +147,20 @@ pub fn observe_owned(
             }
             let (left, right) = rule.change.identity();
             Some(RuleObservation {
-                stylesheet: stylesheet.into(),
-                identity: (
+                stylesheet: Arc::clone(&route),
+                identity: Arc::new((
                     left.map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
                     right
                         .map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
-                ),
+                )),
                 selectors,
             })
         })
         .collect();
     if kept.is_empty() && !rules.is_empty() {
         kept.push(RuleObservation {
-            stylesheet: stylesheet.into(),
-            identity: (None, None),
+            stylesheet: route,
+            identity: Arc::new((None, None)),
             selectors: Vec::new(),
         });
     }
@@ -230,7 +233,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
             }
         }
     }
-    let mut changed: BTreeMap<RuleIdentity, BTreeSet<String>> = BTreeMap::new();
+    let mut changed = OwnPageMatches::new();
     let mut changed_components = BTreeSet::new();
     let mut own_page_sources = BTreeMap::<usize, BTreeSet<String>>::new();
     for (index, page) in pages.iter().enumerate() {
@@ -279,7 +282,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
                 own_page_sources
                     .entry(index)
                     .or_default()
-                    .insert(rule.stylesheet.clone());
+                    .insert(str::to_owned(&rule.stylesheet));
             }
         }
     }

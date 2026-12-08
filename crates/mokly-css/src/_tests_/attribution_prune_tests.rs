@@ -1,7 +1,8 @@
 //! Observations keep only the selectors, the rules, and the match proofs that can change a
-//! record.
+//! record, and the kept rules of one call share one route.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_model::evidence::{EvidenceOwner, RuleEvidence, RuleStatus};
 
@@ -105,7 +106,7 @@ fn kept(rules: &[RuleObservation]) -> Vec<(&str, &RuleIdentity, Vec<KeptSelector
                     (selector.selector.as_str(), selector.unresolved, matches)
                 })
                 .collect();
-            (rule.stylesheet.as_str(), &rule.identity, selectors)
+            (&*rule.stylesheet, &*rule.identity, selectors)
         })
         .collect()
 }
@@ -266,5 +267,16 @@ fn observe_keeps_one_proof_for_each_distinct_chain() {
                 (vec!["badge", "card"], Some(vec!["card"]), Some("card")),
             ],
         )]
+    );
+}
+
+/// The kept rules of one view and stylesheet hold one route allocation, not one copy each.
+#[test]
+fn the_rules_of_one_view_and_stylesheet_share_one_route() {
+    let rules = observe_added("static/added.css", ".hit{color:red}.hit{margin:0}", None);
+    assert_eq!(rules.len(), 2);
+    assert!(
+        Arc::ptr_eq(&rules[0].stylesheet, &rules[1].stylesheet),
+        "the two kept rules hold two copies of the route"
     );
 }

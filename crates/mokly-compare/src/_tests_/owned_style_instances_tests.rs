@@ -1,6 +1,7 @@
 //! Owned style proof keeps only matched instance ancestry.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use std::thread;
 
 use mokly_css::rule_matching::{DocumentMatching, ElementMatch, MatchedRule, SelectorMatch};
@@ -221,7 +222,7 @@ fn own_page_match_blocks_an_outer_owner_chain() {
         }],
     }];
     let chains = compact([&nodes, &[]], &BTreeMap::new(), &matching(0), "owner");
-    let identity = (None, None);
+    let identity = Arc::new((None, None));
     let own_pages = BTreeMap::from([(identity, BTreeSet::from(["other".into()]))]);
     assert_eq!(
         matched(&chains, "owner", &BTreeMap::new()),
