@@ -30,6 +30,7 @@ impl BuildsService {
                 BuildReference::Branch(Branch {
                     repository_id: access.repository.id,
                     name: branch.name,
+                    committed_at: branch.commit.committed_at(),
                     head_sha: Some(branch.commit.sha),
                     updated_at,
                 })

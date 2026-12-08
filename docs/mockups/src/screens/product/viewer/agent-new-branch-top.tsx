@@ -40,7 +40,7 @@ function StartControl({ to }: { to?: string }) {
 /**
  * The Start from list, open beneath the branch control in the package's
  * surface chrome: its search field, then the shown branch, the default
- * branch and the other branches by their last change, the picked one
+ * branch and the other branches by their newest commit, the picked one
  * checked.
  */
 function StartFromList() {

@@ -24,6 +24,8 @@ one selected repository with Contents read and implicit Metadata read. Tests
 assert the repository-ID and permissions request and prove it bypasses the
 shared token cache. PR detail/list records retain `head.repo.id` and
 `base.repo.id`; a missing head repository is tested as null.
+`branch.json` retains the head commit's `commit.committer.date`, the time
+by which the Start from list orders its branches.
 
 `installation-organization.json`, `repositories-organization.json` and
 `organization-membership.json` model a second installation on `fixture-org`,

@@ -147,6 +147,7 @@ pub(super) fn tip(repository: RepositoryId, name: &str, head: Option<&str>, at: 
         name: name.into(),
         head_sha: head.map(|head| head.repeat(40)),
         updated_at: time(at),
+        committed_at: None,
     }
 }
 

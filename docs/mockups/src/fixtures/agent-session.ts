@@ -250,8 +250,8 @@ export const runningBranches = [
   },
 ] as const;
 
-/** The time since each other branch's last change, newest first. */
-const lastChanges = {
+/** The time since each other branch's newest commit, newest first. */
+const newestCommits = {
   "calummoore/firna-controls": "40m",
   "alex/onboarding-copy": "2h",
   "calummoore/protocol-docs": "5h",
@@ -269,12 +269,12 @@ export interface StartBranch {
 /**
  * The Start from list: the branches that the bar's branch selector lists,
  * the shown branch first, then the default branch, then the rest by their
- * last change, each with the time since it.
+ * newest commit, each with the time since it.
  */
 export const startBranches: readonly StartBranch[] = [
   { id: "shown", name: publication.branch, detail: "This branch" },
   { id: "default", name: defaultBranch.name, detail: "Default" },
-  ...Object.entries(lastChanges).map(([name, since]) => ({
+  ...Object.entries(newestCommits).map(([name, since]) => ({
     id: name,
     name,
     detail: since,
