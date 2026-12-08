@@ -39,7 +39,7 @@ pub struct RenderInputs<'a> {
     /// Rendering recipes by entry path. A story recipe's module renders with the
     /// Storybook preview and without the renderer.
     pub entries: &'a BTreeMap<String, RenderSource>,
-    /// Compiled stories files and their owning roots' Storybook folders.
+    /// Compiled stories files and the Storybook folders of their parts.
     pub storybook_folders: &'a BTreeMap<String, String>,
     /// Definition handle to the module that declares the definition. A module that
     /// imports the declaring module reads the binding of a definition that an entry

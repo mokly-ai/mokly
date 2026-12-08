@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
-use mokly_catalogue::config_types::DEFAULT_STORYBOOK_FOLDER;
 use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod};
 use mokly_model::material::digest;
 use serde_json::{Value, json};
@@ -25,17 +24,14 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
         .map(|module| {
             (
                 module,
-                inputs
-                    .storybook_folders
-                    .get(module)
-                    .map_or(DEFAULT_STORYBOOK_FOLDER, String::as_str),
+                inputs.storybook_folders.get(module).map(String::as_str),
             )
         })
         .collect();
-    let candidates: BTreeSet<_> = stories
+    let candidates: BTreeSet<_> = inputs
+        .storybook_folders
         .values()
-        .copied()
-        .chain(inputs.storybook_folders.values().map(String::as_str))
+        .map(String::as_str)
         .flat_map(preview_candidates)
         .collect();
     let records = records(generation);
@@ -88,7 +84,7 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
     for module in exporters {
         let preview;
         let extra = if let Some(folder) = stories.get(module) {
-            preview = match generation.storybook_previews.get(*folder) {
+            preview = match folder.and_then(|folder| generation.storybook_previews.get(folder)) {
                 Some(Some(path)) if graph.contains_key(path) => {
                     Some(closure(graph, [path.clone()]))
                 }

@@ -61,7 +61,7 @@ fn keys(renderer: &str, preview: &str, named: bool, resolution: &[(&str, &str)])
             bindings: &bindings,
             renderer: Some(renderer),
             entries: &entries,
-            storybook_folders: &BTreeMap::new(),
+            storybook_folders: &BTreeMap::from([(STORIES.into(), ".storybook".into())]),
             declarations: &BTreeMap::new(),
         },
         fallback(),

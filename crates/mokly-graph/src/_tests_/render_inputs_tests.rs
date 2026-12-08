@@ -123,7 +123,7 @@ impl Fixture {
                 bindings: &self.bindings,
                 renderer: Some("renderer.tsx"),
                 entries: &entries,
-                storybook_folders: &BTreeMap::new(),
+                storybook_folders: &BTreeMap::from([(STORIES.into(), ".storybook".into())]),
                 declarations: &BTreeMap::new(),
             },
             fallback(),
