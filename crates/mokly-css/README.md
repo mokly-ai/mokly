@@ -212,8 +212,10 @@ also fails when that exception no longer differs.
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
   `StylesheetRoot::postcss` names the PostCSS module of the owner part of a
   root.
-  `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
-  A `PrefixedRenderer` root carries its source Storybook folder. Its route
+  `ViteStylesheetFolder` names the owner of the Vite setup that transforms a
+  root: the folder graph that imports it, or the owner part of a stylesheet
+  that no graph imports. A `PrefixedRenderer` root carries its source
+  Storybook folder. Its route
   writes that folder before its module path under the folder route rule of
   the
   [imported styles contract](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs).

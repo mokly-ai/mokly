@@ -15,12 +15,25 @@ export const parts = [
   { roots: [{ dir: `${ui}/specs` }], storybook: uiFolder },
 ];
 
-export function postcss(color: string) {
-  return `module.exports = { plugins: [{ postcssPlugin: 'fixture-folder-color',
+/** A PostCSS plugin, as source text, that writes `color` for the fixture color. */
+function colorPlugin(color: string) {
+  return `{ postcssPlugin: 'fixture-folder-color',
     Declaration(declaration) {
       if (declaration.value === 'fixture-color') declaration.value = ${JSON.stringify(color)};
     },
-  }] };`;
+  }`;
+}
+
+export function postcss(color: string) {
+  return `module.exports = { plugins: [${colorPlugin(color)}] };`;
+}
+
+/** A Storybook `main.ts` whose setup writes `color` with an inline PostCSS config. */
+export function postcssMain(color: string) {
+  return `export default {
+    framework: '@storybook/react-vite',
+    viteFinal: (config) => ({ ...config, css: { ...config.css, postcss: { plugins: [${colorPlugin(color)}] } } }),
+  };`;
 }
 
 export function folderStylesheets() {

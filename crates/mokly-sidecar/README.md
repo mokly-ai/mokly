@@ -718,14 +718,14 @@ spawn the built sidecar and render a component, screen, story, and page. The
   and its physical read route.
 - [`src/vite_css.rs`](./src/vite_css.rs) defines `TransformViteCss`, the
   params of a `transformViteCss` call: the side's `Bundle` settings without
-  entries, the logical stylesheet path, and the selected physical file. For a
-  stylesheet that JavaScript imports, it also names its graph, as the
-  `folder` of a `ViteFolderGraph` does. For another stylesheet under several
-  Storybook folders,
-  `root_storybook_folder` can name the Storybook folder of the deepest root
-  that holds it. Its result is `results::ViteCss`: the CSS, the class map of a
+  entries, the logical stylesheet path, and the selected physical file. Its
+  `owner`, a `ViteCssOwner`, names the setup that transforms the stylesheet:
+  the graph that imports it, as the `folder` of a `ViteFolderGraph` does, or
+  the owner part of a stylesheet that no graph imports, by its position in the
+  parts of the request. A stylesheet of the one graph of a single setup names
+  no owner. Its result is `results::ViteCss`: the CSS, the class map of a
   CSS Module, and the digests of the inputs. When the request names no graph
-  folder and two or more Storybook folders are candidates, its
+  and two or more Storybook folders are candidates, its
   `storybook_setups` holds each candidate folder with the directory that it
   selects, or `None` when the folder is absent. The generated types name them
   `TransformViteCssParams` and `ViteCssResult`. The `imported_by` field,

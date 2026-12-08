@@ -17,7 +17,9 @@ use crate::routing_records::RoutingRecords;
 use crate::stylesheet_routes::{ModuleDocument, linked_resource};
 use crate::types::{DocumentPlan, ResourcePlan};
 use crate::workers::check_cancelled;
-use crate::{component_keys, planning_resources, resource_digests, routing_inputs, styles};
+use crate::{
+    component_keys, planning_resources, resource_digests, routing_inputs, styles, stylesheet_links,
+};
 
 #[tracing::instrument(name = "graph.prepare.documents", skip_all, err)]
 pub(crate) fn documents(
@@ -131,8 +133,8 @@ pub(crate) fn documents(
                         story,
                     },
                 );
-                styles::links(
-                    &styles::LinkInput {
+                stylesheet_links::links(
+                    &stylesheet_links::LinkInput {
                         matchers,
                         config,
                         part,

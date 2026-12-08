@@ -1,17 +1,16 @@
 //! Run native stylesheet transforms with the render side's selected installation.
 
-use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::error::{CssError, InternalError, Result};
-use mokly_css::types::StylesheetRoot;
+use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 use mokly_css::vite::{Stylesheet, Transform};
 use mokly_sidecar::methods::{Bundle, Call};
 use mokly_sidecar::pool::SidecarPool;
-use mokly_sidecar::vite_css::TransformViteCss;
+use mokly_sidecar::vite_css::{TransformViteCss, ViteCssOwner};
 use mokly_sidecar::vite_env::ViteEnvInput;
 use mokly_sidecar::wire::MethodResult;
 use mokly_source_interface::tree::SourceTree;
@@ -30,8 +29,8 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
-    standalone_roots: Vec<(PathBuf, String)>,
-    transformed: Mutex<BTreeMap<Option<String>, BTreeMap<String, Transformed>>>,
+    /// Each transformed stylesheet, by the owner of its setup and by its path.
+    transformed: Mutex<BTreeMap<Option<ViteCssOwner>, BTreeMap<String, Transformed>>>,
 }
 
 struct Transformed {
@@ -42,54 +41,20 @@ struct Transformed {
 
 impl ViteStylesheets {
     pub(crate) fn new(runtime: &Runtime, config: &ResolvedConfig, side: &SideInputs) -> Self {
-        let setup = bundle_inputs::params(config, &[], side);
-        let mut standalone_roots = Vec::new();
-        let folders: BTreeSet<_> = setup.parts.iter().map(|part| &part.storybook).collect();
-        if setup.vite_inputs.is_some() && folders.len() > 1 {
-            standalone_roots.extend(
-                config
-                    .roots
-                    .iter()
-                    .map(|root| (root.directory.clone(), root.storybook.as_str().to_owned())),
-            );
-            standalone_roots.sort_by_key(|(directory, _)| Reverse(directory.components().count()));
-        }
         Self {
             pool: runtime.pool.clone(),
             usage: runtime.dependency_usage.clone(),
             root: config.repo_root.clone(),
             tree: runtime.inventory_tree.clone(),
             side: side.clone(),
-            setup,
-            standalone_roots,
+            setup: bundle_inputs::params(config, &[], side),
             transformed: Mutex::default(),
         }
     }
 
-    /// Effective roots that can change a standalone stylesheet's cache identity.
-    pub(crate) fn standalone_roots(&self) -> &[(PathBuf, String)] {
-        &self.standalone_roots
-    }
-
-    fn root_folder(&self, stylesheet: &str) -> Option<String> {
-        let file = self.root.join(stylesheet);
-        let mut roots = self
-            .standalone_roots
-            .iter()
-            .filter(|(dir, _)| file.starts_with(dir));
-        let (directory, folder) = roots.next()?;
-        roots
-            .take_while(|(dir, _)| dir == directory)
-            .all(|(_, candidate)| candidate == folder)
-            .then(|| folder.clone())
-    }
-
     /// Retain the selected transforms' environment, missing inputs, and folder probes.
     pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
-        let folder = root
-            .vite_folder
-            .as_ref()
-            .map(|folder| folder.path().to_owned());
+        let owner = owner(root.vite_folder.as_ref());
         let transformed = self
             .transformed
             .lock()
@@ -98,7 +63,7 @@ impl ViteStylesheets {
             .stylesheets
             .iter()
             .filter(|path| !root.excluded.contains(*path))
-            .filter_map(|path| transformed.get(&folder)?.get(path));
+            .filter_map(|path| transformed.get(&owner)?.get(path));
         for result in results {
             let stamp = &mut compilation.capture.stamp;
             stamp.vite_env.extend(result.env.iter().cloned());
@@ -122,28 +87,39 @@ impl ViteStylesheets {
         }
     }
 
-    pub(crate) fn for_folder<'a>(&'a self, folder: Option<&'a str>) -> FolderStylesheets<'a> {
-        FolderStylesheets {
+    /// The transform of the roots whose setup `folder` gives.
+    pub(crate) fn for_root(&self, folder: Option<&ViteStylesheetFolder>) -> RootStylesheets<'_> {
+        RootStylesheets {
             stylesheets: self,
-            folder,
+            owner: owner(folder),
         }
     }
 }
 
-pub(crate) struct FolderStylesheets<'a> {
-    stylesheets: &'a ViteStylesheets,
-    folder: Option<&'a str>,
+/// The owner of the setup that transforms a root: the graph that imports it, or the
+/// owner part of a stylesheet that no graph imports.
+fn owner(folder: Option<&ViteStylesheetFolder>) -> Option<ViteCssOwner> {
+    match folder? {
+        ViteStylesheetFolder::Standard(name) | ViteStylesheetFolder::PrefixedRenderer(name) => {
+            Some(ViteCssOwner::Graph { name: name.clone() })
+        }
+        ViteStylesheetFolder::Part(index) => Some(ViteCssOwner::Part { index: *index }),
+    }
 }
 
-impl Transform for FolderStylesheets<'_> {
+pub(crate) struct RootStylesheets<'a> {
+    stylesheets: &'a ViteStylesheets,
+    owner: Option<ViteCssOwner>,
+}
+
+impl Transform for RootStylesheets<'_> {
     fn stylesheet(&self, path: &str) -> Result<Arc<Stylesheet>> {
         let input = self.stylesheets;
         let mut transformed = input
             .transformed
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let folder = self.folder.map(str::to_owned);
-        let transformed = transformed.entry(folder.clone()).or_default();
+        let transformed = transformed.entry(self.owner.clone()).or_default();
         if let Some(result) = transformed.get(path) {
             return Ok(result.stylesheet.clone());
         }
@@ -161,12 +137,7 @@ impl Transform for FolderStylesheets<'_> {
         };
         let request = Call::TransformViteCss(TransformViteCss {
             setup: input.setup.clone(),
-            root_storybook_folder: if folder.is_none() {
-                input.root_folder(path)
-            } else {
-                None
-            },
-            storybook_folder: folder,
+            owner: self.owner.clone(),
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
         });

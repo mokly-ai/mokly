@@ -14,19 +14,35 @@ use crate::methods::Bundle;
 pub struct TransformViteCss {
     /// Side source and installation settings, without JavaScript entries.
     pub setup: Bundle,
-    /// The graph of a stylesheet imported by JavaScript, as the `folder` of a
-    /// folder graph names it: a Storybook folder, or an app setup.
+    /// The owner of the setup that transforms the stylesheet: the graph that
+    /// imports it, or the owner part of a stylesheet that no graph imports. A
+    /// stylesheet of the one graph of a catalogue with one setup names none and
+    /// takes the setup of the first part, which every part shares.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub storybook_folder: Option<String>,
-    /// The deepest containing root's Storybook folder for a standalone stylesheet.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub root_storybook_folder: Option<String>,
+    pub owner: Option<ViteCssOwner>,
     /// Logical source name used for attribution.
     pub stylesheet: String,
     /// Selected physical source file.
     pub file: String,
+}
+
+/// The owner of the Vite setup that transforms one stylesheet.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ViteCssOwner {
+    /// The graph that imports the stylesheet, by the name that the `folder` of
+    /// its folder graph carries: a Storybook folder, or an app setup.
+    Graph {
+        /// The name of the graph.
+        name: String,
+    },
+    /// The owner part of a stylesheet that no graph imports, whose setup
+    /// transforms it.
+    Part {
+        /// The position of the part in the `parts` of the request.
+        index: usize,
+    },
 }
 
 /// The class maps and named bindings installed for one graph before evaluation.

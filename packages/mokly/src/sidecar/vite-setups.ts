@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { BundlePart } from "../generated/sidecar/BundlePart.js";
+import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 
 import { logical } from "./path-scope.js";
 
@@ -94,6 +95,21 @@ export function fileSetup(
   file: string,
 ): ViteGraphSetup {
   return setups[params.fileParts?.[file] ?? 0] ?? setups[0]!;
+}
+
+/**
+ * The setup of a stylesheet from `setups`, the setup of each part: the setup
+ * of the graph that imports it, or the setup of its owner part when no graph
+ * imports it. A request that names neither, which the core sends for the one
+ * graph of a single setup, takes the setup of the first part, as a part that
+ * the request does not have does.
+ */
+export function stylesheetSetup(
+  { owner }: Pick<TransformViteCssParams, "owner">,
+  setups: readonly ViteGraphSetup[],
+): ViteGraphSetup {
+  if (owner?.kind === "graph") return namedSetup(owner.name);
+  return setups[owner?.index ?? 0] ?? setups[0]!;
 }
 
 /**

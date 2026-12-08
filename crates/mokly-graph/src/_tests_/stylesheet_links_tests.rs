@@ -7,9 +7,10 @@ use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules, Sty
 use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 use mokly_model::axes::ColorScheme;
 
-use super::{LinkInput, Matchers, links, local_roots};
+use super::{LinkInput, links};
 use crate::delivery_inputs::{DeclaredStylesheets, DeliveryInputs, RendererCopy, RendererLinks};
 use crate::key::NodeKey;
+use crate::styles::{Matchers, local_roots};
 use crate::stylesheet_routes::{ModuleDocument, linked_resource};
 use crate::types::ResourcePlan;
 

@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
+use mokly_css::types::ViteStylesheetFolder;
 use mokly_model::routes;
 
 use crate::delivery_inputs::{DeliveryInputs, RendererCopy};
@@ -60,7 +61,11 @@ impl StylesheetRoutes {
             } else if renderers.contains(root.path.as_str()) {
                 let copy = RendererCopy {
                     module: root.path.clone(),
-                    folder: root.vite_folder.as_ref().map(|folder| folder.path().into()),
+                    folder: root
+                        .vite_folder
+                        .as_ref()
+                        .and_then(ViteStylesheetFolder::graph)
+                        .map(str::to_owned),
                 };
                 routes.renderers.insert(copy, route.clone());
             } else {

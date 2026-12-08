@@ -157,7 +157,7 @@ export async function ownerAliasSidecar(
     transformStylesheet: (stylesheet: string) =>
       worker.sidecar.call<ViteCssResult>("transformViteCss", {
         setup: params,
-        storybookFolder: app,
+        owner: { kind: "graph", name: app },
         stylesheet,
         file: path.join(root, stylesheet),
       }),

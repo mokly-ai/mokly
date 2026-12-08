@@ -24,12 +24,16 @@ import { loadVite, withVitePeers } from "./vite-peers.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
-  stylesheetSetup,
 } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
-import { graphSetups, partSetups, reactSetup } from "./vite-setups.js";
+import {
+  graphSetups,
+  partSetups,
+  reactSetup,
+  stylesheetSetup,
+} from "./vite-setups.js";
 import { viteToolchain } from "./vite-toolchain.js";
 
 /** Each setup has its own server. Recipes outlive those servers. */
@@ -139,10 +143,9 @@ export class ViteCompiler {
           throw new Error("Vite reads only a lowercase stylesheet suffix");
         const { setups, probes } = await this.setups(params);
         const distinct = graphSetups(setups);
-        const graphSetup = stylesheetSetup(request, distinct);
+        const graphSetup = stylesheetSetup(request, setups);
         const storybookSetups =
-          request.storybookFolder === undefined &&
-          Object.keys(probes).length > 1
+          request.owner?.kind !== "graph" && Object.keys(probes).length > 1
             ? probes
             : undefined;
         const requested =

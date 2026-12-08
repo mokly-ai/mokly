@@ -780,9 +780,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-setups.ts`](./vite-setups.ts) holds `ViteGraphSetup`, the setup of
   one graph, and its name: the Storybook folder, or `./` and the base folder
   of an app setup. `partSetups` gives the setup of each part, `graphSetups`
-  each setup once, `fileSetup` the setup of the part of a file, and
-  `reactSetup` the setup of the first part with an entry module or a stories
-  file, which selects React. `namedSetup` and `appSetupFolder` read a name.
+  each setup once, `fileSetup` the setup of the part of a file,
+  `stylesheetSetup` the setup of the owner of a `transformViteCss` request,
+  and `reactSetup` the setup of the first part with an entry module or a
+  stories file, which selects React. `namedSetup` and `appSetupFolder` read a
+  name.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
@@ -1028,20 +1030,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 ### Storybook's Vite Setup
 
 - [`vite-project-config.ts`](./vite-project-config.ts) chooses the config of
-  each setup of a side. `probeStorybookSetups` probes each candidate Storybook
-  folder of the roots in root configuration order, the default `.storybook`
-  included. It gives the existing folders and one probe for each candidate:
-  the real directory of the folder, or `null` when the folder is absent.
-  `storybookSetupsCurrent` probes the candidates again and compares the
-  results. `stylesheetFolder` selects the folder of a `transformViteCss`
-  request, as the Vite stylesheet list below says. `loadViteProjectConfig`
-  gives the merged Storybook setup of one folder, or the app config of the
-  configuration directory without a folder.
+  each setup of a side. `probeStorybookSetups` probes the Storybook folder of
+  each part once, in configuration order. It gives the existing folders and
+  one probe for each folder: the real directory of the folder, or `null` when
+  the folder is absent. `storybookSetupsCurrent` probes the folders again and
+  compares the results. `loadViteProjectConfig` gives the merged Storybook
+  setup of one folder, or the app config of the setup folder of an app setup.
   With an optional file, it gives
   the result of the file's default export, which it calls with
-  `storybookFolder` and the lazy `app()` and `storybook()` loaders. `app()`
-  loads the app config of the folder's parent, or of the configuration
-  directory without a folder. `storybook()` throws without a folder.
+  `storybookFolder`, `setupFolder`, and the lazy `app()` and `storybook()`
+  loaders. `app()` loads the app config of the setup folder: the folder's
+  parent, or the base folder of an app setup. `storybook()` throws without a
+  folder.
 - [`storybook-vite.ts`](./storybook-vite.ts) holds `loadStorybookVite`, which
   builds the merged setup of one folder as Storybook's Vite builder does. It
   names the folder's parent once, as the folder's Storybook working directory.
@@ -1174,21 +1174,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `transformViteCss`. It first checks the requested path with Vite's own
   `isCSSRequest`. A path that Vite does not read as a stylesheet, such as
   `Action.CSS`, fails with "Vite reads only a lowercase stylesheet suffix". It
-  requests one stylesheet through the setup as an inline module. A request for
-  a stylesheet that JavaScript imports names the Storybook folder of its
-  graph. For another request, `stylesheetFolder` selects the folder under the
-  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
-  With one folder, it is that folder. With several folders, it is the
-  `rootStorybookFolder` of the request when that folder exists, then the
-  deepest folder whose parent directory holds the stylesheet, unless two
-  folders share that parent, and then the first folder. The core leaves out
-  `rootStorybookFolder` when the deepest roots name different folders. With
-  several folders, the request opens every folder graph, so the owner aliases
-  also apply on a fresh worker, and the result adds the setup and env inputs
-  of the other graphs. When the request names no graph folder and two or more
-  folders are candidates, the result carries the folder probes as
-  `storybookSetups`, and a probe that changed during the transform sends
-  `fresh-worker-required`.
+  requests one stylesheet through the setup as an inline module.
+  `stylesheetSetup` takes the setup from the `owner` of the request, under the
+  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file):
+  the setup of the graph that imports the stylesheet, or the setup of the
+  owner part of a stylesheet that no graph imports, which depends on whether
+  the Storybook folder of that part exists. A request without an owner, for
+  the one graph of a single setup, takes the setup of the first part. With
+  several setups, the request opens every graph, so the owner aliases also
+  apply on a fresh worker, and the result adds the setup and env inputs of the
+  other graphs. When the request names no graph and two or more folders are
+  candidates, the result carries the folder probes as `storybookSetups`, and a
+  probe that changed during the transform sends `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the

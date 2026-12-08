@@ -170,7 +170,10 @@ pub(crate) fn prepare(
             let preview = (!renderers.modules.contains(&root.path)
                 && preview_paths.contains(root.path.as_str()))
             .then_some(root.path.as_str());
-            let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);
+            let folder = root
+                .vite_folder
+                .as_ref()
+                .and_then(ViteStylesheetFolder::graph);
             let scope = match (preview, folder) {
                 (Some(preview), _) => InputScope::Preview(preview),
                 (None, Some(_)) => InputScope::FolderSetup,

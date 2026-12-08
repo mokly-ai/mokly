@@ -43,7 +43,8 @@ pub(crate) fn prepare_roots(
         let folder = root
             .vite_folder
             .as_ref()
-            .map(|folder| folder.path().to_owned());
+            .and_then(ViteStylesheetFolder::graph)
+            .map(str::to_owned);
         if !is_renderer {
             let renderer_closure = dropped_renderer_files(
                 &inputs,

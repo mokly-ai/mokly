@@ -47,6 +47,9 @@ pub(crate) fn input(config: &NodeKey, root: &StylesheetRoot, bundle: &Bundle) ->
     if let Some(module) = &root.postcss {
         recipe["postcss"] = json!(module);
     }
+    if let Some(ViteStylesheetFolder::Part(part)) = &root.vite_folder {
+        recipe["vitePart"] = json!(part);
+    }
     let recipe = data_key(NodeKind::Stylesheet, recipe);
     let mut inputs = vec![config.0.as_bytes(), recipe.0.as_bytes()];
     if root

@@ -673,22 +673,19 @@ view after the edit and counts real process starts and hello calls.
   whose nested-import check reads through that root's tree and resolver. The
   root still shares the PostCSS state of its attempt. `ViteRootCompiler` works the same way, but it bundles
   the root through `mokly_css::vite::bundle` with the `Transform` of the
-  root's folder graph, or of the side for a root without a folder.
+  owner of the root's setup: its folder graph or its owner part.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
   and stylesheet reuse and retains the working reads for base freshness.
 - [`src/vite_stylesheets.rs`](./src/vite_stylesheets.rs) defines
   `ViteStylesheets`, the `mokly_css::vite::Transform` of one side. It sends a
   `transformViteCss` request with the side's bundle settings and the selected
-  physical file. `for_folder` gives the transform of one folder graph, and an
-  imported stylesheet request then names the folder of its JavaScript root.
-  With several Storybook folders, a request without a folder names
-  `root_storybook_folder`: the Storybook folder of the deepest root whose
-  directory holds the stylesheet. It names none when no root holds the
-  stylesheet, or when the deepest roots name different folders. The sidecar
-  takes the other steps of the
+  physical file. `for_root` gives the transform of the owner of a root's setup,
+  which the request names: the folder graph that imports the stylesheet, or
+  the owner part of a stylesheet that no graph imports, under the
   [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
-  It caches each result and its dotenv inputs by folder and stylesheet path.
+  A root of the one graph of a single setup names no owner. It caches each
+  result and its dotenv inputs by that owner and stylesheet path.
   `record_inputs` adds the dotenv inputs and the `storybook_setups` probes of
   each result to the stamp of the compilation, and each probed folder to its
   resolution files.

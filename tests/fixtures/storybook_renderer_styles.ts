@@ -166,7 +166,7 @@ export async function replayRendererClasses(
       "transformViteCss",
       {
         setup: { ...params, entryFiles: [], storiesFiles: [] },
-        storybookFolder: folder,
+        owner: { kind: "graph", name: folder },
         stylesheet: rendererModule,
         file: path.join(root, rendererModule),
       },

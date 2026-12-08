@@ -116,7 +116,7 @@ test("a nested Next.js preset repairs PostCSS in memory", async (context) => {
       "transformViteCss",
       {
         setup: fixture.params,
-        storybookFolder: folder,
+        owner: { kind: "graph", name: folder },
         stylesheet,
         file: path.join(fixture.root, stylesheet),
       },

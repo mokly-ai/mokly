@@ -118,11 +118,9 @@ pub(crate) fn attempt(
         deferred_sources: Some(tree.clone()),
     };
     let compiler: Arc<dyn RootCompiler> = if vite {
-        let transform = ViteStylesheets::new(runtime, config, side);
-        settings.push_str(&format!(":{:?}", transform.standalone_roots()));
         Arc::new(ViteRootCompiler {
             base,
-            transform: Arc::new(transform),
+            transform: Arc::new(ViteStylesheets::new(runtime, config, side)),
         })
     } else {
         Arc::new(base)

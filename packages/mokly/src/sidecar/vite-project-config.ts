@@ -2,7 +2,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
-import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import { missingFile } from "./file-digests.js";
@@ -13,8 +12,7 @@ import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { ConfigReads } from "./vite-setup-input.js";
-import { namedSetup, partStorybookFolders } from "./vite-setups.js";
-import type { ViteGraphSetup } from "./vite-setups.js";
+import { partStorybookFolders } from "./vite-setups.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
 type StorybookSetupProbes = NonNullable<ViteRecipe["storybookSetups"]>;
@@ -32,39 +30,6 @@ export async function probeStorybookSetups(params: BundleParams) {
     if (folder !== null) folders.push(name);
   }
   return { folders, probes: Object.fromEntries(probes) };
-}
-
-/**
- * Select an imported stylesheet's graph, or the setup of a stylesheet that no
- * graph imports among `setups`, the setups of the graphs: the Storybook folder
- * of the deepest root that holds it, then the deepest Storybook folder whose
- * parent holds it, then the first setup.
- */
-export function stylesheetSetup(
-  request: TransformViteCssParams,
-  setups: readonly ViteGraphSetup[],
-): ViteGraphSetup {
-  if (request.storybookFolder !== undefined)
-    return namedSetup(request.storybookFolder);
-  const first = setups[0]!;
-  if (setups.length < 2) return first;
-  const folders = setups.filter(({ storybook }) => storybook !== undefined);
-  const root = folders.find(({ key }) => key === request.rootStorybookFolder);
-  if (root) return root;
-
-  let owner: ViteGraphSetup | undefined;
-  let deepest = -1;
-  for (const setup of folders) {
-    const parent = setup.folder;
-    if (parent && !request.stylesheet.startsWith(`${parent}/`)) continue;
-    if (parent.length > deepest) {
-      deepest = parent.length;
-      owner = setup;
-    } else if (parent.length === deepest) {
-      owner = undefined;
-    }
-  }
-  return owner ?? first;
 }
 
 export async function storybookSetupsCurrent(

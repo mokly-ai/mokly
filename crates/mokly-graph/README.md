@@ -136,11 +136,13 @@ retention disabled.
   metadata for one opaque asset import.
 - [`src/styles.rs`](./src/styles.rs) collects the configured and declared
   stylesheet roots of every part with `local_roots`. Each root carries the
-  PostCSS module of the owner part of the parts that link it. `Matchers`
-  compiles the `match` globs of each part, and `links` orders the stylesheet
-  links of a document from the first matching rule of its entry's part only. A
-  configured path resolves from the base folder of that part, and a declared
-  path from the base folder of its own component's part.
+  PostCSS module of the owner part of the parts that link it, and under the
+  Vite adapter that owner part, whose setup transforms the root. `Matchers`
+  compiles the `match` globs of each part. In
+  [`src/stylesheet_links.rs`](./src/stylesheet_links.rs), `links` orders the
+  stylesheet links of a document from the first matching rule of its entry's
+  part only. A configured path resolves from the base folder of that part, and
+  a declared path from the base folder of its own component's part.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
 - [`src/config_key.rs`](./src/config_key.rs) and
