@@ -439,7 +439,7 @@ of the output alone with the memory checks on E2B.
 
 Depends on: every other milestone
 
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
@@ -449,6 +449,8 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request into `main`. Its description gives the decisions
       and the design calls of this plan with their dates, a permalink to this
-      plan, the follow-up items that the change adds or deletes, and the
-      protocol section that each changed or removed test follows. Watch CI
-      with `ci-wait.sh`. Do not merge.
+      plan, the follow-up items that the change adds or deletes, the
+      protocol section that each changed or removed test follows, and the
+      justifications of the merge of `main` at `c9e86a6cb`, which
+      `.context/head-only-builds-view-pass/merge-c9e86a6cb/justifications.md`
+      holds. Watch CI with `ci-wait.sh`. Do not merge.

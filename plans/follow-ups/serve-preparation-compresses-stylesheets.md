@@ -16,7 +16,7 @@
   graph factory call and the Serve head preparation),
   `crates/mokly-cli/src/serve_preparation.rs:39` and `:55`,
   `crates/mokly-cli/src/serve_rebuild_action.rs:65` and `:97`,
-  `crates/mokly-cli/src/build_head.rs:22-48` (`CatalogueBuild::write_head`,
+  `crates/mokly-cli/src/build_head.rs:18-44` (`CatalogueBuild::write_head`,
   the head-only view pass of a build without Changes, which captures no
   side), `crates/mokly-cli/src/build_changes.rs:71-149` (a build with
   Changes, which captures no side),
