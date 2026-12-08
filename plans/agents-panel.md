@@ -2059,8 +2059,8 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   does. My call of 2026-12-04, because the panel never offers that start, so
   no reader needs its own reason.
 - A project with no linked repository, or no installation of the App on it,
-  shows no + and no Agent tab (decision 152 A). Milestone 32 proposes the
-  reason code of a start on such a project as one decision.
+  shows no + and no Agent tab (decision 152 A). A start on such a project
+  gets `permission-denied`, as decision 1200 E says.
 - Open pull request opens the agent branch's pull request into its start
   branch with the token of the member who presses it (decision 177 B). Each
   member who can add a session can press it. It shows once the branch

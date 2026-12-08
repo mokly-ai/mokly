@@ -4,10 +4,6 @@ use std::collections::HashMap;
 
 use axum::body::Body;
 use axum::http::{Method, header};
-use diesel::{QueryDsl, RunQueryDsl};
-use mkc_db::schema::agent_sessions::{
-    agent_branches, agent_session_events, agent_session_messages, agent_sessions,
-};
 use mkc_domain::values::Visibility;
 use mkc_store_interface::store::Callback;
 use serde_json::json;
@@ -17,7 +13,7 @@ use crate::agent_sessions::input::Action;
 use crate::error::ApiError;
 use crate::operation::Operation;
 
-use super::seed::disconnect_installation;
+use super::seed::{disconnect_installation, stored};
 use super::support::{Fixture, OTHER, PROJECT, Reader, branch, branches, post, request};
 
 #[test]
@@ -167,23 +163,6 @@ async fn starts_check_auth_csrf_body_access_role_plan_github_and_repository_in_o
             );
         }
     }
-}
-
-/// The numbers of stored agent branches, sessions, messages and session events.
-fn stored(fixture: &Fixture) -> [i64; 4] {
-    let mut db = fixture.connection();
-    [
-        agent_branches::table.count().get_result(&mut db).unwrap(),
-        agent_sessions::table.count().get_result(&mut db).unwrap(),
-        agent_session_messages::table
-            .count()
-            .get_result(&mut db)
-            .unwrap(),
-        agent_session_events::table
-            .count()
-            .get_result(&mut db)
-            .unwrap(),
-    ]
 }
 
 #[tokio::test]

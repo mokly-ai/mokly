@@ -1,8 +1,13 @@
-//! Store fixtures for authenticated session route tests: the readers, and two
-//! projects that link one repository of the workspace's connected installation.
+//! Store fixtures for authenticated session route tests: the readers, two
+//! projects that link one repository of the workspace's connected installation,
+//! and the count of the stored agent records.
 
 use chrono::{DateTime, Duration, Utc};
+use diesel::{QueryDsl, RunQueryDsl};
 use mkc_auth::runtime::hash;
+use mkc_db::schema::agent_sessions::{
+    agent_branches, agent_session_events, agent_session_messages, agent_sessions,
+};
 use mkc_domain::ids::{InstallationId, OrganizationId, ProjectId, RepositoryId};
 use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_store_interface::error::Result;
@@ -19,7 +24,7 @@ use mkc_store_interface::store::Queries;
 use mkc_store_interface::user::User;
 use uuid::Uuid;
 
-use super::support::{NOW, OTHER, PROJECT, Reader};
+use super::support::{Fixture, NOW, OTHER, PROJECT, Reader};
 
 pub(crate) const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(100));
 const INSTALLATION: InstallationId = InstallationId(Uuid::from_u128(301));
@@ -102,6 +107,23 @@ pub(super) fn disconnect_installation(queries: &mut dyn Queries) -> Result<()> {
         connected: false,
         ..installation()
     })
+}
+
+/// The numbers of stored agent branches, sessions, messages and session events.
+pub(super) fn stored(fixture: &Fixture) -> [i64; 4] {
+    let mut db = fixture.connection();
+    [
+        agent_branches::table.count().get_result(&mut db).unwrap(),
+        agent_sessions::table.count().get_result(&mut db).unwrap(),
+        agent_session_messages::table
+            .count()
+            .get_result(&mut db)
+            .unwrap(),
+        agent_session_events::table
+            .count()
+            .get_result(&mut db)
+            .unwrap(),
+    ]
 }
 
 fn seed_reader(queries: &mut dyn Queries, reader: Reader, now: DateTime<Utc>) -> Result<()> {
