@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 use crate::canonical::compare_utf16;
 use crate::data::Props;
 use crate::usage::ComponentInputOwner;
+use crate::wire_decode::{self, WireError};
 use crate::wire_props::{self, ComponentWireProps};
 
 /// Hash UTF-8 bytes to a lowercase SHA-256 digest.
@@ -23,8 +24,18 @@ pub fn props_key(props: &Props) -> String {
     wire_props_key(&wire_props::encode(props))
 }
 
-/// Hash canonical wire props accepted by `wire_decode::decode`.
-pub fn wire_props_key(props: &ComponentWireProps) -> String {
+/// Decode wire props, and hash the same wire props under the Review material
+/// encoding. Only props that the decode accepts get a key, and the key equals
+/// `props_key` of the decoded props.
+pub fn decode_keyed(props: &ComponentWireProps) -> Result<(Props, String), WireError> {
+    let decoded = wire_decode::decode(props)?;
+    Ok((decoded, wire_props_key(props)))
+}
+
+/// Hash wire props as given. The preimage equals that of `props_key` only
+/// for props that `wire_decode::decode` accepts, so only `decode_keyed` and
+/// `props_key` call it.
+fn wire_props_key(props: &ComponentWireProps) -> String {
     let mut fields: Vec<_> = props.iter().collect();
     fields.sort_by(|a, b| compare_utf16(a.0, b.0));
     let bytes = serde_json::to_vec(&("object", fields))

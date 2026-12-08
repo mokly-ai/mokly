@@ -7,7 +7,7 @@ use mokly_model::wire_props::{
 };
 use serde::de::{Deserialize, DeserializeSeed, Deserializer, IgnoredAny, SeqAccess, Visitor};
 
-use crate::draft_props::{Tag, TagValueSeed, invalid};
+use crate::draft_props::{Tag, invalid};
 
 /// Seed for one tagged component value.
 pub(crate) struct ValueSeed;
@@ -36,11 +36,7 @@ impl<'de> Visitor<'de> for ValueVisitor {
     where
         A: SeqAccess<'de>,
     {
-        let tag = sequence
-            .next_element_seed(TagValueSeed)
-            .map_err(|_| invalid())?
-            .ok_or_else(invalid)?;
-        match tag {
+        match next::<_, Tag>(&mut sequence)? {
             Tag::Null => {
                 ensure_end(&mut sequence)?;
                 Ok(ComponentWireValue::Null([NullTag::Value]))
