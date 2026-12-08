@@ -13,7 +13,7 @@
   Mokly Cloud choose the content type from the route.
   `crates/mokly-graph/src/resource_edges.rs:11`,
   `crates/mokly-compare/src/resource_memo.rs:101`, and
-  `crates/mokly-compare/src/comparison_resources.rs:179`, which treat a route
+  `crates/mokly-compare/src/comparison_resources.rs:186`, which treat a route
   as CSS only when it ends in `.css`. The section "Routes And Ownership" of
   `docs/protocol/mokly-imported-styles.md`.
 - **Reason:** The recommended option changes the `dot-` spelling that the user
@@ -150,6 +150,11 @@
   - `plans/follow-ups/route-naming-strategy-review.md`: the same route rule.
     B here is the broad renaming of that item, so one answer settles both. A
     or C here changes only the spelling of the current route form.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: the same
+    `evidence` call of `crates/mokly-compare/src/comparison_resources.rs`.
+    A route that keeps its extension changes the resources that it treats as
+    stylesheets, and so the pairs that options B and D of that item count.
+    Neither item waits for the other.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

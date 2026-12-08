@@ -58,12 +58,19 @@
     release. The Mokly Cloud app mounts the workspace `@mokly/viewer`, under
     `packages/app/README.md:19-20`, so it is a later viewer that reads
     earlier layouts.
+  - A build in which nothing compares and no entry is removed writes no
+    generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+    That rule applies first. Each exception in the next bullet applies only
+    in a generation that holds a file.
   - The branch `calummoore/comparison-copies-by-reference-nvrk` changed the
-    layout. A generation of `build` holds no after snapshot. It holds no
-    before snapshot that repeats a current page, with these exceptions:
+    layout. A generation of `build` holds no after snapshot. A generation
+    that holds a file holds no before snapshot that repeats a current page,
+    with these exceptions:
     - A snapshot that a before document or a copied public file embeds. The
       build holds the bytes of each before document that repeats its current
-      page, at `crates/mokly-static/src/comparison_pass_files.rs:64-66`.
+      page, in `BeforeFiles::write` at
+      `crates/mokly-static/src/comparison_pass_files.rs:65-67`.
       After the embed scan, it writes each held document that the scan
       selects, at `crates/mokly-static/src/comparison_deferred.rs:37-52`.
     - Every such snapshot, when the embed scan meets a local address or a
@@ -138,7 +145,8 @@
     fix.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     options B, C, and D each change the generation layout. Its option C also
-    omits before resources and faces, which is the case of this item. So B
+    omits the before resources that no kept document reaches, which is the
+    case of this item. So B
     here applies to each of them. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md):
     its option E deletes the write loop at

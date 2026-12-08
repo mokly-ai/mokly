@@ -23,7 +23,7 @@ fn affected_rows_count_uses_in_record_and_evidence_order_after_filtering() {
     desktop.side = ReviewSide::After;
     let mut mobile = desktop.clone();
     mobile.context.viewport = Viewport::Mobile;
-    mobile.via[0].instance_key = "b".repeat(64);
+    mobile.via[0].instance_key = "b".repeat(64).into();
     let mut repeated_instance = mobile.clone();
     repeated_instance.context.viewport = Viewport::Desktop;
     receipt

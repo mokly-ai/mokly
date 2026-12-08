@@ -231,6 +231,14 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
+    list and its rewritten snapshots make before panes read current files
+    under `static/`, the reads that can mix two deployments here. Neither
+    item waits for the other.
+  - [private-comparison-after-read-unchecked.md](./private-comparison-after-read-unchecked.md):
+    the same after read of #667. Its browser check selects that read by its
+    path under `/static/mokly-generated/`, which C here moves, so the check
+    then follows the new path. Neither item waits for the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

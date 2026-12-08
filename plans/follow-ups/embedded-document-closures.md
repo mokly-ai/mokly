@@ -16,8 +16,8 @@
   `crates/mokly-server/src/comparison_capture.rs:182`,
   `crates/mokly-server/src/comparison_files.rs:84-100`,
   `crates/mokly-static/src/comparison_embeds.rs:14`,
-  `crates/mokly-static/src/comparison_pass_files.rs:54-60` (the scan of each
-  before document in the view pass),
+  `crates/mokly-static/src/comparison_pass_files.rs:55-61` (the scan of each
+  before document in `BeforeFiles::write`),
   `crates/mokly-static/src/comparison_files.rs:48` (the scan of each copied
   public file), and `docs/protocol/mokly-public-closure.md:59-62`.
 - **Reason:** The recommended option C changes the closure rule of
@@ -60,13 +60,19 @@
     removed entries and their embedded documents. That wider filtering waits
     for the snapshot work. On 2026-12-02, #667 implemented the static embed
     retention below.
+  - A static build in which nothing compares and no entry is removed writes
+    no generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+    That rule applies first. Each retention exception in the next bullet
+    applies only in a generation that holds a file.
   - A static build writes no after snapshot. It skips the before snapshot of
     a view, page, or Markdown document whose entry has the same path and kind
     on both sides and whose before bytes equal its current page, under
     `same_document` at `crates/mokly-static/src/comparison_files.rs:68-104`.
     An eligible equal view gets `sameDocument: true` even when a reader
-    needs its before snapshot. Moved, case-renamed, and removed entries keep
-    every before snapshot. The build also keeps each document that a before
+    needs its before snapshot. In a generation that holds a file, moved,
+    case-renamed, and removed entries keep every before snapshot. The build
+    also keeps each document that a before
     document or a copied public file loads in a nested frame at any depth,
     as a browser reads that file: the `srcdoc` document, or else the `src`, of
     an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of
@@ -74,7 +80,7 @@
     do, directory indexes included. When it cannot resolve a local embed
     address or `<base href>`, or an address under `mokly-generated/` names
     no planned document and no generated resource, it keeps every before
-    snapshot. `docs/protocol/mokly-comparison-serving.md:72-84` requires
+    snapshot. `docs/protocol/mokly-comparison-serving.md:95-107` requires
     this.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
@@ -86,9 +92,9 @@
       `crates/mokly-static/src/assembly_pass.rs:85-87`.
     - `BeforeFiles::write` scans each before document that differs, and each
       equal one with an element that can load another document or a `base`
-      element, at `crates/mokly-static/src/comparison_pass_files.rs:54-60`.
+      element, at `crates/mokly-static/src/comparison_pass_files.rs:55-61`.
     - It writes each differing document at once, and it holds the bytes of
-      each equal one until the scan ends, at lines 64-70.
+      each equal one until the scan ends, at lines 65-71.
     - `BeforeFiles::close` scans each copied public file, at
       `crates/mokly-static/src/comparison_files.rs:48`. Then it writes the
       held documents that the scan requires, at
@@ -235,6 +241,10 @@
   - [The earlier equal-before proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/skip-equal-before-snapshots.md):
     it records the proposed Serve capture change of 2026-12-01. #667
     retained both Serve sides and implemented the static embed retention.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
+    list needs the resources that each before resource reaches. The list of
+    what a pane loads, in option C here, can give them. Neither item waits
+    for the other.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes

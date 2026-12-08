@@ -1,6 +1,7 @@
 //! Affected rows retain real variant destinations through moves and removals.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::public_detail::UsageRow;
@@ -27,18 +28,18 @@ pub(super) fn evidence_at(
         side,
         context: ComponentUsageContext {
             kind: ConsumerKind::Component,
-            entry: ReviewEntryAddress {
+            entry: Arc::new(ReviewEntryAddress {
                 path: path.into(),
                 title: path.into(),
                 props: None,
                 supplied_slots: None,
-            },
+            }),
             viewport,
             color_scheme: ColorScheme::Light,
         },
         via: vec![AffectedInstance {
             component_id: "badge".into(),
-            instance_key: "a".repeat(64),
+            instance_key: "a".repeat(64).into(),
         }],
     }
 }

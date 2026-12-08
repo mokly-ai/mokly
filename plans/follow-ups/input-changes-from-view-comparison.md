@@ -14,9 +14,11 @@
   `crates/mokly-compare/src/reuse_usage.rs:28-48`,
   `crates/mokly-compare/src/comparison_types.rs:80-102`,
   `crates/mokly-compare/src/reuse_weight.rs:16-71`,
-  `crates/mokly-static/src/comparison_pass_files.rs:61-63`,
+  `crates/mokly-static/src/comparison_pass_files.rs:62-64` (the usage save
+  of `BeforeFiles::write`),
   `crates/mokly-static/src/assembly.rs:239`, and
-  `crates/mokly-static/src/comparison_output.rs:36-45`.
+  `crates/mokly-static/src/comparison_output.rs:44-53` (the removed details
+  of `Output::append`).
 - **Reason:** On 2026-12-03 the performance orchestrator split this fix from
   the same-document skip, because on Conductive pull request #709 the skip
   alone removes every base composition of these reads. Since then, the view
@@ -63,7 +65,8 @@
     `crates/mokly-static/src/assembly.rs:91-92`.
   - Current details run as tasks on the render workers, in
     `crates/mokly-static/src/comparison_details.rs`. Removed screens and
-    components run in `crates/mokly-static/src/comparison_output.rs:36-45`.
+    components run in `Output::append`, at
+    `crates/mokly-static/src/comparison_output.rs:44-53`.
   - For each paired view whose documents differ and whose head usage is ready,
     the projection reads the base usage to list the caller props that changed, the `inputChanges` of
     the detail.
@@ -78,7 +81,7 @@
     changed view:
     - The view pass saves it while it writes the before document, in
       `BeforeFiles::write` at
-      `crates/mokly-static/src/comparison_pass_files.rs:61-63`.
+      `crates/mokly-static/src/comparison_pass_files.rs:62-64`.
     - A changed view there is a base view with a viewport whose document
       differs from the head document of the same route, or that has no such
       head document.
@@ -92,10 +95,13 @@
       `crates/mokly-compare/src/projection_workspace.rs:17-20`.
     - Current details read it through
       `WorkspaceProjection::with_before_usage`, at
-      `crates/mokly-static/src/assembly.rs:239`. Removed details read it at
-      `crates/mokly-static/src/comparison_output.rs:36-45`.
+      `crates/mokly-static/src/assembly.rs:239`. Removed details read it in
+      `Output::append`, at
+      `crates/mokly-static/src/comparison_output.rs:44-53`.
     - Then `BeforeFiles::close` discards the store, at
-      `comparison_pass_files.rs:87`.
+      `comparison_pass_files.rs:88`. When the generation stays empty,
+      `BeforeFiles::close_empty` discards it through `BeforeFiles::discard`,
+      at `:113`.
     - So a build composes no base view again for these reads.
   - In Serve, for a view that the base capture keeps, the projection's read
     decodes usage from the captured document facts with no composition

@@ -132,11 +132,12 @@ snapshot path names a file of a selected generation of Serve only. A
 generation of `build` holds no after side, and a pinned after pane uses the
 current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
-names. A generation also holds the viewer's faces at
+names. A generation that holds the viewer's faces holds them at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
 `snapshots/mokly-viewer/fonts/GeistMono-Variable.woff2`, where the relative face
-address of a snapshot document resolves, under the
-[closure contract](./mokly-public-closure.md#serve-reads-and-the-static-output).
+address of a snapshot document resolves. The
+[closure contract](./mokly-public-closure.md#serve-reads-and-the-static-output)
+says which generations hold them.
 
 ## Shell Documents And Browser Paths
 

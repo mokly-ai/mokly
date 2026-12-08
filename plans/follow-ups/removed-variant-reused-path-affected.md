@@ -80,7 +80,7 @@
     `crates/mokly-compare/src/projection_inputs.rs:70-76`.
   - Static output and Serve run this projection for the historical files of
     removed screens and components, in `Output::append` at
-    `crates/mokly-static/src/comparison_output.rs:42-45` and in `prepare` at
+    `crates/mokly-static/src/comparison_output.rs:50-53` and in `prepare` at
     `crates/mokly-server/src/comparison_metadata.rs:33`, on 2026-12-08. They
     run it for the current files in `Projections::run` at
     `crates/mokly-static/src/comparison_details.rs:78`, which
@@ -194,6 +194,11 @@
     item decides which side gives the facts that fill them. Both recommended
     options change `WorkspaceProjection::workspace`, so one branch can carry
     both, or the later fix adapts to the earlier one.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    options B and C keep before snapshots by the row flag
+    `workspace.comparisonEligible`. `eligible` sets that flag from
+    `can_compare` and `comparison_kind`, the functions that this item
+    changes. Neither item waits for the other.
   - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
     the same code. Its options C and D change how `eligible` sets the record
     and detail flags, and `eligible` reads `can_compare` and

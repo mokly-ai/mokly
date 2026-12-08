@@ -31,7 +31,12 @@
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write. It reads each head public file through the confined working-tree stream, `WorkingTree::open_stream` at `crates/mokly-catalogue/src/working_tree.rs:148-149`.
   - The comparison copies base files only, in `write_resources` at `crates/mokly-static/src/comparison_files.rs:27-56`:
     - It reads the base opaque assets at line 37 and the base public files at line 45.
-    - It runs only in a build with Changes, in the closing work after the view pass. `CatalogueAssembler::write` calls `Output::append` at `crates/mokly-static/src/assembly.rs:244-252`. `Output::append` calls `BeforeFiles::close` at `crates/mokly-static/src/comparison_output.rs:45`, and `close` calls `write_resources` at `crates/mokly-static/src/comparison_pass_files.rs:108`.
+    - It runs only in a build with Changes, in the closing work after the view pass. `CatalogueAssembler::write` calls `Output::append` at `crates/mokly-static/src/assembly.rs:242-250`. `Output::append` calls `BeforeFiles::close` at `crates/mokly-static/src/comparison_output.rs:54`, and `close` calls `write_resources` at `crates/mokly-static/src/comparison_pass_files.rs:92`.
+    - No copy reaches the output when no entry compares and no entry is
+      removed, because the build then writes no generation file.
+      `Output::append` then calls `BeforeFiles::close_empty`, at
+      `crates/mokly-static/src/comparison_output.rs:37`, which does not call
+      `write_resources`.
   - Opaque assets already go through a digest-checked copy, `copy_to` (`asset_delivery.rs:45-50`), but `read_bytes` copies the stream into one `Vec` before the stage write.
   - `resource_bytes.rs:17` checks the 64 MiB file limit (`FILE_LIMIT`, `crates/mokly-model/src/output/validation.rs:9`) before the read.
   - Base opaque assets come from `GitTree::opaque_stream` (`git_asset_io.rs:73-100`), which holds the whole blob in memory. `read_bytes` then copies it again, so two full copies exist at once.

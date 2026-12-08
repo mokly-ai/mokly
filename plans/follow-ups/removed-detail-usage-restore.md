@@ -66,7 +66,7 @@
     skips a second projection, at `crates/mokly-server/src/changes.rs:186-191`.
   - Since 2026-12-03, a build with Changes captures no side. It runs
     `projection_removed::details_from_usage` instead, at
-    `crates/mokly-static/src/comparison_output.rs:36-40`. That function copies
+    `crates/mokly-static/src/comparison_output.rs:44-48`, in `Output::append`. That function copies
     the base usage that the view pass kept for each removed view, and it reads
     no base document. It skips the plans without a viewport, at
     `projection_removed.rs:112-114`, because the view pass already read and
