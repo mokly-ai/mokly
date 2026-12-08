@@ -1,13 +1,15 @@
 # Shell Canvas Stage
 
-Status: The Browse tab, the Layers tree, and the element selection are not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter, where Variants, a frame's label, and a highlight label make a frame active. It also keeps a frame's page from input in Inspect until the frame applies its Inspect state, and it adds the rules for the wheel, a pinch, a press, and a click over that frame meanwhile. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element selection and keeps the frame active after an Escape that steps up the selection.
+Status: The Browse tab is not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter.
 
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
 entry's section with its frames, a use case's section, the Frames filter, and
 pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame,
-the preview scheme, and the compact layout below the layout breakpoint.
+the preview scheme, and the compact layout below the layout breakpoint. The
+[active frame contract](./mokly-shell-canvas-active-frame.md) fixes the one
+frame that scrolls its document with the wheel.
 
 ## Canvas
 
@@ -126,11 +128,12 @@ meaning, the preview scheme.
 - A drag on the canvas around the frames pans it. The wheel and a two-finger
   trackpad scroll over the canvas pan it too. On a touch screen, one finger
   pans.
-- Over the [active frame](#active-frame), the wheel and a swipe scroll that
-  frame's document. They do not pan the canvas, also at either end of the
-  document. Over any other frame, the wheel pans the canvas, as it does over
-  the empty canvas, and a touch swipe scrolls the frame's document. These rules
-  hold over a frame whose page takes input, and [Active Frame](#active-frame)
+- Over the [active frame](./mokly-shell-canvas-active-frame.md), the wheel
+  and a swipe scroll that frame's document. They do not pan the canvas, also
+  at either end of the document. Over any other frame, the wheel pans the
+  canvas, as it does over the empty canvas, and a touch swipe scrolls the
+  frame's document. These rules hold over a frame whose page takes input, and
+  the [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input)
   gives the input over a frame whose page takes none.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
   screen zoom the canvas about the pointer or the pinch, over every frame.
@@ -166,80 +169,6 @@ reader who follows a link between screens of a mockup expects each frame to
 stay in its place. An entry of another layout fits, because the old view
 would not place its frames.
 
-## Active Frame
-
-At most one frame of the canvas is active. Only the active frame scrolls its
-document with the wheel. Every frame still takes clicks, hover and keys. These
-rules hold in every tab of the
-[right panel](./mokly-component-inspector-design.md#right-panel): the Browse
-tab, Inspect, and Changes.
-
-While Inspect keeps a frame's page from input under the
-[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), that
-page takes no press, click, hover, key, wheel, swipe, or focus, also while its
-frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
-it, as over an inactive frame. A swipe or a drag there moves nothing, because
-over a frame both act on its page. A press or a click there changes nothing:
-no frame becomes active, the active frame stays, and the selection stays.
-
-Decision of the element inspection orchestrator on 2026-12-04: the wheel and a
-pinch act over that frame as over an inactive frame, and a press or a click
-changes nothing, because its page takes no input, and a press or a click over
-it does not clear or move the selection. A press that also makes the frame
-active was rejected, and so was a canvas that takes no input over the frame.
-
-- A press in a frame's document makes that frame active. The press still
-  reaches the frame, so one click on an inactive frame activates the frame
-  and also acts as a click of the selected tab, under the
-  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab). In the
-  Browse tab, that click reaches the element under the pointer, and in
-  Inspect, it selects. A move into a frame's document by Tab also makes it
-  active.
-- Selecting an instance, an element, or a frame also makes the frame that
-  holds the selection active. In the Browse tab, Variants and a frame's label
-  select a frame of a variant set, and a highlight label selects its
-  component and Inspect. In Inspect, a click, a frame's label, a highlight
-  label, a row of the [Layers tree](./mokly-viewer-layers.md), and a link
-  that names an instance, such as a Used by link, select.
-- A component or element selection stays while the Browse tab or Changes
-  shows. When Inspect shows again, the frame that holds that selection
-  becomes the active frame.
-- In Changes, both versions of one comparison frame are active together, in
-  every compare mode.
-- A click on the empty canvas, Escape, a press in another frame, and a change
-  between the compact and the wide layout end the active frame. An Escape that
-  ends Highlight components or a pick keeps it, as it keeps the selection. An
-  Escape that steps up the selection also keeps it: a step from an element,
-  and a step from a nested component to the component that holds it, under
-  the [element selection](./mokly-viewer-element-selection.md#escape-and-hover)
-  rules. Every other Escape ends it. A move of focus out of the frame, such as
-  into the right panel, keeps it.
-- Every frame of the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout) is active.
-- The canvas draws no mark for the active frame.
-
-Decision: only the active frame scrolls, not every frame, because a reader who
-scrolls over the canvas to move it should not stop at the first frame under
-the pointer. Decision: a click activates the frame and still reaches the page,
-not a first click that only activates, because the reader then clicks once.
-Decision: a press in the document, not a focus change, activates a frame,
-because a page that cancels `mousedown` keeps focus away, and a document that
-already holds focus reports no new focus. Decision: every frame of the compact
-layout is active, not a tap before each scroll, because the one frame fills
-the screen there. Decision: no mark, because the active frame shows itself
-when it scrolls.
-
-Decision by Cal on 2026-12-03: one active frame and these scroll rules hold in
-every tab, not only for the frame that holds the selection, because the Browse
-tab and Changes select no instance and their frames must still scroll. The
-wheel in Inspect does not pan the canvas over every frame, as in a design tool,
-because a reader must reach content below the fold to click it.
-
-Decision of the element inspection orchestrator on 2026-12-03: an Escape that
-steps up the selection keeps its frame active, and does not end it as an Escape
-that clears does. A selection makes its frame active, and a step leaves the
-selection in the same frame, so the wheel stays on that frame's page.
-
 ## Use Case
 
 A use case opens as one section of its steps, which pans, zooms and fits as a
@@ -252,6 +181,7 @@ defines that section.
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell navigation design](./mokly-shell-design-navigation.md)
 - [Shell canvas use case](./mokly-shell-canvas-use-case.md)
+- [Shell canvas active frame](./mokly-shell-canvas-active-frame.md)
 - [Component inspector design](./mokly-component-inspector-design.md)
 - [Comparison panes](./mokly-comparison-panes.md)
 - [Removed content previews](./mokly-removed-previews.md)

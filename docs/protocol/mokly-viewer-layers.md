@@ -160,7 +160,7 @@ tree still lists the frame that the reader opened the rows in.
 
 A press on a component row or an element row selects its component or element
 on the tree's frame. The frame becomes the
-[active frame](./mokly-shell-canvas-stage.md#active-frame), its page scrolls
+[active frame](./mokly-shell-canvas-active-frame.md), its page scrolls
 to the selection, and the details below the tree show it. On a phone, the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) says how the
 canvas then keeps the selection above the Inspect sheet. A component row

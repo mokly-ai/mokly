@@ -790,7 +790,7 @@ over that frame scrolls the page. Elsewhere the wheel pans the canvas.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:122-127` and `:139-171`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:128-137` and `docs/protocol/mokly-shell-canvas-active-frame.md:8-66`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Active frame:** the one canvas frame whose page the wheel scrolls. A press in a frame makes it active. Pull request #642 added it.
 - **Background:**
@@ -1845,8 +1845,8 @@ the five questions that the answers left open with design calls on
   steps up the selection.
 - Design call (2026-12-03): an Escape that steps up the selection keeps its
   frame active, as an Escape that ends Highlight components or a pick keeps
-  it today (`docs/protocol/mokly-shell-canvas-stage.md`, section "Active
-  Frame"). Every other Escape keeps today's rule for the active frame. The
+  it today (`docs/protocol/mokly-shell-canvas-active-frame.md`, section "Which
+  Frame Is Active"). Every other Escape keeps today's rule for the active frame. The
   rule covers the element steps of decision 2 and the component step of
   decision 17's C. Reason: the canvas stage already keeps the frame active
   for an Escape that keeps the selection, and a selection makes its frame
@@ -2504,8 +2504,8 @@ in `.context/element-inspection/m27/`.
   under the section "Selected Instance" of
   `docs/protocol/mokly-viewer-selection-presentation.md`. Rejected: a press
   that also makes the frame active, and a canvas that takes no input over the
-  frame. The section "Active Frame" of
-  `docs/protocol/mokly-shell-canvas-stage.md` states the rule, and
+  frame. The section "Page Without Input" of
+  `docs/protocol/mokly-shell-canvas-active-frame.md` states the rule, and
   Milestone 18 builds it with the hold.
 - Before the frame's runtime check passes, a row of the Layers tree gives the
   first copy of an instance, as a component click in that state does. The
@@ -2569,8 +2569,8 @@ consequence of a recorded rule. The protocol pages state the first five.
 The orchestrator of Milestone 27 made one more call on 2026-12-04, under the
 reason of the first call above. A swipe or a drag over a frame whose page the
 hold keeps from input moves nothing. Reason: over a frame, both act on its
-page, and that page takes no input during the hold. The section "Active
-Frame" of `docs/protocol/mokly-shell-canvas-stage.md` states it.
+page, and that page takes no input during the hold. The section "Page
+Without Input" of `docs/protocol/mokly-shell-canvas-active-frame.md` states it.
 
 The orchestrator of this plan made two more calls on 2026-12-04, and the
 protocol pages state them.

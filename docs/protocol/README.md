@@ -233,6 +233,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 - [Mokly Design Mockup Links](./mokly-design-links.md)
 - [Mokly Shell Design Contract](./mokly-shell-design.md)
 - [Registered Components In Mokly's Design Catalogue](./mokly-design-components.md)
+- [Shell Canvas Active Frame](./mokly-shell-canvas-active-frame.md)
 - [Shell Canvas Stage](./mokly-shell-canvas-stage.md)
 - [Shell Canvas Use Case](./mokly-shell-canvas-use-case.md)
 - [Shell Design Inventory](./mokly-shell-design-inventory.md)

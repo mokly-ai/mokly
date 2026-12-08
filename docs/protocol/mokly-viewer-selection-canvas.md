@@ -129,7 +129,7 @@ selects in a current frame, and comparison documents have no inspection.
 In every tab:
 
 - A press in a frame makes it the
-  [active frame](./mokly-shell-canvas-stage.md#active-frame), the one frame
+  [active frame](./mokly-shell-canvas-active-frame.md), the one frame
   that the wheel scrolls.
 - The wheel, a swipe, a pinch, pan, zoom, and Fit keep the rules of the
   [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).

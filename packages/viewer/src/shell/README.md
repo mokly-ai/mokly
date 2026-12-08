@@ -551,7 +551,7 @@ While the document reports keyboard focus, the frame's
 `visible`, and the end of the document's mount put the glow out, since the
 mount hook sends `canvas-blur` when it disposes of or replaces the mount.
 `canvas_active_frame.ts` holds the canvas's active frame under the
-[active frame contract](../../../../docs/protocol/mokly-shell-canvas-stage.md#active-frame),
+[active frame contract](../../../../docs/protocol/mokly-shell-canvas-active-frame.md),
 and `CanvasEntryStage` provides it through `CanvasActiveFrameContext`. Each
 caller of `useCanvasFrameInput` names its frame by a key: a live or a step
 frame by its plan's key, a reading frame by `READING_KEY`, and both panes of a
