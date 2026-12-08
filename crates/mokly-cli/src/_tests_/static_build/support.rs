@@ -77,6 +77,8 @@ pub(super) fn warning() -> Warning {
     }
 }
 
+/// One scenario. Every render that succeeds opens its stage and writes its views in a pass:
+/// by default a head-only pass of a build without Changes.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Case {
     pub(super) fail: &'static str,
@@ -84,12 +86,21 @@ pub(super) struct Case {
     pub(super) abandon_fails: bool,
     pub(super) cancelled: bool,
     pub(super) warnings: bool,
+    /// The pass has a base side and Changes are ready, unless `head_only_pass` is set.
     pub(super) ready: bool,
     pub(super) publication: bool,
     pub(super) final_fingerprint_fails: bool,
     pub(super) input_changes: bool,
+    /// The pass has no base side, its warnings print, and the assembly names its Changes.
     pub(super) head_only_pass: bool,
     pub(super) unavailable: bool,
+}
+
+impl Case {
+    /// Whether the pass of this scenario has a base side.
+    pub(super) fn has_base(self) -> bool {
+        self.ready && !self.head_only_pass
+    }
 }
 pub(super) fn record(events: &Mutex<Vec<&'static str>>, event: &'static str) {
     events.lock().unwrap().push(event);

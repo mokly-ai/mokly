@@ -47,11 +47,31 @@ pub(super) struct Command {
 }
 
 impl Command {
+    /// A command whose captures count through its capture workers, at a capacity of two.
     pub(super) fn new() -> Self {
-        Self::with_capacity(2)
+        Self::with_workers(|counts| {
+            let pool = Arc::new(ThreadWorkers::new(2).unwrap());
+            Arc::new(CountedWorkers {
+                inner: Arc::new(CaptureWorkers {
+                    inner: pool.clone(),
+                    capture: pool,
+                    capacity: Arc::new(Unimock::new(
+                        CaptureCapacityMock::capacity
+                            .each_call(matching!())
+                            .returns(2_usize),
+                    )),
+                }),
+                counts,
+            })
+        })
     }
 
-    pub(super) fn with_capacity(capacity: usize) -> Self {
+    /// A command whose head-only pass reads on this many render worker threads.
+    pub(super) fn pass(threads: usize) -> Self {
+        Self::with_workers(|_| Arc::new(ThreadWorkers::new(threads).unwrap()))
+    }
+
+    fn with_workers(workers: impl FnOnce(Arc<CaptureCounts>) -> Arc<dyn RenderWorkers>) -> Self {
         let reported: Counts = Arc::default();
         let events = reported.clone();
         let phases = Unimock::new(
@@ -63,24 +83,12 @@ impl Command {
         )
         .no_verify_in_drop();
         let counts = Arc::new(CaptureCounts::new(Arc::new(phases)));
-        let pool = Arc::new(ThreadWorkers::new(2).unwrap());
-        let counted = Arc::new(CountedWorkers {
-            inner: Arc::new(CaptureWorkers {
-                inner: pool.clone(),
-                capture: pool,
-                capacity: Arc::new(Unimock::new(
-                    CaptureCapacityMock::capacity
-                        .each_call(matching!())
-                        .returns(capacity),
-                )),
-            }),
-            counts: counts.clone(),
-        });
+        let inner = workers(counts.clone());
         let cancellation = Arc::new(BuildCancellation::new(Arc::new(FixedClock)));
         Self {
             counts,
             workers: Arc::new(CancellableWorkers {
-                inner: counted,
+                inner,
                 cancellation: cancellation.clone(),
             }),
             reported,

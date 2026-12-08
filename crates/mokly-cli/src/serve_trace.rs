@@ -72,8 +72,7 @@ impl Timings {
         for (key, value) in &span.fields.values {
             record[key] = value.clone();
         }
-        if event == "counts" && matches!(span.stage, "review.compare-views" | "review.capture-side")
-        {
+        if carries_counts(span.stage, event) {
             for (key, value) in &span.fields.counts {
                 record[key] = value.clone();
             }
@@ -97,6 +96,17 @@ impl Timings {
             record[key] = value;
         }
         self.terminal.stderr(&format!("[mokly:timing] {record}\n"));
+    }
+}
+
+/// Whether a record carries the view and comparison totals of its span. The view pass gives its
+/// totals on its `counts` and `end` records, and the comparison and capture phases only on
+/// their `counts` records.
+fn carries_counts(stage: &str, event: &str) -> bool {
+    match stage {
+        "output.views" => matches!(event, "counts" | "end"),
+        "review.compare-views" | "review.capture-side" => event == "counts",
+        _ => false,
     }
 }
 
@@ -193,8 +203,10 @@ where
             }
         }
         if timing.stage == "serve.background"
-            || (matches!(timing.stage, "review.compare-views" | "review.capture-side")
-                && timing.fields.counts.contains_key("views"))
+            || (matches!(
+                timing.stage,
+                "review.compare-views" | "review.capture-side" | "output.views"
+            ) && timing.fields.counts.contains_key("views"))
         {
             self.emit(&timing, "counts");
         }

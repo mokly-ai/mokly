@@ -17,7 +17,7 @@ use crate::stage_writer::StageWriter;
 
 /// The comparison outcome of a build that wrote its views during the pass.
 pub enum PassChanges<'a> {
-    /// Head-only pass with no base side.
+    /// A build without Changes, whose head-only pass wrote every view.
     Disabled,
     /// Both sides completed comparison and wrote provisional output.
     Ready(&'a ComparisonResult),

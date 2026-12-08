@@ -1,11 +1,13 @@
-//! One-shot captures report successful document renders against their own plans.
+//! One-shot captures and head-only passes report successful document renders against their
+//! own plans.
 
 use std::sync::{Arc, Mutex};
 
+use mokly_compare::build_head_pass::{HeadPassInput, PassProgress};
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use mokly_compare::error::Result;
 use mokly_graph::collection::CaptureObserver;
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::types::{RenderGeneration, RenderSummary};
 
 use crate::static_build::{Phases, RenderCount};
 
@@ -78,11 +80,50 @@ impl CaptureObserver for RenderedDocuments {
     }
 }
 
-/// Counts each capture and leaves comparison and later document reads to the engine.
+/// Counts the successful head reads of one head-only view pass against its planned views.
+struct PassCount<'a> {
+    phases: Arc<dyn Phases>,
+    total: usize,
+    done: Mutex<usize>,
+    caller: Option<&'a dyn PassProgress>,
+}
+
+impl<'a> PassCount<'a> {
+    /// Publish `0 of total` and keep the progress observer of the caller, if any.
+    fn start(phases: Arc<dyn Phases>, total: usize, caller: Option<&'a dyn PassProgress>) -> Self {
+        phases.render_count(RenderCount { done: 0, total });
+        Self {
+            phases,
+            total,
+            done: Mutex::new(0),
+            caller,
+        }
+    }
+}
+
+impl PassProgress for PassCount<'_> {
+    fn rendered(&self) {
+        {
+            let mut done = self.done.lock().unwrap_or_else(|error| error.into_inner());
+            *done += 1;
+            self.phases.render_count(RenderCount {
+                done: *done,
+                total: self.total,
+            });
+        }
+        if let Some(caller) = self.caller {
+            caller.rendered();
+        }
+    }
+}
+
+/// Counts each capture and head-only pass, and leaves comparison and later document reads to
+/// the engine.
 pub struct CountedComparison {
     /// Existing comparison policy.
     pub inner: Arc<dyn Comparison>,
-    /// Counter shared with the command's capture workers.
+    /// Counter shared with the command's capture workers. Its phases also receive the count of
+    /// a head-only pass.
     pub counts: Arc<CaptureCounts>,
 }
 
@@ -94,11 +135,16 @@ impl Comparison for CountedComparison {
         self.inner.compare_pass(input)
     }
 
-    fn head_pass(
-        &self,
-        input: mokly_compare::build_head_pass::HeadPassInput<'_>,
-    ) -> Result<mokly_graph::types::RenderSummary> {
-        self.inner.head_pass(input)
+    fn head_pass(&self, input: HeadPassInput<'_>) -> Result<RenderSummary> {
+        let count = PassCount::start(
+            self.counts.phases.clone(),
+            input.head.plans().len(),
+            input.progress,
+        );
+        self.inner.head_pass(HeadPassInput {
+            progress: Some(&count),
+            ..input
+        })
     }
 
     fn capture_head(&self, after: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {

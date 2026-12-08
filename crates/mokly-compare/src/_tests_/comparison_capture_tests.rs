@@ -137,7 +137,7 @@ fn side_switch_count_is_constant_and_replays_do_not_render() {
     let run = |count| {
         let events = Arc::new(Mutex::new(vec![]));
         let before = capture(source("before", count, events.clone()), CaptureSide::Base).unwrap();
-        let after = capture(source("after", count, events.clone()), CaptureSide::Head).unwrap();
+        let after = capture(source("after", count, events.clone()), CaptureSide::Base).unwrap();
         for _ in 0..3 {
             for index in 0..count {
                 let route = format!("{index}/index.html");

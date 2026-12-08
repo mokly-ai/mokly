@@ -30,6 +30,7 @@ pub mod version;
 mod changes_diagnostics;
 
 mod build_changes;
+mod build_head;
 mod changes_policy;
 pub mod static_build;
 pub mod watch_output;

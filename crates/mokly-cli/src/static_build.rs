@@ -190,8 +190,6 @@ impl Builder {
             .prepare(request.cwd, request.options, Some(&mut stage))?;
         if rendered.views.as_ref().is_some_and(PassViews::has_base) {
             self.drain.release_idle();
-        } else if rendered.views.is_none() {
-            stage.protect(rendered.generation.as_ref())?;
         }
         self.phases.warnings(&rendered.summary.warnings);
         if !matches!(rendered.summary.changes, BuildChanges::Disabled) {
@@ -213,25 +211,25 @@ impl Builder {
             viewer: request.viewer.clone(),
             publication,
         };
-        let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
-            (Some(views), BuildChanges::Ready(result)) => {
-                self.assembler
-                    .assemble_pass(assembly, views.output, PassChanges::Ready(result))
-            }
-            (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
-                .assembler
-                .assemble_pass(assembly, views.output, PassChanges::Unavailable(base_ref)),
-            (None, BuildChanges::Unavailable { base_ref, .. }) => {
-                self.assembler
-                    .assemble(assembly, stage.writer()?, Some(base_ref))
-            }
-            (None, BuildChanges::Disabled) => {
-                self.assembler.assemble(assembly, stage.writer()?, None)
-            }
-            _ => Err(error::InternalError::IncompleteDocuments.into()),
+        let artifact = static_result(match rendered.views {
+            Some(views) => self.assembler.assemble_pass(
+                assembly,
+                views.output,
+                pass_changes(&rendered.summary.changes),
+            ),
+            None => Err(error::InternalError::IncompleteDocuments.into()),
         })?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
+    }
+}
+
+/// The comparison outcome that closes the stage of a view pass.
+fn pass_changes(changes: &BuildChanges) -> PassChanges<'_> {
+    match changes {
+        BuildChanges::Disabled => PassChanges::Disabled,
+        BuildChanges::Ready(result) => PassChanges::Ready(result),
+        BuildChanges::Unavailable { base_ref, .. } => PassChanges::Unavailable(base_ref),
     }
 }
 

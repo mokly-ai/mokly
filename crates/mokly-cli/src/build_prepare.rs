@@ -1,4 +1,4 @@
-//! Prepare the head graph and capture it for builds that render head-only.
+//! Prepare the head graph and run the head-only view pass of builds without Changes.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -87,6 +87,13 @@ impl CatalogueBuild {
         })
     }
 
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "builds run the head-only view pass; Milestone 5 of the head-only builds plan deletes the head capture"
+        )
+    )]
     pub(crate) fn capture_head(
         &self,
         head: &PreparedHead,
@@ -130,10 +137,10 @@ impl CatalogueBuild {
     ) -> Result<PreparedBuild, BuildError> {
         let head = self.prepare_head(cwd, options)?;
         let prepared = if options.no_changes {
-            let (generation, rendered) = self.capture_head(&head)?;
+            let (generation, rendered, views) = self.write_head(&head, stage)?;
             self.checkpoint()?;
             tracing::info_span!("changes.classify", status = "ok")
-                .in_scope(|| head.complete(generation, rendered, BuildChanges::Disabled, None))
+                .in_scope(|| head.complete(generation, rendered, BuildChanges::Disabled, views))
         } else {
             self.compare_head(head, options, stage)?
         };

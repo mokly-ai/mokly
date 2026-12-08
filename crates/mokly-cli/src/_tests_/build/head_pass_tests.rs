@@ -10,8 +10,7 @@ use mokly_catalogue::preparation::CatalogueBuilderMock;
 use mokly_compare::base_render::ChangesServiceMock;
 use mokly_compare::error::Error;
 use mokly_graph::types::{
-    GraphFactoryMock, RenderGeneration, RenderGenerationMock, RenderGraph, RenderGraphMock,
-    RenderSummary,
+    GraphFactoryMock, RenderGeneration, RenderGraph, RenderGraphMock, RenderSummary,
 };
 use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction;
@@ -57,17 +56,6 @@ fn counted_warning() -> Warning {
     }
 }
 
-/// The head capture of a build before the head-only pass, recorded when it runs.
-fn captured(events: &Events) -> impl Clause {
-    let events = events.clone();
-    ChangesServiceMock::capture_head
-        .each_call(matching!(_))
-        .answers_arc(Arc::new(move |_, head| {
-            record(&events, "capture-head");
-            Ok(head)
-        }))
-}
-
 /// A head pass whose summary holds two documents and these warnings.
 fn head_pass(events: &Events, warnings: Vec<Warning>) -> impl Clause {
     let events = events.clone();
@@ -83,14 +71,9 @@ fn head_pass(events: &Events, warnings: Vec<Warning>) -> impl Clause {
         }))
 }
 
-/// A build over a mocked head generation, which also answers the full render
-/// that follows a head capture.
+/// A build over a mocked head generation.
 fn build(changes: Unimock) -> (CatalogueBuild, Vec<Unimock>) {
-    let generation = Unimock::new(
-        RenderGenerationMock::render_all
-            .each_call(matching!())
-            .answers(&|_| Ok(RenderSummary::default())),
-    );
+    let generation = Unimock::new(());
     let head: Arc<dyn RenderGeneration> = Arc::new(generation.clone());
     let graph = Unimock::new(
         RenderGraphMock::prepare
@@ -133,10 +116,7 @@ fn strict_warnings(result: Result<PreparedBuild, BuildError>) -> Result<Vec<Warn
 #[test]
 fn a_strict_no_changes_build_opens_the_stage_before_the_head_pass_and_fails_after_it() {
     let events = Events::default();
-    let (service, _guards) = build(Unimock::new((
-        captured(&events),
-        head_pass(&events, vec![counted_warning()]),
-    )));
+    let (service, _guards) = build(Unimock::new(head_pass(&events, vec![counted_warning()])));
     let mut options = options();
     options.strict = true;
     let mut stage = RecordingStage(events.clone());
@@ -172,7 +152,6 @@ fn an_unavailable_base_runs_the_head_pass_in_the_stage_and_settles_unavailable()
                     }),
                 })
             })),
-        captured(&events),
         head_pass(&events, Vec::new()),
     )));
     let mut options = options();

@@ -23,7 +23,7 @@ exports[`build plain reports install, rollback, and cleanup failures with retain
 `;
 
 exports[`build plain reports install, rollback, and cleanup failures with retained bytes 5`] = `
-[mokly/export-invalid] Unexpected or unsafe output entry at {root}/.context/.mokly-export-reservations/locks/site/stage/index.html.
+[mokly/export-invalid] Unexpected or unsafe output entry at {root}/.context/.mokly-export-reservations/locks/site/stage/static/mokly-generated/home/index.desktop.html.
 Recovery failed: Unexpected or unsafe output entry at {root}/.context/.mokly-export-reservations/locks/site/stage.
   Recovery path: .context/.mokly-export-reservations/locks/site
 
@@ -61,7 +61,7 @@ exports[`publish plain reports install, rollback, and cleanup failures with reta
 `;
 
 exports[`publish plain reports install, rollback, and cleanup failures with retained bytes 5`] = `
-[mokly/export-invalid] Unexpected or unsafe output entry at {private}/.mokly-export-reservations/locks/site/stage/index.html.
+[mokly/export-invalid] Unexpected or unsafe output entry at {private}/.mokly-export-reservations/locks/site/stage/static/mokly-generated/home/index.desktop.html.
 Recovery failed: Unexpected or unsafe output entry at {private}/.mokly-export-reservations/locks/site/stage.
   Recovery path: {private}/.mokly-export-reservations/locks/site
 

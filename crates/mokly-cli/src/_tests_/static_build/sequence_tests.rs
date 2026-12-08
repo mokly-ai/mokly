@@ -9,6 +9,7 @@ use crate::static_build::{Request, StaticBuild};
 use super::mocks::mocks;
 use super::support::{Case, config, options};
 
+/// A build without Changes opens its stage inside the render, before its first write.
 #[test]
 fn success_drains_after_staging_and_rechecks_then_installs_once() {
     let events = Arc::new(Mutex::new(Vec::new()));
@@ -36,6 +37,7 @@ fn success_drains_after_staging_and_rechecks_then_installs_once() {
             "render",
             "protect",
             "stage",
+            "rendered",
             "assemble",
             "verify",
             "signals",

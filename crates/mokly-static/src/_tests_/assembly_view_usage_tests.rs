@@ -1,4 +1,5 @@
-//! Each written view keeps its own usage when the renders finish out of order.
+//! Each written view keeps its own usage when the views arrive out of order. The reads of the
+//! older assembly that renders its own views run on two workers at once.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Condvar, Mutex};
@@ -14,11 +15,12 @@ use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
-use super::assembly_support::{assembler, config, prepared, request};
+use super::assembly_support::{assembler, config, prepared, request, write_view};
 use crate::assembly::Assembler;
-use crate::stage_support::{active, writer};
+use crate::assembly_pass::{PassChanges, ViewOutput};
+use crate::stage_support::{Writes, active, writer};
 
 const VIEWS: [(&str, Viewport, ColorScheme); 4] = [
     (
@@ -112,24 +114,23 @@ fn reversed(task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
 type Render = Arc<dyn Fn(&str) -> Arc<Artifact> + Send + Sync>;
 type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + Send + Sync>;
 
-/// The views stream first, then the entry details stream after the public files.
-fn generation(schedule: Schedule, render: Render) -> Unimock {
+/// The catalogue of one entry with four views.
+fn views() -> impl Clause {
     let mut catalogue = prepared();
     catalogue.model.color_schemes = vec![ColorScheme::Light, ColorScheme::Dark];
-    let details = Arc::clone(&schedule);
-    Unimock::new((
+    (
         RenderGenerationMock::catalogue
             .each_call(matching!())
             .returns(catalogue),
         RenderGenerationMock::plans
             .each_call(matching!())
             .returns(plans()),
-        RenderGenerationMock::schedule_comparison_stream
-            .next_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, task, consumer| schedule(task, consumer))),
-        RenderGenerationMock::render
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| Ok(render(route)))),
+    )
+}
+
+/// The closing writes: the entry details stream after the public files.
+fn closing(details: Schedule) -> impl Clause {
+    (
         RenderGenerationMock::resource_routes
             .next_call(matching!())
             .returns(Vec::<String>::new()),
@@ -139,17 +140,36 @@ fn generation(schedule: Schedule, render: Render) -> Unimock {
         RenderGenerationMock::schedule_comparison_stream
             .next_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, task, consumer| details(task, consumer))),
+    )
+}
+
+/// An assembly that reads its own views: the views stream first, then the closing writes.
+fn generation(schedule: Schedule, render: Render) -> Unimock {
+    let details = Arc::clone(&schedule);
+    Unimock::new((
+        views(),
+        RenderGenerationMock::schedule_comparison_stream
+            .next_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, task, consumer| schedule(task, consumer))),
+        RenderGenerationMock::render
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, route: &str| Ok(render(route)))),
+        closing(details),
     ))
 }
 
-/// Assemble and return each detail view's usage, sorted by its axes.
+/// Assemble with the assembly's own view reads and return each detail view's usage.
 fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     assembler
         .assemble(request(&config(), graph), stage, None)
         .unwrap();
-    let writes = writes.lock().unwrap();
+    detail_usage(&writes.lock().unwrap())
+}
+
+/// Each detail view's usage, sorted by its axes.
+fn detail_usage(writes: &Writes) -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
     let files = writes.sorted();
     let detail: EntryDetailV4 =
         serde_json::from_slice(files["mokly-viewer/entries/home.json"]).unwrap();
@@ -172,9 +192,22 @@ fn expected_usage() -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
 }
 
 #[test]
-fn each_detail_view_keeps_its_own_usage_when_renders_finish_out_of_order() {
-    let graph = generation(Arc::new(reversed), Arc::new(artifact));
-    assert_eq!(assembled_usage(&graph), expected_usage());
+fn each_detail_view_keeps_its_own_usage_when_views_are_written_out_of_order() {
+    let graph = Arc::new(Unimock::new((views(), closing(Arc::new(reversed)))));
+    let (stage, writes) = writer(active());
+    let output = ViewOutput::head_only(stage, graph.clone());
+    for plan in plans().values().rev() {
+        write_view(&output, plan, &artifact(&plan.route));
+    }
+    let assembler: &dyn Assembler = &assembler();
+    assembler
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            output,
+            PassChanges::Disabled,
+        )
+        .unwrap();
+    assert_eq!(detail_usage(&writes.lock().unwrap()), expected_usage());
 }
 
 #[derive(Default)]

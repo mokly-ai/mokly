@@ -261,17 +261,23 @@ The implementor finished on 2026-12-08. Its logs are in
 
 Depends on: 3
 
-- [ ] Add `CatalogueBuild::write_head`, and send `--no-changes` and the
+The implementor finished on 2026-12-08. Its logs are in
+`.context/head-only-builds-view-pass/m4/`, and the orchestrator's check is in
+`.context/head-only-builds-view-pass/check/m4-orchestrator/`. The test of two
+overlapping reads could not move to `assemble_pass`, which reads no views, so
+Milestone 5 adds it to the engine tests.
+
+- [x] Add `CatalogueBuild::write_head`, and send `--no-changes` and the
       unavailable base preparation through it.
-- [ ] Record the pass kind in `PreparedBuild`. Make `static_build` release
+- [x] Record the pass kind in `PreparedBuild`. Make `static_build` release
       idle sidecars only after a pass with a base side, and assemble every
       build with `assemble_pass`.
-- [ ] Add the head-only `ViewOutput` and `PassChanges::Disabled`.
-- [ ] Feed the render count from `CountedComparison::head_pass`.
-- [ ] Emit the `output.views` records: the stage filter, the field names, the
+- [x] Add the head-only `ViewOutput` and `PassChanges::Disabled`.
+- [x] Feed the render count from `CountedComparison::head_pass`.
+- [x] Emit the `output.views` records: the stage filter, the field names, the
       `counts` and `end` records, and the `render.cache` phase.
-- [ ] Move these tests to the pass, with every assertion:
-  - [ ] `crates/mokly-cli/src/_tests_`: the `capture_head` clause of
+- [x] Move these tests to the pass, with every assertion:
+  - [x] `crates/mokly-cli/src/_tests_`: the `capture_head` clause of
         `build_tests.rs` and its users in `build_tests.rs` and
         `changes_failure_tests.rs`; the capture of `cache_codec_trace_tests.rs`
         and of `crates/mokly-cli/tests/packed_capture_heap_tests.rs`, to the
@@ -280,26 +286,26 @@ Depends on: 3
         `static_build/` (`mocks.rs`, `support.rs`, `sequence_tests.rs`,
         `ready_tests.rs`, `interrupt_tests.rs`), with the stage opened inside
         the pass.
-  - [ ] `render_counts_tests.rs` with `render_count_support.rs`: the plan
+  - [x] `render_counts_tests.rs` with `render_count_support.rs`: the plan
         total, the failed read, the interrupt, and the parallel reads, through
         `CountedComparison::head_pass`.
-  - [ ] `crates/mokly-static/src/_tests_`: `assembly_tests.rs` and
+  - [x] `crates/mokly-static/src/_tests_`: `assembly_tests.rs` and
         `assembly_view_usage_tests.rs`, through `assemble_pass` with a
         head-only `ViewOutput`. The route order, the failure order, the early
         end, and the cancellation of `assembly_views_tests.rs` and
         `assembly_views_stop_tests.rs`, to the engine tests of the pass.
-  - [ ] `crates/mokly-compare/src/_tests_`: `capture_packed_retention_tests.rs`
+  - [x] `crates/mokly-compare/src/_tests_`: `capture_packed_retention_tests.rs`
         and `comparison_capture_tests.rs`, to the base capture.
-  - [ ] `crates/mokly-cli/tests/build_tests.rs`: rename
+  - [x] `crates/mokly-cli/tests/build_tests.rs`: rename
         `warnings_print_once_and_strict_fails_before_any_write` for the strict
         failure before installation, with every assertion.
-  - [ ] `tests/static_capture_timing.test.ts`: to `output.views`, with its
+  - [x] `tests/static_capture_timing.test.ts`: to `output.views`, with its
         parent, its order before `changes.classify`, and the parent of every
         `render.document`.
-  - [ ] `tests/static_recovery_process.test.ts` and
+  - [x] `tests/static_recovery_process.test.ts` and
         `tests/static_recovery_signals.test.ts` with their snapshots: the
         first stage write is now a page of the pass, not `index.html`.
-- [ ] Run `cargo nextest run -p mokly-cli`,
+- [x] Run `cargo nextest run -p mokly-cli`,
       `cargo nextest run -p mokly-static`, and
       `npm test -- tests/static_*.test.ts`.
 
@@ -307,6 +313,8 @@ Depends on: 3
 
 Depends on: 4
 
+- [ ] Add the engine test of two overlapping reads of the pass, before the
+      deletion of the old page writes and their test of overlapping reads.
 - [ ] Delete in `mokly-compare`: `Comparison::capture_head`,
       `ChangesService::capture_head`, `Changes::capture_head`, `CaptureSide`,
       and `DEFAULT_HEAD_CAPTURE_BYTES`. Give the lead buffer its own 256 MiB

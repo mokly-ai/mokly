@@ -58,6 +58,8 @@ function assertHeadOnlyPass(records: Timing[], documents: number) {
     assert.equal(record.role, "core");
     assert.equal(record.session, write.session);
     assert.equal(record.parentId, write.id);
+    assert.equal("path" in record, false);
+    assert.equal("props" in record, false);
   }
   assert.equal(start.leadViews, 0);
   assert.equal(start.leadPeakBytes, 0);

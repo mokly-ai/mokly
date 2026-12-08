@@ -28,9 +28,9 @@ pub(super) fn mocks_with_cancellation(
 ) -> (Builder, Unimock) {
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
-    let warned = protects && case.fail != "protect";
-    let stages = warned;
-    let assembles = stages && case.fail != "stage";
+    let stages = protects && case.fail != "protect";
+    let warned = stages && case.fail != "stage";
+    let assembles = warned;
     let verifies = assembles && case.fail != "assemble";
     let finished = verifies && case.fail != "verify";
     let installs = finished
@@ -101,7 +101,7 @@ pub(super) fn mocks_with_cancellation(
                     Ok(())
                 }
             }));
-        if case.ready && assembles && !case.head_only_pass {
+        if case.has_base() && assembles {
             let events = events.clone();
             Unimock::new((
                 DrainMock::release_idle
@@ -119,7 +119,7 @@ pub(super) fn mocks_with_cancellation(
         Unimock::new(PhasesMock::start.each_call(matching!(_)).returns(()))
     } else if case.head_only_pass {
         pass_mocks::head_only_phases(case, events.clone())
-    } else if case.ready {
+    } else if case.has_base() {
         let warnings = events.clone();
         let changes = events.clone();
         Unimock::new((
@@ -154,7 +154,7 @@ pub(super) fn mocks_with_cancellation(
                 })),
         )))
     });
-    let timestamp = if !case.publication || !stages {
+    let timestamp = if !case.publication || !assembles {
         Unimock::new(())
     } else {
         let events = events.clone();

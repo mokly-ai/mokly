@@ -81,7 +81,7 @@ fn cache_compaction_has_no_review_span_but_capture_encoding_keeps_its_span() {
         };
         assert_eq!(
             engine
-                .capture_head(source)
+                .capture_base(source)
                 .unwrap()
                 .comparison_capture()
                 .unwrap()

@@ -1,4 +1,5 @@
-//! Build preparation keeps a bounded head capture or its source fallback.
+//! The head capture keeps a bounded capture or its source fallback, until Milestone 5 of the
+//! head-only builds plan deletes it, and build preparation passes the uncaptured head to the base.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use mokly_graph::types::{
 use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::build::{BuildService, CatalogueBuild};
+use crate::build_prepare::PreparedHead;
 use crate::cancellation::BuildCancellation;
 
 use super::build_tests::{config, options, prepared};
@@ -40,8 +42,15 @@ fn graph_for(generation: Arc<dyn RenderGeneration>) -> (Arc<dyn GraphFactory>, V
     (Arc::new(factory.clone()), vec![graph_mock, factory])
 }
 
+/// Prepare the head of a build without Changes.
+fn head(service: &CatalogueBuild) -> PreparedHead {
+    service
+        .prepare_head(Path::new("/repo"), &options())
+        .unwrap()
+}
+
 #[test]
-fn prepare_keeps_the_captured_head_for_later_render_reads() {
+fn capture_head_keeps_the_captured_head_for_later_render_reads() {
     let loader = Arc::new(Unimock::new(
         ConfigLoaderMock::load
             .next_call(matching!(_, _))
@@ -78,7 +87,7 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
             }))),
     )));
     let (graphs, _guards) = graph_for(source);
-    let service: &dyn BuildService = &CatalogueBuild {
+    let service = CatalogueBuild {
         changes: Arc::new(Unimock::new(captured_head(
             captured.clone() as Arc<dyn RenderGeneration>
         ))),
@@ -88,13 +97,11 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
         catalogue: builder,
         graphs,
     };
-    let prepared = service
-        .prepare(Path::new("/repo"), &options(), None)
-        .unwrap();
-    assert_eq!(prepared.summary.documents, 4);
-    assert_eq!(prepared.generation.comparison_capture().unwrap().views, 4);
+    let (generation, summary) = service.capture_head(&head(&service)).unwrap();
+    assert_eq!(summary.documents, 4);
+    assert_eq!(generation.comparison_capture().unwrap().views, 4);
     assert_eq!(
-        prepared.generation.render("home/index.html").unwrap().bytes,
+        generation.render("home/index.html").unwrap().bytes,
         b"captured head"
     );
 }
@@ -148,7 +155,7 @@ fn prepare_passes_the_uncaptured_head_to_base_preparation() {
 }
 
 #[test]
-fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
+fn capture_head_keeps_source_rendering_when_the_capture_falls_back() {
     let warning = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
@@ -177,7 +184,7 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
             })),
     )));
     let (graphs, _guards) = graph_for(source.clone());
-    let service: &dyn BuildService = &CatalogueBuild {
+    let service = CatalogueBuild {
         changes: Arc::new(Unimock::new(captured_head(
             source.clone() as Arc<dyn RenderGeneration>
         ))),
@@ -187,10 +194,8 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
         catalogue: builder,
         graphs,
     };
-    let prepared = service
-        .prepare(Path::new("/repo"), &options(), None)
-        .unwrap();
-    assert!(prepared.generation.comparison_capture().is_none());
-    assert_eq!(prepared.summary.documents, 4);
-    assert_eq!(prepared.summary.warnings, [warning]);
+    let (generation, summary) = service.capture_head(&head(&service)).unwrap();
+    assert!(generation.comparison_capture().is_none());
+    assert_eq!(summary.documents, 4);
+    assert_eq!(summary.warnings, [warning]);
 }

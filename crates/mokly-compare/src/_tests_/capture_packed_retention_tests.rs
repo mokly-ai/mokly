@@ -90,7 +90,7 @@ fn packing_keeps_views_with_usage_larger_than_the_capture_bound() {
             .n_times(routes.len()),
     )));
 
-    let capture = capture_with_bound(source, BOUND, CaptureSide::Head).unwrap();
+    let capture = capture_with_bound(source, BOUND, CaptureSide::Base).unwrap();
     let retained = capture.comparison_capture().unwrap();
     assert_eq!(retained.views, routes.len());
     assert!(retained.retained_bytes <= BOUND);

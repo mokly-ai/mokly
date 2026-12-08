@@ -14,6 +14,7 @@ import {
 import {
   causes,
   exportCategory,
+  firstStageFile,
   normalized,
   recoveryPath,
   unsafe,
@@ -75,7 +76,7 @@ for (const verb of ["build", "publish"] as const) {
                     recovery,
                     fault.startsWith("setup")
                       ? ".mokly-export-transaction"
-                      : "stage/index.html",
+                      : firstStageFile,
                   ),
                 ),
             captured

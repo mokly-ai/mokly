@@ -129,7 +129,7 @@ fn one_view_capture_frees_no_more_heap_than_its_charge() {
             .returns(vec![]),
     )));
     // Keep the source alive so its allocations stay outside the measurement.
-    let captured = Unimock::new(()).capture_head(source.clone()).unwrap();
+    let captured = Unimock::new(()).capture_base(source.clone()).unwrap();
     let retained_bytes = {
         let info = captured.comparison_capture().unwrap();
         assert_eq!(info.views, 1);
