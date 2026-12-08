@@ -3541,11 +3541,13 @@ One sandbox for each agent branch (decision 180).
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
       of `@mokly/mokly` that contains `connect`. The template installs only
-      `claude` as an agent, at the version that the runner pin names. The
-      start order and the start folder of `connect` wait for the answer to
-      item 470 of the `mokly-connect` follow-up items
-      (`connect-start-loads-work-tree-code.md`), whose recommended option
-      starts `connect` right after the clone, outside the work tree.
+      `claude` as an agent, at the version that the runner pin names. By
+      item 470 G of the `mokly-connect` follow-up items (rule 185), the
+      template starts `connect` right after the clone, before the install or
+      any other code of the branch runs, from a folder outside the work
+      tree, with an absolute `--config`, and with only absolute entries
+      outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
+      variable.
 - [ ] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
