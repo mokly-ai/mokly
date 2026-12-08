@@ -43,6 +43,7 @@ pub(crate) enum Payload {
     GitHubConnection(views::Connection),
     GitHubInstallations(Page<views::Installation>),
     GitHubRepositories(Page<views::Repository>),
+    GitHubConfigPaths(views::ConfigPaths),
     Health(HealthView),
     /// The optional configuration that the API has.
     Configuration(ConfigurationView),

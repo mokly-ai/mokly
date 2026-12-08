@@ -1,7 +1,5 @@
 # GitHub App
 
-Status: Config path detection does not read the repository tree yet. The [GitHub tree read milestone](../../../plans/config-path-detection.md#milestone-3-github-tree-read) builds it.
-
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
 repository state, webhooks and check runs. The [architecture](../../architecture/cloud.md)
 places the provider and delivery components. [Changes check](./changes-check.md)

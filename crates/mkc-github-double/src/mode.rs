@@ -54,6 +54,10 @@ pub struct Mode {
     pub fail_next_branch: bool,
     /// Report branch reads as absent.
     pub branch_deleted: bool,
+    /// Blob paths to report in the head commit's tree instead of the recorded entries.
+    pub tree_paths: Option<Vec<String>>,
+    /// Report the head commit's tree as truncated.
+    pub tree_truncated: bool,
     /// Installation tokens minted so far.
     pub token_requests: usize,
     /// Repository-scoped installation tokens minted so far.
@@ -117,6 +121,8 @@ impl Default for Mode {
             branch_status: None,
             fail_next_branch: false,
             branch_deleted: false,
+            tree_paths: None,
+            tree_truncated: false,
             token_requests: 0,
             scoped_token_requests: 0,
             branch_name: None,

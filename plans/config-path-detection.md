@@ -123,6 +123,45 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   throughout. The drawings of a project that the CLI form creates, which
   cannot build (`product/account/project-created/empty` and
   `product/settings/project/no-builds`), keep `mokly.config.json`.
+- **Too-large outcome.** Design call of the non-ui implementor, 2026-12-08.
+  The GitHub interface error gains a typed `ResponseTooLarge`, which the
+  transport returns for a response past 8 MiB in place of an internal error.
+  The handler branches on it. Every other caller keeps its earlier outcome:
+  `internal-error` in the API mapping, the internal path in the check adapter,
+  and its own "response too large" text in the build mint reason. Reason: a
+  caller cannot branch on an internal error without string matching or
+  downcasting.
+- **Tree read.** Design call of the non-ui implementor, 2026-12-08.
+  `Repositories::tree(installation, repository, commit)` returns
+  `Tree { paths, truncated }`: the blob paths in GitHub's order and GitHub's
+  flag. The commit must be a 40- or 64-digit hexadecimal object ID, the rule
+  that the check list already used, now shared. Reason: the interface returns
+  only what detection needs, and filtering stays in `mkc-api`.
+- **Role rule.** Design call of the non-ui implementor, 2026-12-08.
+  `Role::can_create_project` in `mkc-domain` replaces the inline
+  `role < Member` checks of project creation and the project slug suggestion,
+  and config path detection uses it. Reason: the refusal follows the project
+  creation rule, and one predicate keeps the three equal.
+- **Check order and query.** Design call of the non-ui implementor,
+  2026-12-08. One read transaction resolves the repository, its installation,
+  the membership and the role, in that order. Every refusal before the role
+  check is `not-found`. The GitHub reads run after the transaction with no
+  second access check, because the operation writes nothing. Any query
+  parameter returns `validation-failed`, as unknown parameters do on the other
+  GitHub reads. The `paths` schema declares `maxItems: 20`.
+- **Recorded tree.** Design call of the non-ui implementor, 2026-12-08. The
+  double answers only a `?recursive=1` read of the head commit that its branch
+  reads report. It replays `tree.json`, which holds the nested
+  `apps/web/mokly.config.json` of the canonical mockup and a configuration
+  under `node_modules`. `tree_paths` and `tree_truncated` seed a scenario. Its
+  default `master` read still redirects, so a caller needs
+  `exact_branch_reads`. No `serve` flag was added, because the
+  build-configured browser API's setup builds would also read `master`.
+- **Seeds.** Design call of the non-ui implementor, 2026-12-08. No seed was
+  added. Reason: `npm run dev:cloud` runs the API without the GitHub settings
+  and starts no double, and the preview seed creates a CLI project without
+  GitHub, so neither reads the double. Every consumer of the double, such as
+  the app browser suite, gets the recorded tree.
 
 ## Milestone 1: Mockups
 
@@ -176,11 +215,11 @@ Depends on: 2
 
 Add the tree read to the GitHub interface, the client and the test double.
 
-- [ ] Add `Repositories::tree` and its types to `mkc-github-interface`.
-- [ ] Implement it in `mkc-github` with the installation token, the response
+- [x] Add `Repositories::tree` and its types to `mkc-github-interface`.
+- [x] Implement it in `mkc-github` with the installation token, the response
       bound and the existing error mapping.
-- [ ] Serve the trees route in `mkc-github-double`, with seedable entries.
-- [ ] Tests for the client and the double. Update the three crate READMEs.
+- [x] Serve the trees route in `mkc-github-double`, with seedable entries.
+- [x] Tests for the client and the double. Update the three crate READMEs.
 
 ## Milestone 4: Config paths endpoint
 
@@ -188,19 +227,38 @@ Depends on: 3
 
 Add `listConfigPaths` to `mkc-api`.
 
-- [ ] Add the handler, the match rule, the completeness rule and the error
+- [x] Add the handler, the match rule, the completeness rule and the error
       mapping, with unit tests and an endpoint test against the double.
-- [ ] Add the OpenAPI contract and the operation. Run `cargo xtask openapi`
+- [x] Add the OpenAPI contract and the operation. Run `cargo xtask openapi`
       and commit the document and the generated app types.
-- [ ] Seed detected paths for the dev stack and the preview seed where the
-      repository step reads the double.
-- [ ] Update the `mkc-api` README. Narrow the status lines of milestone 4.
+- [x] Seed detected paths for the dev stack and the preview seed where the
+      repository step reads the double. Neither reads the double, so no seed
+      was added; see the design call **Seeds**.
+- [x] Update the `mkc-api` README. Narrow the status lines of milestone 4.
+
+## Milestone 4b: Exact branch reads in the browser double
+
+Depends on: 4
+
+The app browser suite starts the recorded GitHub with `serve`, where a read
+of the recorded default branch answers a redirect, so `listConfigPaths`
+answers `internal-error` there. Design call by the orchestrator on
+2026-12-08, from the Milestone 4 report: add an opt-in
+`serve --exact-branch-reads` flag and pass it from the app browser suite, so
+the Milestone 5 spec reaches the real API path and no default of the double
+changes.
+
+- [ ] Add the opt-in `serve --exact-branch-reads` flag to
+      `mkc-github-double`, with a test and a README line.
+- [ ] Pass it from `packages/app/src/_tests_/github-double.ts`, and check that
+      the app browser specs that read branches, such as `build-api.spec.ts`,
+      still pass.
 
 ## Milestone 5: Repository form detection
 
 Tags: ui
 
-Depends on: 4
+Depends on: 4b
 
 Use the endpoint on the **Choose a repository** form, as the mockups draw it.
 

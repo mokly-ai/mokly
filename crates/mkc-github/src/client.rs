@@ -86,6 +86,11 @@ pub(crate) fn valid_name(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
 }
 
+/// Whether a value is a full Git object ID: 40 or 64 hexadecimal digits.
+pub(crate) fn object_id(value: &str) -> bool {
+    matches!(value.len(), 40 | 64) && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
 pub(crate) fn json<T: Serialize>(value: &T) -> Result<Option<String>> {
     Ok(Some(
         serde_json::to_string(value).context("encode GitHub request")?,

@@ -1,7 +1,5 @@
 # REST API
 
-Status: The `listConfigPaths` operation is not built yet. The [config paths endpoint milestone](../../../plans/config-path-detection.md#milestone-4-config-paths-endpoint) builds it.
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.

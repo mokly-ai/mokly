@@ -55,6 +55,11 @@ impl Role {
         self >= Self::Admin
     }
 
+    /// Whether this workspace role can create a project in its workspace.
+    pub fn can_create_project(self) -> bool {
+        self >= Self::Member
+    }
+
     /// The project role inherited from this workspace role.
     pub fn project_role(self) -> Self {
         self.min(Self::Admin)

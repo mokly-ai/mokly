@@ -59,6 +59,7 @@ fn every_recording_decodes_into_an_independent_answer() {
         Recorded::CheckCreate,
         Recorded::CheckUpdate,
         Recorded::Branch,
+        Recorded::Tree,
         Recorded::NotFound,
         Recorded::Unavailable,
     ] {

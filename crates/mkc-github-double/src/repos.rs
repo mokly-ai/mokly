@@ -1,4 +1,4 @@
-//! Repository reads: the recorded pull request and branch answers.
+//! Repository reads: the recorded pull request, branch and tree answers.
 
 use serde_json::{Value, json};
 
@@ -78,6 +78,49 @@ pub(crate) fn branch(path: &str, mode: &mut Mode) -> Result<Recording> {
         record.body["commit"]["sha"] = json!(sha);
     }
     Ok(record)
+}
+
+/// Answer a recursive tree read of the current head commit; any other commit is absent.
+pub(crate) fn tree(path: &str, mode: &Mode) -> Result<Recording> {
+    let current = format!(
+        "/repos/{}/git/trees/{}?recursive=1",
+        mode.repository(),
+        head(mode)?
+    );
+    if path != current {
+        return Recorded::NotFound.response();
+    }
+    let mut record = Recorded::Tree.response()?;
+    if let Some(paths) = &mode.tree_paths {
+        record.body["tree"] = paths.iter().map(String::as_str).map(blob).collect();
+    }
+    if mode.tree_truncated {
+        record.body["truncated"] = json!(true);
+    }
+    Ok(record)
+}
+
+/// The head commit that branch reads report: the scenario's, else the recording's.
+fn head(mode: &Mode) -> Result<String> {
+    if let Some(sha) = &mode.head_sha {
+        return Ok(sha.clone());
+    }
+    let branch = Recorded::Branch.response()?;
+    Ok(branch.body["commit"]["sha"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned())
+}
+
+/// One blob entry in GitHub's tree entry shape.
+fn blob(path: &str) -> Value {
+    json!({
+        "path": path,
+        "mode": "100644",
+        "type": "blob",
+        "sha": "b".repeat(40),
+        "size": 2,
+    })
 }
 
 /// Decode one percent-encoded path segment the way GitHub reads a branch name.

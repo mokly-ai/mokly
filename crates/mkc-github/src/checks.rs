@@ -6,7 +6,7 @@ use mkc_github_interface::http::Method;
 use serde::Deserialize;
 use thiserror::Error;
 
-use crate::client::{GitHub, json, repository_path};
+use crate::client::{GitHub, json, object_id, repository_path};
 use crate::response;
 
 #[derive(Deserialize)]
@@ -26,10 +26,7 @@ impl Checks for GitHub {
         head_sha: &str,
         app_id: i64,
     ) -> Result<Vec<CheckRun>> {
-        if app_id <= 0
-            || !matches!(head_sha.len(), 40 | 64)
-            || !head_sha.bytes().all(|byte| byte.is_ascii_hexdigit())
-        {
+        if app_id <= 0 || !object_id(head_sha) {
             return Err(Error::InvalidRequest);
         }
         let root = repository_path(repository)?;
