@@ -59,7 +59,7 @@ fn keys(renderer: &str, preview: &str, named: bool, resolution: &[(&str, &str)])
         &RenderInputs {
             generation: &generation,
             bindings: &bindings,
-            renderer: Some(renderer),
+            renderers: &BTreeMap::from([(SCREEN.into(), renderer.into())]),
             entries: &entries,
             storybook_folders: &BTreeMap::from([(STORIES.into(), ".storybook".into())]),
             declarations: &BTreeMap::new(),

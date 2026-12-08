@@ -167,10 +167,15 @@ fn many_exporters_keep_reference_keys_in_reverse_and_two_worker_scheduling() {
                 .resolution_digests
                 .insert(".storybook/preview.js".into(), "unnamed-preview".into());
         }
+        let renderers = fixture
+            .entries
+            .values()
+            .map(|source| (source.handle.replace("#default", ""), renderer.to_owned()))
+            .collect();
         let inputs = RenderInputs {
             generation: &generation,
             bindings: &fixture.bindings,
-            renderer: Some(renderer),
+            renderers: &renderers,
             entries: &fixture.entries,
             storybook_folders: &fixture.storybook_folders,
             declarations: &fixture.declarations,

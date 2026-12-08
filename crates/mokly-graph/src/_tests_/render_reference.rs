@@ -53,14 +53,6 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
         .map(|(handle, binding)| json!([handle, binding.path, binding.title]))
         .collect();
     let shared = text_digest(&json!([generation.environment, shared, unattributed]));
-    let renderer = inputs
-        .renderer
-        .map(|renderer| closure(graph, [renderer.to_owned()]));
-    // A renderer or preview that the module graph does not name has no content to
-    // key, so the modules that render with it keep the whole-bundle fallback.
-    let unnamed_renderer = inputs
-        .renderer
-        .is_some_and(|renderer| !graph.contains_key(renderer));
     let mut bindings: BTreeMap<&str, Vec<Value>> = BTreeMap::new();
     let mut exporters = BTreeSet::new();
     for (handle, binding) in inputs.bindings {
@@ -83,6 +75,7 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
     let mut modules = BTreeMap::new();
     for module in exporters {
         let preview;
+        let renderer;
         let extra = if let Some(folder) = stories.get(module) {
             preview = match folder.and_then(|folder| generation.storybook_previews.get(folder)) {
                 Some(Some(path)) if graph.contains_key(path) => {
@@ -93,9 +86,13 @@ pub(super) fn build(inputs: &RenderInputs<'_>, fallback: NodeKey) -> RenderKeys 
             };
             preview.as_ref()
         } else {
-            if unnamed_renderer {
-                continue;
-            }
+            // A renderer or preview that the module graph does not name has no content to
+            // key, so the modules that render with it keep the whole-bundle fallback.
+            renderer = match inputs.renderers.get(module) {
+                Some(renderer) if !graph.contains_key(renderer) => continue,
+                Some(renderer) => Some(closure(graph, [renderer.clone()])),
+                None => None,
+            };
             renderer.as_ref()
         };
         let mut members = closure(graph, [module.to_owned()]);

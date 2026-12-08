@@ -34,8 +34,9 @@ pub struct RenderInputs<'a> {
     pub generation: &'a JavaScriptGeneration,
     /// Every resolved definition handle with its path and title.
     pub bindings: &'a BTreeMap<String, ResolvedDefinition>,
-    /// Logical path of the configured renderer module.
-    pub renderer: Option<&'a str>,
+    /// The logical path of the renderer module of the part of each entry module, for
+    /// each part that names one.
+    pub renderers: &'a BTreeMap<String, String>,
     /// Rendering recipes by entry path. A story recipe's module renders with the
     /// Storybook preview and without the renderer.
     pub entries: &'a BTreeMap<String, RenderSource>,
@@ -178,7 +179,7 @@ pub fn with_catalogue_inputs<T>(
     generation: &JavaScriptGeneration,
     build: impl FnOnce(&RenderInputs<'_>) -> T,
 ) -> T {
-    let renderer = config.renderer();
+    let renderers = config.file_renderers(&catalogue.inventory.files);
     let declarations = catalogue
         .model
         .entries
@@ -191,7 +192,7 @@ pub fn with_catalogue_inputs<T>(
     build(&RenderInputs {
         generation,
         bindings: &catalogue.javascript.bindings,
-        renderer: renderer.as_deref(),
+        renderers: &renderers,
         entries: &catalogue.javascript.entries,
         storybook_folders: &config.storybook_folders(&catalogue.inventory.files),
         declarations: &declarations,

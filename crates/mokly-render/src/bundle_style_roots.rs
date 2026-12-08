@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptFolderGraph};
 use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
 
 use crate::error::{RenderError, Result};
@@ -111,8 +111,8 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
     let mut roots = Vec::new();
     let mut earlier_renderer = false;
     for graph in inputs.graphs {
-        let renderer = inputs.renderer.filter(|_| {
-            graph.renderer
+        let renderer = inputs.renderer.filter(|renderer| {
+            graph.renderers.get(*renderer) == Some(&FolderRenderer::Ready)
                 && graph
                     .roots
                     .iter()

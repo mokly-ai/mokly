@@ -1,7 +1,7 @@
 //! Configuration keys include every authored part.
 
 use mokly_catalogue::config_parts::PartConfig;
-use mokly_catalogue::config_types::{Config, ResolvedConfig};
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 
 use super::resolved;
 
@@ -23,7 +23,13 @@ fn editing_the_second_part_renderer_moves_the_configuration_key() {
             },
             file: "/repo/mokly.config.json".into(),
             repo_root: "/repo".into(),
-            modules: Default::default(),
+            modules: ResolvedModules {
+                renderers: vec![
+                    Some("first/renderer.tsx".into()),
+                    Some(format!("second/{renderer}")),
+                ],
+                ..Default::default()
+            },
             authored_inputs: Vec::new(),
             roots: Vec::new(),
         };

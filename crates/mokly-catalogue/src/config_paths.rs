@@ -1,6 +1,7 @@
 //! Configuration path spellings, the shared check of directory settings, and
 //! retained module identities.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
@@ -9,6 +10,7 @@ use crate::config::{invalid_path_text, normalize, relative};
 use crate::config_links;
 use crate::config_types::ResolvedConfig;
 use crate::config_validation::invalid;
+use crate::discovery::{SourceFile, SourceKind};
 use crate::error::{CatalogueError, Result};
 
 /// Check lexical and projected paths against the resolved repository root.
@@ -139,6 +141,25 @@ impl ResolvedConfig {
     /// The configured renderer module's resolved repository-relative identity.
     pub fn renderer(&self) -> Option<String> {
         self.modules.renderer.clone()
+    }
+
+    /// The resolved repository-relative identity of the renderer module of a
+    /// part, when the part names one.
+    pub fn part_renderer(&self, part: usize) -> Option<&str> {
+        self.modules.renderers.get(part)?.as_deref()
+    }
+
+    /// Give each entry module and stories file the renderer of its part, when
+    /// its part names one.
+    pub fn file_renderers(&self, files: &[SourceFile]) -> BTreeMap<String, String> {
+        files
+            .iter()
+            .filter(|file| matches!(file.kind, SourceKind::Module | SourceKind::Stories))
+            .filter_map(|file| {
+                let renderer = self.part_renderer(self.part_index_for_root(file.root_index))?;
+                Some((file.path.clone(), renderer.to_owned()))
+            })
+            .collect()
     }
 
     /// The configured PostCSS module's resolved repository-relative identity.

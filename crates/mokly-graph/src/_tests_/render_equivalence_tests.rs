@@ -7,6 +7,7 @@ use mokly_catalogue::render_sources::{
 };
 
 use crate::key::{NodeKind, key};
+use crate::render_closure::handle_module;
 
 use super::{RenderInputs, RenderKeys, render_reference};
 
@@ -85,7 +86,7 @@ fn generation() -> JavaScriptGeneration {
 #[test]
 fn shared_closures_and_fallbacks_keep_reference_keys() {
     let mut generation = generation();
-    let bindings = [
+    let bindings: BTreeMap<String, ResolvedDefinition> = [
         "specs/a#screen.mockup.tsx#default",
         "specs/a#screen.mockup.tsx#second",
         "specs/b.mockup.tsx#default",
@@ -148,10 +149,15 @@ fn shared_closures_and_fallbacks_keep_reference_keys() {
             Some("unnamed-renderer.tsx"),
             None,
         ] {
+            let renderers = bindings
+                .keys()
+                .filter_map(|handle| handle_module(&generation.modules, handle))
+                .filter_map(|module| Some((module.to_owned(), renderer?.to_owned())))
+                .collect();
             let inputs = RenderInputs {
                 generation: &generation,
                 bindings: &bindings,
-                renderer,
+                renderers: &renderers,
                 entries: &entries,
                 storybook_folders: &BTreeMap::from([(
                     "specs/button.stories.tsx".into(),

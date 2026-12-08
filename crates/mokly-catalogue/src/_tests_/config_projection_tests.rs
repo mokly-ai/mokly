@@ -151,7 +151,7 @@ fn a_linked_repository_accepts_roots_inside_its_resolved_target() {
     let config = resolved.unwrap();
     assert_eq!(config.repo_root, Path::new("/repo"));
     assert_eq!(config.roots[0].identity, Path::new("/repo/specs"));
-    assert_eq!(config.renderer().as_deref(), Some("source/renderer.tsx"));
+    assert_eq!(config.part_renderer(0), Some("source/renderer.tsx"));
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn a_part_resolves_its_paths_from_its_base_folder() {
         br#"{"parts":[{"dir":"docs","roots":[{"dir":"specs"}],"renderer":"renderer.tsx","postcss":"postcss.mjs","stylesheets":[{"match":"**","stylesheets":["styles.css"]}]}],"moduleResolution":{"packageRoots":["packages"]}}"#,
     );
     assert_eq!(resolved.roots[0].directory, Path::new("/repo/docs/specs"));
-    assert_eq!(resolved.renderer().as_deref(), Some("docs/renderer.tsx"));
+    assert_eq!(resolved.part_renderer(0), Some("docs/renderer.tsx"));
     assert_eq!(resolved.postcss().as_deref(), Some("docs/postcss.mjs"));
     assert_eq!(
         resolved

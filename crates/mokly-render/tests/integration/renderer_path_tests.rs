@@ -1,5 +1,6 @@
-//! The renderer of each part wraps the renders of its part, and a renderer that a
-//! configuration names through `..` still moves the keys it renders.
+//! The renderer of each part wraps the renders of its part and moves only the keys
+//! of the views that it wraps. A renderer that a configuration names through `..`
+//! still moves the keys it renders.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -11,7 +12,7 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_graph::types::GraphFactory;
 use mokly_sidecar::methods::Call;
 
-use super::render_key_tests::consumer;
+use super::render_key_tests::{consumer, keys, moved};
 use super::support::Consumer;
 
 /// Two parts, each with its own renderer, which marks its wrapper with its part.
@@ -27,14 +28,27 @@ fn screen(title: &str) -> String {
     )
 }
 
-#[test]
-fn each_part_wraps_its_screens_and_components_with_its_own_renderer() {
+/// Two parts with a screen each, a component of the second part, and an HTML screen of
+/// the first part that uses it. Each renderer marks its wrapper with its part and,
+/// with `css`, imports a stylesheet of its own.
+fn two_parts(css: bool) -> Consumer {
     let consumer = Consumer::new();
     consumer.write("mokly.config.json", PARTS);
     for part in ["first", "second"] {
+        let import = if css {
+            format!("import './{part}.css'; ")
+        } else {
+            String::new()
+        };
         consumer.write(
             &format!("{part}/renderer.tsx"),
-            &format!("export default ({{node}}) => <main data-part=\"{part}\">{{node}}</main>;"),
+            &format!(
+                "{import}export default ({{node}}) => <main data-part=\"{part}\">{{node}}</main>;"
+            ),
+        );
+        consumer.write(
+            &format!("{part}/{part}.css"),
+            &format!(".{part} {{ color: teal; }}"),
         );
     }
     consumer.write("first/specs/home.mockup.tsx", &screen("Home"));
@@ -44,6 +58,12 @@ fn each_part_wraps_its_screens_and_components_with_its_own_renderer() {
         "first/specs/board.screen.html",
         "---\ntitle: Board\n---\n\n<app-badge></app-badge>\n",
     );
+    consumer
+}
+
+#[test]
+fn each_part_wraps_its_screens_and_components_with_its_own_renderer() {
+    let consumer = two_parts(false);
     let generation = consumer.generation(consumer.prepare().unwrap());
     for (path, own, other) in [
         ("home", "first", "second"),
@@ -63,6 +83,23 @@ fn each_part_wraps_its_screens_and_components_with_its_own_renderer() {
             "{path}: {html}"
         );
     }
+}
+
+#[test]
+fn an_edit_of_one_part_renderer_moves_only_the_keys_of_the_views_that_it_wraps() {
+    let consumer = two_parts(false);
+    let before = keys(&consumer);
+    consumer.replace(
+        "second/renderer.tsx",
+        "data-part=\"second\"",
+        "data-part=\"second\" data-edited=\"yes\"",
+    );
+    let after = keys(&consumer);
+    // The board of the first part renders the badge of the second part.
+    assert_eq!(
+        moved(&before, &after),
+        BTreeSet::from(["away".into(), "badge".into(), "board".into()])
+    );
 }
 
 /// Every document key of the configuration in `app/`, which names `../renderer.tsx`.

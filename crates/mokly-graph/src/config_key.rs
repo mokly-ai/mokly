@@ -10,7 +10,14 @@ use crate::key::{NodeKey, NodeKind, data_key};
 pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
     let mut input = config.render_key_settings();
     input.repo_root = Some(".".into());
-    input.renderer = config.renderer();
+    match &mut input.parts {
+        Some(parts) => {
+            for (index, part) in parts.iter_mut().enumerate() {
+                part.renderer = config.part_renderer(index).map(str::to_owned);
+            }
+        }
+        None => input.renderer = config.part_renderer(0).map(str::to_owned),
+    }
     input.postcss = config.postcss();
     if let Some(CompilerConfig::Options(options)) = &mut input.compiler {
         options.config.clone_from(&config.modules.compiler_config);
