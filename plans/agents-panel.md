@@ -3243,7 +3243,8 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     the grant is gone or marked, and `unavailable` otherwise.
   - When GitHub names both branches, the head wins, because no pull request
     opens without its head. Any other shape of GitHub's error list counts as
-    naming neither branch.
+    naming neither branch. A body that does not decode also names neither
+    branch, with a warning.
   - The merged pull request with the highest number gives the base, and the
     open pull request with the highest number is the 200 answer. Each list
     reads one page of 100, newest first.

@@ -20,7 +20,7 @@ use super::fixtures::{api, client, now, response};
 /// The method, the endpoint, the token and the JSON body of one request.
 type Sent = (Method, Endpoint, Option<String>, Option<Value>);
 
-const REPOSITORY: &str = "octocat/Hello-World";
+pub(super) const REPOSITORY: &str = "octocat/Hello-World";
 
 /// A client whose transport, the production `RetryingHttp`, answers each
 /// request with the next of `answers`, and the requests that it was sent.
@@ -69,7 +69,7 @@ fn answer(status: u16, body: Value) -> Response {
     }
 }
 
-fn member() -> Secret {
+pub(super) fn member() -> Secret {
     Secret::new("ghu_member".into())
 }
 
@@ -130,45 +130,7 @@ fn a_create_refused_with_422_names_the_head_the_base_or_neither_from_the_error_f
         |field: &str| json!({"resource": "PullRequest", "field": field, "code": "invalid"});
     let custom =
         |message: &str| json!({"resource": "PullRequest", "code": "custom", "message": message});
-    let cases = [
-        (
-            "a missing head",
-            json!([invalid("head")]),
-            CreateRefusal::Head,
-        ),
-        (
-            "a missing base",
-            json!([invalid("base")]),
-            CreateRefusal::Base,
-        ),
-        (
-            "both branches missing",
-            json!([invalid("base"), invalid("head")]),
-            CreateRefusal::Head,
-        ),
-        (
-            "an open pull request",
-            json!([custom("A pull request already exists for octocat:head.")]),
-            CreateRefusal::Neither,
-        ),
-        (
-            "no new commit",
-            json!([custom("No commits between base and head")]),
-            CreateRefusal::Neither,
-        ),
-        (
-            "another field",
-            json!([invalid("title")]),
-            CreateRefusal::Neither,
-        ),
-        (
-            "an error as text",
-            json!(["Head is invalid"]),
-            CreateRefusal::Neither,
-        ),
-        ("no error list", Value::Null, CreateRefusal::Neither),
-    ];
-    for (case, errors, expected) in cases {
+    let failed = |errors: Value| {
         let mut body = json!({
             "message": "Validation Failed",
             "documentation_url": "https://docs.github.com/rest/pulls/pulls#create-a-pull-request",
@@ -176,7 +138,56 @@ fn a_create_refused_with_422_names_the_head_the_base_or_neither_from_the_error_f
         if !errors.is_null() {
             body["errors"] = errors;
         }
-        let (github, _) = recording(vec![answer(422, body)]);
+        answer(422, body)
+    };
+    let not_json = Response {
+        status: 422,
+        headers: Default::default(),
+        body: b"Validation Failed".to_vec(),
+    };
+    let cases = [
+        (
+            "a missing head",
+            failed(json!([invalid("head")])),
+            CreateRefusal::Head,
+        ),
+        (
+            "a missing base",
+            failed(json!([invalid("base")])),
+            CreateRefusal::Base,
+        ),
+        (
+            "both branches missing",
+            failed(json!([invalid("base"), invalid("head")])),
+            CreateRefusal::Head,
+        ),
+        (
+            "an open pull request",
+            failed(json!([custom(
+                "A pull request already exists for octocat:head."
+            )])),
+            CreateRefusal::Neither,
+        ),
+        (
+            "no new commit",
+            failed(json!([custom("No commits between base and head")])),
+            CreateRefusal::Neither,
+        ),
+        (
+            "another field",
+            failed(json!([invalid("title")])),
+            CreateRefusal::Neither,
+        ),
+        (
+            "an error as text",
+            failed(json!(["Head is invalid"])),
+            CreateRefusal::Neither,
+        ),
+        ("no error list", failed(Value::Null), CreateRefusal::Neither),
+        ("a body that is not JSON", not_json, CreateRefusal::Neither),
+    ];
+    for (case, refused, expected) in cases {
+        let (github, _) = recording(vec![refused]);
 
         let outcome = UserPullRequests::create(&github, &member(), REPOSITORY, &new_pull_request());
 

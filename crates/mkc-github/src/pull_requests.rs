@@ -1,7 +1,7 @@
 //! PR read, review, diff-comment and user-token create and read provider adapters.
 
 use mkc_github_interface::credentials::Secret;
-use mkc_github_interface::error::{Error, ErrorResultExt, Result};
+use mkc_github_interface::error::{Error, Result};
 use mkc_github_interface::http::Method;
 use mkc_github_interface::pull_requests::{
     Comment, CreateOutcome, CreateRefusal, Created, HeadPullRequests, NewPullRequest, PullRequest,
@@ -11,12 +11,12 @@ use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
-use crate::client::{GitHub, json, repository_path};
+use crate::client::{GitHub, json, repository_owner_and_path, repository_path};
 use crate::response;
 
 /// The body of GitHub's 422 answer to a create. Only the `field` of each
 /// listed error counts, never the message text.
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Invalid {
     #[serde(default)]
     errors: Vec<InvalidItem>,
@@ -117,7 +117,7 @@ impl UserPullRequests for GitHub {
         let path = format!("{}/pulls", repository_path(repository)?);
         let answer = self.user_exchange(token, Method::Post, path, json(pull)?)?;
         if answer.status == 422 {
-            return Ok(CreateOutcome::Refused(refusal(&answer.body)?));
+            return Ok(CreateOutcome::Refused(refusal(&answer.body)));
         }
         Ok(CreateOutcome::Opened(response::decode(answer)?))
     }
@@ -128,10 +128,7 @@ impl UserPullRequests for GitHub {
         repository: &str,
         query: &HeadPullRequests,
     ) -> Result<Vec<PullRequest>> {
-        let root = repository_path(repository)?;
-        let Some((owner, _)) = repository.split_once('/') else {
-            return Err(Error::InvalidRequest);
-        };
+        let (owner, root) = repository_owner_and_path(repository)?;
         if query.head.is_empty() || query.base.as_deref() == Some("") {
             return Err(Error::InvalidRequest);
         }
@@ -163,23 +160,32 @@ impl UserPullRequests for GitHub {
 }
 
 /// What GitHub named in the 422 `body` of a create. The head wins over the
-/// base, because no pull request opens without its head.
-fn refusal(body: &[u8]) -> Result<CreateRefusal> {
-    let invalid: Invalid =
-        serde_json::from_slice(body).context("decode GitHub's refusal of a pull request")?;
+/// base, because no pull request opens without its head. A body that does not
+/// decode names neither branch. Its warning gives the kind and the position of
+/// the decode error, because the error's text can quote the body.
+fn refusal(body: &[u8]) -> CreateRefusal {
+    let invalid = serde_json::from_slice::<Invalid>(body).unwrap_or_else(|error| {
+        tracing::warn!(
+            category = ?error.classify(),
+            line = error.line(),
+            column = error.column(),
+            "GitHub's refusal of a pull request did not decode and names neither branch"
+        );
+        Invalid::default()
+    });
     let names = |wanted: Field| {
         invalid
             .errors
             .iter()
             .any(|item| matches!(item, InvalidItem::Named { field } if *field == wanted))
     };
-    Ok(if names(Field::Head) {
+    if names(Field::Head) {
         CreateRefusal::Head
     } else if names(Field::Base) {
         CreateRefusal::Base
     } else {
         CreateRefusal::Neither
-    })
+    }
 }
 
 /// `value` with every byte other than an ASCII letter or digit escaped, for

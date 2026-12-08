@@ -57,7 +57,9 @@ token is final, because only the token's owner can renew it.
   `CreateOutcome::Opened` with the new pull request. A 422 gives
   `CreateOutcome::Refused` with the branch that GitHub named. The `field` of
   each listed error names the branch, never the message. The head wins when
-  GitHub names both branches.
+  GitHub names both branches. A 422 body that does not decode names neither
+  branch, and a warning gives the kind and the position of the decode error,
+  never the body.
 - `list_by_head` sends
   `GET /repos/{owner}/{repo}/pulls?state=&head={owner}:{branch}[&base=]&per_page=100`.
   It reads one page, the newest 100.
