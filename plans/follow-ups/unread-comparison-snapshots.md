@@ -1,7 +1,7 @@
 # Compared builds still write unread before files
 
 - **Severity:** Low. **Effort:** Large (estimate). **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-11-01, from decision 2 of the closed "Index and Ownership
   File Sizes" workspace, the proposed fifth decision and an outside-scope
   note of the closed "dedup 4" workspace, all of 2026-10-27. Updated on
@@ -36,7 +36,8 @@
 - **Reason:** On 2026-12-03 the user chose that the smaller catalogue JSON
   change builds only the case where nothing compares, so the rest of this
   decided rule ships in its own change after that merge. Since the view
-  pass of #734, option C needs a rule change that no user decision covers.
+  pass of #734, the closing work can build the rule by removing staged
+  files.
 
 - **Source:** Design.
 - **Category:** Performance.
@@ -315,26 +316,23 @@
       no copy of the viewer's comparison rule. A rare component row whose
       flag is true while no selection compares it keeps a few extra
       snapshots.
-    - Like D, it holds each skipped document until the embed scan ends.
-      Commit `4a2abae9f` deleted `DeferredDocuments::defer`, which since
-      commit `10379ccb7` had held a document by its route only, unread. The
-      view pass has the bytes of each document at its turn, so B holds the
-      bytes.
-    - The closing work sets the row flag after the view pass, which writes
-      each differing before document at its view's turn. So B must hold the
-      bytes of every differing document of a view until `BeforeFiles::close`,
-      and decide there. On a pull request whose views all change, B holds
-      every before document: 16 MiB in memory and the rest as spill files.
-    - A render again after the view pass would keep no bytes. But a decision
-      under "Writes" in `docs/protocol/mokly-build-pass.md` rejects base
-      reads after the view pass, because they render views again.
-    - So B changes the same rules as D: the before side rule of
-      `docs/protocol/mokly-comparison-serving.md`, the hold rule of
-      `docs/protocol/mokly-export.md:140-144`, and the write rule under
-      "Writes" in `docs/protocol/mokly-build-pass.md`. It changes the last
-      two because it holds the bytes of documents that differ from their
-      current pages. B also changes the text on the before side in
-      `crates/mokly-static/README.md`.
+    - The view pass keeps writing each differing before document into the
+      pending generation at its view's turn. The closing work sets the row
+      flags after the view pass, so `BeforeFiles::close` decides there. It
+      removes the staged before documents that no reader opens before
+      `PendingComparison::finish` names the generation. The pending
+      generation is part of the private stage, so a removed document never
+      reaches the output. `BeforeFiles::close_empty` already does the
+      extreme case: it discards the whole pending generation.
+    - `PendingComparison` records each written file in its inventory, and
+      `finish` names the generation from that inventory. It has no removal
+      of a written file yet, so B adds one that removes the file and its
+      entry.
+    - So B holds no bytes beyond the hold rule of
+      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
+      It changes the before side rule of
+      `docs/protocol/mokly-comparison-serving.md`, and the text on the before
+      side in `crates/mokly-static/README.md`.
     - Test it with a screen whose mobile view is Changed by a mobile-only
       style rule and whose desktop view is `ignored-only`. In the Overlay
       compare mode with both viewports, both panes of both views load, and no
@@ -345,9 +343,10 @@
       `tests/browser/comparison_modes.spec.ts`, or in another spec that opens
       the Overlay compare mode.
     - In the example it removes the same 2 files as D, because no unmarked
-      view outside a compared row differs there. Effort: Large (estimate),
-      because it moves the write of every differing view document from the
-      view pass to the closing work.
+      view outside a compared row differs there. Effort: Medium (estimate),
+      because the writes of the view pass stay as they are, and B adds one
+      removal step to the closing work, with its test and the browser
+      fixture.
   - **C.** Do B, with its test. Also write a before resource or a copy of a
     public file only when a kept document reaches it.
     - Keep both viewer faces in each generation that holds a file. The plan
@@ -386,16 +385,17 @@
       built. C keeps `close_empty` and `mark_equal_views`, and it rewrites
       `BeforeFiles::close` around the marker that the helper sets. One test
       table covers the marker rule of both paths.
-    - Under the view pass, C cannot keep every protocol rule as it stands.
-      To skip a differing document until the embed scan ends, C must hold
-      its bytes, as B does. That changes the hold rule of
-      `docs/protocol/mokly-export.md:140-144` and the write rule under
-      "Writes" in `docs/protocol/mokly-build-pass.md`. To render the document
-      again at the end when a reader embeds it, C needs a base read after
-      the view pass, which a decision under "Writes" in
-      `docs/protocol/mokly-build-pass.md` rejects. No user decision covers
-      either change. So the branch that applies C asks the user which rule
-      changes before it starts.
+    - Like B, C removes each staged before document that no reader opens in
+      the closing work, before it names the generation. For the resource
+      narrowing, the closing work needs the resources that each kept
+      document reaches. It can read the staged bytes of each kept document
+      back from the stage, as `DeferredDocuments::write_embedded` already
+      reads spilled documents. Or the view pass can record the resource
+      references of each document as compact facts at its turn, as the
+      decision under "Writes" in `docs/protocol/mokly-build-pass.md` allows:
+      the view pass "keeps only the facts that the closing work needs". In
+      both cases C holds no bytes beyond the hold rule of
+      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
     - Rewrite the before side rule at
       `docs/protocol/mokly-comparison-serving.md:88-118`. Keep its rule of no
       file, at lines 67-86, first, and keep both faces in its last
@@ -404,7 +404,9 @@
       `docs/protocol/mokly-changes-serving.md:3`. Remove only the first
       sentence of `docs/protocol/mokly-export-delivery.md:3`, because the
       other sentences of that line link two other items. Also update
-      `docs/protocol/mokly-changes-serving.md:52-57`.
+      `docs/protocol/mokly-changes-serving.md:52-57`, and widen the sentence
+      under "Writes" in `docs/protocol/mokly-build-pass.md` that says which
+      before documents of the view pass reach the output.
     - C also changes the sentence of `crates/mokly-static/README.md` that
       keeps every before resource. The face sentence of that README and the
       `FONT_FACES` comment at `crates/mokly-model/src/namespace.rs:7-10` stay
@@ -454,36 +456,39 @@
     - A missing resource shows a before pane without its stylesheet, so a
       reader can see a change that does not exist. Test that each pane of a
       compared row and each removed preview loads every resource that it
-      requests. Effort: Large (estimate).
+      requests. Effort: Large (estimate). The removal step is small, but C
+      also adds the walk of the generated stylesheets of each kept document
+      and of the addresses in them, rewrites `BeforeFiles::close` around the
+      marker, and changes the five pinned tests above.
   - **D.** Write the before snapshot of a current page or Markdown document
     only when a before document or a copied public file embeds it, whatever
     its bytes. Keep the other rules.
     - The embed scan is complete after the last copied public file and the
       generated resource check, the call of
       `EmbeddedDocuments::check_resources` in `write_resources`. The view
-      pass must hold every page and Markdown before document, also one that
-      differs, until then. Keep the fallback that retains all before
-      documents.
-    - Commit `4a2abae9f` deleted `DeferredDocuments::defer`, which since
-      commit `10379ccb7` had held a document by its route only, unread. The
-      view pass has the bytes of each document at its turn. So D holds the
-      bytes of each page and Markdown document that differs in
-      `DeferredDocuments`. The store keeps up to 16 MiB in memory and the
-      rest in the private stage.
-    - A render again at the end, when a reader embeds the document, would
-      keep no bytes. But a decision under "Writes" in
-      `docs/protocol/mokly-build-pass.md` rejects base reads after the view
-      pass, because they render views again.
-    - `docs/protocol/mokly-export.md:140-144` allows the hold only for before
-      documents that repeat a current document. "Writes" in
-      `docs/protocol/mokly-build-pass.md` writes every other before document
-      while its view is in the window. So D changes both rules. D also
-      changes the page and Markdown document case at
+      pass keeps writing each differing page and Markdown before document at
+      its turn. After the embed scan, the closing work removes each such
+      staged document that nothing embeds and no removed preview reads,
+      before it names the generation, with the removal step of B. Keep the
+      fallback that retains all before documents.
+    - So D holds no bytes beyond the hold rule of
+      `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
+      It changes only the page and Markdown document case at
       `docs/protocol/mokly-comparison-serving.md:93-95`.
     - In the example it removes the 2 unread Markdown snapshots of the older
       base. It keeps the unread snapshots of unmarked Unmodified views outside
       compared rows. Effort: Small.
 - **Left out:**
+  - Hold the bytes of each differing before document until the closing work
+    decides, or render it again after the view pass. A hold keeps the bytes,
+    because commit `4a2abae9f` deleted `DeferredDocuments::defer`, which had
+    held a document by its route only since commit `10379ccb7`. It breaks
+    the hold rule of `docs/protocol/mokly-export.md:140-144`, which allows
+    only before documents that repeat a current document, and the write
+    rule under "Writes" in `docs/protocol/mokly-build-pass.md`. A render
+    again needs a base read after the view pass, which a decision of that
+    section rejects, because it renders views again. The removal of staged
+    files in the closing work needs neither.
   - Render the before files on demand, as Serve does. A static host cannot
     render, so a comparison that it serves would fail.
   - Store each unread file once by its content address. Every unread file
@@ -552,11 +557,10 @@
     clearly. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md): its
     recommended option C keeps `DeferredDocuments` and spills into one
-    unnamed scratch file, so options B and D here, which hold more
-    documents, spill more bytes into that file. Its option E removes the
-    byte hold of `DeferredDocuments`, so B and D here would then render each
-    kept document again after the view pass. Neither item waits for the
-    other.
+    unnamed scratch file. Options B and D here hold no more documents than
+    today, because they remove staged files in the closing work. Its option
+    E removes the byte hold of `DeferredDocuments`, which every option here
+    keeps for the equal before documents. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): options B
     and D here change `same_document`, which held a seventh copy of the view
     match rule until 2026-12-02 and now finds the marked view by its route.
@@ -599,14 +603,12 @@
   the before snapshots that B removes, and the before resources and public
   file copies that no kept document reaches. It keeps both faces, as the
   plan text of the decision of 2026-11-28 did. C is also the wider fix.
-- **Action:** ask the user, because since the view pass of #734 option C
-  must either hold the bytes of each differing before document until the
-  pass closes, which changes the hold rule of `docs/protocol/mokly-export.md`
-  and the write rule under "Writes" in `docs/protocol/mokly-build-pass.md`,
-  or render such documents again after the pass, which a decision under
-  "Writes" in `docs/protocol/mokly-build-pass.md` rejects. The user decided
-  the rule of C on 2026-11-28, before that pass existed, and no recorded
-  decision covers either change.
+- **Action:** fix after merge, apply C, because the user decided the rule
+  of C on 2026-11-28 and moved its rest out of the smaller catalogue JSON
+  change on 2026-12-03, and since the view pass of #734 the closing work can
+  build it by removing staged files, with no change to the hold rule of
+  `docs/protocol/mokly-export.md` or the write rule of
+  `docs/protocol/mokly-build-pass.md`.
 - **Done when:** The before side rule of
   `docs/protocol/mokly-comparison-serving.md` states C. Its rule of no file
   applies first: no rename retention, embed retention, or other retention

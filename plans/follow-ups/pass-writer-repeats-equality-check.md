@@ -49,7 +49,7 @@
 - **Related:**
   - `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: the same fact and its documented meaning, the comment of the usage skip at `projection_inputs.rs:14-18`.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B removes the usage skip at `projection_inputs.rs:29-31`. That removes the `MissingViewUsage` risk here, and option B here then carries the fact only for the snapshots and the marker. Neither item waits for the other.
-  - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `comparison_files::same_document` and `BeforeFiles::write`, and its option B keys the snapshot rule to the `sameDocument` marker, which option B here derives from the stored fact. A branch that does one should check the other.
+  - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `comparison_files::same_document` and `BeforeFiles::close`, and its option B keys the snapshot rule to the `sameDocument` marker, which option B here derives from the stored fact. A branch that does one should check the other.
   - `plans/follow-ups/stage-entries-before-install.md`: its option E removes the byte hold of `DeferredDocuments`, where option B here stores the compared equality. Under that option E, B stores the fact with the route alone.
   - `plans/follow-ups/embedded-document-closures.md`: a weak link, the same embed scan of `BeforeFiles::write` and the same `same_document` function.
   - `plans/follow-ups/detail-view-match-copies.md`: the same function. B and D here remove the `equal_bytes` parameter of `comparison_files::same_document`, whose route match, at `crates/mokly-static/src/comparison_files.rs:95-97`, that item keeps.

@@ -257,9 +257,9 @@
   `4a2abae9f` is the second.
 - **Related:**
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
-    options B and D hold more before documents in `DeferredDocuments`, so
-    they spill more bytes. E here removes that hold. Neither item waits for
-    the other.
+    options B and D remove staged before documents in the closing work, so
+    they hold no more documents in `DeferredDocuments` than today. E here
+    removes that hold. Neither item waits for the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C gives the static build the embedding edges of the files that
     the closure walk reads, in place of its own scan. The view pass still
