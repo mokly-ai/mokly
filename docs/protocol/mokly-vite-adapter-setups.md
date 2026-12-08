@@ -1,7 +1,5 @@
 # Vite Adapter Setups
 
-Status: The entries and the renderer of a part without a Storybook folder still run in the graph of the first Storybook folder when the catalogue has one, and the app setup still loads the Vite config of the configuration directory. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup.
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the setup of each part, the app setup, and the command, the mode, and
 the Vite root of each setup. The

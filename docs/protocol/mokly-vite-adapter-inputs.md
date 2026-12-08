@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: A part without a Storybook folder does not have the app setup of its base folder yet, so the Vite config and env candidates of a base folder are inputs only when that folder is the configuration directory. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each such part its app setup, with these inputs on both sides. Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The [Next.js env files item](../../plans/follow-ups/nextjs-dotenv-other-node-env.md) decides which env files are inputs.
+Status: Under a `NODE_ENV` such as `staging`, the Next.js Storybook setup reads the `production` env files, which are not inputs of the setup yet. Serve then misses their edits, and the base side does not apply its precedence rules to them. The [Next.js env files item](../../plans/follow-ups/nextjs-dotenv-other-node-env.md) decides which env files are inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the

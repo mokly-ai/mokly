@@ -2757,60 +2757,141 @@ Files: `crates/mokly-sidecar/src/bundle_params.rs` and its generated types,
 
 Each part compiles with its own setup (C17 to C19, C21, C22, C27).
 
-- [ ] Add each part's base folder to the request, beside the Storybook
+- [x] Add each part's base folder to the request, beside the Storybook
       folder candidate that Milestone 7 adds. Delete `storybookFolders`,
       `viteInputs.entryFolders`, and `viteInputs.storybookFolders`. Derive
       each file's folder from its part.
-- [ ] Move the readers of a root's folder copy to the part, except
+  - [x] My call of 2026-12-08: the field is `BundlePart.dir`, the
+        repository-relative base folder, left out for the repository root,
+        as the other paths of `BundlePart` are repository-relative. The
+        request lists one part for each part of the configuration. The render
+        environment of the keys leaves the base folder out, as it leaves out
+        the Storybook folder of a part, because both reach the keys through
+        the name of the folder graph and its setup digest. So the document
+        keys and the contract fixtures stay.
+- [x] Move the readers of a root's folder copy to the part, except
       `crates/mokly-render/src/vite_stylesheets.rs`, which Milestone 11
       rewrites: `crates/mokly-render/src/{bundle,bundle_inputs,graph}.rs` and
       `crates/mokly-graph/src/{render_inputs,render_preparation}.rs`.
-- [ ] Open one graph for each distinct setup. A part without a folder uses the
+  - [x] `bundle_inputs.rs` read the folder copy of each root for the deleted
+        folder maps, and `bundle.rs` read the stories folder map of the
+        request. Both now take the folder of the part. `graph.rs` and the two
+        files of `crates/mokly-graph` already read the part.
+  - [x] `vite_stylesheets.rs` counts the Storybook folders of the parts in
+        place of the deleted folder list, so its temporary state of Milestone
+        11 stays.
+- [x] Open one graph for each distinct setup. A part without a folder uses the
       app setup of its base folder, with that folder as the Vite root.
-- [ ] Select React with the setup of the first part (C18).
-- [ ] Call the optional file once for each setup. `app()` loads the Vite config
+  - [x] My call of 2026-12-08: the name of a graph, which
+        `ViteFolderGraph.folder` carries and which keys the graph in the
+        CSS Modules maps, the story registrations, and `transformViteCss`, is
+        the Storybook folder of a Storybook setup, or `./` and the base folder
+        of an app setup, so `./` for the repository root. Reason: these maps
+        need a string key, and no normalized repository-relative path starts
+        with `./`, so an app setup never takes the name of the Storybook
+        folder of another part. Rejected: the base folder alone, which can
+        equal the Storybook folder of another part, and a structured setup in
+        each map. `TransformViteCss.storybook_folder` keeps its name and
+        carries the name of the graph until Milestone 11 changes the request.
+  - [x] My call of 2026-12-08: the setup of each part gets a graph, also a
+        setup in which no file and no renderer of the part compiles, because
+        the setup rules count the setup of each part, and Milestone 11
+        transforms the stylesheets of such a part with it.
+  - [x] My call of 2026-12-08: until Milestone 11, a later graph of an app
+        setup delivers its renderer copy at the prefixed route of its name,
+        such as `styles/x~2e/apps/site/{renderer module path}.css`. The status
+        lines of the route pages say that this route does not have its form
+        yet.
+- [x] Select React with the setup of the first part (C18).
+  - [x] My call of 2026-12-08: the files of a part that compile are its entry
+        modules and stories files in the request, so a part with only HTML
+        entries, also with a renderer, leaves React to the next part. With no
+        such file, the setup of the first part selects React. Reason: such a
+        part renders no React content, and C18 names the parts whose files
+        compile.
+- [x] Call the optional file once for each setup. `app()` loads the Vite config
       of the part's base folder for an app setup (C19).
-  - [ ] Add `setupFolder` to the call of the optional file, under answer C of
+  - [x] Add `setupFolder` to the call of the optional file, under answer C of
         Decision 5 and C47: the absolute path of the setup folder in the
         source root of the side, in `packages/mokly/src/vite.ts` and
         `vite-project-config.ts:96-130`.
-  - [ ] Test: two parts without a Storybook folder and with different base
+  - [x] Test: two parts without a Storybook folder and with different base
         folders give two calls, each with the `setupFolder` of its own base
         folder, and the optional file changes one of the two setups only.
         Break: both calls get the same value.
-- [ ] Make the Vite config and env candidates of each app setup's base folder
+    - [x] In `tests/sidecar_vite_app_setups.test.ts`.
+- [x] Make the Vite config and env candidates of each app setup's base folder
       setup inputs, on both sides.
-- [ ] Name an app setup in the split clause (C21).
-- [ ] Owner aliases (C22):
-  - [ ] Build them when two or more setups exist, also when one of them is an
+  - [x] The app setup starts at the base folder, so its config lookup and its
+        env directory are there. Test, in
+        `tests/sidecar_vite_app_setups.test.ts`, on the head and the base
+        side: the screen gets the define of the base folder's Vite config and
+        the value of its `.env`, and both are setup inputs. Break: the app
+        setup starts at the configuration directory.
+- [x] Name an app setup in the split clause (C21).
+  - [x] Test, in `tests/sidecar_vite_app_setup_aliases.test.ts`, with the app
+        setup in each slot of the clause. Break: the clause names the app
+        setup as a Storybook folder.
+- [x] Owner aliases (C22):
+  - [x] Build them when two or more setups exist, also when one of them is an
         app setup (`vite-contexts.ts:55-58`).
-  - [ ] In the graph of an app setup, apply no owner aliases to a file of the
+  - [x] In the graph of an app setup, apply no owner aliases to a file of the
         workspace package that holds the setup's base folder
         (`vite-owner-aliases.ts:21-58`). Storybook graphs keep today's rule.
-- [ ] Delete the first-root rule for entries (`vite-entries.ts:32-34`) and for
+- [x] Delete the first-root rule for entries (`vite-entries.ts:32-34`) and for
       React (`vite-contexts.ts:52-75`). Delete the sidecar's `.storybook`
       default (`storybook-folders.ts:27-29`, `vite-project-config.ts:24-27`).
-- [ ] Move each test that relies on the first-root rule for entries or React,
+  - [x] The temporary state of C32 for the entries and the renderer of a part
+        without a Storybook folder went in the sidecar and in the renderer
+        copy of each part in `crates/mokly-render/src/renderer_copies.rs`,
+        which now takes the graph of the part's setup. Test, in
+        `crates/mokly-render/src/_tests_/renderer_copies_tests.rs`: a part
+        takes the copy of its Storybook graph, or else of its app setup
+        graph. Break: the first graph, or the first graph of either name.
+  - [x] My call of 2026-12-08: a stories file whose part names no Storybook
+        folder gets no preview. A request without parts has one part in the
+        source root, and a file without a part takes the first part. Only a
+        hand-built request has these cases.
+  - [x] My call of 2026-12-08: until Milestone 11, the location steps of a
+        stylesheet that no graph imports run over the Storybook setups, and
+        their fallback is the setup of the first part, in place of the first
+        folder.
+- [x] Move each test that relies on the first-root rule for entries or React,
       and each test that passes the folder maps, with every assertion.
-- [ ] Tests:
-  - [ ] A catalogue has a part with a folder and a part without one. The
+  - [x] The fixture `tests/fixtures/storybook_folder_graphs.ts` gives each
+        file the part of its folder through `folderParts`, and its `loose`
+        part names the central folder, so every assertion of the tests that
+        relied on the first-root rule stays. Changed expectations: the test
+        of a part without files in `tests/sidecar_vite_part_renderers.test.ts`
+        expects the renderer in the app setup graph of the part's base
+        folder, not in the first graph, and the CommonJS optional file test
+        in `tests/sidecar_vite_storybook_optional.test.ts` names the base
+        folder of its part, which is the configuration directory in the flat
+        shape.
+- [x] Tests:
+  - [x] A catalogue has a part with a folder and a part without one. The
         second part's screen compiles with the alias of its own base folder's
         Vite config. The folder's preview mocks do not reach it. Break: it runs
         in the first folder's graph.
-  - [ ] React comes from the first part's setup. Break: another graph selects
+  - [x] React comes from the first part's setup. Break: another graph selects
         React.
-  - [ ] A catalogue has one Storybook part and one app setup part. An app
+    - [x] Both in `tests/sidecar_vite_app_setups.test.ts`. The React test
+          also covers a first part without files.
+  - [x] A catalogue has one Storybook part and one app setup part. An app
         screen imports the source of the component package, and `@/` in that
         package resolves with the alias of the package's Storybook folder.
         Break: Mokly builds no owner aliases for one Storybook folder.
-  - [ ] A repository-root `.storybook` folder has an alias, and a part with an
+  - [x] A repository-root `.storybook` folder has an alias, and a part with an
         app setup in its own workspace package has an alias with the same key
         in its own Vite config. A file of that package resolves the key with
         the part's own alias. Break: the alias of the repository-root
         Storybook applies first.
-- [ ] Update the READMEs of `crates/mokly-sidecar`,
+    - [x] Both in `tests/sidecar_vite_app_setup_aliases.test.ts`.
+- [x] Update the READMEs of `crates/mokly-sidecar`,
       `packages/mokly/src/sidecar`, and `crates/mokly-render`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/config-parts/m10/`.
 
 ## Milestone 11: Stylesheets and renderer routes of part setups
 

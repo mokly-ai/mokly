@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Mocks
 
-Status: The entries without a Storybook folder still run in the graph of the first Storybook folder, so the mocks of its preview reach them. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part without a folder the app setup of its base folder. With the adapter off, Mokly does not find an `sb.mock()` call yet when a TypeScript wrapper such as `as` surrounds its argument, `sb`, or `sb.mock`, or when `+` joins its module name. The [mock scan item](../../plans/follow-ups/storybook-mock-scan-type-assertions.md) finds the wrapped calls.
+Status: With the adapter off, Mokly does not find an `sb.mock()` call yet when a TypeScript wrapper such as `as` surrounds its argument, `sb`, or `sb.mock`, or when `+` joins its module name. The [mock scan item](../../plans/follow-ups/storybook-mock-scan-type-assertions.md) finds the wrapped calls.
 
 This page continues the
 [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md). It defines

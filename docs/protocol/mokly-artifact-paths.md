@@ -1,6 +1,6 @@
 # Path-Derived Artifact Paths
 
-Status: Mokly does not compile the app setup of a part yet, so no route names the base folder of an app setup. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part, and [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives its later graphs their route.
+Status: The route of a later graph of an app setup does not name its base folder in the form of the route rules yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives the later graphs of an app setup their route.
 
 ## Layout
 

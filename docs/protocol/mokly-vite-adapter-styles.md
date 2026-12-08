@@ -1,6 +1,6 @@
 # Vite Adapter Stylesheets
 
-Status: The graphs still follow the Storybook folders of the roots, in the order of the first root that names each folder. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each part its own setup and orders the graphs by their parts. A later graph of an app setup has no route for its renderer stylesheet yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it the route of its base folder.
+Status: A later graph of an app setup does not deliver its renderer stylesheet at the route of its base folder yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives it that route.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.

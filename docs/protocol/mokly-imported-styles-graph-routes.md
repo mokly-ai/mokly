@@ -1,6 +1,6 @@
 # Imported Stylesheet Routes Of Later Graphs
 
-Status: Mokly does not compile the app setup of a part yet. So no later graph has the route of an app setup, and no route writes the repository root as `x~`. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part, and [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives its later graphs this route.
+Status: The route of a later graph of an app setup does not have the form of this rule yet. [Milestone 11 of the configuration parts plan](../../plans/config-parts.md#milestone-11-stylesheets-and-renderer-routes-of-part-setups) gives the later graphs of an app setup this route.
 
 This page continues the
 [routes of the imported stylesheet contract](./mokly-imported-styles.md#routes-and-ownership).

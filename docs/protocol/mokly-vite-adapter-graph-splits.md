@@ -1,6 +1,6 @@
 # Vite Adapter Graph Splits
 
-Status: A part without a Storybook folder does not have the graph of its own app setup yet, so the clause names only Storybook folders. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives each such part its app setup and names that setup in the clause. The split clause is missing when the failing value or the registered definition has more than one declaring file, or when an imported helper creates the definition in a module that both graphs share. The [split clause item](../../plans/follow-ups/vite-split-clause-declaring-files.md) searches every declaring file and the defining module.
+Status: The split clause is missing when the failing value or the registered definition has more than one declaring file, or when an imported helper creates the definition in a module that both graphs share. The [split clause item](../../plans/follow-ups/vite-split-clause-declaring-files.md) searches every declaring file and the defining module.
 
 This page continues the
 [Vite adapter folder graph rules](./mokly-vite-adapter-folder-graphs.md).

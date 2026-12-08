@@ -1,7 +1,5 @@
 # Entry Modules
 
-Status: A split is still always between the graphs of two Storybook folders, so the split clause always names Storybook folders. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) gives a part without a Storybook folder the setup of its base folder, and names that graph in the clause.
-
 ## Export Collection
 
 An entry module is a JavaScript or TypeScript file that a root matches and

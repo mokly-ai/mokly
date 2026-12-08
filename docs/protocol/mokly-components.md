@@ -1,7 +1,5 @@
 # Registered Components
 
-Status: Mokly does not compile the app setup of a part yet, so no split clause names one. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) builds the app setup of each part and names it in the clause.
-
 ## Product Contract
 
 A registered component owns a catalogue page, optional variant entries, and
