@@ -13,6 +13,7 @@ use crate::agent_sessions::input::Action;
 use crate::error::ApiError;
 use crate::operation::Operation;
 
+use super::seed::{disconnect_installation, stored};
 use super::support::{Fixture, OTHER, PROJECT, Reader, branch, branches, post, request};
 
 #[test]
@@ -33,12 +34,12 @@ fn start_branch_rejects_invalid_git_names() {
 }
 
 #[tokio::test]
-async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {
+async fn starts_check_auth_csrf_body_access_role_plan_github_and_repository_in_order() {
     let Some(fixture) = Fixture::new() else {
         return;
     };
     let session = fixture.start(Reader::Owner).await;
-    for (path, command) in [
+    let starts = [
         (
             branches(PROJECT),
             json!({"startBranch": "main", "message": "First task"}),
@@ -47,7 +48,8 @@ async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {
             format!("{}/sessions", branch(PROJECT, &session["agentBranchId"])),
             json!({"message": "Another task"}),
         ),
-    ] {
+    ];
+    for (path, command) in &starts {
         let command = command.to_string();
         for (reader, csrf, content_type, bytes, status, reason) in [
             (None, false, "text/plain", "{", 401, "unauthenticated"),
@@ -108,7 +110,7 @@ async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {
                 "permission-denied",
             ),
         ] {
-            let input = request(Method::POST, reader, &path, csrf)
+            let input = request(Method::POST, reader, path, csrf)
                 .header(header::CONTENT_TYPE, content_type)
                 .body(Body::from(bytes.to_owned()))
                 .unwrap();
@@ -117,7 +119,7 @@ async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {
                 reason
             );
         }
-        let too_large = request(Method::POST, Some(Reader::Owner), &path, true)
+        let too_large = request(Method::POST, Some(Reader::Owner), path, true)
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(" ".repeat(16_385)))
             .unwrap();
@@ -128,29 +130,31 @@ async fn starts_check_auth_csrf_body_access_role_plan_and_github_in_order() {
     }
     fixture
         .store
+        .transaction(&mut Callback(&mut disconnect_installation))
+        .unwrap();
+    for (path, command) in &starts {
+        let repository = fixture
+            .response(post(Reader::Owner, path, command.clone()), 403)
+            .await;
+        assert_eq!(repository["error"]["reason"], "permission-denied");
+    }
+    assert_eq!(stored(&fixture), [1, 1, 1, 1]);
+    fixture
+        .store
         .transaction(&mut Callback(&mut |queries| {
             let mut project = queries.project(PROJECT)?.unwrap();
             project.visibility = Visibility::Private;
             queries.save_project(&project)
         }))
         .unwrap();
-    for (path, command) in [
-        (
-            branches(PROJECT),
-            json!({"startBranch": "main", "message": "First task"}),
-        ),
-        (
-            format!("{}/sessions", branch(PROJECT, &session["agentBranchId"])),
-            json!({"message": "Another task"}),
-        ),
-    ] {
+    for (path, command) in &starts {
         let role = fixture
-            .response(post(Reader::Reviewer, &path, command.clone()), 403)
+            .response(post(Reader::Reviewer, path, command.clone()), 403)
             .await;
         assert_eq!(role["error"]["reason"], "permission-denied");
         for reader in [Reader::Owner, Reader::NoGitHub] {
             let plan = fixture
-                .response(post(reader, &path, command.clone()), 400)
+                .response(post(reader, path, command.clone()), 400)
                 .await;
             assert_eq!(plan["error"]["reason"], "plan-required");
             assert_eq!(

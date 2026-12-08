@@ -58,6 +58,10 @@ the cloud.
 - The clone uses a Contents read token of that one repository, as a build
   does. Reason: an installation token, because no turn runs yet, and a
   member's GitHub token serves turns only.
+- The start takes the installation of its clone from the
+  [repository access rule](./github-app.md#repository-access). When the rule
+  fails, the start fails, and the log names the cause. The new sandbox of a
+  lost branch does the same.
 - `mokly connect` then starts with a one-use code, and it starts Mokly serve.
 - While the sandbox starts, the Agent tab's log names its steps, as
   [The Agent tab](./viewer-chrome-agent.md#the-agent-tab) says.

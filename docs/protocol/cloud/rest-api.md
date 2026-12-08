@@ -1,6 +1,6 @@
 # REST API
 
-Status: Agent branch and session starts do not yet check the project's repository or the branch sandbox limit. The [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) adds the repository check, and the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox limit.
+Status: Agent branch and session starts do not yet check the branch sandbox limit. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds it.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this

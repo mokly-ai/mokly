@@ -1,54 +1,31 @@
 //! The Start from list of a new agent branch over Postgres.
 
 use chrono::{DateTime, TimeDelta, Utc};
-use mkc_domain::ids::{InstallationId, ProjectId, RepositoryId};
-use mkc_store_interface::github_installation::Installation;
+use mkc_domain::ids::ProjectId;
 use mkc_store_interface::github_refs::Branch;
 use mkc_store_interface::github_repository::Repository;
-use mkc_store_interface::github_state::AccountKind;
 use mkc_store_interface::store::{Callback, Queries};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::seed::WORKSPACE;
-use super::support::{Fixture, OTHER, PROJECT, Reader, get};
+use super::seed::{REPOSITORY, repository, workspace_project};
+use super::support::{Fixture, PROJECT, Reader, get};
 
-const INSTALLATION: InstallationId = InstallationId(Uuid::from_u128(301));
-const REPOSITORY: RepositoryId = RepositoryId(Uuid::from_u128(302));
+const UNLINKED: ProjectId = ProjectId(Uuid::from_u128(103));
 
 fn observed() -> DateTime<Utc> {
     "2026-12-01T09:00:00Z".parse().unwrap()
 }
 
-/// Link `PROJECT` to a repository whose default branch is `default`, and
+/// Give the repository that `PROJECT` links the default branch `default`, and
 /// record each branch's name, whether it has a head, and its observation
 /// minutes after `observed`.
-fn link(fixture: &Fixture, default: &str, branches: &[(&str, bool, i64)]) {
+fn observe(fixture: &Fixture, default: &str, branches: &[(&str, bool, i64)]) {
     let mut seed = |queries: &mut dyn Queries| {
-        queries.save_github_installation(&Installation {
-            id: INSTALLATION,
-            github_id: 41,
-            app_id: 123,
-            organization_id: Some(WORKSPACE),
-            account_id: 42,
-            account_name: "mokly-ai".into(),
-            account_kind: AccountKind::Organization,
-            manage_url: "https://github.com/organizations/mokly-ai/settings/installations/41"
-                .into(),
-            active: true,
-            connected: true,
-            updated_at: observed(),
-        })?;
         queries.save_github_repository(&Repository {
-            id: REPOSITORY,
-            installation_id: INSTALLATION,
-            github_id: 43,
-            full_name: "mokly-ai/mokly".into(),
             default_branch: default.into(),
-            private: false,
-            active: true,
+            ..repository()
         })?;
-        queries.link_github_project(PROJECT, REPOSITORY)?;
         for (name, head, minutes) in branches {
             queries.save_github_branch(&Branch {
                 repository_id: REPOSITORY,
@@ -86,7 +63,13 @@ async fn the_default_branch_comes_first_then_the_newest_branches_then_by_name() 
         ("feature/a", true, 30),
         ("deleted", false, 40),
     ];
-    link(&fixture, "main", &branches);
+    observe(&fixture, "main", &branches);
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            queries.insert_project(&workspace_project(UNLINKED, "unlinked"))
+        }))
+        .unwrap();
 
     let page = fixture
         .response(get(Some(Reader::Member), &path(PROJECT, "")), 200)
@@ -102,7 +85,7 @@ async fn the_default_branch_comes_first_then_the_newest_branches_then_by_name() 
         ], "nextCursor": null})
     );
     let unlinked = fixture
-        .response(get(Some(Reader::Member), &path(OTHER, "")), 200)
+        .response(get(Some(Reader::Member), &path(UNLINKED, "")), 200)
         .await;
     assert_eq!(unlinked, json!({"items": [], "nextCursor": null}));
     let outsider = fixture
@@ -123,7 +106,7 @@ async fn pages_follow_the_order_and_a_search_keeps_the_names_that_contain_its_te
         ("50%_off", true, 10),
         ("release", true, 5),
     ];
-    link(&fixture, "main", &branches);
+    observe(&fixture, "main", &branches);
     let member = |query: &str| get(Some(Reader::Member), &path(PROJECT, query));
 
     let first = fixture.response(member("?limit=2"), 200).await;

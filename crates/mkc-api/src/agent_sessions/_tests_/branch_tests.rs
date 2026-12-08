@@ -2,13 +2,12 @@
 
 use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
-use mkc_db::schema::agent_sessions::{
-    agent_branches, agent_session_events, agent_session_messages, agent_sessions,
-};
+use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
 use regex::Regex;
 use serde_json::json;
 use uuid::Uuid;
 
+use super::seed::stored;
 use super::support::{Fixture, NOW, OTHER, PROJECT, Reader, branch, branches, get, one, post};
 
 #[tokio::test]
@@ -135,24 +134,6 @@ async fn first_message_failure_rolls_back_the_new_branch_or_session() {
             .response(post(Reader::Owner, &path, command), 500)
             .await;
         assert_eq!(error["error"]["reason"], "internal-error");
-        let counts = [
-            agent_branches::table
-                .count()
-                .get_result::<i64>(&mut db)
-                .unwrap(),
-            agent_sessions::table
-                .count()
-                .get_result::<i64>(&mut db)
-                .unwrap(),
-            agent_session_messages::table
-                .count()
-                .get_result::<i64>(&mut db)
-                .unwrap(),
-            agent_session_events::table
-                .count()
-                .get_result::<i64>(&mut db)
-                .unwrap(),
-        ];
-        assert_eq!(counts, [1, 1, 1, 1]);
+        assert_eq!(stored(&fixture), [1, 1, 1, 1]);
     }
 }

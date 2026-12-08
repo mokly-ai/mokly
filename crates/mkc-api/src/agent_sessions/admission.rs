@@ -1,7 +1,9 @@
-//! Workspace plan and sandbox minute checks shared by starts and sends.
+//! Admission checks of starts and sends: the workspace plan, the project's
+//! repository access and the sandbox minutes.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::values::{Plan, Role};
+use mkc_publications::build_eligibility::repository_access;
 use mkc_store_interface::store::Queries;
 
 use crate::error::{AgentSessionError, ApiError, ApiErrorResultExt, Result};
@@ -24,6 +26,17 @@ impl ProjectMember<'_> {
                 required_plan: Plan::Team,
                 feature: "private-projects".to_owned(),
             }));
+        }
+        Ok(())
+    }
+
+    /// Refuse a start on a project that fails the shared repository access
+    /// rule, with the answer of a start by a reader without GitHub.
+    pub(super) fn require_repository(&self, queries: &mut dyn Queries) -> Result<()> {
+        let access = repository_access(queries, self.project().id)
+            .context("read project repository access")?;
+        if access.is_none() {
+            return Err(ApiError::PermissionDenied);
         }
         Ok(())
     }

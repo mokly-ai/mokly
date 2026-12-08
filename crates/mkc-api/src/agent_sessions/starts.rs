@@ -104,6 +104,7 @@ impl ProjectMember<'_> {
         }
         self.require_plan(queries)?;
         let login = github_login(queries, actor.id)?;
+        self.require_repository(queries)?;
         self.require_sandbox_minutes(queries, at)?;
         Ok(login)
     }
