@@ -131,7 +131,7 @@ pub(super) fn start(
 ) -> (Owned, ChildStdout, ChildStderr) {
     let path = env::join_paths(child_path_entries(home, stub_bin, tools))
         .expect("join the Connect child PATH");
-    start_with_search_paths(root, home, endpoint, output, &path, None)
+    start_with_search_paths(root, home, endpoint, output, &path, None, None)
 }
 
 /// Start the real binary with explicit search paths for the child environment test.
@@ -142,6 +142,7 @@ pub(super) fn start_with_search_paths(
     output: &str,
     path: &OsStr,
     library_path: Option<&str>,
+    python_path: Option<&str>,
 ) -> (Owned, ChildStdout, ChildStderr) {
     let temp = TempDir::new_in(home).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
@@ -172,6 +173,9 @@ pub(super) fn start_with_search_paths(
         .stderr(Stdio::piped());
     if let Some(library_path) = library_path {
         command.env("LD_LIBRARY_PATH", library_path);
+    }
+    if let Some(python_path) = python_path {
+        command.env("PYTHONPATH", python_path);
     }
     let groups: &dyn ProcessGroups = &SystemProcessGroups;
     groups.configure(&mut command).unwrap();

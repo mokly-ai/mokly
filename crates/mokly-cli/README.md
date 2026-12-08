@@ -422,12 +422,16 @@ command yet. A `tracing` layer writes each warning and error of the runner
 crates and the Mokly crates as a redacted warning line. Before any thread
 starts, the command removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from its
 own environment, because the runner copies that environment into each agent
-process. In the same step, it keeps only the absolute entries of `PATH` and
-`LD_LIBRARY_PATH`, in their order, and removes a variable that has no entry
-left. An unset variable stays unset, and the command prints no warning. Every
-child process inherits the result: serve, the CLI probes, Git, the agent
-processes, and the runner helpers. So no child finds a program or a library in
-the work tree through a relative or empty entry.
+process. In the same step, it keeps only the absolute entries of each search
+variable that [Secrets](../../docs/protocol/mokly-connect.md#secrets) names, in
+their order. It keeps `PYTHONUSERBASE` only when its value is absolute, and
+`BASH_ENV` only when its value is absolute and holds no `$` and no backquote.
+It removes a variable that has nothing left or that fails its check. An unset
+variable stays unset, and the command prints no warning. It changes no other
+variable, such as `NODE_OPTIONS`. Every child process inherits the result:
+serve, the CLI probes, Git, the agent processes, and the runner helpers. So no
+child finds a program, a library, or a module in the work tree through a
+relative or empty entry of these variables.
 
 ## Quick Start
 
@@ -756,14 +760,20 @@ changed.
   starts `connect` before `options::validate`, so `Settings::new` checks the
   connect values. Its `prepare_connect_environment` runs before any thread
   starts. It removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from the process
-  environment, keeps only the absolute entries of `PATH` and
-  `LD_LIBRARY_PATH`, and returns the endpoint.
+  environment, filters each set variable of `SEARCH_PATHS` with
+  `absolute_entries`, and returns the endpoint.
   [`src/connect/environment.rs`](./src/connect/environment.rs) defines
-  `SEARCH_PATHS`, the table of the two variables and of the extra separator of
-  each, which `prepare_connect_environment` reads: `LD_LIBRARY_PATH` also splits
-  at `;`, as the glibc loader does, and `PATH` splits at `:` only, as `execvp`
-  does. Its `absolute_entries(value, additional_separator)` keeps the absolute
-  entries in their order and joins them with `:`.
+  `SEARCH_PATHS`, the table of the search variables of the children. Each
+  variable has a `SearchPathForm`: `List` with its separators, `Value` for
+  `PYTHONUSERBASE`, or `BashEnv` for `BASH_ENV`. Each list splits at `:`.
+  `LD_LIBRARY_PATH` also splits at `;`, and `LD_PRELOAD` also at a space, as the
+  glibc loader does. `PATH` splits at `:` only, as `execvp` does. Its
+  `absolute_entries(value, form)` keeps the absolute entries of a list in their
+  order and joins them with `:`. It keeps a `Value` only when it is absolute. It
+  keeps a `BashEnv` value only when it is absolute and holds no `$` and no
+  backquote, because Bash expands the value before it reads the file. It returns
+  `None` when nothing is left, and `prepare_connect_environment` then removes
+  the variable.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that

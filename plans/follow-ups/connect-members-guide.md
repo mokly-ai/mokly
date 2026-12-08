@@ -1,0 +1,88 @@
+# Connect has no guide for members
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** `docs/guides/cli/connect.md`, which does not exist yet. The guide lists of `tests/guides_structure.test.ts:14-50` and `apps/site/tests/docs_package.test.ts:18-54`. The option table tests at `tests/guides_reference.test.ts:83-107` and `:109-137`, and `cliSurface` at `tests/helpers/guides_reference.ts:81-96`. The option table at `docs/guides/cli/options-and-exit-status.md:21-42`. The `order:` values at `docs/guides/cli/publish.md:5` and `docs/guides/cli/options-and-exit-status.md:5`, and the test of the Next link at `apps/site/tests/browser/docs-scroll.spec.ts:56-62`. The guide rules at `docs/protocol/mokly-guides.md:192-194` and `:207-211`. The links that a guide may use: the rule at `docs/protocol/mokly-guides.md:124-126`, the lists of published pages at `docs/protocol/mokly-guides.md:128-141` and `docs/protocol/cloud/site-docs.md:82-117`, `PUBLISHED_PROTOCOL_DOCUMENTS` at `tests/helpers/site_routes.ts:5-16` with `allowedLink` at `tests/guides_structure.test.ts:56-74`, and `REFERENCE_DOCUMENTS` at `apps/site/src/docs/reference-allowlist.ts:26` with `allowedLink` at `apps/site/tests/docs_package.test.ts:71-86`. The hidden command at `crates/mokly-cli/src/grammar.rs:175`. The exact top-level help at `docs/protocol/mokly-terminal-help.md:16-45`, its snapshot `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__grammar_tests__clap_grammar_is_consistent_and_help_is_plain.snap`, and the help blocks of the listed commands at `:47`, `:70` and `:91`. The command list at `docs/protocol/mokly-package.md:75-84` and `:91`. the section "What This Crate Does" of `crates/mokly-cli/README.md:375-377`. The guide lists at `README.md:179-184` and `packages/mokly/README.md:190-192`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no member runs `connect` yet.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host, starts `mokly serve`, and runs the agent runner.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+  - **Guide:** a page under `docs/guides`, which ships in the `@mokly/mokly` npm package and describes the released product.
+  - **Option table:** a guide table whose first column is "Option", which the guide tests compare with the help of the built CLI.
+- **Background:**
+  - `mokly connect` links a checkout to a host over one outbound link. The host can then show the live screens of the checkout and run agent sessions in it.
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - So in v1, only the E2B sandboxes of Mokly Cloud run `connect`. No member runs it.
+  - The guides ship in the npm package through the `files` list at `packages/mokly/package.json:30`. They describe the released product and carry no status line, as `AGENTS.md` says.
+  - `docs/protocol/mokly-guides.md:192-194` lets a guide document only shipped commands and behaviour. A guide never presents a target as shipped.
+  - No guide names `connect`. `docs/guides/cli` holds `serve.md`, `build.md`, `check.md`, `export.md`, `publish.md` and `options-and-exit-status.md`.
+  - Each guide has an `order:` value in its front matter. `publish.md` has 5, and `options-and-exit-status.md` has 6.
+  - The browser test at `apps/site/tests/browser/docs-scroll.spec.ts:56-62` expects that the Next link of `cli/publish` opens `cli/options-and-exit-status`. A guide that sorts between the two pages changes that link and breaks the test.
+  - Two guide rules name every command. `docs/protocol/mokly-guides.md:207-209` says: "Each command has a CLI reference page. Its option table lists exactly the options that the command's help prints, except `--help` and `--version`". Lines 210-211 say: "The CLI options page lists every option of every command".
+  - No rule says whether a hidden command counts. If it counts, a guide of `connect` with no option table breaks the first rule, and an options page with no option of `connect` breaks the second.
+  - A guide links a protocol page through `/docs/reference/{slug}/` only when the page is one of seven published pages.
+  - Two protocol pages hold that list as a requirement: the section "Published Protocol Documents" at `docs/protocol/mokly-guides.md:128-141`, and the section "Reference Section" at `docs/protocol/cloud/site-docs.md:82-117`. The second page says that a change of the list updates both tables and the test expectations in one change.
+  - Two lists in the code hold the same pages. `allowedLink` of `tests/guides_structure.test.ts` reads `PUBLISHED_PROTOCOL_DOCUMENTS`. The site and `allowedLink` of `apps/site/tests/docs_package.test.ts` read `REFERENCE_DOCUMENTS`.
+  - `docs/protocol/mokly-guides.md:124-126` forbids a link to an unversioned GitHub source, but not to a versioned one. Both `allowedLink` functions accept any absolute `http:` or `https:` URL. No guide links a protocol page that way yet.
+  - `docs/protocol/mokly-connect.md` is not a published page. So the guide can get the facts of that page in three ways:
+    - It restates each fact that it needs.
+    - The change adds the page to both protocol pages, both code lists and the test expectations.
+    - It links the page on GitHub at a release tag. That link shows the page of one release, so a later change of the page needs a new link.
+  - `crates/mokly-cli/src/grammar.rs:175` hides `connect` from the top-level help. It is the only hidden command. `docs/protocol/mokly-terminal-help.md:16-45` requires the exact bytes of that help, which list only `serve`, `build` and `publish`.
+  - The same page gives the exact help of each listed command: `## mokly serve` at line 47, `## mokly build` at line 70 and `## mokly publish` at line 91. It has no block for `mokly connect`.
+  - `docs/protocol/mokly-package.md:75-84` lists the same public commands, and line 91 says "`serve` and `build` are the two verbs." The page has 249 lines, one below the cap of 250 lines for a protocol page.
+  - the section "What This Crate Does" of `crates/mokly-cli/README.md:375-377` says that the top-level help and the CLI guides do not list `connect`.
+  - Two tests hold the exact list of guides: `EXPECTED` of `tests/guides_structure.test.ts:14-50`, and `EXPECTED` of `apps/site/tests/docs_package.test.ts:18-54`. The second test asserts "the exact 35-guide reading order" at line 108.
+  - `cliSurface` reads the commands from the `Commands:` part of the top-level help. The test at `tests/guides_reference.test.ts:83-107` requires one option table for each of these commands.
+  - The same test fails an option table of a command that the top-level help does not list. A guide with no option table passes it.
+  - The test at `tests/guides_reference.test.ts:109-137` checks the "Commands" column of `docs/guides/cli/options-and-exit-status.md:21-42`. There, the word "all" must name every command of the top-level help.
+  - So a listed `connect` changes that table. `connect` does not accept `--base`, `--base-install-scripts`, `--no-base-install-scripts` or `--sidecars`, which the table marks "all".
+  - The `--endpoint` row then names `connect` too, and `--code` and `--name` need rows of their own.
+  - `mokly connect --help` lists `--endpoint`, `--code`, `--config`, `--name` and `--debug-timings`, as `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap` shows.
+  - `docs/protocol/mokly-connect.md` gives the variables `MOKLY_ENDPOINT` and `MOKLY_CONNECT_CODE`, the output lines, the ends and the platforms of the command.
+  - Design call D3 of the Mokly connect plan, 2026-12-02: members run `npx @mokly/mokly@latest connect` in the checkout. It starts the checkout's own `mokly serve`, so serve keeps the pinned version of the checkout.
+  - Design call D11, 2026-12-02: "Connect a machine" in the app gives a command with a one-use code that expires after 10 minutes.
+- **Problem:** No guide in the package describes `mokly connect`. No decision says whether the top-level help lists `connect`, and that choice decides how the guide tests and the guide rules read the options of the guide.
+- **Impact if no action:** Members who run `connect` find no guide in the package. They have only the command from the app and the protocol pages.
+- **Root question:** How does a member who runs `connect` find the command and its options in the help and the guides of the CLI?
+- **Options:** Each option includes the guide, its places in both guide lists, and the command lists of `README.md` and `packages/mokly/README.md`.
+  - **A.** Keep `connect` hidden. The guide gives the options in prose, with no option table, so the option table tests stay as they are. `docs/protocol/mokly-guides.md` gets a rule that a hidden command has no option table and no rows on the options page, because the rules at lines 207-211 require both for every command. Cost: nothing checks the options of the guide against `mokly connect --help`, so they can drift. Effort: Medium.
+  - **B.** Keep `connect` hidden, and give the guide an option table. `cliSurface` also reads `mokly connect --help` for each hidden command that has a guide. The help, its protocol page, the package command list and the options page stay. `docs/protocol/mokly-guides.md` gets a rule that the options page leaves out a hidden command, because the rule at lines 210-211 asks for every option of every command. Cost: `mokly --help` does not show a command that members run, and the guide tests gain a list of hidden commands. Effort: Medium.
+  - **C.** List `connect` in the top-level help when members can run it. Remove `hide = true` at `crates/mokly-cli/src/grammar.rs:175`. Update the help block of `docs/protocol/mokly-terminal-help.md:16-45` and its snapshot, and add a `## mokly connect` block with the help that the snapshot of `mokly connect --help` holds. Update the command list and the sentence on the two verbs of `docs/protocol/mokly-package.md`, the section "What This Crate Does" of `crates/mokly-cli/README.md:375-377`, and the options page. Cost: it changes two protocol pages, and `docs/protocol/mokly-package.md` has 249 lines, so its new line needs other text of the page to move. Effort: Medium.
+- **Left out:** No guide, where members have only the command of the app and the protocol pages: it fails the goal, because the guides are the documentation that ships with the package.
+- **Wider fix:** None. The question is about one command and its guide, not a class of defects.
+- **Previous examples:** None found. `connect` is the only hidden command of the CLI.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: work that waits for the answer. Its open decision can change the member's command and its start folder, which the guide gives.
+  - `plans/follow-ups/connect-member-link.md`: it builds the member's command that the guide gives. The guide waits for it.
+  - `plans/follow-ups/connect-a-machine.md`: it builds the app step that gives a member the command and the code. The guide describes that step.
+  - `plans/follow-ups/connect-member-banner.md`: the guide explains the facts that the banner prints.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: the guide names the platforms and the WSL hint of that item.
+  - `plans/follow-ups/connect-untested-on-wsl-and-mac.md`: its runs prove `connect` under WSL and on macOS. The guide names these platforms, and `docs/protocol/mokly-guides.md:192-194` lets a guide document only shipped behaviour.
+  - `plans/follow-ups/connect-agent-version-rule.md`: its answer gives the agent versions that the guide names.
+  - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: it fixes the sentence "`serve` and `build` are the two verbs" beside the command list of `docs/protocol/mokly-package.md`. Option C changes the same text.
+  - `plans/follow-ups/sidecar-limit-named-core-count.md`: a weak link. Its option B edits the `--sidecars` line of the same top-level help block, at `docs/protocol/mokly-terminal-help.md:35`, and the same snapshot that option C changes.
+  - `plans/follow-ups/serve-cannot-skip-changes.md`: a weak link. Its option B adds `mokly serve --no-changes`, which the top-level help shows, because the command-less form accepts Serve options. So it changes the same help block, the same snapshot and the options table as option C here.
+  - `plans/follow-ups/strict-warning-summaries.md` and `plans/follow-ups/publish-lacks-pull-request-option.md`: weak links. The first edits rows of the options table at `docs/guides/cli/options-and-exit-status.md`, and option B of the second adds a row to it. Option C and the task here change the same table.
+  - `plans/follow-ups/connect-cannot-tell-member-machine.md` and `plans/follow-ups/connect-shared-machine-subscription.md`: weak links. Option A of the first and option B of the second each add an option of the command, which the option table of the guide then lists.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. Its option C reads the code from stdin or from an inherited file descriptor in place of `MOKLY_CONNECT_CODE`, a variable that the guide describes.
+  - `plans/follow-ups/connect-codex-agent.md`: a weak link. Codex adds an agent that the guide names.
+  - `plans/follow-ups/connect-machine-logins.md`: a weak link. The guide says which login a turn uses on a member's machine.
+- **Recommendation:** C. When members run `connect`, it is a public command like `serve`, so users find it in `mokly --help`, and the guide tests and the guide rules hold with no exception for hidden commands.
+- **Action:** ask the user, because each option changes a protocol page that no recorded user decision covers: C the exact top-level help of `docs/protocol/mokly-terminal-help.md:16-45` and the command list of `docs/protocol/mokly-package.md:75-84`, and A and B the guide rules of `docs/protocol/mokly-guides.md:207-211`.
+- **Task:**
+  - Write `docs/guides/cli/connect.md` in the change that lets members run `connect`.
+  - Describe what a member runs: the command from "Connect a machine", its options and variables, the banner, the ends and the platforms.
+  - Give the member's command as the later work builds it.
+  - Give the facts of `docs/protocol/mokly-connect.md` in one of the three ways that the Background gives.
+  - Give the guide an `order:` value that keeps the Next link of `cli/publish`, or update `apps/site/tests/browser/docs-scroll.spec.ts:56-62` with it.
+  - Add the guide to both guide lists, and to the command lists of `README.md` and `packages/mokly/README.md`.
+  - Apply the chosen option to the help, the guide tests, the guide rules, the protocol pages and the options page.
+- **Needs:** The later work that lets members run `connect` on their own machines, with its member's command, and the answer of the user to this item.
+- **Done when:** `docs/guides/cli/connect.md` ships in the change that lets members run `connect`, and the guide tests and the browser tests of the site pass.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design call D3](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L914-L915) and [design call D11](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L932-L933).

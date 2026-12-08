@@ -24,5 +24,7 @@
 - **Left out:** An environment variable for the same switch. The CLI selects Changes through options, and an option shows in the help.
 - **Wider fix:** B. Every served suite then states its intent.
 - **Previous examples:** `build` and `publish` already have `--no-changes`.
+- **Related:**
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C lists `connect` in the same top-level help block of `docs/protocol/mokly-terminal-help.md:16-45` and its snapshot, and it changes the options table that option B here also changes.
 - **Recommendation:** B. The suite states what it needs, and it stops relying on a failure path.
 - **Action:** ask the user, because B adds a public CLI option, a change at the CLI boundary that no requirement covers.

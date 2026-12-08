@@ -100,6 +100,11 @@
   - [package-report-parent-watchdog.md](./package-report-parent-watchdog.md):
     the same code. It asks the release check to require the built watchdog
     file that `parentInput` starts.
+  - [program-lookups-search-relative-entries.md](./program-lookups-search-relative-entries.md):
+    a weak link, the same selection of `node` in
+    `crates/mokly-cli/src/render_runtime.rs`. Its option G removes the
+    fallback to the bare name `node`.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same environment of `packages/mokly/src/runtime.mjs:43-56`, which option C there changes.
 - **Recommendation:** B. It needs no list of V8 options, and the watchdog uses
   no option that the process gets.
 - **Action:** fix after merge, apply B, because the pull request that found it
