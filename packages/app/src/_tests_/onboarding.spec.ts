@@ -14,6 +14,7 @@ import {
 import type { ApiBody } from "./harness";
 import {
   chooseRepository,
+  recordedConfigPaths,
   walkToProject,
   repositoryField,
 } from "./project-setup";
@@ -29,7 +30,10 @@ test("onboarding creates a workspace and a project from a repository", async ({
     page.getByRole("heading", { level: 1, name: /is ready/ }),
   ).toBeVisible();
   await expect(page.getByText(installedRepository)).toBeVisible();
-  await expect(page.getByText("mokly.config.json")).toBeVisible();
+  // The walk created the project with the path the step detected.
+  await expect(
+    page.getByText(recordedConfigPaths[0], { exact: true }),
+  ).toBeVisible();
   const canonical = await projectPathFor(page, projectId);
   await page.getByRole("button", { name: "Open project" }).click();
   await page.waitForURL((url) => url.pathname === canonical);

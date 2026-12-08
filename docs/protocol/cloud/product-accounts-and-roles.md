@@ -1,7 +1,5 @@
 # Product Accounts And Roles
 
-Status: The repository step does not detect config paths yet. The [repository form detection milestone](../../../plans/config-path-detection.md#milestone-5-repository-form-detection) builds it.
-
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in

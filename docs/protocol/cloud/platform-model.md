@@ -1,7 +1,5 @@
 # Platform Model
 
-Status: The repository form does not suggest a detected config path yet. The [repository form detection milestone](../../../plans/config-path-detection.md#milestone-5-repository-form-detection) builds it.
-
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.

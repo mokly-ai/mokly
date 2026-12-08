@@ -22,8 +22,19 @@ export function repositoryField(page: Page) {
   return page.getByLabel("Repository", { exact: true });
 }
 
-/** Choose one installed repository from the repository step's own field. */
-export async function chooseRepository(
+/**
+ * The configurations the recorded tree holds for every repository, as the API
+ * lists them: fewest segments first, then in byte order. The tree's copy under
+ * `node_modules` is left out.
+ */
+export const recordedConfigPaths = [
+  "apps/web/mokly.config.json",
+  "packages/emails/mokly.config.json",
+  "packages/ui/mokly.config.json",
+] as const;
+
+/** Pick one installed repository from the repository step's own field. */
+export async function pickRepository(
   page: Page,
   repository = installedRepository,
 ): Promise<void> {
@@ -31,7 +42,25 @@ export async function chooseRepository(
   await page.getByRole("option", { name: repository }).click();
 }
 
-/** The config path the repository step starts with. */
+/**
+ * Choose one installed repository and wait until its detected config path
+ * fills the field, so what the test types or sends next comes after the read
+ * that could fill the field. Every recorded repository holds the same tree.
+ */
+export async function chooseRepository(
+  page: Page,
+  repository = installedRepository,
+): Promise<void> {
+  await pickRepository(page, repository);
+  await expect(page.getByLabel("Config path")).toHaveValue(
+    recordedConfigPaths[0],
+  );
+}
+
+/**
+ * The config path of a project made through the API. Only the repository
+ * step detects a path, so these projects keep the name the step falls back to.
+ */
 const configPath = "mokly.config.json";
 
 /**
@@ -103,7 +132,7 @@ async function createWorkspaceThroughApi(
 /**
  * Create the project the repository step creates: the installed repository,
  * read from the workspace's installation as the step reads it, named after the
- * repository, with the starting config path and the suggested slug.
+ * repository, with the fallback config path and the suggested slug.
  */
 async function createProjectThroughApi(
   page: Page,

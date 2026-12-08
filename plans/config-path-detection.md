@@ -115,6 +115,16 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   and the existing field-note layout, and two words of copy name what the
   buttons are. A quiet Button was tried first: without a border, its padding
   made a wrapped path look indented and the paths did not read as controls.
+- **Fill details.** Design calls of the ui implementor, 2026-12-08. A press
+  on an offered path is a fill, not an edit, so the next repository change
+  fills the field again; reason: the reader chose among detected paths, not a
+  path of their own. Choosing another repository puts `mokly.config.json`
+  back in an unedited field at once and drops the offered paths until that
+  repository's read answers; reason: **Create project** stays enabled during
+  the read, and a path detected in the repository left behind must not be sent
+  for the new one. Only the first answer for the chosen repository fills, and
+  the read is not repeated when a settings write reads the workspace again;
+  reason: a repeated answer would replace a path the reader pressed.
 - **CLI form.** It keeps the fixed default `mokly.config.json`.
 - **Project config in the mockups.** Design call of the orchestrator,
   2026-12-08. The project-created page and the project settings form show the
@@ -269,11 +279,13 @@ Depends on: 4b
 
 Use the endpoint on the **Choose a repository** form, as the mockups draw it.
 
-- [ ] Read the config paths when a repository is chosen, and apply the fill
+- [x] Read the config paths when a repository is chosen, and apply the fill
       rule of the design.
-- [ ] Offer the other paths as the mockup draws them.
-- [ ] Unit tests for the fill rule and a browser spec for the form.
-- [ ] Update the `packages/app` README. Remove the status lines of this plan.
+- [x] Offer the other paths as the mockup draws them.
+- [x] Unit tests for the fill rule and a browser spec for the form. A failed
+      read is covered by the unit tests only, because the browser specs do
+      not stub the app's own API.
+- [x] Update the `packages/app` README. Remove the status lines of this plan.
 
 ## Milestone 6: Verification, commit, review, and pull request
 
