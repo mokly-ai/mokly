@@ -32,6 +32,7 @@ import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
 import type { FrameLayout } from "./frame_layout_context.js";
+import { HostInstanceScrolls } from "./host_instance_scrolls.js";
 
 /** Complete identity of one frame rendered by the current shell route. */
 export interface ShellFrameIdentity {
@@ -77,6 +78,7 @@ export class ShellFrameRegistry {
   readonly elementGeometry: ShellFrameElementGeometry;
   readonly inspection: ShellInspectionController;
   readonly elements: ShellFrameElementController;
+  readonly hostScrolls = new HostInstanceScrolls();
 
   constructor(
     readonly adapter: FrameAdapter,

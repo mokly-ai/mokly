@@ -1,8 +1,8 @@
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
+import { clickCopy } from "./canvas_click_copy.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { elementHolder, holdingRanges } from "./holding_component.js";
-import { firstCopy } from "./instance_copies.js";
 
 interface CanvasClick {
   frame: string;
@@ -15,7 +15,7 @@ interface CanvasClick {
 
 /**
  * Decide what a canvas click can select with the frame's checked evidence.
- * An instance that a click selects takes the first copy of its key.
+ * An instance that a click selects takes the copy of `clickCopy`.
  */
 export function canvasClickSelection({
   frame,
@@ -33,7 +33,12 @@ export function canvasClickSelection({
         ? elementHolder(map, ranges, current.element)?.key
         : undefined;
   if (key !== null && key !== component)
-    return { kind: "instance", frame, key, copy: firstCopy(ranges, key) };
+    return {
+      kind: "instance",
+      frame,
+      key,
+      copy: clickCopy({ element, key, map, ranges }),
+    };
   if (element === undefined || !map?.rows[element]) return;
   if (key === null) return { kind: "element", frame, element };
   const region = map.rows[element]?.[3];

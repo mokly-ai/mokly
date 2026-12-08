@@ -1,0 +1,46 @@
+/**
+ * The host's scrolls of a frame's page to an instance. The canvas selection
+ * hears each scroll that resolved, with the session whose page moved, so the
+ * selected instance can take the copy that the scroll brought into view. A
+ * scroll of Inspect's own instance list does not pass through here.
+ */
+
+import type { InstanceRef } from "../host/types.js";
+
+import { matchFrameInstances } from "./frame_instances.js";
+import type {
+  ShellFrameRegistry,
+  ShellFrameSession,
+} from "./frame_registry.js";
+
+type HostScrollListener = (session: ShellFrameSession, key: string) => void;
+
+/** The listeners of one registry's host scrolls. */
+export class HostInstanceScrolls {
+  private readonly listeners = new Set<HostScrollListener>();
+
+  subscribe(listener: HostScrollListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  scrolled(session: ShellFrameSession, key: string): void {
+    for (const listener of this.listeners) listener(session, key);
+  }
+}
+
+/**
+ * Scroll the page of the shown frame that holds an instance to that
+ * instance, for the host's `scrollToInstance`.
+ */
+export async function scrollToInstanceForHost(
+  registry: ShellFrameRegistry,
+  instance: InstanceRef,
+): Promise<void> {
+  const inspection = registry.inspection;
+  const target = matchFrameInstances(inspection.visibleSessions(), [
+    instance,
+  ])[0]!;
+  await inspection.scrollToInstance(instance, [target.session]);
+  registry.hostScrolls.scrolled(target.session, target.key);
+}

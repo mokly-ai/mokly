@@ -10,12 +10,19 @@
  * also needs ready usage. It stays while element details are checked again
  * on the same document. On a variant set the frame stays selected, so its
  * Props keep their variant. An instance keeps its chosen copy beside its key:
- * a route's instance takes the first copy, and a ready usage whose ranges of
- * the key no longer hold the chosen copy gives the first copy. A
+ * a route's instance takes the first copy until the frame's next boundary
+ * list gives the copy that shows, under `canvas_shown_copy.ts`, and a ready
+ * usage whose ranges of the key no longer hold the chosen copy gives the
+ * first copy. A
  * frame that follows the selection's scheme moves only from the frame that
  * it followed, so a route's own choice in the same render wins.
  */
 
+import {
+  shownCopyReducer,
+  type CanvasListAction,
+  type CanvasListRequest,
+} from "./canvas_shown_copy.js";
 import { keptCopy } from "./instance_copies.js";
 
 /** What the canvas holds selected. */
@@ -56,6 +63,8 @@ export interface CanvasSelectionState {
   /** Counts the requests to scroll Inspect to its Selection section. */
   reveal: number;
   selected: CanvasSelected | undefined;
+  /** The instance whose chosen copy waits for the frame's next boundary list. */
+  listRequest: CanvasListRequest | undefined;
 }
 
 export const NO_SELECTION: CanvasSelectionState = {
@@ -63,6 +72,7 @@ export const NO_SELECTION: CanvasSelectionState = {
   pending: undefined,
   reveal: 0,
   selected: undefined,
+  listRequest: undefined,
 };
 
 export type CanvasSelectionAction =
@@ -88,13 +98,20 @@ export type CanvasSelectionAction =
       frames: ReadonlyMap<string, CanvasFrameState>;
       /** Whether a cleared instance or element leaves its frame selected. */
       set: boolean;
-    };
+    }
+  | CanvasListAction;
 
 function selectedNow(
   state: CanvasSelectionState,
   selected: CanvasSelected | undefined,
 ): CanvasSelectionState {
-  return { ...state, generation: undefined, pending: undefined, selected };
+  return {
+    ...state,
+    generation: undefined,
+    pending: undefined,
+    selected,
+    listRequest: undefined,
+  };
 }
 
 /** The selection after an instance or element leaves its frame. */
@@ -117,11 +134,18 @@ function reconciled(
     if (!frame?.usage) return state;
     const copies = frame.usage.get(pending.key);
     if (!copies) return { ...state, pending: undefined };
+    const routed: CanvasSelected = {
+      kind: "instance",
+      ...pending,
+      copy: copies[0],
+    };
     return {
       generation: frame.generation,
       pending: undefined,
       reveal: state.reveal + 1,
-      selected: { kind: "instance", ...pending, copy: copies[0] },
+      selected: routed,
+      // A boundary list after the selection tells which copy shows.
+      listRequest: copies.length > 1 ? { selected: routed } : undefined,
     };
   }
   const selected = state.selected;
@@ -191,5 +215,8 @@ export function canvasSelectionReducer(
         : state;
     case "reconcile":
       return reconciled(state, action.frames, action.set);
+    case "scrolled":
+    case "listed":
+      return shownCopyReducer(state, action);
   }
 }

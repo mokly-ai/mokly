@@ -81,17 +81,34 @@ export async function scrollToFrameElement(
 ): Promise<void> {
   const target = { ...reference };
   const session = exactElementFrame(scope, target);
+  await scrollSessionToElement(
+    registry,
+    session,
+    target.element,
+    () => frameIsShown(session) && matchesFrameElement(session, target),
+  );
+}
+
+/**
+ * Scroll one session's page to a numbered element after the frame's runtime
+ * check passes, while `targets` still holds after the check.
+ */
+export async function scrollSessionToElement(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession,
+  element: number,
+  targets: () => boolean = () => true,
+): Promise<void> {
   const capture = captureFrame(session);
   const { mounted, map } = await registry.inspection.runCurrent((current) =>
     prepareFrameElements(registry, session, current),
   );
   if (!currentFrameCapture(registry, capture)) throw new ObsoleteInspection();
-  if (!frameIsShown(session) || !matchesFrameElement(session, target))
-    throw new FrameError("missing-instance");
-  requireElementNumbers(map, [target.element]);
+  if (!targets()) throw new FrameError("missing-instance");
+  requireElementNumbers(map, [element]);
   await registry.elements.inspect(session, "element", () =>
     registry.inspection.runCurrent(async () => {
-      await mounted.scrollToElement(target.element);
+      await mounted.scrollToElement(element);
       if (!currentFrameCapture(registry, capture))
         throw new ObsoleteInspection();
     }),

@@ -31,8 +31,11 @@ export interface WorkspaceInspectionContext {
 export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
   workspaceRef: RefObject<HTMLElement | null>;
   highlightRef: RefObject<HTMLElement | null>;
-  /** Receives a press of a highlight's label, which names its instance. */
-  onLabel(session: ShellFrameSession, key: string): void;
+  /**
+   * Receives a press of a highlight's label, which names its instance and
+   * the copy at whose box it stands.
+   */
+  onLabel(session: ShellFrameSession, key: string, copy: string): void;
 }
 
 export interface WorkspaceInspectionResult {

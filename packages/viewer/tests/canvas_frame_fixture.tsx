@@ -112,13 +112,17 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
   return { adapter, calls, mounts, scrolls };
 }
 
-/** Render a node in a live shell on `path`, whose frames mount through `adapter`. */
+/**
+ * Render a node in a live shell on `path` with the query `search`, whose
+ * frames mount through `adapter`.
+ */
 export function renderInShell(
   adapter: FrameAdapter,
   path: string,
   node: ReactNode,
+  search = "",
 ) {
-  const url = `${ORIGIN}/view/${path}/`;
+  const url = `${ORIGIN}/view/${path}/${search}`;
   const shell = (child: ReactNode) => (
     <ShellStoreProvider
       context={{ embedded: true }}

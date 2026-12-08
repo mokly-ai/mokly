@@ -739,10 +739,19 @@ or of a copy: the innermost instance range around its region, through slot
 ranges, up to the root range. An instance selection keeps the chosen copy
 beside its key, as the range id `r-n` of one copy, under the
 [instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
-`instance_copies.ts` lists the copies of each key. Each way of selecting an
-instance takes the first copy of its key, and an Escape takes the copy that
-holds the instance or the element that it steps up from. A ready usage that
-no longer gives the chosen copy to the key gives the first copy. A
+`instance_copies.ts` lists the copies of each key. A click takes the copy of
+`canvas_click_copy.ts`: the copy that holds the clicked element, else the
+first copy that lies directly in that element, else the first copy.
+`copy_elements.ts` finds the elements around a copy on the map. A highlight
+label gives the copy at whose box it stands, and `selectInstance` takes the
+copy that its caller gives, else the first copy. An Escape takes the copy that
+holds the instance or the element that it steps up from. A route's instance,
+and the selected instance after the host's `scrollToInstance`, take the first
+copy that shows a box in the frame's next boundary list, under
+`canvas_shown_copy.ts` and `use_shown_copy.ts`. The host bridge reaches the
+selection through the registry's `hostScrolls` of `host_instance_scrolls.ts`,
+so the scroll of a row of Inspect's instance list keeps its copy. A ready
+usage that no longer gives the chosen copy to the key gives the first copy. A
 frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. An element selection stays while the viewer
 checks the same document again with ready usage. It clears if the frame settles
@@ -820,16 +829,22 @@ reader or a selection opened or closed on one canvas frame, by row id, so they
 stay when the element rows join or leave the tree and across a new document of
 that frame. Another frame starts at the default depth. No container draws the
 tree yet.
-`instance_box_model.ts` owns the selected instance's box model reader and its
-rounded sizes, and an adapter without `boxModel` gives the smallest rectangle
-of the instance's boxes. It coalesces geometry requests and rejects stale session results.
+`instance_box_model.ts` owns the selected instance's box model reader, and
+`instance_box_sizes.ts` its box and rounded sizes. An adapter without
+`boxModel` gives the smallest rectangle of the instance's boxes. An instance with more than one copy reads no box
+model and takes the smallest rectangle of the chosen copy's boxes, so a
+selected copy shows no padding redline. The reader coalesces geometry
+requests and rejects stale session results.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
 and labels, public instance inspection, and instance markers share the scheduler
 of instance targets. Host element markers and element highlights share the
 scheduler of element targets in `frame_element_geometry.ts`. `frame_element_targets.ts`
 checks the reference scope and document key. `frame_element_inspection.ts`
 measures an element highlight before the host bridge displays it and sends
-scroll requests to the frame. A usage revision supersedes any unresolved
+scroll requests to the frame. `copy_scroll.ts` scrolls a frame's page to a
+chosen copy for a Layers row: by key for the first copy and on a frame without
+a checked map, else by element to the copy's first element or to the element
+beside its recorded place. No control calls it yet. A usage revision supersedes any unresolved
 measurement before the viewer reads fresh evidence. The navigation's resize drag state stays on the
 owning shell root so independent embedded viewers cannot alter the host page or
 each other. Embedded roots also own their flex containment, and
@@ -1089,6 +1104,10 @@ frame adapter.
   frame registry its element state, interaction preparation, and pick checks.
 - [`layers_model.ts`](./layers_model.ts) gives the Layers tree of one frame's
   page: the head's states, the rows, and the inputs of a registry session.
+- [`canvas_click_copy.ts`](./canvas_click_copy.ts) gives the copy of an
+  instance that a canvas click, or a hover at that point, names.
+- [`copy_scroll.ts`](./copy_scroll.ts) scrolls a frame's page to the chosen
+  copy of an instance.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their

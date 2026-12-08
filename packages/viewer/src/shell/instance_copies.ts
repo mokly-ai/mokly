@@ -51,6 +51,18 @@ export function firstCopy(
 }
 
 /**
+ * The chosen copy of a new instance selection: `copy` while the frame's
+ * ready usage gives it to the key, else the first copy.
+ */
+export function chosenCopy(
+  usage: CatalogueUsage | undefined,
+  key: string,
+  copy?: string,
+): string | undefined {
+  return keptCopy(copiesOf(readyRanges(usage), key), copy);
+}
+
+/**
  * The copy that a selection keeps of its instance's copies: its chosen copy
  * while that is still a copy of the instance, else the first copy.
  */

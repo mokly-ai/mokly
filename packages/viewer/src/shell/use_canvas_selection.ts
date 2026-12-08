@@ -21,6 +21,7 @@ import {
   type Dispatch,
 } from "react";
 
+import { clickedCopy } from "./canvas_click_copy.js";
 import { useCanvasEscape } from "./canvas_escape.js";
 import { escapeAction } from "./canvas_escape_step.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
@@ -42,8 +43,9 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
-import { firstCopy, readyRanges } from "./instance_copies.js";
+import { chosenCopy } from "./instance_copies.js";
 import { useShellStore } from "./store_context.js";
+import { useShownCopy } from "./use_shown_copy.js";
 
 /** The canvas selection, and how a reader changes it. */
 export interface WorkspaceCanvasSelection {
@@ -56,10 +58,15 @@ export interface WorkspaceCanvasSelection {
   /** Select a frame of a variant set. */
   selectFrame(frame: string): void;
   /**
-   * Select an instance on a frame, with the first copy of its key; `reveal`
-   * scrolls Inspect to Selection.
+   * Select an instance on a frame, with `copy` as its chosen copy, else the
+   * first copy of its key; `reveal` scrolls Inspect to Selection.
    */
-  selectInstance(frame: string, key: string, reveal: boolean): void;
+  selectInstance(
+    frame: string,
+    key: string,
+    reveal: boolean,
+    copy?: string,
+  ): void;
 }
 
 /**
@@ -173,6 +180,8 @@ export function useCanvasSelection({
           : { type: "route", frame: named.frame },
     );
   }, [installation, routed.path]);
+  // A route's instance and a host's scroll take the copy that shows.
+  useShownCopy(registry, sessions, state, dispatch);
 
   // A click selects; the navigation of a link that the same click follows
   // takes the selection back, so the click selects nothing.
@@ -203,7 +212,7 @@ export function useCanvasSelection({
           kind: "instance",
           frame,
           key: event.key,
-          copy: firstCopy(readyRanges(session.usage), event.key),
+          copy: clickedCopy(registry, session, event.key, event.element),
         },
         reveal: true,
       });
@@ -220,7 +229,7 @@ export function useCanvasSelection({
   });
 
   return useMemo(
-    () => ({
+    (): WorkspaceCanvasSelection => ({
       state,
       sessions,
       clear: () => dispatch({ type: "clear" }),
@@ -232,7 +241,7 @@ export function useCanvasSelection({
           selected: { kind: "frame", frame },
           reveal: true,
         }),
-      selectInstance: (frame: string, key: string, reveal: boolean) =>
+      selectInstance: (frame, key, reveal, copy) =>
         dispatch({
           type: "select",
           generation: sessions.get(frame)?.generation,
@@ -240,7 +249,7 @@ export function useCanvasSelection({
             kind: "instance",
             frame,
             key,
-            copy: firstCopy(readyRanges(sessions.get(frame)?.usage), key),
+            copy: chosenCopy(sessions.get(frame)?.usage, key, copy),
           },
           reveal,
         }),

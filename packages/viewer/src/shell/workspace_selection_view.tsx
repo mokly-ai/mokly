@@ -79,10 +79,12 @@ export function useWorkspaceSelection({
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;
+  const instance = selected?.kind === "instance" ? selected : undefined;
   const reading = useInstanceBoxModel(
     registry,
     session,
-    selected?.kind === "instance" ? selected.key : undefined,
+    instance?.key,
+    instance?.copy,
   );
   const record = selectedInstanceRecord(selected, frames, previewViews);
   const name = record
@@ -169,9 +171,9 @@ export function useWorkspaceSelection({
           }}
         />
       ) : null,
-    selectLabel: (labelled: ShellFrameSession, key: string) => {
+    selectLabel: (labelled: ShellFrameSession, key: string, copy: string) => {
       const frame = sessionFrame(picks.sessions, labelled);
-      if (frame) picks.selectInstance(frame, key, true);
+      if (frame) picks.selectInstance(frame, key, true, copy);
     },
     set: {
       chosen: plan?.variantPath,

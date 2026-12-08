@@ -82,6 +82,80 @@ test("an instance keeps its chosen copy through a reconcile, and takes the first
   });
 });
 
+const routed: CanvasSelectionAction = {
+  type: "route",
+  instance: { frame: "mobile-light", key: "toolbar" },
+};
+
+test("a route's instance with copies asks for a boundary list, whose copy applies only to the selection that asked for it", () => {
+  const route = after(routed, reconcile(frame({ toolbar: ["r-2", "r-5"] })));
+  const request = route.listRequest;
+  assert.ok(request);
+  assert.equal(request.selected, route.selected);
+  const listed = canvasSelectionReducer(route, {
+    type: "listed",
+    request,
+    copy: "r-5",
+  });
+  assert.deepEqual(listed.selected, { ...toolbar.selected, copy: "r-5" });
+  assert.equal(listed.listRequest, undefined);
+  // A selection made before the list comes keeps its own copy.
+  const clicked = canvasSelectionReducer(route, toolbar);
+  assert.deepEqual(
+    canvasSelectionReducer(clicked, { type: "listed", request, copy: "r-5" }),
+    clicked,
+  );
+  // So does a copy that a new usage moved before the list comes.
+  const moved = canvasSelectionReducer(
+    route,
+    reconcile(frame({ toolbar: ["r-3", "r-5"] })),
+  );
+  assert.deepEqual(
+    canvasSelectionReducer(moved, { type: "listed", request, copy: "r-5" })
+      .selected,
+    { ...toolbar.selected, copy: "r-3" },
+  );
+  // A key with one copy asks for no list.
+  const single = after(routed, reconcile(frame({ toolbar: ["r-0"] })));
+  assert.equal(single.listRequest, undefined);
+});
+
+test("the host's scroll asks for a boundary list only for the selected instance on its frame", () => {
+  const selected = after(toolbar);
+  const scrolled = canvasSelectionReducer(selected, {
+    type: "scrolled",
+    frame: "mobile-light",
+    key: "toolbar",
+  });
+  assert.equal(scrolled.listRequest?.selected, selected.selected);
+  // The list of the newest scroll decides.
+  const older = scrolled.listRequest!;
+  const again = canvasSelectionReducer(scrolled, {
+    type: "scrolled",
+    frame: "mobile-light",
+    key: "toolbar",
+  });
+  const newer = again.listRequest!;
+  const late = [
+    { request: older, copy: "r-5" },
+    { request: newer, copy: "r-2" },
+  ].reduce(
+    (state, { request, copy }) =>
+      canvasSelectionReducer(state, { type: "listed", request, copy }),
+    again,
+  );
+  assert.deepEqual(late.selected, { ...toolbar.selected, copy: "r-2" });
+  for (const [frame, key] of [
+    ["mobile-light", "other"],
+    ["desktop-light", "toolbar"],
+  ] as const)
+    assert.equal(
+      canvasSelectionReducer(selected, { type: "scrolled", frame, key }),
+      selected,
+      `${frame} ${key}`,
+    );
+});
+
 test("the frame states give the copies of each instance of a ready usage, and their signature changes with the copies", () => {
   const plans = workspaceFrames(
     workspace("product/browse/home", false),

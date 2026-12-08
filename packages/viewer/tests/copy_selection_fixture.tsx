@@ -1,0 +1,204 @@
+/**
+ * A component page whose Toolbar renders its slot twice, so the Badge in
+ * that slot has the copies `r-3` and `r-5`, in a live shell with the canvas
+ * selection and the selection view of its variant set. The frame's mount
+ * records each key scroll, and it answers each boundary list request with
+ * the list that the test gives at that moment.
+ */
+
+import assert from "node:assert/strict";
+import type { TestContext } from "node:test";
+
+import { act } from "@testing-library/react";
+import type { ReactNode } from "react";
+
+import type { FrameAdapter, InstanceBoundary } from "@mokly/frame";
+
+import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
+import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
+import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
+import { useShellRoot } from "../src/shell/root_context.js";
+import {
+  useCanvasSelection,
+  useCanvasSelectionState,
+  type WorkspaceCanvasSelection,
+} from "../src/shell/use_canvas_selection.js";
+import { useWorkspaceSelection } from "../src/shell/workspace_selection_view.js";
+
+import {
+  canvasPlans,
+  registerDom,
+  renderInShell,
+} from "./canvas_frame_fixture.js";
+import { workspace } from "./canvas_workspace_fixture.js";
+import { flush } from "./data_fakes.js";
+import {
+  inst,
+  instance,
+  ranges,
+  root,
+  slot,
+  slotOf,
+} from "./layers_fixture.js";
+
+export const [TOOLBAR, BADGE, CHILDREN] = ["7", "8", "9"].map((digit) =>
+  digit.repeat(64),
+) as [string, string, string];
+export const WORKSPACE = workspace("components/action", true);
+export const BOX = { x: 30, y: 60, width: 40, height: 20 };
+
+/** The boundary list of a frame where only the Badge's copy `shown` has a box. */
+export function badgeShows(shown: "r-3" | "r-5"): InstanceBoundary[] {
+  return [
+    {
+      key: BADGE,
+      ranges: ["r-3", "r-5"].map((id) => ({
+        id,
+        boxes: id === shown ? [BOX] : [],
+      })),
+    },
+    { key: TOOLBAR, ranges: [{ id: "r-1", boxes: [BOX] }] },
+  ];
+}
+
+function copyPlan(): CanvasFramePlan {
+  const [base] = canvasPlans("components/action");
+  assert.ok(base?.preview?.usage);
+  const usage = {
+    ...base.preview.usage,
+    instances: [
+      instance(TOOLBAR, "components/toolbar", "top"),
+      instance(BADGE, "components/badge", "new", undefined, CHILDREN),
+    ],
+    slots: [slot(CHILDREN, TOOLBAR, "children")],
+    ranges: ranges(
+      [root()],
+      [inst(TOOLBAR), 0],
+      [slotOf(CHILDREN), 1],
+      [inst(BADGE), 2],
+      [slotOf(CHILDREN), 1],
+      [inst(BADGE), 4],
+    ),
+  };
+  return { ...base, preview: { ...base.preview, usage } };
+}
+
+/** What the test reads of the shell after each step. */
+export interface Seen {
+  picks?: WorkspaceCanvasSelection;
+  registry?: ShellFrameRegistry | undefined;
+  views?: ReturnType<typeof useWorkspaceSelection>;
+}
+
+function Root({
+  children,
+  plan,
+}: {
+  children: ReactNode;
+  plan: CanvasFramePlan;
+}) {
+  const root = useShellRoot();
+  return (
+    <div ref={root?.ref}>
+      <CanvasLiveFrame
+        hasDarkFragments={false}
+        plan={plan}
+        size={DESKTOP_FRAME_SIZE}
+      />
+      {children}
+    </div>
+  );
+}
+
+function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
+  const [state, dispatch] = useCanvasSelectionState(undefined);
+  seen.registry = useOptionalShellFrameRegistry();
+  const picks = useCanvasSelection({
+    dispatch,
+    plans: [plan],
+    routed: {
+      compact: false,
+      path: "components/action",
+      savedVariant: false,
+      scheme: "light",
+    },
+    selecting: () => true,
+    set: true,
+    state,
+  });
+  seen.picks = picks;
+  seen.views = useWorkspaceSelection({
+    data: WORKSPACE,
+    frames: [plan],
+    onPick: () => undefined,
+    picks,
+    previewViews: [],
+    tab: "inspect",
+    wide: true,
+  });
+  return null;
+}
+
+/** Lay out every frame as shown, 320 by 240 pixels at scale 1. */
+function layout(t: TestContext): void {
+  document.documentElement.style.visibility = "visible";
+  t.mock.method(HTMLElement.prototype, "getBoundingClientRect", () => {
+    return new DOMRect(0, 0, 320, 240);
+  });
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetWidth", () => 320);
+  t.mock.getter(HTMLIFrameElement.prototype, "offsetHeight", () => 240);
+  t.mock.method(HTMLIFrameElement.prototype, "getClientRects", () => ({
+    length: 1,
+    item: () => null,
+  }));
+}
+
+/** Render the page; `list` answers each boundary list request. */
+export async function renderCopies(
+  t: TestContext,
+  list: () => Promise<readonly InstanceBoundary[]>,
+  search = "",
+) {
+  // The view unmounts before the DOM goes, as the hooks run in this order.
+  let unmount = () => {};
+  t.after(() => unmount());
+  registerDom(t);
+  layout(t);
+  const plan = copyPlan();
+  const scrolls: string[] = [];
+  const adapter: FrameAdapter = {
+    async mount() {
+      return {
+        dispose() {},
+        highlight: async () => undefined,
+        listInstanceBoundaries: list,
+        scrollTo: async (key) => {
+          scrolls.push(key);
+        },
+        subscribe: () => () => undefined,
+      };
+    },
+  };
+  const seen: Seen = {};
+  // The shell reads its route again from the address of the document.
+  window.history.replaceState(null, "", `/view/${plan.entry.path}/${search}`);
+  const view = renderInShell(
+    adapter,
+    plan.entry.path,
+    <Root plan={plan}>
+      <CopySelection plan={plan} seen={seen} />
+    </Root>,
+    search,
+  );
+  unmount = view.unmount;
+  await act(flush);
+  const registry = seen.registry;
+  assert.ok(registry);
+  const session = registry.values()[0];
+  assert.ok(session);
+  return { plan, registry, scrolls, seen, session };
+}
