@@ -247,6 +247,17 @@
       loop, 6 of 6 runs passed. The branch
       `calummoore/mokly-storybook-integration` gave that build its own cache
       home.
+    - A further case on 2026-12-08: a local run of
+      `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`
+      on the branch `calummoore/build-memory-when-most-views-are-added-i4cl`
+      failed `added_catalogue_entries_keep_only_current_plans_and_native_results`
+      in `crates/mokly-render/tests/integration/plan_candidate_tests.rs` at
+      line 161, with "assertion `left == right` failed: stale=false", left
+      `false`, and right `true`. The same test passed 5 of 5 runs alone and
+      two later full runs of the four crates. The branch does not touch the
+      bundle or plan code, and its checkout is not inside a `.context`
+      folder. A concurrent test of the four crates that writes in `target` or
+      in a folder above it is the likely writer.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors

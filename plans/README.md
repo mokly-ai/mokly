@@ -14,6 +14,8 @@ under [follow-ups](./follow-ups/).
 - [Configuration parts](./config-parts.md) — let one configuration hold
   several parts, each with its own base folder, renderer, PostCSS module,
   stylesheet rules, and Storybook folder.
+- [Desktop download page](./desktop-download-page.md) — add a `/download/`
+  page that links each desktop installer of the latest release.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.

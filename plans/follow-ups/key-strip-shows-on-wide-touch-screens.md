@@ -1,0 +1,48 @@
+# Key strip shows on wide touch screens
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707). A finding check of its second review round found this problem inside the change's scope, after the change's last fix round.
+- **Location:** the media rule at `docs/mockups/styles/product/viewer-canvas-keys.css:46-50` and the sheet's header comment at `:8-9`, the comment on `PanelKeyFooter` at `packages/app/src/viewer/panel.tsx:116-122`, the desktop-only strip of the catalogue's `ViewerPanelScreen` at `docs/mockups/src/screens/product/viewer/screen.tsx:272-274`, the strip sentence of the **Panel** paragraph at `docs/protocol/cloud/folio-viewer.md:147-149`, the `PanelKeys` sentence of `packages/app/README.md:266`, and the compact step at `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:227-231`.
+- **Reason:** A finding check found it after the branch's last fix round, and the review rule sends such a finding after the merge unless it is critical, which a Low product bug is not.
+
+- **Terms:**
+  - **Key strip:** the footer at the foot of the desktop switcher. It names "↑ ↓ Move" and "↵ Open" while the search has the focus and a row is listed, and "esc Close" always. `PanelKeyFooter` draws it in the application, `KeyStrip` of the catalogue's `screen.tsx` draws it in a drawing, and `viewer-canvas-keys.css` styles both.
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+- **Background:**
+  - Cal's task for the switcher keys, on 2026-12-03, asked for a key-hint footer "whose keys work", hidden on the phone's bottom sheet.
+  - The strip's sheet hides it only below 768px wide, in the media rule at `viewer-canvas-keys.css:46-50`. 768px is the shared `breakpoint` of `docs/protocol/cloud/design-tokens.md:119`.
+  - The sheet's comment and the comment on `PanelKeyFooter` give the same reason: a touch reader has no keys.
+  - The catalogue's `ViewerPanelScreen` draws the strip only in a desktop drawing, at `screen.tsx:272-274`, for the same reason. A phone drawing has no strip in its markup. So no drawing needs the media rule, which matters only for the application's compact sheet.
+  - The strip sentence at `folio-viewer.md:147` starts "On desktop only, a key strip". The cloud docs choose the desktop composition by width alone.
+  - An iPad is 768px wide or wider in landscape, and also in portrait except the iPad mini, at 744px. With no trackpad or mouse, it has no input that can hover.
+  - The cloud styles already ask about the input once. `docs/mockups/styles/product/viewer-controls.css:56` draws the pill's hover only under `@media (hover: hover)`, so a touch draws none.
+  - The same width test decides that the switcher's search takes the focus on open, in `SwitcherSearch` of `packages/app/src/viewer/panels/switcher-search.tsx`. The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` requires that on desktop.
+  - The application copies the sheet into `packages/app/public/folio/` at build time. Git ignores that copy, so the source sheet is the one place to change.
+  - On 2026-12-04 Cal chose which keys the strip names: Move and Open only while the search has the focus and a row is listed, and Close always. So the strip names only "esc Close" while the rows load or fail, for a query that matches nothing, in a project with no branches, and while the focus is outside the search. The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` states that rule. It does not decide where the strip shows, which this item decides.
+  - Playwright's `page.emulateMedia` has no hover or pointer option. A browser test of `(any-hover: none)` needs a browser context that emulates touch, or a DevTools protocol call. The compact step at `switcher-keys.spec.ts:227-231` tests only the width rule.
+  - The context option for touch is `hasTouch: true`. `test.use({ hasTouch: true })` sets it for a group of tests, as `apps/site/tests/browser/docs-sample.spec.ts:199` does. In the installed playwright-core 1.61.1, it makes Chromium send `Emulation.setTouchEmulationEnabled` with `enabled: true`.
+  - Nobody has checked whether that makes `(any-hover: none)` match in the suite's Chromium. It needs a check in a browser run, for example of `matchMedia("(any-hover: none)").matches` in the page, before a test relies on it.
+- **Problem:** A touch tablet with no keyboard, 768px wide or wider, gets the desktop panel and shows the key strip. Its reader has no arrow, Enter or Escape key to press. Reading a published catalogue on a tablet is normal use, so the likelihood is Common.
+- **Screenshot:** None, because nobody has drawn the switcher on a touch screen 768px wide or wider, and this task ran no browser.
+- **Impact if no action:** A tablet reader sees hints for keys that the tablet lacks, against the task's "whose keys work".
+- **Root question:** How does the switcher show its key strip only to a reader who can press the keys that it names?
+- **Options:**
+  - **A.** Also hide the strip where no input can hover: widen the rule to `@media (max-width: 767px), (any-hover: none)`. A touch-only tablet then shows no strip, and a tablet with a keyboard but no trackpad or mouse also loses it. The catalogue loads the same sheet, so a desktop drawing that a reviewer opens on a touch screen also hides its strip. Update both comments, the protocol sentence and the README sentence. Add a browser step at 1024px wide, in a context with `hasTouch: true`, that checks that `(any-hover: none)` matches and then expects no strip. Effort: Small.
+  - **B.** Apply A, and show the strip again after the reader's first key press in the panel's search. A tablet with only a keyboard then gets the strip after one key. The panel grows by the strip's height at that moment. Effort: Small.
+  - **C.** Add one input hook beside `useCompact` in `packages/app/src/layout/viewport.ts`, for example from `matchMedia("(any-hover: hover)")` with a change listener. `ViewerPanel` renders the strip only when the hook says yes, and later key hints read the same hook. It adds a listener and a render for a style choice. Effort: Small.
+  - **D.** Apply A, and give the `⌘K` hint of `@mokly/ui` the same condition, in its media rule at `packages/ui/src/top-bar/top-bar.css:234-250`. Both key hints then hide where no input can hover. It changes the Mokly requirement at `docs/protocol/mokly-shell-design.md:130-131`, which shows that hint at or above 900px, so it needs the user's approval. Effort: Small.
+- **Left out:**
+  - No browser API says whether a keyboard is attached. The Keyboard API's layout map exists only in Chromium, and it does not say so.
+  - A user-agent test is brittle, because an iPad sends a desktop user agent.
+  - A larger width limit still shows the strip on a wider tablet, and it hides the strip from a narrow desktop window.
+  - Changing the search's focus on open on a wide touch screen. It has the same cause, but it is another problem, which `plans/follow-ups/switcher-search-opens-touch-keyboard.md` holds.
+- **Wider fix:** D. It also covers the other case of the class, the `⌘K` hint of `@mokly/ui`. It changes a Mokly requirement, so it needs the user's approval. The branch that applies A records D as its own Needs decision item, as the `plans` skill asks for a blocked wider fix.
+- **Previous examples:** The `⌘K` key hint of the catalogue search, `.mbk-search-hint` at `packages/ui/src/top-bar/top-bar.css:247-249`, hides only below 56.25rem, for room. So it also shows on a wide touch screen.
+- **Related:**
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same cause. It treats a window below 768px as touch through `useCompact()`, so a wide touch tablet gets 34px pointer rows. Option C here can serve both items.
+  - `plans/follow-ups/switcher-search-opens-touch-keyboard.md`: the same cause on the same screens. The width test also gives a wide touch screen the search's focus on open. The input hook of option C here is its option C, so one branch can apply both.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It ties the drawn strip's Move and Open to the drawn search's focus. It touches the same drawn strip, and its fix does not depend on this item.
+  - `plans/follow-ups/switcher-options-in-tab-order.md`: a weak link. Its options E and F change `ViewerPanel`, which draws the key footer that option C here changes. It touches the same code, and its fix does not depend on this item.
+- **Recommendation:** A. One media rule hides the strip where no input can hover, with no script, and the task's "whose keys work" covers that narrower limit. D best protects the codebase, and it needs the user's approval.
+- **Action:** fix after merge, apply A, because a finding check found it after the branch's last fix round, and the review rule sends such a finding after the merge unless it is critical, which a Low product bug is not.

@@ -95,7 +95,7 @@ but cssparser ends a style rule or a keyframe only at its `{}` block.
 failure. `rules::diff` cancels equal occurrences before pairing declaration
 edits. `rule_matching::match_document` uses Servo `selectors` against both
 available document arenas. It keeps every element that a resolved selector
-matches until attribution. An unresolved selector keeps no elements.
+matches. An unresolved selector keeps no elements.
 Deep documents follow the `:has()` rule of the
 [attribution rules](../../docs/protocol/mokly-css-attribution-rules.md), with
 the depth bound in `rule_matching::MAX_HAS_TREE_DEPTH`. `MatchTree` preserves
@@ -110,17 +110,33 @@ and ownerless proof retain no supplier path. Callers read
 share exact instance identities, so repeated component paths cannot make a
 receiving copy look like the supplying instance.
 
+`attribution::observe` and `attribution::observe_owned` detach the matches of
+one stylesheet before the caller releases its documents. They keep a selector
+only when it is unresolved or has a match, and a rule only when it keeps a
+selector. When a call has changed rules but keeps none, it keeps one marker
+rule: the stylesheet, the identity `(None, None)`, and no selector. The marker
+proves no match, owner, or own page. It only marks its stylesheet as examined.
+A whole-sheet parse failure keeps its unresolved observation. A kept selector
+keeps one match proof for each distinct chain: the region link and, in an
+owned call, the input link. Elements of one component region share one region
+link, so they keep one proof. The rules of one call share one `Arc<str>`
+stylesheet route. `RuleObservation.identity` is an `Arc<RuleIdentity>`, so a
+caller can give equal identities one copy. `OwnPageMatches` keys on that
+shared identity.
+
 `attribution::attribute` joins equal rule observations, collects unfiltered
 own-page matches, and filters nested components before one record reduction.
 Owned head styles, ownerless head styles, and linked CSS share that reducer.
 Kept own-page source paths remain separate from published ownership records.
-Callers use those paths for direct preview states and dependency reasons. A
-source with no kept rule has one empty-selector `excluded` record. Unresolved
-proof takes precedence for the same selector and source. `inline_attribution`
-uses the linked observation boundary for ownerless head rules. `observe_owned`
-retains the declared owner and supplier filter. Declared owners claim physical
-instances even when their own pages have no match. Ownerless rules require
-catalogue-wide own-page proof, as linked CSS does. The
+Callers use those paths for direct preview states and dependency reasons.
+When no rule gives an examined source a record, that source has one
+empty-selector `excluded` record. Unresolved proof takes precedence for the
+same selector and source.
+`inline_attribution` uses the linked observation boundary for ownerless head
+rules. `observe_owned` retains the declared owner and supplier filter.
+Declared owners claim physical instances even when their own pages have no
+match. Ownerless rules require catalogue-wide own-page proof, as linked CSS
+does. The
 [CSS change attribution contract](../../docs/protocol/mokly-css-attribution.md)
 owns the published evidence.
 
