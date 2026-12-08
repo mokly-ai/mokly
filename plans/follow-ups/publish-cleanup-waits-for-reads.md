@@ -42,5 +42,6 @@
   - `plans/follow-ups/publish-render-cache-lifetime.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
   - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: the same private directory on Windows. When the removal fails after a successful publish, the directory stays, so other accounts can read it there when `TMP` is shared.
   - `plans/follow-ups/publish-retention-protocol-promise.md`: the same paragraph, `docs/protocol/mokly-upload.md:86-91`, which the Background here cites. Its option A adds the retention rule to that paragraph, so the line reference here moves.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): the same code. Its option C makes the fields of `Artifact` and `Prepared` private, so the read of `artifact.directory` at `crates/mokly-cli/src/publication_runtime.rs:70-71` and the code of `Prepared::new` become accessor calls. The branch that lands second adapts. Neither item waits for the other.
 - **Recommendation:** D. It fixes the visible defect at the resource that causes it, in the files that hold the source.
 - **Action:** fix after merge, apply D, because the rule defers a rare product bug that is not High.

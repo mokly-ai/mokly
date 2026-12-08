@@ -35,5 +35,6 @@
   - `plans/follow-ups/receiver-read-model-validation.md`: its task runs the file checks of `FamilyValidation` on uploads, not this in-memory check, so the saving does not land there.
   - `plans/follow-ups/story-recorded-props-value-kinds.md`: the same line. Its Location names the `props_key` call at `usage_context.rs:58`, which option A here replaces. The digest stays the same, so the fixes do not conflict.
   - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class. The in-memory checks that this item names are `pub fn` of product modules that only tests call from outside, and option B there reports such items. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same file at other lines. Its options replace the helper `detail_context::invalid`, which `crates/mokly-model/src/usage_context.rs` imports. Neither item waits for the other.
 - **Recommendation:** A. It removes the second encode, keeps every result and error, and adds the missing test, with a small change. B saves one more decode but changes an interface, which pays off only once uploads run the check.
 - **Action:** `fix after merge, apply A`, because `usage_context.rs` is outside the diff of the branch that found it.

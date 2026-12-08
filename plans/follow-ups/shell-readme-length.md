@@ -2,23 +2,32 @@
 
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 95, F9b item 7 and decision 23.
+- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan.
 - **Location:** `packages/viewer/src/shell/README.md:1`.
 - **Reason:** The Rust rebuild merged with this README over its length target,
   and the move reaches many shell modules, so it needs a separate branch.
 
 - **Source:** Review.
 - **Category:** Repository rule.
+- **Terms:**
+  - **Browse shell:** the React tree that Serve, the static build, and React
+    hosts render to browse a catalogue. Its modules are under
+    `packages/viewer/src/shell/`.
+  - **Standalone shell:** the shell as its own page, which
+    `packages/viewer/src/browser.tsx` mounts for Serve and the static build.
+    Its modules are under `packages/viewer/src/standalone/`. A React host
+    embeds the shell instead.
 - **Background:** `packages/viewer/src/shell/README.md` documents the Browse
   shell, a flat directory of 241 entries on `main` at `0a83e6a0a`. It had 186
   entries after PR #249, and 192 before it. The contributor rules target
   about 200 lines for a file and ask to split a file that passes 300. The
   README had 494 lines under two section headings at `8f3db91b1` of
-  2026-10-21, a commit that only the `origin/rebuild/*` branches hold, 542 lines on `main` at `f93afcea`, and 557 lines after PR #249
+  2026-10-21, a commit that only the `origin/rebuild/*` branches and
+  `origin/scratch/remote-fresh-native-proof` hold, 542 lines on `main` at `f93afcea`, and 557 lines after PR #249
   of 2026-10-30. On 2026-12-08 it has 1,018 lines on `main` at `0a83e6a0a`
-  and 1,020 lines on the branch
+  and 1,023 lines on the branch
   `calummoore/smaller-json-milestone-8-records-by-qmnl`. It has three
-  section headings: "Branch name", "Scope", and "Key Code" at line 1012. The
+  section headings: "Branch name", "Scope", and "Key Code" at line 1015. The
   repository link check reads `README.md` files, `docs/`, `plans/`,
   `AGENTS.md`, and the Markdown under the AGPL paths, at
   `tests/markdown_links.test.ts:20-30`.
@@ -31,15 +40,24 @@
   within the length rule?
 - **Options:**
   - **A.** Keep one page, add a heading for each subject, and record the
-    length exception, as an earlier decision did for the browser test
-    guide. Effort: Small.
+    length exception, as the orchestrator of the Rust rebuild did for the
+    browser test guide, as **Previous examples** says. Cost: the page stays
+    more than three times past the split limit, and it grows with each shell
+    module. The mechanics stay in a README, not in the code. Effort: Small.
   - **B.** Move the standalone paragraphs into
     `packages/viewer/src/standalone/README.md`, and record the exception for
-    the rest. Effort: Small.
+    the rest. Cost: only the paragraphs about the standalone shell move, so
+    the shell README stays past the limit. Effort: Small.
   - **C.** Split the page into `packages/viewer/src/shell/docs/{subject}/README.md`
-    pages, which the link check reads. Effort: Small.
+    pages, which the link check reads. Cost: the mechanics stay in READMEs,
+    while the `documentation` skill puts mechanics in the code and its doc
+    comments. Open branches that edit the shell README conflict once.
+    Effort: Small.
   - **D.** Move the mechanics into module doc comments, and keep a short
-    index of entry points. Effort: Large.
+    index of entry points. Cost: the move edits many of the 246 files of
+    `packages/viewer/src/shell/`, and open branches that edit those modules
+    or the README conflict. A reader opens a module to learn its mechanics.
+    Effort: Large.
 - **Left out:** Deleting the mechanics loses the only current explanation of
   those entry points.
 - **Wider fix:** D. Code comments keep each mechanism beside its owner and
@@ -47,9 +65,12 @@
 - **Previous examples:** The viewer package README was split into pages
   under `packages/viewer/docs/`. It had 306 lines after PR #249, and 294
   before it. On 2026-12-08 it has 308 lines on `main` and 311 lines on the
-  branch of the Background. An earlier decision kept the browser test guide,
-  `tests/browser/README.md`, as one page with a heading for each subject and
-  a recorded exception.
+  branch of the Background. On 2026-10-20 the orchestrator of the Rust
+  rebuild approved keeping the browser test guide, `tests/browser/README.md`,
+  as one page past 300 lines, with a heading for each subject. The guide has
+  328 lines on 2026-12-08 and holds no note of the exception. Only the deleted
+  Rust rebuild plan records it, at line 2258 of
+  [the plan at `f93afceaa`](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L2258).
 - **Related:**
   - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md):
     the same class, the same package and the same shared wider fix. It moves
@@ -70,10 +91,6 @@
     the same class and the same shared wider fix, for four operator docs,
     `xtask/README.md` and the root `README.md`. Each item splits its own
     files, so neither waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): the same
-    file. Its option D rewords the position sentence at
-    `packages/viewer/src/shell/README.md:302-304`, and each option here can
-    move that sentence. The change that lands second moves or rewords it.
   - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the
     same class and the same shared wider fix, for `apps/site/README.md`. Each
     item splits its own README, so neither waits for the other.
@@ -84,6 +101,17 @@
     that paragraph.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
+  - [host-content-cleanup-errors.md](./host-content-cleanup-errors.md): the
+    same file. Its recommended B updates the catalogue boundary entries of
+    `packages/viewer/src/shell/README.md`, and its status line is line 3 of
+    that README. Each option here moves that text, so the change that lands
+    second updates the other's text. Neither item waits for the other.
+  - [related-docs-viewer-compatibility.md](./related-docs-viewer-compatibility.md):
+    the same file. Its option A removes the source-path lookup of related docs
+    and edits the `details_rows.tsx` paragraph at
+    `packages/viewer/src/shell/README.md:128-134`, which D here moves. The
+    change that lands second updates the other's text. Neither item waits for
+    the other.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

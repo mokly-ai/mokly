@@ -34,5 +34,6 @@
   - `plans/follow-ups/removed-preview-copy-repeats-title.md`: it changes the text of the same failure state. That item waits for the user, and Milestone 4 applies only option A of this item, so neither item waits for the other.
   - `plans/follow-ups/retry-focus-repeated-failure.md`: the same helper. Its open question, where focus goes when a Try again fails again, applies to the focus that option A adds.
   - `plans/follow-ups/recovery-label-owned-by-ui.md`: the wider fix. It starts after Milestone 4 applies A here, and it keeps this focus.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
 - **Recommendation:** A. It gives the last recovery of the stage the same focus as the others.
 - **Action:** fix after merge, apply A, because the user chose it with the rename on 2026-12-05, and Milestone 4 of `plans/smaller-catalogue-json.md` applies it.

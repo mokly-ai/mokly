@@ -239,6 +239,11 @@
     the same after read of #667. Its browser check selects that read by its
     path under `/static/mokly-generated/`, which C here moves, so the check
     then follows the new path. Neither item waits for the other.
+  - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
+    the same rule. The deployment checks of A, D, and G here are new
+    deployment-file triggers, which six pages state today. C here changes
+    `docs/protocol/mokly-export-delivery.md`, one of those pages. That item
+    keeps the triggers on one page. Neither item waits for the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

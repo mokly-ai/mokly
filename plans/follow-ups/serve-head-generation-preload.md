@@ -200,6 +200,7 @@
     on processes that did not bundle.
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md): its wider fix names the eager generation install of this record.
   - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md): the same code, the return pass and `clean_idle` in `crates/mokly-sidecar`. The options check of the head preload found two cases of that item on `main`.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** A. The first recommendation was B, measured once.
   Experiment D measured a bounded form of B on 2026-11-21. It missed its speed
   and memory bars, and the user rejected it. Its result rejects the assumption

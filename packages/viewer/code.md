@@ -78,9 +78,9 @@ The [package README](./README.md) describes the public entry points and usage.
   the standalone root: a document of the supported version that the shell
   cannot render, an entry detail included, becomes the root's failure state
   with Try again, and a value that host code throws passes on to the host;
-  `hostErrors` records those values for one viewer. A detail file whose view
-  names a record position outside its table fails only its route and does
-  not reach the boundary
+  `hostErrors` records those values for one viewer. A detail file that
+  `decodeEntryDetail` refuses with `DetailPositionError` fails only its route
+  and does not reach the boundary
 - [`src/shell/comparison_canvas.tsx`](./src/shell/comparison_canvas.tsx) and
   [`src/shell/comparison_viewport.tsx`](./src/shell/comparison_viewport.tsx) —
   the containers of the compare on the canvas's frames, which own each
@@ -163,7 +163,7 @@ The [package README](./README.md) describes the public entry points and usage.
   file's table, in a view or in a record, or for a cycle of positions
 - [`src/catalogue/detail_keys.ts`](./src/catalogue/detail_keys.ts) — computes
   the instance and slot keys of a record table with its own stack, and finds a
-  cycle of key inputs
+  cycle of the positions in its instance and slot records
 - [`src/catalogue/detail_members.ts`](./src/catalogue/detail_members.ts) —
   gives each member of a detail file its decoded entry, with the head fields
   that it owns

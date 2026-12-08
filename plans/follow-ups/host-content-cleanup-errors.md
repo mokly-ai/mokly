@@ -175,6 +175,13 @@
   `packages/viewer/src/viewer/host_bridge_lifecycle.ts` and
   `packages/viewer/src/viewer/host_bridge_failure.ts`. No earlier example of a
   slot deletion was found.
+- **Related:**
+  - [shell-readme-length.md](./shell-readme-length.md): the same file. Each of
+    its options moves or splits the text of
+    `packages/viewer/src/shell/README.md`, including the catalogue boundary
+    entries that B here updates and the status line at line 3. The change
+    that lands second updates the other's text. Neither item waits for the
+    other.
 - **Recommendation:** B. It is the only option that keeps every host content
   failure away from the catalogue catcher, whatever the viewer deletes with
   that content. If B turns out to need a change of behaviour, apply C, not A.

@@ -271,6 +271,13 @@
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class. Its option C lists the code pointers that a change moves
     at that change. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
+    weaker link of the same class. Its option B adds a rule that keeps the
+    fields of an item true when a change adds facts to it. Neither item waits
+    for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

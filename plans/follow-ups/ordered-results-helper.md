@@ -9,7 +9,7 @@
   consumer with its own result store.
 - **Location:** `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-static/src/assembly_views.rs:55-78`,
-  `crates/mokly-static/src/detail_files.rs:56-143`,
+  `crates/mokly-static/src/detail_files.rs:55-183`,
   `crates/mokly-compare/src/comparison_slots.rs:1`.
 - **Reason:** The helper is a new shared API in `mokly-graph`, outside the
   files of the branch that found it, and no consumer has the defect today:
@@ -17,7 +17,8 @@
   (`crates/mokly-graph/src/comparison_stream.rs:65` and `:79-86`), the
   assembly store locks only after a read returns
   (`crates/mokly-static/src/assembly_views.rs:64-67`), and each entry detail
-  job locks only its own slot (`crates/mokly-static/src/detail_files.rs:68`).
+  job locks only its own slot (`slot.lock()` in `Encodings::run` at
+  `crates/mokly-static/src/detail_files.rs:97`, with `Slot::lock` at `:121`).
 
 - **Terms:**
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
@@ -34,8 +35,8 @@
   - Head-only build: a build with `--no-changes`, a build without a base, or
     a build whose Changes became unavailable before the view pass.
   - Entry detail stream: the ordered stream in
-    `crates/mokly-static/src/detail_files.rs` that stamps and encodes the
-    entry detail files, one JSON file for each catalogue entry under
+    `crates/mokly-static/src/detail_files.rs` that encodes the entry detail
+    files, one JSON file for each detail family under
     `mokly-viewer/entries/`, at the end of every `mokly build` and
     `mokly publish`.
 - **Background:**
@@ -44,20 +45,27 @@
     and `take` methods (`Reads` in `assembly_views.rs`), and the comparison
     keeps its own slots in `comparison_slots.rs`, which also hold admission
     state.
-  - Since 2026-12-03, only a head-only build runs the assembly stream, at
-    `crates/mokly-static/src/assembly.rs:172`. A build with Changes writes
+  - Since `ddb4bd310` (#734) of 2026-12-06, only a head-only build runs the
+    assembly stream, through `assembly_views::write` at
+    `crates/mokly-static/src/assembly.rs:175`. A build with Changes writes
     each page in the view pass, which keeps its results in the comparison
-    slots.
+    slots. Before #734, every build called `assembly_views::write`.
   - Since 2026-12-06, every build also runs the entry detail stream. Its
-    task keeps one `Mutex<State>` slot for each detail (`Slot` and `State` in
-    `crates/mokly-static/src/detail_files.rs:82-103`). Each job holds only
-    its own slot's lock while it stamps and encodes its detail, and the
-    consumer, `Writes`, takes the bytes out of each slot in path order after
-    that job ends.
-  - Two review findings of 2026-12-01 were about this hand-off: finding 6, a
-    read that a refactor could run while holding the result lock, which would
-    serialize every read; and the check of finding 2, a consumer that could
-    pick a result by completion order. The branch fixed both inside assembly,
+    task keeps one `Mutex<State>` slot for each detail family, which starts
+    as `State::Waiting(Family)` (`Slot` at
+    `crates/mokly-static/src/detail_files.rs:115-124`, `State` at
+    `:126-131`). Each job holds only its own slot's lock while it encodes its
+    family with `detail_encoding::family` (`:107`). The consumer, `Writes`,
+    takes the bytes out of each slot in path order after that job ends, in
+    `Writes::file` (`:158-182`). It writes the file and records the detail id
+    of the family on the calling thread (`self.ids.insert`, `:180`).
+    `detail_files::write` returns those ids (`:79`), and
+    `identity::finalize` passes them to `projection::set_detail_ids`
+    (`crates/mokly-static/src/identity.rs:33-34`).
+  - Two review findings of 2026-12-01 were about this hand-off: a read that
+    a refactor could run while holding the result lock, which would
+    serialize every read, and a consumer that could pick a result by
+    completion order. The branch fixed both inside assembly,
     with `store` and `take` methods that lock only after the read and a test
     that proves two reads overlap on two real workers.
 - **Problem:** Every new stream consumer must write its own result store and
@@ -65,7 +73,7 @@
   stream consumers keeps its own store: `Reads` in
   `crates/mokly-static/src/assembly_views.rs:55-78`, the comparison slots in
   `crates/mokly-compare/src/comparison_slots.rs`, and `Slot` and `State` in
-  `crates/mokly-static/src/detail_files.rs:82-103`. Each new consumer adds
+  `crates/mokly-static/src/detail_files.rs:115-131`. Each new consumer adds
   one more store for option B to move, as the entry detail stream did on
   2026-12-06.
 - **Impact if no action:** A new consumer can serialize its reads or mix up
@@ -83,14 +91,10 @@
     `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`. Move static
     assembly and the entry detail stream onto it, and move or replace
     `two_workers_read_two_views_at_the_same_time`
-    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:189`),
+    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:213`),
     which proves the overlap of the assembly store today. The entry detail
-    task stamps each id into the caller's map through the `&mut` detail in
-    its slot (`crates/mokly-static/src/detail_files.rs:69` and `:76`), and
-    `identity::finalize` reads those ids after the stream
-    (`crates/mokly-static/src/identity.rs:37-38`). A closure that returns one
-    result for each index has no such `&mut`, so return the id with the
-    bytes and stamp it on the calling thread. Cost: a new public API, with
+    closure returns the encoded family with its id, and `Writes` keeps
+    recording each id on the calling thread, as it does today. Cost: a new public API, with
     two consumers today: the assembly stream of a head-only build and the
     entry detail stream of every build. The work of
     `plans/follow-ups/head-only-builds-view-pass.md`, which Cal, the
@@ -102,12 +106,13 @@
   lint flags it and a custom lint is a new gate.
 - **Wider fix:** B, because a consumer then cannot hold the store's lock during
   a read or pick a result by completion order.
-- **Previous examples:** Review finding 6 of 2026-12-01 on branch
-  `calummoore/cpu-performance-issue-59gf`. The entry detail stream of
-  2026-12-06 (branch `calummoore/build-parallel-entry-details-qhxs`) wrote
-  another result store, with its own lock scope and index match.
+- **Previous examples:** `d2155653a` (#639) of 2026-12-01 fixed the lock
+  scope of the assembly store, with `Reads::store` and `Reads::take` in
+  `crates/mokly-static/src/assembly_views.rs`. The entry detail stream of
+  `1de574856` (#744) of 2026-12-06 wrote another result store, with its own
+  lock scope and index match.
 - **Related:**
-  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same ordered stream and slot store. The option A of that item fills the slots with CSS results, so the shared helper must hold them.
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same ordered stream and slot store. The option A of that item fills the comparison slots with CSS results. B here keeps the comparison slots, so those results stay in the comparison slots, and the helper does not hold them. Neither item waits for the other.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: this helper
     can host its stop skip after a failed `consume` for the consumers that
     use the helper. The view pass calls `comparison_stream::parallel`
@@ -123,6 +128,33 @@
     item tests for both stream consumers of every build.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads of `assembly_views.rs` from those builds. Option B here moves those reads onto the helper. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same write order. Its option D writes each recovered head page when its read ends, which conflicts with a helper that hands the results over in index order. Its option B keeps route order.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
+    the same code. Its **Location** names the `detail-size` warning producer
+    in `Writes::file` of `crates/mokly-static/src/detail_files.rs`, and B here
+    moves that consumer onto the helper. The change that lands second keeps
+    the warning of the first. Neither item waits for the other.
+  - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
+    the same code. Its **Location** `crates/mokly-graph/src/types.rs:184-215`
+    holds the serial scheduler defaults, with `schedule_comparison_stream`,
+    which B here builds on. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): a
+    weak link, the same code. It changes the `detail.build` span, which is
+    at `crates/mokly-static/src/detail_files.rs:106`, inside the entry detail
+    job that B here moves. Neither item waits for the other.
+  - [terminal-interrupt-names-no-restores.md](./terminal-interrupt-names-no-restores.md):
+    a weak link, the same code. Its interrupt rule covers the cancel check of
+    `Reads::run` at `crates/mokly-static/src/assembly_views.rs:80-90`, which
+    B here moves. Neither item waits for the other.
+  - [test-only-detail-expansion.md](./test-only-detail-expansion.md): a weak
+    link, the same file. It names
+    `crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:175`, the
+    file of the overlap test that B here moves or replaces. Neither item
+    waits for the other.
+  - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md)
+    and [detail-view-match-copies.md](./detail-view-match-copies.md): weak
+    links, the same file. They change other functions of
+    `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
+    moves. Neither side waits for the other.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

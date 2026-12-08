@@ -204,6 +204,7 @@
     the same `storyProps` function. Its fix bounds the element-array test of
     the args, so a change of when `describe` reads the args must keep that
     bound.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same file. Its options B and C move or rewrite the text of `packages/mokly/src/sidecar/README.md` that the **Location** here names, so a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** C, changed from the review's B by its check. C removes
   the cause with sidecar changes only. A probe with Storybook 10.6.2 gave
   `{label, extra}` in Storybook and in today's saved view, and `{label}`

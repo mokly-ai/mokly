@@ -169,6 +169,7 @@
   - [story-ref-number-equality.md](./story-ref-number-equality.md) shares
     code. It makes the matcher compare each prop with `Object.is`, which
     works with each option here.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same file. Its options B and C move or rewrite the text of `packages/mokly/src/sidecar/README.md` that the **Location** here names, so a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** D. One rule in both paths removes the shared cause of
   the pass-through case and of the first case of the empty-refs item. C
   protects the codebase best, because it also fixes the order case and the

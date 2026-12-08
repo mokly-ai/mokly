@@ -11,11 +11,13 @@
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`, and the
   receiver check modules `crates/mokly-model/src/detail_view_check.rs`,
   `crates/mokly-model/src/family_validation.rs`,
-  `crates/mokly-model/src/detail_context.rs` and
-  `crates/mokly-model/src/usage_references.rs`.
+  `crates/mokly-model/src/detail_context.rs`,
+  `crates/mokly-model/src/usage_references.rs` and
+  `crates/mokly-model/src/detail_records.rs`, with `RecordTable::check_view`
+  at `:76-92`, `positions()` at `:96-123` and `computed()` at `:190-194`.
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
-  approves this proposed test of the whole class or the mutation gate of
-  option E.
+  approves this proposed test of the whole class, the mutation gate of
+  option E, or the scheduled mutation run of option F.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -29,6 +31,8 @@
   - **Mutation testing:** a tool, such as `cargo mutants`, that changes the
     code in small steps and runs the tests. A change that every test still
     passes is a surviving mutant, and it shows an untested line.
+  - **Mutation table:** a test that changes one field of a valid document
+    in each row and runs the reader on each changed document.
 - **Background:**
   - The public readers of `mokly-model` validate each payload before a
     consumer reads a field. They reject a payload with a typed
@@ -38,6 +42,16 @@
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
+  - PR #223, commit `0a1d351df` of 2026-10-28, kept the `usedBy` and
+    `affected` workspace lists of a component variant only in the detail of
+    its parent. It added one rule: `ContractViolation::Workspace`, "workspace
+    lists are misplaced or incomplete". A current component variant must not
+    carry either list, and each other detail with a workspace must carry
+    both. The
+    rule is checked at `crates/mokly-model/src/detail_validation.rs:55`,
+    `crates/mokly-model/src/detail_decode.rs:79` and
+    `crates/mokly-model/src/detail_context.rs:116` and `:119`. Option C
+    covers this rule.
   - `FamilyValidation::validate_family` at
     `crates/mokly-model/src/family_validation.rs:50` checks one read detail
     file against the installed index. It calls `validate_fence` and
@@ -47,6 +61,10 @@
     `usage_references::validate` of
     `crates/mokly-model/src/usage_references.rs`. The in-memory validators
     share `validate_fence`, `validate_member_record` and the reference rules.
+    They are `detail_context::validate` and `validate_with` at
+    `crates/mokly-model/src/detail_context.rs:35` and `:49`, and
+    `usage_context::validate` and `validate_with` at
+    `crates/mokly-model/src/usage_context.rs:21` and `:31`.
   - A later case, from round 1 of the review of pull request #768 on
     2026-12-08. No test made `validate_family` reject a defective file. A
     change that removed any of its checks passed every test. The fix added
@@ -62,10 +80,39 @@
     variant, as A and D build, would have found only the `UsageOrder` part
     of this case. For the other checks, no test reached the second call
     site, although a test covered the rule.
-  - An earlier case, from the re-review of the plan
-    `plans/smaller-catalogue-json.md` on 2026-11-30: the planned record
-    tests named no invalid table reference. The commit `bca9cf676` added
-    planned tests for a bad position, a cycle, and a valid deep chain.
+  - A later case, from round 2 of the review of pull request #768 on
+    2026-12-08. No Rust test made `RecordTable::check_view` at
+    `crates/mokly-model/src/detail_records.rs:76-92` reject a slot or a
+    range position of a view outside its table. `positions()` in the same
+    file checks seven record position fields: the owner and the slot of an
+    instance, the instance, the owner and the source slot of a slot, and the
+    instance or slot target of a range. Only one of the seven had a
+    rejecting case, although `UsageReference` had tests. The fix of that
+    round added the test
+    `both_readers_stop_on_a_view_or_record_position_outside_its_table` in
+    `crates/mokly-model/tests/detail_files/outside_table_tests.rs`. Its eight
+    cases set the slot list and the range list of a view, the owner of an
+    instance, the receiving instance, the owner and the source slot of a
+    slot, and the instance target and the slot target of a range to the
+    length of their table, and both readers must give `UsageReference`. The
+    test
+    `a_forwarded_slot_and_a_slot_that_an_instance_supplies_keep_their_source_and_owner`
+    in `crates/mokly-model/tests/detail_files/slot_round_trip_tests.rs`
+    checks the decoded owner and source slot.
+  - For the slot owner, the source slot and the two range targets, removing
+    the condition of `positions()` alone changes no result, because
+    `computed()` at `crates/mokly-model/src/detail_records.rs:190-194`
+    repeats the check. For the slot of an instance, the key walk
+    `detail_keys::compute` runs directly after `positions()`
+    (`detail_records.rs:53-54`), and it refuses a slot past the table with
+    `UsageReference` at `crates/mokly-model/src/detail_keys.rs:42-44`. So
+    those five cases prove that the reader refuses the field, not that one
+    condition works.
+  - An earlier case, from a review on 2026-11-30 of the written design of
+    records that name each other by position, before their code existed:
+    the record tests that the design listed named no invalid table
+    reference. The commit `bca9cf676` added a bad position, a cycle, and a
+    valid deep chain to that list.
   - The repository runs no mutation testing. No Cargo manifest, `xtask`
     suite or workflow names `cargo mutants`.
 - **Problem:** Some rules have no test with a document that breaks them.
@@ -107,14 +154,28 @@
     - Cost: a new tool, a new gate, its run time under
       `docs/protocol/ci-test-timing.md`, and the triage of each surviving or
       equivalent mutant.
+    - Some mutants are equivalent today. A removed condition of `positions()`
+      for the slot of an instance, the slot owner, the source slot or a range
+      target survives every test, because the key walk or `computed()`
+      repeats the check, as the **Background** says.
+  - **F.** Run E on a schedule, as the design attribution matrix runs
+    nightly, and report each surviving mutant. A gap shows after the merge.
+    Effort: Medium.
+    - `.github/workflows/design-attribution.yml` runs that matrix each night
+      with the cron `17 3 * * *`, and on a manual dispatch.
+    - It finds the same gaps as E, and it misses the same removed calls.
+    - Cost: a new tool, a new scheduled workflow, and the triage of each
+      surviving or equivalent mutant, with the equivalent mutants of E. No
+      pull request waits for the run.
 - **Left out:** A lint that counts the test rows. D gives the same guard
   through the compiler, and each of them adds a new rejection.
 - **Wider fix:** E. It finds a check with no rejecting test, and it needs
   no list of rules. D only makes each variant need one rejected document,
   which six of the seven variants of the family check case had already.
 - **Previous examples:** None before PR #223, as its review recorded. Later:
-  the plan re-review of 2026-11-30, fixed in `bca9cf676`, and the family
-  check of 2026-12-08, as the **Background** says.
+  the design review of 2026-11-30, fixed in `bca9cf676`,
+  the family check of 2026-12-08, and the record position checks of
+  `RecordTable` of 2026-12-08, as the **Background** says.
 - **Related:**
   - [gate-test-release-order-proof.md](./gate-test-release-order-proof.md):
     the same option. Its option C proposes the same mutation-testing gate,
@@ -144,12 +205,20 @@
     mutation tables that A and D here rebuild as one table test. The branch
     that lands second keeps the tables of the first. Neither item waits for the
     other.
-- **Recommendation:** A. It is the test that the review proposed,
-  and it gives every rule a rejected document without a new rejection. E
-  best protects the codebase, because it also finds an untested call site,
-  but it adds a tool and a gate. D adds a compile-time rejection.
-- **Action:** ask the user, because A adds a test for the whole
-  contract-violation class. D also adds a compile-time rejection for a variant
-  without a test row, and E adds a gate.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): the structural fix of one gap that E and F here detect. That item makes each reader build checked positions, so that no position list or field skips the check. Neither item waits for the other.
+  - [upload-misses-family-files.md](./upload-misses-family-files.md): the same file. Both items name `crates/mokly-model/src/family_validation.rs`. Its options add an upload rejection, and under A or D here that rule gets its own rejected document. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same rules. Its task runs the checks of `detail_context.rs` and `family_validation.rs` on each upload, the checks that this item tests. A check with no rejecting test can let a receiver accept a payload that the contract rejects. Neither item waits for the other.
+  - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. That item changes the slot name check, which rejects with `UsageReference`, and A or D here needs a rejected document for that rule. Neither item waits for the other.
+- **Recommendation:** F, changed from A. F finds the call-site gaps that A
+  misses, such as the record position checks of `RecordTable` and the
+  `check_table` and `check_view` part of the family check, without slowing
+  each pull request. E best protects the codebase, because it finds
+  each gap before the merge, but it adds a gate to each pull request. D adds
+  a compile-time rejection.
+- **Action:** ask the user, because the recommended F adds a new check: a
+  scheduled mutation run that finds each contract check with no rejecting
+  test, and only the user can add a new check or a test for a whole class. A
+  adds a test for the whole contract-violation class. D also adds a
+  compile-time rejection for a variant without a test row, and E adds a gate.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

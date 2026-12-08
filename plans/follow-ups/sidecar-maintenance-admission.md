@@ -118,6 +118,7 @@
     that this item counts.
   - [release-cleanup-replace-helper.md](./release-cleanup-replace-helper.md):
     same code, because it changes how `clean_idle` replaces a process.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** B, after an event-order reproduction confirms the
   effect. It preserves foreground priority without a second resource count.
 - **Action:** fix after merge, apply B, because the paths are unchanged on

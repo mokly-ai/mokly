@@ -620,6 +620,8 @@
     the same contract fixture,
     `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, which both items
     regenerate. Neither item waits for the other.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md): the same code. Its option B computes the input changes in the view comparison, so the usage saves of `BeforeFiles::write` and the removed details of `Output::append` change. The branch that lands second keeps the fix of the first. Neither item waits for the other.
 - **Recommendation:** C. It removes each before file that no reader opens
   and keeps both faces, as the user decided on 2026-11-28.
 - **Action:** fix after merge, apply C, because the user decided the rule

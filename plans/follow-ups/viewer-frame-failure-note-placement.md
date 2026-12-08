@@ -21,5 +21,6 @@
   rule `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295
   that **Location** cites. Update that pointer after the change. They do not
   conflict.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
 - **Recommendation:** A. The centred line is the shipped and drawn design.
 - **Action:** fix after merge, apply A.

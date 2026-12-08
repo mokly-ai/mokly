@@ -102,6 +102,14 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here adds a report to it. Neither item
     waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the
+    same class. Its options B and C add rules that keep the fields, the
+    **Related** links, and the status lines of an item true when a change adds
+    facts to it. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
 - **Recommendation:** A. It fixes each named gap now, and the blocked report
   of B waits for the user.
 - **Action:** fix after merge, apply A, because the texts predate the pull

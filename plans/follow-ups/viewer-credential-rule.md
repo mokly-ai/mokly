@@ -119,6 +119,7 @@
   - [private-comparison-overlay-blocks-current.md](./private-comparison-overlay-blocks-current.md):
     its Background, at line 22, relies on the standalone `same-origin` rule
     that B here reverses. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:84` the term "a position that names no record". Neither item waits for the other.
 - **Recommendation:** The index 11 branch proposed C on 2026-12-02 to
   centralize the rule. The #667 review proposed A on 2026-12-02 to correct
   the docs and comment without changing request sites. Both apply the

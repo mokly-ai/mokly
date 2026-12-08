@@ -34,5 +34,6 @@
 - **Related:**
   - `plans/follow-ups/kept-views-skip-identity-interner.md`: the same code. That item adds a type that only the interner can build, against a skipped `intern` call. Under C here, the memo builds that type, and C removes the borrow at `comparison_pipeline.rs:111` that option B of that item tests, so that test then checks that `RecordingMemo` forwards `intern`. Neither item waits for the other.
   - `plans/follow-ups/consumer-thread-css-analysis.md`: the same code. Its option A moves the observation work to the worker threads, which C here allows, so C fits that branch.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md): a weak link, the same function. Its option B computes the input changes in `Consumer::consume`, at other lines. Neither item waits for the other.
 - **Recommendation:** C. It makes the scope follow the comparison with no new rule, and it removes the `RefCell` that the planned thread move would break.
 - **Action:** fix after merge, apply C, because it changes about six runtime files after the byte proof of the branch that found it, some outside its diff, and the later consumer-thread branch changes the same code.

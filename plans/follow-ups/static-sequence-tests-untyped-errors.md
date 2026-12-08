@@ -110,6 +110,7 @@
     shared wider fix, a weak link. That item records the same class in the
     reader tests of `mokly-model`. B here, a lint against assertions that
     stop at `is_err()`, also covers its mutation tables.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
 - **Recommendation:** A. It gives each case its typed error at the lowest
   cost. B best protects the codebase, but it adds a gate.
 - **Action:** fix after merge, apply A, because the test is on `origin/main`,

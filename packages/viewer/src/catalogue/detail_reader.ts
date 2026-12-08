@@ -132,17 +132,13 @@ function recordTable(records: DetailRecords): RecordTable {
       scope: `${owner?.key ?? ""}/${slot?.key ?? ""}`,
       orders: new Map(),
     })),
-    slots: slots.map(
-      ({ record: { name, owner, sourceSlot }, key, instance }) => ({
-        key,
-        instanceKey: instance.key,
-        name,
-        owner: inputOwner(ownerAt(instances, owner)),
-        ...(sourceSlot === undefined
-          ? {}
-          : { sourceSlotKey: keyAt(slots, sourceSlot) }),
-      }),
-    ),
+    slots: slots.map(({ record, key, instance, owner, sourceSlot }) => ({
+      key,
+      instanceKey: instance.key,
+      name: record.name,
+      owner: inputOwner(owner),
+      ...(sourceSlot === undefined ? {} : { sourceSlotKey: sourceSlot.key }),
+    })),
     ranges: records.ranges.map(({ id, target, parentId }) => ({
       id,
       target:
@@ -197,7 +193,11 @@ function orderedInstance(
   return decoded;
 }
 
-/** Resolve the key inputs of each instance and slot record, then compute every key. */
+/**
+ * Resolve each position of the instance and slot records, then compute every
+ * key. The walk follows each of these positions, so it stops on a cycle
+ * through any of them.
+ */
 function keyNodes(records: DetailRecords) {
   const instances = records.instances.map((record, position): InstanceNode => ({
     table: "instance",
@@ -219,6 +219,12 @@ function keyNodes(records: DetailRecords) {
     const ownerNode = ownerAt(instances, owner);
     if (ownerNode !== undefined) node.owner = ownerNode;
     if (slot !== undefined) node.slot = recordAt(slots, slot);
+  }
+  for (const node of slots) {
+    const { owner, sourceSlot } = node.record;
+    const ownerNode = ownerAt(instances, owner);
+    if (ownerNode !== undefined) node.owner = ownerNode;
+    if (sourceSlot !== undefined) node.sourceSlot = recordAt(slots, sourceSlot);
   }
   const cycle = computeKeys([...instances, ...slots]);
   if (cycle !== undefined) {

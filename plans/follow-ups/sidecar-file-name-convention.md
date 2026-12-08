@@ -179,6 +179,11 @@
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same code. Its **Location** names `heap_growth.ts`, which B, C, and E
     of this item rename.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same file. Its
+    options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md`, and option D here renames the
+    sidecar modules that the README names, so the change that lands second
+    updates the other's text. Neither item waits for the other.
 - **Recommendation:** C. It makes the rule match the convention that 120 of
   the 122 names already use, and the lint catches the next mismatch.
 - **Action:** ask the user, because C changes a repository rule in force and

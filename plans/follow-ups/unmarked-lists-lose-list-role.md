@@ -177,6 +177,7 @@
     same `FileList`. Its option C passes each card's open state through it,
     and D grows the list component that it draws. Build that C on the
     component. They do not conflict.
+  - [instance-tree-recurses-per-owner-level.md](./instance-tree-recurses-per-owner-level.md): the same component. Its option B changes `InstanceList` in `packages/ui/src/instance-tree/instance-tree.tsx` to show nested levels only to a fixed depth, and this item changes the `<ul>` of that component at line 62. The branch that lands second adapts. Neither item waits for the other.
 - **Recommendation:** D. One component gives every list without markers its
   role, also a list that a later component adds.
 - **Action:** fix after merge, apply D, because D reaches five components

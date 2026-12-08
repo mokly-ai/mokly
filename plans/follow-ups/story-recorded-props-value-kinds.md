@@ -203,6 +203,7 @@
     changes the rules that both decoders of that item implement. The branch
     that lands second applies the new kinds in the decoder that remains.
     Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** E, changed from the review's C by its check, with the
   check of the record that the second review added. E checks the record that
   Changes compares, so it closes every collision that the probes found, also

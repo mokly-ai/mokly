@@ -179,6 +179,13 @@
     a weak link, the same code. Its option B adds a `ComparisonResult` field
     and changes the usage views that reach `affected::collect`. Neither item
     waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same code and the same cause. The readiness check of
+    `projection_usage::workspaces` leaves the workspace of the first Serve
+    rebuild after a warm start unset, so no kept family record equals its
+    members there, and Serve encodes the family again. Option B here changes
+    when a file gets a workspace, so it changes that share test. The change that
+    lands second adapts. Neither item waits for the other.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.

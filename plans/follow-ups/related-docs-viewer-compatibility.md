@@ -5,6 +5,7 @@
 - **Added:** 2026-11-18, from PR #333, post-push review finding 1.
 - **Location:** `packages/viewer/src/shell/details_rows.tsx:76` and `:91-93`,
   `packages/viewer/tests/document_details.test.tsx:96`,
+  `packages/viewer/src/shell/README.md:128-134`,
   `packages/viewer/src/catalogue/index_reader.ts:25`,
   `packages/viewer/src/host/types.ts:114-121`,
   `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
@@ -47,9 +48,9 @@
     only catalogue index version 10, and release v0.25.0 shipped it.
     `docs/protocol/mokly-format-versions.md:53` says "Version 10 shipped in
     Mokly 0.25.0." The gate is 10 on `main` at `0a83e6a0a` and 11 on the
-    primary branch, at `packages/viewer/src/catalogue/index_reader.ts:11`.
+    branch `calummoore/json-optimisation-plan-4bg8`, at `packages/viewer/src/catalogue/index_reader.ts:11`.
     So no version-9 index reaches the lookup on `main`, in v0.25.0 and
-    later, or on the primary branch.
+    later, or on the branch `calummoore/json-optimisation-plan-4bg8`.
   - `packages/viewer/docs/concepts/README.md:24-25` tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
@@ -58,10 +59,15 @@
     this repository.
   - On 2026-11-30 the user chose one format change. It uses catalogue index
     version 11 and entry detail version 5. It moves the related docs from the
-    index to the entry detail. Its version gate rejects every version-9
-    index, so after that change no index of release 0.18.0 or 0.19.0 reaches
-    the lookup, and Mokly Cloud shows its old publications with the version
-    error. That change does not remove the lookup or change its test.
+    index to the entry detail. That change does not remove the lookup or
+    change its test.
+  - The version 10 gate of #646 already rejects every version-9 index. So
+    since v0.25.0 no index of release 0.18.0 or 0.19.0 reaches the lookup,
+    and Mokly Cloud shows its stored version-9 publications with the version
+    error.
+  - `packages/viewer/src/shell/README.md:128-134` describes the lookup: a
+    related doc links "in Serve and the static build, the source path of a
+    current document". A removal of the lookup also edits that sentence.
 - **Problem:** The viewer retains a live source-path lookup that duplicates
   the new Rust resolver. The documents protocol says every value without a
   reference stays a display label. The format protocol says no stored-state
@@ -79,11 +85,10 @@
   - **A.** Remove the source-path lookup. Update its stale comment and the
     current-document test name. Give that test the projected `mock:`
     reference for its current document. Keep every removed-entry and
-    unmatched-label assertion. Before the change that raises the index to
-    version 11, older catalogues then show raw paths as labels until rebuilt,
-    and Mokly Cloud loses the related-document links of its stored version-9
-    publications. After that change, the version gate already rejects those
-    catalogues. Remove the documents status line when the rule is
+    unmatched-label assertion. Older catalogues of index version 9 held raw
+    paths, but the version 10 gate of #646, in v0.25.0 and on `main`, already
+    rejects them, and the stored version-9 publications of Mokly Cloud with
+    them. Remove the documents status line when the rule is
     implemented. This removes live functionality and needs approval.
     Effort: Small.
   - **B.** Keep the lookup as an explicit compatibility rule. Update the
@@ -92,8 +97,8 @@
     rule stays in Rust and TypeScript. Effort: Small.
   - **C.** Keep the lookup until the next index format number. Keep a
     documents status line linked to this item. Remove the lookup and
-    change its test in that format change. The version gate then
-    rejects indexes that need the lookup. The change that raises the index
+    change its test in that format change. The version 10 gate of
+    #646 already rejects the indexes that need the lookup. The change that raises the index
     to version 11 is that format change, but it has no step that removes the
     lookup or changes its test, so C adds that step to it. Effort: Small.
 - **Left out:**
@@ -117,11 +122,16 @@
 - **Related:**
   - [usage-record-format-versions.md](./usage-record-format-versions.md):
     the same format change. Option C here waits for the raise of the
-    catalogue index to version 11 on the primary branch, which also carries
-    the Storybook usage rules that option A there asked to raise. No option
+    catalogue index to version 11 on the branch `calummoore/json-optimisation-plan-4bg8`, which
+    also carries the Storybook usage rules that option A there asked to raise. No option
     here raises the number itself. Neither item waits for the other.
+  - [shell-readme-length.md](./shell-readme-length.md): the same file. Its
+    option D moves the mechanics paragraphs of
+    `packages/viewer/src/shell/README.md`, among them the `details_rows.tsx`
+    paragraph at lines 128-134 that A here edits. The change that lands
+    second updates the other's text. Neither item waits for the other.
 - **Recommendation:** A. One function change and one changed test input
-  reach the protocol end state, and the index version 11 gate already
+  reach the protocol end state, and the index version 10 gate already
   rejects the catalogues that needed the lookup.
 - **Action:** ask the user, because A deletes a lookup that the published
   viewer runs, which is live functionality, and no recorded decision

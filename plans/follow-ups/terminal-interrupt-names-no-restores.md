@@ -97,6 +97,10 @@
     interrupt, although the rule says that it cancels graph preparation. No
     option here changes those words. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose queued restores this item names.
+  - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the
+    same code. Its option B moves the `Reads` task of
+    `crates/mokly-static/src/assembly_views.rs`, whose cancel check this item
+    cites, onto a shared stream helper. Neither item waits for the other.
 - **Recommendation:** A. It names the restores that the code already stops,
   and B can follow when the schedulers check every job.
 - **Action:** ask the user, because the change rewords a requirement in a

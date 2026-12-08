@@ -258,6 +258,20 @@
       bundle or plan code, and its checkout is not inside a `.context`
       folder. A concurrent test of the four crates that writes in `target` or
       in a folder above it is the likely writer.
+    - Another case on 2026-12-08: a local run of
+      `cargo xtask check --suite repository` on the branch
+      `calummoore/smaller-json-milestone-8-records-by-qmnl` failed
+      `serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+      in `crates/mokly-render/tests/integration/plan_invalidation_tests.rs` at
+      line 57, with "assertion `left == right` failed: initial capture
+      existing import". The first capture had `durable: false` and
+      `plan: false`, where the test expects `true` for both. The same test
+      passed 1 of 1 run alone, with the package selection of the suite,
+      `cargo nextest run --locked -p "mokly-*" -p xtask`, and a filter for its
+      name. The branch does not touch `mokly-render` or the sidecar, and
+      its checkout is not inside a `.context` folder. A writer in `target` or
+      in a folder above it, such as another test of the suite or another
+      process of the computer, is the likely source.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors

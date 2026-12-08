@@ -21,12 +21,18 @@ export interface InstanceNode {
   key: string;
 }
 
-/** A slot record, with the receiving instance that its key reads. */
+/**
+ * A slot record, with the receiving instance that its key reads, and the owner
+ * instance and the source slot that its record names. No key reads these two,
+ * but the walk follows them, so that a cycle through them stops it.
+ */
 export interface SlotNode {
   readonly table: "slot";
   readonly position: number;
   readonly record: DetailSlotRecord;
   readonly instance: InstanceNode;
+  owner?: InstanceNode;
+  sourceSlot?: SlotNode;
   mark: Mark;
   key: string;
 }
@@ -42,8 +48,9 @@ interface Step {
 
 /**
  * Compute each key after the keys of its inputs, with an own stack in place
- * of recursion. On a cycle, stop and give its records, from the first record
- * of the cycle back to that record.
+ * of recursion. The inputs of a record are the records that its positions
+ * name, so the walk stops on every cycle of positions. On a cycle, stop and
+ * give its records, from the first record of the cycle back to that record.
  */
 export function computeKeys(nodes: readonly KeyNode[]): KeyNode[] | undefined {
   for (const start of nodes) {
@@ -77,12 +84,20 @@ export function inputOwner(
     : { kind: "instance", instanceKey: owner.key };
 }
 
+/**
+ * A node and its inputs: the owner and the slot of an instance, and the
+ * receiving instance, the owner and the source slot of a slot.
+ */
 function step(node: KeyNode): Step {
   const inputs =
     node.table === "slot"
-      ? [node.instance]
-      : [node.owner, node.slot].filter((input) => input !== undefined);
-  return { node, inputs, next: 0 };
+      ? [node.instance, node.owner, node.sourceSlot]
+      : [node.owner, node.slot];
+  return {
+    node,
+    inputs: inputs.filter((input) => input !== undefined),
+    next: 0,
+  };
 }
 
 function keyOf(node: KeyNode): string {

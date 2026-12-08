@@ -139,6 +139,10 @@
     and its option C also instruments the class constructor.
   - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
     its option E builds the one class hook that option C here asks for.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** C. It covers the reported write, later assignments, and
   an own accessor `render` with one Small runtime change. E protects the
   codebase best, but its one extra case is a `defineProperty` write during

@@ -115,6 +115,9 @@
     both items change `collect_tree`, at `comparison_embeds.rs:77-106`, and
     build on the element list in `crates/mokly-html/src/embeds.rs`. Neither
     item waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    a weak link, the same function. Its option B changes the usage save of
+    `BeforeFiles::write` at other lines. Neither item waits for the other.
 - **Recommendation:** B. It removes copies that no reader loads, and it
   gives `holds_embed_markup` and the scan one list.
 - **Action:** ask the user, because B narrows the before side rule of

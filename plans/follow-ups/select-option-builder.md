@@ -30,5 +30,7 @@
 - **Left out:** The viewer drops a bad control: it fails the goal, because the core still writes it.
 - **Wider fix:** E, because one builder then makes every select.
 - **Previous examples:** `plans/follow-ups/reserved-navigation-names-in-authored-html.md` holds another check that differs between two places.
+- **Related:**
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items. That task adds the Mokly Cloud check of each upload with the Rust read-model readers, so option F here would run on each upload. It treats select options as a producer rule. Neither item waits for the other.
 - **Recommendation:** E. It covers every source of options with no new build error.
 - **Action:** fix after merge, apply E, because the user chose E on 2026-11-02 and asked for it in a later branch.

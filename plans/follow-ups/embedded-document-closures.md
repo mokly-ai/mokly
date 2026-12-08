@@ -247,6 +247,9 @@
     list needs the resources that each before resource reaches. The list of
     what a pane loads, in option C here, can give them. Neither item waits
     for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    a weak link, the same function. Its option B changes the usage save of
+    `BeforeFiles::write` at other lines. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that fixes both Serve and
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes

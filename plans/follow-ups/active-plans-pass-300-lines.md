@@ -34,5 +34,6 @@
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: the same class for operator docs. Both ask whether to split a long doc that no repository rule caps.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its option B adds a length check for changed docs outside `docs/protocol/`, but it gives a plan no limit. If it also gives a plan a limit, it reports a plan that grows past it.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: it asks how a move of text between documents keeps every rule. Option B here is such a move.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): a weak link, the same class, a file past the 300-line split limit. It splits `crates/mokly-model/README.md`. Each item splits its own files, so neither waits for the other.
 - **Recommendation:** C. One rule in the `plans` skill ends the conflict for every plan, and B applies it to the two plans of today.
 - **Action:** ask the user, because the always-on rules and the `plans` skill disagree on a long plan, and only the user chooses which rule wins.

@@ -19,10 +19,12 @@
     the configured `url`.
   - `packages/ui/src/external-link/external-link.tsx`, `webAddress`, the check
     of the shell.
+  - `crates/mokly-model/src/_tests_/public_reader_tests.rs`, the index reader
+    tests, where option D adds its reader cases.
   - `crates/mkc-mokly-contract/src/index_document.rs:30-38`, `CurrentRecord`, the record shape of
     the Cloud parser, which does not read `story`.
 - **Reason:** Options C and D add a rejection to the index readers, which
-  read index 11 on the primary branch and index 10 on `main`, and a new
+  read index 11 on the branch `calummoore/json-optimisation-plan-4bg8` and index 10 on `main`, and a new
   rejection needs the user's approval.
 
 - **Source:** Review.
@@ -136,8 +138,27 @@
     `crates/mokly-model/src/public_validation.rs` with lookups, beside which
     D here adds its check. The branch that lands second keeps the work of the
     first. Neither item waits for the other.
+  - [storybook-link-id-url-check.md](./storybook-link-id-url-check.md): a
+    weak link, the same file. Its option C changes
+    `crates/mokly-catalogue/src/storybook_links.rs`, whose `validate` D here
+    makes call the shared web-address check. Neither item waits for the other.
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
+    the same file. Its fix edits
+    `crates/mokly-model/src/public_decode/records.rs:70-103`, and D here
+    changes the decode of `story` at line 66 of that file. The branch that
+    lands second adapts. Neither item waits for the other.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md):
+    a weak link, the same file. Its **Location** names
+    `crates/mokly-catalogue/src/storybook_links.rs:26` and `:40`, and D here
+    changes `validate` in that file. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md):
+    a weak link, the same file under its option B. That option replaces
+    `public_validation::invalid`, which the new check of D here would call.
+    Neither item waits for the other.
 - **Recommendation:** D. The readers then apply the rule of the build, so a
   receiver rejects an index that the build never writes. C best protects the
   codebase, because its type cannot hold another address.
-- **Action:** ask the user, because D adds a rejection to the version 9 index
-  readers, which needs the user's approval.
+- **Action:** ask the user, because D adds a rejection to the index readers,
+  which read index version 11 on the branch
+  `calummoore/json-optimisation-plan-4bg8` and index version 10 on
+  `origin/main`, and that needs the user's approval.

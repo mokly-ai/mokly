@@ -104,6 +104,7 @@
     `crates/mokly-server/src/evidence.rs:182-196`, a weak link. That item
     removes the copy of unchanged family members, which is independent of
     the view match here. Neither item waits for the other.
+  - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the same file. Its option B moves the `Reads` store of `crates/mokly-static/src/assembly_views.rs` onto a shared stream helper, beside the functions that this item changes. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

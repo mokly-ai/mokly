@@ -119,6 +119,7 @@
     fallback reaches the output, which is one of the four cases that option E
     here tests. The branch that lands second runs the fallback test again.
     Neither item waits for the other.
+  - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same function. That item changes the slot name check of `usage_references::validate` at `crates/mokly-model/src/usage_references.rs:100`, and this item changes lines 156-161 and 163-165 of the same function. The branch that lands second adapts. Neither item waits for the other.
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.

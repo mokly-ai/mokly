@@ -130,6 +130,10 @@
     identity gaps of that item. Its option B keeps the original object of
     each function that a repository-owned module creates, so it also closes
     those gaps for such a value.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** A. The narrower rule loses only rare aliases, and the
   rule then predicts compilation. B protects the codebase best, because the
   code then follows the rule, but it instruments functions that are not

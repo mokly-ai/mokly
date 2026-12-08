@@ -215,6 +215,13 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
+    the same rule. The deployment check of A here is a new deployment-file
+    trigger, which six pages state today. C here changes
+    `docs/protocol/mokly-export-delivery.md`, one of those pages. That item
+    keeps the triggers on one page. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:84` the term "a position that names no record". Neither item waits for the other.
+  - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

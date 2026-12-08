@@ -158,6 +158,7 @@
   opt-in with `[lints] workspace = true`, turns on the same `missing_docs`
   lint, so one answer can settle both. B denies only the three Clippy lints,
   so it does not turn on `missing_docs`.
+  - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
 - **Action:** ask the user, because the user said on 2026-11-03 that the user

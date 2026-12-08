@@ -188,15 +188,36 @@ test("the shared record fixture decodes into every field of its expected records
 });
 
 test("a record position outside its table or a cycle throws a position error that names it", () => {
-  for (const [name, message] of [
-    ["outside-table", "Missing detail record at position 2"],
+  // Each edit of the family closes a cycle through one position that no key
+  // reads: the source slot of a slot, then the owner of a slot.
+  const sourceSlotCycle = detailRecordsFixture("family");
+  sourceSlotCycle.records.slots[0]!.sourceSlot = 0;
+  const slotOwnerCycle = detailRecordsFixture("family");
+  slotOwnerCycle.records.slots[1]!.owner = { kind: "instance", instance: 2 };
+  for (const [name, file, message] of [
+    [
+      "outside-table",
+      detailRecordsFixture("outside-table"),
+      "Missing detail record at position 2",
+    ],
     [
       "cycle",
+      detailRecordsFixture("cycle"),
       "Detail records name each other in a cycle: instance 0, instance 2, slot 1, instance 0",
+    ],
+    [
+      "source slot cycle",
+      sourceSlotCycle,
+      "Detail records name each other in a cycle: slot 0, slot 0",
+    ],
+    [
+      "slot owner cycle",
+      slotOwnerCycle,
+      "Detail records name each other in a cycle: slot 1, instance 2, slot 1",
     ],
   ] as const)
     assert.throws(
-      () => decodeEntryDetail(detailRecordsFixture(name)),
+      () => decodeEntryDetail(file),
       (error) => {
         assert.ok(error instanceof DetailPositionError, name);
         assert.equal(error.message, message);

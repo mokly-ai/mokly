@@ -44,7 +44,11 @@
     only. That case never reaches the `ScreenVariant` scan. Its screen keeps
     the `detailId` of `metadata()`, at line 15, so `check_id_placement`
     rejects it with `DetailIdentity` at `crates/mokly-model/src/readers.rs:67`,
-    before `validate` runs. So no test reaches any of the four checks.
+    before `validate` runs. Tests with a valid index do run the four checks,
+    for example the variant `home/one` of
+    `index_round_trips_empty_arrays_null_comparison_and_variant_tree` at
+    `crates/mokly-model/src/_tests_/public_reader_tests.rs:33-37`. But no test
+    makes any of the four checks reject.
   - No product code in this repository calls the index readers yet. Step 2 of
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     reads the index of each upload with `readers::index_lenient`.
@@ -86,6 +90,11 @@
     - The checks keep their order and their typed violations.
     - Add one rejected index for each of the four violations, so that a test
       proves each check after the change.
+    - Cost: three maps for each read, held while `validate` runs, and four
+      new test cases. Risk: a lookup that does not keep the exact rule of its
+      scan, such as the kind of a parent, changes which index the reader
+      accepts. The four new rejected indexes and the valid round-trip tests
+      find such a change.
   - **B.** Share one builder of the record lookup by path.
     `FamilyValidation::with_schemas` already builds such a map from
     `detail_index::records`, at
@@ -140,6 +149,8 @@
     `crates/mokly-model/src/public_validation.rs`, which option A here
     rewrites. The branch that lands second keeps the check of the first.
     Neither item waits for the other.
+  - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same class in another function of the same crate. That item removes a scan of the declared slots in `usage_references::validate`. Each item changes its own function. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same code under its option B. That option replaces `public_validation::invalid` at `crates/mokly-model/src/public_validation.rs:19`, which each `return Err(invalid(...))` of the four checks at lines 100-147 calls, and A here rewrites those lines. The branch that lands second adapts. Neither item waits for the other.
 - **Recommendation:** A. It removes every scan inside one function, and it
   keeps the API and the errors of the reader. B also removes a copy of the
   lookup code, but it changes the family check too.

@@ -201,7 +201,12 @@
       capture dropped and that neither the render cache nor the render store
       holds. For a view that the capture keeps, B saves only a read of the
       captured usage. For a view past the cap below, the read stays. So judge
-      B by the time of the whole Serve publication, and count the
+      B by the time of the whole Serve publication. Run
+      `mokly serve --debug-timings` (`docs/protocol/mokly-timings.md:7`), and
+      compare the `serve.ready` span of the first publication and the `watch.action`
+      span of an edit that changes views, from debounce end to publication.
+      The `changes.classify` span inside them covers one classification
+      only. Also count the
       `render.fragment` spans, which open for each sidecar render and each
       HTML component render in the core, and the `render.cache` hits and
       misses. A count of `render.document` spans cannot show a saved
@@ -227,7 +232,7 @@
       `ignoredOnly` (`docs/protocol/mokly-timings.md:64`). The timing layer
       passes only the fields that it lists: the counts at
       `crates/mokly-cli/src/serve_trace_fields.rs:68-74`, and other values,
-      such as `admittedViews`, at lines 76-109. So B adds these
+      such as `admittedViews`, at lines 76-114. So B adds these
       counters. The published
       details show the same `inputChanges` whether a change was carried or
       read through the cap's fallback, so they cannot prove that B carried
@@ -245,9 +250,10 @@
       pair. When B breaks the rule or gives no time gain, cap the carried
       props with a fixed byte bound, so that a view past the bound keeps its
       base usage read, or keep A, C, or D, and ask the user.
-    - No time goal for B is recorded. Get it from the performance
-      orchestrator before the measurement. An example of such a goal is a
-      mean at least 3% shorter, with a shorter build in every pair.
+    - No time goal for B is recorded, and the performance orchestrator that
+      set such goals was an agent session outside this repository. Before the
+      measurement, ask Cal for the goal, and propose an example: a mean at
+      least 3% shorter, with a shorter build in every pair.
     - Add a test that compares the carried changes with the read-based
       result. Commit `90509eac9` (#671) added two facts of each document to
       `Consumer::consume` in the same way. They were `same_document` and
@@ -259,7 +265,10 @@
     the entry supplies has a counterpart component, because the projection
     then lists no change. On Conductive, 1,238 of 6,868 head views have no
     instance whose props the entry supplies. C skips their reads when they
-    change. Effort: Small.
+    change. Cost: every other changed view keeps its base read and its
+    composition. Risk: the skip test must match the projection's rule of
+    which instances can list a change, or the skip drops an input change.
+    Effort: Small.
   - **D.** Skip the base read of a view with no head route too, because the
     usage of a removed detail is a copy of the same base usage. It removes
     the reads of removed screens and components only. Effort: Small.
@@ -298,7 +307,7 @@
   - Commit `90509eac9`, which made the comparison writer skip the renders of
     equal documents that the comparison already proved.
   - The same-document skip in `crates/mokly-compare/src/projection_inputs.rs`,
-    from the branch `calummoore/conductive-projection-skips-proven-base-am13`.
+    from commit `1a86f5182` (#680) of 2026-12-03.
 - **Related:**
   - `plans/follow-ups/indexed-results-helper.md`: it names option B here,
     which removes the base reads of the projection, so that its projection
@@ -378,6 +387,35 @@
     head usage beside the 8 MiB base usage bound of
     `docs/protocol/mokly-export.md:142-144`. Option B here changes what that
     base usage store holds. Neither item waits for the other.
+  - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md):
+    a weak link, the same code. Its options change the usage views that reach
+    `affected::collect`, and B here adds a `ComparisonResult` field and
+    changes those views. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
+    same code. Its **Location** names `BeforeFiles::write`, `close`, and
+    `close_empty` of `crates/mokly-static/src/comparison_pass_files.rs:45-114`
+    and `Output::append` of `crates/mokly-static/src/comparison_output.rs`.
+    These are the functions of the **Location** here whose usage saves B
+    changes. The branch that lands second keeps the fix of the first.
+    Neither item waits for the other.
+  - [consumer-thread-css-analysis.md](./consumer-thread-css-analysis.md): the
+    same code. Its **Location** is `Consumer::consume` in
+    `crates/mokly-compare/src/comparison_consumer.rs:52-245`, where B here
+    computes the input changes. Its option A moves work off the consumer
+    thread, and B adds work on it. Neither item waits for the other.
+  - [kept-views-skip-identity-interner.md](./kept-views-skip-identity-interner.md):
+    the same code. It names `ImmutableView` and its charge in
+    `crates/mokly-compare/src/reuse_weight.rs`, and B here keeps the carried
+    props off that type and that charge. Neither item waits for the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md),
+    [embedded-document-closures.md](./embedded-document-closures.md),
+    [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md),
+    [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md)
+    and
+    [identity-interner-outside-the-memo.md](./identity-interner-outside-the-memo.md):
+    weak links, the same functions at other lines: `BeforeFiles::write`,
+    `Output::append`, and `Consumer::consume`, which B here changes. Neither
+    side waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The
