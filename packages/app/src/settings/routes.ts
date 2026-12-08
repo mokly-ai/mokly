@@ -25,13 +25,16 @@ export function paneRoute(
   pane: SurfaceId,
   scope: SettingsScopeSlugs,
 ): string | undefined {
-  if (pane === "sections" || pane === "account") return settingsPath({ pane });
+  if (pane === "sections" || pane === "account" || pane === "agents") {
+    return settingsPath({ pane });
+  }
   const { workspaceSlug, projectSlug } = scope;
   if (!workspaceSlug) return undefined;
   if (
     pane === "workspace" ||
     pane === "github" ||
     pane === "members" ||
+    pane === "workspace-agents" ||
     pane === "billing"
   ) {
     return settingsPath({ pane, workspaceSlug });

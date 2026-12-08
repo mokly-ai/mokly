@@ -5,6 +5,7 @@ use std::sync::{Arc, Weak};
 use mokly_model::axes::Viewport;
 
 use crate::cache::Artifact;
+use crate::cache_handle::RenderRead;
 use crate::closure::{Closure, ClosureBuilder, ClosureObserver, Walker};
 use crate::error::{GraphError, Result};
 use crate::head_validation::{ClosureFacts, Unrecorded, ValidationRecorder};
@@ -43,23 +44,34 @@ impl Session {
             .map_or(ViewerFonts::Denied, |entry| ViewerFonts::of(&entry.content))
     }
 
+    pub(crate) fn raw(&self, route: &str) -> Result<RenderRead> {
+        self.raw_with_fallback(route, None)
+    }
+
     #[tracing::instrument(
         name = "render.document",
         skip_all,
         fields(viewport, scheme, cache_hit = false),
         err
     )]
-    pub(crate) fn raw(&self, route: &str) -> Result<Arc<Artifact>> {
-        match self.raw_lookup(route)? {
-            DocumentRead::Hit(artifact) => Ok(artifact),
-            DocumentRead::Miss(key) => self.compose_miss(route, key, None),
+    pub(crate) fn raw_with_fallback(
+        &self,
+        route: &str,
+        fallback: Option<&Arc<Artifact>>,
+    ) -> Result<RenderRead> {
+        match self.raw_lookup(route, fallback)? {
+            DocumentRead::Hit(read) => Ok(read),
+            DocumentRead::Miss(key) => match fallback {
+                Some(artifact) => Ok(RenderRead::local(artifact.clone())),
+                None => self.compose_miss(route, key, None),
+            },
         }
     }
 
     pub(crate) fn finish_artifact(
         &self,
         route: &str,
-        composed: Arc<Artifact>,
+        read: RenderRead,
         finish: Finish,
     ) -> Result<Arc<Artifact>> {
         let recorder = (finish == Finish::Background && self.state.plans[route].viewport.is_some())
@@ -68,7 +80,8 @@ impl Session {
             Some(recorder) => recorder,
             None => &Unrecorded,
         };
-        let document = composed
+        let document = read
+            .artifact
             .document
             .as_ref()
             .expect("rendered document artifacts carry their composed tree");
@@ -87,7 +100,7 @@ impl Session {
                 });
             }
         };
-        let artifact = with_closure_warnings(composed.clone(), &closure);
+        let artifact = with_closure_warnings(read.artifact.clone(), &closure);
         let document = artifact
             .document
             .as_ref()
@@ -98,11 +111,8 @@ impl Session {
                 warnings: document.warnings.clone(),
             });
         }
-        // Both sides share cache entries, so the entry keeps only the composition.
-        // Each read adds the closure warnings of its own side's sources.
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), composed);
+        // The cache keeps only the composition. Each side adds its own closure warnings.
+        self.state.cache.retain(&self.state.plans[route].key, &read);
         let key = &self.state.plans[route].key.0;
         for path in &closure.files {
             self.state.inputs.closures.record(key, path);

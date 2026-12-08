@@ -12,6 +12,14 @@ export const panes = [
     scope: "account",
   },
   {
+    id: "agents",
+    title: "Agents",
+    section: "You",
+    icon: "tokens",
+    summary: "Your login for Claude",
+    scope: "account",
+  },
+  {
     id: "workspace",
     title: "Workspace",
     section: "Workspace",
@@ -33,6 +41,14 @@ export const panes = [
     section: "Workspace",
     icon: "members",
     summary: "People, roles and invitations",
+    scope: "workspace",
+  },
+  {
+    id: "workspace-agents",
+    title: "Agents",
+    section: "Workspace",
+    icon: "tokens",
+    summary: "Logins for every member’s sessions",
     scope: "workspace",
   },
   {

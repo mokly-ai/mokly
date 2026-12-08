@@ -1,7 +1,5 @@
 # Settings Dialog
 
-Status: The Agents panes do not exist yet. The [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds them.
-
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -143,21 +141,8 @@ access.
 
 ### Agents Panes
 
-The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
-member's own, and `workspace-agents` the workspace's. Each lists Claude under
-**Logins**, with the kind of its login and a three-dot menu with **Replace**
-and **Remove**, or with "Not connected" and **Connect**. The row of a
-[refused login](./agent-logins.md#refused-logins) shows that the login stopped
-working, with **Replace**.
-`agents` says "Your sessions use these first.", and `workspace-agents` says
-"Members without a login of their own use these, then Mokly credits.".
-**Connect** opens a modal titled "Connect Claude", with a switch of the kinds
-of login that the pane offers and the form of the chosen kind. The `agents`
-pane offers a Claude subscription token, an API key and an own endpoint. The
-`workspace-agents` pane offers an API key and an own endpoint. Members and
-reviewers read it with no Connect, Replace or Remove, because the rule above
-keeps credential actions from them. The panes wait with "Loading logins", and
-a failed read says "Logins couldn’t load".
+[Agents settings panes](./settings-dialog-agents.md) defines the rows, the
+writes and the states of the two Agents panes.
 
 ## URL Grammar
 

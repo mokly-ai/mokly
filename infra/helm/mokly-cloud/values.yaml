@@ -16,7 +16,7 @@ postgres:
   storageSize: 2Gi
   storageClassName: standard-rwo
   resources:
-    requests: { cpu: 250m, memory: 512Mi }
+    requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
 preview:
   blobsBucket: mokly-508518-preview-blobs
@@ -75,10 +75,10 @@ api:
   port: 8080
   healthPath: /v1/health
   resources:
-    requests: { cpu: 250m, memory: 512Mi }
+    requests: { cpu: 100m, memory: 512Mi }
     limits: { memory: 1536Mi }
   jobResources:
-    requests: { cpu: 250m, memory: 512Mi }
+    requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 1Gi }
 app:
   enabled: true
@@ -87,7 +87,7 @@ app:
   healthPath: /_health
   env: {}
   resources:
-    requests: { cpu: 250m, memory: 512Mi }
+    requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 1Gi }
 catalogue:
   hotCacheBytes: 134217728
@@ -97,12 +97,12 @@ catalogue:
   healthPath: /_health
   env: {}
   resources:
-    requests: { cpu: 250m, memory: 512Mi }
+    requests: { cpu: 50m, memory: 256Mi }
     limits: { memory: 1Gi }
 sqlProxy:
   image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.25.4@sha256:88501f0a695a586988add1b8a206fdf3f29f9a1a3deeb9b45ef2b1481ea6be83
   resources:
-    requests: { cpu: 100m, memory: 128Mi }
+    requests: { cpu: 25m, memory: 64Mi }
     limits: { memory: 256Mi }
 scaling:
   minReplicas: 2

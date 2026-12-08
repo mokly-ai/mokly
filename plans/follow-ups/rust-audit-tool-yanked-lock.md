@@ -47,9 +47,6 @@
   `Cargo.lock` of the workspace fails the gate. This item concerns the
   separate reviewed lock of the audit tool, which already builds with
   `--locked`. The causes and fixes differ.
-  `plans/follow-ups/serde-json-advisories-fail-the-audit.md` records a
-  failure of the same check, the Rust audit, on the workspace `Cargo.lock`.
-  Neither item waits for the other.
 - **Recommendation:** A. It removes the yanked release with the
   smallest reviewed change.
 - **Action:** fix after merge, apply A, because the audit-tool lock lies outside

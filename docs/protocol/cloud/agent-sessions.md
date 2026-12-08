@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The start makes each branch name, because no route proposes one yet. The [session notices milestone](../../../plans/agents-panel.md#milestone-5-session-live-notices) adds the notices, the [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start and the read of whether Mokly can use a member's GitHub token, the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) Open pull request, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the hidden tabs, the session titles and the proposed branch name.
+Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The start makes each branch name, because no route proposes one yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start and the read of whether Mokly can use a member's GitHub token, the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) Open pull request, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the hidden tabs, the session titles and the proposed branch name.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -172,13 +172,33 @@ A turn is one message of a session's starter and Claude's work on it.
 
 ## Notices
 
-- When an agent branch, a session or a session's events change, the API sends
-  a notice on the live channel of the API, which a separate plan defines. The
-  notice of an agent branch is `agent-branch`, the notice of a session is
-  `agent-session`, and the notice of a session's events is `agent-event`.
-- The panel reads the branch, the session and its events through the routes
-  below after each notice. A notice that the panel missed loses nothing,
-  because the events read in sequence order.
+Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
+to the live sockets of their project. Only members hold a live socket, so these
+notices reach only the readers that the reads admit.
+
+| Kind            | Sent on                                                                                                          | `id`           | `sequence`                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
+| `agent-branch`  | A new agent branch, or a change to a column of the branch row that the branch read shows                         | The branch ID  | Always 0                     |
+| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence` | The session ID | The session's `lastSequence` |
+| `agent-event`   | A new event of a session                                                                                         | The session ID | The event's `sequence`       |
+
+A new event raises the session's `lastSequence` to the event's `sequence`. The
+`agent-event` notice carries that value, so the new event sends no
+`agent-session` notice. Decision: one notice for each event, rather than an
+`agent-session` notice as well, because a turn writes many events.
+
+A `message` event takes its `body` from the stored message. The write that
+adds the event also stores the message. No write changes a stored message. So
+the `agent-event` notice covers the `body`.
+
+The session read takes `branch` from the name of its agent branch. A change
+to that name sends an `agent-branch` notice but no `agent-session` notice. A
+reader of the session sees the new name on its next read, as the
+[live channel](./live-channel.md#notices) says.
+
+The panel reads the branch, the session and its events through the
+[routes](#routes) after each notice. A notice that the panel missed loses
+nothing, because the events read in sequence order.
 
 ## Routes
 

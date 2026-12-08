@@ -265,7 +265,3 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
-  - [serde-json-advisories-fail-the-audit.md](./serde-json-advisories-fail-the-audit.md)
-    shares an advisory path: this task parses untrusted uploads into a
-    `serde_json::Value` with the raw value feature on. RUSTSEC-2026-0650 of
-    that item affects such a parse until `serde_json` 1.0.157.

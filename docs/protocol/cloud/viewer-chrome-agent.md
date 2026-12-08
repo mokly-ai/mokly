@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width and its sign-in notice, and the pill's states, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the branches of the Start from list and the read of whether Mokly can use a member's GitHub token, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the proposed name in the dialog.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the branches of the Start from list and the read of whether Mokly can use a member's GitHub token, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the proposed name in the dialog.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -126,14 +126,18 @@ owns what the panel shows and does.
 - The tab has no close control of its own: the reader leaves it through the
   strip, as for Inspect, and on a phone the sheet's own close control closes
   the sheet.
+- The tab's body scrolls between the branch line and what stays under the
+  body, from the top: the
+  [line for a skipped login](./agent-logins.md#login-order), the
+  [credit line](./agent-usage.md#where-readers-see-it) and the composer. Its
+  log is a region named "Conversation" that a keyboard reader can scroll.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
   changes the screens. Where a notice or a refusal stands under the log, it
-  opens at its expanded height. While the sheet is closed on the Agent tab,
-  the compact dock names the tab.
-- The tab's body scrolls between the branch line and what stays under the
-  body: the credit line and the composer. Its log is a region named
-  "Conversation" that a keyboard reader can scroll.
+  opens at its expanded height. The credit line and the line for a skipped
+  login do not expand the sheet, because a line stops no message. The line
+  for a skipped login wraps where it must. While the sheet is closed on the
+  Agent tab, the compact dock names the tab.
 - While the Agent tab is current, a click on a frame selects the element, as
   in Inspect, and the Agent tab stays current, as the
   [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules

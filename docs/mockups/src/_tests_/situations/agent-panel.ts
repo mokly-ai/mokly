@@ -46,9 +46,9 @@ function variantOf<const Screen extends string, const Name extends string>(
  * beside it: a changed file's open diff, a draft tab with its clip's popover,
  * the session history, the opened pull request, the phone's closed sheet, a
  * paused sandbox with the refusal at the workspace's limit, a lost sandbox,
- * stopped turns, another member's session, a reviewer's tab, no login and a
- * GitHub sign-in that Mokly cannot use. `agent-limits.ts` holds the plan's
- * refusal and the credit notices.
+ * stopped turns, another member's session, a reviewer's tab, no login, a
+ * GitHub sign-in that Mokly cannot use and a turn that skipped a refused
+ * login. `agent-limits.ts` holds the plan's refusal and the credit notices.
  */
 const agentSessionSituations = [
   {
@@ -91,6 +91,10 @@ const agentSessionSituations = [
   variantOf("reviewer", "no-sessions"),
   besideAgent("no-login"),
   besideAgent("sign-in"),
+  // A turn that skipped the starter's refused login, and one that skipped
+  // the workspace's refused login and ran on Mokly credits.
+  besideAgent("refused"),
+  variantOf("refused", "workspace"),
 ] as const satisfies readonly ProductSituation[];
 
 /**

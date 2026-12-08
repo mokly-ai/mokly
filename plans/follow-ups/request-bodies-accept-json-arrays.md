@@ -36,6 +36,5 @@
 - **Related:**
   - `plans/follow-ups/optional-request-fields-accept-null.md`, a shared wider fix: option C here, runtime validation against the schema, also refuses an explicit null in an optional field.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, a weak link: the same file `endpoints.rs` and a similar class, in which a hand-written decoder can differ from the OpenAPI document. That item covers query strings, and this item covers request bodies. Neither item waits for the other.
-  - `plans/follow-ups/serde-json-advisories-fail-the-audit.md`, a weak link: its option A updates `serde_json` from 1.0.154 to 1.0.157, so the decoding fact of the locked 1.0.154 here needs a recheck after that update. Neither item waits for the other.
 - **Recommendation:** B. It applies one object check to every JSON request body.
 - **Action:** ask the user, because option B refuses request bodies that the API accepts today, a new rejection that the always-on rules leave to the user.

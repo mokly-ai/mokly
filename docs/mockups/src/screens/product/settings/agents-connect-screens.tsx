@@ -1,33 +1,31 @@
 import type { Viewport } from "@mokly/mokly";
 
-import type {
-  LoginAgent,
-  LoginKind,
-  LoginScope,
-} from "../../../fixtures/agent-logins";
+import type { LoginAgent, LoginScope } from "../../../fixtures/agent-logins";
 
 import { ConnectModal } from "./agents-connect";
+import type { ConnectForm } from "./agents-connect";
 import { AgentsPane } from "./agents-pane";
 
 /**
  * The Connect drawings of the two Agents panes, one named component each:
- * every kind of login over Cal's own pane, and an API key or an own
- * endpoint over Mokly Team's. Each modal opens from Connect on the row of
- * an agent with no login yet, so the pane beneath draws that row.
+ * every kind of login over Cal's own pane, with Connect's write on his
+ * subscription token, and an API key or an own endpoint over Mokly Team's.
+ * Each modal opens from Connect on the row of an agent with no login yet, so
+ * the pane beneath draws that row.
  */
 
-/** One Connect drawing: the pane with the modal for an agent and a kind. */
+/** One Connect drawing: the pane with the modal for an agent and a form. */
 function ConnectDrawing({
   viewport,
   scope,
   agent,
-  kind,
+  form,
   screen,
 }: {
   viewport: Viewport;
   scope: LoginScope;
   agent: LoginAgent;
-  kind: LoginKind;
+  form: ConnectForm;
   screen: string;
 }) {
   return (
@@ -36,7 +34,7 @@ function ConnectDrawing({
       state="empty"
       viewport={viewport}
       screen={screen}
-      modal={<ConnectModal agent={agent} scope={scope} kind={kind} />}
+      modal={<ConnectModal agent={agent} scope={scope} form={form} />}
     />
   );
 }
@@ -57,8 +55,48 @@ export function SettingsAgentsConnectScreen({
       viewport={viewport}
       scope="personal"
       agent="Claude"
-      kind="subscription"
+      form={{ kind: "subscription" }}
       screen={personal}
+    />
+  );
+}
+
+/**
+ * Connect's write in flight: Connect is busy with Connecting…, the pasted
+ * token waits in its disabled field, and the kinds and Cancel wait disabled.
+ */
+export function SettingsAgentsConnectLoadingScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <ConnectDrawing
+      viewport={viewport}
+      scope="personal"
+      agent="Claude"
+      form={{ kind: "subscription", write: "connecting" }}
+      screen={personal + "/loading"}
+    />
+  );
+}
+
+/**
+ * Connect refused while Mokly was busy: the cause above Connect, which reads
+ * Try again, and the reference beneath it. The token stays in its field.
+ */
+export function SettingsAgentsConnectErrorScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <ConnectDrawing
+      viewport={viewport}
+      scope="personal"
+      agent="Claude"
+      form={{ kind: "subscription", write: "refused" }}
+      screen={personal + "/error"}
     />
   );
 }
@@ -74,7 +112,7 @@ export function SettingsAgentsConnectApiKeyScreen({
       viewport={viewport}
       scope="personal"
       agent="Claude"
-      kind="api-key"
+      form={{ kind: "api-key" }}
       screen={personal + "/api-key"}
     />
   );
@@ -91,7 +129,7 @@ export function SettingsAgentsConnectEndpointScreen({
       viewport={viewport}
       scope="personal"
       agent="Claude"
-      kind="endpoint"
+      form={{ kind: "endpoint" }}
       screen={personal + "/endpoint"}
     />
   );
@@ -108,7 +146,7 @@ export function SettingsWorkspaceAgentsConnectScreen({
       viewport={viewport}
       scope="workspace"
       agent="Claude"
-      kind="api-key"
+      form={{ kind: "api-key" }}
       screen={workspace}
     />
   );
@@ -125,7 +163,7 @@ export function SettingsWorkspaceAgentsConnectEndpointScreen({
       viewport={viewport}
       scope="workspace"
       agent="Claude"
-      kind="endpoint"
+      form={{ kind: "endpoint" }}
       screen={workspace + "/endpoint"}
     />
   );

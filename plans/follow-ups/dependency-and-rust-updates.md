@@ -61,9 +61,5 @@
     policy.
   - `plans/follow-ups/code-suggester-override-breaks-shared-glob.md`: its
     option D moves the exact `release-please` pin that this task keeps.
-  - `plans/follow-ups/serde-json-advisories-fail-the-audit.md`: the same fix.
-    The `cargo update` step of this task also moves `serde_json` past the two
-    advisories of that item. If this task runs first, that item closes with
-    it.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).

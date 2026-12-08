@@ -180,3 +180,33 @@ fn an_earlier_public_read_cannot_be_replaced_by_a_matching_late_digest() {
     assert!(matches!(result, Err(Error::InputsChanged { path })
         if path == Path::new("/repo/helper.txt")));
 }
+
+#[test]
+fn a_stylesheet_edit_that_the_reused_bundle_did_not_see_passes_capture_and_verify() {
+    let source = Unimock::new((
+        SourceTreeMock::project
+            .each_call(matching!((path) if *path == Path::new("/repo/note.css")))
+            .answers(&|_, path| {
+                Ok(Some(Node {
+                    identity: path.into(),
+                    kind: FileKind::File,
+                    lexical_kind: FileKind::File,
+                }))
+            }),
+        SourceTreeMock::digest
+            .each_call(matching!((path) if *path == Path::new("/repo/note.css")))
+            .answers(&|_, _| Ok("edited".into())),
+    ));
+    let tree = CapturedTree::new(Arc::new(source));
+    tree.capture(
+        Path::new("/repo"),
+        &["note.css".into()],
+        &BTreeMap::from([("note.css".into(), Some("bundled".into()))]),
+    )
+    .unwrap();
+    tree.verify().unwrap();
+    assert_eq!(
+        tree.captured_digest(Path::new("/repo/note.css")).unwrap(),
+        "edited"
+    );
+}

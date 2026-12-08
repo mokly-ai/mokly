@@ -20,6 +20,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::background::{BackgroundRead, Completion, CompletionMock};
 
 use crate::cache::{Artifact, RenderCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::{InternalError, Result};
 use crate::fragments::MemoFragments;
@@ -77,7 +78,7 @@ pub(super) fn session(
     let fragments = MemoFragments {
         keys: Arc::new(RenderKeys::whole(NodeKey("inputs".into()))),
         renderer,
-        cache: cache.clone(),
+        cache: RenderCacheHandle::new(cache.clone()),
         flights: flights.clone(),
     };
     let graph = Graph {
@@ -87,7 +88,7 @@ pub(super) fn session(
             fragments: Arc::new(fragments),
         }),
         stylesheets: Arc::new(Unimock::new(())),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers: Arc::new(ThreadWorkers::new(1).unwrap()),
         version: "test".into(),
     };

@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: No gateway reports a refused login yet, no pane shows a login, and no turn uses a stored login. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds the report. The [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds the panes. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
+Status: No gateway reports a refused login yet, and no turn uses a stored login. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds the report, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
@@ -8,7 +8,7 @@ a refused login, and the order in which a turn picks one.
 [Agent sessions](./agent-sessions.md) owns the sessions and their turns,
 [Model gateway](./model-gateway.md) the gateway that adds a login to each model
 request, [Agent usage](./agent-usage.md) the Mokly credits and their pools, and
-[Settings dialog](./settings-dialog.md#agents-panes) the two Agents panes.
+[Agents settings panes](./settings-dialog-agents.md) the two Agents panes.
 
 ## Kinds Of Login
 
@@ -116,7 +116,7 @@ cache headers and error envelopes. `{agent}` is `claude`.
   deletes the login with its mark.
 - A report about a login that was replaced or removed marks nothing.
 - The Agents panes show each refused login, as
-  [Settings dialog](./settings-dialog.md#agents-panes) says.
+  [Agents settings panes](./settings-dialog-agents.md#refused-logins) says.
 
 ## Login Order
 
@@ -141,12 +141,33 @@ cache headers and error envelopes. `{agent}` is `claude`.
 - The order counts a refused login as none. A refused personal login lets the
   workspace login or Mokly credits serve, and a refused workspace login lets
   Mokly credits serve.
-- When a turn skips a refused login, the starter's personal login or the
-  workspace login, the panel shows that the turn skipped it.
 - Decision: a turn skips a refused login, rather than a mark that stops the
   next turns until a person acts, a cause named only in the failed turn, or no
   mark. Reason: a refused login then never blocks the workspace login or Mokly
   credits, and the member's work goes on.
+- While the starter's personal login is refused, the panel's line for a
+  skipped login stands over its composer. It says "Your Claude login stopped
+  working". For a starter with no personal login, the line stands while the
+  workspace login is refused. It then says "This workspace’s Claude login
+  stopped working". The line has the look of the credit line, with the
+  warning glyph in the warning ink.
+- The line stands from the failed turn that marked the login, so that it also
+  explains that failure. It goes with the mark, when that login is replaced or
+  removed, as [Refused Logins](#refused-logins) says. When no login can run
+  the next turn, the notice below takes the composer's place, with no line
+  over it.
+- Only the session's starter reads the line, as only the starter has the
+  composer. [The Agent Tab](./viewer-chrome-agent.md#the-agent-tab) gives its
+  place in the tab and the height of the sheet on a phone.
+- **Replace** ends the line of the starter's personal login and opens the
+  starter's Agents pane, because the starter can always replace their own
+  login. The workspace login's line has no **Replace**, whatever the
+  starter's role. Decision: no Replace there, rather than a Replace for owners
+  and admins alone, because they replace that login in the workspace's Agents
+  pane, which shows the mark.
+- The line names no payer, because
+  [product copy](./product-copy.md#minimum-necessary-copy) narrates no
+  fallback.
 - When no login can run the next turn, a notice takes the place of the
   panel's composer: "Connect Claude to send a message", with
   **Connect Claude**, which opens the member's Agents pane. On Free, its line
