@@ -1,5 +1,6 @@
 //! Logical catalogue links, portable destinations, and cross-view anchor records.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use mokly_model::axes::{ColorScheme, Viewport};
@@ -35,14 +36,11 @@ pub fn rewrite(
     viewport: Viewport,
     scheme: ColorScheme,
 ) -> Result<Vec<Reference>> {
-    let index: BTreeMap<_, _> = entries
-        .iter()
-        .map(|entry| (entry.metadata.path.to_ascii_lowercase(), entry))
-        .collect();
     let mut references = Vec::new();
     let base_target = first_base(nodes, "target");
     let context = LinkContext {
-        entries: &index,
+        entries,
+        index: OnceCell::new(),
         source,
         route,
         viewport,
@@ -68,7 +66,8 @@ pub fn rewrite(
 }
 
 struct LinkContext<'a> {
-    entries: &'a BTreeMap<String, &'a ModelEntry>,
+    entries: &'a [ModelEntry],
+    index: OnceCell<BTreeMap<String, &'a ModelEntry>>,
     source: &'a ModelEntry,
     route: &'a str,
     viewport: Viewport,
@@ -76,19 +75,27 @@ struct LinkContext<'a> {
     base_target: Option<&'a str>,
 }
 
+impl<'a> LinkContext<'a> {
+    fn index(&self) -> &BTreeMap<String, &'a ModelEntry> {
+        self.index.get_or_init(|| {
+            self.entries
+                .iter()
+                .map(|entry| (entry.metadata.path.to_ascii_lowercase(), entry))
+                .collect()
+        })
+    }
+}
+
 fn walk(
     nodes: &mut [Node],
     context: &LinkContext<'_>,
     references: &mut Vec<Reference>,
 ) -> Result<bool> {
-    let LinkContext {
-        entries,
-        source,
-        route,
-        viewport,
-        scheme,
-        base_target,
-    } = *context;
+    let source = context.source;
+    let route = context.route;
+    let viewport = context.viewport;
+    let scheme = context.scheme;
+    let base_target = context.base_target;
     let mut active = false;
     let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
     while let Some(node) = pending.pop() {
@@ -136,6 +143,7 @@ fn walk(
                                     format!("invalid logical fragment in mock:{logical}"),
                                 ));
                             }
+                            let entries = context.index();
                             let path = resolve_path(path, source, entries)?;
                             let complete = format!(
                                 "{path}{}",
@@ -282,3 +290,7 @@ pub fn valid_fragment(fragment: &str) -> bool {
                 )
         })
 }
+
+#[cfg(test)]
+#[path = "_tests_/links_tests.rs"]
+mod links_tests;

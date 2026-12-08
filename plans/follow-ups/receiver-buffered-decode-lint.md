@@ -48,6 +48,7 @@
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same class. It moves the receiver onto the types of `crates/mokly-model`, whose readers build a whole tree outside the files that option C scans.
   - `plans/follow-ups/write-failure-rule-matches-shapes.md`: the same kind of fix. It shows that a shape rule needs a new case for each way around it, so the rule of option C must also match imports and aliases.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same files. One of its options also adds a rule under `rules/rust` with its test under `rules/_tests_`.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: the same class in the Mokly core, where the sidecar client and the model readers decode tagged props with two decoders. Neither fix covers the other.
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same files. Its option B adds a rule directory to `sgconfig.yml` and widens the ast-grep scan in `xtask/src/check/commands.rs`.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
   - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. Its option A moves the version gate of `decode_with_mode` in `crates/mokly-model/src/readers.rs` to a scan, which removes the `Value` tree from the version step only.

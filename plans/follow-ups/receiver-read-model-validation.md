@@ -393,3 +393,9 @@
     other.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages. This task adds no version gate to that list. The content check answers HTTP 400 for an index with `schemaVersion` written as `10.0`, and only the gates of the list answer HTTP 426. So neither item changes the list for the other.
   - [index-and-detail-readers-keep-unknown-fields.md](./index-and-detail-readers-keep-unknown-fields.md): the same input. The embedded viewer keeps every unknown field of an index or a detail that the lenient readers accept. Neither item waits for the other.
+  - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
+    changes the decode of tagged props in `mokly-model`, which the readers
+    of this task run on every upload.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
+    removes a second encode from `usage_context::validate_with`, which step 3
+    of this task runs on every uploaded detail.

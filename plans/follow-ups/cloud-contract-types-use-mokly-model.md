@@ -24,3 +24,4 @@
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
   - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task adds `documentKey` to the screen views of the index types that this task replaces (`ViewAxes` in `crates/mkc-mokly-contract/src/index_records.rs:10-15`), and it adds the views of components. Do the two in one branch, or the later one adapts.
   - `plans/follow-ups/receiver-read-model-validation.md`: the same crate. Its step 1 adds `mokly-model` as a dependency of `mkc-mokly-contract` for the content check, and this task replaces the contract types of that crate with the `mokly-model` types. Do the two in one branch, or the later one adapts.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.

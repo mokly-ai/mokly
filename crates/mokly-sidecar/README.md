@@ -665,6 +665,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   typed decode falls back once to a generic JSON tree.
   The private [`src/wire_decode.rs`](./src/wire_decode.rs)
   decodes each envelope field by field, with no generic JSON tree.
+  The private [`src/draft_props.rs`](./src/draft_props.rs) decodes the
+  tagged props of each `InstanceDraft` in one pass, with no generic tree, and
+  fails each malformed value with the error text of the derived untagged
+  decode.
   `results::Bundle` and the `RestoreGeneration` of
   [`src/compiled.rs`](./src/compiled.rs) hold the compilation and the module
   graph in an `Arc` each, and a compilation holds its `ReuseEvidence` in an
