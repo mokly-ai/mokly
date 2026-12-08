@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from `calummoore/agents-panel-m34-open-pull-request-nler`, found by the implementor of its gateway token source.
 - **Location:**
   - `crates/mkc-api/src/agent_sessions/pull_request/open.rs:23` (`open_with_token`) and `:55` (`grant_refusal`), the second read of the grant after a token failure.
-  - `crates/mkc-api/src/agent_sessions/pull_request/refusal.rs:30` and `:61`, `Refusal::TokenUnavailable`, whose doc says that the grant stays usable, and its answer `unavailable`.
+  - `crates/mkc-api/src/agent_sessions/pull_request/refusal.rs:34` and `:65`, `Refusal::TokenUnavailable`, whose doc says that the grant stays usable, and its answer `unavailable`.
   - `crates/mkc-api/src/agent_sessions/pull_request/service.rs:110-113`, the first read of the reader's usable grant.
   - `crates/mkc-api/src/github_token_source.rs:17`, `GitHubTokenError`, which has one internal variant.
   - `crates/mkc-api/src/model_gateway/token_source.rs:19`, `GatewayTokenSource`.

@@ -8,6 +8,10 @@
 //! its base merges and goes. When GitHub names neither branch, the open pull
 //! request of the same branches is the answer, and without one GitHub's
 //! compare says whether the branch has a commit that the base lacks.
+//!
+//! A GitHub error gives the refusal of its kind of call, because a 404 of the
+//! compare has another cause than a 404 of a create or of a read of pull
+//! requests.
 
 use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::pull_requests::{
@@ -65,14 +69,25 @@ impl Press<'_> {
             base: base.to_owned(),
             draft: false,
         };
+        match self.github.create(self.token, &self.plan.repository, &pull) {
+            Ok(CreateOutcome::Opened(pull)) => Ok(Some(Given::Opened(pull))),
+            Ok(CreateOutcome::Refused(CreateRefusal::Head)) => Err(Refusal::NoCommits),
+            Ok(CreateOutcome::Refused(CreateRefusal::Base)) => Ok(None),
+            Ok(CreateOutcome::Refused(CreateRefusal::Neither)) => {
+                self.open_or_compare(base).map(Some)
+            }
+            Err(error) => Err(Refusal::PullRequests(error)),
+        }
+    }
+
+    /// GitHub's pull requests of the linked repository that `query` selects.
+    fn pull_requests(&self, query: &HeadPullRequests) -> Result<Vec<PullRequest>, Refusal> {
         match self
             .github
-            .create(self.token, &self.plan.repository, &pull)?
+            .list_by_head(self.token, &self.plan.repository, query)
         {
-            CreateOutcome::Opened(pull) => Ok(Some(Given::Opened(pull))),
-            CreateOutcome::Refused(CreateRefusal::Head) => Err(Refusal::NoCommits),
-            CreateOutcome::Refused(CreateRefusal::Base) => Ok(None),
-            CreateOutcome::Refused(CreateRefusal::Neither) => self.open_or_compare(base).map(Some),
+            Ok(pulls) => Ok(pulls),
+            Err(error) => Err(Refusal::PullRequests(error)),
         }
     }
 
@@ -91,8 +106,7 @@ impl Press<'_> {
                 .is_some_and(|repo| repo.id == self.plan.github_id)
         };
         let merged = self
-            .github
-            .list_by_head(self.token, &self.plan.repository, &query)?
+            .pull_requests(&query)?
             .into_iter()
             .filter(|pull| pull.merged && linked(&pull.head) && linked(&pull.base))
             .max_by_key(|pull| pull.number);
@@ -112,20 +126,19 @@ impl Press<'_> {
             base: Some(base.to_owned()),
         };
         let open = self
-            .github
-            .list_by_head(self.token, &self.plan.repository, &query)?
+            .pull_requests(&query)?
             .into_iter()
             .max_by_key(|pull| pull.number);
         if let Some(pull) = open {
             return Ok(Given::AlreadyOpen(pull));
         }
-        let ahead_by =
+        let compared =
             self.github
-                .ahead_by(self.token, &self.plan.repository, base, &self.plan.head)?;
-        Err(if ahead_by == 0 {
-            Refusal::NoCommits
-        } else {
-            Refusal::Unexplained
+                .ahead_by(self.token, &self.plan.repository, base, &self.plan.head);
+        Err(match compared {
+            Ok(0) => Refusal::NoCommits,
+            Ok(_) => Refusal::Unexplained,
+            Err(error) => Refusal::Compare(error),
         })
     }
 }

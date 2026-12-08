@@ -1,14 +1,18 @@
 //! Every refusal of Open pull request and its answer, in one place.
 //!
-//! The role, the repository access rule, and GitHub's 403 or 404 to the
-//! reader's token answer `permission-denied`: at this route the branch
-//! exists, so a 404 says that the token cannot reach the repository. A reader
-//! whose GitHub token Mokly cannot use, or GitHub refuses with a 401, gets
-//! `github-sign-in-required`. GitHub's refusals of the create give
-//! `pull-request-no-commits` or `start-branch-missing`, and a refusal that
-//! GitHub's fields and the reads leave unexplained gives `internal-error`. A
-//! rate limit, an outage and every other provider outcome keep the generic
-//! mapping of provider outcomes.
+//! Each kind of GitHub call of a press maps its own errors. The role, the
+//! repository access rule, and GitHub's 403 to the reader's token answer
+//! `permission-denied`, and so does GitHub's 404 to a create or to a read of
+//! pull requests: at this route the branch exists, so such a 404 says that
+//! the token cannot reach the repository. A reader whose GitHub token Mokly
+//! cannot use, or GitHub refuses with a 401, gets `github-sign-in-required`.
+//! GitHub's refusals of the create give `pull-request-no-commits` or
+//! `start-branch-missing`, and a refusal that GitHub's fields and the reads
+//! leave unexplained gives `internal-error`. A 404 of the compare leaves the
+//! refusal unexplained: GitHub answers it when the agent branch and its base
+//! share no history, and the earlier calls of the press already reached the
+//! repository. A rate limit, an outage and every other provider outcome keep
+//! the generic mapping of provider outcomes.
 
 use mkc_github_interface::error::Error;
 
@@ -38,14 +42,11 @@ pub(super) enum Refusal {
     /// has no open pull request into the base, and GitHub's compare shows a
     /// commit that the base lacks.
     Unexplained,
-    /// GitHub refused or failed a call that carried the reader's token.
-    GitHub(Error),
-}
-
-impl From<Error> for Refusal {
-    fn from(error: Error) -> Self {
-        Self::GitHub(error)
-    }
+    /// GitHub refused or failed a create or a read of pull requests that
+    /// carried the reader's token.
+    PullRequests(Error),
+    /// GitHub refused or failed a compare that carried the reader's token.
+    Compare(Error),
 }
 
 impl From<Refusal> for ApiError {
@@ -53,9 +54,12 @@ impl From<Refusal> for ApiError {
         match refusal {
             Refusal::Role
             | Refusal::RepositoryAccess
-            | Refusal::GitHub(Error::Forbidden | Error::NotFound) => Self::PermissionDenied,
+            | Refusal::PullRequests(Error::Forbidden | Error::NotFound)
+            | Refusal::Compare(Error::Forbidden) => Self::PermissionDenied,
             Refusal::Branch => Self::NotFound,
-            Refusal::SignIn | Refusal::GitHub(Error::Unauthorized) => {
+            Refusal::SignIn
+            | Refusal::PullRequests(Error::Unauthorized)
+            | Refusal::Compare(Error::Unauthorized) => {
                 Self::AgentSession(AgentSessionError::GitHubSignInRequired)
             }
             Refusal::TokenUnavailable => Self::Unavailable,
@@ -66,7 +70,10 @@ impl From<Refusal> for ApiError {
             Refusal::Unexplained => Self::internal_message(
                 "GitHub refused a pull request of a branch with a commit that its base lacks",
             ),
-            Refusal::GitHub(error) => error.into(),
+            Refusal::Compare(Error::NotFound) => Self::internal_message(
+                "GitHub's compare found no common history of the branch and its base",
+            ),
+            Refusal::PullRequests(error) | Refusal::Compare(error) => error.into(),
         }
     }
 }

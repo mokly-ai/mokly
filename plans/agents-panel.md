@@ -3227,10 +3227,14 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     GitHub does not have or that has no commit that its base lacks, and
     `start-branch-missing` for a start branch that GitHub no longer has.
     Reason: each reason asks one action of the member.
-  - The role and the repository access rule keep `permission-denied`, and a
-    GitHub 403 or 404 to the reader's token gives `permission-denied` too.
-    Reason: at this route the branch exists, so a 404 says that the token
-    cannot reach the repository.
+  - The role and the repository access rule keep `permission-denied`. A
+    GitHub 403 to the reader's token gives `permission-denied` too, and so
+    does a GitHub 404 to the create or to a read of pull requests. Reason:
+    at this route the branch exists, so such a 404 says that the token
+    cannot reach the repository. A 404 of the compare read gives
+    `internal-error`. Reason: GitHub answers it when the agent branch and
+    its base share no history, and the earlier calls of the press already
+    reached the repository.
   - GitHub's refusal of the create, HTTP 422, is a typed outcome of the
     create call, not a new provider error. It says whether GitHub named the
     head, the base, or neither. Reason: other callers keep the
@@ -3865,7 +3869,8 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 46
       Milestone 32 give the reason.
 - [ ] Show the answers of Open pull request as Milestone 46 draws them: the
       link of a 200 answer, the sign-in notice for `github-sign-in-required`,
-      and a line for `pull-request-no-commits` and `start-branch-missing`
+      and a line for `pull-request-no-commits`, `start-branch-missing` and
+      `permission-denied`, which GitHub's refusal of the member gives
       (design call 1500 F).
 
 ## Milestone 14: Publish to the branch
@@ -4341,12 +4346,12 @@ Decision 177 B.
         [PR #27](https://github.com/Firna-AI/agent-runner/pull/27), merged at
         `30e0f6b` on 2026-12-08. CI on agent-runner `main` passed.
         Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
-- [ ] Propose the reason codes of a refused pull request as one decision,
+- [x] Propose the reason codes of a refused pull request as one decision,
       then add them to the code, the reason catalogue and
       `github-app-requests.md` in one change.
   - [x] Propose the reason codes as one decision: decision 1500, asked on
         2026-12-08. Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
-  - [ ] Add the reasons of design call 1500 F, in the code, the reason
+  - [x] Add the reasons of design call 1500 F, in the code, the reason
         catalogue, `agent-sessions-routes.md`, `github-app-requests.md` and
         the OpenAPI document, with a test of each cause.
         Branch: `calummoore/agents-panel-m34-pull-request-refusals-nler`.
@@ -4603,8 +4608,9 @@ Design call 1500 F gives Open pull request three refusals of its own and a
 
 - [ ] Draw the branch line of the Agent tab after each answer: the link
       after a 200 answer, the sign-in notice after
-      `github-sign-in-required`, and a line after `pull-request-no-commits`
-      and after `start-branch-missing`, on desktop and on a phone.
+      `github-sign-in-required`, and a line after `pull-request-no-commits`,
+      after `start-branch-missing` and after `permission-denied` for
+      GitHub's refusal of the member, on desktop and on a phone.
 - [ ] State the words in `viewer-chrome-agent.md`, and check them against
       `product-copy.md`.
 - [ ] Update the design and the TODOs of this plan for each problem that the

@@ -39,7 +39,7 @@ async fn open_pull_request_answers_githubs_refusals_of_the_create_from_its_field
     let calls = &pressed.calls;
     let (unused, none) = (no_compare, no_pull_requests);
     let (no_commits, missing) = ("pull-request-no-commits", "start-branch-missing");
-    let cases: [(&str, Script, u16, &str, Vec<Call>); 10] = [
+    let cases: [(&str, Script, u16, &str, Vec<Call>); 11] = [
         (
             "GitHub names the head",
             Script {
@@ -164,14 +164,29 @@ async fn open_pull_request_answers_githubs_refusals_of_the_create_from_its_field
             vec![calls.create("main"), calls.closed()],
         ),
         (
+            "the compare answers 401",
+            Script {
+                create: |_| refusal(CreateRefusal::Neither),
+                list: none,
+                compare: |_| Err(Error::Unauthorized),
+            },
+            400,
+            "github-sign-in-required",
+            vec![
+                calls.create("main"),
+                calls.open("main"),
+                calls.compare("main"),
+            ],
+        ),
+        (
             "the compare answers 404",
             Script {
                 create: |_| refusal(CreateRefusal::Neither),
                 list: none,
                 compare: |_| Err(Error::NotFound),
             },
-            403,
-            "permission-denied",
+            500,
+            "internal-error",
             vec![
                 calls.create("main"),
                 calls.open("main"),
