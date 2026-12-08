@@ -1629,7 +1629,10 @@ Example of the parts shape:
   `viteInputs.entryFolders`, `viteInputs.storybookFolders`, and
   `TransformViteCssParams.rootStorybookFolder`. Reason: one request keeps one
   generation and one React runtime. The file map turns the folder maps into
-  derived values, which the replaced-way rule deletes.
+  derived values, which the replaced-way rule deletes. Changed on 2026-12-08:
+  Milestone 7 adds each part's Storybook folder candidate, under the
+  orchestrator design call of that day in Milestone 7, and Milestone 10 adds
+  each part's base folder.
 - **C28.** A side keeps one PostCSS context for each attempt. Each
   `processCss` call names the module of its root's owner part. The sidecar keeps
   a prepared child for each pair of context and module. Reason: the sidecar
@@ -1692,7 +1695,10 @@ Example of the parts shape:
   - Each resolved root keeps a copy of its part's Storybook folder.
     Milestone 11 deletes it.
   - The entries of a part without a Storybook folder run in the graph of the
-    first part with one. Milestone 10 deletes this.
+    first part with one. Milestone 10 deletes this. Changed on 2026-12-08: so
+    does the renderer of such a part without an entry module and without a
+    stories file, under the orchestrator design call of that day in
+    Milestone 7.
 
 ### The compiler of each part
 
@@ -2409,7 +2415,9 @@ Action: non-ui implementor. Runs in parallel with Milestone 5.
 
 Files: `packages/mokly/src/sidecar/{vite-entries,bundle-entry,vite-fetch,vite-graph,vite-renderer,vite-evaluate,vite-recipe}.ts`,
 `crates/mokly-sidecar/src/vite_folder_graph.rs` and its generated type,
-`crates/mokly-render/src/vite_folder_graphs.rs`.
+`crates/mokly-render/src/vite_folder_graphs.rs`, and, from the orchestrator
+design call of 2026-12-08, `crates/mokly-sidecar/src/bundle_params.rs` with the
+generated `BundlePart` and `crates/mokly-render/src/bundle_inputs.rs`.
 
 A graph runs the renderer of each part whose entries it compiles.
 
@@ -2437,7 +2445,7 @@ A graph runs the renderer of each part whose entries it compiles.
           a story of the renderer's part, because under answer B the story
           documents of the part need the CSS of that renderer. A graph that
           compiles only the pages of the part ignores the failure.
-  - [ ] Under answer E of Decision 6, the graph of a part also compiles the
+  - [x] Under answer E of Decision 6, the graph of a part also compiles the
         part's renderer for its CSS when a screen or component document of the
         part without React content links the copy of that graph, also when no
         screen or component of the part renders in that graph
@@ -2445,11 +2453,31 @@ A graph runs the renderer of each part whose entries it compiles.
     - [x] A part with an entry module or a stories file: the graph of its
           files compiles its renderer, also when the graph renders no screen
           and no component of the part, such as a graph with only its pages.
-    - [ ] A part without an entry module and without a stories file, such as
-          a part with only HTML entries. Open: no file of the part compiles,
-          and the `bundle` request does not name the Storybook folder of a
-          part, so the sidecar cannot find the graph of such a part. The
-          first TODO of Milestone 10 adds that folder to the request.
+    - [x] A part without an entry module and without a stories file, such as
+          a part with only HTML entries. No file of the part compiles, and
+          the `bundle` request did not name the Storybook folder of a part,
+          so the sidecar could not find the graph of such a part.
+      - [x] Orchestrator design call of 2026-12-08: each `BundlePart` carries
+            the effective Storybook folder of its part, as Milestone 4
+            resolves it, and the sidecar keeps checking that the folder
+            exists. Each folder graph also defers the renderer of each part
+            without an entry module and without a stories file whose folder
+            selects that graph. When that folder does not exist, the first
+            graph defers it. A graph with only the pages or Markdown
+            documents of a part ignores the failure of its renderer. This
+            moves the Storybook folder half of the first TODO of Milestone 10
+            into this milestone. Reason: the sidecar protocol page already
+            lists the Storybook folder of each part in the `bundle` request,
+            so this changes the order of the milestones, not a requirement.
+      - [x] Test, in `tests/sidecar_vite_part_renderers.test.ts`: with two
+            Vite setups, a part without JavaScript files and with its own
+            renderer gets that renderer compiled in the graph of its folder,
+            or in the first graph when its folder does not exist. Break: no
+            graph compiles it.
+      - [x] My call of 2026-12-08: the render environment of the keys leaves
+            out the folder of a part, which reaches the keys through the
+            folder graph and the selected preview of each entry, so the
+            document keys and the contract fixtures stay.
 - [x] Render each screen and component with its part's renderer in its graph.
 - [x] Read the state of each renderer in the core. Keep the first part's
       renderer for routes until Milestone 8.
@@ -2525,6 +2553,18 @@ The core keys and links the renderer of each part (C12, C24).
         the module route (`stylesheet_routes.rs:103-105`). The expected links
         of `tests/storybook_folder_graph_renderer_links.test.ts:84-89` and
         `:126-139` then change.
+- [ ] Fail with `bundle-failed` and the message of the renderer state when
+      the stylesheet list selects a renderer copy that its graph did not
+      compile, under the rule of "The Graph Of Each File" in
+      `mokly-vite-adapter-folder-graphs.md`. Added on 2026-12-08 by the
+      orchestrator from the report of Milestone 7: the sidecar fails on a
+      failed renderer only when the graph renders a screen, a component, or a
+      story of the part, because it does not know the HTML documents of a
+      part.
+  - [ ] Test: under the Vite adapter with two setups, an HTML screen of a
+        part whose graph cannot compile its renderer fails the build with
+        `bundle-failed`. Break: the build passes, and the screen links no
+        renderer stylesheet.
 - [ ] Remove only the closure of the entry's own part's renderer from an entry
       root (`bundle_style_roots.rs:22-76`).
 - [ ] Delete `ResolvedConfig::renderer()` and `ResolvedModules.renderer`. Move
@@ -2616,9 +2656,10 @@ Files: `crates/mokly-sidecar/src/bundle_params.rs` and its generated types,
 
 Each part compiles with its own setup (C17 to C19, C21, C22, C27).
 
-- [ ] Add each part's Storybook folder candidate and base folder to the
-      request. Delete `storybookFolders`, `viteInputs.entryFolders`, and
-      `viteInputs.storybookFolders`. Derive each file's folder from its part.
+- [ ] Add each part's base folder to the request, beside the Storybook
+      folder candidate that Milestone 7 adds. Delete `storybookFolders`,
+      `viteInputs.entryFolders`, and `viteInputs.storybookFolders`. Derive
+      each file's folder from its part.
 - [ ] Move the readers of a root's folder copy to the part, except
       `crates/mokly-render/src/vite_stylesheets.rs`, which Milestone 11
       rewrites: `crates/mokly-render/src/{bundle,bundle_inputs,graph}.rs` and

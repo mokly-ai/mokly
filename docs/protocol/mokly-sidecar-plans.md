@@ -1,6 +1,6 @@
 # Serve Edit Plans
 
-Status: The parts of the `bundle` request do not carry their Storybook folder and base folder yet, and the request still carries the Storybook folder of each stories file, which its resolution settings leave out. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) adds the Storybook folder and the base folder of each part.
+Status: The parts of the `bundle` request do not carry their base folder yet, and the request still carries the Storybook folder of each stories file, which its resolution settings leave out. [Milestone 10 of the configuration parts plan](../../plans/config-parts.md#milestone-10-each-parts-own-vite-setup) adds the base folder of each part.
 
 These rules extend the [compiled recipe rules](./mokly-sidecar-recipes.md) of
 the `bundle` request. They let a Serve edit compile skip resolution work that

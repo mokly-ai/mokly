@@ -1,6 +1,6 @@
 # Catalogue Source Protection
 
-Status: Under the Vite adapter with two or more setups, the source inventory does not hold the imports of the renderer of a part without an entry module and without a stories file. On both paths, it holds the stylesheet closure of one renderer and the PostCSS module of one part only. [Milestone 7 of the configuration parts plan](../../plans/config-parts.md#milestone-7-renderer-of-each-part-in-vite-graphs) adds the imports of that renderer, [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) adds the stylesheet closure of the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) adds the PostCSS module of each part.
+Status: On both paths, the source inventory holds the stylesheet closure of one renderer and the PostCSS module of one part only. [Milestone 8 of the configuration parts plan](../../plans/config-parts.md#milestone-8-renderer-of-each-part-in-keys-and-renderer-stylesheets) adds the stylesheet closure of the renderer of each part, and [Milestone 9 of the configuration parts plan](../../plans/config-parts.md#milestone-9-postcss-module-of-each-part) adds the PostCSS module of each part.
 
 ## Protected Inputs
 

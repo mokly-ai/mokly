@@ -90,8 +90,9 @@ map of a CSS Module and the choice of an asset import. Mokly's plugins handle
 each import in this list before every plugin of the setup:
 
 - the virtual entry, which exports every entry module, stories file, and
-  selected preview file of its graph, and the renderer of each part whose files
-  compile in the graph, deferred in a folder graph, under the
+  selected preview file of its graph, and the
+  [renderer of each part that runs in the graph](./mokly-vite-adapter-setups.md#the-setup-of-each-part),
+  deferred in a folder graph, under the
   [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
 - the attributed authoring facade for repository-owned importers of
   `@mokly/mokly`, and the unattributed API for installed packages, under the
