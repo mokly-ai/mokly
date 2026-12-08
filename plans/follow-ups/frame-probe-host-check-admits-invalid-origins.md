@@ -42,7 +42,7 @@
     - `tests/fixtures/branch_point_cases.json` is a precedent. The Rust test `crates/mokly-compare/tests/branch_point_cases_tests.rs:48` reads it with `include_str!`, and `tests/helpers/branch_point_sources.ts` reads it for the browser checks.
     - The TypeScript test expects `hostOrigin` to admit a value only when the Rust rule admits it and gives it back unchanged. A change of one rule then fails the test of the other.
   - **D.** B, and refuse the hosts that the shared host origin rule refuses, with the refused values generated from the Rust rule. Effort: Medium.
-    - Move the refused scheme `file` and the refused host characters `*`, `;`, and `,` into constants of `crates/mokly-model/src/host_origin.rs`. Today they are literals at `:79`, `:89`, and `:92`.
+    - Move the refused scheme `file` and the refused host characters `*`, `;`, and `,` into constants of `crates/mokly-model/src/host_origin.rs`. Today they are literals at `:80`, `:90`, and `:93`.
     - Emit the constants into a module of `@mokly/model` through `cargo xtask generate-types`. `crates/mokly-model/src/namespace.rs:16-20` already emits the constants of `Namespace.ts` this way, through `crates/mokly-model/src/typescript.rs:57`. `hostOrigin` imports the new module, as `packages/frame/src/probe/values.ts:1` imports `isEntryPath` from `@mokly/model`.
     - The gate already runs `cargo xtask check-generated-types`, which fails when a generated module is stale. So D adds no new gate, and a change of the refused values reaches the probe with no second edit.
     - The two parsers stay apart: the `url` crate in Rust, and `URL` or the regular expression in the probe. So D does not catch a parse difference. The table of C catches it.

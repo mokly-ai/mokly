@@ -6,8 +6,13 @@
 )]
 
 use utoipa::ToSchema;
+use utoipa::openapi::schema::{Object, ObjectBuilder, Type};
 
 /// Code and checkout description sent by the machine.
+///
+/// This schema describes a version 1 body only. `linkVersion` can be any positive integer.
+/// A body of another version gets 426 `connect-unsupported-version` after the rate limit
+/// admits it, whatever its other fields.
 #[derive(ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = ConnectExchangeRequest)]
@@ -16,7 +21,7 @@ pub(super) struct ExchangeRequest {
     #[schema(min_length = 1, max_length = 256, pattern = "^[A-Za-z0-9_-]+$")]
     code: String,
     /// Requested link protocol version. The exchange accepts version 1.
-    #[schema(minimum = 1)]
+    #[schema(schema_with = link_version)]
     link_version: u64,
     /// Exact SemVer of the CLI, at most 255 UTF-8 bytes.
     #[schema(
@@ -61,6 +66,17 @@ pub(super) struct ExchangeRequest {
         pattern = "^([a-f0-9]{40}|[a-f0-9]{64})$"
     )]
     head_sha: String,
+}
+
+/// Any positive integer, with no size limit: the parser reads the digits of the JSON number.
+fn link_version() -> Object {
+    ObjectBuilder::new()
+        .schema_type(Type::Integer)
+        .minimum(Some(1))
+        .description(Some(
+            "Requested link protocol version. The exchange accepts version 1.",
+        ))
+        .build()
 }
 
 /// Repository identity in the checkout's exchange body.
