@@ -11,7 +11,7 @@
 import { compactSheetTop } from "@mokly/ui/floating-panel";
 
 /** The gap that the pan leaves between the lowest mark and the sheet. */
-export const SHEET_PAN_GAP = 8;
+const SHEET_PAN_GAP = 8;
 
 /**
  * Marks that fill the strip to within this distance still fit: layout
@@ -88,9 +88,7 @@ function shown(root: ParentNode, selector: string): Element | undefined {
  * frame's label; and for an instance, the highlight labels, which stand
  * over the one frame that the canvas shows.
  */
-export function drawnSelectionMarks(
-  root: ParentNode,
-): SheetPanMarks | undefined {
+function drawnSelectionMarks(root: ParentNode): SheetPanMarks | undefined {
   const selection = shown(root, "[data-canvas-selection]");
   if (!selection) return undefined;
   const own = shownBoxes([selection, ...selection.querySelectorAll("*")]);
