@@ -4,11 +4,17 @@ import {
   AgentStoppedLimitScreen,
   AgentStoppedScreen,
 } from "../../../../../screens/product/viewer/agent-session-screens";
+import {
+  AgentStoppedCreditsScreen,
+  AgentStoppedMinutesScreen,
+} from "../../../../../screens/product/viewer/agent-spent-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: AgentStoppedScreen,
   "time-limit": AgentStoppedLimitScreen,
+  minutes: AgentStoppedMinutesScreen,
+  credits: AgentStoppedCreditsScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +33,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "time-limit"] } },
+    properties: {
+      state: { enum: ["default", "time-limit", "minutes", "credits"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +50,22 @@ export default defineScreen({
         "Agent — Mokly stopped the turn after 2 hours, the longest that a turn runs. The log says why, Claude's work stays as far as it went, and the composer is ready again.",
       tags: ["product", "canvas", "viewer", "agent", "time-limit"],
       props: { state: "time-limit" },
+    },
+    {
+      slug: "minutes",
+      title: "Agent · Stopped when the session minutes ran out",
+      description:
+        "Agent — Mokly stopped the turn when the Team workspace's session minutes ran out with no overage room left. The log says why, and Claude's work stays as far as it went. The sandbox stays paused, so the pill says Paused, and the spent notice with Open billing takes the composer's place.",
+      tags: ["product", "canvas", "viewer", "agent", "spent"],
+      props: { state: "minutes" },
+    },
+    {
+      slug: "credits",
+      title: "Agent · Stopped when the Mokly credits ran out",
+      description:
+        "Agent — Mokly stopped the turn when the Team workspace's Mokly credits ran out at its overage limit. The log says why, and Claude's work stays as far as it went. Neither Cal nor the workspace has a login, so the composer's place holds the notice that the next turn gets: Connect Claude, and Cal's Open billing.",
+      tags: ["product", "canvas", "viewer", "agent", "limit"],
+      props: { state: "credits" },
     },
   ],
 });

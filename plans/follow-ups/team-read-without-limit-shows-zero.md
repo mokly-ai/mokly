@@ -1,0 +1,39 @@
+# A Team read without a limit shows zero
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, a new problem that the check of review finding 1401 found.
+- **Location:** `packages/app/src/settings/panes/billing-pool-facts.ts:109-117` (`limitDollars` and `limitFact`), `packages/app/src/settings/panes/billing-pool.tsx:41-50`, `packages/app/src/settings/panes/billing-limit.tsx:35-43`, `:44` and `:51`, `packages/app/src/_tests_/settings/panes/billing-pool.test.ts`, `crates/mkc-billing/src/agent_usage/pool.rs:18-51` and `:176`, `crates/mkc-api/src/billing/agent_pool.rs:21-74`.
+- **Reason:** It is a Rare product bug that is not High, because the server always sends a Team limit, and its fix gets no harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Agent pool:** the `agentPool` field of the billing read, `GET /v1/workspaces/{workspaceId}/billing`. It holds the session minutes and Mokly credits of the period, the overage, the overage limit and the overage minute price.
+  - **Overage limit:** the most that a Team workspace pays for overage in a month, in whole US dollars. Only an owner sets it. The read carries it in cents as `overageLimitCents`.
+- **Background:**
+  - The Billing pane draws the agent pool. On Team, `billing-pool.tsx:41-50` draws the owner's "Overage limit" field with Save limit, from `OverageLimitForm` in `billing-limit.tsx`. It draws the limit as a fact for an admin. The "Copy" table of `docs/protocol/cloud/billing.md` gives this split at line 120.
+  - `OverageLimitForm` takes the whole pool as a prop, at `billing-limit.tsx:35-43`.
+  - The type allows `overageLimitCents` to be null, also on Team. The server sends a Team limit always: `PoolSnapshot::view` in `crates/mkc-billing/src/agent_usage/pool.rs:176` sets it to `team.then_some(self.limit_cents)`.
+  - A design call of 2026-12-08 for the pane says: "A Team fact whose amount the read does not carry is left out. Reason: the pane never states a price or an amount of its own." The credit and overage facts follow it at `billing-pool-facts.ts:88-103`. The limit helper follows it for the price at `:124-133`.
+- **Problem:**
+  - `limitDollars` at `billing-pool-facts.ts:110-112` turns a null `overageLimitCents` into `"0"`. The owner's field then shows `0`.
+  - `limitFact` at `:115-117` turns it into `money(0) + " a month"`, so an admin reads the fact "$0 a month".
+  - `billing-limit.tsx:44` takes the saved text from `limitDollars`, and `:51` disables Save limit for the saved text. So the owner of such a read also cannot save a limit of `0`.
+  - Severity Medium: it is a visible defect, a stated limit that the read does not carry. No bill and no stored value changes. The owner saves only the amount that they type, and the server applies its own saved limit.
+- **Impact if no action:** Only a changed read shows the bug. It then states a limit of $0 that the read does not carry, against the design call.
+- **Root question:** How does the pane avoid stating an overage limit that the read does not carry?
+- **Options:**
+  - **A.** Draw neither the owner's field nor the admin's fact for a Team read without a limit. Add the null check to the condition at `billing-pool.tsx:41`. Pass the checked limit to `OverageLimitForm` as a new prop `limitCents: number`, because the form takes the whole pool, so the check does not narrow the pool's field inside it. `limitDollars` and `limitFact` then take that number. Add one case to `billing-pool.test.ts` that draws a Team read with a null limit for an owner and for an admin. Assert that the `Overage limit` fact term, the field and the `save-limit` test ID are absent. The cost: the owner of such a read cannot set a limit. The other null branches of the pool stay. Effort: Small.
+  - **B.** Leave the admin's fact out, and draw the owner's field empty. Save limit then sends any whole amount that the owner types, `0` included. The owner keeps a way to set a limit. The cost: an empty state of the field that no drawing of the mockups shows. Effort: Small.
+  - **C.** Make the agent pool a union by plan, so that a Team pool always carries its amounts. Change the pool type in `crates/mkc-billing/src/agent_usage/pool.rs:18-51`, the API type in `crates/mkc-api/src/billing/agent_pool.rs:21-74`, the generated `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`, and `packages/app/src/_tests_/agent-pool-fixture.ts`. The wire JSON stays the same, and the OpenAPI document already holds other `oneOf` unions. Remove the null branches of the credits, the overage, the limit and the price in `billing-pool-facts.ts`. The test cases of a null price at `billing-pool.test.ts:109-129` and of null amounts at `:131-148` can then not be built. They go under the removal rule of the `testing` skill for a test of removed behaviour. The cost: a backend and frontend change with regenerated types, for states that the server never sends. Effort: Large.
+- **Left out:**
+  - Change nothing. The pane keeps stating a limit that the read does not carry, which breaks the design call of 2026-12-08.
+  - A check in `readBilling` that refuses a Team pool without a limit. It is a new rejection, which needs the user's approval, and one missing fact would then fail the whole pane.
+- **Wider fix:** C. A type that cannot hold a Team pool without its amounts removes the null branches.
+- **Previous examples:** None found. The credit and overage facts of the same pool leave out a null amount, and the test "a Team read without credit and overage amounts leaves those facts out" at `billing-pool.test.ts:131` holds that rule.
+- **Related:**
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same code, the `AgentPool` read and `billing-pool-facts.ts`. Its options A and B add a field to the types that C here changes, so the later change merges with the earlier one. Its **Left out** names a null `overageLimitCents` while overage is unavailable. That approach shows this bug on every such read, unless C or A here comes first. Neither item waits for the other.
+  - `plans/follow-ups/billing-test-reads-built-by-hand.md`: the same file, `billing-pool.test.ts`. Its fixture module can build the Team reads of the cases here. Neither item waits for the other.
+  - `plans/follow-ups/write-failure-survives-changed-input.md` and `plans/follow-ups/retry-removes-the-refusal.md`: the same code, Save limit in `billing-limit.tsx`. A here changes the props of `OverageLimitForm`. Neither item waits for the other.
+- **Recommendation:** C. It is the structural wider fix, and no condition blocks it: it keeps the wire JSON, adds no rejection, and removes only tests of the null branches that it removes. A is the direct fix if C is dropped.
+- **Action:** fix after merge, apply C, because it is a Rare product bug that is not High, and the fix rule sends such a bug after the merge.

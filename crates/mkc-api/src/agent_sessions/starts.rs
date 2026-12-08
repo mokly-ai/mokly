@@ -14,10 +14,10 @@ use crate::payload::{Payload, Reply};
 
 use super::admission::can_start;
 use super::input::CreateAgentBranch;
-use super::names::branch_name;
+use super::names::{branch_name, follows_rule, github_login};
 use super::reads::{branch_read, session};
 use super::service::ProjectMember;
-use super::views::AgentBranchCreated;
+use super::views::{AgentBranchCreated, AgentSessionView};
 
 pub(super) struct SessionCreation {
     id: Uuid,
@@ -46,28 +46,30 @@ impl ProjectMember<'_> {
         runtime: &dyn Runtime,
     ) -> Result<Reply> {
         let login = self.admit(queries, actor, creation.at)?;
-        let branch = loop {
-            let branch = AgentBranch {
-                id,
-                project_id: self.project().id,
-                name: branch_name(&login, runtime)?,
-                start_branch: input.start_branch.clone(),
-                creator: actor.clone(),
-                created_at: creation.at,
-            };
-            if queries
-                .insert_agent_branch(&branch)
-                .context("store new agent branch")?
-            {
-                break branch;
-            }
+        let name = match input.name.as_deref() {
+            Some(name) if follows_rule(name, &login) => name.to_owned(),
+            _ => branch_name(&login, runtime)?,
         };
+        let mut branch = AgentBranch {
+            id,
+            project_id: self.project().id,
+            name,
+            start_branch: input.start_branch.clone(),
+            creator: actor.clone(),
+            created_at: creation.at,
+        };
+        while !queries
+            .insert_agent_branch(&branch)
+            .context("store new agent branch")?
+        {
+            branch.name = branch_name(&login, runtime)?;
+        }
         let session = self.first_message(queries, actor, branch.id, &input.message, creation)?;
         let branch = branch_read(queries, self.project().id, branch.id)?;
         Ok(Reply::created(Payload::AgentBranchCreated(
             AgentBranchCreated {
                 branch: branch.into(),
-                session: session.into(),
+                session: AgentSessionView::new(session, false),
             },
         )))
     }
@@ -86,7 +88,9 @@ impl ProjectMember<'_> {
             .context("read session's agent branch")?
             .ok_or(ApiError::NotFound)?;
         let session = self.first_message(queries, actor, branch, message, creation)?;
-        Ok(Reply::created(Payload::AgentSession(session.into())))
+        Ok(Reply::created(Payload::AgentSession(
+            AgentSessionView::new(session, false),
+        )))
     }
 
     fn admit(
@@ -99,12 +103,9 @@ impl ProjectMember<'_> {
             return Err(ApiError::PermissionDenied);
         }
         self.require_plan(queries)?;
-        let identity = queries
-            .user_github_identity(actor.id)
-            .context("read starter's GitHub account")?
-            .ok_or(ApiError::PermissionDenied)?;
+        let login = github_login(queries, actor.id)?;
         self.require_sandbox_minutes(queries, at)?;
-        Ok(identity.login)
+        Ok(login)
     }
 
     fn first_message(

@@ -58,11 +58,14 @@ async function glyph(
   location: ReturnType<typeof tabAt>,
 ) {
   const { BillingPane } = await import("../../settings/panes/billing-pane");
+  const { DirtyProvider } = await import("../../settings/dirty");
   answers.set("billing:", billing);
   try {
+    // The settings host's record of drafts, which the pool's limit field holds.
+    const pane = createElement(BillingPane, { workspace });
     const drawn = draw(
       recordingPage(location).page,
-      createElement(BillingPane, { workspace }),
+      createElement(DirtyProvider, null, pane),
     ).buttons.filter((button) => button.label === label);
     assert.equal(drawn.length, 1, label);
     return drawn[0].icon;

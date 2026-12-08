@@ -50,6 +50,10 @@ export const busyWrites: Readonly<Record<string, BusyWrite>> = {
     working: "Connecting…",
     operation: named("Connecting Claude"),
   },
+  "billing/save-limit": {
+    working: "Saving…",
+    operation: named("Saving the overage limit"),
+  },
   "danger/delete-project": {
     working: "Deleting…",
     operation: named("Deleting project"),

@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The start makes each branch name, because no route proposes one yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start, and the [session tabs milestone](../../../plans/agents-panel.md#milestone-35-session-tabs) the hidden tabs, the session titles and the proposed branch name.
+Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, and the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -18,6 +18,9 @@ agent branches, their sessions and their start branches.
 sandbox of each branch: what it runs, the runner and its link, its start,
 its pause, its limit, its loss, its live screens, and `git` and `gh` in a
 turn.
+[Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md) owns the
+name of each agent branch, the title of each session, the hidden tabs and the
+session history, and their routes.
 [Agent logins](./agent-logins.md) owns the logins that pay for each turn,
 [Model gateway](./model-gateway.md) the gateway that adds a login to each model
 request, [Agent usage](./agent-usage.md) the pools and the meter, and
@@ -46,15 +49,8 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   on screen through Publish by the GitHub App, so that Claude commits and
   pushes with `git` and `gh`, and the change reaches its start branch only
   through a pull request.
-- The name of an agent branch is `{login}/{city}-{suffix}`: the member's
-  GitHub login in lower case, a city from a fixed list, and four random
-  characters from `a` to `z` and `0` to `9`, such as `calummoore/lisbon-7k2q`.
-  The name is unique in the project. Reason: lower case, because GitHub
-  logins ignore case and Git branch names do not.
-- When the New branch dialog opens, the app reads a proposed free name from
-  the API, and the start takes that name back. The API keeps the name when
-  it still follows the name rule and is free. Else it makes a new name.
-  Reason: the name rule and the city list stay in the API.
+- [Branch names](./agent-sessions-names-and-tabs.md#branch-names) owns the
+  name of an agent branch and the proposed name.
 - No agent branch and no session ends. A branch's sandbox pauses when it is
   idle, as [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume)
   says.
@@ -66,16 +62,10 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   message started it.
 - Each session runs Claude. Decision: Claude only, rather than a choice of
   Claude or Codex, so that the first version ships sooner.
-- A small model names each session from its first message. Until then, the
-  session's tab says Untitled.
-- The × of a session's tab hides the tab for that reader only. The session
-  keeps its log and its place on the branch, and the × does not touch the
-  branch's sandbox. Mokly stores the tabs that each reader hid.
-- The session history of the tab row lists every session of the branch. It
-  shows a hidden tab again.
-- Decision: the × only hides the tab for its reader, rather than moving the
-  session to the history for every reader or ending the session for good, so
-  that a close changes nothing for anyone else.
+- [Session titles](./agent-sessions-names-and-tabs.md#session-titles) owns
+  the title of each session, and
+  [Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) the × of a
+  session's tab and the session history.
 - Claude has no web tools, no secret runs, no backend tools and no skills,
   because a source edit needs none of them.
 
@@ -201,6 +191,9 @@ A new event raises the session's `lastSequence` to the event's `sequence`. The
 `agent-event` notice carries that value, so the new event sends no
 `agent-session` notice. Decision: one notice for each event, rather than an
 `agent-session` notice as well, because a turn writes many events.
+
+A hide or a show of a session's tab sends no notice, as
+[Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) says.
 
 A `message` event takes its `body` from the stored message. The write that
 adds the event also stores the message. No write changes a stored message. So

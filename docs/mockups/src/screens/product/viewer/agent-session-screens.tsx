@@ -39,7 +39,7 @@ export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={draftPath}
-          clip={{ open: false, to: draftAttachPath }}
+          next={{ clip: { open: false, to: draftAttachPath } }}
         />
       }
       edited
@@ -60,7 +60,7 @@ export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={draftAttachPath}
-          clip={{ open: true, to: draftPath }}
+          next={{ clip: { open: true, to: draftPath } }}
         />
       }
       edited

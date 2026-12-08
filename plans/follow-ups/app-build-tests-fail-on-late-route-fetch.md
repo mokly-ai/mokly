@@ -158,7 +158,6 @@
   - The fixture edit alone timed out in `build-closed-mobile.spec.ts:11`. The cleanup in `answering` fixed that build-double timeout. The complete gate then found the separate GitHub timeout.
   - `main` already runs the waiting unroute at `build-settings.spec.ts:100` and `:139`, and at `build-references.spec.ts:208`. No failure from these calls is recorded.
   - A history search found those three calls in commit `26c3e7d0`, from PR #45. That search was incomplete.
-- **Related:** `plans/follow-ups/agent-pool-drawn-before-the-app.md` adds a Save limit browser test to `packages/app/src/_tests_/billing.spec.ts`, whose `route.fetch()` calls this item counts.
 - **Recommendation:** C. It removes the named call from every unowned page without knowing which step blocked, and it keeps the user's call on all owned pages.
 - **Action:** ask the user, because the new timeout remains unexplained after ten diagnostic passes. B changes the waiting mechanism, C narrows its coverage, and commit `d7118e8a0` applied an option that the user rejected on 2026-11-03.
 

@@ -33,6 +33,7 @@ fn only_the_owner_sets_the_limit_and_the_admin_reads_it() {
     assert_eq!(updated["plan"], "team");
     assert_eq!(updated["minutesIncluded"], 3_600);
     assert_eq!(updated["overageLimitCents"], 214_748_364_700_i64);
+    assert_eq!(updated["overageMinuteMillicents"], 300);
     for actor in [&app.reviewer, &member] {
         let refused = app.json(
             app.request_as(Method::PUT, &limit_path, actor)
@@ -75,6 +76,7 @@ fn free_accepts_a_whole_dollar_limit_and_rejects_invalid_amounts() {
     assert_eq!(updated["plan"], "free");
     assert_eq!(updated["minutesIncluded"], 300);
     assert_eq!(updated["overageLimitCents"], json!(null));
+    assert_eq!(updated.get("overageMinuteMillicents"), Some(&json!(null)));
     for value in [
         json!({"limitUsd": -1}),
         json!({"limitUsd": 0.5}),

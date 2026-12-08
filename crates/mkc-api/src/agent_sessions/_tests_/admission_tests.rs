@@ -170,6 +170,8 @@ async fn starts_require_strict_bodies_valid_branches_and_nonblank_messages() {
     for input in [
         json!({"startBranch": "main", "message": "Task", "agent": "codex"}),
         json!({"startBranch": "main", "message": "Task", "publicationId": Uuid::nil()}),
+        json!({"startBranch": "main", "message": "Task", "name": 7}),
+        json!({"startBranch": "main", "message": "Task", "name": null}),
         json!({"startBranch": "main"}),
         json!(["main", "Task"]),
         json!({"startBranch": "bad\nbranch", "message": "Task"}),

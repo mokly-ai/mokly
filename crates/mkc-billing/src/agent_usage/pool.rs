@@ -13,7 +13,7 @@ use crate::overage_price::VerifiedOveragePrice;
 use super::period::{Period, PeriodSource};
 use super::pricing::NANOCENTS_PER_CENT;
 
-/// Agent use, included amounts, and remaining room for one workspace period.
+/// Agent use, included amounts, the overage price, and remaining room for one workspace period.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AgentPool {
     /// Plan that supplies the active pool.
@@ -40,6 +40,8 @@ pub struct AgentPool {
     pub overage_spent_cents: Option<i64>,
     /// Owner's billable overage limit on Team in cents.
     pub overage_limit_cents: Option<i64>,
+    /// Catalogue price of one sandbox minute past the pool on Team in millicents.
+    pub overage_minute_millicents: Option<i64>,
     /// Whether the workspace has neither included sandbox time nor billable overage room.
     pub minutes_spent: bool,
     /// Whether at most a tenth of the Team credits remain.
@@ -172,6 +174,8 @@ impl PoolSnapshot {
                 self.totals.overage_cents + i64::from(self.totals.overage_remainder_nanocents > 0),
             ),
             overage_limit_cents: team.then_some(self.limit_cents),
+            overage_minute_millicents: team
+                .then_some(i64::from(CATALOGUE.agent_pools.overage_minute_millicents)),
             minutes_spent: !self.sandbox_available(),
             credits_low: team && self.credits_left() <= self.period.included_nanocents / 10,
             credits_spent: team && !self.credits_available(),

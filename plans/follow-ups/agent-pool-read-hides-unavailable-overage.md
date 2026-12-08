@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/agents-panel-m19-usage-pools-and-overage-s8ao`, a new problem that the check of round 1 review finding 504 found.
-- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs:115-119` (`accepts_overage` in `PoolSnapshot::load`) and `:156-179` (`PoolSnapshot::view`), `crates/mkc-billing/src/overage_price.rs:102-116` (`can_bill` and `matches_item`), `crates/mkc-billing/src/entitlements.rs:85-90` (`current_overage`), `crates/mkc-billing/src/agent_usage/period.rs:13-25` (`PeriodSource`), `crates/mkc-billing/src/lifecycle.rs:49-51`, `crates/mkc-store-pg/src/agent_usage/mod.rs:33` and `:50`, `crates/mkc-api/src/billing/agent_pool.rs:18-70` (the `AgentPool` response), `docs/api/openapi.json`, `packages/app/src/api/generated/schema.ts`, `packages/app/src/_tests_/agent-pool-fixture.ts`, `docs/protocol/cloud/agent-usage.md` ("Spent Pools"), `docs/protocol/cloud/billing-subscriptions.md` ("Checkout And Portal" and "Agent Overage Limit"), `docs/protocol/cloud/billing.md` ("Copy").
+- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs:117-121` (`accepts_overage` in `PoolSnapshot::load`) and `:158-183` (`PoolSnapshot::view`), `crates/mkc-billing/src/overage_price.rs:102-116` (`can_bill` and `matches_item`), `crates/mkc-billing/src/entitlements.rs:85-90` (`current_overage`), `crates/mkc-billing/src/agent_usage/period.rs:13-25` (`PeriodSource`), `crates/mkc-billing/src/lifecycle.rs:49-51`, `crates/mkc-store-pg/src/agent_usage/mod.rs:33` and `:50`, `crates/mkc-api/src/billing/agent_pool.rs:18-74` (the `AgentPool` response), `docs/api/openapi.json`, `packages/app/src/api/generated/schema.ts`, `packages/app/src/_tests_/agent-pool-fixture.ts`, `docs/protocol/cloud/agent-usage.md` ("Spent Pools"), `docs/protocol/cloud/billing-subscriptions.md` ("Checkout And Portal" and "Agent Overage Limit"), `docs/protocol/cloud/billing.md` ("Copy"), `packages/app/src/settings/panes/billing-pool.tsx`, `billing-pool-facts.ts` and `billing-limit.tsx`, `packages/app/src/_tests_/settings/panes/billing-pool.test.ts`, the drawings `docs/mockups/src/screens/product/settings/billing-pool.tsx`, `billing-overage.tsx` and `billing-limit.tsx`, and `poolCopy` in `docs/mockups/src/fixtures/agent-usage.ts`.
 - **Reason:** The recommended option adds pane copy that no requirement holds, and the user reviews each new requirement.
 - **Category:** Product bug.
 
@@ -16,8 +16,8 @@
   - `GET /v1/workspaces/{workspaceId}/billing` returns the current `agentPool` to owners and admins. `PUT /v1/workspaces/{workspaceId}/billing/agent-overage-limit` saves an owner's limit and returns the same `AgentPool`.
   - The Billing pane draws the pool as "Agents", with the rows Session minutes, Mokly credits, Overage and Resets. Then it draws the "Overage limit" field with Save limit for an owner, or the limit as a fact for an admin. `billing.md` ("Copy") gives this copy, and it has no copy for a limit that does not apply.
   - On Team, the spent notice of the agents panel tells a member who is not an owner "Ask an owner to raise the overage limit.". A design call of 2026-12-05 keeps that sentence also when a higher limit brings back nothing, because Billing is to name the cause to owners.
-  - The app's pane does not draw the pool yet. Milestone 20, "Usage screens", of `plans/agents-panel.md` adds it, and `plans/follow-ups/agent-pool-drawn-before-the-app.md` holds that work.
-  - `PoolSnapshot::load` sets `accepts_overage` from four inputs, at `pool.rs:115-119`:
+  - The app's Billing pane draws the pool from this read. `packages/app/src/settings/panes/billing-pool-facts.ts` builds its rows, `billing-pool.tsx` draws the section and an admin's limit, and `billing-limit.tsx` draws an owner's field and Save limit.
+  - `PoolSnapshot::load` sets `accepts_overage` from four inputs, at `pool.rs:117-121`:
     - `overage_stopped`, which is true while `organizations.agent_overage_stopped_at` is set, at `crates/mkc-store-pg/src/agent_usage/mod.rs:33` and `:50`.
     - The period source that `Period::resolve` returns, at `period.rs:13-25`. Only the sources `Stripe` and `SavedStripe` give overage room.
     - The result of the overage check, which `current_overage` reads from the shared state of the process, at `entitlements.rs:85-90`.
@@ -32,9 +32,9 @@
     - Overage stopped by a deletion. `stop_agent_overage`, at `crates/mkc-billing/src/lifecycle.rs:49-51`, sets the stop when an owner deletes a workspace with a live subscription. A failed deletion keeps it, as `docs/protocol/cloud/billing-plan-gates.md:52-54` says, and no code clears it.
   - A new field of `AgentPool` changes both `AgentPool` types, the generated `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`, and the test fixture `packages/app/src/_tests_/agent-pool-fixture.ts`. It also changes the billing read and the "Agent Overage Limit" section of `billing-subscriptions.md`. New pane copy goes into the "Copy" table of `billing.md`.
 - **Problem:**
-  - `PoolSnapshot::view` sets `overage_limit_cents` from the saved limit, at `pool.rs:174`, whatever `accepts_overage` says. None of the 15 fields of the read carries `accepts_overage` or its cause.
+  - `PoolSnapshot::view` sets `overage_limit_cents` from the saved limit, at `pool.rs:176`, whatever `accepts_overage` says. None of the 16 fields of the read carries `accepts_overage` or its cause.
   - So the read shows a limit that does not apply. When the credits run out, `creditsSpent` turns true while the limit is unspent, and the pane cannot say why.
-  - The usage screens work builds the pane on this read, so a field added later changes that work again.
+  - The app's Billing pane and its drawings draw this read, so a fact that a fix adds to the read also changes the pane, its drawings and its test.
 - **Impact if no action:** An owner sees a limit that does nothing, and raising it changes nothing. Members stop at the pool, and neither owners nor admins can learn why.
 - **Root question:** How does the Billing pane learn that a saved overage limit does not apply now, and why?
 - **Options:**
@@ -50,10 +50,11 @@
 - **Wider fix:** B. The read takes its cause from the same checks that the charge uses, so a new cause cannot show a limit as in force.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/agent-pool-drawn-before-the-app.md`: work that uses this answer. It draws the pool in the app's Billing pane, and it can show the cause of B with copy that follows `docs/protocol/cloud/product-copy.md`.
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same cause, a meter switch. After the switch, each workspace on the old meter has no overage room until its item moves and a read confirms it. B names that case `metered-item-unconfirmed`. Neither item waits for the other.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same code. The overage stop that a deletion sets, at `crates/mkc-billing/src/lifecycle.rs:49-51`, is the cause `deletion-started` of B. Neither item waits for the other.
   - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same code, `Period::resolve`. After a Portal cancellation in flexible billing mode, the pool projects a renewed Stripe period with overage room. So B names no cause, although no invoice bills that overage. Neither item waits for the other.
   - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: option C here adds an overage fact to the configuration answer, which that item brings to more screens. Neither item waits for the other.
+  - `plans/follow-ups/read-billing-comment-omits-agent-pool.md`: the same read. Its option A lists the fields of the read in the comment of `readBilling`, so a new field here would also go there. Its option B drops that list. Neither item waits for the other.
+  - `plans/follow-ups/team-read-without-limit-shows-zero.md`: the same code. Its option C makes the agent pool a union by plan, which changes the types that A and B here change, so the later change merges with the earlier one. The **Left out** approach here, a null `overageLimitCents`, would show that item's bug on every such read. Neither item waits for the other.
 - **Recommendation:** B. An owner can act only on a named cause, such as a trial, and B names it from the checks that the charge uses.
 - **Action:** ask the user, because B adds pane copy that the "Copy" table of `billing.md` does not have, and the user reviews each new requirement.

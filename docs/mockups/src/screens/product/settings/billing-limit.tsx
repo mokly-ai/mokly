@@ -35,7 +35,6 @@ function LimitWriteScreen({
 }
 
 /** Save limit while its write runs. */
-// status: "ahead" (agent sessions)
 export function SettingsBillingLimitSavingScreen({
   viewport,
 }: {
@@ -51,7 +50,6 @@ export function SettingsBillingLimitSavingScreen({
 }
 
 /** Save limit refused while Mokly was busy. */
-// status: "ahead" (agent sessions)
 export function SettingsBillingLimitRefusedScreen({
   viewport,
 }: {

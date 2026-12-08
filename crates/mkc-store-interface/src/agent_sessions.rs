@@ -1,4 +1,7 @@
-//! Project-owned agent branches, sessions, and their durable event log.
+//! Project-owned agent branches, sessions, their durable event log, and the tabs that each
+//! reader hid.
+
+use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
@@ -160,6 +163,8 @@ pub trait AgentSessions {
     fn lock_agent_session_plan(&mut self, workspace: OrganizationId) -> Result<Option<Plan>>;
     /// Insert a branch, returning false when its name already exists in the project.
     fn insert_agent_branch(&mut self, branch: &AgentBranch) -> Result<bool>;
+    /// Check whether a branch of the project has the name.
+    fn agent_branch_name_exists(&mut self, project: ProjectId, name: &str) -> Result<bool>;
     /// Read a branch by project and ID.
     fn agent_branch(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentBranch>>;
     /// Read a branch by project and ID, with the GitHub facts of its read.
@@ -200,4 +205,19 @@ pub trait AgentSessions {
         at: DateTime<Utc>,
         kind: &SessionEventKind,
     ) -> Result<SessionEvent>;
+    /// Hide a session's tab for one reader. A tab that is already hidden keeps its first time.
+    fn hide_agent_session_tab(
+        &mut self,
+        reader: UserId,
+        session: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<()>;
+    /// Show a session's tab again for one reader. A tab that is not hidden stays shown.
+    fn show_agent_session_tab(&mut self, reader: UserId, session: Uuid) -> Result<()>;
+    /// Return the sessions, of those given, whose tab the reader hid.
+    fn hidden_agent_session_tabs(
+        &mut self,
+        reader: UserId,
+        sessions: &[Uuid],
+    ) -> Result<HashSet<Uuid>>;
 }

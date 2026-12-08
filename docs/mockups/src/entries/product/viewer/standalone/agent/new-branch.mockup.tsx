@@ -4,6 +4,7 @@ import {
   AgentNewBranchAttachScreen,
   AgentNewBranchListScreen,
   AgentNewBranchScreen,
+  AgentNewBranchSpentScreen,
 } from "../../../../../screens/product/viewer/agent-new-branch";
 
 /** The named screen component that each state draws. */
@@ -11,6 +12,7 @@ const screens = {
   default: AgentNewBranchScreen,
   "start-from": AgentNewBranchListScreen,
   attach: AgentNewBranchAttachScreen,
+  spent: AgentNewBranchSpentScreen,
 };
 
 const relatedDocs = [
@@ -30,7 +32,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "start-from", "attach"] } },
+    properties: {
+      state: { enum: ["default", "start-from", "attach", "spent"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -53,6 +57,14 @@ export default defineScreen({
         "Agent — Cal pressed the attach clip in the dialog's foot. A small popover over the clip says Coming soon, and the clip attaches nothing.",
       tags: ["product", "canvas", "viewer", "agent", "attach"],
       props: { state: "attach" },
+    },
+    {
+      slug: "spent",
+      title: "Agent · New branch · Session minutes spent",
+      description:
+        "Agent — Cal opened the New branch dialog while his Team workspace gets no new sandbox time. The top row stays, and the spent notice with Open billing stands where the message field and the foot would stand, so no message can be sent.",
+      tags: ["product", "canvas", "viewer", "agent", "spent"],
+      props: { state: "spent" },
     },
   ],
 });

@@ -4,11 +4,13 @@ import {
   AgentDraftAttachScreen,
   AgentDraftScreen,
 } from "../../../../../screens/product/viewer/agent-session-screens";
+import { AgentDraftSpentScreen } from "../../../../../screens/product/viewer/agent-spent-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: AgentDraftScreen,
   attach: AgentDraftAttachScreen,
+  spent: AgentDraftSpentScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "attach"] } },
+    properties: { state: { enum: ["default", "attach", "spent"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +44,14 @@ export default defineScreen({
         "Agent — Cal pressed the attach clip in the composer of the draft tab. A small popover over the clip says Coming soon, and the clip attaches nothing.",
       tags: ["product", "canvas", "viewer", "agent", "attach"],
       props: { state: "attach" },
+    },
+    {
+      slug: "spent",
+      title: "Agent · New session · Session minutes spent",
+      description:
+        "Agent — Cal opened a draft tab while his Team workspace gets no new sandbox time. The sandbox is paused, so the pill says Paused, and the spent notice with Open billing stands in the composer's place before any send.",
+      tags: ["product", "canvas", "viewer", "agent", "spent"],
+      props: { state: "spent" },
     },
   ],
 });

@@ -131,7 +131,7 @@ export function AgentCreditsSpentScreen({ viewport }: { viewport: Viewport }) {
       project={publicProject}
       stage="paused"
       edited
-      panel={<SpentPanel viewport={viewport} screen={screen} />}
+      panel={<SpentPanel viewport={viewport} screen={screen} plan="free" />}
     />
   );
 }
@@ -154,7 +154,14 @@ export function AgentCreditsSpentReaderScreen({
       account={namedReader(members[1])}
       stage="paused"
       edited
-      panel={<SpentPanel viewport={viewport} screen={screen} owner={false} />}
+      panel={
+        <SpentPanel
+          viewport={viewport}
+          screen={screen}
+          plan="free"
+          owner={false}
+        />
+      }
     />
   );
 }

@@ -1,11 +1,14 @@
 //! Member visibility and branch-scoped session pagination.
 
+use axum::body::Body;
+use axum::http::Method;
 use mkc_domain::values::{Plan, Visibility};
 use mkc_store_interface::store::Callback;
 use serde_json::json;
 
 use super::support::{
-    Fixture, NOW, OTHER, PROJECT, Reader, action, branch, branches, get, one, post, sessions,
+    Fixture, NOW, OTHER, PROJECT, Reader, action, branch, branches, get, one, post, request,
+    sessions,
 };
 
 #[tokio::test]
@@ -26,7 +29,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
                 "id": session["id"], "projectId": PROJECT,
                 "agentBranchId": session["agentBranchId"], "branch": session["branch"],
                 "title": null, "agent": "claude", "starter": starter.view(),
-                "createdAt": NOW, "lastSequence": 1,
+                "createdAt": NOW, "lastSequence": 1, "hidden": false,
             })
         );
         let path = one(PROJECT, &session);
@@ -81,6 +84,12 @@ async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() 
     );
     let outsider = Reader::Outsider;
     let reader = Some(outsider);
+    let hidden = format!("{path}/hidden");
+    let tab = |method| {
+        request(method, reader, &hidden, true)
+            .body(Body::empty())
+            .unwrap()
+    };
     let mut outcomes = Vec::new();
     for (route, request) in [
         ("branch", get(reader, &branch_path)),
@@ -104,6 +113,12 @@ async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() 
             ),
         ),
         ("stop", action(outsider, &format!("{path}/stop"))),
+        ("hide", tab(Method::PUT)),
+        ("show", tab(Method::DELETE)),
+        (
+            "name suggestion",
+            get(reader, &format!("{}/name-suggestion", branches(PROJECT))),
+        ),
     ] {
         let (status, body) = fixture.exchange(request).await;
         outcomes.push((route, status, body["error"]["reason"].clone()));
@@ -117,7 +132,10 @@ async fn public_project_session_routes_hide_sessions_from_signed_in_outsiders() 
             "events",
             "add session",
             "send",
-            "stop"
+            "stop",
+            "hide",
+            "show",
+            "name suggestion"
         ]
         .map(|route| (route, 404, json!("not-found")))
     );

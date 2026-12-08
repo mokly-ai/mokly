@@ -91,7 +91,7 @@ async function inSettings(pane: ReactElement): Promise<ReactElement> {
 async function billingPane(billing: Billing): Promise<ReactElement> {
   const { BillingPane } = await import("../settings/panes/billing-pane");
   answers.set("billing:", billing);
-  return createElement(BillingPane, { workspace });
+  return inSettings(createElement(BillingPane, { workspace }));
 }
 
 /** A build card for one build of a project that builds, read by its owner. */
@@ -125,9 +125,9 @@ export const places: Place[] = [
     controls: { "upgrade-to-team": "Try again" },
   },
   {
-    name: "Billing pane, Team: Manage billing (portal)",
+    name: "Billing pane, Team: Manage billing (portal) and Save limit",
     screen: () => billingPane(team),
-    controls: { "manage-billing": "Try again" },
+    controls: { "manage-billing": "Try again", "save-limit": "Try again" },
   },
   {
     name: "GitHub pane: Add GitHub account",

@@ -1,6 +1,8 @@
 import { shared } from "../app-regions";
 import type { Owner } from "../app-regions";
 
+import { ownerOnTeam } from "./billing";
+
 /**
  * The application files that draw the Agents panes. Both panes draw their
  * logins through `agents-pane.tsx`, which writes the read's wait, its failure
@@ -13,8 +15,9 @@ import type { Owner } from "../app-regions";
  * panes open, in its own file, as GitHub's Remove has one. A drawing that
  * draws labels names only the files that write them, as the members' write
  * drawings do. The Billing pane on overage and Save limit's write answer to
- * the file that draws the plans, as every Billing drawing of the pool does,
- * with allowances for the labels it lacks.
+ * the file that draws the plans and to the limit's form, as every Billing
+ * drawing of an owner's pool on Team does. The refused write's way back is
+ * the settings writes' own.
  */
 const panes = {
   region: "pane",
@@ -73,18 +76,9 @@ export const agentLoginOwners = {
   "product/settings/workspace-agents/remove": remove,
   "product/settings/workspace-agents/member": member,
   "product/settings/workspace-agents/member/refused": member,
-  "product/settings/billing/overage": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
-  "product/settings/billing/overage/limit": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
-  "product/settings/billing/limit-saving": {
-    region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
-  },
+  "product/settings/billing/overage": ownerOnTeam,
+  "product/settings/billing/overage/limit": ownerOnTeam,
+  "product/settings/billing/limit-saving": ownerOnTeam,
   "product/settings/billing/limit-refused": {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx", "settings/write.ts"],

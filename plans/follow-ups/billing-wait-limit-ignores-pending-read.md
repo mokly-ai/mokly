@@ -18,5 +18,6 @@
 - **Left out:** A clock check after each answer cannot end a read that does not answer. A time limit for each request does not bound the whole run.
 - **Wider fix:** B. Both callers, the Checkout return and the focus wait, get a real limit.
 - **Previous examples:** The Checkout return loop on `origin/main` had the same check after each answer.
+- **Related:** `plans/follow-ups/read-owners-hand-write-request-sequence.md`: the same code, `useFocusReads` and `readUntilTeam` in `billing-watch.ts`. That item moves the generation counter of `useFocusReads` onto the request sequence. The fix that comes second must keep the other's check of `live`. Neither item waits for the other.
 - **Recommendation:** B.
 - **Action:** Fix after merge, apply B.

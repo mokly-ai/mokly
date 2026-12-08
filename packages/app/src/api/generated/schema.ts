@@ -874,6 +874,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-branches/name-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest a free agent branch name for the reader without reserving it. */
+        get: operations["suggestAgentBranchName"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide a session's tab for the reader only. */
+        put: operations["hideAgentSessionTab"];
+        post?: never;
+        /** Show a session's tab again for the reader. */
+        delete: operations["showAgentSessionTab"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/start-branches": {
         parameters: {
             query?: never;
@@ -1371,6 +1406,14 @@ export interface components {
             branch: components["schemas"]["AgentBranch"];
             session: components["schemas"]["AgentSession"];
         };
+        /** @description A free branch name for the reader, which nothing reserves. */
+        AgentBranchNameSuggestion: {
+            /**
+             * @description A name of the form {login}/{city}-{suffix} that no agent branch of the project had
+             *     when the API read it.
+             */
+            name: string;
+        };
         /** @description The pull request of an agent branch. */
         AgentBranchPullRequest: {
             /** Format: int64 */
@@ -1433,6 +1476,11 @@ export interface components {
             overageSpentCents: number | null;
             /** Format: int64 */
             overageLimitCents: number | null;
+            /**
+             * Format: int64
+             * @description Overage price per session minute in thousandths of a USD cent, null on Free.
+             */
+            overageMinuteMillicents: number | null;
             minutesSpent: boolean;
             creditsLow: boolean;
             creditsSpent: boolean;
@@ -1455,6 +1503,8 @@ export interface components {
             createdAt: string;
             /** Format: int64 */
             lastSequence: number;
+            /** @description True when the reader of this request hid the session's tab. */
+            hidden: boolean;
         };
         AgentSessionActor: {
             /**
@@ -1730,6 +1780,14 @@ export interface components {
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /**
+             * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
+             *     it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
+             *     lower case, a city of the API's list and four characters from a to z and 0 to 9, and
+             *     no agent branch of the project has it. Else the start makes a new name instead of
+             *     refusing the request.
+             */
+            name?: string;
         };
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
@@ -4915,6 +4973,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgentBranchPullRequest"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    suggestAgentBranchName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A name for the reader's GitHub login that no agent branch of the project had when read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBranchNameSuggestion"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    hideAgentSessionTab: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tab hidden, or already hidden. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    showAgentSessionTab: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tab shown, or it was not hidden. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

@@ -155,6 +155,9 @@ pub(crate) enum Operation {
     CancelBuild,
     #[serde(rename = "createAgentBranch")]
     CreateAgentBranch,
+    /// Propose a free agent branch name for the reader.
+    #[serde(rename = "suggestAgentBranchName")]
+    SuggestAgentBranchName,
     #[serde(rename = "createAgentBranchSession")]
     CreateAgentBranchSession,
     #[serde(rename = "getAgentBranch")]
@@ -172,6 +175,12 @@ pub(crate) enum Operation {
     /// Open an agent branch's pull request into its start branch.
     #[serde(rename = "openAgentBranchPullRequest")]
     OpenAgentBranchPullRequest,
+    /// Hide a session's tab for the reader.
+    #[serde(rename = "hideAgentSessionTab")]
+    HideAgentSessionTab,
+    /// Show a session's tab again for the reader.
+    #[serde(rename = "showAgentSessionTab")]
+    ShowAgentSessionTab,
     #[serde(rename = "listStartBranches")]
     ListStartBranches,
     #[serde(rename = "listAccountAgentLogins")]

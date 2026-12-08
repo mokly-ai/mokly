@@ -8,7 +8,6 @@ import { SettingsSurface } from "./surface";
  * pool under the plan shows the credits used up and the overage that the
  * month runs on, up to the limit that the owner set.
  */
-// status: "ahead" (agent sessions)
 export function SettingsBillingOverageScreen({
   viewport,
 }: {
@@ -32,7 +31,6 @@ export function SettingsBillingOverageScreen({
  * the overage fact says so, and the owner's limit field stays the way to
  * raise it.
  */
-// status: "ahead" (agent sessions)
 export function SettingsBillingOverageLimitScreen({
   viewport,
 }: {
