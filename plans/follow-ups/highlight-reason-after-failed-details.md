@@ -15,7 +15,6 @@
     reason as its tooltip and as its screen reader description. Cal chose on
     2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
     Inspect, and Changes, and that the Browse tab holds the Frames filter.
-    Until the shell builds the Browse tab, the Frames filter stays in Inspect.
   - **Entry details:** the per-entry JSON that the shell loads before it can
     list a preview's component instances.
 - **Background:**
@@ -46,8 +45,9 @@
 - **Previous examples:** None found.
 - **Related:**
   - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md):
-    the same code. That item rewords the comment of `inspectionAvailability`,
-    which uses "compare mode" for the modes other than Current. C here changes
+    the same code. That item names the condition in which a comparison shows,
+    which the comment of `inspectionAvailability` now spells "a compare mode
+    other than Current". C here changes
     the same function. Neither answer depends on the other.
   - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): a weak link, the same file. That item leaves `inspectionAvailability`, which gives the reasons of this item, as it is. Neither answer depends on the other.
 - **Recommendation:** C. One delivery-state owner gives every disabled reason

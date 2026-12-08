@@ -21,6 +21,12 @@ a.mbk-inspect-chip:hover {
   text-underline-offset: 2px;
 }
 
+/* The note while the listed frame's element details load, directly below
+   the section's head and above what the section shows. */
+.mbk-inspect-hint.mbk-inspect-note {
+  margin: 0 0 10px;
+}
+
 .mbk-inspect-props {
   display: grid;
   gap: 2px;

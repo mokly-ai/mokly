@@ -99,7 +99,7 @@
       Then smoke-test the changed pages through `npm run dev`.
   - **B.** Copy the rules into the Changes tab's sheet,
     `packages/ui/src/changes-panel/changes-panel.css`. Cost: the mockups keep
-    a second copy, and each other placement of the evidence, such as Inspect,
+    a second copy, and each other placement of the evidence, such as the Browse tab,
     keeps the defaults. Effort: Small.
   - **C.** A package component for one pair, which draws the heading, the
     labels, and the two blocks, with its own stylesheet. The paired prop
@@ -115,8 +115,8 @@
   The package sheet then gives the evidence every part of its type in every
   placement, so no part depends on a host sheet.
 - **Previous examples:** The heading and the sentences of the evidence get
-  their type only from the Changes tab's sheet, so the viewer's Inspect
-  evidence lacks it. `plans/follow-ups/evidence-type-in-package-sheet.md`
+  their type only from the Changes tab's sheet, so the evidence in the
+  viewer's Browse tab lacks it. `plans/follow-ups/evidence-type-in-package-sheet.md`
   records that case.
 - **Related:**
   - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same

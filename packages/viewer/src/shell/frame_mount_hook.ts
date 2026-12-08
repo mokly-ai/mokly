@@ -22,6 +22,7 @@ import { isCanvasInput, type CanvasInputListener } from "./canvas_input.js";
 import { runCleanup } from "./cleanup.js";
 import type { FrameElementMapIdentity } from "./frame_element_cache.js";
 import { isFrameFailure, rejectedVersion } from "./frame_failure.js";
+import { useFrameInspectHold } from "./frame_inspect_state.js";
 import type { FrameLayout } from "./frame_layout_context.js";
 import { disposeSession } from "./frame_mount_cleanup.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
@@ -83,6 +84,8 @@ export type FrameReadyListener = (
  */
 export function useMountedShellFrame(input: MountedFrameInput): {
   frameRef: RefObject<HTMLIFrameElement | null>;
+  /** The hold: whether Inspect keeps the frame's page from input. */
+  held: boolean;
   retry(): void;
   status: ShellFrameStatus;
 } {
@@ -274,7 +277,8 @@ export function useMountedShellFrame(input: MountedFrameInput): {
       void adoptUsage(registry, session, input.usage, replace, setStatus);
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
-  return { frameRef, retry: replace, status };
+  const held = useFrameInspectHold(registry, active, input);
+  return { frameRef, held, retry: replace, status };
 }
 
 function sameFrameIdentity(

@@ -1,0 +1,40 @@
+# No rule pans selections a sheet press causes
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: the wider fix E of finding 152, which the check of that finding proposed.
+- **Location:**
+  - `docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout", the rule of the pan above the panel sheet (lines 175-191 on 2026-12-08), and the decisions of 2026-12-04 below it (lines 204-234 on 2026-12-08).
+  - `packages/viewer/src/shell/use_sheet_pan.ts` and `packages/viewer/src/shell/sheet_pan_request.ts`, the pan and its requests.
+  - `packages/viewer/src/shell/workspace_selection_view.tsx`, the controls of the sheet that request the pan.
+  - `packages/viewer/src/shell/root_context.tsx`, the press record of `ShellElements` (`pressRoute`, `onPanelPress`, and `takePanelRoute`), with its callers `packages/viewer/src/shell/store_browser_actions.ts` and `packages/viewer/src/shell/store_host_routes.ts`, which option C replaces.
+- **Reason:** No requirement says whether the canvas pans for a selection that a press in the open sheet causes but does not choose, so the rule is a decision for the user.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Compact layout:** the shell's layout below its 900px breakpoint: one frame at a time, and the right panel as a sheet over the canvas's lower part.
+  - **Sheet pan:** the move of the canvas that puts a selection's box, its tags, and its highlight labels above the open panel sheet.
+  - **Chosen selection:** a selection that the press names, such as a row of Inspect's Components list, a Variants row, or a Used by link to an instance.
+  - **Caused selection:** a selection that follows from a sheet press that names no selection, such as a press that makes the canvas show and select another frame.
+- **Background:**
+  - Cal chose on 2026-12-04 that on a phone, when the reader selects in the open panel sheet, or opens the sheet over a selection, the canvas pans so that the selection stands above the sheet. The section "Compact Layout" states it.
+  - The shell requests the pan from each control of the sheet that chooses a selection: a row of the Components list, the Variants rows, the opening of the sheet, and, after a review fix of the branch `calummoore/element-inspection-browse-and-inspect-62jf`, a link in the sheet whose route names a selection, such as a Used by link. So normal use meets no missing pan today: only a caused selection, or a control that a later change adds without a request, misses it.
+  - A decision of 2026-12-04 in the section "Compact Layout" says that a tap on the canvas does not pan, because a tap selects a point that the reader sees, and it rejects a pan for every selection while the sheet is open, because it moves the canvas under the finger.
+  - The review of that branch proposed one rule in place of a request for each control: the shell root records a press inside the open sheet, and the next new canvas selection pans. That rule also pans a caused selection, which no requirement covers.
+- **Problem:** Each control of the sheet must request the pan by itself, and a control that a later change adds can forget it, as the dock and the Used by links did on that branch. One rule for every press in the sheet would close the class, but it also pans selections that the reader did not choose, and no rule says whether they must pan.
+- **Impact if no action:** Each new control of the sheet that selects needs its own request, and a missed one leaves the selection under the sheet until a review finds it.
+- **Root question:** Does the canvas pan for every new selection that follows a press in the open panel sheet, also one that the press causes but does not choose?
+- **Options:**
+  - **A.** Keep a request for each control that chooses a selection. A caused selection does not pan. Effort: Small.
+  - **B.** One rule for chosen selections only: each control of the sheet that selects carries one shared mark, and a check lists the controls of the sheet that select without the mark. It needs a list of the selecting controls, which can drift. Effort: Medium.
+  - **C.** One rule: the shell root records a press inside the open panel sheet, and the next new canvas selection pans, chosen or caused. State it in the section "Compact Layout", and remove the requests of each control. Effort: Large.
+- **Left out:** A pan for every selection while the sheet is open, because the decision of 2026-12-04 in the section "Compact Layout" rejects it: it moves the canvas under the finger after a tap.
+- **Wider fix:** C. One rule covers each later control of the sheet.
+- **Previous examples:** On the branch `calummoore/element-inspection-browse-and-inspect-62jf`, the dock opened the sheet with no pan until commit `707eff312`, and a Used by link in the sheet got no pan until a review fix (`packages/viewer/src/shell/use_sheet_pan.ts`).
+- **Related:**
+  - [frame-scroll-follows-smooth-scroll-behavior.md](./frame-scroll-follows-smooth-scroll-behavior.md): the same pan files. Neither answer depends on the other.
+  - [sheet-pan-press-record-outlives-requests.md](./sheet-pan-press-record-outlives-requests.md): the same press record, which its option B moves onto the route installation. Its fix waits for the answer here.
+  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the parent rule of the pan, which lists the controls that request it. C here replaces those requests with one rule. Neither answer depends on the other.
+- **Recommendation:** C. It ends the class of a forgotten request, and a caused selection that the sheet hides needs the pan as much as a chosen one.
+- **Action:** ask the user, because C pans a selection that no requirement covers, which is a new rule of the compact layout.

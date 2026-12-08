@@ -7,7 +7,7 @@
   that the review found outside the scope.
 - **Location:** `packages/viewer/src/previews/presentation_document.ts:34-36`
   (`prepareDocument`), `packages/viewer/src/previews/presentation_url.ts:21-30`
-  (`relativeAddress`), and `docs/protocol/mokly-removed-previews.md:191-193`.
+  (`relativeAddress`), and `docs/protocol/mokly-removed-previews.md:189-191`.
 - **Reason:** The review found the problem in viewer code that the branch did
   not change, and the fix changes a rule that
   `docs/protocol/mokly-removed-previews.md` states.

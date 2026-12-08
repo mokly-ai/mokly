@@ -6,7 +6,7 @@
   `calummoore/storybook-asset-follow-ups-cibm`, review round 1, check of
   finding 2.
 - **Location:** `crates/mokly-compare/src/material.rs:139` and
-  `docs/protocol/mokly-moves.md:78-79`.
+  `docs/protocol/mokly-moves.md:76-77`.
 - **Reason:** The check found the problem in code that the branch did not
   change, and the base branch compares `srcdoc` values in the same way.
 

@@ -10,7 +10,7 @@
 - **Location:** `packages/viewer/src/shell/comparison_intent.ts:37-55`, the
   effect that selects Changes once the eligibility is known, and lines 16-26
   of that file, which wait for the route's details.
-  `packages/viewer/src/shell/right_panel.tsx:69` and
+  `packages/viewer/src/shell/right_panel.tsx:113` and
   `packages/viewer/src/shell/store_actions.ts:170-174`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:33-34`, which adds the
@@ -28,11 +28,11 @@
     `comparisonIntent`.
   - **Usage link:** a link in the Usage section of a component, in Inspect.
     An Affected link opens a consumer that the component's change affects.
-  - **Right panel:** the panel beside the canvas, with the tab Inspect and,
-    where the entry has it, the tab Changes. The store holds the selected tab
-    as `panelTab`. Cal chose on 2026-12-03 that the tabs are Browse, Inspect,
-    and Changes, as `docs/protocol/mokly-component-inspector-design.md:11-15`
-    says, but the shell does not have the Browse tab yet.
+  - **Right panel:** the panel beside the canvas, with the tab Browse, and
+    the tabs Inspect and Changes where the entry has them. The store holds
+    the selected tab as `panelTab`. Cal chose on 2026-12-03 that the tabs are
+    Browse, Inspect, and Changes, as
+    `docs/protocol/mokly-component-inspector-design.md:11-15` says.
   - **Standalone shell:** the Browse shell that Serve and the static build
     deliver, not a React host of `MoklyViewer`.
 - **Background:**
@@ -53,7 +53,7 @@
   - The effect then settles the intent. For an eligible view, it opens Side by
     side and calls `setPanelTab("changes")`.
   - A reader picks a tab through the same `store.setPanelTab`, at
-    `right_panel.tsx:69`. The store keeps one tab, so the last call wins. The
+    `right_panel.tsx:113`. The store keeps one tab, so the last call wins. The
     effect does not check whether the reader picked a tab since the
     navigation.
   - The tab strip shows while the details load, and the stage shows
@@ -129,7 +129,7 @@
     `docs/protocol/mokly-component-inspector-design.md:54-56`. Every option
     keeps it.
   - The reader can pick a tab while the details load. Source: the code at
-    `right_panel.tsx:69`, and the tab rule. Every option keeps it.
+    `right_panel.tsx:113`, and the tab rule. Every option keeps it.
 - **Left out:**
   - Change nothing. The precedence then stays unstated, so it fails the goal.
     A states the same behaviour with one sentence.
@@ -157,7 +157,7 @@
     which applies only the newest answer through
     `packages/app/src/data/request-sequence.ts`. That case and this item share
     a class, a late answer that replaces newer state, but no code.
-  - `docs/protocol/mokly-changes-controls.md:71` says that navigation must
+  - `docs/protocol/mokly-changes-controls.md:69` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Recommendation:** B. It keeps the reader's newest pick, and the

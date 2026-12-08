@@ -9,7 +9,7 @@
   - `packages/viewer/src/shell/canvas_workspace.tsx:53`, `frameSize`, which
     gives a component frame its last measured size, or the desktop size when
     the frame has no measurement yet.
-  - `packages/viewer/src/shell/workspace_selection_view.tsx:48`,
+  - `packages/viewer/src/shell/workspace_selection_view.tsx:59`,
     `nominalSize`, the same rule for the canvas selection, from its own
     record of measured sizes.
   - `packages/viewer/src/shell/canvas_frame_size.ts:1-7`, the module comment.
@@ -90,6 +90,8 @@
   - Commit `6d4f4f6cf`, "feat!: redesign the site, the viewer and the cloud
     chrome in Canvas (#488)", added the sizes of component frames from the
     content of their documents.
+- **Related:**
+  - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the same code, `frameSize`, `nominalSize`, and `sizeListener`. That item asks why a frame that a route shows in the compact layout gets no measurement, while this item asks at which size a frame lays out its next document. A fix of either must keep the rule of the other.
 - **Recommendation:** C. It gives each document one size and keeps the canvas
   still at each rebuild. A is the cheapest way to one size, at the cost of
   that movement.

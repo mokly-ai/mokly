@@ -31,12 +31,24 @@ export interface CanvasExtent {
   rows: readonly CanvasTrack[];
 }
 
+/** Who moves a view with the handle's `panBy`: the reader or the host. */
+export type CanvasMover = "host" | "reader";
+
 /**
  * Where the section stands: its zoom, the canvas position of its top left,
- * and whether Fit placed it, so that the stage refits while it changes size.
+ * whether Fit placed it, so that the stage refits while it changes size, and
+ * who moved a view that Fit no longer places when the host did, such as to
+ * show a selection above a sheet. Without `movedBy`, the reader moved it.
+ * Only a view that the reader moved carries to the next section of the same
+ * layout.
  */
 export interface CanvasView {
   fitted: boolean;
+  /**
+   * `"host"` where the host's move ended the fit. A view that the reader
+   * moved has no `movedBy`, so the reader has one spelling.
+   */
+  movedBy?: "host";
   x: number;
   y: number;
   zoom: number;
@@ -239,7 +251,29 @@ export function wheelZoom(zoom: number, deltaY: number): number {
   return zoom * Math.exp(-deltaY * WHEEL_ZOOM_RATE);
 }
 
-/** The view moved by a drag or a scroll; the reader then leaves Fit. */
-export function panView(view: CanvasView, dx: number, dy: number): CanvasView {
-  return { ...view, fitted: false, x: view.x + dx, y: view.y + dy };
+/** Who placed a view: Fit, the reader with a pan or a zoom, or the host. */
+export function viewPlacer(view: CanvasView): "fit" | CanvasMover {
+  return view.fitted ? "fit" : (view.movedBy ?? "reader");
+}
+
+/**
+ * The view moved by a distance. A move of the reader, a drag or a scroll,
+ * leaves Fit and makes the view the reader's. A move of the host leaves Fit
+ * too, and keeps a view that the reader moved as the reader's.
+ */
+export function panView(
+  view: CanvasView,
+  dx: number,
+  dy: number,
+  by: CanvasMover,
+): CanvasView {
+  const moved = {
+    fitted: false,
+    x: view.x + dx,
+    y: view.y + dy,
+    zoom: view.zoom,
+  };
+  return by === "host" && viewPlacer(view) !== "reader"
+    ? { ...moved, movedBy: "host" }
+    : moved;
 }

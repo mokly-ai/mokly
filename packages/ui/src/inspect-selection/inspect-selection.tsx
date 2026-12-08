@@ -6,7 +6,11 @@
  * props that the instance's owner supplies, each value as code, its size, its
  * box model, the slots that it fills, and its component's source file. A
  * selected frame's head holds a Frame chip with the frame's size, and its
- * rows name the variant and the scheme that the frame shows.
+ * rows name the variant and the scheme that the frame shows. While the
+ * element details of the frame that Inspect lists load, a plain note says so
+ * directly below the head in each of these states, so above the hint with
+ * nothing selected. It is not a live region, because the host announces the
+ * loading elsewhere.
  */
 
 import type { ReactNode, Ref } from "react";
@@ -58,6 +62,9 @@ export interface SelectedFrame {
 /** What the canvas holds selected, if anything. */
 export type InspectSelectionState =
   { kind: "none" } | SelectedFrame | SelectedInstance;
+
+/** The note while the element details of the listed frame load. */
+const ELEMENT_DETAILS_LOADING = "Loading element details…";
 
 /** A size as the selection shows it, such as `112 × 30`. */
 export function selectionSizeText({ height, width }: SelectionSize): string {
@@ -130,16 +137,24 @@ function SelectedInstanceBody({ selection }: { selection: SelectedInstance }) {
 }
 
 export function InspectSelection({
+  elementDetailsLoading = false,
   hint = "Click an element on a frame to see its props.",
   sectionRef,
   selection,
 }: {
+  /** Whether the element details of the frame that Inspect lists load. */
+  elementDetailsLoading?: boolean | undefined;
   /** The line while nothing is selected. */
   hint?: string | undefined;
   /** Receives the section, which the host scrolls into view. */
   sectionRef?: Ref<HTMLElement> | undefined;
   selection: InspectSelectionState;
 }) {
+  const note = elementDetailsLoading ? (
+    <p className="mbk-inspect-hint mbk-inspect-note mbk-reset">
+      {ELEMENT_DETAILS_LOADING}
+    </p>
+  ) : null;
   if (selection.kind === "none")
     return (
       <InspectSection
@@ -147,6 +162,7 @@ export function InspectSelection({
         name="selection"
         sectionRef={sectionRef}
       >
+        {note}
         <InspectHint>{hint}</InspectHint>
       </InspectSection>
     );
@@ -164,6 +180,7 @@ export function InspectSelection({
         name="selection"
         sectionRef={sectionRef}
       >
+        {note}
         <dl className="mbk-inspect-props mbk-reset">
           <Row label="Variant">{selection.variant}</Row>
           <Row label="Scheme">{selection.scheme}</Row>
@@ -183,6 +200,7 @@ export function InspectSelection({
       name="selection"
       sectionRef={sectionRef}
     >
+      {note}
       <SelectedInstanceBody selection={selection} />
     </InspectSection>
   );

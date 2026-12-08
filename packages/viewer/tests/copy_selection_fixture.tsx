@@ -147,7 +147,7 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
       savedVariant: false,
       scheme: "light",
     },
-    selecting: () => true,
+    mode: () => "inspect",
     set: true,
     state,
   });

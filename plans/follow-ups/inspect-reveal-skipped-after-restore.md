@@ -1,0 +1,43 @@
+# Inspect can skip a scroll after a restore
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 2, finding 207, with the new problem of its check.
+- **Location:**
+  - `packages/viewer/src/shell/workspace_inspect.tsx`, the effect of `WorkspaceInspect` that scrolls Selection when the reveal count rises above `revealed`.
+  - `packages/viewer/src/shell/canvas_selection.ts`, the reducer action `restore`, which replaces the whole selection state.
+  - `packages/viewer/src/shell/use_canvas_selection.ts`, the frame event listener with its `clicked` flag (the clicks and navigations of a frame).
+  - `packages/viewer/src/shell/workspace_picks.ts`, which joins the selection to the canvas and which option C changes.
+  - `packages/viewer/tests/workspace_inspect_reveal.test.tsx`, the unit test of the deferred scroll of `WorkspaceInspect`.
+- **Reason:** The lost scroll needs a rare order of frame events and renders, or a stale flag that predates the branch that found it, and that branch changed no click handler.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Reveal count:** the number `reveal` of the canvas selection state, which each request to show the selection raises by one.
+  - **Restore:** the reducer action that puts back the selection from before a click, when that click follows a link.
+  - **Served count:** `revealed`, the highest reveal count for which `WorkspaceInspect` has scrolled Selection to its top.
+- **Background:**
+  - In Inspect, a click on a frame selects an instance and raises the reveal count. `WorkspaceInspect` then scrolls its Selection section to the top, once, also when the request arrived while Inspect was hidden.
+  - A ⌘, Ctrl, or middle click on a link inside an instance makes the frame send a click event and then a navigation event. The viewer then puts the old selection back with `restore`, which replaces the whole state and so lowers the count.
+  - `WorkspaceInspect` scrolls only when the count is higher than the served count. Before the branch's fix of the scroll of a hidden Selection section, the effect ran at each change of the count, so it lost no scroll.
+  - Path 1, a race: React does not promise one render for two dispatches. When a render lands between the click and the navigation, `WorkspaceInspect` serves count N+1, `restore` sets the count back to N, and the next click raises it to N+1 again, which is not higher than the served count.
+  - Path 2, a stale flag: only a navigation, or a click with an instance key, clears the `clicked` flag. After an instance click that follows no link, a later modified click on a marked link outside every instance of the same frame restores the selection from before the earlier click, which lowers the count with no race. These lines predate the branch.
+  - The race path also needs Highlight components off: in `pick` mode the probe stops a modified click on an instance.
+  - In the usual order, the click and its navigation land in one render, so the count ends where it started and nothing scrolls. A change that keeps the raised count after a restore would scroll Inspect after every modified click on a link inside an instance, though that click selects nothing (`docs/guides/catalogue/details.md`, "Select on a frame").
+- **Problem:** After a restore lowers the reveal count, the next selection can raise it only to a count that Inspect already served, so Inspect skips the scroll to Selection. Both paths were traced in the code, and nobody reproduced them.
+- **Impact if no action:** One scroll of Inspect to Selection is lost on a rare sequence, and the reader must scroll up to see the new selection.
+- **Root question:** How does each selection that stays scroll Inspect to Selection once, while a click that its link takes back scrolls nothing, in any order of frame events and renders?
+- **Options:**
+  - **A.** Keep the count from falling: `restore` puts back the selection and keeps the current `reveal`. It scrolls Inspect after every modified click on a link inside an instance, which selects nothing. Effort: Small.
+  - **B.** Let the effect serve each rise of the count once and ignore a fall: keep the last count that it saw and a pending flag that a rise sets and a scroll clears. Add the case "the count falls, then rises" to the unit test of `WorkspaceInspect`. Effort: Small.
+  - **C.** Keep the count beside the snapshot that `restore` replaces, so no action can lower it. It touches `canvas_selection.ts`, `use_canvas_selection.ts`, `workspace_picks.ts`, and their tests, and it has the defect of A. Effort: Medium.
+  - **D.** Give each request a number that no earlier request had, from one counter outside the state, which the reducer stores. A restore can put back an older number, and no later request repeats a served number. It changes four actions, their dispatchers, and the tests that read `reveal`. Effort: Medium.
+- **Left out:** Dropping `restore` breaks the rule that a click which follows a link selects nothing. Comparing the count with `!==` scrolls Inspect for a selection that `restore` just took back. An owed flag in the state that Inspect clears with a `served` action can hide a request that lands in the same render. Holding the click's selection with a timer fails for a cross-origin frame, whose two events come as two messages.
+- **Wider fix:** D. No restore, reset, or batch can then make a later request repeat a served number, for any reader of the count.
+- **Previous examples:** None found.
+- **Related:**
+  - [second-click-on-instance-text-leaves-it.md](./second-click-on-instance-text-leaves-it.md): the same click listener of `use_canvas_selection.ts` and the same reducer of `canvas_selection.ts`. Neither answer depends on the other.
+  - [right-panel-tabs-share-one-scroller.md](./right-panel-tabs-share-one-scroller.md): the same scroll of Inspect to Selection, whose scroll model that item changes. Neither answer depends on the other.
+- **Recommendation:** B. It serves each rise once, ignores a fall, needs no reducer change, and has neither the scroll-after-every-modified-click defect of A and C nor their cost.
+- **Action:** fix after merge, apply B, because the lost scroll needs a rare order of events and the branch that found it changed no click handler.

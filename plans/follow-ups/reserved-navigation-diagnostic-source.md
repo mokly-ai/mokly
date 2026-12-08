@@ -43,7 +43,7 @@
   location before rendering. It moves the existing rejection and adds no invalid
   input.
 - **Previous examples:** None found.
-- **Requirements:** `docs/protocol/mokly-html-screens.md:144` already rejects reserved names in authored bodies. `docs/protocol/mokly-runtime.md:33-36` requires validation errors before rendering. `docs/protocol/mokly-watch-runtime.md:25` keeps the last good catalogue after candidate validation fails.
+- **Requirements:** `docs/protocol/mokly-html-screens.md:142` already rejects reserved names in authored bodies. `docs/protocol/mokly-runtime.md:33-36` requires validation errors before rendering. `docs/protocol/mokly-watch-runtime.md:25` keeps the last good catalogue after candidate validation fails.
 - **Related:**
   [reserved-navigation-names-in-authored-html.md](./reserved-navigation-names-in-authored-html.md)
   asks the user how authored HTML reports the same reserved names, also in

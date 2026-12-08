@@ -3,26 +3,29 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-20, from branch `calummoore/preview-cannot-be-loaded-v2-oe8e`, review finding 12.
-- **Location:** `packages/viewer/src/shell/retry_focus.ts` (`RetryFocus.content`), `packages/viewer/src/shell/canvas_frames.ts` (`screenFrames`, which keeps each hidden frame mounted), `packages/viewer/src/shell/stage_frame.tsx` (`useViewFrame`, which offers each frame's `<iframe>`), `packages/ui/src/canvas-section/canvas-section.css` (`.mbk-canvas-cell[hidden] { display: none; }`).
+- **Location:** `packages/viewer/src/shell/retry_focus.ts` (`RetryFocus.content`, and `RetryFocus.claim` at line 79), `packages/viewer/src/shell/canvas_frames.ts` (`screenFrames`, which keeps each hidden frame mounted), `packages/viewer/src/shell/stage_frame.tsx` (`useViewFrame`, which offers each frame's `<iframe>` at line 132), `packages/ui/src/canvas-section/canvas-section.css` (`.mbk-canvas-cell[hidden] { display: none; }`).
 - **Reason:** The review that found it ran after the two fix rounds of the branch, so the fix rule gives it a follow-up item.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
   - **Recovery focus rule:** the rule in the "Package And Props" section of `docs/protocol/mokly-viewer.md`. After Try again, focus moves to the status that replaces the button, and then to the content that replaces the status. The user chose it on 2026-11-20.
-  - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the rule. `content` is the ref callback of the content.
-  - **Frames filter:** the Mobile, Desktop, Light, and Dark toggles of a screen in the Browse tab. Cal chose on 2026-12-02 and 2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes, and that the Browse tab holds the Frames filter. Until the shell builds the Browse tab, the filter stays in Inspect. A frame that it hides stays mounted on the canvas. The compact layout keeps each frame that it does not pick mounted in the same way.
+  - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the rule. `content` is the ref callback of the content. `claim` is the ref callback of a content element that takes no focus yet.
+  - **Hold:** in Inspect, the viewer keeps a frame's page from input until the frame's mount is ready and has applied the frame's Inspect state. The `<iframe>` of a held frame carries `inert`, so it takes no focus. The section "Clicks By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md` states the hold.
+  - **Frames filter:** the Mobile, Desktop, Light, and Dark toggles of a screen in the Browse tab. Cal chose on 2026-12-02 and 2026-12-03 that the right panel has the tabs Browse, Inspect, and Changes, and that the Browse tab holds the Frames filter. A frame that it hides stays mounted on the canvas. The compact layout keeps each frame that it does not pick mounted in the same way.
 - **Background:**
   - After Try again on the routed stage ("This screen could not be shown"), the rule sends focus to "Loading preview…" and then to the first preview frame.
   - `screenFrames` puts a screen's Desktop frame before its Mobile frame, and its Light row before its Dark row. Each frame offers its `<iframe>` through `useRetryContent` in `useViewFrame`.
   - With Desktop hidden, `canvas-section.css` hides the Desktop frames with `display: none`. The compact layout hides each frame but the picked one in the same way. `focus()` on such an element does nothing.
   - `RetryFocus.content` ends the recovery at the first element that it gets, before it knows whether `focus()` worked.
-- **Problem:** When a hidden frame comes first in the tree, such as the Desktop Light frame while only Mobile shows, the recovery ends on that hidden frame. Focus stays on the page body.
+  - In Inspect, `useViewFrame` passes the hold of its frame to `useRetryContent`. A held frame calls `claim` in place of `content`. The first element that claims the step keeps it, and the other elements of the content then take no focus. When its hold ends, the claimed frame calls `content`: it takes focus if focus is still on nothing, and the step ends. A claimed element that left the page keeps no claim. In the Browse tab and in Changes, no frame is held, so each frame calls `content`.
+  - A browser run of 2026-12-08 at 390 × 844, in the Browse tab of the Welcome screen, confirmed the problem. The shown frame was `Welcome — mobile — light`, and the first frame in tree order, `Welcome — desktop — light`, stood in a hidden cell. After the stage's Try again, focus stayed on the page body. In Inspect, the hidden frame claims the step while it is held, so the outcome is the same.
+- **Problem:** When a hidden frame comes first in the tree, such as the Desktop Light frame while only Mobile shows, the recovery ends on that hidden frame. Focus stays on the page body. In Inspect, the hidden frame claims the step while it is held, and its claim keeps the shown frames from the step.
 - **Impact if no action:** A keyboard or screen-reader reader who shows only Mobile, or picks a Mobile frame in the compact layout, loses their place after each stage recovery.
 - **Root question:** How does the recovery give focus to the first content element that can take it?
 - **Options:**
-  - **A.** In `RetryFocus.content`, end the recovery only when `ownerDocument.activeElement === element` after `focus()`. Otherwise keep it open for the next element of the same commit. Add a unit test in `packages/viewer/tests/retry_focus.test.ts` whose first fake element ignores `focus()`, and a case with `?viewport=mobile` in `tests/browser/shell_retry_focus.spec.ts`. Effort: Small.
-  - **B.** In `useViewFrame`, offer the frame only when it shows, for example with `checkVisibility()`. Each call site repeats the check. Effort: Small.
+  - **A.** In `RetryFocus.content`, end the recovery only when `ownerDocument.activeElement === element` after `focus()`. Otherwise keep it open for the next element of the same commit. Also let `claim` skip an element that does not show: in Inspect, a hidden first frame otherwise claims the step while it is held, and when its hold ends, the shown frames offer nothing in that commit. Add a unit test in `packages/viewer/tests/retry_focus.test.ts` whose first fake element ignores `focus()`, and a case with `?viewport=mobile` in `tests/browser/shell_retry_focus.spec.ts`. Effort: Small.
+  - **B.** In `useViewFrame`, offer the frame only when it shows, for example with `checkVisibility()`. This covers `claim` with no other change, because `useViewFrame` makes both calls. Each call site repeats the check. Effort: Small.
   - **C.** Make the stage element the content of the routed stage, as the comparison does. This changes the table of the rule, so it needs the user. Effort: Medium.
 - **Left out:** Reorder the viewports. With only Desktop shown, the first frame is then hidden.
 - **Wider fix:** A. It fixes every content call site in the one helper.

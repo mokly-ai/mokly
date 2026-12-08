@@ -21,12 +21,14 @@
     the right panel.
   - `packages/ui/src/inspect-panel/inspect-head.tsx:36`, the title, and
     `:110`, `VariantContent`, the label of a variant row.
-  - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:71`, the sections of
-    Inspect in the viewer.
-  - `docs/mockups/src/screens/product/viewer/published-inspect.tsx`, a cloud
-    mockup that draws the package Inspect panel.
-  - `packages/ui/README.md:220-221`, the sentence of `InspectPanel`, in the
+  - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
+    `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
+    Browse tab in the viewer, and
+    `packages/viewer/src/shell/workspace_inspect.tsx:75`, the sections of
+    Inspect.
+  - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
+    mockup that draws the Browse tab with the package Inspect panel.
+  - `packages/ui/README.md:221-222`, the sentence of `InspectPanel`, in the
     paragraph at lines 215-237.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
@@ -37,15 +39,13 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Inspect:** The tab of the right panel of the viewer shell. It shows the
-    selected entry's title, its Details rows, and its variants.
-    `packages/ui/src/inspect-panel` draws it. Cal chose on 2026-12-02 and
-    2026-12-03 that the right panel has the tabs Browse, Inspect, and
-    Changes, and that the Browse tab holds the head with its Details rows and
-    the variants. The shell does not have the Browse tab yet, so Inspect
-    still shows them.
-  - **Details:** The rows below the title of Inspect, such as Source, Story,
-    and Storybook. `MetadataRow` draws each row as a label column and a value
+  - **Inspect panel:** The body of two tabs of the right panel of the viewer
+    shell, which `InspectPanel` of `packages/ui/src/inspect-panel` draws. The
+    right panel has the tabs Browse, Inspect, and Changes. The Browse tab
+    shows the selected entry's title, its Details rows, and its variants.
+    Inspect shows the selection, Props, Usage, and Components.
+  - **Details:** The rows below the title in the Browse tab, such as Source,
+    Story, and Storybook. `MetadataRow` draws each row as a label column and a value
     column.
   - **Story row:** The Details row of a stories entry that names the story
     that the page renders.
@@ -65,7 +65,7 @@
   - The Story row shows the name as plain text. Each row of the variant list
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of
-    73.75rem, at `floating-panel.css:64` and `:102`. In Inspect, a Details row
+    73.75rem, at `floating-panel.css:64` and `:102`. In the Browse tab, a Details row
     has an 84px label column and an 8px gap, at `inspect-panel.css:90`, inside
     14px of padding. A value then has about 190px.
   - The scroll body of the panel, `.mbk-float-body[data-floating-scroll]` at
@@ -77,24 +77,25 @@
     and `.mbk-path-part` keeps each folder name whole with
     `white-space: nowrap`.
   - So a path wraps only after a `/`, as
-    `docs/protocol/mokly-shell-design.md:134` says.
+    `docs/protocol/mokly-shell-design.md:132` says.
   - Other sections of Inspect already wrap a long word with
     `overflow-wrap: anywhere`:
     - the prop names of the Selection section, at
-      `packages/ui/src/inspect-selection/inspect-selection.css:41`, and its
-      source path, at `:70`;
+      `packages/ui/src/inspect-selection/inspect-selection.css:47`, and its
+      source path, at `:76`;
     - the field labels of Props, at
       `packages/ui/src/prop-field/prop-field.css:20`;
     - the saved values, at `packages/ui/src/props-panel/props-panel.css:22`.
   - The reset class `mbk-reset` of `packages/ui/src/reset/reset.css` sets no
     `overflow-wrap`. So a value that `.mbk-inspect` sets reaches every element
     of Inspect.
-  - In the viewer, `workspace_inspect.tsx` puts these sections in Inspect, at
-    lines 71 to 103:
-    - the head with its Details rows, the evidence, and the variant list;
-    - Frames and Selection;
-    - the folds Props, Usage, and Components.
-  - The cloud mockup `published-inspect.tsx` draws the package Inspect panel.
+  - In the viewer, two files put these sections in the Inspect panel:
+    - `workspace_browse.tsx`, from line 39, puts the head with its Details
+      rows, the evidence, the variant list, and Frames in the Browse tab;
+    - `workspace_inspect.tsx`, from line 75, puts Selection and the folds
+      Props, Usage, and Components in Inspect.
+  - The cloud mockup `published-browse.tsx` draws the Browse tab with the
+    package Inspect panel.
     Its view, `published-viewer.tsx:7`, loads `@mokly/ui/styles.css`, which
     imports `inspect-panel.css` at `packages/ui/src/styles.css:18`.
   - The design mockups under `examples/basic` draw their own Inspect parts,
@@ -110,7 +111,7 @@
   items, and a wrapped label would overflow the fixed `30px` of a variant row.
 - **Screenshot:** None, because the review that found the problem took no
   picture, and no later branch captured the screen. A picture would box the
-  Story value where a long unbroken story name crosses the edge of Inspect.
+  Story value where a long unbroken story name crosses the edge of the Browse tab.
 - **Impact if no action:** Readers must scroll sideways to read the full name.
   The scroll also moves the other Details rows out of view.
 - **Root question:** How does Inspect show each complete name and value within
@@ -164,7 +165,7 @@
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf` of
   2026-11-24, gave the prop names and the source path of the Selection
   section `overflow-wrap: anywhere`, at
-  `packages/ui/src/inspect-selection/inspect-selection.css:41` and `:70`.
+  `packages/ui/src/inspect-selection/inspect-selection.css:47` and `:76`.
 - **Related:**
   - `plans/follow-ups/storybook-row-rule-single-source.md`: the same Story
     row. Its option B moves the Story and Storybook rows into one `@mokly/ui`
@@ -188,7 +189,7 @@
     list its list role, and D changes the label and the height of each row.
     They do not conflict.
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same text of
-    the Inspect evidence, which D lets wrap a long word. That item gives the
+    the evidence of the Inspect panel, which D lets wrap a long word. That item gives the
     text its type and its inset. They do not conflict.
 - **Recommendation:** D. One inherited default keeps every name and value of
   Inspect inside the panel, and the path chips keep their rule.

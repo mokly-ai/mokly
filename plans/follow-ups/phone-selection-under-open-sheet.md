@@ -91,12 +91,12 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`reveal` at `packages/viewer/src/shell/workspace_selection_view.tsx:113-120`,
-    and the `select` callback of `useWorkspaceSelection` at `:150-154`).
+    (`reveal` at `packages/viewer/src/shell/workspace_selection_view.tsx:131-140`,
+    and the `select` callback of `useWorkspaceSelection` at `:185-193`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
-    and `docs/protocol/mokly-shell-canvas-stage.md:126-132`).
+    and `docs/protocol/mokly-shell-canvas-stage.md:126-135`).
   - The mockups draw the sheet over the lower 64% of the work area, and an
     expanded sheet over the lower 88%
     (`examples/basic/design-canvas-compact.css:12-20` and `:39-41`). The
@@ -269,8 +269,14 @@
   Since 2026-12-05 they draw Cal's answer A to
   `plans/follow-ups/selection-taller-than-sheet-strip.md` for a selection
   that does not fit: the two failed story states at 390 × 844, and
-  `design/canvas/browse/variant` at 390 × 664. The shell does not build it
-  yet.
+  `design/canvas/browse/variant` at 390 × 664. Since 2026-12-08 the shell
+  builds the pan and the lowered sheet for a selection that the sheet's own
+  controls make: the Variants of the Browse tab and Inspect's instance list.
+  It pans also whenever the panel sheet opens over a drawn selection, from
+  the pill or the dock (`packages/viewer/src/shell/use_sheet_pan.ts`, with
+  the distance of `sheetPanDistance` in
+  `packages/viewer/src/shell/canvas_sheet_pan.ts`). The rows of the Layers
+  tree do not exist yet.
 - **Screenshot:** The marked picture of the phone's
   `design/canvas/layers/default/highlight-nested` showed a box around the
   area below the second Action, which the open sheet covered before
@@ -337,6 +343,7 @@
   Commit `b175f56a7` gave Details the same kind of answer as the closed
   state: an Inspect sheet that closes and opens again.
 - **Related:**
+  - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the controls that request the pan here. Its option C replaces them with one rule for every press in the open sheet, which also pans a selection that the press causes. Neither answer depends on the other.
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
     same artboard. Its option C puts the label `Action · secondary` below
     the second Action, where the open sheet covered it on a phone before
@@ -438,5 +445,5 @@
   artboards that drew a selection under an open sheet, the two failed story
   states under Cal's answer A of 2026-12-05 to
   `plans/follow-ups/selection-taller-than-sheet-strip.md`. Milestone 18
-  builds the pan and the lowered sheet, and Milestone 19 adds the rows of the
-  Layers tree and deletes this item.
+  built the pan and the lowered sheet on 2026-12-08, and Milestone 19 adds
+  the rows of the Layers tree and deletes this item.

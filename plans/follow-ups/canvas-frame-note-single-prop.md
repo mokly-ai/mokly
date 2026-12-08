@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the review of branch `calummoore/preview-loading-issue-lcbo` (finding 4, wider fix).
-- **Location:** `packages/ui/src/canvas-frame/canvas-frame.tsx`, `packages/viewer/src/shell/canvas_live_frame.tsx:110`, `canvas_use_case_frame.tsx:78`, `canvas_reading.tsx:53`.
+- **Location:** `packages/ui/src/canvas-frame/canvas-frame.tsx`, `packages/viewer/src/shell/canvas_live_frame.tsx:116`, `canvas_use_case_frame.tsx:78`, `canvas_reading.tsx:53`.
 - **Category:** Code structure.
 
 - **Background:** `CanvasFrame` of `@mokly/ui` shows the note of a frame whose document did not load. It takes two optional booleans, `error` and `outdated`. Three viewer frames map the frame status to these booleans by hand.

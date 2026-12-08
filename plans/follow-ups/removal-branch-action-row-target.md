@@ -54,7 +54,7 @@
     opens the Action's parent page from its catalogue row. The Browse tab's
     Variants list opens Compact's own page. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
     permits the Changes filter to stay selected while the active row remains
-    visible. `tests/browser/comparison_variants.spec.ts:56-79` checks the
+    visible. `tests/browser/comparison_variants.spec.ts:56-80` checks the
     parent navigation and filter for an unmodified parent.
   - The removal artboards are the artboards that draw the removal branch in
     the Changes filter, which means each caller of `removalChanges`. Today

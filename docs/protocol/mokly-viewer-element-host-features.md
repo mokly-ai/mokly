@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: The element pick draws no hover outline yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) draws it, and [Milestone 18](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the highlight rule of the Browse tab.
+Status: The element pick draws no hover outline yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) draws it.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.

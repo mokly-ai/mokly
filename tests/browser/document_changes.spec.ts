@@ -2,7 +2,7 @@
  * Folder indexes and related documents on the copied comparison output,
  * under the folder and document contracts. In Changes, a folder whose own
  * screen is unmodified stays a folder: its own page's row is hidden, and the
- * folder shows its changed member. A related document in Inspect's head opens
+ * folder shows its changed member. A related document in the entry's head opens
  * its entry, labelled with its title.
  */
 
@@ -47,7 +47,7 @@ test("a related document opens its entry, labelled with its title", async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/view/${comparisonPaths.folderIndex}/`);
-  // Inspect's head lists the entry's related documents.
+  // The head lists the entry's related documents.
   const related = inspectHead(page).getByRole("link", {
     name: "Payment terms",
     exact: true,

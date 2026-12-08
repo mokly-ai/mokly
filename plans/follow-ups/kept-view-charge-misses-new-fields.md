@@ -102,11 +102,11 @@
     - `mokly-model`: `ViewEvidence`, `ResourceEvidence`, and `EvidenceOwner`
       (`crates/mokly-model/src/evidence.rs:57`, `:47`, and `:9`).
     - `mokly-css`: `PageObservation`
-      (`crates/mokly-css/src/attribution.rs:69`), and `RuleObservation`,
+      (`crates/mokly-css/src/attribution.rs:80`), and `RuleObservation`,
       `MatchProof`, and `SelectorProof`, which
-      `crates/mokly-compare/src/rule_weight.rs:5` imports. The same line
+      `crates/mokly-compare/src/rule_weight.rs:8` imports. The same line
       imports `RuleIdentity`, a type alias of a tuple of strings
-      (`crates/mokly-css/src/attribution.rs:15`).
+      (`crates/mokly-css/src/attribution.rs:16`).
     - `mokly-catalogue`: `Warning` and `WarningSubject`, which
       `crates/mokly-compare/src/reuse_weight.rs:7` imports.
 

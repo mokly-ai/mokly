@@ -36,7 +36,11 @@ export class ShellFrameElementController {
   private stoppingPick: Promise<void> | undefined;
   private readonly pickErrors = new WeakSet<object>();
 
-  constructor(reads?: FrameElementReads) {
+  constructor(
+    reads?: FrameElementReads,
+    /** Hears each change of whether the right panel shows Inspect. */
+    private readonly onInspectShown?: () => void,
+  ) {
     this.cache = reads && new FrameElementMapCache(reads);
   }
 
@@ -64,8 +68,15 @@ export class ShellFrameElementController {
   }
 
   setDemand(demand: Partial<FrameElementDemand>): void {
+    const inspect = this.demand.inspect;
     this.demand = { ...this.demand, ...demand };
     this.sync();
+    if (this.demand.inspect !== inspect) this.onInspectShown?.();
+  }
+
+  /** Whether the right panel shows Inspect, as its latest demand says. */
+  inspectShown(): boolean {
+    return this.demand.inspect;
   }
 
   sync(): void {

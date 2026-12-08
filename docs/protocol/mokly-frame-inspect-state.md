@@ -1,7 +1,5 @@
 # Frame Inspect State
 
-Status: The viewer does not yet keep a frame's page from taking input in Inspect until the frame's newest `inspect` call has applied the state. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds that rule.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md#inspect-state).
 It defines the Inspect state of a mounted frame. The state lets the viewer
 select in a frame. [Presses And Clicks](#presses-and-clicks) says what the

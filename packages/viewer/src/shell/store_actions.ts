@@ -172,6 +172,13 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         current.panelTab === panelTab ? current : { ...current, panelTab },
       );
     },
+    showPanelTab(panelShown) {
+      input.setState((current) =>
+        current.panelShown === panelShown
+          ? current
+          : { ...current, panelShown },
+      );
+    },
     setNavigationMaximum(value) {
       input.setState((current) => ({
         ...current,

@@ -9,7 +9,7 @@
   status line of the static delivery page links this item. On 2026-12-02
   the user chose option C of static-pane-deployment-mix.md as its own change.
   That option is the same change as option C here.
-- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:135`,
+- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:144`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
   `packages/viewer/src/shell/stage_frame.tsx:123`,
@@ -40,7 +40,7 @@
   - Three canvas frames load a current document by URL, as the frame's
     `src`:
     - The live frame of a screen or component view, at
-      `packages/viewer/src/shell/canvas_live_frame.tsx:135`.
+      `packages/viewer/src/shell/canvas_live_frame.tsx:144`.
     - The frame of a use case step, at
       `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`.
     - The reading frame of a page or a Markdown document, at

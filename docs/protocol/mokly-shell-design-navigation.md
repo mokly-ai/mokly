@@ -1,7 +1,5 @@
 # Shell Navigation Design
 
-Status: The shell has no Browse tab yet, so the Variants list sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the design of the Browse catalogue: the panel that floats over the
 canvas, and its tree.

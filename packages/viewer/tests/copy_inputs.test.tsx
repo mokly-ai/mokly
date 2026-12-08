@@ -182,6 +182,11 @@ test("a press on an instance's row in the Components section scrolls the frame o
 
 test("a press on the highlight label of a key whose first copy shows no box selects the later copy at whose box the label stands", async (t) => {
   const host = await copiesHost(t, () => boundaries(false, true));
+  // The switch stands in the Browse tab, and a label press selects Inspect.
+  await act(async () => {
+    fireEvent.click(host.rendered.getByRole("tab", { name: "Browse" }));
+    await flush();
+  });
   const toggle = host.rendered.getByRole("switch", {
     name: "Highlight components",
   });

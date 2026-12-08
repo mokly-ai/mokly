@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and no hover outline reads it yet. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 8 draws the hover outline of a copy, and Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and no hover outline reads it yet. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 8 draws the hover outline of a copy, and Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -413,7 +413,7 @@ modes.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation. The options check of decision 7 found it on 2026-12-01, and a second options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_selection.ts:189-223` (the click handler of `useCanvasSelection`, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
+- **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_selection.ts:193-227` (the click handler of `useCanvasSelection`, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
   - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
@@ -790,7 +790,7 @@ over that frame scrolls the page. Elsewhere the wheel pans the canvas.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:128-137` and `docs/protocol/mokly-shell-canvas-active-frame.md:8-66`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:126-135` and `docs/protocol/mokly-shell-canvas-active-frame.md:8-66`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Active frame:** the one canvas frame whose page the wheel scrolls. A press in a frame makes it active. Pull request #642 added it.
 - **Background:**
@@ -875,7 +875,7 @@ rules.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:149` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:154` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:106-107` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:106-107` (the element highlight rule), and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
 - **Background:**
@@ -1312,7 +1312,7 @@ the five questions that the answers left open with design calls on
   marked link opens its destination in a new tab, whatever target the link
   names, also `_top` or `_parent`. It selects nothing. Reason: Cal's
   answer B of 2026-12-04 to
-  `plans/follow-ups/modified-click-explicit-target.md` requires it, the canvas
+  [the item `modified-click-explicit-target.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/modified-click-explicit-target.md) requires it, the canvas
   stays as it is, and no selecting gesture uses a modifier.
 - Decision 19's A keeps today's rules for the wheel, a swipe, and the active
   frame in every mode, as the table says.
@@ -1699,6 +1699,12 @@ the five questions that the answers left open with design calls on
     2026-12-04. The options were the line with an instance selected only as
     A, also with nothing selected above the hint as B, and B with a selected
     frame of a variant set as C. The orchestrator of Milestone 26 chose C.
+  - The Layers head and the Selection section take `Loading element details…`
+    and `Element details aren’t available for this frame.` from one source,
+    the viewer's state of the frame's element details, so the two places
+    cannot disagree. The orchestrator of Milestone 18 stated this here on
+    2026-12-08 (review finding 304), in place of a sentence in each
+    milestone step.
 - Design call (2026-12-04): while element details load, the tree lists the
   component rows alone, below the count line, as for a frame without element
   details.
@@ -1890,7 +1896,7 @@ the five questions that the answers left open with design calls on
 - Under decision 19's A, every frame of the compact layout stays active, so
   a swipe scrolls the page in both modes once the page takes input. Under
   Cal's answer B of 2026-12-04 to item 129,
-  `plans/follow-ups/inspect-protection-during-replacement.md`, a frame's page
+  [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), a frame's page
   in Inspect takes no input until the frame applies its Inspect state.
 - On 2026-12-04 Cal chose option C of item 144,
   `plans/follow-ups/phone-selection-under-open-sheet.md`. On a phone, when the
@@ -2496,7 +2502,7 @@ in `.context/element-inspection/m27/`.
 - Over a frame whose page the viewer keeps from input in Inspect, the wheel
   pans the canvas and a pinch zooms it, as over an inactive frame. A press or
   a click there changes nothing. This hold is Cal's answer B of 2026-12-04 to
-  `plans/follow-ups/inspect-protection-during-replacement.md`. Reason: the
+  [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md). Reason: the
   page takes no input during the hold, so the rules of an inactive frame
   apply, and a press or a click over that frame does not clear or move the
   selection. Other rules still clear or move the selection during a hold.
@@ -2552,7 +2558,7 @@ consequence of a recorded rule. The protocol pages state the first five.
   canvas click gives the copy that holds the clicked element, and Escape uses
   the same relation.
 - The hold of Cal's answer B of 2026-12-04 to
-  `plans/follow-ups/inspect-protection-during-replacement.md` applies to each
+  [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md) applies to each
   mount, so it starts again at each replacement. Reason: the hold waits for
   the newest `inspect` call of the frame's mount, and a replacement gets a new
   mount.
@@ -3310,6 +3316,251 @@ The docs implementor of the milestone made these calls on the same day:
   checks that every link opens an existing design entry, so "no check reads
   the Close panel links" would be false.
 
+### Design calls of Milestone 18
+
+The orchestrator of the Milestone 18 workspace made these calls on
+2026-12-08. Each settles a detail inside Cal's answers to decisions 13, 18,
+19, 20, 21, and 22 and to items 127, 128, 129, 144, and 148. The briefs, the
+reports, the counts, and the failure proofs are in
+`.context/element-inspection/m18/`.
+
+- In Inspect, a press or a click in a frame leaves keyboard focus where it
+  was. The shell still takes Escape: a standalone shell hears it on its whole
+  document, and an embedded root while focus is inside it. Reason: the
+  frame's Inspect state stops the default action of the press under decision
+  20's A and its press rule, and the move of focus into the page is part of
+  that action. Rejected: a viewer that moves focus into the frame's document
+  after each press in Inspect, because no page states that rule and it adds
+  behaviour at the frame boundary. The section "Clicks By Tab" of
+  `docs/protocol/mokly-viewer-selection-canvas.md` states it. The browser
+  test "Escape pressed inside a frame clears the selection that a click in it
+  made" now moves focus into the frame before Escape.
+- When an Escape ends the highlight while one of its labels has focus, and
+  the Browse tab does not show, focus moves to the selected tab of the right
+  panel. Reason: the explorer page returns focus to the switch in the Browse
+  tab and keeps it where it is in Inspect and Changes, and "where it is" no
+  longer exists when the focused label goes with the highlight. The selected
+  tab names the mode that the label press opened. Rejected: focus that falls
+  to the page body, and a label press that moves focus to Selection on every
+  press. The section "Highlight Components" of
+  `docs/protocol/mokly-component-explorer.md` states it.
+- In Inspect, the routed stage's Try again gives focus to its first preview
+  frame once that frame's page takes input, while focus is still on nothing.
+  The held first frame keeps the recovery while it waits, and the other
+  frames take no focus from it. Reason: the recovery rule of
+  `docs/protocol/mokly-viewer.md` names the first preview frame, and the hold
+  of item 129 keeps that frame from focus until its Inspect state applies.
+  Rejected: an exception from the recovery rule for Inspect, because the
+  reader then loses their place, and a recovery that goes to the first frame
+  that takes input, because that can be a later frame. The section "Clicks
+  By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md` is the one place
+  that states the wait. The recovery rule of `docs/protocol/mokly-viewer.md`
+  links it, and its table names the same content as before.
+- The right panel tells the inspection owner which tab shows, for every
+  entry. So a host's instance highlight in the Browse tab of a use case, a
+  page, or a document also leaves its frames in mode `off`. Reason: decision
+  21's A covers every highlight in the Browse tab, and only the right panel
+  knows the shown tab of an entry without a workspace. Rejected: pages that
+  say that only a workspace keeps a host's highlight in mode `off`, which
+  leaves decision 21's A unmet for those entries.
+- `docs/guides/start/upgrade.md` gets no note for the value `browse` of the
+  public `PanelTab` and `CanvasDockTab` types. Reason: the unions only
+  widened and no prop changed, and the section lists removed imports and
+  props only.
+- One part of the TODO of the rules of each mode, "A label in an entry
+  without an Inspect tab only draws", is built in the label overlay and
+  tested in `packages/viewer/tests/workspace_inspection_labels.test.tsx`. No
+  browser test reaches it, because the shell disables Highlight components
+  in a use case, the one such entry with registered components. The TODO is
+  ticked, and `plans/follow-ups/use-case-highlight-unavailable.md` records
+  the disabled switch, which predates this milestone.
+- A selection made in the Browse tab, such as a Variants row, does not scroll
+  Inspect while Inspect hides. Inspect shows Selection at its top when it next
+  shows. Reason: Inspect's hidden body shares the panel's scroller, so its
+  scroll moved the tab that showed (review finding 1). Rejected: a scroll
+  region for each tab body, which
+  `plans/follow-ups/right-panel-tabs-share-one-scroller.md` records for after
+  the merge, because it changes the scroll model of the floating panel.
+- `CanvasView` of `@mokly/ui/canvas-stage` keeps `fitted`, and its optional
+  `movedBy` names the host's move of a view that Fit no longer places. Only a
+  view that Fit placed refits after a resize, and only an unfitted view that
+  the reader moved carries to the next entry of the same layout. The section
+  "Pan, Zoom And Fit" of `docs/protocol/mokly-shell-canvas-stage.md` states
+  the rule. Reason: the phone's pan above the panel sheet is the host's move,
+  and it must not carry to the next entry (review finding 151). Rejected: a
+  rename of `fitted` to `placed`, because `@mokly/ui` 0.26.0 ships `fitted`
+  to hosts and its removal needs Cal's approval; and a record in the viewer
+  alone, which must guess which view change the move made.
+- `movedBy` of `CanvasView` holds only `"host"`, so each placer of a view has
+  one spelling: Fit is `fitted: true`, the reader is an unfitted view with no
+  `movedBy`, and the host is `movedBy: "host"`. Reason: the field is not
+  released yet, and a `"reader"` value would mean the same as no key (review
+  finding 254). Rejected: a union on `fitted`, which rejects host code that
+  compiled against 0.26.0, such as a spread of a view with `fitted: true`;
+  and one field `placedBy` in place of `fitted` and `movedBy`, which removes
+  the released `fitted`. Both need Cal's approval, and
+  `plans/follow-ups/canvas-view-placer-two-fields.md` asks him.
+- `panBy` of the canvas stage's handle keeps its two-argument form, and its
+  optional third argument names who moves, `"reader"` by default. Reason: a
+  host's call keeps its behaviour, and a required argument would be a new
+  rule for hosts. Rejected: a required argument.
+
+The implementors of the milestone made these calls on the same day. The
+orchestrator accepted each one.
+
+- The tabs and the panel:
+  - The dock names the tab that the panel shows, not the stored tab. Reason:
+    the two differ while the shell does not yet know whether the entry has
+    Changes. Rejected: the stored tab, which names the wrong tab in that
+    window.
+  - A route that names an instance selects Inspect at each route
+    installation, so also at a history step. Reason: a history step is a
+    navigation. An embedded host's routes carry no instance, so the rule
+    does not apply there.
+  - When the destination lacks the kept tab, the selected tab becomes Browse
+    once the shell knows the entry's tabs. So after a page, the next screen
+    opens on Browse. Reason: navigation to an entry without the kept tab
+    selects Browse. Rejected: a kept stored tab that brings Inspect back on a
+    later screen.
+  - A removed component keeps Inspect, and only a removed screen's previous
+    version loses it. Reason: under the panel's rule for removed entries, a
+    removed variant of a set keeps its props and its lists.
+- The frame's Inspect state and the hold:
+  - Every mount of the shell root gets the Inspect state, also a mounted
+    frame that the canvas does not draw. Reason: "Clicks By Tab" names each
+    current frame, and a hidden frame that shows later then needs no hold.
+  - The `inspect` call goes out when the mount resolves, also while the
+    session still applies usage, and the hold waits for the session to be
+    ready. Reason: an earlier release, and a loading frame in Inspect takes
+    no scrolling and no focus.
+  - A rejected newest `inspect` call keeps the hold until a new mount.
+    Reason: it applied nothing, and in `postMessageAdapter` a rejection means
+    that the mount ended. Rejected: a release, which lets the page take input
+    in an unknown state, and a retry.
+  - A failed or outdated frame is held in Inspect, and its Try again, which
+    stands outside the `<iframe>`, stays usable. Reason: the frame has no
+    ready mount. A page whose mount a later load ended is held in the same
+    way until the shell mounts the frame again, as
+    `docs/protocol/mokly-frame-mount-lifecycle.md` now says.
+  - A held frame's `<iframe>` takes no input: a press or a Tab does not reach
+    its page, the wheel over it pans the canvas, and a second pointer makes
+    the canvas's own pinch. A press, a drag, or a swipe of one pointer that
+    starts on the held frame's box moves nothing, while a drag from the
+    frame's label still pans. Reason: the hold is about the page, and
+    `plans/follow-ups/canvas-touch-pinch-over-frames.md` says that the
+    canvas's own pinch zooms there. Rejected: `pointer-events: none`, with
+    which Tab still enters the page, and a shell layer over the frame.
+  - Only canvas frames apply the hold. Reason: use case step frames and
+    reading frames belong to entries without an Inspect tab.
+  - A frame's own Try again in Inspect gives focus to the frame once its
+    page takes input. Reason: the held frame refuses focus, which left focus
+    on the page body.
+- The canvas rules of each tab:
+  - Escape and a click on the empty canvas in the Browse tab clear only a
+    selected frame, and keep a component or element selection that Inspect
+    made. Reason: the Browse tab draws no such selection, so the reader
+    cannot see what an Escape would clear. Rejected: an Escape that clears
+    every selection.
+  - The Browse tab marks no frame for a kept component selection: the frame
+    gets no lit label and does not become active. Reason:
+    `design/canvas/browse/selection` draws no outline and lights no label.
+    When Inspect shows again, the frame that holds the kept selection becomes
+    the active frame.
+  - A highlight label in Changes also selects its instance and selects
+    Inspect. Reason: the selected instance shows in Selection, which Inspect
+    holds, and Changes draws no selection. Rejected: a selection that Changes
+    neither draws nor shows, and a label that only draws in Changes. The
+    section "Highlight Components" of
+    `docs/protocol/mokly-component-explorer.md` states it.
+  - The inspection owner gives the frames of the highlight that shows their
+    mode again at each change of the tab, with no new presentation. A host
+    pick keeps mode `pick` in every tab, and a host's labels keep their press
+    in every tab. Reason: a host's highlight can show while the tab changes,
+    and the host features keep their rules in every tab.
+  - A forwarded Escape ends the highlight once the key's dispatch is over, so
+    the canvas's own Escape still finds the highlight and keeps the selection
+    and the active frame. Rejected: a cancelable `mokly-shell-key` event,
+    which changes every listener of the shell keys.
+  - Focus returns to the switch after an Escape, a frame's `pick-end`, or a
+    frame error only while the Browse tab shows. Reason: the explorer page
+    says that focus stays in Inspect and Changes, where the switch does not
+    show.
+  - A removed entry's canvas follows the rules of Changes in every tab, so a
+    removed previous version takes no selection.
+  - A failed mode change at a change of the tab changes nothing, as the
+    instance operations ignore a failed clear outside their target.
+- The phone sheet pan:
+  - Each request moves the canvas once, at a settle point, and the canvas
+    does not follow the marks afterwards. After a page scroll to an
+    instance, the pan waits until the drawn box equals a box read after the
+    scroll. Rejected: a move as soon as the scroll ends, which can use the
+    old box, and a pan that follows the marks until the reader's next input,
+    which moves the canvas under the pointer.
+  - The own example row of a set pans to the frame that it selects. A saved
+    variant's row pans to the selected frame for the page that shows, and
+    else to the frame that the variant's page selects next.
+  - One rule serves every opener of the panel sheet, the dock and the pill
+    alike: when the sheet opens from closed while the canvas draws a
+    selection, the canvas pans that selection. A sheet that is closed drops
+    a waiting request at once. Reason: the rule names a sheet that opens over
+    a selection, whatever opens it. Rejected: a request at each opener,
+    because the next opener can forget it. The docs check of this milestone
+    found that the dock lacked the pan, which led to this call.
+  - The pan moves the canvas by whole pixels: a move up rounds up, so the gap
+    stays 8px or more, and a move down rounds down the page, so the entry
+    bar stays clear. Reason: the canvas draws its section on whole pixels,
+    so a fractional move landed up to half a pixel inside the gap. Rejected:
+    a looser test with an exact distance.
+  - The marks are the drawn selection with its handles and tags, a selected
+    frame's label, and the highlight labels at the selection's depth: an
+    instance that the highlight labels counts every label of the label
+    layer, and a nested instance, whose depth the highlight does not draw
+    yet, counts none. A frame selection ignores the labels, which the frame
+    clips. Marks that fill the strip to within 0.05px fit. Reason: the
+    section "Compact Layout" counts the labels at the selection's depth, and
+    a nested label stands outside it (review finding 154). Rejected: every
+    drawn label of the frame, which made a nested selection's marks taller
+    than the rule's.
+  - A press on a link in the open panel sheet marks the route that the link
+    requests, and the installation of that route pans the selection that the
+    route names, also when the next entry's workspace mounts. A press on a
+    panel link whose route is already installed pans that selection at once,
+    such as the Variants row of the page that shows. A history step is no
+    press, so it carries no mark and does not pan. Reason: a link in the
+    sheet selects in the sheet, and its selection must stand above the sheet
+    (review finding 152). Rejected: a listener for each list of links, such
+    as the Variants list alone, which the next list forgets, and a pan at
+    each route installation while the sheet is open, which also pans Back
+    and Forward, a case that no requirement covers.
+    `plans/follow-ups/sheet-pan-for-caused-selections.md` asks whether the
+    canvas pans when a press in the open sheet causes a selection but names
+    none.
+  - A Used by link in the open sheet is one of the sheet's own controls, so
+    its selection pans. The ticked sub-TODO of the pan names only the
+    Variants of the Browse tab and Inspect's instance list, and this call
+    adds the Used by links and every other link of the sheet whose route
+    names a selection. Reason: the rule of the section "Compact Layout"
+    names each selection in the open sheet.
+  - The pan waits for the selection that the shown tab draws, and a press on
+    the row of the frame that is already selected also pans, because it is a
+    selection in the open sheet.
+- The Selection note and the cloud drawings:
+  - Selection shows `Loading element details…` only while the listed frame
+    has a mounted session whose element details are pending. Reason: the
+    viewer's own pending state covers a mount that still loads, and a frame
+    with no session has no state. The note is plain and not a live region.
+  - The package prop is the boolean `elementDetailsLoading` of
+    `InspectSelection`. Rejected: a status union, which Milestone 8 can add
+    with the unavailable line.
+  - The cloud drawings draw the Browse tab of a branch and Changes of a pull
+    request, and no drawing opens Inspect, which keeps its tab in the strip.
+    `published-inspect.tsx` became `published-browse.tsx`. Rejected: a drawn
+    Inspect body that no drawing shows, and a third drawing that opens
+    Inspect, which the plan does not ask for.
+- The shipped guides say without a condition that a link does not follow in
+  Inspect, and leave out the exception of a custom adapter without the
+  `inspect` method, because no guide describes custom adapters at that level.
+
 ### Design calls of Milestone 21
 
 The orchestrator of the Milestone 21 workspace made these calls on
@@ -4048,7 +4299,9 @@ apply in Inspect only.
 - [ ] Show the state of a frame whose element details are not available.
       The line "Element details aren’t available for this frame." stays
       below the Selection head while the tree's head shows it too (design
-      call of 2026-12-03 in "The Layers tree").
+      call of 2026-12-03 in "The Layers tree"). Both places take the line
+      from one source, as the design call of 2026-12-04 in "The Layers tree"
+      on `Loading element details…` says.
 - [ ] Update the section "Select on a frame" of the shipped guide
       `docs/guides/catalogue/details.md` for element selection, with the
       `external docs implementor`.
@@ -4856,41 +5109,49 @@ Cal's answers of 2026-12-04 to items 127, 128, 129, and 144. Milestones 26 and
 27 draw and state them first, and Milestone 30 draws item 144. It also builds
 Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
 
-- [ ] Add the Browse tab before Inspect and Changes, under decisions 13's A
+- [x] Add the Browse tab before Inspect and Changes, under decisions 13's A
       and 22's A. Change `PanelTab` in
       `packages/ui/src/panel-tabs/panel-tabs.tsx`, the dock's names and glyphs
       in `packages/ui/src/canvas-dock/canvas-dock.tsx`, the store, and
       `packages/viewer/src/shell/right_panel.tsx`. The dock's Browse control
       draws an open eye (design call of 2026-12-03 in "Phone and compact
       layout").
-- [ ] Update the cloud mockups that draw the viewer's panel:
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Update the cloud mockups that draw the viewer's panel:
       `docs/mockups/src/screens/product/viewer/published-panel.tsx`,
       `published-inspect.tsx`, and `published-workspace.tsx`, and their tests
       such as `docs/mockups/src/_tests_/viewer-ready-stage.spec.ts`. Moved
       from Milestone 16 on 2026-12-03, because the cloud drawings compose the
       package parts, which get the Browse tab in this milestone.
-- [ ] Split the panel in `packages/viewer/src/shell/workspace_panel.tsx`,
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Split the panel in `packages/viewer/src/shell/workspace_panel.tsx`,
       `workspace_inspect.tsx`, and `target_panel.tsx`. Show no Inspect tab
       where Inspect would hold nothing. Milestone 19 adds the Layers tree at
       the top of Inspect.
-- [ ] Open Browse on a full page load, under decision 18's A. Select Inspect
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Open Browse on a full page load, under decision 18's A. Select Inspect
       for a route that names an instance, and Changes for an honoured
       comparison intent.
-- [ ] Under decision 20's A, turn the frame's Inspect state on through the
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Under decision 20's A, turn the frame's Inspect state on through the
       method that Milestone 20 adds while Inspect is selected, and off in
       Browse and Changes.
-- [ ] Apply option B of item 129,
-      `plans/follow-ups/inspect-protection-during-replacement.md`. Keep a
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Apply option B of item 129,
+      [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md). Keep a
       frame's page from taking input in Inspect until the frame's newest
       `inspect` call has applied the state. A mount without the optional
       `inspect` method takes input when it is ready. A loading frame in
       Inspect then takes no scrolling and no focus.
-  - [ ] Change the canvas frame
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] Change the canvas frame
         `packages/viewer/src/shell/canvas_live_frame.tsx` and the frame
         element of `packages/ui/src/preview-frame/preview-frame.tsx`. Add a
         browser spec with a slow replacement in Inspect.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option A of item 127,
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. In the Selection
       section, show the line `Loading element details…` as a plain note
       whenever the Layers head shows it: with nothing selected, with an
@@ -4901,8 +5162,9 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
       as the section "Head" of `docs/protocol/mokly-viewer-layers.md` says.
       Component clicks keep working meanwhile. Milestone 19 shows the same
       state in the Layers head.
-- [ ] Apply option B of item 128,
-      `plans/follow-ups/modified-click-explicit-target.md`. A modified or a
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Apply option B of item 128,
+      [the item `modified-click-explicit-target.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/modified-click-explicit-target.md). A modified or a
       middle click on a marked link opens the canonical URL in a new tab,
       whatever target the link requests. This holds for every explicit
       target: `_top`, `_parent`, and a named target. Today a modified or a
@@ -4915,7 +5177,8 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
       Change the condition of `routeNavigation` in
       `packages/viewer/src/shell/frame_event_router.tsx`. The browser step of
       the last TODO checks it. Delete the item, and fix the links to it.
-- [ ] Apply option C of item 144,
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Apply option C of item 144,
       `plans/follow-ups/phone-selection-under-open-sheet.md`, to the sheet
       and the canvas of the compact layout. On a phone, when the reader
       selects in the open sheet, or opens the sheet over a selection, the
@@ -4938,7 +5201,8 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
       2026-12-05, and the design call of that day in "Phone and compact
       layout" sets its anchor. Milestone 19 adds the rows of the Layers
       tree, and deletes both items.
-  - [ ] Build the pan and the lowered sheet in the shell's compact layout.
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] Build the pan and the lowered sheet in the shell's compact layout.
         In this milestone, a selection in the open sheet comes from the
         sheet's own controls: the Variants of the Browse tab, and Inspect's
         instance list, whose selection scrolls the frame's page in
@@ -4946,14 +5210,16 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
         the dock open the sheet over a selection. The sheet keeps the heights
         of `packages/ui/src/floating-panel/floating-panel.css`, and the shell
         holds its expanded state in `packages/viewer/src/shell/sheets.tsx`.
-  - [ ] Add a browser spec at 390 × 844. After a selection in the sheet of
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] Add a browser spec at 390 × 844. After a selection in the sheet of
         the Browse tab and of Inspect, and after the pill opens the sheet over
         a selection, the selection's box and its tags stand 8px or more above
         the sheet. A selection in the expanded sheet lowers it to its compact
         height. A selection whose marks are taller than the strip, at
         390 × 844 or on a shorter phone, pans until the top of its name tag
         stands at the bottom of the entry bar.
-- [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Keep
       today's scroll rules in every mode, under decision 19's A. Apply the
       highlight rule of decision 21's A, with the highlight labels: in
@@ -4962,18 +5228,24 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
       the clicks over its own area, also where it covers a page link, and
       every other click of Browse reaches the page (design calls of
       2026-12-03 in "Highlight components").
-- [ ] Update the browser specs that name the tabs, such as
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Update the browser specs that name the tabs, such as
       `tests/browser/right_panel_tabs.spec.ts`, and the cloud app's test
       support `packages/app/src/_tests_/viewer/support.ts`, which reads the
       Inspect tab panel.
-- [ ] Update the shipped guides that name Inspect's head, Address row, tags,
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Update the shipped guides that name Inspect's head, Address row, tags,
       Variants, or Frames. Use the `external docs implementor`. The guides:
-  - [ ] `docs/guides/catalogue/browse.md`, `details.md`, `changes.md`, and
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] `docs/guides/catalogue/browse.md`, `details.md`, `changes.md`, and
         `search-and-filters.md`
-  - [ ] `docs/guides/authoring/screens.md` and
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] `docs/guides/authoring/screens.md` and
         `docs/guides/authoring/collections-and-tags.md`
-  - [ ] `docs/guides/start/your-first-screen.md`
-- [ ] Add browser specs. A link follows in Browse and not in Inspect, Enter
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+  - [x] `docs/guides/start/your-first-screen.md`
+        Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+- [x] Add browser specs. A link follows in Browse and not in Inspect, Enter
       selects in Inspect, and a modified or a middle click on a marked link
       opens a new tab in both modes. Under Cal's answer B of 2026-12-04 to
       item 128, one step of `tests/browser/browse_navigation_security.spec.ts`
@@ -4986,6 +5258,12 @@ Cal's answer A of 2026-12-05 to item 148, which Milestone 30 draws.
       check that only waits for a new tab passes with today's router, because
       from a normal shell tab the browser opens a new tab for the name too.
       The `window.open` check fails with today's router in every browser.
+      Branch: `calummoore/element-inspection-browse-and-inspect-62jf`.
+
+Evidence: `.context/element-inspection/m18/` holds the ledger `ledger.md`, the
+briefs under `prompts/`, the reports of the implementors and of the docs
+implementor under `reports/`, with their 10-run counts, the logs under
+`logs/`, and the screenshots under `screens/`.
 
 ## Milestone 19: The Layers tree
 
@@ -5049,7 +5327,9 @@ which Milestone 30 draws.
       line ends without element details, the rows stay (design calls of
       2026-12-04 in "The Layers tree"). The model of Milestone 21 gives this
       state and these rows. This milestone builds the last part of the
-      answer, so delete the item, and fix the links to it.
+      answer, so delete the item, and fix the links to it. The head and the
+      Selection section take the line from one source, as the design call of
+      2026-12-04 in "The Layers tree" on `Loading element details…` says.
 - [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
@@ -5721,7 +6001,7 @@ answers of 2026-12-04 to items 130, 137 to 142, 144, and 145.
         the line of a frame without element details under Milestone 8.
         Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [x] Apply option B of item 128,
-      `plans/follow-ups/modified-click-explicit-target.md`. In
+      [the item `modified-click-explicit-target.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/modified-click-explicit-target.md). In
       `docs/protocol/mokly-navigation.md`, section "Enhanced Navigation And
       Safe Degradation", state the rule. A modified or a middle click on a
       marked link opens the canonical URL in a new tab. This holds also for a
@@ -5739,7 +6019,7 @@ answers of 2026-12-04 to items 130, 137 to 142, 144, and 145.
         TODO of Milestone 18, names the rule since 2026-12-04.
         Branch: `calummoore/element-inspection-docs-m27-66bx`.
 - [x] Apply option B of item 129,
-      `plans/follow-ups/inspect-protection-during-replacement.md`. In
+      [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md). In
       `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
       Tab", state the rule. The viewer keeps a frame's page from taking input
       in Inspect until the frame's newest `inspect` call has applied the

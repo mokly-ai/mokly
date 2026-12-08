@@ -78,6 +78,7 @@
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
 - **Related:**
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same class, an item slot that breaks a rule of the layout. Both wait for the user, who can answer them together.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
     one pull request.

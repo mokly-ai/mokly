@@ -18,8 +18,8 @@
     - `packages/ui/src/instance-tree/instance-tree.tsx:62`, the instance tree
       and each nested list that it draws, and `.mbk-instance-tree` at
       `packages/ui/src/instance-tree/instance-tree.css:10`.
-    - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the variants of
-      Inspect, and `.mbk-inspect-variants` at
+    - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
+      list, and `.mbk-inspect-variants` at
       `packages/ui/src/inspect-panel/inspect-panel.css:128`.
     - `packages/ui/src/compared-rail/compared-rail.tsx:51`, the Compared rail,
       an `ol`, and `.mbk-compared-rail` at
@@ -36,7 +36,7 @@
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:690`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:723`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.
@@ -57,7 +57,7 @@
     stylesheets that were examined and excluded, and the selectors of an
     outcome.
   - The other five are the Compared frames list of the evidence, the usage
-    list, the instance tree, the variants of Inspect, and the Compared rail.
+    list, the instance tree, the Variants list, and the Compared rail.
   - WebKit, the engine of Safari, exposes a `ul` or `ol` that has no ARIA role
     and shows no markers as a group. A navigation landmark around the list
     keeps it a list. `role="list"` with at least one item keeps it a list too.
@@ -65,7 +65,7 @@
     `Source/WebCore/accessibility/AccessibilityNodeObject.cpp`, holds that
     rule.
   - No navigation landmark holds these lists. They stand in the right panel,
-    in Inspect and in the Changes tab.
+    in its Browse tab, its Inspect tab, and its Changes tab.
   - On 2026-12-04 the branch moved the three evidence lists to `EvidenceList`.
     It draws `role="list"`, and its rule `.mbk-evidence-list` removes the
     markers for all three.
@@ -102,7 +102,7 @@
     - Keep each list's own class for its own layout, and delete the marker
       declarations from its rule.
     - Add a rule to `packages/ui/README.md`: each list without markers uses
-      the component. Update the file entry at line 690.
+      the component. Update the file entry at line 693.
     - Update the expected markup of the three tests of the five lists in
       **Location**. Update the tests of `EvidenceList` too when its class or
       its name changes.
@@ -155,12 +155,12 @@
     selectors in `packages/ui/src/comparison-evidence/file-card.tsx`. D can
     change the component that draws the list, and C of that item changes the
     parts inside each item. They do not conflict.
-  - `plans/follow-ups/inspect-long-words-overflow.md`: the same variants of
-    Inspect, in `inspect-head.tsx` and `inspect-panel.css`. That item changes
+  - `plans/follow-ups/inspect-long-words-overflow.md`: the same Variants
+    list, in `inspect-head.tsx` and `inspect-panel.css`. That item changes
     the label and the height of a variant row, and D changes the list around
     the rows. They do not conflict.
-  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same variants
-    of Inspect and the same README. That item moves the hidden word of a
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same Variants
+    list and the same README. That item moves the hidden word of a
     changed variant row to a shared class, and D changes the list around the
     rows. They do not conflict.
   - `plans/follow-ups/weight-comments-name-deleted-inspector.md`: the same

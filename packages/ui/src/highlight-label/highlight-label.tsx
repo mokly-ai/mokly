@@ -3,7 +3,8 @@
  * lets the pointer through to the preview, and in it one button for each
  * instance, at the place that the host measured. A press selects the
  * instance. A static depiction that runs no script draws a label as a link to
- * an address, or as a picture of itself.
+ * an address, or as a picture of itself. A label that only draws can also
+ * let the pointer through to the preview.
  */
 
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -54,6 +55,29 @@ export function LabelLayer({
       {children}
     </div>
   );
+}
+
+/** The box of a label that shows, with the workspace instance that it names. */
+export interface LabelBox {
+  box: DOMRect;
+  /** The label's `instanceKey`, if it names a workspace instance. */
+  instanceKey: string | undefined;
+}
+
+/**
+ * The boxes of the labels of a layer that show, in CSS pixels from the
+ * viewport, each with its instance, for a host that places the labeled
+ * instances in view.
+ */
+export function labelLayerBoxes(layer: Element): LabelBox[] {
+  return [
+    ...layer.querySelectorAll<HTMLElement>(".mbk-highlight-label"),
+  ].flatMap((label) => {
+    const box = label.getBoundingClientRect();
+    return box.width > 0 || box.height > 0
+      ? [{ box, instanceKey: label.dataset.instanceKey }]
+      : [];
+  });
 }
 
 /**
@@ -107,9 +131,10 @@ export function HighlightLabel({
   /**
    * `auto` also states the label's pointer events in its own style, as the
    * labels of a host's inspection do, so that no rule of the layer turns them
-   * off.
+   * off. `none` lets the pointer pass through the label to the preview under
+   * it, for a label that only draws.
    */
-  pointerEvents?: "auto" | undefined;
+  pointerEvents?: "auto" | "none" | undefined;
   /** The instance's name, such as "Button · primary". */
   text: string;
   /** The distance from the layer's top edge. */

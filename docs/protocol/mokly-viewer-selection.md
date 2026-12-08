@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Shell State
 
-Status: The right panel has no Browse tab and no split of Inspect yet, and an instance highlight limits hover and click in every tab. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the tab rules of a page load and of a navigation, and the highlight rule of the Browse tab. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the split of Inspect between the Layers tree and the details. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: Inspect has no split between the Layers tree and the details yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds that split. A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.

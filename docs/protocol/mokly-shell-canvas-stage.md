@@ -1,7 +1,5 @@
 # Shell Canvas Stage
 
-Status: The Browse tab is not built yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter.
-
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the canvas below the top bar: the panels that float over it, the selected
 entry's section with its frames, a use case's section, the Frames filter, and
@@ -154,9 +152,10 @@ meaning, the preview scheme.
   sizes from their documents after they load, so another component opens
   fitted.
 - Changing the Frames filter refits the stage, also when the frames keep
-  their layout. While the stage stays fitted, it refits when the stage changes
-  size. After the reader pans or zooms, the stage keeps its zoom and its
-  position until the next Fit.
+  their layout. While Fit placed the view, the stage refits when it or its
+  frames change size. After a pan or a zoom of the reader, or a move of the
+  shell such as the phone's pan above the panel sheet, the stage keeps its
+  view until the next Fit. A shell's move leaves a reader's view the reader's.
 - The zoom scales each frame with its document. A frame's document lays out at
   the frame's nominal size at every zoom.
 

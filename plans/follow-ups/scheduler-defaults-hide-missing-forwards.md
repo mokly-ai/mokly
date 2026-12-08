@@ -112,7 +112,7 @@
       through `ViewPass::schedule`, at
       `crates/mokly-graph/src/view_pass.rs:52-67`. When that session has slot
       reads, as the base pass session of every build with Changes has
-      (`crates/mokly-compare/src/build_comparison.rs:131-133`), it runs the
+      (`crates/mokly-compare/src/build_comparison.rs:132-134`), it runs the
       stream on its own `ThreadWorkers` pool (`view_pass.rs:41-43` and
       `:58-63`), so it never reaches the workers or their CLI wrappers. A pass
       session without slot reads forwards to its workers at `view_pass.rs:65`,
@@ -137,7 +137,7 @@
     writes read their views through the stream. Since 2026-12-03, a build
     with Changes captures no side. Its view pass reads both sides through the
     stream of the base `Session`, at
-    `crates/mokly-compare/src/comparison_views.rs:221`. The page writes of a
+    `crates/mokly-compare/src/comparison_views.rs:226`. The page writes of a
     build without Changes read through the stream of the head capture.
   - Since 2026-12-02, the static workspace projection runs one task for each
     entry detail through the indexed tasks. It is `comparison_details::project`

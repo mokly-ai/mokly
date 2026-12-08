@@ -114,7 +114,7 @@ Try again leaves the page when the reader presses it, so focus moves on. It
 moves to the status that replaces the button, and then to the content that
 replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
-content takes focus at once.
+content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
 | Try again of                     | Status                                    | Content                   |
 | -------------------------------- | ----------------------------------------- | ------------------------- |

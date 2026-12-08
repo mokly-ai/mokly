@@ -1,6 +1,6 @@
 # Canvas Selection Presentation
 
-Status: The right panel has no Browse tab, and the labels that give way to a name tag are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, the reader chooses a variant in Inspect. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
+Status: The labels that give way to a name tag are not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance and a selected frame, when

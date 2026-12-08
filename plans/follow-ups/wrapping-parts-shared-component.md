@@ -10,13 +10,13 @@
   the wider fix of that finding.
 - **Location:**
   - `packages/ui/src/metadata-row/metadata-row.tsx:109`, `MetadataPath`, the
-    path chip of Inspect. It puts each segment in a `.mbk-path-part` span,
+    path chip of the Path row. It puts each segment in a `.mbk-path-part` span,
     with a `<wbr>` after each `/`. Its comment at lines 105-108 says that a
     path never wraps inside a segment.
   - `packages/ui/src/metadata-row/metadata-row.css:56-65`, the rules
     `.mbk-path` and `.mbk-path-part`, with `white-space: nowrap` at line 64.
   - `packages/ui/src/inspect-panel/inspect-panel.css:110`,
-    `.mbk-inspect .mbk-code`, the wrap rule of a code chip in Inspect.
+    `.mbk-inspect .mbk-code`, the wrap rule of a code chip in the panel.
   - `packages/ui/src/comparison-evidence/file-card.tsx:22`, `Parts`, which
     draws the parts of a file's folder and of a selector, and
     `packages/ui/src/comparison-evidence/wrap-parts.ts`, which splits them.
@@ -40,8 +40,8 @@
     `tests/browser/comparison_evidence_wrap.spec.ts:33`.
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
-  - `packages/ui/README.md:226-228`, the sentence of `MetadataPath`, and
-    `:687-689`, the file entry of `wrap-parts.ts`.
+  - `packages/ui/README.md:227-229`, the sentence of `MetadataPath`, and
+    `:690-692`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -50,8 +50,8 @@
 - **Terms:**
   - **Part:** The text between two places where a line may break. It is a
     folder name with its `/`, or a piece of a selector, such as `:hover`.
-  - **Path chip:** The mono code chip of the Path row in the Details of
-    Inspect. `MetadataPath` draws it, and each folder segment is a breadcrumb.
+  - **Path chip:** The mono code chip of the Path row in the Details rows of
+    the entry's head. `MetadataPath` draws it, and each folder segment is a breadcrumb.
   - **File card:** One file of the comparison evidence. Its header shows the
     file's name over its folder, and its body lists the selectors of each
     outcome.
@@ -79,13 +79,13 @@
   - With the inline first part, a first part wraps when it is wider than the
     line of its row:
     - About 34 mono characters, 236px, in the Changes tab of the 312px panel.
-    - About 33.6 characters, 232px, in Inspect of the 312px panel.
+    - About 33.6 characters, 232px, in the Browse tab of the 312px panel.
     - About 30 characters, 208px, in the 284px panel.
   - `.mbk-inspect-variant-changed-text`, 33 characters or 227.7px, now wraps
     only in the 284px panel, or when a scrollbar takes width from the panel.
     The old inline block wrapped above 225.65px, about 32.7 characters, in
     the 312px panel, and above 197.65px, about 28.6, in the 284px panel.
-  - `docs/protocol/mokly-shell-design.md:161` says that paths render as
+  - `docs/protocol/mokly-shell-design.md:159` says that paths render as
     monospace chips that may wrap after each `/`.
   - `MetadataPath` puts each segment in a span with `white-space: nowrap`, and
     a `<wbr>` after its `/`.
@@ -101,7 +101,7 @@
     markup tests.
   - The right panel is 312px wide, and 284px below a window width of
     73.75rem, at `packages/ui/src/floating-panel/floating-panel.css:64` and
-    `:102`. A value of a Details row in Inspect then has about 190px.
+    `:102`. A value of a Details row then has about 190px.
   - The bare page does not load the Geist font files, so a browser test must
     leave wide margins in its widths.
 - **Problem:** A path segment wider than the chip cannot wrap, because
@@ -110,7 +110,7 @@
   The card and the chip follow two copies of one rule, so a fix of one copy
   does not reach the other.
 - **Screenshot:** None, because no browser ran when the branch recorded this
-  item. A picture would box the Path row of Inspect where a folder name wider
+  item. A picture would box the Path row of the head where a folder name wider
   than the chip runs past the chip's edge.
 - **Impact if no action:** A long folder or entry name runs past the chip and
   can run past the panel edge. A later change of one copy of the rule can
@@ -145,9 +145,9 @@
       `tests/helpers/evidence_card_markup.ts:38`,
       `packages/ui/tests/evidence-card-fixture.tsx:19`, and
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
-    - Update the sentence of `MetadataPath` at `packages/ui/README.md:226-228`.
+    - Update the sentence of `MetadataPath` at `packages/ui/README.md:227-229`.
       Add the entry of the new component to the file entries of the evidence
-      at lines 677-692.
+      at lines 680-695.
     - Import the new component sheet in each sheet that loads the parts:
       - `packages/ui/src/styles.css`, which sets the cascade order. It loads
         `metadata-row.css` at line 16, and `comparison-evidence.css` at line
@@ -181,7 +181,7 @@
   - B, which the branch applied on 2026-12-04 as
     `tests/browser/comparison_evidence_wrap.spec.ts`. It tests the card only.
   - Let the whole chip wrap anywhere. It breaks the rule of
-    `docs/protocol/mokly-shell-design.md:161`, because a name that fits on
+    `docs/protocol/mokly-shell-design.md:159`, because a name that fits on
     the next line would break in the middle.
   - A check of the CSS declarations, or more checks of the spans. Neither can
     show where a line breaks.
@@ -201,8 +201,8 @@
     rendered text positions, at `tests/browser/viewer_layout.spec.ts:260`.
 - **Related:**
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same overflow in
-    Inspect, and the same `metadata-row.css`. Its option D wraps each long
-    word of Inspect by default, but it keeps the path chip rules. So after D,
+    the panel, and the same `metadata-row.css`. Its option D wraps each long
+    word of the panel by default, but it keeps the path chip rules. So after D,
     a path segment wider than the chip still runs past its edge, which C or D
     here fixes. They do not conflict.
   - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same list of

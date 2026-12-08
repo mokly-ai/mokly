@@ -20,7 +20,7 @@ interface DetailRow {
   value: string;
 }
 
-/** The Details rows of an entry's Inspect head, in their order. */
+/** The Details rows of an entry's head, in their order. */
 function detailRows(
   path: string,
   model: ShellCatalogueReadModel = menuModel(),

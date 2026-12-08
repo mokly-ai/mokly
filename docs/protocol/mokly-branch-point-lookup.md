@@ -1,7 +1,5 @@
 # Branch-Point Entry Lookup
 
-Status: The shell has no Browse tab yet, so the Variants list sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Scope
 
 This page owns the lookup between base identities and the current

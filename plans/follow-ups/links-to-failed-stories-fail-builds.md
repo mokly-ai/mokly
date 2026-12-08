@@ -20,7 +20,7 @@
     `crates/mokly-graph/src/validation_summary.rs:54`.
   - `crates/mokly-html/src/story_failure.rs:44-91`, `compose`, which writes
     the error document of a failed view.
-  - `docs/protocol/mokly-navigation.md:91`, section "Fragments", and
+  - `docs/protocol/mokly-navigation.md:89`, section "Fragments", and
     `docs/protocol/mokly-link-validation.md:12`, section "Reference
     Records": the two pages that own the fragment rule.
   - `docs/protocol/mokly-storybook-failures.md`, sections "Failed Views" and

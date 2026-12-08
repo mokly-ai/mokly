@@ -7,6 +7,8 @@ import type { FrameEvent } from "@mokly/frame";
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { ShellFrameGeometryController } from "./frame_geometry_controller.js";
+import { ignoreFrameOperation } from "./frame_highlight_modes.js";
+import type { ShellInspectionClaim } from "./frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -33,10 +35,16 @@ export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
   workspaceRef: RefObject<HTMLElement | null>;
   highlightRef: RefObject<HTMLElement | null>;
   /**
-   * Receives a press of a highlight's label, which names its instance and
-   * the copy at whose box it stands.
+   * Whether the right panel shows the Browse tab, where the Escape that ends
+   * the highlight returns focus to the switch.
    */
-  onLabel(label: WorkspaceHighlightLabel): void;
+  browse: boolean;
+  /**
+   * Receives a press of a highlight's label, which names its instance and
+   * the copy at whose box it stands. Without it, as in an entry without
+   * Inspect, each label only draws.
+   */
+  onLabel?: ((label: WorkspaceHighlightLabel) => void) | undefined;
 }
 
 export interface WorkspaceInspectionResult {
@@ -54,14 +62,16 @@ export interface InspectionAvailability {
 }
 
 interface PresentationInput {
+  /** The claim of the presentation, which owns its frames' mode. */
+  claim: ShellInspectionClaim;
   registry: ShellFrameRegistry;
   sessions: readonly ShellFrameSession[];
 }
 
 /**
  * Explain the exact reason the current visible workspace cannot inspect. A
- * shown compare mode gives no reason: Changes shows it, and Inspect, whose
- * Highlight components would say the reason, is hidden while it does.
+ * compare mode other than Current gives no reason: it shows only in Changes,
+ * and the Frames filter, whose switch would say the reason, hides meanwhile.
  */
 export function inspectionAvailability(
   input: WorkspaceInspectionContext,
@@ -118,7 +128,11 @@ export function endsHighlight(availability: InspectionAvailability): boolean {
   return !availability.available && availability.reason !== WAITING_REASON;
 }
 
-/** Serialize one complete mask and geometry presentation. */
+/**
+ * Serialize one complete mask and geometry presentation. Its frames take
+ * mode `pick`, and mode `off` while the Browse tab shows, through the
+ * registry's highlight modes.
+ */
 export async function presentWorkspaceInspection(
   input: PresentationInput,
   current: () => boolean,
@@ -136,18 +150,19 @@ export async function presentWorkspaceInspection(
   )
     throw new Error("Frame inspection is unavailable.");
   const selected = new Map(
-    input.sessions.map((session, index) => [session, ready[index]!]),
+    input.sessions.map((session, index) => [
+      session,
+      { keys: workspaceInspectionKeys(session), mounted: ready[index]! },
+    ]),
   );
   for (const session of input.registry.values()) {
     if (!selected.has(session))
       ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
   }
-  await Promise.all(
-    input.sessions.map((session) =>
-      selected
-        .get(session)!
-        .highlight(workspaceInspectionKeys(session), "pick"),
-    ),
+  await input.registry.inspection.highlightModes.present(
+    input.claim,
+    selected,
+    "pick",
   );
   checkPresentation(input.registry, captures, current);
   if (geometry) await geometry.refresh(input.sessions);
@@ -189,18 +204,7 @@ export function receiveWorkspaceFrameEvent(
     stop();
 }
 
-export function focusWorkspaceHighlightControl(
-  toggle: HTMLElement | null,
-): void {
-  queueMicrotask(() => toggle?.focus({ preventScroll: true }));
-}
-
-function ignoreFrameOperation(
-  operation: () => Promise<void> | undefined,
-): void {
-  try {
-    void operation()?.catch(() => undefined);
-  } catch {
-    return;
-  }
+/** Move focus to an element once the work of the current task is done. */
+export function focusAfterHighlight(target: HTMLElement): void {
+  queueMicrotask(() => target.focus({ preventScroll: true }));
 }

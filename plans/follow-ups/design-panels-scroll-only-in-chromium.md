@@ -186,6 +186,8 @@
   `ac2f8717c` of 2026-12-03 added the rule for the selected Layers row. Each
   state that opens at a section or a row since then depends on the property.
 - **Related:**
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same one-engine browser project, `playwright.config.ts:11`, and the same fix, a second engine. One change can carry both.
+  - [right-panel-tabs-share-one-scroller.md](./right-panel-tabs-share-one-scroller.md): the scroll of the shipped right panel, whose tab bodies share one scroller. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
     deleted on 2026-12-07: the same kind of fix. D here is a check over every
     design document, which fits the whole-catalogue checks that that item

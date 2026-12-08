@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The right panel has no Browse tab, and the canvas selects no element yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the canvas rules of each tab, and it turns the frame's Inspect state on and off with the tab. It also keeps a frame's page from input in Inspect until the frame applies that state. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -94,6 +94,13 @@ In Inspect, the canvas selects:
   rules, and on a selected frame it clears the selection.
 - A click on the empty canvas clears the selection and ends the active frame.
 
+Decision of the element inspection orchestrator on 2026-12-08: in Inspect, a
+press or a click in a frame leaves keyboard focus where it was, because the
+Inspect state stops the default action of the press, and the move of focus
+into the page is part of that action. A viewer that moves focus into the
+frame's document after each press in Inspect was rejected, because no rule
+asks for it and it adds behaviour at the frame boundary.
+
 In Inspect, the viewer keeps a frame's page from taking input until the
 frame's mount is ready and the newest `inspect` call of that mount has applied
 the Inspect state. A mount without the optional `inspect` method takes input
@@ -109,6 +116,16 @@ still selected; a first state that the mount and the handshake carry; a new
 mount that starts with the state of the mount that it replaces; and a
 replacement that loads in a second, hidden frame element, which holds two
 documents in each handoff.
+
+A Try again whose content is a frame that this rule keeps from input moves
+focus to that frame once its page takes input, while focus is still on
+nothing, under the [recovery rule](./mokly-viewer.md#package-and-props).
+Decision of the element inspection orchestrator on 2026-12-08: the routed
+stage's first preview frame keeps the recovery while it waits, because the
+recovery rule names that frame. An exception from the recovery rule for
+Inspect was rejected, because the reader then loses their place. A recovery
+that moves to the first frame that takes input was rejected, because that can
+be a later frame.
 
 In Changes, a click on a frame or on a frame's label selects nothing, hover
 draws no outline, and the canvas draws no selection. The frames keep the

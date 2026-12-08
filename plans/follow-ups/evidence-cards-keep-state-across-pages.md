@@ -9,8 +9,8 @@
   - `packages/viewer/src/shell/views.tsx:147`, where `ShellMain` renders
     `TargetView` without a key, and `:106`, where `TargetView` renders
     `TargetPanel`.
-  - `packages/viewer/src/shell/target_panel.tsx:107`, the page evidence in
-    the Changes tab, and `:138`, the page evidence in Inspect.
+  - `packages/viewer/src/shell/target_panel.tsx:106`, the page evidence in
+    the Changes tab, and `:137`, the page evidence in the Browse tab.
   - `packages/viewer/src/shell/page_evidence.tsx:19`, `PageEvidence`, which
     renders `ComparisonEvidence` for a page.
   - `packages/ui/src/comparison-evidence/evidence-files.tsx:64`, where
@@ -39,7 +39,7 @@
     outcomes starts open. With several, every card starts closed.
   - **Changes tab:** The right-panel tab that explains why the selected entry
     changed. A page that the Changes filter lists shows its evidence there.
-    Any other page shows it in Inspect.
+    Any other page shows it in the Browse tab.
   - **Evidence host:** A file that renders `ComparisonEvidence` and gives it
     its facts, such as a viewer container or a part of the Canvas mockups.
   - **Workspace:** The view of a screen or a component, which
@@ -64,8 +64,8 @@
     target, such as a page, a document, or a use case, without a key. So one
     `TargetView` stays mounted from one page to the next.
   - `TargetPanel` renders `PageEvidence` in the Changes tab for a page that
-    the Changes filter lists, and in Inspect for any other page. The code is
-    at `target_panel.tsx:100-107` and `:137-138`.
+    the Changes filter lists, and in the Browse tab for any other page. The code is
+    at `target_panel.tsx:99-106` and `:137-138`.
   - A card carries the reader's toggle to the next page only when all of
     these hold:
     - Both pages list the same file, with outcomes.
@@ -148,7 +148,7 @@
   keeping the reader's choices on that page?
 - **Options:**
   - **A.** Give `PageEvidence` a key built from the page path at both
-    placements, `target_panel.tsx:107` and `:138`. Add a regression case that
+    placements, `target_panel.tsx:106` and `:137`. Add a regression case that
     moves between two pages with the same stylesheet. Cost: two keys must stay
     the same. Effort: Small.
   - **B.** Build the keyed page evidence in one place, and pass it to the tab
@@ -160,7 +160,7 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:122-126`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx:139-143`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a

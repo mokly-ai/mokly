@@ -13,10 +13,10 @@
     each of its variants with an eligible parent under the same path.
   - `packages/viewer/src/shell/views.tsx:144`, where `ShellMain` keys the
     workspace with `workspaceKey`.
-  - `packages/viewer/src/shell/workspace.tsx:96-97`, which decides for each
+  - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:157` and `:184-185`, the
-    evidence in the Changes tab and in Inspect.
+  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:160`, the
+    evidence in the Changes tab and in the Browse tab.
   - `packages/viewer/src/shell/public_workspace.ts:131` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
     entry's file list comes from its own views.
@@ -39,7 +39,7 @@
     fixture of the reproduction.
   - `docs/protocol/mokly-css-evidence-shell.md:48-54`, the open rule, in the
     Shell Presentation section.
-  - `docs/protocol/mokly-variant-navigation.md:36-40`, what a move between the
+  - `docs/protocol/mokly-variant-navigation.md:34-38`, what a move between the
     entries of one variant set keeps.
 - **Reason:** No requirement says whether a reader's toggle holds on a move
   inside a variant set, and each option sets one.
@@ -68,7 +68,7 @@
     and a variant's page, and between two variants. The comment at
     `workspace_entry.ts:33-37` says that moving between siblings keeps the
     workspace state.
-  - `docs/protocol/mokly-variant-navigation.md:36-40` says that a move between
+  - `docs/protocol/mokly-variant-navigation.md:34-38` says that a move between
     the entries of one variant set keeps the selected compare mode. It also
     keeps each compared row's comparison, pending work, and presented
     documents, because the canvas keeps the same rows.
@@ -76,7 +76,7 @@
     hold:
     - Both entries show the evidence in the same tab. The Changes tab holds it
       for an entry that the Changes filter lists, or whose set offers a
-      comparison. Inspect holds it for any other entry.
+      comparison. The Browse tab holds it for any other entry.
     - The destination's detail is loaded. A view takes its files only from the
       loaded detail, and the details load after the route changes. Until then
       the file list is empty, and the cards mount again when the detail
@@ -96,7 +96,7 @@
     - Open one card on the component's own page, `components/card`.
     - Wait until the variant's detail has loaded. The component's route
       requests it, at `packages/viewer/src/shell/data_requests.ts:73`.
-    - Open the variant in the shell, through Inspect's Variants list or the
+    - Open the variant in the shell, through the Variants list or the
       change stepper.
     - The same file's card on the variant's page stays open. The open rule
       would start it closed.
@@ -174,12 +174,12 @@
   - Restart the cards on every render. It fails the goal, because it erases
     the reader's choices while the same page updates.
   - Remount the whole workspace on each move inside the set. It breaks the
-    requirement of `docs/protocol/mokly-variant-navigation.md:36-40`, because
+    requirement of `docs/protocol/mokly-variant-navigation.md:34-38`, because
     the move then loses the compare mode and the comparisons.
 - **Wider fix:** None, because the class is a gap in the spec, and the answer
   closes it in the protocol.
 - **Previous examples:** The compare mode had the same question.
-  `docs/protocol/mokly-variant-navigation.md:36-40` settles it: a move
+  `docs/protocol/mokly-variant-navigation.md:34-38` settles it: a move
   between the entries of one variant set keeps it.
 - **Related:**
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same

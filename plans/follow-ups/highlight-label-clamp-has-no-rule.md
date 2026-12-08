@@ -7,7 +7,7 @@
   round of the docs implementor of Milestone 26 of
   `plans/element-inspection.md`, which the fresh check of the follow-up
   items found.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:83`,
+- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:85`,
   the clamp of the shell's label overlay;
   `packages/viewer/src/viewer/inspection_label_position.ts:21`, the clamp of
   the viewer's inspection layer, in `inspectionLabelPosition`, which places
@@ -22,10 +22,9 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Highlight components:** a switch that dims each shown frame and
-    outlines and labels the frame's registered components. The shipped
-    viewer holds it in Inspect's Frames section
-    (`packages/viewer/src/shell/inspect_frames.tsx:90`), and
-    `plans/element-inspection.md` moves it to the Browse tab.
+    outlines and labels the frame's registered components. The viewer holds
+    it in the Frames section of the right panel's Browse tab
+    (`packages/viewer/src/shell/inspect_frames.tsx:90`).
   - **Highlight label:** the rounded chip that names a highlighted instance,
     such as `Action · primary`. It is 19px high, and it stands 22px above
     the top of its instance's first box, at the box's left edge.
@@ -38,10 +37,10 @@
 - **Background:**
   - The shell's overlay takes the top of the instance's first box in window
     coordinates, less 22px, and clamps it:
-    `top: Math.max(0, top - 22)` (`workspace_inspection_labels.tsx:83` under
+    `top: Math.max(0, top - 22)` (`workspace_inspection_labels.tsx:85` under
     `packages/viewer/src/shell`). It also clamps the left edge with
-    `left: Math.max(0, left)` at line 80, and it draws no label for a box
-    outside the frame's visible part, at lines 65-71.
+    `left: Math.max(0, left)` at line 82, and it draws no label for a box
+    outside the frame's visible part, at lines 67-73.
   - The viewer's inspection layer takes the same top from the layer's own
     top-left corner, and clamps it:
     `top: Math.max(0, top - origin.top - 22)`
@@ -70,7 +69,7 @@
     shell, the 48px top bar comes first in a page that does not scroll, and
     it draws over the label layers (`packages/ui/src/top-bar/top-bar.css:12-19`
     with `z-index: 11`, against `z-index: 5` for the window layer in
-    `packages/ui/src/highlight-label/highlight-label.tsx:22-31`). In the
+    `packages/ui/src/highlight-label/highlight-label.tsx:23-32`). In the
     embedded layout, the 48px top host comes first, and the label layers lie
     under the top bar (`packages/ui/src/embedded-layout/embedded-layout.css:27-35`
     and `:89-100`). So the reader sees a clamped label only in one case: the
@@ -144,7 +143,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
-    same lines. Milestone 19 rewrites `workspace_inspection_labels.tsx:83`
+    same lines. Milestone 19 rewrites `workspace_inspection_labels.tsx:85`
     and `inspection_label_position.ts:21` for that item's option C, and under B
     here, which Cal chose on 2026-12-04, the rewrite drops the clamp.
   - [viewer-label-click-shares-boxes.md](viewer-label-click-shares-boxes.md):
@@ -154,7 +153,7 @@
     `inspectionLabelPosition`, which `inspectionLabels` calls at line 242.
     The two changes touch other lines.
   - [highlight-label-drops-off-stage-copy.md](highlight-label-drops-off-stage-copy.md):
-    the same lines. Both items cite `workspace_inspection_labels.tsx:65-71`,
+    the same lines. Both items cite `workspace_inspection_labels.tsx:67-73`,
     where the shell's overlay draws no label when the first box of a key
     lies outside the shown part of the frame. Its option A makes both label
     builders take the first box of the key that lies in that part. So the

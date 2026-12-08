@@ -6,7 +6,7 @@
   a problem outside the scope of the HTML pipeline decision work of
   2026-10-26.
 - **Location:** `crates/mokly-catalogue/src/templates.rs:172-181` and
-  `docs/protocol/mokly-html-screens.md:78-83`.
+  `docs/protocol/mokly-html-screens.md:76-81`.
 - **Reason:** The review found the problem outside its change, and each fix
   adds an exception to a protocol rule, which needs the user.
 
@@ -16,7 +16,7 @@
   - **Component registry:** the element names of the catalogue's HTML and
     JavaScript components, which the template checks resolve.
 - **Background:**
-  - `docs/protocol/mokly-html-screens.md:78-83` says that a hyphenated
+  - `docs/protocol/mokly-html-screens.md:76-81` says that a hyphenated
     element name resolves against the component registry. An unknown
     hyphenated name fails with `html-element`, because plain rendering would
     lose the component.

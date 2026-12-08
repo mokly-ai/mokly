@@ -211,6 +211,7 @@
   `plans/follow-ups/design-stop-check-skips-focusable-anchors.md` records
   another design check that skips one kind of element with no message.
 - **Related:**
+  - [right-panel-tabs-share-one-scroller.md](./right-panel-tabs-share-one-scroller.md): the same Inspect body and its Selection section, which share one scroller with the other tab bodies. Neither answer depends on the other.
   - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same helper,
     through B and C here only. B and C change
     `tests/helpers/design_layers_marks.ts`, and D here changes only the

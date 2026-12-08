@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 15 found.
-- **Location:** the longest prose line of each page under `docs/protocol/`: `mokly-html-screens.md:193`, `mokly-sidecar.md:16`, `README.md:58`, `mokly-runtime.md:242`, `developer-test-commands.md:115`, `mokly-vite-adapter.md:61`, `ci-verification.md:28`, `mokly-package.md:29`, `cloud/github-app.md:246`, `mokly-terminal-output.md:117`, `mokly-base-preparation.md:73`, `mokly-sidecar-postcss.md:5`, `mokly-upload-exchange.md:162`, `remote-verification-testbox.md:86` and `mokly-shell-delivery.md:48`. The long lines of `docs/protocol/cloud/folio-viewer.md:167`, `:174` and `:204`. `xtask/protocol-document-caps.json`, the length audit in `scripts/verification/source-file-length.mjs` with the `lengthFinding` that it runs at `scripts/verification/ratchets/length-policy.mjs:105-109`, and `.prettierrc.json`.
+- **Location:** the longest prose line of each page under `docs/protocol/`: `mokly-html-screens.md:191`, `mokly-sidecar.md:16`, `README.md:58`, `mokly-runtime.md:242`, `developer-test-commands.md:115`, `mokly-vite-adapter.md:61`, `ci-verification.md:28`, `mokly-package.md:29`, `cloud/github-app.md:246`, `mokly-terminal-output.md:117`, `mokly-base-preparation.md:73`, `mokly-sidecar-postcss.md:5`, `mokly-upload-exchange.md:162`, `remote-verification-testbox.md:86` and `mokly-shell-delivery.md:48`. The long lines of `docs/protocol/cloud/folio-viewer.md:167`, `:174` and `:204`. `xtask/protocol-document-caps.json`, the length audit in `scripts/verification/source-file-length.mjs` with the `lengthFinding` that it runs at `scripts/verification/ratchets/length-policy.mjs:105-109`, and `.prettierrc.json`.
 - **Reason:** The pages belong to many areas outside the switcher keys change, and each page needs its own cut that keeps every requirement.
 
 - **Terms:**
@@ -15,7 +15,7 @@
   - The root `.prettierrc.json` sets no `proseWrap`, so Prettier keeps each author's line breaks.
   - Most protocol prose wraps near 80 columns, but some paragraphs keep whole sentences on one line.
   - On 2026-12-04 these 15 pages had at most 250 lines. Prettier 3.9.9 wraps their prose at 80 columns to more than 250 lines, with each status line kept whole. Each entry gives the page under `docs/protocol/`, its lines, its wrapped lines and its longest prose line, outside tables and code:
-    - `mokly-html-screens.md`: 248 lines, 270 wrapped, 260 columns at line 193.
+    - `mokly-html-screens.md`: 248 lines, 270 wrapped, 260 columns at line 191.
     - `mokly-sidecar.md`: 250 lines, 269 wrapped, 216 columns at line 16.
     - `README.md`: 250 lines, 265 wrapped, 195 columns at line 58.
     - `mokly-runtime.md`: 250 lines, 264 wrapped, 346 columns at line 242.

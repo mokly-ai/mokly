@@ -37,7 +37,7 @@
   picker rules,
   `examples/basic/specs/design/canvas/parts/inspect_layers.tsx:33-52`
   (`shownFrames`), and the product's pick in
-  `packages/viewer/src/shell/workspace_picks.ts:50-63`,
+  `packages/viewer/src/shell/workspace_picks.ts:48-61`,
   `packages/viewer/src/shell/canvas_compact.ts:101-109`, and
   `packages/viewer/src/shell/canvas_selection.ts:153-154` (in `reconciled`).
 - **Reason:** The fix reaches about 59 phone states of screens and variant
@@ -80,7 +80,7 @@
     Compact and of the Menu.
   - In the product, a phone pick of a frame of the routed row selects that
     frame. A pick of another row opens that row's entry, whose route then
-    selects its frame (`packages/viewer/src/shell/workspace_picks.ts:50-63`).
+    selects its frame (`packages/viewer/src/shell/workspace_picks.ts:48-61`).
     So on a variant set, the panel follows the picked frame. The device
     chrome page shows the selected frame of a variant set alone with the
     picker, and it lets a pick set the selected viewport and scheme of a
@@ -296,6 +296,7 @@
     that A adds for a picked frame of a variant set, then pass their
     Selection section through that prop. Neither answer depends on the
     other.
+  - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the same frame picker of the compact layout. A pick of another variant's frame there keeps the desktop size. Neither answer depends on the other.
 - **Recommendation:** A. It is the only approach that keeps the in-place
   picker, the open sheet, and a panel and a pill that name the shown frame.
 - **Action:** fix after merge, apply A, because it reaches about 59 phone

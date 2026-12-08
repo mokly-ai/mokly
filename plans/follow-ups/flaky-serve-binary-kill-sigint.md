@@ -60,6 +60,7 @@
       ```
 
     - That test passed when it ran alone right after, with `npm test -- tests/browser_host_parent_death.test.ts --test-name-pattern="killing the Serve binary"`. It also passed in five later complete viewer suite runs on 2026-12-01 and 2026-12-02.
+    - On 2026-12-08, CI run 48077013798 of pull request #771, branch `calummoore/element-inspection-browse-and-inspect-62jf`, at merge commit `793af9823`, failed the same test at line 58 in the job `Viewer (Node 22.15.0, shard 5/5)`, with the same `exit code null, signal SIGINT` text and one `[mokly/git-failed]` line. The CI run of the primary branch at `5f12bb2dd`, one parent of that merge, passed it, and the branch does not change the test, `tests/browser/hosts.ts`, the scripts under `scripts/verification/`, or the shim.
   - What the outcome shows:
     - `exit code null, signal SIGINT` means that a SIGINT ended the Node worker itself. A SIGINT that ended the shim instead would still give the worker exit code 1.
     - `stop` sends SIGINT to the Node worker only, not to its process group, in `scripts/verification/serve-process.mjs:31-33`. The worker leads a detached process group, so no terminal SIGINT reaches it.

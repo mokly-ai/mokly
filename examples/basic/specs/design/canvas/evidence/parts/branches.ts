@@ -123,7 +123,7 @@ export const STYLES_CHANGES: CatalogueView = {
 
 /**
  * The styles branch in All, with the entry of the given row selected.
- * Details opens its own state, where it keeps its evidence in Inspect.
+ * Details opens its own state, where it keeps its evidence in the Browse tab.
  */
 export function stylesAll(activeKey: "details" | "welcome"): CatalogueView {
   return {
