@@ -255,9 +255,9 @@ after it builds.
       On a host that deletes earlier files, a mixed page becomes a missing
       page, which decision 3 covers.
     - Costs: the output layout, the static routes, the artifact path rules,
-      and the frame adapter rule change. Each path grows by 72 bytes, which
-      counts against the 1024-byte path limit of the Mokly Cloud receiver. A
-      direct link to a page under `static/` stops working after the next
+      and the frame adapter rule change. Each path grows by 72 bytes. Under
+      option A of decision 4, that counts against the 1024-byte path limit
+      of the Mokly Cloud receiver. A direct link to a page under `static/` stops working after the next
       deployment. A copied public file that names a root-absolute address in
       a place that the build does not read, such as `<base href>`, `action`,
       or an SVG file, loses that target. Decisions 2 and 4 to 7 hold the
