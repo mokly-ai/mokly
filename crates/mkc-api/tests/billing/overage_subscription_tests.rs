@@ -2,7 +2,7 @@
 
 use chrono::Duration;
 use mkc_auth::runtime::Runtime;
-use mkc_billing::entitlements::DatabaseEntitlements;
+use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
 use mkc_billing::seats::worker::SeatReconciler;
 use mkc_store_interface::billing_subscription::BillingOverageItem;
 use mkc_store_interface::github_state::DeliveryStatus;

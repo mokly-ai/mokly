@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: The gateway holds no Mokly key and meters no answer yet, and no turn gets a turn token yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, the usage sink and the refusal of a spent pool, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
@@ -27,8 +27,10 @@ session, which would also work in later turns.
 
 ## Where Logins Live
 
-- The gateway reads the logins of [Agent logins](./agent-logins.md) and
-  Mokly's own API keys from Mokly's database, which every API replica shares.
+- The gateway reads the logins of [Agent logins](./agent-logins.md) from
+  Mokly's database, which every API replica shares.
+- The gateway reads Mokly's own API key from the secret store of the API's
+  environment. Every API replica reads the same key.
 - Its login store and its revocation store keep each
   [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/d0ea2631781f811a6d53f8d9af26a89a3a73d5b9/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
@@ -52,6 +54,17 @@ session, which would also work in later turns.
   own endpoint, or a subscription token.
 - Mokly then marks the login, as
   [Agent logins](./agent-logins.md#refused-logins) says.
+- The gateway also reports a refusal of one of Mokly's own keys. Mokly marks
+  nothing then, and the login order does not change.
+- An alert notifies Mokly's operators at each refusal of one of Mokly's own
+  keys, so that an operator puts a new key in place.
+- Decision: an operator alert, rather than a mark that turns Mokly credits
+  off, a second key, an email from the API, a status command, an alert on
+  turns that end with no usage record, the provider account's guards alone, a
+  timed test request, a failed-answer report from agent-runner, or a job that
+  reads the provider's key list or usage report. Reason: only Mokly can
+  replace its key, and a billing failure reaches Mokly's account owner through
+  Anthropic's billing emails.
 
 ## GitHub Logins
 

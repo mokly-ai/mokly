@@ -2,12 +2,29 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use diesel::sql_types;
 use mkc_db::schema::agent_sessions::agent_turns;
-use mkc_store_interface::agent_turns::{AgentTurns, NewAgentTurn};
+use mkc_domain::ids::{OrganizationId, UserId};
+use mkc_store_interface::agent_turns::{AgentTurnPayer, AgentTurns, NewAgentTurn};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::queries::PgQueries;
+
+/// The payer of a turn, read across the schema modules of sessions and projects.
+const READ_PAYER: &str = "SELECT p.organization_id, s.starter_id FROM agent_turns t
+    JOIN agent_sessions s ON s.id = t.session_id
+    JOIN projects p ON p.id = s.project_id
+    WHERE t.id = $1";
+
+/// One row of `READ_PAYER`.
+#[derive(QueryableByName)]
+struct PayerRow {
+    #[diesel(sql_type = sql_types::Uuid)]
+    organization_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
+    starter_id: Uuid,
+}
 
 impl AgentTurns for PgQueries<'_> {
     fn insert_agent_turn(&mut self, turn: &NewAgentTurn) -> Result<()> {
@@ -36,6 +53,18 @@ impl AgentTurns for PgQueries<'_> {
             .optional()
             .context("check agent turn permit")
             .map(|row| row.is_some())
+    }
+
+    fn agent_turn_payer(&mut self, id: Uuid) -> Result<Option<AgentTurnPayer>> {
+        let row = diesel::sql_query(READ_PAYER)
+            .bind::<sql_types::Uuid, _>(id)
+            .get_result::<PayerRow>(self.connection)
+            .optional()
+            .context("read agent turn payer")?;
+        Ok(row.map(|row| AgentTurnPayer {
+            workspace: OrganizationId(row.organization_id),
+            starter: UserId(row.starter_id),
+        }))
     }
 
     fn revoke_agent_turn(&mut self, id: Uuid, token_digest: &str, at: DateTime<Utc>) -> Result<()> {

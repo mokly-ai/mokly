@@ -2832,6 +2832,56 @@ My calls of 2026-12-06, under decision 181 C. Cal can reverse each one.
   serves the turn that picked it, because a turn keeps its login until it
   ends (decision 14).
 
+My calls of 2026-12-08, from the last TODO of this milestone, under decision
+181 C. Cal can reverse each one.
+
+- Each stable environment has one Mokly key: an Anthropic API key in the
+  Secret Manager ID `mkc-{environment}-anthropic-api-key`. Helm mounts it
+  into the API with CSI while `moklyCredits.enabled` is true, and the API
+  reads it at startup as `MKC_ANTHROPIC_API_KEY`. A pull request preview and
+  local development have no Mokly key, so they serve no Mokly credits.
+  Reason: the task asked for the shape of the other `mkc-` secrets, with
+  names for `main-preview` and production, and decision 1100 did not choose
+  a second key (its option C).
+- A turn on Mokly credits names the fixed login ID `mokly-claude` in its
+  token. A stored login has a UUID, so it never takes that ID. A new Mokly
+  key keeps the ID, and the gateway reads the key at each request, so a
+  running turn goes on with the new key. Reason: a Mokly key gets no mark
+  (decision 1100 A), so it needs no new ID at each replace, as decision 401
+  D gives the logins of members.
+- The usage sink meters only `mokly-claude` (decision 50 B). It charges each
+  record in one transaction to the turn's workspace, with the session's
+  starter as the payer, and it makes no second attempt. A failed charge logs
+  an error, and Mokly absorbs that answer. Reason: only the starter sends
+  (`agent-sessions.md`), the gateway calls the sink once for each record,
+  and the monthly comparison of `agent-usage.md` finds a lost record.
+- The revocation store refuses each request of a turn on Mokly credits
+  while the turn's workspace and starter have no Mokly credits. It refuses
+  a Git request of that turn too. Reason: the call of 2026-12-02 above puts
+  the refusal in the revocation store, which sees no route, and Milestone 11
+  stops the turn.
+- The turn issuer takes the login that the order of decision 14 picks. For
+  Mokly credits it names `mokly-claude`, and it says whether the gateway
+  holds a Mokly key. Reason: Milestone 11 then counts Mokly credits as none
+  where no key exists.
+- An invalid `MKC_ANTHROPIC_API_KEY` stops the API at startup, as an invalid
+  `MKC_SECRET_KEYS` does. A key follows the rule of a stored key: 1 to 4096
+  visible ASCII characters. Reason: a rollout with a bad key then fails at
+  once, and the earlier pods keep serving.
+- The alert of a refused Mokly key notifies at most once in 5 minutes and
+  closes 30 minutes after the last refusal, as the alert of a stopped
+  overage report does.
+- The chart refuses `moklyCredits.enabled` in a pull request preview and
+  without `agentLogins.enabled`, as it refuses billing in a pull request
+  preview. Reason: the flag mounts no key in a preview, and without the key
+  list the API serves no gateway, so an operator would turn on Mokly credits
+  that cannot work. Neither flag is on `origin/main`, so rule 185 makes this
+  a design call.
+- The check of a new build sandbox template also refuses the variables
+  `MKC_ANTHROPIC_API_KEY` and `MKC_SECRET_KEYS`, as it refuses the API's
+  other secrets. Reason: user build code runs in that sandbox. Neither
+  variable is on `origin/main`, so rule 185 makes this a design call.
+
 **Calls from GitHub access (Milestone 32)**
 
 My calls of 2026-12-08, under decision 181 C. Cal can reverse each one. The

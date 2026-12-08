@@ -73,6 +73,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             finalization_grace_seconds: DEFAULT_FINALIZATION_GRACE_SECONDS,
         }),
         secret_keys: Vec::new(),
+        mokly_claude_key: None,
         http_loopback: false,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,

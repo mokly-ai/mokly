@@ -109,3 +109,29 @@ resource "google_monitoring_alert_policy" "billing_overage_verification_failed" 
     }
   }
 }
+
+resource "google_monitoring_alert_policy" "mokly_key_refused" {
+  project               = var.project
+  display_name          = "mkc-${var.environment}: Mokly key refused"
+  combiner              = "OR"
+  enabled               = true
+  notification_channels = var.notification_channels
+  conditions {
+    display_name = "Anthropic refused the Mokly key"
+    condition_matched_log {
+      filter = "resource.type=\"k8s_container\" AND resource.labels.namespace_name=\"mkc-${var.environment}\" AND resource.labels.container_name=\"api\" AND jsonPayload.fields.message=\"mokly key refused\""
+    }
+  }
+  alert_strategy {
+    notification_rate_limit { period = "300s" }
+    auto_close = "1800s"
+  }
+  documentation {
+    mime_type = "text/markdown"
+    content   = "Anthropic refused Mokly's own API key, the Mokly key. Each turn on Mokly credits fails until an operator puts a new key in place. Follow [the Mokly keys runbook](https://github.com/mokly-ai/mokly/blob/main/docs/ops/mokly-keys.md)."
+    links {
+      display_name = "Mokly key replacement"
+      url          = "https://github.com/mokly-ai/mokly/blob/main/docs/ops/mokly-keys.md"
+    }
+  }
+}

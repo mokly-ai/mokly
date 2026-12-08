@@ -1,11 +1,14 @@
-//! Compose the gateway with its Postgres stores and the turn issuer.
+//! Compose the gateway with its Postgres stores, its usage sink and the turn
+//! issuer.
 
 use std::sync::Arc;
 
 use axum::Router;
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
 use mkc_config::github::GitHubSettings;
 use mkc_store_interface::store::Store;
+use runner_protocol::sensitive::SensitiveString;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
 
@@ -17,6 +20,7 @@ use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
 use super::revocation_store::PostgresRevocationStore;
+use super::usage_sink::MoklyUsageSink;
 
 /// The path under which the API serves the gateway routes.
 const GATEWAY_PATH: &str = "/gateway";
@@ -44,6 +48,14 @@ impl ModelGateway {
     }
 }
 
+/// What the gateway needs to serve and charge Mokly credits.
+pub(crate) struct MoklyCredits {
+    /// Mokly's Anthropic API key, or `None` to serve no Mokly credits.
+    pub(crate) key: Option<SensitiveString>,
+    /// The policy that checks and charges the Mokly credits of each turn.
+    pub(crate) entitlements: Arc<dyn Entitlements>,
+}
+
 /// Compose the gateway over the logins and grants that `key_ring` sealed and
 /// the turn rows.
 ///
@@ -56,34 +68,47 @@ pub(crate) fn compose(
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
     github: Option<&GitHubSettings>,
+    credits: MoklyCredits,
 ) -> Result<ModelGateway> {
     let github = github
         .map(GitHubApp::new)
         .transpose()
         .context("read the GitHub token URL")?;
-    let logins = Arc::new(PostgresLoginStore::new(
-        store.clone(),
-        key_ring,
-        runtime.clone(),
-        github,
-    ));
-    assemble(key_parts, logins, store, runtime, api_origin)
+    let MoklyCredits { key, entitlements } = credits;
+    let mokly_credits = key.is_some();
+    let logins = PostgresLoginStore::new(store.clone(), key_ring, runtime.clone(), github)
+        .with_mokly_key(key);
+    assemble(
+        key_parts,
+        Arc::new(logins),
+        store,
+        runtime,
+        api_origin,
+        mokly_credits,
+        entitlements,
+    )
 }
 
 /// Compose the gateway with the given login store.
+///
+/// `mokly_credits` says whether `logins` holds a Mokly key, and
+/// `entitlements` checks and charges the Mokly credits of each turn.
 pub(super) fn assemble(
     key_parts: &[(String, [u8; 32])],
     logins: Arc<dyn LoginStore>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
+    mokly_credits: bool,
+    entitlements: Arc<dyn Entitlements>,
 ) -> Result<ModelGateway> {
     let keys = derive_keys(key_parts).context("derive turn-token keys")?;
+    let usage = MoklyUsageSink::new(store.clone(), runtime.clone(), entitlements.clone());
     let gateway = Gateway::new(GatewaySettings {
         keys: keys.verifying,
         logins,
-        revocations: Arc::new(PostgresRevocationStore::new(store, runtime)),
-        usage: None,
+        revocations: Arc::new(PostgresRevocationStore::new(store, runtime, entitlements)),
+        usage: Some(Arc::new(usage)),
     })
     .context("initialize model gateway")?;
     let gateway_url = format!("{api_origin}{GATEWAY_PATH}{CLAUDE_MODEL_PATH}");
@@ -94,6 +119,7 @@ pub(super) fn assemble(
             keys.signing,
             gateway_url,
             git_credential_url,
+            mokly_credits,
         )),
     })
 }

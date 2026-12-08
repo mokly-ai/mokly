@@ -9,6 +9,10 @@ if [ -f "$secrets_dir/secret-keys" ]; then
   MKC_SECRET_KEYS=$(cat "$secrets_dir/secret-keys")
   export MKC_SECRET_KEYS
 fi
+if [ -f "$secrets_dir/anthropic-api-key" ]; then
+  MKC_ANTHROPIC_API_KEY=$(cat "$secrets_dir/anthropic-api-key")
+  export MKC_ANTHROPIC_API_KEY
+fi
 verifier_file="$secrets_dir/preview-sign-in"
 if [ -f "$verifier_file" ]; then
   verifier=$(cat "$verifier_file")

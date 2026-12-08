@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No caller charges the pools yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) meters each answer and refuses a spent pool, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
+Status: No caller charges the session minutes yet, and no turn runs on Mokly credits yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This

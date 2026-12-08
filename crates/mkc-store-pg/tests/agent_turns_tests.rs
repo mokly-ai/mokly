@@ -11,7 +11,7 @@ use mkc_db::schema::agent_sessions::agent_turns;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
-use mkc_store_interface::agent_turns::NewAgentTurn;
+use mkc_store_interface::agent_turns::{AgentTurnPayer, NewAgentTurn};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
@@ -24,20 +24,16 @@ use uuid::Uuid;
 const SESSION: Uuid = Uuid::from_u128(2);
 const REVOKED: Uuid = Uuid::from_u128(3);
 const ENDED: Uuid = Uuid::from_u128(4);
+const RUNNING: Uuid = Uuid::from_u128(5);
 const MISSING: Uuid = Uuid::from_u128(99);
+const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(20));
+const STARTER: UserId = UserId(Uuid::from_u128(23));
 
 #[test]
 fn turn_permits_require_the_live_row_and_matching_digest() {
-    let Some(schema) = ScratchSchema::create("agent_turns_store") else {
+    let Some((schema, store)) = seeded_store("agent_turns_store") else {
         return;
     };
-    DieselMigrations.migrate(schema.scoped_url()).unwrap();
-    let store = PgStoreFactory {
-        runtime: Arc::new(SystemRuntime),
-    }
-    .connect(schema.scoped_url())
-    .unwrap();
-    seed_session(store.as_ref());
     edit(store.as_ref(), |queries| {
         queries.insert_agent_turn(&turn(REVOKED, "digest-1"))?;
         queries.insert_agent_turn(&turn(ENDED, "digest-2"))
@@ -84,6 +80,25 @@ fn turn_permits_require_the_live_row_and_matching_digest() {
     );
 }
 
+#[test]
+fn a_turn_is_paid_by_its_session_starter_in_the_project_workspace() {
+    let Some((_schema, store)) = seeded_store("agent_turn_payer") else {
+        return;
+    };
+    edit(store.as_ref(), |queries| {
+        queries.insert_agent_turn(&turn(RUNNING, "digest-1"))
+    });
+
+    assert_eq!(
+        payer(store.as_ref(), RUNNING),
+        Some(AgentTurnPayer {
+            workspace: WORKSPACE,
+            starter: STARTER,
+        })
+    );
+    assert_eq!(payer(store.as_ref(), MISSING), None, "unknown turn");
+}
+
 fn turn(id: Uuid, digest: &str) -> NewAgentTurn {
     NewAgentTurn {
         id,
@@ -99,17 +114,34 @@ fn time(seconds: i64) -> DateTime<Utc> {
     DateTime::from_timestamp(1_700_000_000 + seconds, 0).unwrap()
 }
 
+/// A migrated scratch schema whose session was started by another member
+/// than the creator of its branch.
+fn seeded_store(name: &str) -> Option<(ScratchSchema, Arc<dyn Store>)> {
+    let schema = ScratchSchema::create(name)?;
+    DieselMigrations.migrate(schema.scoped_url()).unwrap();
+    let store = PgStoreFactory {
+        runtime: Arc::new(SystemRuntime),
+    }
+    .connect(schema.scoped_url())
+    .unwrap();
+    seed_session(store.as_ref());
+    Some((schema, store))
+}
+
 fn seed_session(store: &dyn Store) {
-    let workspace = OrganizationId(Uuid::from_u128(20));
     let project = ProjectId(Uuid::from_u128(1));
     let branch = Uuid::from_u128(22);
-    let actor = SessionActor {
+    let creator = SessionActor {
         id: UserId(Uuid::from_u128(21)),
+        name: "Creator".into(),
+    };
+    let starter = SessionActor {
+        id: STARTER,
         name: "Starter".into(),
     };
     edit(store, |queries| {
         queries.insert_organization(&Organization {
-            id: workspace,
+            id: WORKSPACE,
             name: "Workspace".into(),
             slug: "workspace".parse().unwrap(),
             version: 1,
@@ -118,7 +150,7 @@ fn seed_session(store: &dyn Store) {
         })?;
         queries.insert_project(&Project {
             id: project,
-            organization_id: workspace,
+            organization_id: WORKSPACE,
             name: "Project".into(),
             slug: "project".parse().unwrap(),
             repository: "owner/repository".into(),
@@ -133,7 +165,7 @@ fn seed_session(store: &dyn Store) {
             project_id: project,
             name: "starter/project".into(),
             start_branch: "main".into(),
-            creator: actor.clone(),
+            creator: creator.clone(),
             created_at: time(0),
         })?;
         queries.insert_agent_session(&SessionStart {
@@ -141,7 +173,7 @@ fn seed_session(store: &dyn Store) {
             project_id: project,
             agent_branch_id: branch,
             agent: SessionAgent::Claude,
-            starter: actor.clone(),
+            starter: starter.clone(),
             created_at: time(0),
         })
     });
@@ -156,6 +188,17 @@ fn permits(store: &dyn Store, id: Uuid, digest: &str) -> bool {
     store
         .read(&mut Callback(&mut |queries| {
             result = Some(queries.agent_turn_permits(id, digest)?);
+            Ok(())
+        }))
+        .unwrap();
+    result.unwrap()
+}
+
+fn payer(store: &dyn Store, id: Uuid) -> Option<AgentTurnPayer> {
+    let mut result = None;
+    store
+        .read(&mut Callback(&mut |queries| {
+            result = Some(queries.agent_turn_payer(id)?);
             Ok(())
         }))
         .unwrap();

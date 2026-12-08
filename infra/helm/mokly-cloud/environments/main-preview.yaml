@@ -4,3 +4,5 @@ database:
   mode: cloudsql
 agentLogins:
   enabled: false
+moklyCredits:
+  enabled: false

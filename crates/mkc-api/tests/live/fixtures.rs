@@ -105,6 +105,7 @@ pub(super) fn settings(database_url: &str, bind: SocketAddr, files: &Path) -> Se
         billing: None,
         builds: None,
         secret_keys: Vec::new(),
+        mokly_claude_key: None,
         http_loopback: false,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,

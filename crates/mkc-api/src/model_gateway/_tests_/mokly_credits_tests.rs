@@ -1,0 +1,215 @@
+//! Turns on Mokly credits over Postgres: the Mokly key at the provider, the
+//! charge of each answer, the refusal of spent credits, and the alert line of
+//! a refused key.
+
+#![allow(clippy::unwrap_used)]
+
+use axum::body::to_bytes;
+use axum::http::StatusCode;
+use diesel::prelude::*;
+use mkc_db::schema::agent_logins::agent_logins;
+use mkc_db::schema::agent_usage::agent_usage_entries;
+use mkc_store_interface::agent_logins::TurnLogin;
+use mkc_store_interface::store::Callback;
+use mokly_test_support::capture::Trace;
+use serde_json::{Value, json};
+use tokio::runtime::Builder;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+use crate::agent_sessions::tests::seed::WORKSPACE;
+use crate::agent_sessions::tests::support::{Fixture, Reader};
+
+use super::capture::{error_events, fields, logged};
+use super::support::{
+    MOKLY_KEY, assert_invalid_turn, connect, gateway_fixture, local_provider, model_request,
+    start_turn, start_turn_by,
+};
+use super::upstream::{Recorded, Upstream};
+
+/// A Claude answer of 1 000 input and 500 output tokens.
+const ANSWER: &str = r#"{"id":"answer","model":"claude-sonnet-5-5","usage":{"input_tokens":1000,"output_tokens":500}}"#;
+/// The list price of `ANSWER` in nanocents. Claude Sonnet 5.5 costs 2 US
+/// dollars a million input tokens and 10 a million output tokens:
+/// 1 000 × 200 000 + 500 × 1 000 000 = 700 000 000, which is 0.7 cents.
+const ANSWER_COST: i64 = 700_000_000;
+/// The 5 US dollars of a new account's trial credit, in nanocents.
+const TRIAL_CREDIT: i64 = 500_000_000_000;
+/// The personal key of the workspace owner.
+const OWN_KEY: &str = "provider-key";
+
+/// One entry of the usage ledger: its workspace, turn, login, payer, model,
+/// input and output tokens, and cost.
+type Charge = (
+    Uuid,
+    Option<String>,
+    Option<String>,
+    Option<Uuid>,
+    Option<String>,
+    Option<i64>,
+    Option<i64>,
+    i64,
+);
+
+#[tokio::test]
+async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_charges_its_starter() {
+    let Some(fixture) = gateway_fixture() else {
+        return;
+    };
+    let upstream = Upstream::answering(200, ANSWER);
+    let gateway = local_provider(&fixture, &upstream.origin);
+    let personal = connect(&fixture, &own_key()).await;
+    let issuer = gateway.issuer.as_ref();
+    let (turn, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
+    let (_, own) = start_turn(&fixture, issuer, personal);
+
+    for credential in [&credits, &own] {
+        let response = gateway.router().oneshot(model_request(credential)).await;
+        let response = response.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        to_bytes(response.into_body(), 1024).await.unwrap();
+    }
+    gateway.gateway.finish().await;
+
+    assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
+    assert_eq!(
+        charges(&fixture),
+        [(
+            WORKSPACE.0,
+            Some(turn.to_string()),
+            Some("mokly-claude".into()),
+            Some(Reader::Owner.id().0),
+            Some("claude-sonnet-5-5".into()),
+            Some(1_000),
+            Some(500),
+            ANSWER_COST,
+        )]
+    );
+    assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
+}
+
+#[tokio::test]
+async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going() {
+    let Some(fixture) = gateway_fixture() else {
+        return;
+    };
+    let upstream = Upstream::answering(200, ANSWER);
+    let gateway = local_provider(&fixture, &upstream.origin);
+    let personal = connect(&fixture, &own_key()).await;
+    spend_trial_credit(&fixture, Reader::Owner);
+    let issuer = gateway.issuer.as_ref();
+    let (_, spent) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
+    let (_, left) = start_turn_by(&fixture, issuer, Reader::Admin, TurnLogin::MoklyCredits);
+    let (_, own) = start_turn(&fixture, issuer, personal);
+
+    let refused = gateway.router().oneshot(model_request(&spent)).await;
+    assert_invalid_turn(refused.unwrap()).await;
+    for credential in [&left, &own] {
+        let response = gateway.router().oneshot(model_request(credential)).await;
+        let response = response.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        to_bytes(response.into_body(), 1024).await.unwrap();
+    }
+    gateway.gateway.finish().await;
+
+    assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
+}
+
+#[test]
+fn a_refused_mokly_key_logs_the_alert_line_and_marks_no_login() {
+    let runtime = Builder::new_current_thread().enable_all().build().unwrap();
+    let Some(fixture) = runtime.block_on(async { gateway_fixture() }) else {
+        return;
+    };
+    let upstream = Upstream::start(401);
+    let gateway = runtime.block_on(async { local_provider(&fixture, &upstream.origin) });
+    let credential = runtime.block_on(async {
+        connect(&fixture, &own_key()).await;
+        let issuer = gateway.issuer.as_ref();
+        start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits).1
+    });
+    let trace = Trace::default();
+
+    let status = trace.in_scope(|| {
+        runtime.block_on(async {
+            let response = gateway.router().oneshot(model_request(&credential)).await;
+            gateway.gateway.finish().await;
+            response.unwrap().status()
+        })
+    });
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        error_events(&trace),
+        [fields(&[
+            ("message", "mokly key refused"),
+            ("refusal", r#""unauthorized""#),
+        ])]
+    );
+    assert!(!logged(&trace, MOKLY_KEY), "the Mokly key was logged");
+    assert_eq!(refused_logins(&fixture), 0);
+    assert_eq!(upstream.finish(), [recorded(MOKLY_KEY)]);
+}
+
+/// The owner's personal login: an Anthropic API key.
+fn own_key() -> Value {
+    json!({"kind": "api-key", "apiKey": OWN_KEY})
+}
+
+/// A model request of the fixture that reached the local provider with `key`.
+fn recorded(key: &str) -> Recorded {
+    Recorded {
+        path: "/v1/messages".into(),
+        body: "{}".into(),
+        authorization: None,
+        api_key: Some(key.into()),
+        beta: Some("claude-code-20250219".into()),
+        user_agent: Some("claude-cli/1".into()),
+    }
+}
+
+fn charges(fixture: &Fixture) -> Vec<Charge> {
+    agent_usage_entries::table
+        .select((
+            agent_usage_entries::organization_id,
+            agent_usage_entries::turn_id,
+            agent_usage_entries::login_id,
+            agent_usage_entries::payer_user_id,
+            agent_usage_entries::model,
+            agent_usage_entries::input_tokens,
+            agent_usage_entries::output_tokens,
+            agent_usage_entries::cost_nanocents,
+        ))
+        .load(&mut fixture.connection())
+        .unwrap()
+}
+
+fn trial_spent(fixture: &Fixture, reader: Reader) -> i64 {
+    let mut spent = None;
+    fixture
+        .store
+        .read(&mut Callback(&mut |queries| {
+            spent = Some(queries.trial_credit_spent(reader.id())?);
+            Ok(())
+        }))
+        .unwrap();
+    spent.unwrap()
+}
+
+fn spend_trial_credit(fixture: &Fixture, reader: Reader) {
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            queries.lock_trial_credit(reader.id())?;
+            queries.set_trial_credit_spent(reader.id(), TRIAL_CREDIT)
+        }))
+        .unwrap();
+}
+
+fn refused_logins(fixture: &Fixture) -> i64 {
+    agent_logins::table
+        .filter(agent_logins::refusal.is_not_null())
+        .count()
+        .get_result(&mut fixture.connection())
+        .unwrap()
+}

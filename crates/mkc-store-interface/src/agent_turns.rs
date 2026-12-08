@@ -1,6 +1,7 @@
 //! Durable turn-token records used by the model gateway.
 
 use chrono::{DateTime, Utc};
+use mkc_domain::ids::{OrganizationId, UserId};
 use uuid::Uuid;
 
 use crate::error::Result;
@@ -22,6 +23,15 @@ pub struct NewAgentTurn {
     pub expires_at: DateTime<Utc>,
 }
 
+/// The workspace and the member that pay for the Mokly credits of a turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AgentTurnPayer {
+    /// Workspace of the project in which the turn runs.
+    pub workspace: OrganizationId,
+    /// Starter of the turn's session, who sends each of its messages.
+    pub starter: UserId,
+}
+
 /// Queries for turn-token records.
 #[unimock::unimock(api = AgentTurnsMock)]
 pub trait AgentTurns {
@@ -29,6 +39,8 @@ pub trait AgentTurns {
     fn insert_agent_turn(&mut self, turn: &NewAgentTurn) -> Result<()>;
     /// Check the token digest and that the turn is still running.
     fn agent_turn_permits(&mut self, id: Uuid, token_digest: &str) -> Result<bool>;
+    /// Read the payer of a turn, or `None` for an unknown turn.
+    fn agent_turn_payer(&mut self, id: Uuid) -> Result<Option<AgentTurnPayer>>;
     /// Revoke a matching token when it has not already been revoked.
     fn revoke_agent_turn(&mut self, id: Uuid, token_digest: &str, at: DateTime<Utc>) -> Result<()>;
     /// Mark a turn ended when it has not already ended.

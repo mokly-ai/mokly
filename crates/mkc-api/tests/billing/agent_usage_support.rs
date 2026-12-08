@@ -182,11 +182,15 @@ pub(super) fn time(day: u32) -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 12, day, 0, 0, 0).unwrap()
 }
 
-pub(super) fn verified_policy() -> DatabaseEntitlements {
-    DatabaseEntitlements::new(Some(VerifiedOveragePrice {
+pub(super) fn verified_price() -> VerifiedOveragePrice {
+    VerifiedOveragePrice {
         price_id: OVERAGE_PRICE.into(),
         meter_id: OVERAGE_METER.into(),
-    }))
+    }
+}
+
+pub(super) fn verified_policy() -> DatabaseEntitlements {
+    DatabaseEntitlements::new(Some(verified_price()))
 }
 
 pub(super) fn model(searches: u64) -> ModelUsage {

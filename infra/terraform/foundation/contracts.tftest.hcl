@@ -426,9 +426,10 @@ run "stable_environment_inventory" {
       keys(module.storage) == ["main-preview", "production"] &&
       keys(module.secrets) == ["main-preview", "production"] &&
       alltrue([for environment, secrets in module.secrets :
-        length(secrets.ids) == 14 &&
+        length(secrets.ids) == 15 &&
         secrets.ids["e2b-api-key"] == "mkc-${environment}-e2b-api-key" &&
-        secrets.ids["secret-keys"] == "mkc-${environment}-secret-keys"
+        secrets.ids["secret-keys"] == "mkc-${environment}-secret-keys" &&
+        secrets.ids["anthropic-api-key"] == "mkc-${environment}-anthropic-api-key"
       ]) &&
       length(google_project_iam_member.sql) == 12 &&
       length(google_project_iam_member.database_reset) == 2 &&

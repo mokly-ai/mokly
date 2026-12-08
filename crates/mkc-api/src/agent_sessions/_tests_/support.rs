@@ -139,6 +139,7 @@ impl Fixture {
             billing: None,
             builds: None,
             secret_keys,
+            mokly_claude_key: None,
             http_loopback,
             publications: PublicationSettings {
                 upload_memory_bytes: 536_870_912,

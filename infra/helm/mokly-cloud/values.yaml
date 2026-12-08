@@ -32,6 +32,8 @@ billing:
   finalizationGraceSeconds: 3600
 agentLogins:
   enabled: false
+moklyCredits:
+  enabled: false
 builds:
   enabled: false
   template: ""

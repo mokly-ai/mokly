@@ -16,7 +16,7 @@ run "contracts" {
     condition = toset(keys(google_secret_manager_secret_iam_member.workload)) == toset([
       "api/catalogue-signing-key", "api/postmark-token", "api/github-app-key",
       "api/github-client-secret", "api/github-webhook-secret", "api/stripe-secret-key",
-      "api/stripe-webhook-secret", "api/e2b-api-key", "api/secret-keys",
+      "api/stripe-webhook-secret", "api/e2b-api-key", "api/secret-keys", "api/anthropic-api-key",
       "catalogue/catalogue-signing-key"
     ])
     error_message = "Stable APIs read the encryption keys and other API secrets. The catalogue server reads only the signing key."
@@ -30,7 +30,7 @@ run "contracts" {
     error_message = "Managed CSI must read environment secrets as the annotated Google service accounts."
   }
   assert {
-    condition     = length(google_secret_manager_secret.this) == 14
+    condition     = length(google_secret_manager_secret.this) == 15
     error_message = "The foundation owns stable secret IDs, never their values."
   }
   assert {
@@ -58,7 +58,7 @@ run "production_readers" {
     }
   }
   assert {
-    condition = length(google_secret_manager_secret.this) == 14 && length(google_secret_manager_secret_iam_member.workload) == 10 && alltrue([
+    condition = length(google_secret_manager_secret.this) == 15 && length(google_secret_manager_secret_iam_member.workload) == 11 && alltrue([
       for key, binding in google_secret_manager_secret_iam_member.workload :
       binding.member == "serviceAccount:${var.workload_emails[split("/", key)[0]]}" &&
       binding.secret_id == "mkc-production-${split("/", key)[1]}"

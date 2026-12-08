@@ -1,4 +1,4 @@
-"""Encryption keys from preview deployment through API startup."""
+"""Encryption keys from preview deployment through API startup, and the API's mounted key files."""
 
 import base64
 import json
@@ -98,26 +98,28 @@ class PreviewSecretKeysTests(unittest.TestCase):
             self.assertNotIn(value, result.stdout + result.stderr)
 
     def test_api_entrypoint_exports_key_only_when_the_file_exists(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            file = directory / "secret-keys"
-            value = "test-key:" + "A" * 43
-            file.write_text(value)
-            observed = directory / "observed"
-            variables = dict(
-                os.environ, MKC_SECRETS_DIR=temporary, MKC_API_BIN="/bin/sh", MKC_TEST_OBSERVED=str(observed),
-            )
-            variables.pop("MKC_SECRET_KEYS", None)
-            command = [
-                "/bin/sh", str(ROOT / "infra/docker/entrypoint.sh"), "-c",
-                'printf "%s" "${MKC_SECRET_KEYS-unset}" > "$MKC_TEST_OBSERVED"',
-            ]
-            mounted = subprocess.run(command, env=variables, capture_output=True, text=True, timeout=10)
-            self.assertEqual(mounted.returncode, 0, mounted.stderr)
-            self.assertEqual(observed.read_text(), value)
-            self.assertEqual((mounted.stdout, mounted.stderr), ("", ""))
+        for name, variable in (("secret-keys", "MKC_SECRET_KEYS"),
+                               ("anthropic-api-key", "MKC_ANTHROPIC_API_KEY")):
+            with self.subTest(file=name), tempfile.TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                file = directory / name
+                value = "test-key:" + "A" * 43
+                file.write_text(value)
+                observed = directory / "observed"
+                variables = dict(
+                    os.environ, MKC_SECRETS_DIR=temporary, MKC_API_BIN="/bin/sh", MKC_TEST_OBSERVED=str(observed),
+                )
+                variables.pop(variable, None)
+                command = [
+                    "/bin/sh", str(ROOT / "infra/docker/entrypoint.sh"), "-c",
+                    f'printf "%s" "${{{variable}-unset}}" > "$MKC_TEST_OBSERVED"',
+                ]
+                mounted = subprocess.run(command, env=variables, capture_output=True, text=True, timeout=10)
+                self.assertEqual(mounted.returncode, 0, mounted.stderr)
+                self.assertEqual(observed.read_text(), value)
+                self.assertEqual((mounted.stdout, mounted.stderr), ("", ""))
 
-            file.unlink()
-            absent = subprocess.run(command, env=variables, capture_output=True, text=True, timeout=10)
-            self.assertEqual(absent.returncode, 0, absent.stderr)
-            self.assertEqual(observed.read_text(), "unset")
+                file.unlink()
+                absent = subprocess.run(command, env=variables, capture_output=True, text=True, timeout=10)
+                self.assertEqual(absent.returncode, 0, absent.stderr)
+                self.assertEqual(observed.read_text(), "unset")

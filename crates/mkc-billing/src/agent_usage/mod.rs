@@ -12,4 +12,5 @@ pub use self::model::{ModelAgent, ModelUsage, TokenUsage};
 pub use self::pool::AgentPool;
 pub use self::pricing::{NANOCENTS_PER_CENT, model_cost_nanocents};
 
+pub(crate) use self::charge::model_entry;
 pub(crate) use self::pool::{PoolSnapshot, trial_left};

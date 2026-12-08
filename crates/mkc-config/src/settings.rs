@@ -14,6 +14,7 @@ use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
 use crate::desktop::DesktopConfig;
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
+use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_claude_key};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
@@ -92,6 +93,8 @@ pub struct Settings {
     pub preview_sign_in: Option<PreviewSignInSettings>,
     /// Ordered encryption keys. The first key seals new credentials.
     pub secret_keys: Vec<SecretKey>,
+    /// Mokly's Anthropic API key, which pays for Mokly credits, when configured.
+    pub mokly_claude_key: Option<MoklyKey>,
     /// Admit HTTP on loopback for options that support local development.
     pub http_loopback: bool,
     /// Separate catalogue origin, storage and private access configuration.
@@ -113,7 +116,9 @@ impl Environment for ProcessEnvironment {
         match env::var(key) {
             Ok(value) => Some(value),
             Err(env::VarError::NotPresent) => None,
-            Err(env::VarError::NotUnicode(_)) if key == SECRET_KEYS => Some("\u{fffd}".to_owned()),
+            Err(env::VarError::NotUnicode(_)) if matches!(key, SECRET_KEYS | ANTHROPIC_API_KEY) => {
+                Some("\u{fffd}".to_owned())
+            }
             Err(env::VarError::NotUnicode(_)) => Some(String::new()),
         }
     }
@@ -203,6 +208,7 @@ impl ConfigProvider for EnvironmentConfig {
             .load(capabilities.http_loopback)?,
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
             secret_keys: read_secret_keys(self.environment.as_ref())?,
+            mokly_claude_key: read_mokly_claude_key(self.environment.as_ref())?,
             http_loopback: capabilities.http_loopback,
             publications,
         })

@@ -57,6 +57,7 @@ pub(super) fn settings_url(
         }),
         billing: None,
         secret_keys: Vec::new(),
+        mokly_claude_key: None,
         http_loopback: false,
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,

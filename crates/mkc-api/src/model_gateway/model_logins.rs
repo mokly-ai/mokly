@@ -68,7 +68,7 @@ impl PostgresLoginStore {
 }
 
 /// The mark of each refusal that lasts until the owner acts.
-fn stored_refusal(refusal: LoginRefusal) -> AgentLoginRefusal {
+pub(super) fn stored_refusal(refusal: LoginRefusal) -> AgentLoginRefusal {
     match refusal {
         LoginRefusal::Unauthorized | LoginRefusal::UnauthorizedAfterRefresh => {
             AgentLoginRefusal::Unauthorized

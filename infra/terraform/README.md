@@ -21,7 +21,9 @@ the deploy workflow owns the origin Worker script and routes; Terraform never
 declares them.
 Environment owns SQL resources, DNS, reserved ingress IP, Cloud Armor and the
 publication and billing-delivery dead-letter alerts with required existing
-notification channels. Foundation creates three stable-only Stripe secret IDs:
+notification channels. Its `Mokly key refused` alert notifies the operators
+when Anthropic refuses the API's Mokly key, at most once in 5 minutes, and
+links [Mokly keys](../../docs/ops/mokly-keys.md). Foundation creates three stable-only Stripe secret IDs:
 `stripe-secret-key`, `stripe-webhook-secret` and `stripe-catalogue-key`. The API
 Google account receives CSI access to the first two; only the deploy identity
 can read the catalogue key.
@@ -33,6 +35,9 @@ Foundation creates `secret-keys` for each stable environment. Only that
 environment's API Google account can read it. See
 [Agent login encryption keys](../../docs/ops/secrets.md#agent-login-encryption-keys)
 for provisioning and enablement.
+Foundation also creates `anthropic-api-key`, the Mokly key, for each stable
+environment. Only that environment's API Google account can read it. See
+[Mokly keys](../../docs/ops/mokly-keys.md) for provisioning and enablement.
 Foundation also owns three operator-only desktop release backup IDs. No
 identity receives a reader grant on them; see
 [Desktop release secrets](../../docs/ops/secrets.md#desktop-release-secrets).
@@ -449,7 +454,7 @@ other deploy bucket grant; its inventory audits every bucket binding.
 - `foundation/environments.tf` — the per-environment identity, storage and secrets module instances, the SQL and reset IAM members and the deploy secret-access bindings.
 - `foundation/contracts.tftest.hcl` — the policy test that audits every bucket binding and the deploy grants.
 - `foundation/foundation-roles.tftest.hcl` — the test that pins both foundation permission lists and the foundation identity's grants.
-- `environment/` — the stable root: `main.tf` composes the naming, SQL and DNS modules and reserves the global ingress address, `armor.tf` holds the Cloud Armor policy and `alerts.tf` the dead-letter alerts.
+- `environment/` — the stable root: `main.tf` composes the naming, SQL and DNS modules and reserves the global ingress address, `armor.tf` holds the Cloud Armor policy and `alerts.tf` the dead-letter alerts and the Mokly key refusal alert.
 - `modules/naming` — the provider-free account, namespace and bucket names; `modules/dns`, `modules/sql`, `modules/gke`, `modules/network`, `modules/identity`, `modules/storage`, `modules/secrets` and `modules/github` — one provider resource group each, with their mock-provider tests.
 
 ### Related Docs

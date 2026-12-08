@@ -5,7 +5,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{DateTime, TimeDelta, Utc};
 use ed25519_dalek::SigningKey;
 use mkc_domain::ids::UserId;
-use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind};
+use mkc_store_interface::agent_logins::{AgentLoginKind, TurnLogin};
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::error::{Error, Result};
 use mkc_store_interface::store::Queries;
@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::keys::TurnSigningKey;
+use super::mokly_keys::MOKLY_CLAUDE_LOGIN_ID;
 
 /// The lifetime of a turn token: the 2-hour cap of a turn and 10 minutes.
 const TURN_TOKEN_LIFETIME: TimeDelta = TimeDelta::minutes(2 * 60 + 10);
@@ -31,6 +32,8 @@ enum IssueError {
     Expiry,
     #[error("[mkc-api/model_gateway/issuer] cannot sign the turn token")]
     Signing,
+    #[error("[mkc-api/model_gateway/issuer] no Mokly key for a turn on Mokly credits")]
+    NoMoklyKey,
 }
 
 /// Issue the credential of each new turn inside the caller's transaction.
@@ -42,15 +45,20 @@ pub(crate) trait TurnCredentialIssuer: Send + Sync {
     /// The token expires `TURN_TOKEN_LIFETIME` after `started_at`. When
     /// `starter` has a grant with no refusal mark, the token names it as the
     /// turn's GitHub login and the credential names the Git credential route.
+    /// A turn on Mokly credits fails while the gateway holds no Mokly key.
     fn issue(
         &self,
         queries: &mut dyn Queries,
         session_id: Uuid,
         turn_id: Uuid,
         starter: UserId,
-        login: AgentLogin,
+        login: TurnLogin,
         started_at: DateTime<Utc>,
     ) -> Result<TurnCredential>;
+
+    /// Whether the gateway holds a Mokly key, so that a turn can run on
+    /// Mokly credits.
+    fn mokly_credits(&self) -> bool;
 }
 
 /// The issuer that signs with the first key of `MKC_SECRET_KEYS`.
@@ -59,15 +67,18 @@ pub(super) struct TurnIssuer {
     key: SigningKey,
     gateway_url: String,
     git_credential_url: String,
+    mokly_credits: bool,
 }
 
 impl TurnIssuer {
     /// Sign with `key`, and name `gateway_url` as the model base of each turn
     /// and `git_credential_url` as the Git route of a turn with a GitHub login.
+    /// `mokly_credits` says whether the gateway holds a Mokly key.
     pub(super) fn new(
         key: TurnSigningKey,
         gateway_url: String,
         git_credential_url: String,
+        mokly_credits: bool,
     ) -> Self {
         let TurnSigningKey { id, key } = key;
         Self {
@@ -75,6 +86,7 @@ impl TurnIssuer {
             key,
             gateway_url,
             git_credential_url,
+            mokly_credits,
         }
     }
 }
@@ -86,9 +98,18 @@ impl TurnCredentialIssuer for TurnIssuer {
         session_id: Uuid,
         turn_id: Uuid,
         starter: UserId,
-        login: AgentLogin,
+        login: TurnLogin,
         started_at: DateTime<Utc>,
     ) -> Result<TurnCredential> {
+        let (login_id, login_kind) = match login {
+            TurnLogin::Personal(login) | TurnLogin::Workspace(login) => {
+                (login.id.to_string(), login_kind(login.kind))
+            }
+            TurnLogin::MoklyCredits if self.mokly_credits => {
+                (MOKLY_CLAUDE_LOGIN_ID.to_owned(), LoginKind::ApiKey)
+            }
+            TurnLogin::MoklyCredits => return Err(Error::internal(IssueError::NoMoklyKey)),
+        };
         let Ok(turn) = TurnId::new(turn_id.to_string()) else {
             return Err(Error::internal(IssueError::TurnId));
         };
@@ -99,11 +120,10 @@ impl TurnCredentialIssuer for TurnIssuer {
             return Err(Error::internal(IssueError::Expiry));
         };
         let github_login = queries.usable_github_token(starter)?;
-        let login_kind = login_kind(login.kind);
         let claims = Claims {
             kid: self.key_id.clone(),
             agent: Agent::Claude,
-            login_id: login.id.to_string(),
+            login_id,
             turn_id: turn,
             exp,
             github_login_id: github_login.map(|grant| grant.to_string()),
@@ -127,6 +147,10 @@ impl TurnCredentialIssuer for TurnIssuer {
             prompt_cache_ttl: None,
             git_credential_url: github_login.map(|_| self.git_credential_url.clone()),
         })
+    }
+
+    fn mokly_credits(&self) -> bool {
+        self.mokly_credits
     }
 }
 
