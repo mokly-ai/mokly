@@ -59,7 +59,7 @@ session history.
 
 ## Routes
 
-These routes follow the [routes](./agent-sessions.md#routes) of Agent
+These routes follow the [routes](./agent-sessions-routes.md) of Agent
 sessions: REST transport, member access, and `not-found` without it. A
 session that is not in the project also gets `not-found`.
 

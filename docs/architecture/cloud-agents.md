@@ -1,0 +1,55 @@
+# Architecture: Agent Sessions
+
+Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with the turn starter's GitHub token, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+
+This page is part of the [architecture doc](./cloud.md). It describes the
+components that let a member change a project's mockups with Claude from the
+viewer, their responsibilities and the boundaries between them.
+
+## Agent Branches And Sandboxes
+
+An agent branch is a branch that Mokly makes from a member's first message.
+Its branch sandbox runs `agent-runner` of the public
+[`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner) repository
+beside Mokly serve, the Mokly MCP server, `git` and `gh` on the agent branch.
+Each session of the branch is a runner thread in that one sandbox.
+
+`mokly connect` is the outbound link of the Mokly CLI, which a separate plan
+defines. It carries the runner protocol and the branch's screen requests
+between the sandbox and the API. A command that any API replica takes reaches
+the runner of the branch's sandbox. A reconciler destroys each sandbox that no
+agent branch holds.
+
+## The Model Gateway
+
+The API serves the model gateway, the `runner-sidecar` gateway of
+agent-runner, on a Kubernetes Service of its own. The sandbox holds only a
+turn token. The gateway adds the stored login to each model request and
+meters the answers on Mokly credits. Every API replica serves the gateway, and
+the replicas share the stored logins and a record of each turn in the
+database.
+
+## GitHub Access
+
+The API keeps each member's GitHub user token, encrypted, and renews it. In a
+turn, the runner's Git credential helper gets the turn starter's token from
+the gateway. So the agent commits and pushes with `git` and `gh`. Outside a
+turn, the sandbox has no GitHub access.
+
+## The Panel And The Live Screens
+
+The app shows the branch's sessions in the Agent tab of the viewer's right
+panel. A session host on the catalogue domain serves the branch's live screens
+through the link. The [agent sessions contract](../protocol/cloud/agent-sessions.md)
+holds the requirements.
+
+## Related Docs
+
+- [Agent sessions](../protocol/cloud/agent-sessions.md),
+  [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md) and
+  [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md).
+- [Agent logins](../protocol/cloud/agent-logins.md),
+  [Model gateway](../protocol/cloud/model-gateway.md) and
+  [Agent usage](../protocol/cloud/agent-usage.md).
+- [GitHub sign-in](../protocol/cloud/github-sign-in.md) and
+  [GitHub App requests](../protocol/cloud/github-app-requests.md).

@@ -33,6 +33,7 @@ impl Operation {
                 | Self::StopAgentSessionTurn
                 | Self::HideAgentSessionTab
                 | Self::ShowAgentSessionTab
+                | Self::ListStartBranches
         )
     }
 

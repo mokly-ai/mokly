@@ -178,6 +178,8 @@ pub(crate) enum Operation {
     /// Show a session's tab again for the reader.
     #[serde(rename = "showAgentSessionTab")]
     ShowAgentSessionTab,
+    #[serde(rename = "listStartBranches")]
+    ListStartBranches,
     #[serde(rename = "listAccountAgentLogins")]
     ListAccountAgentLogins,
     #[serde(rename = "setAccountAgentLogin")]

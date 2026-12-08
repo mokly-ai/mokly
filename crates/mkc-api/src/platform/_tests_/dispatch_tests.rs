@@ -67,6 +67,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::StopAgentSessionTurn
                     | Operation::HideAgentSessionTab
                     | Operation::ShowAgentSessionTab
+                    | Operation::ListStartBranches
             )),
             Endpoint::GitHub => assert!(operation.github()),
             Endpoint::Billing => assert!(operation.billing()),

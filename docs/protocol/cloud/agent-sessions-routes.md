@@ -1,0 +1,71 @@
+# Agent Sessions: Routes
+
+This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
+which owns the agent branches, the sessions, the roles and the turns. This
+page owns the REST routes of agent branches, their sessions and their start
+branches.
+
+Every route of this page follows [REST transport](./rest-transport.md) for
+bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
+[member access](./agent-sessions.md#roles). Without it, the route answers
+`not-found`.
+
+- `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
+  takes the start branch and the first message, as `startBranch` and
+  `message`, and an optional proposed name. In one transaction, it makes the
+  agent branch, its first session with the agent `claude`, and the message.
+  It answers 201 with the branch and the session, as `branch` and `session`.
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
+  session to an agent branch. It takes the first message, as `message`, and
+  it answers 201 with the session.
+- Both starts check, in this order: a signed-in reader, CSRF, the body, member
+  access, the role, the Free rule, the reader's GitHub account, and the
+  [pool](./agent-usage.md#the-minutes-refusal). A start needs an effective
+  project role of `admin` or `member`, so a reviewer gets `permission-denied`.
+  A private project on Free gets `plan-required`, as builds do. A reader with
+  no connected GitHub account gets `permission-denied`.
+- The agent branch start and the build commands use the same branch name
+  rule. It is Git's branch name rule, as `git check-ref-format --branch`
+  checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
+  UTF-8 bytes. It cannot start with `-` or be `HEAD`. The rule forbids `..`,
+  `@{`, spaces, ASCII control characters, and the characters `~`, `^`, `:`,
+  `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
+  character. They cannot start with `.` or end with `.lock`. The whole name
+  cannot end with `.`. The start route returns `validation-failed` for a start
+  branch outside this rule. The API does not check that the start branch exists, as
+  [Start](./agent-sessions-sandbox.md#start) says.
+- [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
+  owns the route of the proposed name, the routes that hide and show a tab,
+  the proposed name of a start, and the `hidden` field of each session.
+- `GET /v1/projects/{projectId}/start-branches` lists the branches that the
+  Start from list of the
+  [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
+- The list gives the default branch of the project's linked repository first.
+  Then come the other branches of that repository that the API observed and
+  that GitHub did not delete, newest change first, then by name.
+- Each row gives the branch's `name`, and `default`, which says whether it is
+  the default branch. Its `updatedAt` gives the time at which the API last
+  saw a change of the branch.
+- `updatedAt` is null for a default branch that the API never saw.
+- An optional `search` keeps the names that contain its text, ignoring case.
+  `search` holds 1 to 2048 UTF-8 bytes after one URL decode, with no control
+  characters. Another value gets `validation-failed`.
+- A project with no linked repository gets an empty page.
+- `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
+  branch.
+- `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists the
+  sessions of the agent branch of that name, newest first. Any other branch
+  name gets an empty page.
+- `GET /v1/projects/{projectId}/agent-sessions/{sessionId}` reads one
+  session, and `GET .../agent-sessions/{sessionId}/events` reads its events
+  by sequence, from a given sequence number.
+- `POST .../agent-sessions/{sessionId}/messages` sends a message, and
+  `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
+  need the signed-in starter and CSRF. Another reader gets
+  `permission-denied`. A message also checks the pool after the starter.
+- The text of every message, the first message of a start included, must not
+  be blank. Text that is empty or only white space gets `validation-failed`.
+  The 16 KiB body limit of REST transport is the only size rule.
+- Decision: blank text is refused and the body limit is the one size rule,
+  rather than accepting blank text, a 16,000-character limit beside the body
+  limit, or a larger body limit for these routes.

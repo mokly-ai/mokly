@@ -9,6 +9,7 @@ mod acceptance;
 mod flow;
 mod identity;
 mod installation;
+mod kept_grant;
 mod listing;
 pub(crate) mod listing_input;
 mod mapping;

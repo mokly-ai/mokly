@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start and the read of whether Mokly can use a member's GitHub token, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) Open pull request.
+Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the check of a project's repository at a start, and the [Open pull request milestone](../../../plans/agents-panel.md#milestone-34-open-pull-request) Open pull request.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -11,7 +11,9 @@ pushes with `git` and `gh`. **Open pull request** opens the branch's pull
 request.
 
 This page owns the agent branches, their sessions, the roles, the turns, Open
-pull request, the notices and the routes.
+pull request and the notices.
+[Agent sessions: routes](./agent-sessions-routes.md) owns the REST routes of
+agent branches, their sessions and their start branches.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
 its pause, its limit, its loss, its live screens, and `git` and `gh` in a
@@ -90,14 +92,21 @@ of any role. Public visibility alone never grants it.
   reviewer's start does, because the panel never offers that start.
 - An owner, admin or member with a connected GitHub account sees the + and
   the Agent tab also when Mokly does not hold the account's token, or can no
-  longer refresh it. The API tells the app whether it can use that token.
-  When it cannot, the Agent tab and the New branch dialog ask the reader to
-  sign in with GitHub again. Reason: such a reader then finds the way back to
-  the panel.
-- A project with no linked repository, or with no installation of the GitHub
-  App on its repository, shows no + and no Agent tab, as for a reader without
-  GitHub. Decision: the same as for a reader without GitHub, rather than a
-  dialog that names what is missing, or a refusal with a code of its own.
+  longer refresh it. The `githubTokenUsable` field of the `user` of
+  [`GET /v1/session`](./auth-sessions.md#sessions) tells the app whether the
+  API can use the reader's token. When it cannot, the Agent tab and the New
+  branch dialog ask the reader to sign in with GitHub again. Reason: such a
+  reader then finds the way back to the panel.
+- The project read's `repositoryConnected` reports the
+  [repository access rule](./github-app.md#repository-access). A project whose
+  `repositoryConnected` is false shows no + and no Agent tab, as for a reader
+  without GitHub. Decision: the same as for a reader without GitHub, rather than a dialog
+  that names what is missing, or a refusal with a code of its own.
+- In a deployment without the key that seals agent logins, the app shows no +
+  and no Agent tab. The
+  [configuration answer](./rest-api-surface.md#configuration-answer) of such a
+  deployment says `agentLogins: false`. Reason: no turn can run there, and a
+  sign-in keeps no token, so the sign-in notice would never clear.
 
 ## Limits
 
@@ -186,58 +195,5 @@ reader of the session sees the new name on its next read, as the
 [live channel](./live-channel.md#notices) says.
 
 The panel reads the branch, the session and its events through the
-[routes](#routes) after each notice. A notice that the panel missed loses
-nothing, because the events read in sequence order.
-
-## Routes
-
-The REST routes of agent branches and sessions follow
-[REST transport](./rest-transport.md) for bodies, cursors, CSRF, cache
-headers and error envelopes. Every route needs member access. Without it, the
-route answers `not-found`.
-
-- `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
-  takes the start branch and the first message, as `startBranch` and
-  `message`, and an optional proposed name. In one transaction, it makes the
-  agent branch, its first session with the agent `claude`, and the message.
-  It answers 201 with the branch and the session, as `branch` and `session`.
-- `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
-  session to an agent branch. It takes the first message, as `message`, and
-  it answers 201 with the session.
-- Both starts check, in this order: a signed-in reader, CSRF, the body, member
-  access, the role, the Free rule, the reader's GitHub account, and the
-  [pool](./agent-usage.md#the-minutes-refusal). A start needs an effective
-  project role of `admin` or `member`, so a reviewer gets `permission-denied`.
-  A private project on Free gets `plan-required`, as builds do. A reader with
-  no connected GitHub account gets `permission-denied`.
-- The agent branch start and the build commands use the same branch name
-  rule. It is Git's branch name rule, as `git check-ref-format --branch`
-  checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
-  UTF-8 bytes. It cannot start with `-` or be `HEAD`. The rule forbids `..`,
-  `@{`, spaces, ASCII control characters, and the characters `~`, `^`, `:`,
-  `?`, `*`, `[`, and `\`. Slash-separated parts must contain at least one
-  character. They cannot start with `.` or end with `.lock`. The whole name
-  cannot end with `.`. The start route returns `validation-failed` for a start
-  branch outside this rule. The API does not check that the start branch exists, as
-  [Start](./agent-sessions-sandbox.md#start) says.
-- [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-  owns the route of the proposed name, the routes that hide and show a tab,
-  the proposed name of a start, and the `hidden` field of each session.
-- `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
-  branch.
-- `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists the
-  sessions of the agent branch of that name, newest first. Any other branch
-  name gets an empty page.
-- `GET /v1/projects/{projectId}/agent-sessions/{sessionId}` reads one
-  session, and `GET .../agent-sessions/{sessionId}/events` reads its events
-  by sequence, from a given sequence number.
-- `POST .../agent-sessions/{sessionId}/messages` sends a message, and
-  `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
-  need the signed-in starter and CSRF. Another reader gets
-  `permission-denied`. A message also checks the pool after the starter.
-- The text of every message, the first message of a start included, must not
-  be blank. Text that is empty or only white space gets `validation-failed`.
-  The 16 KiB body limit of REST transport is the only size rule.
-- Decision: blank text is refused and the body limit is the one size rule,
-  rather than accepting blank text, a 16,000-character limit beside the body
-  limit, or a larger body limit for these routes.
+[routes](./agent-sessions-routes.md) after each notice. A notice that the
+panel missed loses nothing, because the events read in sequence order.

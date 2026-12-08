@@ -131,6 +131,11 @@ impl AgentSessionsApi for AgentSessionsService {
             Action::Show(id) => run(false, "show agent session tab", &mut |queries, member| {
                 member.show(queries, user, id)
             }),
+            Action::StartBranches(query) => {
+                run(true, "read start branches", &mut |queries, member| {
+                    member.start_branches(queries, &query)
+                })
+            }
         }
     }
 }

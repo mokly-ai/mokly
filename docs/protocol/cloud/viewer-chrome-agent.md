@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states, and the [GitHub access milestone](../../../plans/agents-panel.md#milestone-32-github-access-in-branch-sandboxes) the branches of the Start from list and the read of whether Mokly can use a member's GitHub token.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -17,11 +17,11 @@ owns what the panel shows and does.
   also draws the + joined to its branch selector, because a start needs no
   publication.
 - The + shows only to a reader who can start an agent branch: an owner,
-  admin or member who has a connected GitHub account, on a project with a
-  linked repository and an installation of the GitHub App, as
-  [Roles](./agent-sessions.md#roles) says. A private project of a Free
-  workspace shows no +, as [Limits](./agent-sessions.md#limits) says. For
-  every other reader, the branch selector stands alone.
+  admin or member who has a connected GitHub account, on a project whose
+  `repositoryConnected` is true, as [Roles](./agent-sessions.md#roles) says.
+  A private project of a Free workspace shows no +, as
+  [Limits](./agent-sessions.md#limits) says. For every other reader, the
+  branch selector stands alone.
 - Decision: a + beside the branch selector, rather than an Agent control in
   the bar, because each agent branch starts from a branch. The Agent tab
   holds the sessions of the shown branch.
@@ -47,8 +47,9 @@ owns what the panel shows and does.
 - When the bar names no branch of the repository, such as on a pull request
   from a fork, on "This build" or on "This project", the start branch is the
   default branch, and the list has no "This branch" row.
-- The Start from list holds each branch of the bar's branch selector that is
-  on GitHub.
+- The Start from list takes its branches from the
+  [start branches route](./agent-sessions-routes.md). The search field
+  searches through that route.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
@@ -61,7 +62,8 @@ owns what the panel shows and does.
   package's [host tab](../mokly-viewer-api.md#host-tab), which the strip lists
   last, after Inspect and Changes.
 - A reader with member access and a connected GitHub account has the tab, on a
-  project with a linked repository and an installation of the GitHub App.
+  project whose `repositoryConnected` is true, as
+  [Roles](./agent-sessions.md#roles) says.
 - Decision: a tab of the right panel, rather than a 360px panel beside the
   stage, a right panel that closes while a panel beside the stage is open, or
   a panel that collapses the catalogue. The canvas then keeps its room, and

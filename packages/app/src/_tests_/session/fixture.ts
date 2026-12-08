@@ -7,6 +7,7 @@ export function session(githubConnected: boolean, csrfToken = "csrf"): Session {
       name: "person@example.com",
       email: "person@example.com",
       githubConnected,
+      githubTokenUsable: githubConnected,
     },
     csrfToken,
     workspaceIds: [],

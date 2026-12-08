@@ -36,7 +36,7 @@ filter = { only_tables = ["^github_installations$", "^github_repositories$", "^g
 [print_schema.github_identity]
 file = "crates/mkc-db/src/schema/github_identity.rs"
 with_docs = true
-filter = { only_tables = ["^github_user_identities$", "^github_oauth_flows$"] }
+filter = { only_tables = ["^github_user_identities$", "^github_oauth_flows$", "^github_user_tokens$"] }
 
 [print_schema.github_delivery]
 file = "crates/mkc-db/src/schema/github_delivery.rs"

@@ -32,9 +32,11 @@ UTC strings, and 64-bit integers use JSON numbers below 2^53.
 ## Implemented Surface
 
 [REST API surface](./rest-api-surface.md) defines operation availability and
-resource response requirements. [Agent sessions](./agent-sessions.md#routes) and
+resource response requirements.
+[Agent sessions: routes](./agent-sessions-routes.md) defines the routes of
+agent branches, their sessions and their start branches,
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
-define the routes of agent branches and their sessions, and
+the routes of branch names and session tabs, and
 [Agent logins](./agent-logins.md#routes) the routes of agent logins.
 
 ## Requests And Responses

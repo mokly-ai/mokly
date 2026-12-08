@@ -10,5 +10,6 @@ mod minutes_tests;
 mod name_tests;
 mod runtime;
 pub(crate) mod seed;
+mod start_branch_tests;
 pub(crate) mod support;
 mod tab_tests;

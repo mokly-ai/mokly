@@ -45,6 +45,7 @@ async function pillTitle(author: string | null): Promise<string> {
         name: "",
         email: "reader@example.com",
         githubConnected: false,
+        githubTokenUsable: false,
       },
       csrfToken: "csrf",
       workspaceIds: [],

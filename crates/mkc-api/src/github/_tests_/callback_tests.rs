@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use mkc_auth::runtime::hash;
-use mkc_github_interface::credentials::Secret;
 use mkc_github_interface::identity::{Email, IdentitiesMock};
 use mkc_store_interface::github_identity::GitHubIdentitiesMock;
 use mkc_store_interface::github_state::FlowPurpose;
@@ -17,7 +16,7 @@ use crate::github::input::Callback;
 use crate::github::service::GitHubIntegration;
 use crate::github_error::GitHubError;
 
-use super::support::{USER, flow, github_user, identity, now, service, user};
+use super::support::{USER, flow, github_user, identity, now, service, user, user_grant};
 
 fn input() -> Callback {
     Callback {
@@ -69,7 +68,7 @@ fn verified_callback_reuses_magic_link_identity_and_issues_a_hashed_session() {
             .some_call(matching!(_))
             .answers(&|_, input| {
                 assert_eq!(input.verifier, "b".repeat(64));
-                Ok(Secret::new("token".into()))
+                Ok(user_grant())
             }),
         IdentitiesMock::user
             .some_call(matching!(_))
@@ -101,7 +100,7 @@ fn unverified_or_nonprimary_email_never_reaches_identity_or_session_queries() {
         service.identities = Arc::new(Unimock::new((
             IdentitiesMock::exchange
                 .some_call(matching!(_))
-                .returns(Ok(Secret::new("token".into()))),
+                .returns(Ok(user_grant())),
             IdentitiesMock::user
                 .some_call(matching!(_))
                 .returns(Ok(github_user())),

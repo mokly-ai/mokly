@@ -7,7 +7,7 @@ use crate::settings::{Environment, Error, Result, validate_origin};
 /// GitHub's own REST origin, used unless a development deployment overrides it.
 const API_ORIGIN: &str = "https://api.github.com";
 /// GitHub's own web origin, used unless a development deployment overrides it.
-const WEB_ORIGIN: &str = "https://github.com";
+pub const WEB_ORIGIN: &str = "https://github.com";
 const API_ORIGIN_KEY: &str = "MKC_GITHUB_API_ORIGIN";
 const WEB_ORIGIN_KEY: &str = "MKC_GITHUB_WEB_ORIGIN";
 

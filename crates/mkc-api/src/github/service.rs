@@ -13,6 +13,7 @@ use mkc_store_interface::github_state::FlowPurpose;
 use mkc_store_interface::store::Store;
 
 use crate::error::Result;
+use crate::secret_sealing::KeyRing;
 
 use super::input::{Callback, IncomingDelivery, InstallationCallback};
 use super::views::{Connection, Installation, Repository};
@@ -67,6 +68,8 @@ pub(crate) struct GitHubService {
     pub(crate) tokens: Arc<dyn Tokens>,
     pub(crate) verifier: Arc<dyn WebhookVerifier>,
     pub(crate) navigation: Navigation,
+    /// The key ring that seals the members' grants; without it no grant is kept.
+    pub(crate) keys: Option<Arc<KeyRing>>,
 }
 
 impl GitHubIntegration for GitHubService {

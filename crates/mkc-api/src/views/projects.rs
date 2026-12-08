@@ -30,7 +30,10 @@ pub(crate) struct ProjectView {
     /// capability does not grant access to workspace or billing data.
     pub(crate) publishing_allowed: bool,
     pub(crate) automatic_builds: bool,
-    /// Builds are configured and the active repository has an active connected installation bound to this workspace.
+    /// The repository access rule holds: an installation still selects the linked repository,
+    /// and that installation is connected, not suspended and bound to this workspace.
+    pub(crate) repository_connected: bool,
+    /// Builds are configured and the repository is connected.
     pub(crate) builds_available: bool,
     /// Builds are available, publishing is allowed, and the caller is an effective project admin or member.
     pub(crate) can_request_builds: bool,
