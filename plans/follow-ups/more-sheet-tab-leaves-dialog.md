@@ -9,7 +9,7 @@
   - The one current row of `MenuBody` at `packages/app/src/viewer/menu-list.tsx:96`, and the rows' roving `tabIndex` at `:163-169`.
   - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
   - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
-  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:181-182` and `docs/protocol/cloud/shared-controls.md:76-79`.
+  - The rules: `docs/protocol/cloud/viewer-chrome-account.md:90-93`, `docs/protocol/cloud/viewer-chrome.md:187-188` and `docs/protocol/cloud/shared-controls.md:76-79`.
 - **Reason:** The More sheet, its rows and Firna's trap are on `origin/main`, and the switcher keys change that found it did not touch them.
 
 - **Terms:**
@@ -21,7 +21,7 @@
   - `useViewerMenus` opens More as a sheet while the window is narrower than 768px (`menus.ts:34`). `MoreSheet` draws it in a `ViewerPanel` (`more-menu.tsx:167-185`): the bar with Close, then the body.
   - The body holds More's own menu, then who is signed in with the Theme choice, then the account menu (`more-menu.tsx:82-103` and `account-menu.tsx:120-136`). The account menu ends with Sign out.
   - `MenuBody` keeps one current row for all its menus (`menu-list.tsx:96`), and a row takes `tabIndex` 0 only while it is the current row (`:166`). The Theme choice is Firna's segmented control, whose checked option alone takes `tabIndex` 0 (`node_modules/@firna/ui/dist/segmented/SegmentedControl.js:47-49`). So the sheet's Tab stops are Close, the current row and the checked Theme option.
-  - `viewer-chrome-account.md:90-93` opens the More sheet over the inert viewer exactly as a panel opens, and `viewer-chrome.md:181-182` says that the live app traps focus in an overlay. `shared-controls.md:76-79` gives the rows one keyboard model: the arrows move between them, and Tab moves between the Theme choice and the menus.
+  - `viewer-chrome-account.md:90-93` opens the More sheet over the inert viewer exactly as a panel opens, and `viewer-chrome.md:187-188` says that the live app traps focus in an overlay. `shared-controls.md:76-79` gives the rows one keyboard model: the arrows move between them, and Tab moves between the Theme choice and the menus.
   - The modal trap's focusable selector at `WebModalFrame.web.js:13-21` lists every `a[href]` and every enabled `button`, whatever its `tabindex`. `trapWebModalFocus` at `:213-237` wraps only from the first or the last element of that list, and leaves every other Tab to the browser.
   - So the trap's last element is Sign out, which is a Tab stop only while it is the current row. A Tab from the sheet's last Tab stop, such as the checked Theme option while the current row is in More's own menu, is a press that the trap leaves to the browser.
   - `plans/follow-ups/switcher-options-in-tab-order.md` records the same selector in the switcher, where links that leave the Tab sequence still count for the trap.

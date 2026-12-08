@@ -10,7 +10,7 @@
   - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21`, `:135-152` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
   - The Tab step: `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:57-70`.
   - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
-  - The switcher paragraph: `docs/protocol/cloud/viewer-chrome.md:185-206`.
+  - The switcher paragraph: `docs/protocol/cloud/viewer-chrome-switcher.md:9-30`.
 - **Reason:** Each option either removes the Tab access to the row links that `origin/main` has, records a decision against the combobox pattern, or moves the `@firna/ui` pin that `shared-controls.md:10` records, so the owner decides.
 
 - **Terms:**

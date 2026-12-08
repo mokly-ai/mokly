@@ -188,28 +188,8 @@ changing the publication. The live app makes the screen behind an overlay inert,
 traps focus and returns it to the trigger. The exact geometry is the viewer top
 bar and panel compositions in [Viewer compositions](./folio-viewer.md).
 
-The switcher's search is a combobox whose popup is a listbox of the rows, named
-“Branches and pull requests”. Each group of rows in it is a group named by its
-label. Each row is an option, and a row that leads somewhere is its link. While
-the search has the focus, it names the active option as its active descendant,
-and that option alone is selected, so assistive technology announces each move.
-Decision: the rows are options, not links that a live region announces, because
-a listbox is the standard popup of a combobox. On desktop the search takes the
-focus once it can be searched. It keeps the focus while its keys work. A plain
-ArrowDown or ArrowUp moves the active row, which wraps at either end. The active
-row starts on the Current row. Each edit of the search makes the first match
-active. A plain Enter opens the active row, or closes the panel on the Current
-row. In a browser, Command or Control with Enter opens the active row in a new
-tab and keeps the panel open. In the desktop app it acts as a Command-click on
-the row's link, under the [desktop navigation
-rule](./desktop-app.md#navigation). On the Current row it does nothing. Shift or
-Option with Enter does nothing, also with Command or Control, because those
-combinations are reserved. Escape closes the panel. The search draws no focus
-ring. While it has the focus, the active row draws the [row focus
-outline](./design-tokens.md#radius-elevation-and-focus) in its place. While no
-row is listed, the text caret is its focus mark. The key strip names `↑` `↓`
-Move and `↵` Open only while the search has the focus and a row is listed, and
-`esc` Close always.
+The search, the rows and the keys of the switcher are in [Viewer chrome:
+switcher](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 
