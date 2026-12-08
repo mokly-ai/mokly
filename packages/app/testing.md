@@ -56,4 +56,6 @@ This is the testing guide for the [App package](./README.md).
   install the organization `fixture-org`; a walk that binds it hands it back
   when it ends. `database-fixture.ts` owns both releases, and every project
   linked to GitHub in a run is created for `octocat/Hello-World`. A project
-  from the CLI form needs no installation.
+  from the CLI form needs no installation. The suite also passes
+  `--exact-branch-reads`, so each branch read answers for the branch it names
+  and the repository step reads the tree of the default branch's head.

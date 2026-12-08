@@ -41,6 +41,10 @@ enum Command {
         /// Include the recorded installation on the fixture-org account.
         #[arg(long)]
         second_installation: bool,
+        /// Answer each branch read for the branch it names, instead of
+        /// redirecting every branch except the recorded one.
+        #[arg(long)]
+        exact_branch_reads: bool,
     },
 }
 
@@ -54,6 +58,7 @@ impl Command {
                 client_id,
                 client_secret,
                 second_installation,
+                exact_branch_reads,
             } => (
                 bind,
                 Mode {
@@ -62,6 +67,7 @@ impl Command {
                     client_id,
                     client_secret,
                     second_installation,
+                    exact_branch_reads,
                     ..Mode::default()
                 },
             ),

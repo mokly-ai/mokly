@@ -44,12 +44,14 @@ and updated in place.
 
 A tree read answers only `?recursive=1` for the head commit that branch reads
 report, `head_sha` or the recorded one; another commit is absent and a
-shallow read is unrecorded. It replays `tree.json`, which holds a nested
-`apps/web/mokly.config.json`. `tree_paths` replaces the entries with blobs at
-the given paths, and `tree_truncated` sets GitHub's `truncated` flag. In the
-default scenario a read of the recorded default branch, `master`, redirects
-like every inexact branch read, so a caller that reads the default branch's
-tree needs `exact_branch_reads`.
+shallow read is unrecorded. It replays `tree.json`, which holds three
+configurations: `apps/web/mokly.config.json`,
+`packages/emails/mokly.config.json` and `packages/ui/mokly.config.json`.
+`tree_paths` replaces the entries with blobs at the given paths, and
+`tree_truncated` sets GitHub's `truncated` flag. In the default scenario a read
+of the recorded default branch, `master`, redirects like every inexact branch
+read, so a caller that reads the default branch's tree needs
+`exact_branch_reads`.
 
 Recordings are the sanitized JSON documents in `crates/mkc-github/fixtures`,
 compiled in, so the double has no runtime files. Webhook deliveries are not
@@ -77,6 +79,11 @@ Pass `--second-installation` to also serve provider installation 2 on
 `fixture-org`, with its administrator membership and separate repository.
 The flag is off by default. The app browser suite enables it for walks that
 connect more than one account.
+
+Pass `--exact-branch-reads` to answer each branch read for the branch it
+names, as the `exact_branch_reads` scenario field does. The flag is off by
+default. The app browser suite enables it, so the repository step reads the
+tree of the default branch's head.
 
 In Rust, start it in-process and drive the scenario through `mode`:
 

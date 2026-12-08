@@ -3,26 +3,34 @@ import { readFileSync } from "node:fs";
 import { buildControlAddressPath, replaceApi } from "./api-server";
 import { expect, test as base } from "./harness";
 
-/** Use the fake runner for this journey and always restore the ordinary API. */
-export const test = base.extend<{ fakeBuildApi: void }>({
-  fakeBuildApi: [
-    async ({ admitted }, runTest) => {
-      void admitted;
-      let started = false;
-      try {
+/**
+ * Start the fake runner's API when the journey calls `fakeBuildApi`, and always
+ * restore the ordinary API after a switch. A journey creates its project before
+ * the switch: the ordinary API has no builds, so the project starts without the
+ * setup build of its default branch, whose head would equal the branch the
+ * journey publishes.
+ */
+export const test = base.extend<{ fakeBuildApi: () => Promise<void> }>({
+  fakeBuildApi: async ({ admitted }, runTest) => {
+    void admitted;
+    let switched = false;
+    let started = false;
+    try {
+      await runTest(async () => {
+        switched = true;
         await replaceApi("fake-build");
         started = true;
-        await runTest();
-      } finally {
+      });
+    } finally {
+      if (switched) {
         try {
           if (started) await control("DELETE", "/publish");
         } finally {
           await replaceApi("ordinary");
         }
       }
-    },
-    { auto: true },
-  ],
+    }
+  },
 });
 
 /** Let the build upload after the browser has observed its running output. */

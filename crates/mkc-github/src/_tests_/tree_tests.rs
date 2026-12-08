@@ -27,6 +27,8 @@ fn a_tree_read_keeps_the_blob_paths_and_the_truncation_flag_of_the_commit() {
                 "README".to_owned(),
                 "apps/web/mokly.config.json".to_owned(),
                 "apps/web/node_modules/mokly-preset/mokly.config.json".to_owned(),
+                "packages/emails/mokly.config.json".to_owned(),
+                "packages/ui/mokly.config.json".to_owned(),
             ],
             truncated: false,
         }

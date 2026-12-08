@@ -149,14 +149,15 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   second access check, because the operation writes nothing. Any query
   parameter returns `validation-failed`, as unknown parameters do on the other
   GitHub reads. The `paths` schema declares `maxItems: 20`.
-- **Recorded tree.** Design call of the non-ui implementor, 2026-12-08. The
-  double answers only a `?recursive=1` read of the head commit that its branch
-  reads report. It replays `tree.json`, which holds the nested
-  `apps/web/mokly.config.json` of the canonical mockup and a configuration
-  under `node_modules`. `tree_paths` and `tree_truncated` seed a scenario. Its
-  default `master` read still redirects, so a caller needs
-  `exact_branch_reads`. No `serve` flag was added, because the
-  build-configured browser API's setup builds would also read `master`.
+- **Recorded tree.** Design call of the non-ui implementor, 2026-12-08,
+  changed the same day at the orchestrator's request. The double answers only
+  a `?recursive=1` read of the head commit that its branch reads report. It
+  replays `tree.json`, which holds the three configurations that
+  `product/account/choose-repository/config-paths` draws,
+  `apps/web/mokly.config.json`, `packages/emails/mokly.config.json` and
+  `packages/ui/mokly.config.json`, and a configuration under `node_modules`.
+  `tree_paths` and `tree_truncated` seed a scenario. Its default `master` read
+  still redirects. Milestone 4b adds the opt-in `serve --exact-branch-reads`.
 - **Seeds.** Design call of the non-ui implementor, 2026-12-08. No seed was
   added. Reason: `npm run dev:cloud` runs the API without the GitHub settings
   and starts no double, and the preview seed creates a CLI project without
@@ -248,11 +249,17 @@ answers `internal-error` there. Design call by the orchestrator on
 the Milestone 5 spec reaches the real API path and no default of the double
 changes.
 
-- [ ] Add the opt-in `serve --exact-branch-reads` flag to
+- [x] Add the opt-in `serve --exact-branch-reads` flag to
       `mkc-github-double`, with a test and a README line.
-- [ ] Pass it from `packages/app/src/_tests_/github-double.ts`, and check that
+- [x] Pass it from `packages/app/src/_tests_/github-double.ts`, and check that
       the app browser specs that read branches, such as `build-api.spec.ts`,
       still pass.
+- [x] Make the real build journey create its project before the fake
+      runner's API starts. With exact branch reads, the project's setup build
+      of `master` took the head that the journey publishes, and the journey
+      opened that build instead of its own.
+- [x] Make the recorded tree hold the three configurations that
+      `product/account/choose-repository/config-paths` draws.
 
 ## Milestone 5: Repository form detection
 

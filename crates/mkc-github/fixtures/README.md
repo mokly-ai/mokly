@@ -30,9 +30,11 @@ shared token cache. PR detail/list records retain `head.repo.id` and
 its one repository and the OAuth user's active administrator membership.
 
 `tree.json` models the recursive Git tree of the recorded branch's head
-commit. It mixes blob, directory and submodule entries, a nested
-`apps/web/mokly.config.json` and a configuration under `node_modules`, so the
-tree read and config path detection each have entries to leave out.
+commit. It mixes blob, directory and submodule entries. It holds the three
+configurations that the repository step mockup draws,
+`apps/web/mokly.config.json`, `packages/emails/mokly.config.json` and
+`packages/ui/mokly.config.json`, and a configuration under `node_modules`, so
+the tree read and config path detection each have entries to leave out.
 
 When updating, preserve GitHub's real field names, nullability, status behavior
 and pagination shapes. Sanitize values, retain unknown fields to exercise

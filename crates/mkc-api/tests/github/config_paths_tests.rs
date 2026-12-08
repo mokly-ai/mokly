@@ -54,7 +54,14 @@ fn the_default_branch_head_answers_its_configs_or_an_empty_or_limited_read() {
     app.github.mode.lock().unwrap().exact_branch_reads = true;
     assert_eq!(
         config_paths(&app, project.repository, 200),
-        json!({"paths": ["apps/web/mokly.config.json"], "complete": true})
+        json!({
+            "paths": [
+                "apps/web/mokly.config.json",
+                "packages/emails/mokly.config.json",
+                "packages/ui/mokly.config.json",
+            ],
+            "complete": true,
+        })
     );
     {
         let mut mode = app.github.mode.lock().unwrap();
