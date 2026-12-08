@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, D of item 126, the Layers part of B of item 130, and B of item 142, with the design calls on the outline of a copy and on copies that render only text, and deleted their six items on 2026-12-08. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and no hover outline reads it yet. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 8 draws the hover outline of a copy, and Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -1733,8 +1733,9 @@ the five questions that the answers left open with design calls on
     cap of the `mockups` skill: `default`, `element`, `slot`, `components`,
     and `sheet`. The default screen already holds the other states of
     Inspect on Welcome. The orchestrator of Milestone 26 made this call.
-    Milestone 26 draws the states, and Milestone 27 lists them. Milestones
-    18, 19, and 21 build the state that they show.
+    Milestone 26 draws the states, and Milestone 27 lists them. Milestone 21
+    built their state in the Layers model, and Milestones 18 and 19 show the
+    line.
 - Design call (2026-12-03): a view without a registered component shows the
   line "No registered components are used in this view." in the tree's head,
   above its element rows. Reason: decision 15's C gives the head the
@@ -2591,8 +2592,13 @@ protocol pages state them.
   range in the frame's click event with a scroll to a range (C), a row that
   gives the first copy (E), and events that carry only the boxes of the hit
   range (F). C and F change the version 6 messages. The section "Chosen
-  Copy" of `docs/protocol/mokly-viewer-instance-copies.md` states the rule,
-  and Milestone 21 built it.
+  Copy" of `docs/protocol/mokly-viewer-instance-copies.md` states the rule.
+  Milestone 21 built the rule of each copy in the viewer: `clickCopy` in
+  `packages/viewer/src/shell/canvas_click_copy.ts`, which the canvas click
+  reads, and `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts`. No
+  hover outline reads `clickCopy` yet, and no control calls `scrollToCopy`
+  yet. Milestone 8 draws the hover outline with that copy, and Milestone 19
+  wires the press and the scroll of a row.
 - On a variant set, a cleared instance leaves its frame selected. A frame
   replacement and an instance that leaves its frame's ready usage both clear
   the instance. This is option A of
@@ -3987,7 +3993,8 @@ apply in Inspect only.
       canvas selection.
       Note of 2026-12-08: Milestone 21 wired the Escape rule of decisions 2
       and 17's C for every kind of selection, so this TODO's Escape part is
-      the active frame of the next TODO.
+      the active frame of the TODO "Keep the frame active after an Escape that
+      steps up the selection".
   - [ ] Apply option A of item 141,
         `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. Wire the
         second click of `packages/viewer/src/shell/use_canvas_selection.ts`
@@ -4000,9 +4007,20 @@ apply in Inspect only.
   - [ ] Draw the hover outline of a host's element pick, which shows the
         element under the pointer, with the hover outline of the canvas
         (design call of 2026-12-04 in "Design calls of Milestone 7").
-- [ ] Keep the frame active after an Escape that steps up the selection.
-      Every other Escape keeps today's rule for the active frame (design call
-      of 2026-12-03 in "How the frame stops links in Inspect").
+- [ ] Draw the hover outline of an instance with copies with the copy that
+      `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives,
+      and with the boxes of that copy's range. The frame's `hover` event
+      carries the boxes of every copy of the key
+      (`packages/frame/src/probe/inspection.ts:106`), so the outline cannot
+      draw them as they come. The test starts at a frame `hover` event, with
+      the later copy in its own parent element, so that it fails when the
+      outline takes the first copy or the boxes of every copy.
+- [ ] Keep the frame active after an Escape that steps up the selection. Every
+      other Escape keeps today's rule for the active frame (design call of
+      2026-12-03 in "How the frame stops links in Inspect"). Also update the
+      sentence of the shipped guide `docs/guides/catalogue/browse.md:85` that
+      says that Escape ends the active frame, with the
+      `external docs implementor`.
 - [ ] Change the empty hint in
       `packages/ui/src/inspect-selection/inspect-selection.tsx` to "Click an
       element on a frame to inspect it." Add no Elements row to a
@@ -5001,6 +5019,13 @@ which Milestone 30 draws.
       element rows of a view without a registered component, and "Component
       inspection is unavailable for this view." for a frame that holds no
       page (design calls of 2026-12-03 in "The Layers tree").
+- [ ] Wire the press and the hover of a component row to the row's `select`
+      copy of the Layers model (`packages/viewer/src/shell/layers_rows.ts`).
+      The press selects the instance with that copy, and it scrolls the
+      frame's page to it with `scrollToCopy` in
+      `packages/viewer/src/shell/copy_scroll.ts`. The hover outlines that
+      copy. The test starts at a row press, with a later copy that holds no
+      element, and checks the chosen copy and the scroll target.
 - [ ] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`, in the head. The
       head shows the line `Loading element details…` as a polite status,

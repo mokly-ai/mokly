@@ -64,6 +64,14 @@
     [CI run 47390174123](https://github.com/mokly-ai/mokly/actions/runs/47390174123),
     at commit `30a00287d` of the same branch, with the same panic and
     `>Before</h1>`. One rerun of the failed jobs passed.
+  - On 2026-12-08 the test failed again in the job
+    `Native (macos-26, shard 3/5)` of
+    [CI run 48005250526](https://github.com/mokly-ai/mokly/actions/runs/48005250526),
+    at commit `6b4d7ae85` of pull request #766, with the same panic at
+    `watch_tests.rs:106:5` and `>Before</h1>`. That commit changes only a
+    line break in `packages/viewer/src/shell/layers_links.ts`, and the same
+    job passed on its parent `2c7f10954`. One rerun of the failed jobs
+    passed.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.
