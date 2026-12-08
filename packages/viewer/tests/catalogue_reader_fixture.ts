@@ -197,3 +197,23 @@ export function fixtureRoute(path: string): ShellRoute {
     new URL(path, "https://catalogue.test"),
   );
 }
+
+/**
+ * Each light view followed by its dark twin, which is the index and detail
+ * axis order. A dark detail view gets its own document key, and an index view
+ * has none.
+ */
+export function withDarkViews<
+  View extends { colorScheme: "light" | "dark"; documentKey?: string },
+>(views: readonly View[]): View[] {
+  return views.flatMap((view) => [
+    view,
+    {
+      ...structuredClone(view),
+      colorScheme: "dark" as const,
+      ...(view.documentKey === undefined
+        ? {}
+        : { documentKey: [...view.documentKey].reverse().join("") }),
+    },
+  ]);
+}
