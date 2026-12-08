@@ -85,7 +85,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 - [Catalogue Entry Records](./mokly-component-manifest.md)
 - [Changes and screen comparisons](./mokly-changes.md)
 - [Changes Serving And Comparison](./mokly-changes-serving.md)
-- [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base And Head Capture](./mokly-comparison-capture.md) and its [Build View Pass](./mokly-build-pass.md)
+- [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base Capture](./mokly-comparison-capture.md) and its [Build View Pass](./mokly-build-pass.md)
 - [Comparison Region Pairing](./mokly-comparison-region-pairing.md)
 - [Component Change Attribution](./mokly-component-changes.md)
 - [Component Comparison Records](./mokly-component-comparison-records.md)

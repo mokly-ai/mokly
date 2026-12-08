@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 2, "Build retains written public asset bytes". It holds the wider fix that the branch split off. The branch fixed the public-file copy of the main output. Updated on 2026-12-02, when the branch `calummoore/comparison-copies-by-reference-nvrk` removed the after side, so that the comparison copies only base files. Updated again on 2026-12-02 after round 2 of the review of that branch: the embed scan of the comparison is a second reader of the bytes of each base public file, so the item gives three designs for the files that the scan reads.
 - **Location:**
-  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. The main output calls it at `crates/mokly-static/src/assembly.rs:178`. The comparison calls it at `crates/mokly-static/src/comparison_files.rs:37`.
+  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. The main output calls it at `crates/mokly-static/src/assembly.rs:150`. The comparison calls it at `crates/mokly-static/src/comparison_files.rs:37`.
   - `crates/mokly-static/src/comparison_files.rs:42-53`: the comparison copy of the base side's public files in `write_resources`. Line 45 reads each file with `generation.resource_bytes`. Line 48 gives its bytes to `EmbeddedDocuments::collect_file` at `crates/mokly-static/src/comparison_embeds.rs:48-55`.
   - `crates/mokly-html/src/delivered_document.rs:16-37`: `mokly_html::delivered_document::read`, the reader of the embed scan.
   - `crates/mokly-graph/src/asset_delivery.rs:21-31` and `:45-50`: `read_bytes` and `copy_to`.
@@ -23,19 +23,18 @@
 - **Background:**
   - `mokly build` writes each output file to the stage as it makes it. The memory rule of `docs/protocol/mokly-export.md:137-153` says what output assembly holds:
     - The bytes of one resource or public file at a time, while it writes that file, at lines 138-139. This item calls it the one-file rule.
-    - In a build without Changes, at most twice the worker count of rendered views, at lines 139-140.
-    - In a build with Changes, the views in the window of its view pass, at lines 141-142. The view pass is the step of such a build that reads, compares, and writes each view at its own turn.
-    - At most 16 MiB of before documents that repeat a current document, at lines 142-144.
-    - Up to 8 MiB of serialized base view usage for the closing projection, at lines 144-145.
-    - The page says that the memory of assembly grows with the number of output files and entries and with the worker count, not with the total bytes of the output, at lines 150-152.
+    - The views in the window of the view pass, in every build, at lines 139-140. The view pass is the step of a build that reads, validates, and writes each view at its own turn. A build with Changes also compares each view there, and a build without Changes runs it with no base side.
+    - At most 16 MiB of before documents that repeat a current document, at lines 140-142.
+    - Up to 8 MiB of serialized base view usage for the closing projection, at lines 142-143.
+    - The page says that the memory of assembly grows with the number of output files and entries and with the worker count, not with the total bytes of the output, at lines 148-150.
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write. It reads each head public file through the confined working-tree stream, `WorkingTree::open_stream` at `crates/mokly-catalogue/src/working_tree.rs:148-149`.
   - The comparison copies base files only, in `write_resources` at `crates/mokly-static/src/comparison_files.rs:27-56`:
     - It reads the base opaque assets at line 37 and the base public files at line 45.
-    - It runs only in a build with Changes, in the closing work after the view pass. `CatalogueAssembler::write` calls `Output::append` at `crates/mokly-static/src/assembly.rs:244-252`. `Output::append` calls `BeforeFiles::close` at `crates/mokly-static/src/comparison_output.rs:45`, and `close` calls `write_resources` at `crates/mokly-static/src/comparison_pass_files.rs:108`.
+    - It runs only in a build with Changes, in the closing work after the view pass. `CatalogueAssembler::write` calls `Output::append` at `crates/mokly-static/src/assembly.rs:216-224`. `Output::append` calls `BeforeFiles::close` at `crates/mokly-static/src/comparison_output.rs:45`, and `close` calls `write_resources` at `crates/mokly-static/src/comparison_pass_files.rs:108`.
   - Opaque assets already go through a digest-checked copy, `copy_to` (`asset_delivery.rs:45-50`), but `read_bytes` copies the stream into one `Vec` before the stage write.
   - `resource_bytes.rs:17` checks the 64 MiB file limit (`FILE_LIMIT`, `crates/mokly-model/src/output/validation.rs:9`) before the read.
   - Base opaque assets come from `GitTree::opaque_stream` (`git_asset_io.rs:73-100`), which holds the whole blob in memory. `read_bytes` then copies it again, so two full copies exist at once.
-  - The comparison reads each base public file through `read_public`. `GitTree` has no `read_public`, so `GitTree::read` serves the read and keeps the bytes in its LRU cache (`git_tree.rs:193-196`), which holds up to 48 MiB (`crates/mokly-cli/src/changes_runtime.rs:70`).
+  - The comparison reads each base public file through `read_public`. `GitTree` has no `read_public`, so `GitTree::read` serves the read and keeps the bytes in its LRU cache (`git_tree.rs:193-196`), which holds up to 48 MiB (`crates/mokly-cli/src/changes_runtime.rs:66`).
   - A Git read keeps the 64 MiB blob limit of `Limits::default()`, in `crates/mokly-git/src/tree.rs:23-31`.
   - A stream of a base file is no smaller today. `GitTree::open_stream` (`git_tree.rs:200-202`) calls `opaque_stream`, which holds the whole blob in a `Cursor`. So a base copy stays a whole read until [git-opaque-asset-batching.md](./git-opaque-asset-batching.md) streams Git blobs. Until then, a stream only skips the LRU cache.
   - No copy reads a head public file whole. Before the build stopped writing the after side, the comparison also copied each head public file whole, with no size limit before the read.
@@ -67,7 +66,6 @@
   - `plans/follow-ups/unread-comparison-snapshots.md`: it changes which before files the loop writes, which changes how much this loop copies.
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
-  - `plans/follow-ups/page-write-window-head-of-line.md`: it changes the bound of rendered views of a build without Changes, at `docs/protocol/mokly-export.md:139-140`, which this item copies. Neither item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves the writes of head-only builds into the view pass, with `assembly.rs` and the stage writer. Cal chose that work on 2026-12-05. The copies that this item changes stay in the closing work, at `crates/mokly-static/src/assembly.rs:174-221` and in `write_resources`. Neither item waits for the other.
+  - `plans/follow-ups/page-write-window-head-of-line.md`: it changes the window of a view pass with no base side, which the rule of `docs/protocol/mokly-export.md:139-140` that this item copies refers to. Neither item waits for the other.
 - **Recommendation:** A. It keeps each copy within the memory rule. The one-file rule allows the whole read of each scanned file. A needs no parser work.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

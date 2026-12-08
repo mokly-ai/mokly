@@ -1,6 +1,6 @@
 # Review Timing Records
 
-Status: A `build` or `publish` with Changes does not emit `output.views` yet. Its `changes.classify` covers the base preparation and the view pass, with `review.base-tree` and `review.compare-views` under it. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) emits the spans and the records of this page for that build. A `build` or `publish` without Changes, and one whose base preparation makes Changes unavailable, still capture the head under `review.capture-side` and emit no `output.views`. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) runs their view pass.
+Status: A `build` or `publish` with Changes does not emit `output.views` yet. Its `changes.classify` covers the base preparation and the view pass, with `review.base-tree` and `review.compare-views` under it. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) emits the spans and the records of this page for that build.
 
 These records use the schema and privacy rules in
 [startup diagnostics](./mokly-timings.md#opt-in-timings). The

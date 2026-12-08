@@ -118,6 +118,10 @@ retention disabled.
   `ViewValidation`. It lends each slot its validated documents, closures,
   and codec identities while keeping the facts for closing validation. It
   also packs early head reads and installs them as slot inputs.
+  `ViewValidation::read` validates one view outside a slot, as the head-only
+  pass of `mokly-compare` does, and `ViewValidation::composed_reads` counts
+  the successful reads that composed their document, not those that the
+  render cache served.
 - [`src/view_lead.rs`](./src/view_lead.rs) restores packed head artifacts and
   closures for comparison slots and head output recovery.
 - [`src/view_pass.rs`](./src/view_pass.rs) provides `Session::for_view_pass`
@@ -161,4 +165,4 @@ See [render graph modules](./code.md) for more entry points.
 - [Final logical link validation](../../docs/protocol/mokly-link-validation.md).
 - [Public closure](../../docs/protocol/mokly-public-closure.md).
 - [Proven view reuse](../../docs/protocol/mokly-changes-serving.md#proven-view-reuse).
-- [Base and head capture](../../docs/protocol/mokly-comparison-capture.md).
+- [Base capture](../../docs/protocol/mokly-comparison-capture.md).

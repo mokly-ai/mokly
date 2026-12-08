@@ -221,8 +221,7 @@
     - Memory: about 137.6 MB per side or more, 632 × (80,955 + 101,472 +
       35,311) bytes of output CSS, input sources, and core evidence of a mean
       record. It lasts from the class-map pass to the end of graph preparation.
-      That is before the view pass, or in a build without Changes before the
-      head capture, the in-memory store of its rendered head views. The base
+      That is before the view pass, in a build with or without Changes. The base
       window falls while the head generation stays alive.
     - Protocol: a hand-off is a new memory owner beyond the 64 MiB bound, so D
       needs a new bound in the protocol docs, which the user decides.

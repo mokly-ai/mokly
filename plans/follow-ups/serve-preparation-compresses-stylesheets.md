@@ -11,15 +11,15 @@
   `crates/mokly-graph/src/stylesheet_text.rs` (`StylesheetTexts::keep`),
   `crates/mokly-graph/src/evaluation.rs:32` (the read of the kept text),
   `crates/mokly-graph/src/stylesheet_jobs.rs:15` (the root job),
-  `crates/mokly-graph/src/workers.rs:163` and `:231`
+  `crates/mokly-graph/src/workers.rs:158` and `:227`
   (`RenderWorkers::stylesheets`), `crates/mokly-cli/src/serve.rs:59-68` (the
   graph factory call and the Serve head preparation),
   `crates/mokly-cli/src/serve_preparation.rs:39` and `:55`,
   `crates/mokly-cli/src/serve_rebuild_action.rs:65` and `:97`,
-  `crates/mokly-cli/src/build_prepare.rs:90-123` (`CatalogueBuild::capture_head`,
-  the only caller of `ChangesService::capture_head`),
-  `crates/mokly-cli/src/build_changes.rs:42-75` (a build with Changes, which
-  captures no side),
+  `crates/mokly-cli/src/build_head.rs:22-48` (`CatalogueBuild::write_head`,
+  the head-only view pass of a build without Changes, which captures no
+  side), `crates/mokly-cli/src/build_changes.rs:71-149` (a build with
+  Changes, which captures no side),
   `crates/mokly-cli/src/serial_stylesheets.rs`,
   `crates/mokly-compare/src/capture_styles.rs:98` (the reader of the kept
   digest) and its tests, and `docs/protocol/mokly-imported-styles-assets.md:174-192`
@@ -39,9 +39,9 @@
   - **Root job:** the bundle of one stylesheet root on a render worker,
     `StylesheetWorker::stylesheet`, which `Graph` implements at
     `crates/mokly-graph/src/stylesheet_jobs.rs:15`.
-  - **Comparison capture:** the bounded store of the inputs of one side: the
-    head of a `build` or `publish` without Changes, and the base side of
-    Serve. Since 2026-12-03, a build with Changes captures no side.
+  - **Comparison capture:** the bounded store of the inputs of one side. Only
+    Serve makes one, for its base side. `build` and `publish` capture no side,
+    with or without Changes.
   - **Conductive #709:** pull request #709 of `Firna-AI/conductive`, a large
     Mokly catalogue for build measurements, with head `fa86dd8b1` and base
     `9d94cdcc`.
@@ -62,29 +62,26 @@
     bound compiles again. This holds in Serve too.
   - The comparison capture takes the same buffer and digest through
     `RenderGeneration::kept_stylesheet`, so it skips the compression and the
-    hash that it made before. A `build` or `publish` without Changes captures
-    its head, so there the work only moves.
+    hash that it made before.
   - Since 2026-12-03, a `build` or `publish` with Changes captures no side.
     It runs the view pass of `docs/protocol/mokly-build-pass.md`, which
     reads, compares, and writes each view in turn after both preparations.
-    Its stylesheet reads use the kept text, but nothing reads the kept
-    digests of its two preparations.
+    Since the head-only view pass, a `build` or `publish` without Changes
+    captures no side either. It runs the view pass with no base side after
+    its head preparation. The stylesheet reads of every build use the kept
+    text, but nothing reads the kept digests of its preparations.
   - Serve captures only its base side, through `Changes::classify`, at
     `crates/mokly-cli/src/serve_changes_classification.rs:139` and
     `crates/mokly-compare/src/base_classification.rs:161`.
     `FrozenResources::kept_stylesheet` passes the kept text to that capture,
     at `crates/mokly-server/src/comparison_graph.rs:100-102`. So the base work
     is not new.
-  - Serve never captures its head. `CatalogueBuild::capture_head`, at
-    `crates/mokly-cli/src/build_prepare.rs:90-123`, is the only caller of
-    `ChangesService::capture_head`. A build without Changes calls it at
-    `build_prepare.rs:133`. A build whose base preparation makes Changes
-    unavailable calls it at `crates/mokly-cli/src/build_changes.rs:80`.
-    Only `build` and `publish` construct `CatalogueBuild`, at
-    `crates/mokly-cli/src/static_runtime.rs:157`. Serve passes its head to
-    `compare_prepared` with no capture, at
-    `crates/mokly-compare/src/base_classification.rs:220`. So in each Serve
-    head preparation, this work is new work before Serve publishes.
+  - No command captures its head. The head-only view pass deleted the head
+    capture of builds. Serve passes its head to `compare_prepared` with no
+    capture, at `crates/mokly-compare/src/base_classification.rs:220`. So in
+    each Serve head preparation, this work is new work before Serve
+    publishes, and in the head preparation of every build it is new work
+    before the view pass.
   - Serve prepares its head at startup, through
     `crates/mokly-cli/src/serve_preparation.rs:39`, and after each edit,
     through `crates/mokly-cli/src/serve_rebuild_action.rs:65`. Both call
@@ -96,13 +93,13 @@
     `serve_rebuild_action.rs:88-97`. After an edit, it also happens when a
     file that left the source list matches a `rebuild` watch rule. Serve sets
     that flag, `recheck_vite_setup`, at
-    `crates/mokly-cli/src/serve_services.rs:260-263`. Such an attempt does
+    `crates/mokly-cli/src/serve_services.rs:259-262`. Such an attempt does
     this work twice.
   - The root jobs of the Serve head run in parallel on the render pool.
     Serve's base roots bundle on the calling thread, through
     `SerialStylesheets` in `crates/mokly-cli/src/serial_stylesheets.rs`.
-  - In the Serve head and in a build with Changes, nothing reads the kept
-    digest today. The only product reader of `KeptStylesheet::digest` is the
+  - In the Serve head and in every build, nothing reads the kept digest
+    today. The only product reader of `KeptStylesheet::digest` is the
     comparison capture, at `crates/mokly-compare/src/capture_styles.rs:98`.
   - The design call of 2026-12-03 estimates about 0.3 s per side on
     Conductive #709, which has 632 head stylesheet roots. The review check of
@@ -112,7 +109,8 @@
     per generation.
   - The branch above measured only `build`, whose captures then skipped the
     same work. Nobody measured this work alone in a build with Changes since
-    it lost its captures. Nobody knows the share of that time in the edit
+    it lost its captures, or in a build without Changes since the head-only
+    view pass. Nobody knows the share of that time in the edit
     time of Serve on a large catalogue.
   - Requirements that stay, from the section "Kept Stylesheet Text" of
     `docs/protocol/mokly-imported-styles-assets.md:174-192`:
@@ -121,30 +119,30 @@
     - In root order, a text that does not fit the rest of the bound stays
       out, and a later text that fits stays in.
     - The kept text changes no output byte, warning, or failure.
-- **Problem:** Each Serve head preparation and both preparations of a build
-  with Changes compress every stylesheet root and hash each kept text on the
+- **Problem:** Each Serve head preparation, the head preparation of a build
+  without Changes, and both preparations of a build with Changes compress
+  every stylesheet root and hash each kept text on the
   preparing thread. No comparison capture takes that work off a later step,
   and nothing reads the digests. The design call of
   2026-12-03 estimates about 0.3 s per preparation on Conductive #709.
 - **Impact if no action:** Serve can start, and publish each edit of a large
-  catalogue, about 0.3 s later than before 2026-12-03. A build with Changes
-  of such a catalogue spends about 0.3 s on this work in each preparation,
+  catalogue, about 0.3 s later than before 2026-12-03. A build of such a
+  catalogue, with or without Changes, spends about 0.3 s on this work in each
+  preparation,
   before its view pass starts.
 - **Root question:** How does each preparation keep its stylesheet text
   without a longer wait before Serve publishes or the view pass starts?
 - **Options:**
   - **A.** Change nothing. Serve keeps the estimated 0.3 s of serial work in
     each head preparation on Conductive #709. A build with Changes keeps it in
-    both preparations. In return, a render cache miss of a kept stylesheet
+    both preparations, and a build without Changes in its head preparation. In return, a render cache miss of a kept stylesheet
     decompresses its text in place of a compilation. Effort: Small.
   - **B.** Compute the digest of a kept text only when a comparison capture
     or a digest read first asks for it. Each Serve head preparation then
     saves the hash share of the work, which nobody measured, and the
     compression stays serial. A first request decompresses the text before
-    it hashes. In a `build` or `publish` without Changes, the head capture
-    asks for every head digest. So the hash moves into the parallel capture
-    tasks, with one more decompression per stylesheet. A build with Changes
-    asks for no digest, so B removes the hash from both of its preparations.
+    it hashes. No build asks for a digest, so B removes the hash from every
+    preparation of a build.
     Admission still charges the digest.
     `KeptStylesheet::digest` becomes a value that its first read fills. That
     changes its reader at `crates/mokly-compare/src/capture_styles.rs:98`,
@@ -207,7 +205,7 @@
     Preparation can pass its own `StylesheetWorker`, which
     keeps the compressed text of each bundle by route. Then
     `RenderWorkers::stylesheets` keeps its signature: in its default, in
-    `ThreadWorkers`, and in its four forwarders in `crates/mokly-cli`. Two
+    `ThreadWorkers`, and in its three forwarders in `crates/mokly-cli`. Two
     other items change that scheduler, so read their state first: option C
     of `plans/follow-ups/indexed-results-helper.md` and option B of
     `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`. Cost:
@@ -279,11 +277,11 @@
     the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
     option B removes the serial `stylesheets` default at
-    `crates/mokly-graph/src/workers.rs:163`, which E here keeps. F here adds
+    `crates/mokly-graph/src/workers.rs:158`, which E here keeps. F here adds
     a new `RenderWorkers` call, the case that item describes. Neither item
     waits for the other.
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves
-    `ThreadWorkers::stylesheets`, at `crates/mokly-graph/src/workers.rs:231`,
+    `ThreadWorkers::stylesheets`, at `crates/mokly-graph/src/workers.rs:227`,
     onto a new helper. E here relies on that scheduler to run the root jobs
     in parallel. Neither item waits for the other.
   - `plans/follow-ups/css-bundling-global-pool.md`: the same code:
@@ -321,7 +319,6 @@
     Serve head, so more
     misses reach the bundler that the options of that item coalesce. Neither
     item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes `CatalogueBuild::capture_head` and `ChangesService::capture_head`, which this item names.
 - **Recommendation:** D. No option is clearly best until a measurement in
   Serve and in a build shows the cost, and D shows it with no product change.
   E best protects the codebase, because it keeps per-root work off the

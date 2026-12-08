@@ -1,6 +1,4 @@
-# Base And Head Capture
-
-Status: A build without Changes still captures the head before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) removes that head capture.
+# Base Capture
 
 This page expands the [comparison serving contract](./mokly-comparison-serving.md).
 
@@ -62,5 +60,5 @@ which keeps no view after the first skip, was rejected, because it keeps fewer
 views for no change in output. A second pass, which renders each dropped view
 that fits the final capacity, was rejected, because it adds renders when memory
 is tight. The default [large fixture](./mokly-timings.md#scale-fixture) does not
-need that pass, because each side keeps every view within about a third of the
+need that pass, because its base keeps every view within about a third of the
 bound.

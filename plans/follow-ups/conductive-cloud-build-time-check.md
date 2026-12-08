@@ -16,13 +16,23 @@
   - Build template: an E2B sandbox image for builds, such as
     `mokly-build-v10` or `mokly-build-v11`, each with 4 vCPU and 8192 MiB.
   - Head capture: the bounded in-memory store of rendered views that a build
-    or a publish without Changes fills once before it writes output.
-  - Parallel output renders: since #639 of 2026-12-01, assembly in
-    `crates/mokly-static/src/assembly_views.rs` renders in parallel each view
-    that neither the head capture nor the render cache holds.
+    or a publish without Changes filled once before it wrote output, in the
+    releases that this task measures.
+  - Parallel output renders: from #639 of 2026-12-01, assembly, in
+    `assembly_views::write` of `crates/mokly-static`, rendered in parallel
+    each view that neither the head capture nor the render cache held.
 - **Background:**
-  - The head capture has a bound of 256 MiB. A view that does not fit it
-    renders again when assembly writes it, unless the render cache holds it.
+  - The head capture had a bound of 256 MiB. A view that did not fit it
+    rendered again when assembly wrote it, unless the render cache held it.
+  - In those releases, the `output.stage` span holds those second renders,
+    the file writes, and the restores of the kept views, so it does not
+    measure the renders alone.
+  - The head-only view pass took the place of the head capture and of the
+    parallel output renders. A build without Changes now reads, validates,
+    and writes each view once in the view pass with no base side, under
+    `docs/protocol/mokly-build-pass.md`, and its `output.views` span holds
+    that pass. So a managed build in step 3 with a release that contains the
+    head-only pass measures that pass, not the parallel output renders.
   - The number of sidecars that the pool can run limits how many views render
     at once. Low free memory can lower that number.
   - Since 2026-12-03, a build with Changes runs the view pass of
@@ -125,4 +135,3 @@
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
   - `plans/follow-ups/view-pass-cloud-build-time.md`: the same pin bump. It measures a managed pull request build of Conductive with the view pass, and the merge of its pin-bump pull request starts the push build that step 3 here needs.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: it moves head-only builds into the view pass, so it changes the `output.stage` span that step 2 here records. Cal chose that work on 2026-12-05. Until it lands, that span bounds the cloud cost of the second renders of the views that the head capture drops. The span also holds the file writes and the restores of the kept views, so it does not measure those renders alone.

@@ -1,7 +1,5 @@
 # Build View Pass Closing Work And Failures
 
-Status: A build without Changes does not run this closing work after a view pass yet. It still validates every head view in a head capture and runs the strict check before any write, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves both into the view pass and this closing work.
-
 This page continues the [build view pass](./mokly-build-pass.md) with the work
 after the view pass and the failures of a build, with or without Changes.
 

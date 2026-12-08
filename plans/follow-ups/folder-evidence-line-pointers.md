@@ -33,8 +33,7 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`, and
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
+  and `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -193,13 +192,10 @@
     - `large-benchmark-sampling-cleanup.md:36` cites
       `crates/mokly-platform/src/unix.rs:63-64` for `setsid`. The call
       `libc::setsid()` is now at line 67.
-    - `capture-totals-use-extra-handoff.md:6` cites
+    - `capture-totals-use-extra-handoff.md:6` cited
       `crates/mokly-cli/src/render_runtime.rs:133` to `:154` for the wiring
-      of `Services.counts`. #662 edited that line, but it kept `:133` to
-      `:154` while the code was at lines 150 to 175. The call
-      `capture_reporting(workers, phases)` is now at line 150, the `counts`
-      field of the returned `Services` at line 156, and
-      `fn capture_reporting` at lines 161 to 175.
+      of `Services.counts`. The head-only view pass deleted that wiring and
+      that item, so the pointer needs no fix.
     - `package-report-parent-watchdog.md:6` cited
       `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
       function now starts at line 61, and the item points there.
@@ -225,14 +221,16 @@
   other 6. The pointer repairs in `fallback-keys-checkout-folder.md` and
   `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
   repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
-  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items.
+  `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
+  head-only view pass deleted `capture-totals-use-extra-handoff.md`, which
+  leaves 49 pointers in 16 items.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 17 items get true source pointers again
+- **Root question:** How do these 16 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 50 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 49 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -273,7 +271,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 50 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 49 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

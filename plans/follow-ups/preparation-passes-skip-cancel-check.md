@@ -13,8 +13,8 @@
   `crates/mokly-graph/src/watch_rules.rs:112-160` (the walk of the watch
   rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:215-216`
   (the call of that walk), `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`
-  (the check of each root job), `crates/mokly-graph/src/workers.rs:268-280`
-  (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:108-119` (the
+  (the check of each root job), `crates/mokly-graph/src/workers.rs:264-276`
+  (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:107-118` (the
   checks of the source tree), `crates/mokly-graph/src/_tests_/cancellation_tests.rs:132`,
   `crates/mokly-graph/src/_tests_/watch_rules_tests.rs`,
   `crates/mokly-graph/delivery.md:29-31`,
@@ -44,12 +44,12 @@
     path.
 - **Background:**
   - Graph preparation checks cancellation through `check_cancelled`, at
-    `crates/mokly-graph/src/workers.rs:268-280`. That function reads
+    `crates/mokly-graph/src/workers.rs:264-276`. That function reads
     `RenderWorkers::cancelled`. Its comment says: "Stop preparation before
     the next entry or stylesheet starts."
   - `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs` answers
-    that read, at lines 183-185. `build` and `publish` give it the
-    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:213`.
+    that read, at lines 179-181. `build` and `publish` give it the
+    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:191-194`.
     Serve gives it the lifetime of a base preparation, at
     `crates/mokly-cli/src/serve_eager_native.rs:166` and
     `crates/mokly-cli/src/serve_changes_native.rs:159`.
@@ -81,12 +81,12 @@
     check either, also on `origin/main`.
   - `watch_rules::rebuild_files`, at `watch_rules.rs:43-60`, runs the same
     walk. Serve calls it after a head preparation, at
-    `crates/mokly-cli/src/serve_services.rs:261`. The Vite setup of the
+    `crates/mokly-cli/src/serve_services.rs:260`. The Vite setup of the
     sidecar bundles calls it, at `crates/mokly-render/src/bundle_inputs.rs:29-30`.
     It turns every error into an empty list, at `watch_rules.rs:54-57`.
   - Each preparation reads through `CancellableTree`, with the cancellation of
     its workers. Its `digest` and `children` check that cancellation, at
-    `crates/mokly-cli/src/cancelled_work.rs:108-119`. So after cancellation,
+    `crates/mokly-cli/src/cancelled_work.rs:107-118`. So after cancellation,
     the walk ends at its next folder read that the source snapshot has not
     cached. That read fails, and the walk returns the error "watch inputs
     could not be read", at `watch_rules.rs:114-117`.
@@ -256,13 +256,9 @@
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same class of cause,
     build work that continues after a stop signal. There, a build took more
     than 10 seconds to stop after SIGTERM. Neither item waits for the other.
-  - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: the same
-    interrupt rule, which says that the first interrupt cancels graph
-    preparation. The two passes here run on after it until A lands. Neither
-    item waits for the other.
   - `plans/follow-ups/indexed-results-helper.md`: the same root jobs. Its
     option C moves `ThreadWorkers::stylesheets`, at
-    `crates/mokly-graph/src/workers.rs:231-256`, onto a helper with its own
+    `crates/mokly-graph/src/workers.rs:227-252`, onto a helper with its own
     cancellation skip. Options D and E here change the same root jobs and
     their scheduler. Neither item waits for the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: option E

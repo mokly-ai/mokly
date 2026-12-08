@@ -198,10 +198,11 @@ paths.
 
 `Engine` implements `dyn Comparison` over two `dyn RenderGeneration` handles.
 `Comparison::capture_base` validates and captures the Serve base through one
-ordered collector. `Comparison::capture_head` uses the same collector for
-head-only builds. Each view supplies its validated document and closure
+ordered collector. Each view supplies its validated document and closure
 without a second render. `Comparison::compare_pass` classifies the prepared
 graphs in a build with Changes and sends each view to the static writer.
+`Comparison::head_pass` runs the view pass of a build with no base side, as
+the paragraph on build and publish below says.
 An uncaptured fallback uses the source generation, so a summary that exceeds
 the capture bound does not start another pass. The capture keeps exact document
 bytes, trusted tree annotations, document facts, closures, and generated CSS in
@@ -236,9 +237,8 @@ read decodes only the closure buffer. A failed usage, closure, or document
 decode falls back to the side's source. Serve head reads use the bounded render
 cache and render again on the head root only when neither cache tier holds the
 document.
-Head-only builds read the head capture. A Serve result that reuses a kept
-base reads that capture. The
-[base and head capture contract](../../docs/protocol/mokly-comparison-capture.md)
+A Serve result that reuses a kept base reads that capture. The
+[base capture contract](../../docs/protocol/mokly-comparison-capture.md)
 owns the capture budget and its overlap with the render cache. Capture checks
 cancellation before each view and each encoding. Its timing spans contain no
 source data or error payloads.
@@ -305,6 +305,20 @@ a read capacity of three or more, more than one lead read can run at once, so
 more than one can complete above the bound. A read
 releases its permit on success, error, or panic. A nested read uses its
 thread's permit. Build and publish have no foreground requests.
+
+A build with no base side runs `Comparison::head_pass`. It takes the session
+of the head through `view_pass_session()`, and a generation without a session
+fails with `ViewPassUnsupported`. The pass runs the ordered comparison stream
+of the head's render workers, which holds at most twice the worker count of
+views. It has no pass threads, no read permits, and no lead reads. Each worker
+task reads and validates one view through a `ViewValidation` and keeps the
+checked document until its turn. At its turn, the calling thread sends the
+view to the `ViewSink`. After the first head failure or the first failed
+write, the pass writes nothing more, but it still reads and validates every
+other view. `ViewValidation::finish` then reports every head failure in route
+order, and a head failure takes precedence over a write failure. An optional
+`PassProgress` receives each successful head read. The `output.views` span
+gives the totals of the pass, with no base totals.
 
 Serve uses the ordered pass for uncaptured views, with no side bound. Its
 render workers also serve foreground requests, and its base calls wait at an
@@ -552,7 +566,7 @@ dependencies, and no test uses the internet.
   `Engine::finish_comparison`, which reduces the collected view facts into
   the review, snapshot, and counts.
 - The private [`src/comparison_capture.rs`](./src/comparison_capture.rs)
-  captures one side, base or head, within the bound of that side. The
+  captures the base within the base bound. The
   `Collector` of [`src/capture_collection.rs`](./src/capture_collection.rs)
   keeps the views in route order, and it holds the room that `remaining` and
   `may_keep` read. `CapturedViews` of
@@ -599,7 +613,8 @@ dependencies, and no test uses the internet.
   `Changes`, `BaseProvider`, `PreparedBase`, and `BasePreparationError`, which
   pin the base, prepare its sources, report whether its tier-two install ran
   with lifecycle scripts off, carry its freshness evidence, and compare it with
-  the head. The default `BaseProvider::find_kept`, `keep`, and `release`
+  the head. `ChangesService::head_pass` runs `Comparison::head_pass` for a
+  build with no base side. The default `BaseProvider::find_kept`, `keep`, and `release`
   methods keep nothing. `PreparedBase::prefetch` holds the `PrefetchGuard` of
   the early renders of a fresh base. `BaseProvider::historical_sources` lets a
   provider adopt pending source readers.
@@ -637,10 +652,15 @@ dependencies, and no test uses the internet.
   views to a `PassSink`, closes validation, and reduces the comparison.
   Each side's generation supplies the render cache handle for its document
   reads, including move pairing and generated documents read as resources.
+- [`src/build_head_pass.rs`](./src/build_head_pass.rs) defines
+  `HeadPassInput` and `PassProgress`, and runs the head-only pass of
+  `Comparison::head_pass` on `Engine`: the window, the reads, the writes, the
+  closing validation, and the `output.views` span with its totals.
 - [`src/pass_slot_reads.rs`](./src/pass_slot_reads.rs) reads both sides of a
   slot and hands off packed head inputs. [`src/pass_read_limit.rs`](./src/pass_read_limit.rs)
   runs the side scheduler with rules from [`src/pass_read_state.rs`](./src/pass_read_state.rs)
-  and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs).
+  and packed inputs from [`src/pass_lead_buffer.rs`](./src/pass_lead_buffer.rs),
+  whose `LEAD_BUFFER_BYTES` gives the 256 MiB bound of the lead buffer.
 - The private [`src/ignored_modules.rs`](./src/ignored_modules.rs) builds the
   `ignored-module` warnings from exact path statuses in `mokly-git`. It uses
   the workspace layout rule in `mokly-css` to check source recovery and
@@ -759,7 +779,7 @@ dependencies, and no test uses the internet.
 
 - [Comparison](../../docs/protocol/mokly-comparison.md).
 - [Comparison serving](../../docs/protocol/mokly-comparison-serving.md),
-  [base and head capture](../../docs/protocol/mokly-comparison-capture.md), and
+  [base capture](../../docs/protocol/mokly-comparison-capture.md), and
   [Changes serving](../../docs/protocol/mokly-changes-serving.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),

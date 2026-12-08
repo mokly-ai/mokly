@@ -1,7 +1,5 @@
 # Rust Core Builds And Changes
 
-Status: A build without Changes, and a build whose base preparation makes Changes unavailable, do not run the view pass yet. They still capture the head, and the static output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
-
 This page continues the [Rust core architecture](./rust-core.md). It describes
 how the components of the Rust core work together when `build` and `publish`
 write a catalogue, and when Serve and the builds compare two commits. The

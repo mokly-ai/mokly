@@ -75,7 +75,7 @@ and the prepared [render store](./mokly-render-store.md). The listing restores n
 start immediately. The limit of early renders that run at the same time is at
 least one. It cannot exceed the [sidecar capacity](./mokly-sidecar-memory.md#capacity).
 Early renders publish nothing. The
-[capture](./mokly-comparison-serving.md#base-and-head-capture) takes each result
+[capture](./mokly-comparison-serving.md#base-capture) takes each result
 at the view's turn. It waits for an early render that still runs instead of a
 second render.
 Decision: early renders start when the keys are known. Rejected: listed views
@@ -221,7 +221,7 @@ Serve releases the kept base on each of these events:
 A classification with another key releases the kept base before it prepares
 a new one. In-flight work, such as a selected capture, can still hold an
 older base until it ends. The kept capture stays within the
-[base capture bound](./mokly-comparison-serving.md#base-and-head-capture).
+[base capture bound](./mokly-comparison-serving.md#base-capture).
 
 When the kept base fails during a reuse, for example because a resource
 changed since its first read or its bundle cannot load again, Serve releases

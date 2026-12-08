@@ -16,7 +16,7 @@
   - Four CLI tests check this rule. Each runs a normal build and keeps the bytes of the output index or the export marker. Then it runs a strict build with the same inputs and compares the bytes.
   - The four tests and the files that they compare:
     - `unknown_ignore_attributes_warn_once_and_strict_preserves_output` compares `site/mokly-viewer/index.json`.
-    - `warnings_print_once_and_strict_fails_before_any_write` compares `.context/site/.mokly-export-artifact`.
+    - `warnings_print_once_and_strict_fails_before_installation` compares `.context/site/.mokly-export-artifact`.
     - `extglob_warns_once_across_all_views_and_strict_preserves_existing_output` compares the index and the export marker.
     - `page_callback_warnings_print_and_strict_keeps_existing_output` compares the index and the export marker.
   - `finalize` in `crates/mokly-static/src/identity.rs` stamps a deterministic deployment identity, which is a digest of the bytes of each output file. So two builds from the same inputs write the same index and marker bytes.

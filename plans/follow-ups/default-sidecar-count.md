@@ -63,25 +63,28 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:132-135` (`Services::with_profile`).
-  - A build without Changes first renders its head views into the head
-    capture, an in-memory store of at most 256 MiB. Its assembly, in
-    `crates/mokly-static/src/assembly.rs`, then writes the output files to
-    the private stage.
-  - Since #639 merged on 2026-12-01, that assembly reads its views through a
-    window of twice the worker count, under
-    the section "Window" of `docs/protocol/mokly-build-pass.md`. That
+    `crates/mokly-cli/src/render_runtime.rs:128-131` (`Services::with_profile`).
+  - Until the head-only view pass, a build without Changes first rendered its
+    head views into the head capture, an in-memory store of at most 256 MiB.
+    Its assembly then read each view again and wrote the output files to the
+    private stage. Since #639 merged on 2026-12-01, that assembly read its
+    views through a window of twice the worker count, and a view that neither
+    the head capture nor the render cache held rendered again.
+  - A build without Changes, and a build whose base preparation makes Changes
+    unavailable, now run the view pass with no base side. It reads,
+    validates, and writes each head view through a window of twice the
+    worker count, under the section "Window" of
+    `docs/protocol/mokly-build-pass.md`, and it keeps no head capture. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
+    `crates/mokly-cli/src/render_runtime.rs:132-134` (`Services::with_profile`). A
     lower default limit does not change it.
-  - In that assembly, a view that neither the head capture nor the render
-    cache holds renders again. The render cache is the separate in-memory
-    cache of rendered documents, at most 256 MiB, at
-    `crates/mokly-cli/src/render_runtime.rs:39` (`RENDER_CACHE_BYTES`). The
-    sidecar capacity limits how many JavaScript views render at once. Memory
-    admission can hold that capacity below the default limit. So a lower
-    default limit can slow the assembly of a large catalogue whose head
-    capture drops views.
+  - In that pass, each view renders unless the render cache holds it. The
+    render cache is the separate in-memory cache of rendered documents, at
+    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:37`
+    (`RENDER_CACHE_BYTES`). The sidecar capacity limits how many JavaScript
+    views render at once. Memory admission can hold that capacity below the
+    default limit. So a lower default limit can slow the head-only pass of a
+    large JavaScript catalogue.
   - Since 2026-12-03, `build` and `publish` with Changes use the view pass of
     `docs/protocol/mokly-build-pass.md` with no captures. The pass runs on
     twice the worker count of threads, where the worker count is the number
@@ -100,7 +103,7 @@
     `docs/protocol/mokly-build-pass.md#slot-read-limits`. The read capacity
     is the smaller of the capture worker count and the
     sidecar capacity when the pass starts
-    (`crates/mokly-cli/src/capture_workers.rs:53-58`,
+    (`crates/mokly-cli/src/capture_workers.rs:50-55`,
     `crates/mokly-compare/src/pass_slot_reads.rs:54-60`). At a read capacity
     of one, one side owns the one read at a time, so the slot reads and the
     lead reads change the root of a sidecar only when the read passes to the
@@ -144,15 +147,13 @@
   - **B.** Cap the default, for example at 4. Users can still raise it with
     `--sidecars`. Choose the cap from a new benchmark at several counts:
     - Build `examples/basic` and the large React fixture.
-    - Also build one catalogue whose head capture drops views. At its default
-      size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-capture.md:68-70`. So
-      it runs no second render. An example is Conductive at `3371d05f2` with
-      `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
-      contains #639, commit `d2155653a`.
+    - Also build one large JavaScript catalogue without Changes, with a
+      `@mokly/mokly` release that contains the head-only view pass. An
+      example is Conductive at `3371d05f2`.
     - For that catalogue, run `mokly build --no-changes --debug-timings` at
       the default limit and with `--sidecars {n}` at each count. Record the
-      `output.stage` span and the number of `sidecar.spawn` spans without a
+      `output.views` span, which holds the head-only pass, and the number of
+      `sidecar.spawn` spans without a
       `sidecar.recycle` parent. Count each span by its `start` record. Record
       the number because an explicit count
       turns off memory admission. A run at a count can then start more
@@ -253,16 +254,15 @@
     grows, and a larger factor lowered the lowest MemAvailable of a build on
     the template.
   - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md):
-    a shared cost, the renders in the ordered assembly window of twice the
-    worker count for head-only builds. One slow view there stops new
-    renders, and the sidecar capacity bounds how many render at once.
+    a shared cost, the renders in the ordered window of twice the worker
+    count of the head-only pass. One slow view there stops new renders, and
+    the sidecar capacity bounds how many render at once.
   - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): a weak
     link, the same code. Its sidecar count gives the default limit that the
     decision here changes. Neither item waits for the other.
   - `plans/follow-ups/view-pass-end-peak-memory.md`: the same low point. The view pass of a build with Changes reaches its lowest MemAvailable with four sidecars still running, and fewer sidecars hold less memory there.
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same span. Option B here records the `review.compare-views` span, which holds the view pass today, and that work moves the pass to `output.views`, under the timing records that Cal chose on 2026-12-04.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture. Cal chose that work on 2026-12-05. Until it lands, the two items share a cost, the second renders of the JavaScript views that neither the head capture nor the render cache holds. Since #639, the sidecar capacity limits how many of them render at once. The default limit bounds that capacity. Memory admission can hold it below that limit.
   - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. This item and that README copy rules of the Lead Reads section of `docs/protocol/mokly-build-pass.md`. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.

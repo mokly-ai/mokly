@@ -351,15 +351,19 @@ searches that prove each deletion dead are in
 
 Depends on: 5
 
-- [ ] Update the READMEs of `mokly-cli`, `mokly-compare`, `mokly-static`, and
+The docs implementor finished on 2026-12-08, with a fresh check of the changed
+items by a second-pass agent. It also renamed the capture page and section to
+"Base Capture". Its records are in `.context/head-only-builds-view-pass/m6/`.
+
+- [x] Update the READMEs of `mokly-cli`, `mokly-compare`, `mokly-static`, and
       `mokly-graph`, and `crates/mokly-graph/rendering.md`, `cache.md`, and
       `workers.md`.
-- [ ] Remove the parts of the status lines that link the follow-up item, on
+- [x] Remove the parts of the status lines that link the follow-up item, on
       the pages that its **Done when** slot names.
-- [ ] Update each follow-up item that names the deleted code or the
+- [x] Update each follow-up item that names the deleted code or the
       follow-up item. Delete each item that this change fixes. Run the fresh
       check of the `plans` skill over the changed items.
-- [ ] Delete `plans/follow-ups/head-only-builds-view-pass.md`.
+- [x] Delete `plans/follow-ups/head-only-builds-view-pass.md`.
 
 ## Milestone 7: Verification
 
