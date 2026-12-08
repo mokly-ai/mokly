@@ -612,9 +612,12 @@ view after the edit and counts real process starts and hello calls.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
   parent handle and the variant export names to story render sources.
 - [`src/postcss.rs`](./src/postcss.rs) runs consumer PostCSS in an explicit
-  side-specific context before scoping. The key of each result holds the
-  module of the root, and a module that fails to load names the `postcss`
-  setting of the first part with that module.
+  side-specific context before scoping. `result_key` in
+  [`src/postcss_cache.rs`](./src/postcss_cache.rs) builds the key of each
+  result and of its failure memo from the context and a digest of the whole
+  sidecar request, so the module of the root keys the result. A module that
+  fails to load names the `postcss` setting of the first part with that
+  module.
 - [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
   the PostCSS module of the owner part of each module stylesheet root of a
   generation. A CSS Module that no root reaches takes the owner part rule with

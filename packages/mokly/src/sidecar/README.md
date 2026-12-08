@@ -135,11 +135,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives.
 - [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
-  `rendererFiles`, the renderer module of each part once, in part order,
-  `graphRenderers`, the renderer modules that a Vite folder graph runs, and
-  `handleRenderer`. On both compile paths, `handleRenderer` gives a screen or
-  component render the renderer of the part of the module that its handle
-  names, from the exports of the graph of that module.
+  `partOfFile`, the one rule that gives the part of an entry module or a
+  stories file, `filedParts`, the parts of the entry modules and stories files
+  of a request, `rendererFiles`, the renderer module of each part once, in
+  part order, `graphRenderers`, the renderer modules that a Vite folder graph
+  runs, and `handleRenderer`. On both compile paths, `handleRenderer` gives a
+  screen or component render the renderer of the part of the module that its
+  handle names, from the exports of the graph of that module.
 - [`src/sidecar/render-markup.ts`](./render-markup.ts) holds `renderMarkup`,
   which renders React to static markup, collects styles, and checks the
   markup for invalid markers and reserved elements.
@@ -941,8 +943,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of a graph before evaluation and builds its module graph. `walkVite`
   records one fetch for each URL and importer. It walks each deferred renderer
   import of a folder graph after the other imports, one renderer at a time,
-  and it keeps the fetches and the edges of the branch of a renderer only when
-  that renderer compiles. The `ViteRendererState` of each deferred renderer is
+  with `walkRenderer`. `walkRenderer` stages the fetches and the edges of the
+  branch of one renderer apart from the graph, and `walkVite` keeps them only
+  when that renderer compiles. The `ViteRendererState` of each deferred renderer is
   ready, or failed with the `bundle-failed` message. A module whose code a
   `__mocks__` file supplies imports that file in the module graph, with the
   digest of its bytes.
