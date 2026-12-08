@@ -4176,9 +4176,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `github-lease-take-over-skips-a-live-holder.md` (1202), `start-from-list-time-and-order.md` (1232) and
   `unopenable-github-grant-reads-as-usable.md`. The blocked wider fix D of
   1201 is `github-lease-has-no-model-test.md`. The blocked wider fix E of
-  1231 is `store-rows-lack-round-trip-tests.md`. One problem lies outside its
-  scope: `protocol-pages-name-a-sub-page-twice.md`. The split wider fix of 1235
-  joins `api-byte-limits-read-as-characters.md`.
+  1231 is `store-rows-lack-round-trip-tests.md`. Two problems lie outside its
+  scope: `protocol-pages-name-a-sub-page-twice.md` and
+  `api-tests-repeat-github-installation-fixtures.md`. The split wider fix of
+  1235 joins `api-byte-limits-read-as-characters.md`.
 - From the review of Milestones 43, 44 and 20:
   `read-owners-hand-write-request-sequence.md`, the split-off wider fix of
   finding 1402; `team-read-without-limit-shows-zero.md`, a new problem of the

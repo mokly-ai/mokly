@@ -1,0 +1,38 @@
+# Tests repeat the GitHub installation fixtures
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 2 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, as a problem outside its scope. Its commit `043d416f8` added one more copy.
+- **Location:**
+  - In `mkc-api`: `crates/mkc-api/src/agent_sessions/_tests_/seed.rs:72-100`, `crates/mkc-api/src/platform/_tests_/support.rs:80-106`, `crates/mkc-api/tests/support/installed.rs:13-52`, `crates/mkc-api/tests/build_maintenance_tests.rs:75-96`, `crates/mkc-api/src/_tests_/build_runtime_claim_tests.rs:197-220`, `crates/mkc-api/src/github/_tests_/installation_tests.rs:33-47`.
+  - In `mkc-publications`: `src/_tests_/build_fixtures.rs:57`, `src/_tests_/check_provider/support.rs:49`, `tests/builds/fixtures.rs:79`, `tests/maintenance/retained_build_fixture.rs:23`.
+  - In `mkc-store-pg`: `src/_tests_/build_pg/support.rs:67`, `src/_tests_/build_pg/organization_tests.rs:38`, `tests/viewer/support.rs:100`, `tests/github_check_tests.rs:63`.
+  - The shared test crate: `crates/mkc-test-support/src/lib.rs`, `crates/mkc-test-support/Cargo.toml` and `crates/mkc-test-support/README.md`, and the root `Cargo.toml`.
+- **Reason:** The copies come from many earlier branches in three crates, and the change that found them only added the copy that its own tests needed.
+
+- **Terms:**
+  - **Installation:** the store type `mkc_store_interface::github_installation::Installation`: the GitHub App installed on one GitHub account. Its `organization_id` binds it to a Mokly workspace, or is empty.
+  - **Repository:** the store type `mkc_store_interface::github_repository::Repository`: a repository that an installation selects.
+  - **Repository access rule:** the function `repository_access` in `crates/mkc-publications/src/build_eligibility.rs`. It holds when a project's linked repository is active, and its installation is active, connected and bound to the project's workspace.
+- **Background:**
+  - Builds, every project read path and the two agent start routes use the repository access rule. The project reads serve it as `repositoryConnected`.
+  - A test of any of them needs an active, connected installation of the workspace and an active repository that it selects.
+  - The tests in the location list build such a pair by hand. Most set `active: true`, `connected: true`, `app_id: 123`, an organization account and `default_branch: "main"`.
+  - The copies also differ where their tests need it: `full_name` (`project_creation_tests.rs:129` asserts `"mokly-ai/Mokly"`), `account_name` and `manage_url` (derived from an argument in `installed.rs:26-35`), and `updated_at` (`NOW`, `now()` or `Utc::now()`).
+  - `mkc-test-support` holds pure fixture builders for dev-dependencies, as `docs/protocol/cloud/repository-rust-workspace.md:87-89` allows. Today no crate depends on it, it has no `[dependencies]`, and its README forbids a clock.
+  - `mkc-publications` has a `test-support` feature (`Cargo.toml:36-37`), and `crates/mkc-api/Cargo.toml:85` turns it on for the API tests.
+- **Problem:** About fourteen hand-written copies of one fixture exist in three crates. A new field of `Installation` or `Repository`, or a new condition of the repository access rule, must reach each copy.
+- **Impact if no action:** A change of the rule can leave a copy behind. Its tests then fail for a reason unrelated to their subject, or they stop testing the path that they name.
+- **Root question:** How do the tests build an installation and a repository that pass the repository access rule from one definition?
+- **Options:**
+  - **A.** Add one builder to `mkc-test-support` that takes the workspace, the IDs and the time as arguments and gives an `Installation` and a `Repository` that it selects. Add `mkc-store-interface` and `mkc-domain` to its `[dependencies]`, add it to the root `[workspace.dependencies]`, and update its README. Each copy calls the builder and overrides its own fields. It reaches every crate as a dev-dependency. Effort: Medium.
+  - **B.** Put the builder in the `test-support` feature of `mkc-publications`, beside `repository_access`. It reaches `mkc-api` and `mkc-publications` with no new dependency, but not `mkc-store-pg`, which does not depend on `mkc-publications`. Effort: Small.
+  - **C.** Inside `mkc-api` only, share one unit-test module with the integration tests by `#[path]`, as `crates/mkc-api/tests/support/mod.rs:3-4` already does for `src/contract/_tests_/response_validation.rs`. It removes the three `mkc-api` copies of the agent sessions, the platform and the integration support, and none of the others. Effort: Small.
+- **Left out:**
+  - A lint for repeated fixtures, because a new lint needs the user, and A removes the copies.
+  - Change nothing, because each new field or rule condition then needs up to fourteen edits.
+- **Wider fix:** A. One builder in the shared test crate reaches every crate that builds the fixture.
+- **Previous examples:** `plans/follow-ups/billing-test-reads-built-by-hand.md` records hand-built test data of another kind, in the TypeScript app tests.
+- **Related:** `plans/follow-ups/integration-tests-need-gnu-timeout.md`: its options B and C add a module and a dependency to `mkc-test-support`, the same `lib.rs`, `Cargo.toml` and README that option A changes. Do the two in one branch, or merge their edits.
+- **Recommendation:** A. It is the only option that reaches all three crates, and the docs already name `mkc-test-support` as the home of pure shared fixtures.
+- **Action:** fix after merge, apply A, because the copies span three crates and many earlier branches, far beyond the change that found them.
