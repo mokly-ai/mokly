@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the check of finding 1262 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, a new problem inside its scope.
-- **Location:** `crates/mkc-store-pg/src/github_token.rs:59-67`, `usable_github_token`. `crates/mkc-api/src/model_gateway/github_logins.rs:83-88`, the read that fails. Callers of the usable read: `crates/mkc-api/src/platform/service.rs:123`, `crates/mkc-api/src/platform/workspaces.rs:52` and `crates/mkc-api/src/model_gateway/issuer.rs:101`.
+- **Location:** `crates/mkc-store-pg/src/github_token.rs:59-67`, `usable_github_token`. `crates/mkc-api/src/model_gateway/github_logins.rs:83-88`, the read that fails. Callers of the usable read: `crates/mkc-api/src/platform/service.rs:123`, `crates/mkc-api/src/platform/workspaces.rs:52`, `crates/mkc-api/src/model_gateway/issuer.rs:101` and `crates/mkc-api/src/agent_sessions/pull_request/service.rs:99`, the read of Open pull request.
 - **Reason:** Only an operator error meets the case, and the fix changes no requirement at a boundary.
 
 - **Terms:**
@@ -29,5 +29,6 @@
 - **Related:**
   - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: the same file, `crates/mkc-store-pg/src/github_token.rs`. Option A here writes the refusal mark that the take condition at `github_token.rs:92` reads.
   - `plans/follow-ups/github-lease-has-no-model-test.md`: the same file and the same mark. A model of the lease must include a mark that option A writes.
+  - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

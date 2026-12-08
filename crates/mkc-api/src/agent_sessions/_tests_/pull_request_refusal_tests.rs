@@ -4,12 +4,14 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{Method, Request, header};
+use mkc_store_interface::store::Callback;
 use serde_json::json;
 use uuid::Uuid;
 
 use super::pull_request_doubles::Doubles;
 use super::pull_request_support::{ALL, fixture, keep_grant};
 use super::pull_request_tests::{pull_request_of, pull_request_path};
+use super::seed::disconnect_installation;
 use super::support::{Fixture, OTHER, PROJECT, Reader, action, request};
 
 /// Send `request`, and check the status and the reason of its refusal.
@@ -55,7 +57,6 @@ async fn open_pull_request_checks_the_reader_the_branch_the_repository_and_the_g
     let nil = json!(Uuid::nil());
     let unknown = pull_request_of(PROJECT, &nil);
     let other_branch = pull_request_of(PROJECT, &other["branch"]["id"]);
-    let other_project = pull_request_of(OTHER, &other["branch"]["id"]);
     let no_session = request(Method::POST, None, &path, true)
         .body(Body::empty())
         .unwrap();
@@ -84,12 +85,6 @@ async fn open_pull_request_checks_the_reader_the_branch_the_repository_and_the_g
             404,
             missing,
         ),
-        (
-            "no repository access",
-            action(Reader::Member, &other_project),
-            403,
-            denied,
-        ),
         ("no kept grant", action(Reader::Admin, &path), 403, denied),
         (
             "an outsider's body",
@@ -103,14 +98,29 @@ async fn open_pull_request_checks_the_reader_the_branch_the_repository_and_the_g
             403,
             denied,
         ),
+    ];
+    for (case, request, status, reason) in cases {
+        refused(&fixture, case, request, status, reason).await;
+    }
+    fixture
+        .store
+        .transaction(&mut Callback(&mut disconnect_installation))
+        .unwrap();
+    let without_access = [
         (
             "an unknown branch without repository access",
-            action(Reader::Member, &pull_request_of(OTHER, &nil)),
+            action(Reader::Member, &unknown),
             404,
             missing,
         ),
+        (
+            "no repository access",
+            action(Reader::Member, &path),
+            403,
+            denied,
+        ),
     ];
-    for (case, request, status, reason) in cases {
+    for (case, request, status, reason) in without_access {
         refused(&fixture, case, request, status, reason).await;
     }
     assert_eq!((doubles.asked(), doubles.sent()), (vec![], vec![]));

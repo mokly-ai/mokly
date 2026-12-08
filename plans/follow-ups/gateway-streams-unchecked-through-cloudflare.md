@@ -16,7 +16,7 @@
   - On production and `main-preview`, a sandbox on E2B reaches the gateway through Cloudflare, the GCE ingress, and the `api-gateway` Service, whose BackendConfig lets a request run for 3,600 seconds.
   - On a branch preview, the path is Cloudflare (`infra/terraform/foundation/preview.tf:53-60`), a TCP load balancer and ingress-nginx, with read and send timeouts of 3,600 seconds and a body limit of 100m (`ingress.yaml:85-106`). No BackendConfig exists there.
   - By Cloudflare's documentation, its proxy answers HTTP 524 when the origin sends nothing for 100 seconds, and only an Enterprise plan can raise that. It refuses a request body above 100 MB on Free and Pro, 200 MB on Business and 500 MB on Enterprise, with HTTP 413. The repository does not record the plan of the zone.
-  - The gateway takes request bodies of up to 100,000,000 bytes (`crates/runner-sidecar/src/upload.rs:13` at agent-runner `d0ea263`), and a model answer can stream for many minutes.
+  - The gateway takes request bodies of up to 100,000,000 bytes (`crates/runner-sidecar/src/upload.rs:13` at agent-runner `30e0f6b`), and a model answer can stream for many minutes.
   - The Browser Integrity Check of Cloudflare answers 403 to requests that look like a bot, and a sandbox's model requests are not from a browser. The operators keep it off, as `docs/ops/environment.md:110-111` requires, but only the dashboard holds that setting.
   - No test or check sends a long model answer or a large request body through Cloudflare to the gateway.
 - **Problem:** No check shows that a long streamed model answer, or a large model request, passes Cloudflare and the GCE ingress to and from the gateway.

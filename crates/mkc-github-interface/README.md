@@ -16,11 +16,11 @@ workers deliver through.
 
 ## What This Crate Does
 
-`AppJwt`, `Tokens`, `Repositories`, `Checks`, `PullRequests` and `Identities`
-are synchronous, thread-safe behavior contracts; call them on a blocking
-worker. `Clock`, `Sleeper`, `TokenCache`, `TokenIssuer`, `Http` and
-`WebhookVerifier` are the replaceable seams an adapter composes. Every trait
-has a unimock API.
+`AppJwt`, `Tokens`, `Repositories`, `Checks`, `PullRequests`,
+`UserPullRequests` and `Identities` are synchronous, thread-safe behavior
+contracts; call them on a blocking worker. `Clock`, `Sleeper`, `TokenCache`,
+`TokenIssuer`, `Http` and `WebhookVerifier` are the replaceable seams an
+adapter composes. Every trait has a unimock API.
 
 `error::Error` exposes the handled outcomes `InvalidRequest`, `Unauthorized`,
 `Forbidden`, `NotFound`, `InvalidCode`, `RateLimited { retry_after }`,
@@ -56,9 +56,11 @@ Pull request metadata includes the merged state and the nullable author login
 from both detail and list responses; a missing provider user stays null, and
 callers never invent an author. Head and base refs also carry nullable
 repository IDs; a deleted repository stays absent. Reviews and review comments
-are provider operations only; no product feature uses them. Account linking
-and organization authorization belong to `mkc-api`, and persistence to
-`mkc-store-interface`.
+are provider operations only; no product feature uses them.
+`UserPullRequests::create` opens a `NewPullRequest` between two branches of one
+repository with a member's user token. GitHub then names the member as the
+author and checks the member's access. Account linking and organization
+authorization belong to `mkc-api`, and persistence to `mkc-store-interface`.
 
 ## Quick Start
 
@@ -87,7 +89,7 @@ live GitHub.
 - [check.rs](./src/check.rs) — `CheckRuns::upsert`, the idempotent check-run boundary of the publication and build check workers, with its `CheckRun`, `Conclusion` and `Error::is_permanent`.
 - [checks.rs](./src/checks.rs) — `Checks`, the provider list, create, update and rerequest contract, and its `Create`, `Update`, `Output`, `Status` and `Conclusion` values.
 - [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` (with its optional display name) and `AccountKind` values.
-- [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author.
+- [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author. `UserPullRequests` and `NewPullRequest` open a pull request with a member's user token.
 - [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and its `UserGrant`, and the user, email, installation and membership evidence read during a callback.
 - [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest.
 - [webhooks.rs](./src/webhooks.rs) — `WebhookVerifier`, the raw-body signature check.

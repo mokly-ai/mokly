@@ -16,7 +16,8 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::pull_request_doubles::{Doubles, opened};
-use super::pull_request_support::{ALL, REPOSITORY, fixture, keep_grant, observed};
+use super::pull_request_support::{ALL, fixture, keep_grant, observed};
+use super::seed::REPOSITORY;
 use super::support::{Fixture, PROJECT, Reader, action, branch, get};
 
 /// The route of Open pull request of the agent branch `id` in `project`.

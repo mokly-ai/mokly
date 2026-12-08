@@ -3164,6 +3164,10 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
 - The route stores the new pull request from GitHub's answer in the record
   that the `pull_request` handler writes. Reason: the branch read then shows
   it at once, and GitHub's event later refreshes the same record.
+- When GitHub opened the pull request but the store write fails, the route
+  still answers 201 with the pull request. Reason: the pull request exists,
+  GitHub's event stores it later, and a second press would only meet
+  GitHub's refusal of a second pull request.
 - Without the GitHub settings or the key ring, the route answers
   `operation-unavailable`, as each GitHub operation does without its
   settings.
@@ -4139,21 +4143,23 @@ Depends on: 32
 
 Decision 177 B.
 
-- [ ] Record when an agent branch is on GitHub, from the App's `push` events.
+- [x] Record when an agent branch is on GitHub, from the App's `push` events.
       Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
-- [ ] Add the route that opens the agent branch's pull request into its start
+- [x] Add the route that opens the agent branch's pull request into its start
       branch with the token of the member who presses Open pull request, and
       the pull request's number and state in the branch read.
       Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
-  - [ ] Let `runner-sidecar`'s `Gateway` give a fresh token of one GitHub
+  - [x] Let `runner-sidecar`'s `Gateway` give a fresh token of one GitHub
         login, in `Firna-AI/agent-runner`, and pin the merged commit. My call
-        of 2026-12-08, under Cal's go-ahead of 2026-12-01.
+        of 2026-12-08, under Cal's go-ahead of 2026-12-01:
+        [PR #27](https://github.com/Firna-AI/agent-runner/pull/27), merged at
+        `30e0f6b` on 2026-12-08. CI on agent-runner `main` passed.
         Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
 - [ ] Propose the reason codes of a refused pull request as one decision,
       then add them to the code, the reason catalogue and
       `github-app-requests.md` in one change.
-  - [ ] Propose the reason codes as one decision: decision 1500.
-        Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
+  - [x] Propose the reason codes as one decision: decision 1500, asked on
+        2026-12-08. Branch: `calummoore/agents-panel-m34-open-pull-request-nler`.
   - [ ] Add the reasons with the answer to decision 1500, in the code, the
         reason catalogue and `github-app-requests.md`. It waits for Cal's
         answer.
