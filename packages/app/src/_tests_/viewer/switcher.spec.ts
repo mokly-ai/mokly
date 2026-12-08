@@ -8,6 +8,12 @@ import { createProject } from "../project-setup";
 import { createToken, publish } from "../publish";
 
 import { publicationReference, publishedViewerReady } from "./support";
+import {
+  referencesName,
+  row,
+  rowFrame,
+  searchName,
+} from "./switcher-active-row";
 
 /** Count every request to one address, without holding it open. */
 async function counted(page: Page, url: string): Promise<() => number> {
@@ -24,8 +30,8 @@ async function counted(page: Page, url: string): Promise<() => number> {
  * search, and marks the reader's reference Current.
  *
  * Each row's state, time and head come from the row itself, so nothing here is
- * read per reference: eight references on one page of each list are two reads
- * rather than two plus eight. What scales is pages, which the cap spec
+ * read per reference: nine references on one page of each list are two reads
+ * rather than two plus nine. What scales is pages, which the cap spec
  * covers. The history count is what holds the property: a panel that went back
  * to asking each reference for its own newest attempt would raise it whatever
  * the list requests did.
@@ -45,12 +51,14 @@ test("opening the switcher reads no reference's own history, and it leads with i
   for (let index = 1; index <= 7; index += 1) {
     fillHistory(projectId, `topic-${index}`, 1, index + 100);
   }
+  fillHistory(projectId, "release candidate", 1, 199);
 
   const branches = await counted(page, "**/v1/projects/*/branches*");
   const pulls = await counted(page, "**/v1/projects/*/pull-requests*");
   const history = await counted(page, "**/v1/projects/*/publications?*");
 
   const panel = page.getByTestId("viewer-panel-switcher");
+  const search = panel.getByRole("combobox", { name: searchName, exact: true });
 
   await test.step("opening the switcher reads no reference's own history", async () => {
     await open(page, await publicationPathFor(page, projectId, here.id));
@@ -59,36 +67,54 @@ test("opening the switcher reads no reference's own history, and it leads with i
 
     await page.getByTestId("viewer-publication").click();
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("listitem")).toHaveCount(8);
+    await expect(search).toBeFocused();
     expect(branches(), "one page of branches").toBe(1);
     expect(pulls(), "one page of pull requests").toBe(1);
     expect(history(), "no reference is asked for its own history").toBe(0);
   });
 
+  await test.step("a branch with a space has a unique option id without whitespace", async () => {
+    await search.fill("release");
+    await expect
+      .configure({ soft: true })
+      .poll(async () => {
+        const id = await search.getAttribute("aria-activedescendant");
+        const target = page.locator(`[id=${JSON.stringify(id ?? "")}]`);
+        return {
+          id,
+          targets: await target.count(),
+          options: await row(panel, "release candidate").and(target).count(),
+        };
+      })
+      .toEqual({ id: expect.stringMatching(/^\S+$/), targets: 1, options: 1 });
+    await search.clear();
+  });
+
   await test.step("the switcher leads with its search and marks the reader's reference Current", async () => {
-    const row = (name: string) =>
-      panel.getByRole("listitem").filter({ hasText: name });
-    await expect(row("topic-1").getByRole("link")).toBeVisible();
-    await expect(row("main")).toContainText("Current");
-    await expect(row("main").getByRole("link")).toHaveCount(0);
+    await expect.soft(panel.getByRole("option")).toHaveCount(9);
+    const linkedOption = row(panel, /^topic-1(?:\s|$)/);
+    const currentOption = row(panel, /^main(?:\s|$)/);
+    await expect(linkedOption).toHaveAttribute("href", /\S/);
+    await expect(currentOption).toHaveAccessibleName(/\bCurrent\b/);
+    await expect(currentOption).not.toHaveAttribute("href");
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Branches and pull requests",
+      referencesName,
     );
-    await panel.getByLabel("Find a branch or pull request").focus();
+    await search.focus();
     await page.keyboard.press("Tab");
     await expect(panel.getByTestId("close-switcher")).toBeFocused();
 
     // The whole row is the link: the pointer in the row's own padding, outside
     // the link's content, shows the text at 5% over the row, and a press there
     // follows the link. The reader's current row keeps its own fill.
-    const current = row("main");
+    const current = rowFrame(currentOption);
     const currentFill = await current.evaluate(
       (node) => getComputedStyle(node).backgroundColor,
     );
     await current.hover({ position: { x: 4, y: 8 } });
     await expect(current).toHaveCSS("background-color", currentFill);
-    const topic = row("topic-1");
+    const topic = rowFrame(linkedOption);
     const box = await topic.boundingBox();
     expect(box).not.toBeNull();
     const padding = { x: 4, y: (box?.height ?? 0) / 2 };
@@ -134,20 +160,27 @@ test("a read that stops at its cap says so, above the rows, and a row past the f
   const panel = page.getByTestId("viewer-panel-switcher");
   await expect(panel).toBeVisible();
 
+  const notice = panel.getByTestId("switcher-more-references");
+  await expect(notice).toBeVisible();
+  const listbox = panel.getByRole("listbox", {
+    name: referencesName,
+    exact: true,
+  });
+  await expect
+    .soft(
+      listbox.filter({ hasNot: page.getByTestId("switcher-more-references") }),
+      "the capped-list notice sits outside the listbox",
+    )
+    .toHaveCount(1);
+
   await test.step("a row past the first page says what its own newest attempt did", async () => {
-    const beyond = panel
-      .getByRole("listitem")
-      .filter({ hasText: "topic-0050" });
+    const beyond = row(panel, /^topic-0050(?:\s|$)/);
     await expect(beyond).toHaveCount(1);
     await expect(beyond).toContainText("Published");
-    const failed = panel
-      .getByRole("listitem")
-      .filter({ hasText: "topic-0060" });
+    const failed = row(panel, /^topic-0060(?:\s|$)/);
     await expect(failed).toContainText("Unable to publish");
   });
 
-  const notice = panel.getByTestId("switcher-more-references");
-  await expect(notice).toBeVisible();
   // Formatted in the page, so the assertion and the component agree about the
   // locale rather than agreeing only while both default to English.
   const counted = await page.evaluate((rows) => rows.toLocaleString(), cap);
@@ -170,15 +203,15 @@ test("a read that stops at its cap says so, above the rows, and a row past the f
   expect(order, "the notice is above the rows").toBe("notice first");
   // And the reference the read never reached is genuinely absent, so the
   // notice reports a real bound rather than decorating a complete list.
-  await expect(
-    panel.getByRole("listitem").filter({ hasText: "topic-1000" }),
-  ).toHaveCount(0);
+  await expect(row(panel, /^topic-1000(?:\s|$)/)).toHaveCount(0);
 
   // A search that finds nothing while the read is capped says the one true
   // thing, once. Two cards — "clear the search to see every branch" above
   // "this list shows the first thousand" — disagree with each other, and the
   // first is false whenever the second is shown.
-  await page.getByLabel("Find a branch or pull request").fill("topic-1000");
+  await panel
+    .getByRole("combobox", { name: searchName, exact: true })
+    .fill("topic-1000");
   const cards = panel.locator(".fo-state");
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("This list shows the first");

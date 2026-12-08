@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 9 of the branch `calummoore/adding-new-workspace-not-possible-8n58`, its check, and the fresh check of its new items.
-- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:82`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/switcher-offers-setup-on-private-free.md:6`, `plans/follow-ups/write-done-runs-after-unmount.md:6`, `plans/follow-ups/panel-wait-parity-test.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
+- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:82`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/write-done-runs-after-unmount.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
 - **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
 - **Category:** Process.
 
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item under `plans/follow-ups/` that names a place in the code or a doc.
-- **Background:** Follow-up items name places as line pointers. That branch changed `menu.ts`, `lifecycle.ts`, `projects.tsx`, `create-workspace-screen.tsx`, `product-accounts-and-roles.md` and the desktop README, and its merge of `main` collapsed an import in `panel-host.tsx`. Two of the pointers below were already wrong on `origin/main`.
+- **Background:** Follow-up items name places as line pointers. That branch changed `menu.ts`, `lifecycle.ts`, `projects.tsx`, `create-workspace-screen.tsx`, `product-accounts-and-roles.md` and the desktop README, and its merge of `main` collapsed an import in `panel-host.tsx`. One of the pointers below was already wrong on `origin/main`. On 2026-12-04 the switcher keys branch, `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), fixed the pointers of `switcher-offers-setup-on-private-free.md` and `panel-wait-parity-test.md` that this item listed.
 - **Problem:** These pointers cite lines that no longer hold the named code. The values are the lines at commit `fa672a172`:
   - `projects-panel-unused-workspace-id.md:6`: `panel-host.tsx:89-91` is now `:86-88` (the `onCreateProject` prop).
   - `desktop-menu-installer-can-edit-after-set.md:7-11`: `menu.ts:23` is now `:81` (`installMenu`), `lifecycle.ts:109` is now `:113`, `menu.test.ts:38` is now `:40-41`, and `packages/desktop/README.md:272` is now `:274-277`. `main.ts:152` did not move.
@@ -18,9 +18,7 @@
   - `real-phone-slug-keyboards-unverified.md:6`: `create-workspace-screen.tsx:33` is now `:39` (the slug field).
   - `desktop-release-before-layout-release.md:59`: `packages/desktop/README.md:175-187` is now `:178-189`.
   - `viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`: `projects.tsx:133` ("No workspaces yet") is now `:242`, and the range `:122-141` is now about `:239-243`. Wrong on `origin/main` too.
-  - `switcher-offers-setup-on-private-free.md:6`: `panel-host.tsx:63-65` (`setUpPublishing`) is now `:61-63`. Wrong on `origin/main` too.
   - `write-done-runs-after-unmount.md:6`: `create-workspace-screen.tsx:128` is now `:137`.
-  - `panel-wait-parity-test.md:6`: `projects.tsx:154-204` (the `waiting` prop) is now `:228-235`, and `viewer-panel-waits.test.ts:55-153` is now `:55-154`.
   - `suggestion-failure-moves-the-form.md:6`: the app range `:110-126` is now `:119-135`, and the mockup range `:102-109` is now `:112-119`.
 - **Screenshot:** None, because the problem is in plan text.
 - **Impact if no action:** The agent that picks up an item reads the wrong code first and must search.
