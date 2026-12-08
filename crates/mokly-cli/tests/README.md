@@ -59,6 +59,8 @@ fixture writes and the complete native-process shutdown.
 
 [`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
 JSON state lines, program exit status, and plain diagnostics on stderr.
+[`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
+checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 
 The connect tests build one test binary,
 [`connect_tests.rs`](./connect_tests.rs), from the modules in

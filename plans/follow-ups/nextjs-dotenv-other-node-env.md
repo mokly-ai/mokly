@@ -76,7 +76,7 @@
     tracked `.env.production` that is a regular file still reads right on
     both sides. A committed symbolic link does not: the extraction keeps
     regular files only, at `crates/mokly-git/src/extraction.rs:31` and
-    `docs/protocol/mokly-git.md:152`, and the hook does not observe the read,
+    `docs/protocol/mokly-git.md:154`, and the hook does not observe the read,
     so the base side reads the file as absent.
   - This comes from a read of the code and of `@next/env` 16.4.6. Nobody ran
     it.

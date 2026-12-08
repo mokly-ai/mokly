@@ -16,7 +16,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Head and base:** the two sides of Changes, the comparison that Serve shows. The head is the working tree, and the base is a Git commit. The sidecars of each side, the Node processes that render, start in the source folder of that side, at `crates/mokly-sidecar/src/process_factory.rs:110`.
+  - **Head and base:** the two sides of Changes, the comparison that Serve shows. The head is the working tree, and the base is a Git commit. The sidecars of each side, the Node processes that render, start in the source folder of that side, at `crates/mokly-sidecar/src/process_factory.rs:125`.
   - **Render cache:** the bounded in-memory cache of the rendered documents and component fragments of one command, under `docs/protocol/mokly-runtime.md#render-graph-and-cache`. It has a full tier and a compact tier, it drops entries past its bound, and its `RenderCache` trait at `crates/mokly-graph/src/cache.rs:63-82` has no call that removes an entry.
   - **Equal key:** the same document key or fragment key on both sides. A key hashes the render inputs of a document. The checkout folder is not one of them.
   - **Cache handle:** `RenderCacheHandle`, the access of one side to the one render cache. A plain handle reads and writes plain keys. The base handle of a build reads the head entry first and keeps its own renders under a `base:` marker.

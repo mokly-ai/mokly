@@ -1,17 +1,16 @@
 //! Prepare the run's private paths and configure the runner from the checkout.
 
-use std::env;
 use std::ffi::OsStr;
 use std::fs::Permissions;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
+use mokly_platform::programs;
 use runner_core::protocol::ids::{RootId, RunnerId};
 use runner_core::{
     AgentProgram, AgentSettings, Error, RootSettings, RunnerSettings, Settings, UpdateSettings,
 };
-use rustix::fs::{Access, access};
 use tempfile::{Builder, TempDir};
 
 use crate::connect::run::Prepared;
@@ -29,10 +28,7 @@ pub struct PathClaude;
 
 impl ClaudeLookup for PathClaude {
     fn find(&self, path: &OsStr) -> Option<PathBuf> {
-        env::split_paths(path)
-            .filter(|directory| directory.is_absolute())
-            .map(|directory| directory.join("claude"))
-            .find(|program| program.is_file() && access(program, Access::EXEC_OK).is_ok())
+        programs::find(OsStr::new("claude"), path).ok()
     }
 }
 

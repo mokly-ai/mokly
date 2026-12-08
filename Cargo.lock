@@ -3674,6 +3674,7 @@ version = "0.14.0"
 dependencies = [
  "libc",
  "mokly-platform",
+ "rustix",
  "tempfile",
  "thiserror",
  "tracing",

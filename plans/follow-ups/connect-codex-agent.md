@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, and `settings` at `:72-111`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:212-215`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
+- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:20-33`, and `settings` at `:68-107`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:212-215`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-60`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so `connect` offers only Claude.
 
 - **Terms:**
@@ -29,10 +29,11 @@
   - A list of named variables for every child was not chosen on 2026-12-07, because serve and the agent processes run code of the checkout by design, so the filter is no boundary for the credentials of a turn.
   - `docs/protocol/mokly-connect.md` is near its cap of 250 lines.
 - **Task:**
-  - Find `codex` on the absolute entries of `PATH`, and give its path to agent-runner in the `codex` field of `AgentSettings`.
+  - Find `codex` on the absolute entries of `PATH` with `mokly_platform::programs::find`, as `PathClaude` does, and give its path to agent-runner in the `codex` field of `AgentSettings`.
   - Print one `agent` line for Codex, in the form of the Claude line.
   - Install Codex at the pin of agent-runner in the session template.
   - State Codex in `docs/protocol/mokly-connect-agents.md`, and its `agent` line in `docs/protocol/mokly-connect.md`. Move text off that page before you add to it.
+  - Add `codex` to the lists "Programs" and "Missing Program" of `docs/protocol/mokly-program-lookup.md`.
   - Test the lookup and the line.
 - **Impact if no action:** No agent session can run Codex. A member who prefers Codex must use Claude.
 - **Needs:** The session template, and the Codex choice of sessions with its logins in the model gateway of `mkc-api`. The agents panel work builds them.
@@ -46,7 +47,7 @@
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the same page, near its cap of 250 lines. Its option C changes the section "Secrets" of `docs/protocol/mokly-connect.md`, its recommended option A states a new limit on that page, and the task here adds an `agent` line to the same page.
   - `plans/follow-ups/site-pages-still-marked-ahead.md`: the site draws Codex. Its go-live pass keeps a named agent only when agent sessions support it.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide names the agents that `connect` offers.
-  - `plans/follow-ups/program-lookups-search-relative-entries.md`: the same rule. The `codex` lookup can use the absolute-only helper of that item, in place of a fourth copy of the rule.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. The same rule: the `codex` lookup uses `programs::find`, as `PathClaude` does, so it adds no copy of the rule.
   - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: a weak link. Its option A marks the machine login in the offer of each program in `hello`. A Codex machine login there needs the `codex` offer that this task adds.
 
 Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design calls D5 and D6](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L919-L923) and [the agent programs of v1](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1107-L1121).

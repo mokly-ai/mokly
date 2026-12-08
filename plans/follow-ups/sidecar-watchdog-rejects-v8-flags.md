@@ -42,13 +42,14 @@
     for another reason. `--heap-growing-percent=50` and the built PostCSS
     worker failed in the same way.
   - `NodeFactory` starts the selected Node executable with only the entry.
-    `crates/mokly-cli/src/render_runtime.rs:114-117` takes that executable
-    from `SystemNodeExecutable::resolve` at
-    `crates/mokly-compare/src/node_executable.rs:23-52`. It selects
-    `MOKLY_NODE_EXECUTABLE` first, as a path or as a name that it looks up on
-    `PATH`. Without it, the core uses `node` from `PATH`.
+    `crates/mokly-cli/src/render_runtime.rs:112` takes that selection from
+    `selected` at `crates/mokly-compare/src/node_executable.rs:15-18`: the
+    value of `MOKLY_NODE_EXECUTABLE`, or else `node`. `NodeFactory` resolves
+    it at each start, at `crates/mokly-sidecar/src/process_factory.rs:113-121`,
+    as a path or as a name on the absolute entries of `PATH`. A Node that it
+    does not find leaves the sidecar unavailable.
   - `docs/protocol/mokly-sidecar-memory.md:58-60` and
-    `crates/mokly-sidecar/README.md:407-408` already ask a direct native run
+    `crates/mokly-sidecar/README.md:414-415` already ask a direct native run
     to set `MOKLY_NODE_EXECUTABLE` to the real Node binary when `PATH`
     supplies a launcher.
   - The npm shim sets `MOKLY_NODE_EXECUTABLE` to its own real
@@ -100,10 +101,9 @@
   - [package-report-parent-watchdog.md](./package-report-parent-watchdog.md):
     the same code. It asks the release check to require the built watchdog
     file that `parentInput` starts.
-  - [program-lookups-search-relative-entries.md](./program-lookups-search-relative-entries.md):
-    a weak link, the same selection of `node` in
-    `crates/mokly-cli/src/render_runtime.rs`. Its option G removes the
-    fallback to the bare name `node`.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same selection of `node` in
+    `crates/mokly-cli/src/render_runtime.rs`. A wrapper that adds a V8
+    option still starts when an absolute entry of `PATH` holds it as `node`.
   - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same environment of `packages/mokly/src/runtime.mjs:43-56`, which option C there changes.
 - **Recommendation:** B. It needs no list of V8 options, and the watchdog uses
   no option that the process gets.

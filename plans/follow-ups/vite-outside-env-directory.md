@@ -56,7 +56,7 @@
   - On the base side, Vite resolves `envDir` against the extraction in
     Mokly's cache. `__dirname` is in the extraction
     (`packages/mokly/src/sidecar/vite-config-source.ts:34`), and so is
-    `process.cwd()` (`crates/mokly-sidecar/src/pool_options.rs:15`). Vite
+    `process.cwd()` (`crates/mokly-sidecar/src/pool_options.rs:17`). Vite
     gives Mokly only the resolved absolute path.
   - No Vite diagnostic shows an absolute path, at
     `docs/protocol/mokly-vite-adapter.md:157-158`, in the section

@@ -60,7 +60,7 @@
       generated asset answer and each gzip answer sends such a copy.
   - `mokly connect` also uses the `tempfile` default for its private run
     folder `mokly-connect-{random}`, in `RunnerInputs::new` at
-    `crates/mokly-cli/src/connect/runner/settings.rs:52-56`, which
+    `crates/mokly-cli/src/connect/runner/settings.rs:48-52`, which
     `crates/mokly-cli/src/entry_connect.rs:216` calls. The folder holds the
     state of the agent runner and, while a turn runs, the credential file of
     that turn. Nobody ran `connect` with an empty `TMPDIR`.
@@ -73,7 +73,7 @@
     For the empty path that open fails with `ENOENT`. Then `tempfile` creates
     a named `.tmp` file in the working directory and unlinks it at once.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository."
   - The section No Writes of `docs/protocol/mokly-runtime.md`, around line
     240, says: "No command writes into the repository except `build` into its
@@ -197,9 +197,10 @@
     same file `crates/mokly-cli/src/entry.rs`. Option B here adds a step
     before the command dispatch of `main`, near the start step of
     `connect` that option A there adds.
-  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak
-    link, a similar cause. An empty `PATH` entry resolves in the working
-    folder, as an empty `TMPDIR` does.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, a similar cause: an empty `PATH` entry
+    resolves in the working folder, as an empty `TMPDIR` does. The program
+    lookups now skip such an entry, and no writer here skips an empty
+    `TMPDIR` yet.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
 - **Action:** fix after merge, apply B, because B changes `build`, `serve`

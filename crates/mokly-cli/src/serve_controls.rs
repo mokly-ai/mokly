@@ -1,5 +1,7 @@
 //! Interactive input and browser opening at the command composition boundary.
 
+use std::env;
+use std::ffi::OsStr;
 use std::io::{self, IsTerminal};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -15,6 +17,7 @@ use mokly_cli::redaction::Redactor;
 use mokly_cli::serve_output;
 #[cfg(target_os = "linux")]
 use mokly_platform::huge_pages;
+use mokly_platform::programs;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
@@ -26,13 +29,28 @@ use crate::terminal::Terminal;
 pub(super) const INPUT_INTERVAL: Duration = Duration::from_millis(100);
 
 pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn Terminal) {
+    if let Err(error) = start_browser(url) {
+        let message = redactor.safe(&format!("The browser could not open: {error}"));
+        terminal.stderr(&if style.mode == Mode::Plain {
+            format!("[mokly/warning] {message}\n")
+        } else {
+            format!("{}\n", bounded(&format!("  ! {message}"), style.columns))
+        });
+    }
+}
+
+/// Start the browser opener of the platform for `url`. The opener comes from
+/// the first absolute entry of the inherited `PATH`, and a missing opener
+/// returns the error of a failed start.
+fn start_browser(url: &str) -> io::Result<()> {
+    let path = env::var_os("PATH").unwrap_or_default();
     #[cfg(target_os = "macos")]
-    let mut command = Command::new("open");
+    let mut command = Command::new(programs::find(OsStr::new("open"), &path)?);
     #[cfg(target_os = "linux")]
-    let mut command = Command::new("xdg-open");
+    let mut command = Command::new(programs::find(OsStr::new("xdg-open"), &path)?);
     #[cfg(windows)]
     let mut command = {
-        let mut command = Command::new("cmd.exe");
+        let mut command = Command::new(programs::find(OsStr::new("cmd.exe"), &path)?);
         command.args(["/d", "/s", "/c", "start", ""]);
         command
     };
@@ -43,21 +61,11 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
         .stderr(Stdio::null());
     #[cfg(target_os = "linux")]
     huge_pages::keep_host_setting(&mut command);
-    match command.spawn() {
-        Ok(mut child) => {
-            std::thread::spawn(move || {
-                let _ = child.wait();
-            });
-        }
-        Err(error) => {
-            let message = redactor.safe(&format!("The browser could not open: {error}"));
-            terminal.stderr(&if style.mode == Mode::Plain {
-                format!("[mokly/warning] {message}\n")
-            } else {
-                format!("{}\n", bounded(&format!("  ! {message}"), style.columns))
-            });
-        }
-    }
+    let mut child = command.spawn()?;
+    thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 pub(super) struct Controls {

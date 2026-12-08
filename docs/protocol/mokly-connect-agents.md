@@ -53,12 +53,11 @@ it starts no runner. The link and serve keep working.
 
 ## Agent Programs
 
-The command finds `claude` on its `PATH` and gives its path to the runner. It
-searches only the absolute entries of `PATH`, for the reason that
-[Secrets](./mokly-connect.md#secrets) gives for each child process.
-The runner offers an agent program only at the version that the runner checks.
-The command offers no other agent program. It prints one line for each agent
-program, as [Output](./mokly-connect.md#output) says.
+The command finds `claude` by the
+[program lookup rule](./mokly-program-lookup.md) and gives its path to the
+runner. The runner offers an agent program only at the version that the
+runner checks. The command offers no other agent program. It prints one line
+for each agent program, as [Output](./mokly-connect.md#output) says.
 
 ## Mokly MCP Server
 

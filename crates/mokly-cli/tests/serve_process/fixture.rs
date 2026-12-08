@@ -1,5 +1,7 @@
 //! Shared inputs and isolated environment for native Serve process tests.
 
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Stdio;
 
@@ -7,6 +9,20 @@ use tokio::process::Command;
 
 use super::cache::Cache;
 use super::html::write;
+
+/// Write an executable script `name` under `directory` that appends a line to
+/// `marker` and exits 1, so that a test can tell whether the program started.
+pub(super) fn marking_program(directory: &Path, name: &str, marker: &Path) {
+    write(
+        directory,
+        name,
+        &format!(
+            "#!/bin/sh\necho started >> '{}'\nexit 1\n",
+            marker.display()
+        ),
+    );
+    fs::set_permissions(directory.join(name), fs::Permissions::from_mode(0o755)).unwrap();
+}
 
 pub(super) fn prepare(root: &Path) {
     write(

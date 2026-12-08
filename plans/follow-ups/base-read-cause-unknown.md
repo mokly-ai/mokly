@@ -113,7 +113,7 @@
     - `docs/protocol/mokly-base-preparation.md:105-108`: a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:156-157`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
     - `docs/protocol/mokly-root-discovery.md:26` to line 28: other read or
       projection errors of a walk fail with `config-invalid`. The text names
