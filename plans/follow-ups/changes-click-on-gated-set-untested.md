@@ -5,19 +5,19 @@
 - **Added:** 2026-11-23, from the branch
   `calummoore/m12-variant-rows-lifecycle-qne8`.
 - **Location:**
-  - `packages/viewer/src/shell/workspace.tsx:75-99`: the `inspecting` ref, the
+  - `packages/viewer/src/shell/workspace.tsx:75-100`: the `inspecting` ref, the
     `selecting` getter, the set gate and the shown tab.
   - `packages/viewer/src/shell/workspace_picks.ts:27-39` and `:64-77`:
     `useWorkspacePicks` takes `selecting` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:171`, the frame click,
-    and `:195-205`, the Escape clear.
+  - `packages/viewer/src/shell/use_canvas_selection.ts:163`, the frame click,
+    and `:175-179`, the Escape clear.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
     gate, `comparisonOffered`.
   - `tests/browser/right_panel_tabs.spec.ts:69-97`, the test "in Changes a
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:34-39`: the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:32-37`: the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 
@@ -37,7 +37,9 @@
     or Changes. `shownPanelTab` in `packages/viewer/src/shell/right_panel.tsx`
     shows Changes only where the workspace has a Changes tab.
 - **Background:**
-  - A click on a canvas frame selects an instance only while Inspect shows. In
+  - A click on a canvas frame selects an instance while Inspect or a host's
+    tab shows, as `tabSelects` in `packages/viewer/src/shell/right_panel.tsx`
+    says. In
     Changes, a click on a frame selects nothing, and the canvas draws no
     selection. "Clicks By Tab" in
     `docs/protocol/mokly-viewer-selection-canvas.md` states this rule.
@@ -59,9 +61,9 @@
     click or the Escape key arrives. A click selects, and Escape clears the
     selection, only while the getter returns true.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
-    set gate. At line 99 it writes to a ref, `inspecting`, whether Inspect
-    shows on an entry that is not removed. The getter reads that ref. A
-    comment at lines 75-76 says why.
+    set gate. At line 100 it writes to a ref, `inspecting`, whether the shown
+    tab selects on an entry that is not removed. The getter reads that ref. A
+    comment at lines 75-77 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`
     holds the Tag set, `components/tag`. Its own example and its Plain variant
     are unmodified, and its Bold variant changed. The fixture's second commit
@@ -115,12 +117,15 @@
     changes the same Escape handling in `use_canvas_selection.ts`. Its test
     can share the workspace harness that this item adds.
   - [evidence-cards-share-state-across-a-variant-set.md](evidence-cards-share-state-across-a-variant-set.md):
-    the same `workspace.tsx`, whose lines 96-97 decide which tab holds the
+    the same `workspace.tsx`, whose lines 97-98 decide which tab holds the
     evidence, and a shared fix. Each option of that item needs a viewer test
     that renders `ComponentWorkspace` on a variant set with loaded details.
     Build one harness for both. `renderPublicationShell` at
     `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details
     and renders the standalone shell, so the harness of B can start from it.
+  - [flaky-right-panel-tab-memory.md](flaky-right-panel-tab-memory.md):
+    the same spec file, `tests/browser/right_panel_tabs.spec.ts`, where another
+    test of the right panel's tabs fails now and then.
 - **Recommendation:** B. It is the only option that checks the workspace's own
   value without a margin of time.
 - **Action:** fix after merge, apply B, because it needs a new unit harness and
