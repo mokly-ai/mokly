@@ -470,17 +470,17 @@ results under `.context/added-views-build-memory/proof/results/`,
 
 Depends on: 8
 
-- [ ] Run `cargo xtask check --suite repository`, then the complete gate
+- [x] Run `cargo xtask check --suite repository`, then the complete gate
       `cargo xtask check`, or the remote run of
       `docs/protocol/remote-verification.md` when a local tool is missing.
-- [ ] Merge `origin/main` with the `git-merge` skill. Compute
+- [x] Merge `origin/main` with the `git-merge` skill. Compute
       `git diff <main>...<head> -- <runtime files> | git patch-id --stable` on
       the proven head `04107ac42` and on the merged head, with one pathspec
       that leaves out `_tests_/`, `tests/`, `plans/`, `docs/`, Markdown, and
       `.test.ts` files. Send both values to the performance orchestrator
       before the push. When they differ, report it first.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
       apply the fix rule: fix the `fix now` findings, record follow-up items
       under `plans/follow-ups/` for the rest, re-review once, and report.
@@ -490,3 +490,32 @@ Depends on: 8
       and the follow-up items that the change adds.
 - [ ] Send the final source SHA to the performance orchestrator for O1 and
       O2, after the review fixes.
+
+Gate, 2026-12-08: the complete gate `cargo xtask check` ran locally, because
+`BLACKSMITH_ORG_TOKEN` is unset. It passed `repository` (3,646 Rust tests with 2
+skipped, and the doc tests) and `viewer` (4,382 Node tests) at `abd7e60f3`. In
+`browser`, a disk guard stopped it when free disk fell under 14 GiB, the disk
+rule of this workspace. Then `--suite browser` passed alone (926 specs) at `abd7e60f3`, and
+`--suite cloud-fixtures` passed at `05f848951` (16 fixture files match, 6
+dogfood tests). `05f848951` adds tests only. The next suite,
+`cloud-toolchain-pins`, cannot pass on this computer, because `terraform` and
+`helm` are missing, and the cloud builds need more disk than the rule leaves.
+The remote run cannot start, because the Blacksmith CLI is missing and the org
+has no Blacksmith secret. The CI of the pull request runs every suite. The
+first gate run failed in one test only because the `PATH` of its unit had no
+`rustdoc`. The later runs add `/usr/local/cargo/bin`.
+
+Merge, 2026-12-08: `fe87c55d9` merges `main` `678f5c307`. The runtime patch-id
+is `1d31bb9a212ffe8dba3addca36d49ba1bd66e9c7` on the proven head `04107ac42` and
+on the merged head. The performance orchestrator got both values before the
+push.
+
+Review, 2026-12-08: round 1 on `abd7e60f3` gave two Low test findings. `05f848951`
+fixes both. Their wider fixes, one problem outside the scope, and the kept
+option B of item 3 are follow-up items in `fe8d648d6`. Round 2 on `fe8d648d6`:
+one Low test finding, an interner for each entry pair, which `a96b68f01` fixes. Its wider fix, the interner in the resource memo, is a follow-up item in `37fbc58c3`.
+
+Evidence: `.context/added-views-build-memory/logs/m9-gate2.log`, `m9-browser.log`,
+`m9-fixtures.log`, `m9-orch-fixes.log`, and `m9-orch-fixes2.log`, the review folder
+`.context/reviews/calummoore/build-memory-when-most-views-are-added-i4cl/`, and the
+item checks under `.context/added-views-build-memory/item-checks/`.
