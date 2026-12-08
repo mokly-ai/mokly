@@ -41,6 +41,12 @@
 - **Wider fix:** B. A check catches the old term in later titles, but it is
   a detection fix for wording only.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/test-helper-comments-cite-plan-calls.md`:
+  the same file and the same kind of fix. Its option C rewords the comment
+  at `tests/browser/details_implementation.spec.ts:64`, which cites decision
+  20, and A here rewords the comments at `:2` and `:89` of the same file.
+  Its option D, a lint of decision numbers in test comments, matches B here,
+  so one approval can cover both checks.
 - **Recommendation:** A. The rename is enough, and B adds a check
   for a rare wording slip.
 - **Action:** fix after merge, apply A, because the rename preserves every

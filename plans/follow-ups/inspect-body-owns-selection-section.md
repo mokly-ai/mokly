@@ -99,15 +99,49 @@
     `InspectSelection` draws it while the frame's element details load,
     above the hint. `InspectSelected` draws it while they load or when they
     are not available.
-- **Problem:** One Inspect copy can lose its Selection section alone, for
-  example when its `aria-label` changes, and the mark check then reports
-  nothing. The review proved it in memory on the static build: in the copy
-  of `design/canvas/layers/element/index.desktop.html`, a removed mark
-  failed the check, but a removed mark with a renamed Selection label
-  passed.
+- **Problem:** One Inspect copy can leave the mark check alone, and the
+  check then reports nothing. Two checks of the helper let a copy leave:
+  `inspectCopies` drops a Layers tree whose next sibling element is not the
+  details, and `layersMarkViolations` skips a copy whose details hold no
+  Selection section. Two reviews proved it in memory on the `selection` copy
+  of `design/canvas/layers/element/index.desktop.html`, a document that
+  holds a `selection` copy and a `cleared` copy. A removed mark failed the
+  check, but two changes made it pass:
+  - The copy loses its Selection section, for example when its
+    `aria-label` changes. Review round 1 of 2026-12-08 proved this: a
+    removed mark with a renamed Selection label passed, through the skip in
+    `layersMarkViolations`.
+  - The copy loses the class `cv-ins-details` of its details. The copy
+    then has no details beside its tree, so `inspectCopies` drops it as no
+    copy. Review round 2 of 2026-12-08 proved this: a removed mark with a
+    renamed `cv-ins-details` class passed.
+  - `InspectBody` already writes `cv-ins-details` in every copy that it
+    builds (`examples/basic/specs/design/canvas/parts/inspect_layers.tsx:115`),
+    and no other code writes it. A rename there changes every copy, and the
+    check of the four kinds already fails. So only a copy that `InspectBody`
+    does not build can lose the class alone.
+  - A caller can also break the pairing through the free `layers` prop of
+    `InspectBody`. An element that it draws after the Layers tree, or a
+    wrapper around the tree, stands between the tree and the details, so
+    `inspectCopies` drops the copy. No caller does so today.
+  - To repeat the proof:
+    1. Build the example with the mockup check command of `AGENTS.md`:
+       `npm run build`, then
+       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
+    2. Parse each `design/**/index.*.html` under
+       `.context/example/static/mokly-generated/` with parse5 into views
+       with `path`, `route`, and `document`, as `ServedView` of
+       `tests/helpers/served_design.ts` holds them.
+    3. Change the `selection` copy of
+       `design/canvas/layers/element/index.desktop.html` in memory: remove
+       the `data-cv-state="selected"` of its marked row, and rename its
+       Selection label or its `cv-ins-details` class.
+    4. Call `layersMarkViolations` with the views. It returns no violation.
 - **Impact if no action:** A later mockup change can drop or rename the
-  Selection section of some copies. Their Layers marks then leave Cal's rule
-  without a failing test.
+  Selection section of some copies, and their Layers marks then leave Cal's
+  rule without a failing test. A copy that is not built through
+  `InspectBody`, or a caller that puts an element after the tree, can also
+  lose its details beside the tree with no failing test.
 - **Root question:** Which Layers trees may the mark check leave out, and
   how do we find out when a real Inspect copy leaves it?
 - **Options:** The letters follow the options of the review finding. The
@@ -118,9 +152,11 @@
     `layersMarkViolations` goes. The behaviour stays the same, so the gap
     stays. Effort: Small.
   - **C.** Report each copy whose details hold no Selection section as a
-    violation. This closes the gap in the test. It adds a rejection that
-    Cal's answer of 2026-12-06 does not state, so it needs the user. Effort:
-    Small.
+    violation. This closes the gap of the lost section in the test. It can
+    also report each Layers tree outside `design/library/` that has no
+    details beside it, which closes the gap of the lost class. It adds a
+    rejection that Cal's answer of 2026-12-06 does not state, so it needs
+    the user. Effort: Small.
   - **D.** Make one part own the Selection section of every Inspect copy.
     Effort: Medium.
     - One shared wrapper writes `<section aria-label="Selection">`, its
@@ -140,11 +176,20 @@
       then goes.
     - A rename of the label then changes every copy, so the check of the
       four kinds fails.
+    - `InspectBody` takes the props of `InspectLayers` in place of the free
+      `layers` prop, and it draws the Layers tree itself, directly before
+      the details. So no caller can put an element between the two.
+    - D does not change the lost class. `InspectBody` keeps the class in
+      every copy that it builds, as it does today. A copy written by hand
+      outside `InspectBody` still escapes both checks: the drop of a tree
+      without details in `inspectCopies`, and the skip of a copy without a
+      Selection section in `layersMarkViolations`.
     - The generated markup stays the same. The job needs a one-time diff of
       the strict build before and after, and the mockup check, but no new
       test.
     - Cost: the eight calls of `InspectBody`, the four components, and
-      `SelectionSection` in the mockup source. D adds no rejection.
+      `SelectionSection` in the mockup source. Each call changes its
+      `layers` and `selection` props. D adds no rejection.
 - **Left out:**
   - Change nothing after A. The silent gap then stays.
   - A marker attribute on each Inspect copy, which the check reads. A new
@@ -158,8 +203,10 @@
   - A unit test of the helper on a parsed snippet. A test helper gets its
     tests only through the tests that use it.
 - **Wider fix:** D. It is a structural fix: only `InspectBody` writes
-  `cv-ins-details`, so one owner of the Selection section removes the wrong
-  case. C is the detection fallback, and it needs the user.
+  `cv-ins-details`, so one owner of the Layers tree, the details, and the
+  Selection section removes the wrong case for every copy that it builds.
+  C is the detection fallback, and it needs the user. Only C also catches a
+  copy that `InspectBody` does not build.
 - **Previous examples:**
   `plans/follow-ups/design-stop-check-skips-focusable-anchors.md` records
   another design check that skips one kind of element with no message.
@@ -196,9 +243,12 @@
     file. **Left out** here uses the cap of that file as one reason against
     a diagnostic line. Room from that item does not bring the line back,
     because nobody reads the diagnostics of a passing run.
-- **Recommendation:** D. It removes the gap for every copy at its source,
-  keeps the generated markup, and needs no decision from the user. Each new
-  caller of `InspectBody` adds work to D, so the fix costs more while it
-  waits.
+- **Recommendation:** D. It removes the lost section and an element
+  between the tree and the details for every copy that `InspectBody`
+  builds, keeps the generated markup, and needs no decision from the user.
+  It does not close the gap of a copy that `InspectBody` does not build.
+  Each new caller of `InspectBody` adds work to D, so the fix costs more
+  while it waits. C best protects the codebase against a copy outside
+  `InspectBody`, but it needs the user.
 - **Action:** fix after merge, apply D, because it changes the mockup source
   of the example, which the branch that found the gap did not change.

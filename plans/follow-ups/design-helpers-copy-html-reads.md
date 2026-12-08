@@ -208,6 +208,12 @@
     `mbk-external-link` over each design view. That check then needs a class
     read. After C here, it imports `hasClass` from `html.ts`. If it lands
     first, C here moves its copy too. Neither answer depends on the other.
+  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: the same
+    files. Its option C rewords the comments at
+    `tests/helpers/design_layers.ts:134` and `:206` and at
+    `tests/helpers/design_label_places.ts:27`, `:118`, and `:161`, which cite
+    design calls of a plan. C here changes the reads of the same files. The
+    changes touch other lines and do not conflict. One branch can do both.
 - **Recommendation:** C, with D in the same work. One shared module of reads
   removes the class and needs no guard, and D gives the Inspect markup reads
   one owner. B alone leaves two ways side by side.

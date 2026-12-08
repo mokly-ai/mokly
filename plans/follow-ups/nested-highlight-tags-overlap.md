@@ -343,6 +343,14 @@
     first copy that shows a box, which is the copy whose box places the
     label, so that label gives way to the name tag. Neither answer depends
     on the other.
+  - [test-helper-comments-cite-plan-calls.md](test-helper-comments-cite-plan-calls.md):
+    the same facts. The comment at `tests/helpers/design_label_places.ts:27`
+    cites C here as "the design calls of 2026-12-04 on item 123". That item
+    rewords the comment as a current fact and links the section "Frames
+    Filter And Highlighting" of
+    `docs/protocol/mokly-component-workspace-design.md`. Its Background
+    copies the label rule of C here, so it does not depend on this item.
+    Neither answer depends on the other.
 - **Recommendation:** C, which Cal chose on 2026-12-04, not the recommended
   A. It places every stacked label, not only the selected instance's. The
   first recommendation was A, which kept today's label and tag rules in
