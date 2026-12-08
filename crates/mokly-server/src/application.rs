@@ -15,7 +15,7 @@ use tokio::sync::watch;
 
 use crate::application_evidence::{CompletionQueue, EvidencePublisher};
 use crate::diagnostics::Diagnostics;
-use crate::host_origin::HostOrigin;
+use crate::host_origin::HostHeaders;
 use crate::json_delivery::JsonBody;
 use crate::preview::PreviewStore;
 use crate::publication::Publications;
@@ -27,8 +27,8 @@ use crate::{
 
 /// Application services are independent of socket and signal ownership.
 pub struct Application {
-    /// The external origin allowed to use the catalogue.
-    pub host_origin: Option<HostOrigin>,
+    /// The headers of the external origin allowed to use the catalogue.
+    pub host_origin: Option<HostHeaders>,
     /// Retained Changes and on-demand comparison generations.
     pub comparisons: Option<Arc<dyn crate::comparison_store::Comparisons>>,
     /// One atomic source for every route and event.

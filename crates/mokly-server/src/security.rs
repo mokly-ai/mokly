@@ -3,7 +3,7 @@
 use axum::http::{HeaderMap, HeaderValue};
 use percent_encoding::percent_decode_str;
 
-use crate::host_origin::HostOrigin;
+use crate::host_origin::HostHeaders;
 
 /// Accept only one loopback Host with an explicit port.
 pub(crate) fn host(headers: &HeaderMap) -> Option<&str> {
@@ -27,7 +27,7 @@ pub(crate) fn host(headers: &HeaderMap) -> Option<&str> {
 pub(crate) fn authorized(
     headers: &HeaderMap,
     token: &str,
-    host_origin: Option<&HostOrigin>,
+    host_origin: Option<&HostHeaders>,
 ) -> bool {
     let Some(host) = host(headers) else {
         return false;
@@ -42,7 +42,7 @@ pub(crate) fn authorized(
 }
 
 /// Identify a preflight from the configured host.
-pub(crate) fn admitted_origin(headers: &HeaderMap, host_origin: Option<&HostOrigin>) -> bool {
+pub(crate) fn admitted_origin(headers: &HeaderMap, host_origin: Option<&HostHeaders>) -> bool {
     single(headers, "origin")
         .zip(host_origin)
         .is_some_and(|(origin, allowed)| allowed.matches(origin))

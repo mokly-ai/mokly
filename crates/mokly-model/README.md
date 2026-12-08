@@ -18,6 +18,8 @@ depends on it. It has no internal crate dependency and performs no file IO.
 - Own the review result, change snapshot, in-memory comparison records, and
   removed-preview shape.
 - Generate the TypeScript declarations of the `@mokly/model` package.
+- Own the host origin rule that Serve's `--host-origin` option and the
+  `hostOrigin` of the link's exchange answer share.
 
 ## What This Crate Does
 
@@ -150,6 +152,29 @@ as the same value.
 `controls::with_bounds` supplies the narrowed schema for temporary prop checks.
 `runtime_diagnostic` carries expected runtime categories across adapters.
 
+`host_origin::HostOrigin` holds one valid host origin, under the rules of
+[the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
+Its `FromStr` parser is its only constructor. Serve's `--host-origin` option
+and the link check of the exchange answer both parse with it, so they admit
+the same values. The parser refuses a value with one of three `HostOriginError`
+variants:
+
+- `Invalid`: the value is not `{scheme}://{host}[:{port}]` with a host, or it
+  is a `file:` origin, or it breaks another rule of the option.
+- `Wildcard`: the parsed host is `*` or holds `*`.
+- `Separator`: the parsed host holds `;` or `,`.
+
+The parser checks `*` before `;` and `,`. A value keeps only its serialized
+origin, such as `https://app.example` for `HTTPS://App.Example:443`. For
+`http`, `https`, `ws`, `wss`, and `ftp`, that is the ASCII serialization of
+the origin that the URL parser gives: the scheme and the host in lower case, a
+Unicode host in its `xn--` form, and no default port. For any other scheme,
+the URL parser gives an opaque origin. So the parser builds
+`{scheme}://{host}[:{port}]` from the parsed scheme, host, and port, with the
+host in ASCII lower case, because Chromium and WebKit send such a host in
+lower case. `as_str` and `Display` give the serialized origin, and `Serialize`
+writes it as a plain JSON string.
+
 ## Quick Start
 
 The crate stays unpublished. An external receiver uses a Git dependency
@@ -251,6 +276,9 @@ with the `test-support` feature in their dev-dependencies.
   `cargo xtask generate-types` writes.
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
+- [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
+  serialized host origin with its `FromStr` parser, and `HostOriginError`,
+  the three refusals of the parser.
 
 ### Related Docs
 
@@ -261,4 +289,5 @@ with the `test-support` feature in their dev-dependencies.
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).
 - [Model package](../../docs/protocol/mokly-model-package.md).
 - [Static ownership](../../docs/protocol/mokly-export-ownership.md).
+- [Serve host origin option](../../docs/protocol/mokly-serve-host.md#the-option).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

@@ -40,7 +40,7 @@
     - Before `main`, the loader tried `lib/libgcc_s.so.1`, `lib/libm.so.6` and `lib/libc.so.6`.
     - At the host lookup of the exchange, after the filter had run, it tried `lib/libnss_mdns4_minimal.so.2`, `lib/libnss_myhostname.so.2` and `lib/libcap.so.2`, a library that `libnss_myhostname.so.2` needs.
     - glibc 2.39 holds `files` and `dns` itself. An older glibc can load them as modules too.
-  - `connect` normally runs in the checkout. `prepare` reads the start folder and finds the configuration upward from it, unless `--config` names the file. Serve and the CLI probes start in the folder of the configuration, at `crates/mokly-cli/src/connect/serve/launch.rs:104` and `crates/mokly-cli/src/connect/serve/select.rs:95`, whatever the start folder is.
+  - `connect` normally runs in the checkout. `prepare` reads the start folder and finds the configuration upward from it, unless `--config` names the file. Serve and the CLI probes start in the folder of the configuration, at `crates/mokly-cli/src/connect/serve/launch.rs:105` and `crates/mokly-cli/src/connect/serve/select.rs:95`, whatever the start folder is.
   - `connect` selects the CLI that serves at each start of serve. When the checkout has no install yet, serve starts from the bundled CLI.
   - Option E of decision 206 of the Mokly connect plan filters `PATH` and `LD_LIBRARY_PATH` in `prepare_connect_environment`. On 2026-12-05 an agent made it as a design call under agents-panel decision 181 C, and the user can reverse it.
   - On 2026-12-07 an agent extended it as a call under the same decision. This item calls that call the extension of decision 206 E of 2026-12-07.

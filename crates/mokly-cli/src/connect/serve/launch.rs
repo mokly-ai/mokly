@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use mokly_model::host_origin::HostOrigin;
 use mokly_platform::error;
 use mokly_platform::processes::ProcessGroups;
 use thiserror::Error;
@@ -74,7 +75,7 @@ pub trait ServeLauncher: Send + Sync {
         &self,
         cli: &SelectedCli,
         config: &Path,
-        host_origin: &str,
+        host_origin: &HostOrigin,
         reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError>;
 }
@@ -90,7 +91,7 @@ impl ServeLauncher for SystemLauncher {
         &self,
         cli: &SelectedCli,
         config: &Path,
-        host_origin: &str,
+        host_origin: &HostOrigin,
         reporter: Arc<Reporter>,
     ) -> Result<Box<dyn ServeProcess>, LaunchError> {
         let directory = config.parent().ok_or_else(|| {
@@ -104,7 +105,7 @@ impl ServeLauncher for SystemLauncher {
             .current_dir(directory)
             .args(["serve", "--config"])
             .arg(config)
-            .args(["--port", "0", "--host-origin", host_origin])
+            .args(["--port", "0", "--host-origin", host_origin.as_str()])
             .env("MOKLY_OUTPUT", "json");
         let (process, stdout) = ChildProcess::start(
             self.groups.clone(),

@@ -1,0 +1,46 @@
+# The Serve host page misstates other schemes
+
+- **Severity:** Low, because the code is right and only the page is wrong. **Effort:** Small. **Confidence:** High, because a read of the page and of `crates/mokly-model/src/host_origin.rs:81-91` on 2026-12-08 shows the difference. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
+- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 63-67 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:155-176`, the `HostOrigin` paragraph, which already states the form of other schemes at `:167-175`.
+- **Reason:** The difference predates the branch that found it, and that branch changes only the status line of the page.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Host origin:** the origin of the one host page that a Serve admits with `mokly serve --host-origin {origin}`, such as `https://app.example` or `mokly-app://desktop`.
+  - **Opaque origin:** an origin with no scheme, host, and port tuple under the WHATWG URL Standard, such as the origin of a `mokly-app:` URL. It serializes as `null`.
+  - **Desktop origin:** `mokly-app://desktop`, the origin of the installed Electron desktop shell.
+- **Background:**
+  - `docs/protocol/mokly-serve-host.md`, section "The Option", gives the rules of a valid host origin. It says that the scheme can be any scheme other than `file`. It also says that the opaque origin `null` is not a host origin.
+  - Lines 63-67 then say: "Serve replaces the value with the serialized origin that the URL parser gives, such as `https://app.example` for `HTTPS://App.Example:443`. The host origin is that serialized form." The decision after it says that Serve serializes the value, so that each accepted value names the one origin that a browser sends.
+  - The URL parser gives an opaque origin for each scheme other than `http`, `https`, `ws`, `wss`, and `ftp`, among the schemes that the option admits. That origin serializes as `null`.
+  - The code builds `{scheme}://{host}[:{port}]` from the parsed scheme, host, and port for such a scheme, with the host in ASCII lower case (`host_origin.rs:81-91`). So `mokly-app://desktop` stays `mokly-app://desktop`, and `Mokly-App://Desktop:0443` becomes `mokly-app://desktop:443`.
+  - A user decision of 2026-12-06 made Serve replace the value with its serialized origin. This form for other schemes is a design call of 2026-12-07 inside that decision. Commit `6eea54407` records it: "A custom-scheme value gets an opaque origin from the URL parser, so Serve builds `{scheme}://{host}[:{port}]` from the parsed parts, with the host in ASCII lower case, because Chromium and WebKit send such a host in lower case."
+  - The commit names its authority: the agents-panel user decision 181 C of 2026-12-05. `plans/follow-ups/frame-probe-trusts-any-framing-origin.md` describes it. Under it, the working agent settles an edge case inside a recorded decision as a design call. The user still decides a new gate or rejection, a change of a stored format or a frame message, the reversal of a user decision, and a new rule for hosts.
+  - The form refuses no value, so it adds no rule for hosts. It only fixes the serialized form of a value that the option accepts.
+  - The drift has this cause. Commit `b653d205a` wrote lines 63-67 on 2026-12-07 at 00:05 UTC. Commit `6eea54407` made the design call later the same day, at 12:23 UTC. It stated the form in the code and in `crates/mokly-server/README.md`, but it did not update the paragraph of the page. Since 2026-12-08, `crates/mokly-model/README.md` holds the form.
+  - The page has 219 lines. The protocol doc length cap of the repository gate is 250 lines, and `xtask/protocol-document-caps.json` gives this page no other cap.
+- **Problem:** For a scheme such as `mokly-app`, the page says that Serve uses the serialized origin of the URL parser, which is `null`. The same section says that `null` is not a host origin. The code keeps `mokly-app://desktop`, so the page contradicts the code, and the code is right.
+- **Impact if no action:** A reader of the page cannot tell which form Serve compares with the `Origin` header of a desktop shell. A later change can follow the page and break the desktop origin.
+- **Root question:** How does the protocol page state the serialized host origin of each admitted scheme?
+- **Options:**
+  - **A.** State the form of other schemes in "The Option". Effort: Small.
+    - For `http`, `https`, `ws`, `wss`, and `ftp`, the host origin is the ASCII serialization of the origin that the URL parser gives.
+    - For any other scheme, it is `{scheme}://{host}[:{port}]`, built from the parsed scheme, host, and port, with the host in ASCII lower case.
+    - Add the decision and its reason in one sentence: the URL parser gives such a scheme an opaque origin, and Chromium and WebKit send such a host in lower case.
+    - A adds about four lines, so the page stays under the cap of 250 lines.
+  - **B.** Define the serialized form of a host origin once, in `docs/protocol/mokly-frame-probe-wire.md`, section "Cross-Origin Mount And Handshake". That section already calls a host origin "a serialized origin of any scheme with an authority", and it does not say what that form is for a scheme with an opaque origin. "The Option" then links it. B states the form once for Serve and the frame probe. B adds a requirement to the wire page, which has 235 lines. Effort: Small.
+- **Left out:**
+  - Removing the serialization paragraph and leaving the form to `crates/mokly-model/README.md`. It fails the goal, because the form is behaviour at a boundary: Serve compares it with the `Origin` header and writes it into its headers.
+  - Changing nothing, because the page then keeps a sentence that the code contradicts.
+  - Refusing each scheme whose URL origin is opaque. It breaks a requirement that stays: `docs/protocol/mokly-frame-probe-wire.md` admits a host on its own scheme, so that the desktop shell mounts frames.
+  - Keeping the value of such a scheme as the user typed it. It fails the goal of the decision in force, that each accepted value names the one origin that a browser sends, because a browser sends the host in lower case.
+- **Wider fix:** None, because the `documentation` skill already requires that a doc follows the code. The rule for docs drift proposes no other wider fix.
+- **Previous examples:** Commit `b062a4cf5` of 2026-12-05 corrected the section "Frame Ancestors" of the same page. That section said that no other origin can frame the documents, although browsers also admit the secure forms that CSP matching adds. `plans/follow-ups/cloud-catalogue-http-app-origin-frames-https.md` gives the same commit as a previous example.
+- **Related:**
+  - `plans/follow-ups/host-origin-serialization-can-stop-round-tripping.md`: the same code, `host_origin.rs:81-91`. Its option B adds a refusal to the same section. Whichever lands second adapts to the first.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: options that conflict. Its option B refuses each `http:` host origin that is not on a loopback host, and every `ws:` and `wss:` host origin. That changes the rules of "The Option" and the list of schemes that option A here writes. Whichever lands second adapts to the first.
+  - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: a weak link. Its option B builds the same `{scheme}://{host}` form in the frame probe. The form that A states is the form that its check must admit.
+- **Recommendation:** A. It corrects the page where a reader of the option looks, at the lowest cost, and it states a recorded call. B best protects the codebase, because the form then has one home for Serve and the frame probe.
+- **Action:** fix after merge, apply A, because the difference predates this branch. No condition of the decision test holds. A states a design call that commit `6eea54407` records under the agents-panel user decision 181 C. That decision lets the agent settle an edge case inside a recorded decision, and the form is no new gate, rejection, or rule for hosts.

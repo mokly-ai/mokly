@@ -1,7 +1,5 @@
 # Mokly Connect Link
 
-Status: The refusal of a `hostOrigin` that Serve does not admit is not built yet. [Milestone 14](../../plans/mokly-connect.md#milestone-14-serve-admits-a-host-origin) of the Mokly Connect plan builds it.
-
 The link joins a machine to a host. The machine is a computer that holds a
 checkout and runs [`mokly connect`](./mokly-connect.md). The host is a service
 that issues connect codes and shows the screens and the agent sessions of the

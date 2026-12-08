@@ -29,7 +29,7 @@ use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
 use mokly_server::backend::GraphDocuments;
 use mokly_server::clock::MonotonicClock;
-use mokly_server::host_origin::HostOrigin;
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::public_read::ConfinedReader;
 use mokly_server::publication::{Publications, SharedPublication};
@@ -58,7 +58,7 @@ pub struct Harness {
     pub public: Arc<ConfinedReader>,
     pub url: String,
     pub client: reqwest::Client,
-    host_origin: Option<HostOrigin>,
+    host_origin: Option<HostHeaders>,
     stop: watch::Sender<bool>,
     handle: tokio::task::JoinHandle<mokly_server::error::Result<()>>,
 }
@@ -76,7 +76,7 @@ impl Harness {
     pub(super) async fn with_fixture(
         lifecycle: Arc<dyn mokly_server::shutdown::Lifecycle>,
         edit: fn(&Path),
-        host_origin: Option<HostOrigin>,
+        host_origin: Option<HostHeaders>,
     ) -> Self {
         let root = TempDir::new().unwrap();
         copy(

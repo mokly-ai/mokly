@@ -10,7 +10,7 @@ use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
 use mokly_server::backend::GraphDocuments;
 use mokly_server::error::{Result, ServerError};
-use mokly_server::host_origin::HostOrigin;
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::public_read::ConfinedReader;
 use mokly_server::snapshot::{Snapshot, SnapshotFactory, SnapshotInput};
 use mokly_source_interface::tree::SourceTree;
@@ -44,7 +44,7 @@ pub(super) struct NativeServeState {
     pub(super) assets: BTreeMap<String, File>,
     pub(super) base: Option<String>,
     /// Reused by each replacement document backend.
-    pub(super) host_origin: Option<HostOrigin>,
+    pub(super) host_origin: Option<HostHeaders>,
 }
 
 impl ServeStateFactory for NativeServeState {
