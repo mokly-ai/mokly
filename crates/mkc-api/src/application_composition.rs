@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use mkc_auth::service::{AuthService, Authenticator, PreviewSignIn};
 use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
+use mkc_config::title_key::TitleKey;
 use mkc_db::migration::{
     DieselMigrations, MigrationRunner, MigrationStatusFactory, PooledMigrationStatusFactory,
 };
@@ -35,6 +36,7 @@ use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
 use crate::secret_sealing::KeyRing;
+use crate::session_titles;
 
 impl ConfiguredApplicationFactory {
     pub(crate) fn compose(&self, mut settings: Settings) -> Result<ApiApplication> {
@@ -157,6 +159,12 @@ impl ConfiguredApplicationFactory {
             )?)),
             None => None,
         };
+        let titles = session_titles::composition::compose(
+            &mem::replace(&mut settings.title_key, TitleKey::Off),
+            self.title_models.as_ref(),
+            store.clone(),
+            runtime.clone(),
+        );
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
@@ -174,6 +182,7 @@ impl ConfiguredApplicationFactory {
                     store: store.clone(),
                     runtime: runtime.clone(),
                     entitlements: billing.entitlements,
+                    title_wake: titles.wake.clone(),
                 }),
                 auth: auth.clone(),
                 platform,
@@ -205,6 +214,7 @@ impl ConfiguredApplicationFactory {
                 event_kinds: self.live_event_kinds,
             },
             model_gateway,
+            titles,
         })
     }
 }

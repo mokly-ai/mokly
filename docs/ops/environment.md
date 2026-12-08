@@ -256,7 +256,15 @@ workload-settings parity matrix.
 | `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                                                                                                                                                                                                                                         |
 | `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                                                                                                                                                                                                                                          |
 | `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                                                                                                                                                                                                                                         |
+| `MKC_TITLE_KEY`                                                                   | API only. Optional Anthropic key of [session titles](../protocol/cloud/agent-sessions-names-and-tabs.md#session-titles). Stable CSI mount of `title-key` when `sessionTitles.enabled` is true; PR previews never mount it. See [the title key](./secrets.md#session-title-key).                             |
 | `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL`                                                                                                                                                                                                              |
+
+The title key is optional. With an absent or empty `MKC_TITLE_KEY`, the API
+has no title key and logs one line at start that says so. A value that is not
+1 to 4096 visible ASCII characters also gives no title key, with one warning
+log that never holds the value. The API never refuses to start for this
+setting. With no title key, each session gets the first line of its first
+message as its title.
 
 The preview sign-in verifier is the scrypt verifier of the preview password,
 which each deploy copies from `mkc-preview-sign-in-password`. A malformed

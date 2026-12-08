@@ -18,6 +18,7 @@ use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
 use crate::secret_keys::{SECRET_KEYS, SecretKey, read_secret_keys};
+use crate::title_key::{TITLE_KEY, TitleKey, read_title_key};
 
 /// Configuration failures identify the key, never its secret value.
 #[derive(Debug, Error, internal_error::ErrorContract)]
@@ -94,6 +95,8 @@ pub struct Settings {
     pub secret_keys: Vec<SecretKey>,
     /// Admit HTTP on loopback for options that support local development.
     pub http_loopback: bool,
+    /// The optional key of the session title calls.
+    pub title_key: TitleKey,
     /// Separate catalogue origin, storage and private access configuration.
     pub publications: PublicationSettings,
 }
@@ -113,7 +116,9 @@ impl Environment for ProcessEnvironment {
         match env::var(key) {
             Ok(value) => Some(value),
             Err(env::VarError::NotPresent) => None,
-            Err(env::VarError::NotUnicode(_)) if key == SECRET_KEYS => Some("\u{fffd}".to_owned()),
+            Err(env::VarError::NotUnicode(_)) if key == SECRET_KEYS || key == TITLE_KEY => {
+                Some("\u{fffd}".to_owned())
+            }
             Err(env::VarError::NotUnicode(_)) => Some(String::new()),
         }
     }
@@ -204,6 +209,7 @@ impl ConfigProvider for EnvironmentConfig {
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
             secret_keys: read_secret_keys(self.environment.as_ref())?,
             http_loopback: capabilities.http_loopback,
+            title_key: read_title_key(self.environment.as_ref()),
             publications,
         })
     }

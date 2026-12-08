@@ -1,0 +1,43 @@
+# The cloud development guide passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new cloud crate or project adds a row to the guide and more follow-up items cite its line numbers, so the split must update more.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), whose new `mkc-title-model` crate added one row to the guide, from 327 to 328 lines.
+- **Location:** `docs/development/cloud.md`, "Developer Get Started" (lines 116-253) and "Key Code" (lines 254-313), after that branch.
+- **Reason:** The guide passed the split limit before that branch, and the move of its setup steps is outside the session title work of that branch.
+
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Split limit:** the shared always-on rule "Keep files short. Target about 200 lines and split a file that passes 300."
+  - **Link check:** `tests/markdown_links.test.ts`, which checks the local links and anchors of `AGENTS.md`, every file under `docs/` and `plans/`, every `README.md`, and every Markdown file under the cloud license paths.
+- **Background:**
+  - `docs/development/cloud.md` is the developer guide of Mokly Cloud: its features, its domain layout, the developer setup and local servers, and a Key Code table of every cloud crate and project.
+  - At commit `d40a05cd5` of 2026-12-08 it had 327 lines. After the branch of the Added line it has 328 lines and 2,642 words.
+  - Its sections after that branch: the opening 12 lines, Key Features 31, Relationship To The Open-Source Package 11, Using Mokly Cloud 41, Domain Layout 20, Developer Get Started 138 (lines 116-253: Toolchains, Clone And Check, Local Servers, Local Preview Stack, API Contract, Mockups And Emails), Key Code 60 (lines 254-313: the Rust Workspace table with a row for each of the 32 `mkc-` crates, and the TypeScript, Mockups And Infrastructure table), and Related Docs 15.
+  - No gate caps this guide: it is not a protocol page. A new page under `docs/development/` is in the link check. `docs/development/` already holds `README.md` and `shard-weights.md`.
+  - Inbound anchors: the heading `#developer-get-started` from `apps/site/README.md:398` and `docs/protocol/cloud/repository-layout.md:91`; the subheading `#local-servers` from `AGENTS.md:97` and `packages/app/README.md:80`; the subheading `#local-preview-stack` from `infra/README.md:269` and `docs/protocol/cloud/preview-seed-local.md:40`. No link targets Key Code.
+  - Other follow-up items cite text of this guide. A split updates each citation: see Related.
+- **Problem:** The guide has 328 lines, past the split limit, and each new cloud crate or project adds a row to its Key Code.
+- **Impact if no action:** A new developer scans the whole guide to find the setup steps, and the guide grows with each crate.
+- **Root question:** How does the cloud development guide get back under the split limit, with every fact kept?
+- **Options:**
+  - **A.** Change nothing. The guide stays at 328 lines. Effort: Small.
+  - **B.** Move "Key Code" word for word into `docs/development/cloud-key-code.md`. The guide keeps the heading with one sentence that links the page. The guide then has about 270 lines, still past the target of about 200. Effort: Small.
+  - **C.** Move "Developer Get Started" word for word into `docs/development/cloud-get-started.md`, with its subheadings one level up. The guide keeps the heading Developer Get Started and the two linked subheadings, Local Servers and Local Preview Stack, each with one sentence that links the page. All six inbound links stay valid. The guide then has about 205 lines. Effort: Small.
+  - **D.** Do the move of C, but keep only the heading Developer Get Started with one sentence that links the page, and change the four links to `#local-servers` and `#local-preview-stack` to the new page, `AGENTS.md:97` included. The guide then has about 195 lines. Effort: Small.
+  - **E.** Do B and C. The guide then has about 150 lines, an overview that links its setup and its code map. Effort: Small.
+- **Left out:** Cut the Key Code table to the binaries, because it deletes rows that only the user can approve to delete, and C reaches the target with moves alone.
+- **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the user.
+- **Previous examples:** The move of the screen steps of `docs/mockups/README.md` into `docs/mockups/add-or-change-a-screen.md`, and the move of the API section of `docs/architecture/cloud.md` into `docs/architecture/cloud-api.md` on the branch of the Added line.
+- **Related:**
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/site-readme-passes-300-lines.md`, `plans/follow-ups/sidecar-readme-split.md`, `plans/follow-ups/shell-readme-length.md` and `plans/follow-ups/mockups-readme-passes-300-lines.md`: the same class, a doc past the split limit, with the same wider fix. `operator-docs-pass-300-lines.md` covers the runbooks under `docs/ops/`, not this guide.
+  - `plans/follow-ups/changed-files-have-no-length-check.md` holds that wider fix.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: every option here moves text between docs, so that audit applies.
+  - `plans/follow-ups/preview-sample-project-needs-log-access.md`: its Location names the section Local Preview Stack, which C moves.
+  - `plans/follow-ups/dogfood-catalogue-not-published-from-ci.md`: it names the local capture command at line 206, in the section that C moves.
+  - `plans/follow-ups/site-readme-passes-300-lines.md` also cites `docs/development/cloud.md:286` for its link to the site README. That link is at line 308 now, in Key Code, which B moves.
+  - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: it names the `mkc-test-support` row of the crate table, at line 295 now, in Key Code.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: it cites lines 42-51 of this guide, which no option moves.
+- **Recommendation:** C. It brings the guide to the target with one word-for-word move, keeps all six inbound links valid with no change to `AGENTS.md`, and gives the setup steps, which new developers read first, a page of their own.
+- **Action:** fix after merge, apply C, because the move of the setup steps is outside the session title work of the branch of the Added line.

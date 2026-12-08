@@ -60,6 +60,7 @@ mod response;
 mod route_contract;
 mod router;
 mod secret_sealing;
+mod session_titles;
 mod store_work;
 mod viewer;
 mod views;

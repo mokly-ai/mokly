@@ -14,6 +14,7 @@ use mkc_live::connection::ClientEventKind;
 use mkc_live_interface::relay::LiveRelay;
 use mkc_publications::build_reconciliation::BuildReconciler;
 use mkc_publications::build_worker::service::BuildWorker;
+use mkc_title_model::anthropic::{AnthropicFactory, TitleModelFactory};
 use tokio::net::TcpListener;
 
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
@@ -27,6 +28,7 @@ use crate::live::handler::LiveComposition;
 use crate::live_clock::{LiveClock, TokioLiveClock};
 use crate::model_gateway::composition::ModelGateway;
 use crate::preview_seed::service::PreviewSeeder;
+use crate::session_titles::composition::Titles;
 use crate::upload::UploadHandler;
 use crate::worker_intervals::WorkerIntervals;
 
@@ -76,6 +78,8 @@ pub struct ConfiguredApplicationFactory {
     pub live_clock: Arc<dyn LiveClock>,
     /// Worker loop pauses; production uses the defaults.
     pub intervals: WorkerIntervals,
+    /// Session title model factory; production uses Anthropic's Messages API.
+    pub title_models: Arc<dyn TitleModelFactory>,
 }
 
 pub(crate) struct ApiApplication {
@@ -95,6 +99,7 @@ pub(crate) struct ApiApplication {
     pub(crate) live: LiveComposition,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,
     pub(crate) intervals: WorkerIntervals,
+    pub(crate) titles: Titles,
 }
 
 impl ApplicationFactory for SystemApplicationFactory {
@@ -114,6 +119,7 @@ impl Default for ConfiguredApplicationFactory {
             live_event_kinds: &[],
             live_clock: Arc::new(TokioLiveClock),
             intervals: WorkerIntervals::default(),
+            title_models: Arc::new(AnthropicFactory),
         }
     }
 }

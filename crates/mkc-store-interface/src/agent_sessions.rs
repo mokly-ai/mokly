@@ -61,7 +61,7 @@ pub struct AgentSession {
     pub start: SessionStart,
     /// Current name of the session's agent branch.
     pub branch: String,
-    /// Model-generated session title, absent until the first turn names it.
+    /// Session title, absent until the title job names the session from its first message.
     pub title: Option<String>,
     /// Last committed event sequence, or zero for an empty log.
     pub last_sequence: i64,
@@ -151,6 +151,17 @@ pub trait AgentSessions {
     ) -> Result<Vec<SessionEvent>>;
     /// Check whether the last event of a locked session is a message.
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool>;
+    /// Claim the oldest session with no title whose title claim is absent or ended at `now`,
+    /// and hold it until `until`. Return none when no session waits for a title.
+    fn claim_agent_session_title(
+        &mut self,
+        now: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Option<Uuid>>;
+    /// Read the text of a session's first message, the event of sequence one.
+    fn agent_session_first_message(&mut self, id: Uuid) -> Result<Option<String>>;
+    /// Set the title of a session that has none. Return false when it already has one.
+    fn set_agent_session_title(&mut self, id: Uuid, title: &str) -> Result<bool>;
     /// Allocate the next sequence and insert an event and its message, if any.
     fn append_agent_session_event(
         &mut self,

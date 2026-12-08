@@ -33,6 +33,10 @@ Foundation creates `secret-keys` for each stable environment. Only that
 environment's API Google account can read it. See
 [Agent login encryption keys](../../docs/ops/secrets.md#agent-login-encryption-keys)
 for provisioning and enablement.
+Foundation also creates `title-key` for each stable environment. Only that
+environment's API Google account can read it. See
+[Session title key](../../docs/ops/secrets.md#session-title-key) for
+provisioning, imports, enablement, rotation and revocation.
 Foundation also owns three operator-only desktop release backup IDs. No
 identity receives a reader grant on them; see
 [Desktop release secrets](../../docs/ops/secrets.md#desktop-release-secrets).

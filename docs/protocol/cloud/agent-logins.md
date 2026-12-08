@@ -122,6 +122,10 @@ cache headers and error envelopes. `{agent}` is `claude`.
 
 - Each turn picks its login when it starts: the starter's personal login,
   then the workspace login, then Mokly credits.
+- The login order is for turns only. A
+  [session title](./agent-sessions-names-and-tabs.md#session-titles) uses no
+  personal login, no workspace login and no Mokly credits, because Mokly pays
+  for it with a title key of its own.
 - A turn keeps its login until it ends.
 - A session goes on after a member adds a login. The next turn picks the login
   in the same order.

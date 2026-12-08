@@ -2764,6 +2764,7 @@ dependencies = [
  "mkc-store-interface",
  "mkc-store-pg",
  "mkc-test-pg",
+ "mkc-title-model",
  "mkc-upload-memory",
  "mkc-upload-memory-interface",
  "mokly-test-support",
@@ -3281,6 +3282,20 @@ dependencies = [
 [[package]]
 name = "mkc-test-support"
 version = "0.1.0"
+
+[[package]]
+name = "mkc-title-model"
+version = "0.1.0"
+dependencies = [
+ "internal-error",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tiny_http",
+ "unimock",
+ "url",
+]
 
 [[package]]
 name = "mkc-upload-memory"
