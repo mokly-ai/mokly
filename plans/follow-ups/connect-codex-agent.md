@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, and `settings` at `:72-111`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:211-214`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:41-48`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
+- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, and `settings` at `:72-111`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:211-214`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so `connect` offers only Claude.
 
 - **Terms:**

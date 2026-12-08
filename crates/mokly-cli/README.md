@@ -414,13 +414,21 @@ command.
 The binary embeds the agent runner. On Unix, `mokly-cli` depends on the
 agent-runner crates `runner-cli`, `runner-core`, `runner-agents`, and
 `runner-transport` at one pinned Git commit. The command runs the runner over
-the runner channel of the link. When the runner stops early, the command
-prints a warning and starts it again after a delay from 1 to 30 seconds. Each
-runner start registers its agent processes in one shared
-`runner_cli::AgentProcesses` handle. On every path, before the command
-returns, `AgentProcesses::force_stop` kills each agent process that is left
-and waits for each exit, with no time limit. The runner starts helper
-processes of the same binary with the hidden arguments
+the runner channel of the link.
+
+When the runner stops early, the command prints a warning and kills each agent
+process of the stopped runner start that still runs. After each of these
+processes has exited, it waits from 1 to 30 seconds and starts the runner
+again. Each runner start registers its agent processes in the current
+`runner_cli::AgentProcesses` handle, and each restart replaces that handle
+after the kill. On every path, before the command returns,
+`AgentProcesses::force_stop` kills each agent process that is left and waits
+for each exit, with no time limit. The command keeps each child process of the
+runner waitable, as the
+[host rule](https://github.com/Firna-AI/agent-runner/blob/c853e2ff31a5f3b3f6eef832f907520a4fa49809/docs/turns-and-agents.md#agent-programs-and-processes)
+of the runner says.
+
+The runner starts helper processes of the same binary with the hidden arguments
 `connect --runner-helper mcp` and `connect --runner-helper git-credential`.
 The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
@@ -808,10 +816,11 @@ changed.
   watcher together, so that serve stops only after the runner. `Services::run`
   awaits `EmbeddedRunner::force_stop_agents` before it returns, after a forced
   stop, a graceful stop, an end from the host, a refused exchange, or a stop
-  before the exchange. A forced stop drops the session first. After a graceful
-  stop or an end from the host, the runner has already closed its agents, so
-  the call ends only an agent process that is left, such as one of an earlier
-  runner start.
+  before the exchange. A forced stop drops the session first.
+  `force_stop_agents` then kills each agent process that still runs. After a
+  graceful stop or an end from the host, the runner has already closed its
+  agents. So `force_stop_agents` ends only an agent process that is left, such
+  as one of a runner start that a fault ended.
   [`src/connect/settings.rs`](./src/connect/settings.rs) checks the endpoint,
   the code, and the label.
   [`src/connect/checkout.rs`](./src/connect/checkout.rs) reads the Git checkout
@@ -843,15 +852,25 @@ changed.
   [`supervisor.rs`](./src/connect/runner/supervisor.rs) defines
   `EmbeddedRunner`, its `ComposedRunner` over `runner_cli::Composition`, and
   `RunnerSupervisor`, which writes the MCP file once and starts the runner
-  again after each early stop. `ComposedRunner` holds one
-  `runner_cli::AgentProcesses` handle and gives a clone to each `Composition`
-  that it runs, through `Composition::with_agent_processes`. So one handle
-  registers the agent processes of every runner start of the run.
-  `ComposedRunner` implements `EmbeddedRunner::force_stop_agents` with
-  `AgentProcesses::force_stop`, which sends `SIGKILL` at once to the group of
-  each registered agent process. That call returns after each of those
-  processes has exited and been reaped, and after the runner has tried to
-  remove the private files of each one. It has no time limit.
+  again after each early stop. After the warning of each early stop,
+  `RunnerSupervisor::run` awaits
+  `EmbeddedRunner::force_stop_agents_for_restart` before the restart delay. A
+  graceful stop or an end from the host lets that call finish. A forced stop
+  drops that call with the session. `EmbeddedRunner::force_stop_agents` then
+  waits for the same agent processes. `ComposedRunner` holds the
+  current `runner_cli::AgentProcesses` handle and gives a clone to each
+  `Composition` that it runs, through `Composition::with_agent_processes`. Its
+  `force_stop_agents_for_restart` calls `AgentProcesses::force_stop` on the
+  current handle, and replaces the handle with a new one only after that call
+  returns. So the current handle holds every agent process of the run that can
+  still run. The next runner start needs the new handle, because the runner
+  refuses each agent start on a handle after its force stop. `ComposedRunner`
+  implements the final stop, `EmbeddedRunner::force_stop_agents`, with the same
+  call on the current handle, and it keeps that handle. So the runner refuses
+  each later agent start. `AgentProcesses::force_stop` sends `SIGKILL` at once
+  to the group of each registered agent process. That call returns after each
+  of those processes has exited and been reaped, and after the runner has tried
+  to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
   state and MCP paths. It builds the runner `Settings` from `Prepared`.

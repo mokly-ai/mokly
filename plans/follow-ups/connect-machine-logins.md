@@ -70,7 +70,7 @@
   - `plans/follow-ups/connect-member-link.md`: only a member's link may turn on the machine login. This item waits for it.
   - `plans/follow-ups/connect-agent-version-rule.md`: its rule decides which programs of the machine read the machine login.
   - `plans/follow-ups/connect-codex-agent.md`: decision 15 D covers both agents. A machine login of Codex waits for that item.
-  - `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`: its options C and D also need an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide says which login a turn uses on a member's machine.
 - **Recommendation:** D, the answer of Cal of 2026-12-04, built with the answers of the three decision items.

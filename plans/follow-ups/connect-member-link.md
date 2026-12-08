@@ -19,7 +19,7 @@
   - In v1 a link token belongs to one sandbox record: its project, its branch and the record. It works until that record ends, or until a newer exchange replaces its link.
   - `docs/protocol/cloud/connected-machines.md` gives the reason: "the token belongs to the sandbox, not to a member, because no member runs the command in a Mokly sandbox."
   - The same page gives the check of the sender to the agents panel: "The agents panel checks the sender of each message."
-  - At the pin `00656b3` of agent-runner, no message of the runner protocol names the member who sends it. The `user_id` of its `AccountClaims` names a Codex account, not a member.
+  - At the pin `c853e2f` of agent-runner, no message of the runner protocol names the member who sends it. The `user_id` of its `AccountClaims` names a Codex account, not a member.
   - Every 30 seconds, the replica that holds a socket checks that the sandbox record still runs and that the project still exists. Otherwise it closes the link with code 4403 and the reason `sandbox ended` or `project deleted`.
   - Today only the end of a sandbox ends a link record, in `end_sandbox_connect_links`. A goodbye only records its time.
   - The section "Retention" deletes a link record the retention window after its replacement or after the end of its sandbox record, whichever comes first.

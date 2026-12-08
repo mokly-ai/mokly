@@ -113,9 +113,7 @@ that composition. One of its tests holds a turn open with a stub that ignores
 `SIGTERM`. It forces the stop after the goodbye, and it checks that the stub
 process is gone when the command returns.
 [`connect/runner_restart_shutdown_tests.rs`](./connect/runner_restart_shutdown_tests.rs)
-keeps the first runner start running with its agent, lets the supervisor
-start the runner again, and forces the stop. It checks that the stub of the
-first start is gone when the command returns.
+runs that composition through a restart of the runner.
 
 [`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
 binary in a temporary Git checkout, with a stub viewer and its own temporary

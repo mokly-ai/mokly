@@ -47,9 +47,9 @@
   - `plans/follow-ups/connect-cannot-tell-member-machine.md`: another decision item of the same work. It decides where `connect` turns the runner setting on, so it decides where an offer of option A can come from.
   - `plans/follow-ups/connect-shared-machine-subscription.md`: another decision item of the same work. Its answer decides which kinds of machine login a shared machine may use, so it limits the logins that option A offers.
   - `plans/follow-ups/connect-agent-version-rule.md`: the same code and a shared pin move. Its option A changes `Program::probe` at `crates/runner-agents/src/program.rs:21-53` and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`, and option A here changes the login kinds of the same offer. Each needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
-  - `plans/follow-ups/connect-runner-restart-meets-left-over-agent.md`: a shared pin move. Its options C and D also need an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: a shared pin move. Its option C also needs an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
-  - `plans/follow-ups/connect-codex-agent.md`: a weak link. `connect` offers only `claude` today, by `docs/protocol/mokly-connect-agents.md:43-47`. So a `codex` offer in `hello`, and its machine login under option A, waits for that item.
+  - `plans/follow-ups/connect-codex-agent.md`: a weak link. `connect` offers only `claude` today, by `docs/protocol/mokly-connect-agents.md:56-60`. So a `codex` offer in `hello`, and its machine login under option A, waits for that item.
 - **Recommendation:** A. The `hello` already tells the host the login kinds of each program, so the host keeps the order of decision 15 D with no member action and no failed start.
 - **Action:** ask the user, because each option adds behaviour at a boundary that no requirement covers: a login kind of the public runner protocol for A, an error and a retry rule of that protocol for B, and a control of the app for C.
 
