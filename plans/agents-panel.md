@@ -2973,9 +2973,8 @@ Depends on: 3, 4, 6
       pool and its overage limit are spent. Add Mokly's own keys, the hidden
       logins of Mokly credits, in the same change, with the operator's step
       that puts a new Mokly key in place and the answer to decision 1100.
-      This TODO waits for the merge of Milestone 19, whose
-      charge and pool reads it uses: on 2026-12-08 Milestone 19 is still
-      not merged into the primary branch, so it stays open.
+      Milestone 19 merged on 2026-12-08 (#765), so this TODO now waits
+      only for the answer to decision 1100.
 - [x] Move `runner-receiver` to the commit of `runner-sidecar`, so that both
       use one copy of `runner-protocol`. Branch: `calummoore/agents-panel-m8-model-gateway-hf2i`.
 - [x] Propose, as a decision, how an operator learns that Anthropic refused
