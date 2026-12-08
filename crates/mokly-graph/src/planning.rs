@@ -114,6 +114,7 @@ pub(crate) fn documents(
                 ..
             }
         );
+        let part = config.part_index_for_root(entry.metadata.root_index);
         for (viewport, scheme) in views {
             let route = viewport.map_or_else(
                 || routes::document(&entry.metadata.path, scheme),
@@ -131,7 +132,7 @@ pub(crate) fn documents(
                     &styles::LinkInput {
                         matchers,
                         config,
-                        part: config.part_index_for_root(entry.metadata.root_index),
+                        part,
                         path: &entry.metadata.path,
                         route: &route,
                         scheme,
