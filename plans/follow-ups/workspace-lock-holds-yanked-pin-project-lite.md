@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
-- **Location:** `pin-project-lite` 0.2.17 at `Cargo.lock:4623-4624`, the workspace lock. The steps of a Rust dependency change are in the section "Update Policy" of `docs/protocol/dependency-security.md`.
+- **Location:** `pin-project-lite` 0.2.17 at `Cargo.lock:4624-4625`, the workspace lock. The steps of a Rust dependency change are in the section "Update Policy" of `docs/protocol/dependency-security.md`.
 - **Reason:** The workspace lock has held this release on `origin/main` since 2026-10-25, so the review of the Mokly connect plan found it outside its diff.
 
 - **Terms:**

@@ -184,12 +184,39 @@ fn no_environment_permits_remote_http_or_credential_bearing_origins() {
             "https://user:password@app.example.com",
             "https://app.example.com?x=y",
             "https://app.example.com#fragment",
+            "https://*",
+            "https://*.example.com",
+            "https://a.example;b",
+            "https://a.example,b",
+            "https://%2A",
+            "https://a.example%3Bb",
+            "https://a.example%2Cb",
         ] {
-            assert!(matches!(
-                provider(Some(mode), origin, "postmark").load(),
-                Err(Error::Invalid("MKC_APP_ORIGIN"))
-            ));
+            assert!(
+                matches!(
+                    provider(Some(mode), origin, "postmark").load(),
+                    Err(Error::Invalid("MKC_APP_ORIGIN"))
+                ),
+                "{origin} in {mode}"
+            );
         }
+    }
+}
+
+#[test]
+fn the_app_origin_loads_as_its_bare_serialized_origin() {
+    for raw in [
+        "https://app.example.com/",
+        "https://app.example.com:",
+        " https://app.example.com\n",
+    ] {
+        let loaded = provider(Some("production"), raw, "postmark")
+            .load()
+            .map(|settings| settings.app_origin);
+        assert!(
+            matches!(&loaded, Ok(origin) if origin == HTTPS),
+            "{raw:?} loaded as {loaded:?}"
+        );
     }
 }
 

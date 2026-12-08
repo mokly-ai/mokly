@@ -20,7 +20,8 @@
   found 11 more stale pointers into `crates/mokly-cli/src/entry.rs` in 4
   items. Widened on 2026-12-08 from the branch
   `calummoore/mokly-connect-472-475-c-and-476-g-opja`, the follow-up pass of
-  item 476 G, whose checks found 31 more stale pointers in 14 items.
+  item 476 G, whose checks and those of the item 501 task found 33 more
+  stale pointers in 15 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -55,8 +56,10 @@
   lines 16 and 17,
   `plans/follow-ups/same-document-skip-comment-names-bytes-only.md:28`,
   lines 30 and 52, `plans/follow-ups/vite-recipe-shared-module-copies.md:45`,
-  `plans/follow-ups/timing-reason-names-shared-list.md:39`, and
-  `plans/follow-ups/git-helpers-outlive-commands.md:11`, lines 32 and 34.
+  `plans/follow-ups/timing-reason-names-shared-list.md:39`,
+  `plans/follow-ups/git-helpers-outlive-commands.md:11`, lines 32 and 34, and
+  `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md:6` and
+  line 17.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -251,8 +254,9 @@
     `calummoore/mokly-connect-472-475-c-and-476-g-opja` moved the pointers
     that its changes shifted. The one exception is the `Cargo.lock` pointers
     of `runner-pin-adds-unmaintained-yaml-parser.md`, which the task of item
-    501 on the same branch moves. Its checks found 31 more pointers in 14
-    items that were already wrong at `205ef13e7`, before that pass. Each line below
+    501 on the same branch moves. Its checks and those of the item 501 task
+    found 33 more pointers in 15 items that were already wrong at
+    `205ef13e7`, before that pass. Each line below
     is the line at the commit of this branch that deletes item 476, unless
     it names `205ef13e7`:
     - `capture-totals-use-extra-handoff.md:6` cites
@@ -326,6 +330,12 @@
       `group.kill()` after every command. Line 165 is in the stop loop of
       the command. The kill after every command is at line 199 at
       `205ef13e7`.
+    - `live-relay-ignores-tls-and-libpq-url-settings.md:6` and line 17 cite
+      `crates/mkc-config/src/settings.rs:139-141` for the check that
+      `MKC_DATABASE_URL` starts with `postgres://` or `postgresql://`. Those
+      lines read `MKC_ENV` for the deployment capabilities. The check is at
+      lines 142 to 145 at `205ef13e7`, and at lines 143 to 146 after the
+      change of item 501 on the same branch.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -344,16 +354,16 @@
   repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
   `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
   widening of 2026-12-05 adds 11 pointers in 4 items, so 61 pointers in 21
-  items stay wrong. The widening of 2026-12-08 adds 31 pointers in 14 items,
-  12 of them new here, so 92 pointers in 33 items stay wrong. Twenty of the
+  items stay wrong. The widening of 2026-12-08 adds 33 pointers in 15 items,
+  13 of them new here, so 94 pointers in 34 items stay wrong. Twenty of the
   new pointers cite a protocol page or a crate README.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 33 items get true source pointers again
+- **Root question:** How do these 34 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 92 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 94 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -397,7 +407,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 92 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 94 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the
