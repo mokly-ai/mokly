@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { MountedFrame } from "@mokly/frame";
+
 import {
   escapeAction,
   escapeStep,
@@ -16,6 +18,7 @@ import {
   atMapUrl,
   elementRegistry,
 } from "./frame_elements_fixture.js";
+import { deferred } from "./frame_inspection_fixture.js";
 import {
   checkedPage,
   elementMap,
@@ -238,6 +241,34 @@ test("an Escape action steps up on the document that holds the selection with it
     ),
     { type: "clear" },
   );
+  // A selection without a generation steps up on the frame's document.
+  const unset = { ...NO_SELECTION, selected: instanceOf(action, "r-2") };
+  assert.equal(unset.generation, undefined);
+  assert.deepEqual(
+    escapeAction(unset, session, elements),
+    step(instanceOf(toolbar, "r-0")),
+  );
+  // A page that still loads, and usage beyond the inspector's bounds, clear.
+  const loading = addFrame(registry, {
+    loading: deferred<MountedFrame>().promise,
+    usage: page.usage,
+  }).session;
+  const extra = Array.from({ length: 4094 }, (_, index) => ({
+    id: `r-${index + 3}`,
+    target: { kind: "slot" as const, slotKey: "d".repeat(64) },
+  }));
+  const usage = { ...page.usage, ranges: [...page.usage.ranges, ...extra] };
+  const beyond = addFrame(registry, { usage }).session;
+  for (const other of [loading, beyond])
+    assert.deepEqual(
+      escapeAction(
+        state(instanceOf(action, "r-2"), other.generation),
+        other,
+        undefined,
+      ),
+      { type: "clear" },
+      other.status,
+    );
 });
 
 test("Escape from a frame clears, and so does a step whose usage or map is missing", () => {

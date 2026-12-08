@@ -198,11 +198,17 @@ test("a selected copy takes the rectangle of its own range's boxes and reads no 
   assert.deepEqual(reader.read(selected, firstKey, "r-2"), {
     box: { x: 40, y: 100, width: 40, height: 30 },
   });
-  reader.select(selected, firstKey, "r-0");
-  await setImmediate();
-  assert.deepEqual(reader.read(selected, firstKey, "r-0"), {
-    box: { x: 0, y: 0, width: 10, height: 10 },
-  });
+  // An unset copy, and one that the usage gives another key, outline the
+  // first copy.
+  for (const copy of ["r-0", undefined, "r-1"]) {
+    reader.select(selected, firstKey, copy);
+    await setImmediate();
+    assert.deepEqual(
+      reader.read(selected, firstKey, copy),
+      { box: { x: 0, y: 0, width: 10, height: 10 } },
+      `copy ${copy}`,
+    );
+  }
   assert.equal(requests.length, 0);
   reader.select(selected, secondKey, "r-1");
   assert.deepEqual(

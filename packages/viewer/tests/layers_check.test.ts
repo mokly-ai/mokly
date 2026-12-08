@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
+import type {
+  ShellFrameRegistry,
+  ShellFrameSession,
+} from "../src/shell/frame_registry.js";
 import { frameLayersSources, layersModel } from "../src/shell/layers_model.js";
 import {
   DEFAULT_OPEN_ROWS,
@@ -17,7 +22,7 @@ import {
   elementRegistry,
 } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
-import { checkedPage } from "./layers_fixture.js";
+import { checkedPage, instance, readyUsage } from "./layers_fixture.js";
 import { lines, TITLES } from "./layers_pages_fixture.js";
 
 test("the Layers model loses its element rows when a later runtime check fails, and gets them back when a check passes", async () => {
@@ -72,4 +77,60 @@ test("the Layers model loses its element rows when a later runtime check fails, 
   await restoredPage.promise;
   assert.deepEqual(shown(), { line: undefined, rows: elementRows });
   assert.equal(checks, 3);
+});
+
+const unavailable = {
+  head: { usage: { kind: "unavailable" }, elementDetails: undefined },
+  tree: undefined,
+};
+
+/** The head and whether a tree shows, so that a failure prints no tree. */
+function shownModel(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession | undefined,
+) {
+  const { head, tree } = layersModel({
+    ...frameLayersSources(registry, session),
+    entryTitle: "Welcome",
+    titles: TITLES,
+  });
+  return { head, tree: tree && "a tree" };
+}
+
+test("a frame without a session, with a failed page, or with usage beyond the inspector's bounds gives the unavailable head and no tree", () => {
+  const page = checkedPage();
+  const { registry } = elementRegistry();
+  const model = (session: ShellFrameSession | undefined) =>
+    shownModel(registry, session);
+  assert.deepEqual(model(undefined), unavailable);
+  const failed = addFrame(registry, { usage: page.usage }).session;
+  failed.status = "error";
+  assert.deepEqual(model(failed), unavailable);
+  // One instance with 4,097 copies passes the bound of 4,096 ranges.
+  const key = "e".repeat(64);
+  const beyond = readyUsage({
+    instances: [instance(key, "components/badge", "many")],
+    ranges: Array.from({ length: 4097 }, (_, index) => ({
+      id: `r-${index}`,
+      target: { kind: "instance" as const, instanceKey: key },
+    })),
+  });
+  assert.deepEqual(
+    model(addFrame(registry, { usage: beyond }).session),
+    unavailable,
+  );
+});
+
+test("the Layers head waits while the frame's page loads, even with ready usage", () => {
+  const page = checkedPage();
+  const { registry } = elementRegistry();
+  const mount = deferred<MountedFrame>();
+  const { session } = addFrame(registry, {
+    loading: mount.promise,
+    usage: page.usage,
+  });
+  assert.deepEqual(shownModel(registry, session), {
+    head: { usage: { kind: "waiting" }, elementDetails: undefined },
+    tree: undefined,
+  });
 });

@@ -6,7 +6,8 @@
  * range passes the walk on to the region around it, so slot content belongs
  * to the component that receives it, not to the region that wrote it. The
  * root range of a component's own page is a boundary, not an instance, so
- * the walk ends there.
+ * the walk ends there. One table of holders, which one pass in range order
+ * fills, gives every walk.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
@@ -39,6 +40,38 @@ export function parentRange(
   return parent !== undefined && parent < index ? parent : undefined;
 }
 
+/** The holder of a range that no instance range holds. */
+const NO_HOLDER = -1;
+
+/**
+ * The instance range that holds each range, or `NO_HOLDER`: the innermost
+ * instance range around it, through slot ranges, up to the root range. Each
+ * range's parent comes before it, so one pass fills the table.
+ */
+export function holderTable(
+  ranges: readonly ComponentRangeRecord[],
+): Int32Array {
+  const holders = new Int32Array(ranges.length).fill(NO_HOLDER);
+  for (let index = 0; index < ranges.length; index++) {
+    const parent = parentRange(ranges, index);
+    if (parent === undefined || ranges[index]?.target.kind === "root") continue;
+    const kind = ranges[parent]?.target.kind;
+    if (kind === "instance") holders[index] = parent;
+    else if (kind === "slot") holders[index] = holders[parent] ?? NO_HOLDER;
+  }
+  return holders;
+}
+
+function holding(
+  ranges: readonly ComponentRangeRecord[],
+  index: number,
+): HoldingRange | undefined {
+  const range = ranges[index];
+  return range?.target.kind === "instance"
+    ? { id: range.id, index, key: range.target.instanceKey }
+    : undefined;
+}
+
 /**
  * The instance ranges that hold a place on the page, innermost first: the
  * range at `start` when it is an instance range, then each instance range
@@ -48,15 +81,12 @@ export function* holdingRanges(
   ranges: readonly ComponentRangeRecord[],
   start: number | undefined,
 ): Generator<HoldingRange, undefined> {
-  for (
-    let index = start;
-    index !== undefined;
-    index = parentRange(ranges, index)
-  ) {
-    const range = ranges[index];
-    if (!range || range.target.kind === "root") return;
-    if (range.target.kind === "instance")
-      yield { id: range.id, index, key: range.target.instanceKey };
+  if (start === undefined) return;
+  const holders = holderTable(ranges);
+  let index = holding(ranges, start) ? start : (holders[start] ?? NO_HOLDER);
+  for (; index !== NO_HOLDER; index = holders[index] ?? NO_HOLDER) {
+    const holder = holding(ranges, index);
+    if (holder) yield holder;
   }
 }
 
@@ -75,5 +105,5 @@ export function copyHolder(
   ranges: readonly ComponentRangeRecord[],
   index: number,
 ): HoldingRange | undefined {
-  return holdingRanges(ranges, parentRange(ranges, index)).next().value;
+  return holding(ranges, holderTable(ranges)[index] ?? NO_HOLDER);
 }

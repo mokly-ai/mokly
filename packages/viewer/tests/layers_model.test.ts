@@ -18,31 +18,19 @@ import {
   ranges,
   readyUsage,
   root,
-  slot,
-  slotOf,
 } from "./layers_fixture.js";
 import {
+  allRows,
   checked,
   GALLERY,
   lines,
+  openRows,
   TITLES,
   treeOf,
   WELCOME,
 } from "./layers_pages_fixture.js";
 
 const frame = "desktop-light";
-
-/** Every row of a tree, with each row that holds rows open. */
-function openRows(tree: ReturnType<typeof treeOf>): LayersRow[] {
-  let state = DEFAULT_OPEN_ROWS;
-  for (;;) {
-    const rows = layersRows(tree, state, undefined);
-    const open = new Set(rows.map(({ id }) => id));
-    if (open.size === state.open.size) return rows;
-    state = { ...DEFAULT_OPEN_ROWS, open };
-  }
-}
-const allRows = (tree: ReturnType<typeof treeOf>) => lines(openRows(tree));
 
 test("each row stands under the innermost row that holds it, with slot content below a slot row that names its writer", () => {
   assert.deepEqual(allRows(treeOf(WELCOME)), [
@@ -83,44 +71,6 @@ test("each row stands under the innermost row that holds it, with slot content b
     "        ▾ children · from Card (r-5)",
     "          ▾ Badge · new (r-6)",
     "            · b.badge (4)",
-  ]);
-});
-
-test("a region without elements stands at its place inside the region around it, after that region's elements", () => {
-  // The Toolbar's slot holds a paragraph and then a Spinner that renders
-  // nothing, before the Toolbar's own span. The Spinner's component has no
-  // title, so its row names the component id.
-  const pageRanges = ranges(
-    [inst("toolbar")],
-    [slotOf("toolbar-children"), 0],
-    [inst("spinner"), 1],
-  );
-  const page = {
-    usage: readyUsage({
-      instances: [
-        instance("spinner", "components/spinner", "busy"),
-        instance("toolbar", "components/toolbar", "top"),
-      ],
-      slots: [slot("toolbar-children", "toolbar", "children")],
-      ranges: pageRanges,
-    }),
-    map: elementMap(
-      pageRanges,
-      [
-        ["div.toolbar", null, 0],
-        ["p", 0, 1],
-        ["span", 0, 0],
-      ],
-      { 2: [0, 1] },
-    ),
-  };
-  assert.deepEqual(allRows(treeOf(page)), [
-    "▾ Toolbar · top (r-0)",
-    "  ▾ div.toolbar (0)",
-    "    ▾ children · from Welcome (r-1)",
-    "      · p (1)",
-    "      · components/spinner · busy (r-2)",
-    "    · span (2)",
   ]);
 });
 
@@ -208,6 +158,13 @@ test("a selection's path runs from the top of the tree to its own row: an elemen
     "          ▾ Badge · new (r-6) *",
     "            · b.badge (4)",
   ]);
+  // A chosen copy that the usage no longer gives the key marks the first copy.
+  for (const copy of ["r-4", undefined])
+    assert.equal(
+      layersPath(gallery, { ...later, copy }).at(-1),
+      "instance:r-3:badge",
+      `copy ${copy}`,
+    );
   assert.deepEqual(layersPath(gallery, { kind: "frame", frame }), []);
   assert.deepEqual(layersPath(gallery, undefined), []);
 });

@@ -736,12 +736,18 @@ frame's document forwards arrives as the `mokly-shell-key` event of
 `canvas_input.ts` on the same target, and it steps the selection up under the
 same rule. `holding_component.ts` gives the holding component of an element
 or of a copy: the innermost instance range around its region, through slot
-ranges, up to the root range. An instance selection keeps the chosen copy
+ranges, up to the root range. One table of holders, which one pass over the
+ranges fills, gives it to Escape, to the click rules, and to the component
+rows of the Layers tree. `readyFrameUsage` of `frame_instances.ts` gives a
+session's usage only while its page is ready and its usage is ready and
+inside the inspector's bounds, for Escape and for the frame states of the
+selection. An instance selection keeps the chosen copy
 beside its key, as the range id `r-n` of one copy, under the
 [instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
 `instance_copies.ts` lists the copies of each key. A click takes the copy of
 `canvas_click_copy.ts`: the copy that holds the clicked element, else the
-first copy that lies directly in that element, else the first copy.
+first copy that lies directly in that element, else the first copy. No hover
+outline reads it yet.
 `copy_elements.ts` finds the elements around a copy on the map. A highlight
 label gives the copy at whose box it stands, and `selectInstance` takes the
 copy that its caller gives, else the first copy. An Escape takes the copy that
@@ -817,12 +823,15 @@ and its own first runtime check.
 `layers_model.ts` builds the model of one frame's
 [Layers tree](../../../../docs/protocol/mokly-viewer-layers.md) from the frame's
 usage and its element state, which `frameLayersSources` reads from a registry
-session. The model gives the head's usage line and element-details line as
+session. While the frame's page loads, its usage waits until the mount adopts
+it. The model gives the head's usage line and element-details line as
 states, not copy. While the usage is ready, its tree holds the element,
 component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which
 `layers_links.ts` links. The links are typed arrays that one pass over the
-map fills in page order. `layers_rows.ts` names each row, gives the path of a
+map fills in page order. A row whose parent row has not joined yet joins the
+element that holds its place, else the top, so a map that breaks a rule that
+only the writer checks still gives a finite tree with every row. `layers_rows.ts` names each row, gives the path of a
 canvas selection, and lists the rows under open rows, at a cost that follows
 the number of rows that show. `layers_open_rows.ts` holds the rows that the
 reader or a selection opened or closed on one canvas frame, by row id, so they

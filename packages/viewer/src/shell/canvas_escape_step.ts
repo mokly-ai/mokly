@@ -18,7 +18,7 @@ import type {
   CanvasSelectionState,
 } from "./canvas_selection.js";
 import type { FrameElementState } from "./frame_element_session.js";
-import { validFrameUsage } from "./frame_instances.js";
+import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import {
   copyHolder,
@@ -92,12 +92,8 @@ export function escapeAction(
   const selected = state.selected;
   const current =
     session &&
-    session.status === "ready" &&
     (state.generation === undefined || state.generation === session.generation);
-  const usage =
-    current && validFrameUsage(session) && session.usage.status === "ready"
-      ? session.usage
-      : undefined;
+  const usage = current ? readyFrameUsage(session) : undefined;
   const map = elements?.kind === "ready" ? elements.map : undefined;
   const step = selected && usage && escapeStep(selected, { usage, map });
   return step

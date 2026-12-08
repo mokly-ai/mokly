@@ -3,20 +3,23 @@
  * that slot has the copies `r-3` and `r-5`, in a live shell with the canvas
  * selection and the selection view of its variant set. The frame's mount
  * records each key scroll, and it answers each boundary list request with
- * the list that the test gives at that moment.
+ * the list that the test gives at that moment. With a map, the shell reads it
+ * for the frame, so the frame can have element details.
  */
 
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
 import { act } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode } from "react";
 
-import type { FrameAdapter, InstanceBoundary } from "@mokly/frame";
+import type { FrameAdapter, FrameMount, InstanceBoundary } from "@mokly/frame";
+import type { ElementMapV1 } from "@mokly/model";
 
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+import type { CanvasSelectionAction } from "../src/shell/canvas_selection.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
@@ -31,12 +34,15 @@ import { useWorkspaceSelection } from "../src/shell/workspace_selection_view.js"
 
 import {
   canvasPlans,
+  ORIGIN,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
 import { workspace } from "./canvas_workspace_fixture.js";
 import { flush } from "./data_fakes.js";
+import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
 import {
+  elementMap,
   inst,
   instance,
   ranges,
@@ -65,6 +71,26 @@ export function badgeShows(shown: "r-3" | "r-5"): InstanceBoundary[] {
   ];
 }
 
+const COPY_RANGES = ranges(
+  [root()],
+  [inst(TOOLBAR), 0],
+  [slotOf(CHILDREN), 1],
+  [inst(BADGE), 2],
+  [slotOf(CHILDREN), 1],
+  [inst(BADGE), 4],
+);
+
+/** The page's map: the Toolbar's `div` holds a `b` of each Badge copy. */
+export const COPY_MAP: ElementMapV1 = {
+  ...elementMap(COPY_RANGES, [
+    ["div", null, 1],
+    ["b", 0, 3],
+    ["b", 0, 5],
+  ]),
+  // The FNV-1a tag checksum of div, b, and b.
+  tagChecksum: 3318943441,
+};
+
 function copyPlan(): CanvasFramePlan {
   const [base] = canvasPlans("components/action");
   assert.ok(base?.preview?.usage);
@@ -75,20 +101,14 @@ function copyPlan(): CanvasFramePlan {
       instance(BADGE, "components/badge", "new", undefined, CHILDREN),
     ],
     slots: [slot(CHILDREN, TOOLBAR, "children")],
-    ranges: ranges(
-      [root()],
-      [inst(TOOLBAR), 0],
-      [slotOf(CHILDREN), 1],
-      [inst(BADGE), 2],
-      [slotOf(CHILDREN), 1],
-      [inst(BADGE), 4],
-    ),
+    ranges: COPY_RANGES,
   };
   return { ...base, preview: { ...base.preview, usage } };
 }
 
 /** What the test reads of the shell after each step. */
 export interface Seen {
+  dispatch?: Dispatch<CanvasSelectionAction>;
   picks?: WorkspaceCanvasSelection;
   registry?: ShellFrameRegistry | undefined;
   views?: ReturnType<typeof useWorkspaceSelection>;
@@ -116,6 +136,7 @@ function Root({
 
 function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
   const [state, dispatch] = useCanvasSelectionState(undefined);
+  seen.dispatch = dispatch;
   seen.registry = useOptionalShellFrameRegistry();
   const picks = useCanvasSelection({
     dispatch,
@@ -157,11 +178,15 @@ function layout(t: TestContext): void {
   }));
 }
 
-/** Render the page; `list` answers each boundary list request. */
+/**
+ * Render the page; `list` answers each boundary list request, and the shell
+ * reads `map` as the frame's map.
+ */
 export async function renderCopies(
   t: TestContext,
   list: () => Promise<readonly InstanceBoundary[]>,
   search = "",
+  map?: ElementMapV1,
 ) {
   // The view unmounts before the DOM goes, as the hooks run in this order.
   let unmount = () => {};
@@ -170,18 +195,22 @@ export async function renderCopies(
   layout(t);
   const plan = copyPlan();
   const scrolls: string[] = [];
+  let mount: FrameMount | undefined;
   const adapter: FrameAdapter = {
-    async mount() {
-      return {
-        dispose() {},
-        highlight: async () => undefined,
-        listInstanceBoundaries: list,
-        scrollTo: async (key) => {
-          scrolls.push(key);
-        },
-        subscribe: () => () => undefined,
+    async mount(_frame, view) {
+      mount = view;
+      const mounted = elementMount();
+      mounted.listInstanceBoundaries = list;
+      mounted.scrollTo = async (key) => {
+        scrolls.push(key);
       };
+      return mounted;
     },
+  };
+  const environment = map && {
+    baseUrl: ORIGIN,
+    fetch: async (input: RequestInfo | URL) => atMapUrl(String(input), map),
+    delivery: () => ({ kind: "live" }) as const,
   };
   const seen: Seen = {};
   // The shell reads its route again from the address of the document.
@@ -193,6 +222,7 @@ export async function renderCopies(
       <CopySelection plan={plan} seen={seen} />
     </Root>,
     search,
+    environment,
   );
   unmount = view.unmount;
   await act(flush);
@@ -200,5 +230,7 @@ export async function renderCopies(
   assert.ok(registry);
   const session = registry.values()[0];
   assert.ok(session);
-  return { plan, registry, scrolls, seen, session };
+  const escape = () =>
+    act(() => mount?.onEvent?.({ type: "canvas-key", key: "escape" }));
+  return { escape, plan, registry, scrolls, seen, session };
 }

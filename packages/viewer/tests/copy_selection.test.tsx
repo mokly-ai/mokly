@@ -14,7 +14,6 @@ import {
   badgeShows,
   BOX,
   renderCopies,
-  TOOLBAR,
   WORKSPACE,
 } from "./copy_selection_fixture.js";
 import { flush } from "./data_fakes.js";
@@ -27,8 +26,8 @@ const badgeCopy = (copy: string, frame = "components/action:light") => ({
   copy,
 });
 
-test("the label of a key whose first copy shows no box stands at the later copy's box, and a press on it selects that copy", async (t) => {
-  const { plan, seen, session } = await renderCopies(t, async () => []);
+test("the label of a key whose first copy shows no box stands at the later copy's box and names that copy", async (t) => {
+  const { session } = await renderCopies(t, async () => []);
   const labels = workspaceHighlightLabels(WORKSPACE, [
     { boundaries: badgeShows("r-5"), keys: [BADGE], session },
   ]);
@@ -36,8 +35,6 @@ test("the label of a key whose first copy shows no box stands at the later copy'
     labels.map(({ copy, key, left, top }) => ({ copy, key, left, top })),
     [{ copy: "r-5", key: BADGE, left: BOX.x, top: BOX.y - 22 }],
   );
-  act(() => seen.views!.selectLabel(session, BADGE, labels[0]!.copy));
-  assert.deepEqual(seen.picks!.state.selected, badgeCopy("r-5", plan.key));
 });
 
 test("a route keeps the first copy until the frame's first boundary list after the selection, then takes the first copy that shows a box", async (t) => {
@@ -73,26 +70,26 @@ test("a route whose boundary list request fails keeps the first copy", async (t)
   assert.equal(seen.picks!.state.listRequest, undefined);
 });
 
-test("the host's scroll to the selected instance moves the chosen copy to the copy that shows after it, and a scroll to another instance leaves the selection", async (t) => {
-  let shown: "r-3" | "r-5" = "r-3";
-  const { plan, registry, scrolls, seen, session } = await renderCopies(
-    t,
-    async () => badgeShows(shown),
-  );
-  act(() => seen.picks!.selectInstance(plan.key, BADGE, false));
-  assert.deepEqual(seen.picks!.state.selected, badgeCopy("r-3", plan.key));
-  shown = "r-5";
+test("a boundary list that comes after the frame adopted new usage counts as failed, so the copy stays", async (t) => {
+  const list = deferred<readonly InstanceBoundary[]>();
+  const route = `?viewport=desktop&scheme=light&instance=${BADGE}`;
+  const { seen, session } = await renderCopies(t, () => list.promise, route);
+  session.usageRevision += 1;
+  list.resolve(badgeShows("r-5"));
+  await act(flush);
+  assert.deepEqual(seen.picks!.state.selected, badgeCopy("r-3"));
+});
+
+test("a failed boundary list after a host scroll keeps a chosen copy that is not the first copy", async (t) => {
+  const failed = async (): Promise<readonly InstanceBoundary[]> => {
+    throw new Error("The frame is gone.");
+  };
+  const { plan, registry, seen, session } = await renderCopies(t, failed);
+  act(() => seen.picks!.selectInstance(plan.key, BADGE, false, "r-5"));
   await act(() =>
     scrollToInstanceForHost(registry, frameInstanceRef(session, BADGE)!),
   );
   await act(flush);
   assert.deepEqual(seen.picks!.state.selected, badgeCopy("r-5", plan.key));
-  // Only the Badge's own scroll moves its copy.
-  shown = "r-3";
-  await act(() =>
-    scrollToInstanceForHost(registry, frameInstanceRef(session, TOOLBAR)!),
-  );
-  await act(flush);
-  assert.deepEqual(seen.picks!.state.selected, badgeCopy("r-5", plan.key));
-  assert.deepEqual(scrolls, [BADGE, TOOLBAR]);
+  assert.equal(seen.picks!.state.listRequest, undefined);
 });

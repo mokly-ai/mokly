@@ -8,7 +8,7 @@
 
 import type { ComponentRangeRecord } from "@mokly/model";
 
-import { parentRange } from "./holding_component.js";
+import { holderTable } from "./holding_component.js";
 
 export const NO_ROW = -1;
 
@@ -28,12 +28,19 @@ export interface LayersLinks {
   defaultOpen: Uint8Array | undefined;
 }
 
-/** Links that rows join in page order, so each row's children keep it. */
+/**
+ * Links that rows join in page order, so each row's children keep it. Each
+ * row's parent joined before it, so the links always form a finite tree.
+ */
 export class LinksBuilder {
   readonly parent: Int32Array;
   readonly firstChild: Int32Array;
   readonly nextSibling: Int32Array;
+  /** The rows in the order that they joined. */
+  readonly order: Int32Array;
+  joinedRows = 0;
   private readonly lastChild: Int32Array;
+  private readonly joined: Uint8Array;
   firstTop = NO_ROW;
   private lastTop = NO_ROW;
 
@@ -41,11 +48,25 @@ export class LinksBuilder {
     this.parent = new Int32Array(size).fill(NO_ROW);
     this.firstChild = new Int32Array(size).fill(NO_ROW);
     this.nextSibling = new Int32Array(size).fill(NO_ROW);
+    this.order = new Int32Array(size);
     this.lastChild = new Int32Array(size).fill(NO_ROW);
+    this.joined = new Uint8Array(size);
   }
 
-  /** Add `row` after the other children of `parent`, or at the top. */
-  append(parent: number, row: number): void {
+  private hasJoined(row: number): boolean {
+    return row === NO_ROW || this.joined[row] === 1;
+  }
+
+  /**
+   * Add `row` after the other children of `parent`. A parent that has not
+   * joined yet gives way to `fallback`, else to the top.
+   */
+  append(want: number, row: number, fallback = NO_ROW): void {
+    const parent = this.hasJoined(want)
+      ? want
+      : this.hasJoined(fallback)
+        ? fallback
+        : NO_ROW;
     this.parent[row] = parent;
     const last = parent === NO_ROW ? this.lastTop : this.lastChild[parent]!;
     if (last !== NO_ROW) this.nextSibling[last] = row;
@@ -53,6 +74,8 @@ export class LinksBuilder {
     else this.firstChild[parent] = row;
     if (parent === NO_ROW) this.lastTop = row;
     else this.lastChild[parent] = row;
+    this.joined[row] = 1;
+    this.order[this.joinedRows++] = row;
   }
 
   links(elements: number, defaultOpen: Uint8Array | undefined): LayersLinks {
@@ -62,32 +85,17 @@ export class LinksBuilder {
 }
 
 /**
- * The instance range that holds each range, or `NO_ROW`: the innermost
- * instance range around it, through slot ranges, up to the root range.
- */
-function rangeHolders(ranges: readonly ComponentRangeRecord[]): Int32Array {
-  const holders = new Int32Array(ranges.length).fill(NO_ROW);
-  for (let index = 0; index < ranges.length; index++) {
-    const parent = parentRange(ranges, index);
-    const target = parent === undefined ? undefined : ranges[parent]?.target;
-    if (parent === undefined || target?.kind === "root") continue;
-    holders[index] =
-      target?.kind === "instance" ? parent : (holders[parent] ?? NO_ROW);
-  }
-  return holders;
-}
-
-/**
  * The tree of a frame without element details: a component row for each
  * instance range, under the row of its holding component, in range order.
  */
 export function componentLinks(
   ranges: readonly ComponentRangeRecord[],
 ): LayersLinks {
-  const holders = rangeHolders(ranges);
+  const holders = holderTable(ranges);
   const links = new LinksBuilder(ranges.length);
+  // The table gives -1, which is `NO_ROW`, to a range that nothing holds.
   for (let index = 0; index < ranges.length; index++)
     if (ranges[index]?.target.kind === "instance")
-      links.append(holders[index]!, index);
+      links.append(holders[index] ?? NO_ROW, index);
   return links.links(0, undefined);
 }

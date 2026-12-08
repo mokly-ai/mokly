@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { Box, InstanceBoxModel } from "@mokly/frame";
 
+import type { CanvasSelected } from "./canvas_selection.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -203,12 +204,13 @@ export class InstanceBoxModelReader {
   }
 }
 
+/** The box of the selected instance, with its chosen copy, on its session. */
 export function useInstanceBoxModel(
   registry: ShellFrameRegistry | undefined,
   session: ShellFrameSession | undefined,
-  key: string | undefined,
-  copy: string | undefined,
+  instance: Extract<CanvasSelected, { kind: "instance" }> | undefined,
 ): InstanceBoxReading | undefined {
+  const { copy, key } = instance ?? {};
   const reader = useMemo(
     () => (registry ? new InstanceBoxModelReader(registry) : undefined),
     [registry],

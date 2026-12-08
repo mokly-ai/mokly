@@ -104,3 +104,33 @@ test("the scroll to a chosen copy goes by element on a checked frame, and by key
   await scrollToCopy(registry, session, BADGE, "r-3");
   assert.deepEqual([keyScrolls, elementScrolls], [[BADGE, BADGE], [4]]);
 });
+
+test("a later copy that holds elements only through a region inside it scrolls to the first element of that region", () => {
+  // The Card renders its slot twice, and each Badge copy renders only an Icon.
+  const wrapRanges = ranges(
+    [inst("card")],
+    [slotOf("children"), 0],
+    [inst("badge"), 1],
+    [inst("icon"), 2],
+    [slotOf("children"), 0],
+    [inst("badge"), 4],
+    [inst("icon"), 5],
+  );
+  const map = elementMap(wrapRanges, [
+    ["article", null, 0],
+    ["i", 0, 3],
+    ["i", 0, 6],
+  ]);
+  assert.deepEqual(
+    copyScrollTarget({ map, ranges: wrapRanges, key: "badge", copy: "r-5" }),
+    { kind: "element", element: 2 },
+  );
+});
+
+test("the scroll to the copy of an instance that the frame cannot name rejects with missing-instance", async () => {
+  const { registry, session, keyScrolls } = copiesFrame();
+  await assert.rejects(scrollToCopy(registry, session, "f".repeat(64), "r-3"), {
+    code: "missing-instance",
+  });
+  assert.deepEqual(keyScrolls, []);
+});

@@ -1,6 +1,7 @@
 /** Exact instance matching over React-owned frame sessions. */
 
 import { FrameError, frameUsage } from "@mokly/frame/internal";
+import type { CatalogueUsage } from "@mokly/model";
 
 import type { GeneratedComponentView } from "../components/views.js";
 import type { InstanceRef } from "../host/types.js";
@@ -148,6 +149,20 @@ export function workspaceFrameSessions(
 /** Whether ready usage stays inside the inspector's bounds. */
 export function validFrameUsage(session: ShellFrameSession): boolean {
   return session.usage.status === "ready" && !frameUsage(session.usage).error;
+}
+
+/**
+ * A session's usage, only while its page is ready and its usage is ready and
+ * inside the inspector's bounds.
+ */
+export function readyFrameUsage(
+  session: ShellFrameSession | undefined,
+): Extract<CatalogueUsage, { status: "ready" }> | undefined {
+  return session?.status === "ready" &&
+    session.usage.status === "ready" &&
+    validFrameUsage(session)
+    ? session.usage
+    : undefined;
 }
 
 /** Capture the session revision that an asynchronous operation is allowed to use. */

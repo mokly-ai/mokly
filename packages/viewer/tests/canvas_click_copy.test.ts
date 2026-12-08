@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clickCopy, clickedCopy } from "../src/shell/canvas_click_copy.js";
+import { clickCopy } from "../src/shell/canvas_click_copy.js";
 import { canvasClickSelection } from "../src/shell/canvas_click_selection.js";
 
-import { BADGE, copiesFrame } from "./copies_fixture.js";
 import { elementMap, inst, ranges, slotOf } from "./layers_fixture.js";
 import { GALLERY } from "./layers_pages_fixture.js";
 
@@ -88,13 +87,4 @@ test("two copies in one element, and a click without an element, give the first 
     }),
     "r-3",
   );
-});
-
-test("a click on a frame whose element state is not ready gives the first copy, and a checked frame gives the copy that holds the element", async () => {
-  const { registry, session } = copiesFrame();
-  assert.equal(registry.elements.getState(session).kind, "idle");
-  assert.equal(clickedCopy(registry, session, BADGE, 4), "r-3");
-  assert.equal((await registry.elements.prepare(session)).kind, "ready");
-  assert.equal(clickedCopy(registry, session, BADGE, 4), "r-6");
-  assert.equal(clickedCopy(undefined, session, BADGE, 4), "r-3");
 });

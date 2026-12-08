@@ -235,9 +235,7 @@ export function useWorkspaceInspection(
       <WorkspaceInspectionOverlay
         labels={labels}
         measured={measured}
-        onSelect={(label) =>
-          latest.current.input.onLabel(label.session, label.key, label.copy)
-        }
+        onSelect={(label) => latest.current.input.onLabel(label)}
       />
     ),
   };

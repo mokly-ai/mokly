@@ -20,6 +20,7 @@ import {
   type CanvasFramePlan,
 } from "../src/shell/canvas_frames.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
+import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
@@ -114,17 +115,19 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
 
 /**
  * Render a node in a live shell on `path` with the query `search`, whose
- * frames mount through `adapter`.
+ * frames mount through `adapter` and read through `environment`, if given.
  */
 export function renderInShell(
   adapter: FrameAdapter,
   path: string,
   node: ReactNode,
   search = "",
+  environment?: ComparisonEnvironment,
 ) {
   const url = `${ORIGIN}/view/${path}/${search}`;
   const shell = (child: ReactNode) => (
     <ShellStoreProvider
+      {...(environment ? { comparisonEnvironment: environment } : {})}
       context={{ embedded: true }}
       frameAdapter={adapter}
       frameBaseUrl={ORIGIN}

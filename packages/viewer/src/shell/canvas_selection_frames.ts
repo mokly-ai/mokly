@@ -8,7 +8,7 @@
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasFrameState } from "./canvas_selection.js";
 import type { FrameElementState } from "./frame_element_session.js";
-import { validFrameUsage } from "./frame_instances.js";
+import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import { instanceCopies } from "./instance_copies.js";
 import type { ShellRoute } from "./routes.js";
@@ -57,14 +57,8 @@ export function sessionFrame(
 function readyCopies(
   session: ShellFrameSession | undefined,
 ): ReadonlyMap<string, readonly string[]> | undefined {
-  if (
-    !session ||
-    session.status !== "ready" ||
-    !validFrameUsage(session) ||
-    session.usage.status !== "ready"
-  )
-    return undefined;
-  return instanceCopies(session.usage);
+  const usage = readyFrameUsage(session);
+  return usage && instanceCopies(usage);
 }
 
 /** The state that the selection reads of each frame of the canvas. */

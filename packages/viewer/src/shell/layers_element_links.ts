@@ -14,7 +14,10 @@
  *   child at the place's position.
  * The root range has no row, so its content stands where the root stands.
  * Rows at one place keep region order. One pass over the elements and a sort
- * of the region rows, which valid usage caps at 4,096, place every row.
+ * of the region rows, which valid usage caps at 4,096, place every row. A
+ * parent row that has not joined yet gives way to the element that holds the
+ * row's place, else to the top, so a map that breaks a rule that only the
+ * writer checks still gives a finite tree with every row.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
@@ -25,7 +28,10 @@ import { LinksBuilder, NO_ROW, type LayersLinks } from "./layers_links.js";
 /** Where a region's row stands in page order. */
 interface RegionPoint {
   region: number;
-  /** The element that the row comes before, or the row count at the end. */
+  /**
+   * The element that the row comes before, or the row count after the last
+   * child of its element.
+   */
   before: number;
   /** The element that holds the row's place, or `NO_ROW` for `body`. */
   container: number;
@@ -49,16 +55,9 @@ function elementFacts(map: ElementMapV1, regionParents: Int32Array) {
   }
   const children = wanted.size ? new Int32Array(count + 1) : undefined;
   const childAt = new Map<number, number>();
-  const end = new Map<number, number>();
-  const open: number[] = [];
   for (let element = 0; element < count; element++) {
     const [, , parentElement, owner] = map.rows[element]!;
     const parent = parentElement ?? NO_ROW;
-    while (open.length > 0 && open.at(-1) !== parent) {
-      const closed = open.pop()!;
-      if (placeParents[closed + 1]) end.set(closed, element);
-    }
-    open.push(element);
     if (children && placeParents[parent + 1]) {
       const position = children[parent + 1]!;
       children[parent + 1] = position + 1;
@@ -71,9 +70,7 @@ function elementFacts(map: ElementMapV1, regionParents: Int32Array) {
       region = regionParents[region] ?? NO_ROW;
     }
   }
-  for (const closed of open)
-    if (placeParents[closed + 1]) end.set(closed, count);
-  return { first, childAt, end };
+  return { first, childAt };
 }
 
 /** The point of each region row, in page order. */
@@ -90,10 +87,9 @@ function regionPoints(
     const first = facts.first[region] ?? NO_ROW;
     if (place) {
       const container = place[0] ?? NO_ROW;
+      // After the last child of its element, the row joins after every child.
       const before =
-        facts.childAt.get(placeKey(container, place[1], count)) ??
-        facts.end.get(container) ??
-        count;
+        facts.childAt.get(placeKey(container, place[1], count)) ?? count;
       points.push({ region, before, container });
     } else if (first === NO_ROW) {
       // A region with neither an element nor a place stands at the end.
@@ -121,24 +117,14 @@ export function elementLinks(
     (_, index) => parentRange(ranges, index) ?? NO_ROW,
   );
   const points = regionPoints(map, ranges, elementFacts(map, regionParents));
-  const rank = new Int32Array(ranges.length).fill(NO_ROW);
-  const before = new Int32Array(ranges.length).fill(count + 1);
-  points.forEach((point, index) => {
-    rank[point.region] = index;
-    before[point.region] = point.before;
-  });
+  const rowed = new Uint8Array(ranges.length);
+  for (const { region } of points) rowed[region] = 1;
   const owner = (element: number) => rows[element]?.[3] ?? NO_ROW;
-  const hasRow = (region: number) =>
-    rank[region] !== undefined && rank[region] !== NO_ROW;
 
-  // Each parent row comes earlier in page order, so the links always form a
-  // tree, also for a map that breaks a rule that only the writer checks.
-  const elementParent = (element: number) => {
-    const [, , parentElement, region] = rows[element]!;
-    const parent = parentElement ?? NO_ROW;
+  const elementParent = (element: number, parent: number) => {
+    const region = rows[element]![3];
     return region !== null &&
-      hasRow(region) &&
-      before[region]! <= element &&
+      rowed[region] === 1 &&
       (parent === NO_ROW || owner(parent) !== region)
       ? count + region
       : parent;
@@ -147,50 +133,47 @@ export function elementLinks(
     const around = regionParents[region]!;
     const startsInside =
       around !== NO_ROW &&
-      hasRow(around) &&
+      rowed[around] === 1 &&
       ((regions[around]?.[2] ?? null) !== null ||
         container === NO_ROW ||
         owner(container) !== around);
-    return startsInside && rank[around]! < rank[region]!
-      ? count + around
-      : container;
+    return startsInside ? count + around : container;
   };
 
+  // A region row joins at the first element at or after its point.
   const links = new LinksBuilder(count + ranges.length);
   let next = 0;
   for (let element = 0; element <= count; element++) {
-    for (; next < points.length && points[next]!.before === element; next++)
-      links.append(regionParent(points[next]!), count + points[next]!.region);
-    if (element < count) links.append(elementParent(element), element);
+    for (; next < points.length && points[next]!.before <= element; next++) {
+      const point = points[next]!;
+      links.append(regionParent(point), count + point.region, point.container);
+    }
+    if (element === count) continue;
+    const parent = rows[element]![2] ?? NO_ROW;
+    links.append(elementParent(element, parent), element, parent);
   }
-  return links.links(count, defaultOpen(links, ranges, points, count));
+  return links.links(count, defaultOpen(links, ranges, count));
 }
 
 /**
- * The rows that hold a component row below them, by a pass in reverse page
- * order, in which each row comes after its children. Component rows
+ * The rows that hold a component row below them, by a pass in reverse join
+ * order, in which each row comes before its parent. Component rows
  * themselves stay closed at the default depth.
  */
 function defaultOpen(
   links: LinksBuilder,
   ranges: readonly ComponentRangeRecord[],
-  points: readonly RegionPoint[],
   count: number,
 ): Uint8Array {
   const holds = new Uint8Array(count + ranges.length);
   const component = (row: number) =>
     row >= count && ranges[row - count]?.target.kind === "instance";
-  const raise = (row: number) => {
+  for (let at = links.joinedRows - 1; at >= 0; at--) {
+    const row = links.order[at]!;
     const parent = links.parent[row]!;
     if (parent !== NO_ROW && (holds[row] || component(row))) holds[parent] = 1;
-  };
-  let back = points.length - 1;
-  for (let element = count; element >= 0; element--) {
-    if (element < count) raise(element);
-    for (; back >= 0 && points[back]!.before === element; back--)
-      raise(count + points[back]!.region);
   }
-  for (const { region } of points)
+  for (let region = 0; region < ranges.length; region++)
     if (component(count + region)) holds[count + region] = 0;
   return holds;
 }

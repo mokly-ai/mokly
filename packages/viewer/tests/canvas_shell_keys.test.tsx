@@ -27,6 +27,7 @@ import {
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
+import { BADGE, COPY_MAP, renderCopies } from "./copy_selection_fixture.js";
 import { flush } from "./data_fakes.js";
 import { inst, instance, ranges, root } from "./layers_fixture.js";
 
@@ -239,4 +240,26 @@ test("an element-only frame click preserves the canvas selection", async (t) => 
   } finally {
     view.unmount();
   }
+});
+
+test("Escape from inside a frame steps a selected element up with the frame's checked map", async (t) => {
+  const copies = await renderCopies(t, async () => [], "", COPY_MAP);
+  const { escape, plan, registry, seen, session } = copies;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  act(() =>
+    seen.dispatch!({
+      type: "select",
+      generation: session.generation,
+      selected: { kind: "element", frame: plan.key, element: 2 },
+      reveal: false,
+    }),
+  );
+  // The `b` of the Badge's second copy is a top element of that copy.
+  escape();
+  assert.deepEqual(seen.picks!.state.selected, {
+    kind: "instance",
+    frame: plan.key,
+    key: BADGE,
+    copy: "r-5",
+  });
 });

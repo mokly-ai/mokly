@@ -12,6 +12,7 @@ import {
   canvasFrameStates,
   frameStatesSignature,
 } from "../src/shell/canvas_selection_frames.js";
+import { shownCopy } from "../src/shell/canvas_shown_copy.js";
 
 import { workspace } from "./canvas_workspace_fixture.js";
 import { addFrame, elementRegistry } from "./frame_elements_fixture.js";
@@ -190,4 +191,27 @@ test("the frame states give the copies of each instance of a ready usage, and th
   );
   session.usage = readyUsage({ instances, ranges: twice.slice(0, 3) });
   assert.notEqual(frameStatesSignature(states()), frameStatesSignature(before));
+});
+
+test("a boundary list shows the first copy of the key with a box, and a listed range of another region is no copy", () => {
+  const pageRanges = ranges(
+    [inst("card")],
+    [slotOf("children"), 0],
+    [inst("badge"), 1],
+    [slotOf("children"), 0],
+    [inst("badge"), 3],
+  );
+  const box = { x: 0, y: 0, width: 4, height: 4 };
+  const listed = [
+    {
+      key: "badge",
+      ranges: [
+        { id: "r-1", boxes: [box] },
+        { id: "r-2", boxes: [] },
+        { id: "r-4", boxes: [box] },
+      ],
+    },
+  ];
+  assert.equal(shownCopy(listed, pageRanges, "badge"), "r-4");
+  assert.equal(shownCopy([], pageRanges, "badge"), "r-2");
 });
