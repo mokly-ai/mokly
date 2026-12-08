@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from preview_platform_support import FIXTURES, PlatformDouble
+from preview_platform_support import FIXTURES, PlatformDouble, deployment_resources
 from support import ROOT, load
 
 helper = load("preview-platform-helper")
@@ -281,9 +281,11 @@ class PreviewPlatformChartTests(unittest.TestCase):
         self.assertIn('proxy-real-ip-cidr: "' + cidrs + '"', ingress_text)
         self.assertIn("controller: mokly.ai/preview-ingress-nginx", ingress_text)
         self.assertIn("--cluster-resource-namespace=mkc-preview-system", cert_text)
-        self.assertGreaterEqual(cert_text.count("cpu: 250m"), 3)
-        self.assertGreaterEqual(cert_text.count("memory: 512Mi"), 3)
-        self.assertGreaterEqual(cert_text.count("memory: 1Gi"), 3)
+        sizes = {"cert-manager": "64Mi", "cert-manager-cainjector": "64Mi",
+                 "cert-manager-webhook": "64Mi", "ingress-nginx-controller": "192Mi"}
+        expected = {name: {"requests": {"cpu": "50m", "memory": memory}, "limits": {"memory": "1Gi"}}
+                    for name, memory in sizes.items()}
+        self.assertEqual(deployment_resources(cert_text, ingress_text), expected)
 
     def test_cluster_issuer_template_is_the_exact_contract(self):
         manifest = (ROOT / "infra/helm/platform/cluster-issuer.yaml").read_text()
