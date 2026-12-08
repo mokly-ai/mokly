@@ -5,6 +5,11 @@
  * loads, or after a failed load `Description couldn’t be loaded.` with Try
  * again. A static depiction that runs no script gives Try again an address,
  * which draws it as a link.
+ *
+ * The line and the description are different elements, each with its own
+ * key, so the description mounts as a new element when it replaces the line.
+ * The line then leaves the page, and the host's content ref can move focus
+ * to the description.
  */
 
 import type { Ref, RefCallback } from "react";
@@ -35,6 +40,7 @@ export function InspectHeadDescription({
       <p
         className="mbk-inspect-description mbk-reset"
         data-inspect-description="loading"
+        key="loading"
         ref={focusRef}
         role="status"
         tabIndex={focusRef === undefined ? undefined : -1}
@@ -60,6 +66,7 @@ export function InspectHeadDescription({
   return (
     <p
       className="mbk-inspect-description mbk-reset"
+      key="description"
       ref={contentRef}
       tabIndex={contentRef === undefined ? undefined : -1}
     >

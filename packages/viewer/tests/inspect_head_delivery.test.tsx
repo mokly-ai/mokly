@@ -1,9 +1,10 @@
 /**
- * Inspect's head while the route's details load, after they failed, and
- * once they arrive, in the standalone shell over a data source whose every
- * detail request waits for the test. The head shows the title and the
- * Details rows of the index at once; the description, the rationale and the
- * related docs wait for every route detail.
+ * Inspect's head while the route's details load, after they failed, after
+ * another deployment answered, and once they arrive, in the standalone shell
+ * over a data source whose every detail request waits for the test. The head
+ * shows the title and the Details rows of the index at once; the
+ * description, the rationale and the related docs wait for every route
+ * detail.
  */
 
 import assert from "node:assert/strict";
@@ -21,6 +22,8 @@ import {
 
 const LOADING = "Loading description…";
 const FAILED = "Description couldn’t be loaded.";
+/** The detail id of a family file that another deployment wrote. */
+const OTHER_DETAIL_ID = "1".repeat(64);
 
 /** The head of the shown shell. */
 function inspectHead(view: Awaited<ReturnType<typeof renderPublicationShell>>) {
@@ -79,6 +82,32 @@ test("after the route's detail failed, the head's Try again loads it again", asy
   });
   assert.equal(head.queryByRole("alert")?.textContent, undefined);
   assert.equal(head.getByText("The landing screen.").tagName, "P");
+});
+
+test("a detail of another deployment keeps the head waiting without an alert or Try again", async (t) => {
+  registerShellDocument(t, HOME_URL);
+  const shell = await renderPublicationShell(indexFixture(), []);
+  // The family file of the installed revision, written by another deployment.
+  await act(async () => {
+    shell.source.detail(HOME).resolve({
+      ...detailFileFixture({ path: HOME }),
+      detailId: OTHER_DETAIL_ID,
+    });
+    await flush();
+  });
+  // The shell asks once for the full page load, which this source does not
+  // perform, so the route stays replaced.
+  assert.equal(shell.source.deploymentChanges, 1);
+  const head = inspectHead(shell);
+  assert.deepEqual(
+    {
+      status: head.queryByRole("status")?.textContent,
+      alert: head.queryByRole("alert")?.textContent,
+      // The Path row draws its folders as buttons, so name the one to find.
+      retry: head.queryByRole("button", { name: "Try again" })?.textContent,
+    },
+    { status: LOADING, alert: undefined, retry: undefined },
+  );
 });
 
 test("a use case's head waits for the family file of each step screen", async (t) => {

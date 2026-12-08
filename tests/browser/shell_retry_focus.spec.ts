@@ -12,24 +12,13 @@ import { readEntryDetail } from "@mokly/viewer";
 
 import { test } from "./browser_test.js";
 import { showProps } from "./live_props.js";
+import { failThenHold, retry } from "./retry_focus.js";
 import { networkFailure } from "./shell_error_allowances.js";
 import { openInspectFold } from "./workspace_actions.js";
 
 const ENTRY = "example/components/action";
 const DETAIL = `/mokly-viewer/entries/${ENTRY}.json`;
 const DESCRIPTION = "A shared action with an optional destination and hint.";
-
-/** Fail the first read of the entry's detail and hold the next one. */
-async function failThenHold(page: Page): Promise<Route[]> {
-  const held: Route[] = [];
-  let reads = 0;
-  await page.route(`**${DETAIL}`, (route) => {
-    reads += 1;
-    if (reads === 1) return route.abort();
-    held.push(route);
-  });
-  return held;
-}
 
 /**
  * Open the entry with its first detail read failed and the next one held.
@@ -38,7 +27,7 @@ async function failThenHold(page: Page): Promise<Route[]> {
  */
 async function openFailed(page: Page): Promise<Route[]> {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const held = await failThenHold(page);
+  const held = await failThenHold(page, DETAIL, (route) => route.abort());
   await page.goto(`/view/${ENTRY}/`);
   await expect(
     page
@@ -46,18 +35,6 @@ async function openFailed(page: Page): Promise<Route[]> {
       .getByRole("heading", { level: 2, name: "Action", exact: true }),
   ).toBeVisible();
   return held;
-}
-
-/** Press Try again in `region`, and check the status that takes focus. */
-async function retry(
-  held: Route[],
-  region: Locator,
-  status: Locator,
-): Promise<void> {
-  await region.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect.poll(() => held.length).toBe(1);
-  await expect(status).toBeFocused();
-  await held[0]!.continue();
 }
 
 /**
@@ -135,14 +112,13 @@ test("Try again in the head of an entry without a description focuses its title"
 }) => {
   const held = await openFailed(page);
   const head = page.getByRole("region", { name: "Details" });
-  await head.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect.poll(() => held.length).toBe(1);
-  await expect(head.getByRole("status")).toBeFocused();
   // The retried read answers with the family file without a description.
-  const response = await held[0]!.fetch();
-  const file = readEntryDetail(await response.json());
-  for (const entry of file.entries) entry.details.description = "";
-  await held[0]!.fulfill({ response, json: file });
+  await retry(held, head, head.getByRole("status"), async (route) => {
+    const response = await route.fetch();
+    const file = readEntryDetail(await response.json());
+    for (const entry of file.entries) entry.details.description = "";
+    await route.fulfill({ response, json: file });
+  });
   await expect(
     head.getByRole("heading", { level: 2, name: "Action", exact: true }),
   ).toBeFocused();

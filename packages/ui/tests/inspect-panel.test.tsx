@@ -76,6 +76,35 @@ test("while the detail loads, Loading description… stands where the descriptio
   );
 });
 
+test("when the text arrives after Loading description…, the description is a new element that takes the content ref", () => {
+  const content: (HTMLElement | null)[] = [];
+  const head = (pending?: "loading") => (
+    <InspectHead
+      contentRef={(element) => {
+        content.push(element);
+      }}
+      description="A shared action."
+      focusRef={() => undefined}
+      pending={pending}
+      title="Action"
+    />
+  );
+  const { rerender } = render(head("loading"));
+  const line = screen.getByRole("status");
+  rerender(head());
+  const description = screen.getByText("A shared action.");
+  // The line leaves the page, so the host's focus can move to the text.
+  assert.deepEqual(
+    {
+      lineConnected: line.isConnected,
+      sameElement: description === line,
+      status: screen.queryByRole("status"),
+    },
+    { lineConnected: false, sameElement: false, status: null },
+  );
+  assert.equal(content.length === 1 && content[0] === description, true);
+});
+
 test("after the detail failed, the head says so where the description goes, and Try again loads it again", () => {
   let retries = 0;
   render(

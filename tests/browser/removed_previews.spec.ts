@@ -1,5 +1,9 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
+import { encodeUrlPath } from "@mokly/model";
+
+import { snapshotDocumentPath } from "../../packages/viewer/src/navigation/routes.js";
+
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   chooseFilter,
@@ -34,10 +38,14 @@ async function openRetiredPage(page: Page, snapshot: string): Promise<void> {
   ).toBeVisible();
 }
 
-/** The site path of the removed page's previous document. */
+/**
+ * The site path of the removed page's previous document, which resolves
+ * against the comparison generation's root.
+ */
 function retiredPageDocument(index: ComparisonIndex): string {
-  const generation = index.comparisonUrl;
-  return `/${generation}snapshots/before/mokly-generated/${comparisonPaths.removedPage}/index.html`;
+  return `/${index.comparisonUrl}${encodeUrlPath(
+    snapshotDocumentPath("before", comparisonPaths.removedPage, "light"),
+  )}`;
 }
 
 test("a previous version reads but never acts", async ({
