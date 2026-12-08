@@ -1,89 +1,21 @@
 """Real post-rollout HTTP checks; failures retain a redacted JSON report."""
 
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
 import re
-import socket
-import ssl
 import sys
 import time
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import smoke_admission
+from smoke_http import HttpClient, PagesTlsError, pages_get
 
 
-USER_AGENT = "mkc-smoke"
 PAGES_TLS_RETRY_SECONDS = 180
-
-
-class PagesTlsError(Exception):
-    """A Pages alias is still completing its first TLS certificate setup."""
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-@dataclass(frozen=True)
-class Response:
-    status: int
-    headers: dict
-    body: bytes
-
-
-class HttpClient:
-    def get(self, url, origin=None):
-        headers = {"User-Agent": USER_AGENT}
-        if origin:
-            headers["Origin"] = origin
-        return self.request(Request(url, headers=headers))
-
-    def options(self, url, origin):
-        return self.request(Request(url, method="OPTIONS", headers={
-            "User-Agent": USER_AGENT, "Origin": origin,
-            "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type",
-        }))
-
-    def request(self, request):
-        try:
-            response = build_opener(NoRedirect()).open(request, timeout=10)
-        except HTTPError as error:
-            response = error
-        with response:
-            return Response(response.status, {k.lower(): v for k, v in response.headers.items()},
-                            response.read(2 * 1024 * 1024))
-
-    def post(self, url, body, headers):
-        request_headers = dict(headers)
-        request_headers["User-Agent"] = USER_AGENT
-        return self.request(Request(url, data=body, headers=request_headers, method="POST"))
-
-    def resolve(self, host):
-        socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-
-
-def tls_failure(error):
-    reason = getattr(error, "reason", error)
-    text = str(reason).lower()
-    return (isinstance(error, ssl.SSLError) or isinstance(reason, ssl.SSLError)
-            or "ssl" in text or "tls" in text or "handshake" in text)
-
-
-def pages_get(client, url):
-    try:
-        return client.get(url)
-    except (OSError, URLError) as error:
-        if tls_failure(error):
-            raise PagesTlsError("Pages alias TLS handshake failed") from error
-        raise
 
 
 class AppAssetParser(HTMLParser):
@@ -201,10 +133,13 @@ def checks(client, app, api, domain, revision, preview, desktop_client, pages, r
                 configuration_response.headers.get("cache-control") == "no-store",
                 "Pages build configuration was not served")
         configuration_data = json.loads(configuration_response.body)
+        # A build records the base domain; a preview's catalogue domain adds `<label>.preview.`.
+        label = urlsplit(app).hostname.split(".", 1)[0]
+        base_domain = domain.removeprefix(label + ".preview.") if preview else domain
         require(isinstance(configuration_data, dict) and
                 configuration_data.get("appOrigin") == app and
                 configuration_data.get("apiOrigin") == api and
-                configuration_data.get("catalogueBaseDomain") == domain and
+                configuration_data.get("catalogueBaseDomain") == base_domain and
                 configuration_data.get("revision") == revision,
                 "Pages build configuration does not match the release")
         app_document = pages_get(client, pages + "/")

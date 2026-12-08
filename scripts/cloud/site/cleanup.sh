@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Delete the Cloudflare Pages deployments of one closed pull request.
+# Delete the Cloudflare Pages deployments of one pull request branch.
 #
-# Lists every page of the project's deployments and deletes only those whose
-# branch equals PREVIEW_BRANCH (`pr-<number>`), with force=true. Every failure
-# is written to GITHUB_OUTPUT as `status=retained: ...` and exits 0: missing
-# credentials; a transport, HTTP, API or parse failure while listing; a
-# malformed page count. A page's matching ids are kept only after the whole
-# page parses, so a malformed page deletes nothing. A missing or null page
-# count paginates by response length. A failed delete emits a warning, is
-# counted as retained, and does not stop the other deletions.
+# Lists every page of the deployments of CLOUDFLARE_PROJECT_NAME and deletes
+# only those whose branch equals PREVIEW_BRANCH (`pr-<number>`), with
+# force=true. Every failure is written to GITHUB_OUTPUT as
+# `status=retained: ...` and exits 0: missing credentials; a transport, HTTP,
+# API or parse failure while listing; a malformed page count. A caller that
+# must fail on a retained deployment checks that status. A page's matching ids
+# are kept only after the whole page parses, so a malformed page deletes
+# nothing. A missing or null page count paginates by response length. A failed
+# delete emits a warning, is counted as retained, and does not stop the other
+# deletions.
 set -euo pipefail
 
 if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ] || [ -z "${CLOUDFLARE_API_TOKEN}" ]; then

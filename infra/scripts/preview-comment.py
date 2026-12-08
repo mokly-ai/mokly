@@ -47,6 +47,7 @@ def comment(
     run_url,
     seed_status=None,
     seed_proof=None,
+    kept_app_build=False,
 ):
     number, _namespace, _prefix = preview_parts(environment)
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
@@ -78,10 +79,14 @@ def comment(
         or not has_proof
     ):
         raise ValueError("successful comments require accepted seed evidence")
+    if kept_app_build and state != "failed":
+        raise ValueError("only a failed comment can report a kept app build")
     lines = ["<!-- mokly-preview -->", "### Mokly preview", "", f"Status: **{messages[state]}**",
-             f"- Commit: `{revision}`", f"- App: {app}/sign-in", f"- API: {api}",
-             f"- Catalogue: `https://p-<publication-id>.pr-{number}.preview.{catalogue}`",
-             f"- Workflow evidence: {run_url}"]
+             f"- Commit: `{revision}`", f"- App: {app}/sign-in", f"- API: {api}"]
+    if kept_app_build:
+        lines.append("- App build: newer than the API until the next push")
+    lines += [f"- Catalogue: `https://p-<publication-id>.pr-{number}.preview.{catalogue}`",
+              f"- Workflow evidence: {run_url}"]
     if state == "success" and has_proof:
         lines.append(
             f"- Sample project: {app}/mokly-ai/mokly/pull-requests/{number}"
@@ -99,9 +104,11 @@ def main():
     parser.add_argument("--run-url", required=True)
     parser.add_argument("--seed-status")
     parser.add_argument("--seed-proof")
+    parser.add_argument("--kept-app-build", action="store_true")
     args = parser.parse_args()
     print(comment(args.state, args.environment, args.revision, args.domain,
-                  args.catalogue_domain, args.run_url, args.seed_status, args.seed_proof), end="")
+                  args.catalogue_domain, args.run_url, args.seed_status, args.seed_proof,
+                  args.kept_app_build), end="")
 
 
 if __name__ == "__main__":

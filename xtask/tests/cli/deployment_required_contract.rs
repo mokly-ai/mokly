@@ -33,7 +33,14 @@ pub(super) fn valid_required_job(required: &Value, name: &str) -> bool {
             "release-production",
         ],
         "foundation" => vec!["plan", "apply"],
-        "preview" => vec!["prepare", "build", "capture", "release"],
+        "preview" => vec![
+            "prepare",
+            "build",
+            "capture",
+            "app-pages",
+            "app-pages-cleanup",
+            "release",
+        ],
         _ => unreachable!(),
     };
     required["if"] == "${{ always() }}"

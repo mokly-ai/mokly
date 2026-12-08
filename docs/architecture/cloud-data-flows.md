@@ -1,6 +1,6 @@
 # Architecture: Data Flows
 
-Status: Releases still build an app image beside each app build and deploy no app build to Pages. [Milestone 5](../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them for the stable environments and the PR previews, and the [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: Releases still build an app image beside each app build. The [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 This page is part of the [architecture doc](./cloud.md). It
 describes the flow of data across the boundaries between the components

@@ -198,18 +198,23 @@ The release job needs `capture` but deploys when capture fails; it downloads
 comment command and the required aggregate. Seed failure never invokes Helm
 rollback.
 
-| Workflow outcome                      | `--state`        | Exact status                               | **Sample project** |
-| ------------------------------------- | ---------------- | ------------------------------------------ | ------------------ |
-| Deploy is running                     | `running`        | `Checks running`                           | No                 |
-| Deploy or smoke failed                | `failed`         | `Checks failed. Open the run for details.` | No                 |
-| Deploy passed; capture or seed failed | `failed`         | `Checks failed. Open the run for details.` | No                 |
-| Deploy, capture and seed passed       | `success`        | `Checks passed`                            | Yes                |
-| Cleanup passed                        | `removed`        | `Preview removed`                          | No                 |
-| Cleanup failed                        | `cleanup-failed` | `Cleanup failed. Rerun the workflow.`      | No                 |
+| Workflow outcome                           | `--state`        | Exact status                               | **Sample project** | **App build** |
+| ------------------------------------------ | ---------------- | ------------------------------------------ | ------------------ | ------------- |
+| Deploy is running                          | `running`        | `Checks running`                           | No                 | No            |
+| Build or app build deploy failed           | `failed`         | `Checks failed. Open the run for details.` | No                 | No            |
+| App build deployed; deploy or smoke failed | `failed`         | `Checks failed. Open the run for details.` | No                 | Yes           |
+| Deploy passed; capture or seed failed      | `failed`         | `Checks failed. Open the run for details.` | No                 | No            |
+| Deploy, capture and seed passed            | `success`        | `Checks passed`                            | Yes                | No            |
+| Cleanup passed                             | `removed`        | `Preview removed`                          | No                 | No            |
+| Cleanup failed                             | `cleanup-failed` | `Cleanup failed. Rerun the workflow.`      | No                 | No            |
 
 Sample project is `https://pr-N.preview.D/mokly-ai/mokly/pull-requests/N`.
 The proof is only its presence flag; no proof value forms the link. Status
-selects the exact message independently of the link input.
+selects the exact message independently of the link input. App build reads
+`newer than the API until the next push`: a failed deploy keeps the new app
+build on branch `pr-N`, as [Web application](./web-app.md#hosting) defines.
+Cleanup passes only when the workload cleanup and the deletion of that branch
+both pass.
 
 ## Reset
 

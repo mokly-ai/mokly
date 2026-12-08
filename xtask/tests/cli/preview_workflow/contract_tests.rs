@@ -25,11 +25,24 @@ fn preview_separates_build_identity_from_trusted_release_and_comment() {
     assert_eq!(jobs["build"]["needs"], serde_json::json!(["prepare"]));
     assert_eq!(
         jobs["release"]["needs"],
-        serde_json::json!(["prepare", "build", "capture"])
+        serde_json::json!([
+            "prepare",
+            "build",
+            "capture",
+            "app-pages",
+            "app-pages-cleanup"
+        ])
     );
     assert_eq!(
         jobs["required"]["needs"],
-        serde_json::json!(["prepare", "build", "capture", "release"])
+        serde_json::json!([
+            "prepare",
+            "build",
+            "capture",
+            "app-pages",
+            "app-pages-cleanup",
+            "release"
+        ])
     );
     assert_eq!(
         jobs["build"]["permissions"],
@@ -104,6 +117,8 @@ fn preview_aggregate_rejects_missing_failed_and_cancelled_evidence() {
         for missing in [
             "CLOUD_ENABLED",
             "CAPTURE_RESULT",
+            "APP_PAGES_RESULT",
+            "APP_PAGES_CLEANUP_RESULT",
             "SMOKE_RESULT",
             "EVIDENCE_RESULT",
             "SEED_RESULT",
@@ -124,7 +139,12 @@ fn preview_aggregate_rejects_missing_failed_and_cancelled_evidence() {
             for result in ["", "failure", "cancelled", "skipped"] {
                 let broken = if missing == "CLOUD_ENABLED" {
                     "false"
-                } else if missing == "CAPTURE_RESULT" && action == "destroy" && result == "skipped"
+                } else if result == "skipped"
+                    && matches!(
+                        (action, missing),
+                        ("destroy", "CAPTURE_RESULT" | "APP_PAGES_RESULT")
+                            | ("deploy", "APP_PAGES_CLEANUP_RESULT")
+                    )
                 {
                     "success"
                 } else {
@@ -147,6 +167,22 @@ fn preview_aggregate_rejects_missing_failed_and_cancelled_evidence() {
                             "success"
                         } else {
                             "skipped"
+                        },
+                    ),
+                    (
+                        "APP_PAGES_RESULT",
+                        if action == "deploy" {
+                            "success"
+                        } else {
+                            "skipped"
+                        },
+                    ),
+                    (
+                        "APP_PAGES_CLEANUP_RESULT",
+                        if action == "deploy" {
+                            "skipped"
+                        } else {
+                            "success"
                         },
                     ),
                     ("SMOKE_RESULT", "success"),
@@ -187,6 +223,8 @@ fn preview_gate_refuses_an_input_its_step_does_not_declare() {
         ("PREVIEW_ACTION", "deploy"),
         ("CLOUD_ENABLED", "true"),
         ("CAPTURE_RESULT", "success"),
+        ("APP_PAGES_RESULT", "success"),
+        ("APP_PAGES_CLEANUP_RESULT", "skipped"),
         ("SMOKE_RESULT", "success"),
         ("SUITE_RESULT", "success"),
         ("EVIDENCE_RESULT", "success"),

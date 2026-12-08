@@ -47,7 +47,9 @@ shows the failure rather than retaining an earlier success. Cleanup changes it
 to **Preview removed**, or links to the failed cleanup run for retry.
 While deploying, it says **Checks running**. Failed checks say **Checks
 failed. Open the run for details.** Failed cleanup says **Cleanup failed. Rerun
-the workflow.** A fully successful run says **Checks passed**.
+the workflow.** A fully successful run says **Checks passed**. When a release
+fails after its app build reached Pages, **App build** says the build is newer
+than the API until the next push.
 
 The static site has its own automatic same-repository PR preview at
 `https://pr-N.mokly-site.pages.dev`, independent of the `preview` label. Its
@@ -156,6 +158,7 @@ Each PR owns the following resources; none needs an operator provisioning step:
 | DNS-only A `*.pr-N.preview.C`                           | Preview workflow creates/deletes it                      |
 | Objects under `pr-N/` in the shared bucket              | Deleted with the namespace database during cleanup       |
 | Conditional bucket IAM for `api` / `catalogue`          | Object-user / object-viewer for that prefix only         |
+| Pages branch `pr-N` of `mokly-app-preview`              | Replaced on each push; deleted during cleanup            |
 
 Exact hosts, IAM expressions, values keys and ownership are in
 [PR preview environments](../protocol/cloud/pr-preview-environments.md).
@@ -175,8 +178,10 @@ both paths.
 ## Checks And Evidence
 
 PR code builds in an unprivileged job with no cloud credentials or OIDC. Its
-three image archives contain the API, catalogue and app. Trusted `main` scripts
-push and deploy them, then run the deployment smoke checks. A parallel
+three image archives contain the API, catalogue and app, and it also builds the
+app for Pages. A trusted `main` job deploys that build to branch `pr-N` of
+`mokly-app-preview` first. Trusted `main` scripts then push and deploy the
+images and run the deployment smoke checks, which also read that build. A parallel
 unprivileged job runs the PR's own capture tools to capture its mockups exactly as
 `mokly publish` would upload them; after smoke, trusted `main` code copies them
 to the PR's bucket prefix and runs the seed Job, in which the PR's own API
@@ -229,7 +234,8 @@ Removing `preview` or closing a same-repository PR invokes
 `bash infra/scripts/preview-destroy.sh preview-pr-N`, even if its build failed.
 It uninstalls Helm, deletes and waits for the namespace (including PVC and
 certificate), removes only its two conditional bucket bindings, deletes live
-objects beneath `pr-N/`, and deletes its marked catalogue DNS record. It keeps
+objects beneath `pr-N/`, and deletes its marked catalogue DNS record. A trusted
+`main` job also deletes every deployment of Pages branch `pr-N`. Cleanup keeps
 shared ingress, DNS wildcards, ACME account, bucket and stable environments.
 Seven-day bucket soft deletion can retain recoverable bytes after live objects
 are removed. The PR database has no backup or recovery guarantee.

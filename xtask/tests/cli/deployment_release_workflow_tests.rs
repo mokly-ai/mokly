@@ -83,6 +83,8 @@ fn preview_cleanup_survives_build_failure_and_never_checks_out_pr_code_with_iden
         action,
         build,
         capture,
+        app_pages,
+        app_pages_cleanup,
         release,
         smoke,
         evidence,
@@ -93,23 +95,24 @@ fn preview_cleanup_survives_build_failure_and_never_checks_out_pr_code_with_iden
         passed,
     ) in [
         (
-            "deploy", "success", "success", "success", "success", "success", "success", "success",
-            "skipped", "success", true,
+            "deploy", "success", "success", "success", "skipped", "success", "success", "success",
+            "success", "success", "skipped", "success", true,
         ),
         (
-            "deploy", "failure", "success", "success", "skipped", "skipped", "skipped", "skipped",
-            "skipped", "success", false,
+            "deploy", "failure", "success", "skipped", "skipped", "success", "skipped", "skipped",
+            "skipped", "skipped", "skipped", "success", false,
         ),
         (
-            "destroy", "skipped", "skipped", "success", "skipped", "skipped", "skipped", "skipped",
-            "success", "success", true,
+            "destroy", "skipped", "skipped", "skipped", "success", "success", "skipped", "skipped",
+            "skipped", "skipped", "success", "success", true,
         ),
         (
-            "destroy", "skipped", "skipped", "failure", "skipped", "skipped", "skipped", "skipped",
-            "failure", "success", false,
+            "destroy", "skipped", "skipped", "skipped", "success", "failure", "skipped", "skipped",
+            "skipped", "skipped", "failure", "success", false,
         ),
         (
-            "skip", "skipped", "skipped", "skipped", "", "", "", "", "", "", true,
+            "skip", "skipped", "skipped", "skipped", "skipped", "skipped", "", "", "", "", "", "",
+            true,
         ),
     ] {
         let inputs = [
@@ -117,6 +120,8 @@ fn preview_cleanup_survives_build_failure_and_never_checks_out_pr_code_with_iden
             ("PREVIEW_ACTION", action),
             ("BUILD_RESULT", build),
             ("CAPTURE_RESULT", capture),
+            ("APP_PAGES_RESULT", app_pages),
+            ("APP_PAGES_CLEANUP_RESULT", app_pages_cleanup),
             ("RELEASE_RESULT", release),
             ("CLOUD_ENABLED", "true"),
             ("SMOKE_RESULT", smoke),

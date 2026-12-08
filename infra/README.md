@@ -46,6 +46,8 @@ foundation imports, enablement and rotation.
   `/_health` and `/_config` at the root, and marks every app document `noindex`.
   Stable releases also publish the matching Pages folder before the Helm
   rollout. A later release failure restores the recorded Pages deployment.
+  A PR preview publishes its folder to branch `pr-N` of `mokly-app-preview`
+  from a trusted job before its release and keeps it after a failed release.
 - [Helm chart](./helm/mokly-cloud/README.md): `database.mode` selects stable
   Cloud SQL or namespace Postgres, migration/init behavior, identity, billing
   and publication maintenance, and ingress.
@@ -197,9 +199,9 @@ notification-rule permissions required by log-based alerts, takes effect when
 the Foundation run of its merge applies it; see the
 [permission repair steps](../docs/ops/deploy.md#log-based-alert-permission-repair).
 PR lifecycle needs no environment state. The preview workflow
-creates namespace resources, catalogue DNS and the two conditional bucket IAM
-bindings and smokes the deployment, then removes those PR resources on
-unlabel/close; see [deployment](../docs/ops/deploy.md) for promotion
+creates namespace resources, catalogue DNS, the two conditional bucket IAM
+bindings and the app's Pages branch and smokes the deployment, then removes
+those PR resources on unlabel/close; see [deployment](../docs/ops/deploy.md) for promotion
 through main-preview and production. The Worker is mandatory for a configured
 cloud deployment, and destructive stable actions require an exact committed
 approval under the
@@ -274,7 +276,7 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/terraform-environment.sh`, `scripts/terraform-foundation.sh` and `scripts/terraform-root.sh` — the stable-environment and foundation plan, check and apply wrappers, and the shared body that both source.
 - `scripts/terraform-plan-policy.py`, `scripts/terraform_plan_roots.py` and `scripts/terraform_approval_format.py` — the destructive-action policy whose `approval` command generates the committed document, the Terraform roots and foundation trust set that it checks, and the module that formats the generated approval JSON for the repository's Prettier check.
 - `scripts/foundation-gate.py` — the Deploy wait for the Foundation run of the same commit.
-- `scripts/smoke.py` — the post-rollout HTTP checks and their redacted JSON report.
+- `scripts/smoke.py` and `scripts/smoke_http.py` — the post-rollout HTTP checks with their redacted JSON report, and the HTTPS transport that reports a new Pages alias's TLS failure for retry.
 - `scripts/build-app.sh` — builds the app image by default. `--pages OUTPUT_NAME` exports a Pages folder to `.context/app/OUTPUT_NAME/`.
 - `scripts/check-image.sh`, `scripts/build-release.sh`, `scripts/push-images.sh` and `scripts/smoke-images.py` — the local image gate, the release builds, the push that writes the image references, and the chroot image smoke.
 - `scripts/start-buildkit.sh` and `scripts/report-buildkit-capacity.sh` — the standalone BuildKit launcher and its capacity diagnostics.
@@ -284,6 +286,7 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/preview-platform-helper.py` — validates the platform inputs, reads the Cloudflare CIDR list from the workload chart, inventories the rendered cluster-scoped objects and checks the Origin CA SANs. Its `tls-secret` command decodes the cluster TLS Secret into private files for the shared validator.
 - `helm/platform/cert-manager-values.yaml`, `helm/platform/ingress-nginx-values.yaml` and `helm/platform/cluster-issuer.yaml` — the static platform chart values and the issuer template with its one catalogue-domain placeholder.
 - `scripts/preview-common.sh`, `scripts/preview-deploy.sh` and `scripts/preview-destroy.sh` — the PR shell helpers for generated Secrets, the DNS token and the preview verifier, and the deploy and cleanup entry points.
+- `scripts/preview-pages-deploy.sh` — the trusted PR app deploy. It requires a build of static files whose build configuration names the preview's origins and revision, then deploys it unchanged to branch `pr-N` of `mokly-app-preview`.
 - `scripts/preview-lifecycle.py` — namespace Secret validation and cloud lifecycle commands. `preview-verifier` generates the verifier. `prepare-preview-secret` validates it, stages changes to the namespace Secret and prints the rollout marker. `preview_lifecycle_core.py` holds `preview_parts()` and `PreviewInputError`. `preview_lifecycle_cloud.py` updates and deletes the Cloudflare record. `preview_lifecycle_gcp.py` manages conditional bucket IAM with etag retries and removes objects in batches.
 - `scripts/preview-link.py` and `scripts/preview_link_sources.py` — the sign-in log reader and its kubectl pod-log source.
 - `scripts/capture-catalogue.py` — the unprivileged catalogue capture; `catalogue_capture_endpoint.py` is the loopback receiver, `catalogue_capture_plan.py` the gzip framing check and bounded plan reader, and `catalogue_capture_state.py` the exchange state.
@@ -291,7 +294,7 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/preview-seed-job.py` — the trusted PR seed runner and its `--validate-evidence` check, which reuses the evidence validation in `preview_seed_types.py`. `preview_seed_job_run.py` creates the Job from the `preview-seed` CronJob, waits for it, and runs the log, collection and cleanup steps after any outcome. `preview_seed_job_storage.py` stages the request and the unopened catalogue, downloads the status and the proof, and removes earlier runs. `preview_seed_job_cluster.py` validates the common inputs and selects the cluster with the preview shell helpers.
 - `scripts/preview_seed_types.py` — the shared preview settings, JSON reader and atomic writer, and seed evidence validation.
 - `scripts/preview-comment.py` and `scripts/preview-event.py` — the credential-free PR comment renderer and the pure event policy.
-- [`../scripts/cloud/site/cleanup.sh`](../scripts/cloud/site/cleanup.sh) — the site workflow's Pages cleanup: lists every deployment page, deletes only the closed pull request's `pr-<number>` deployments, and reports every failure as retained.
+- [`../scripts/cloud/site/cleanup.sh`](../scripts/cloud/site/cleanup.sh) — the Pages cleanup of the site workflow and of the app preview destroy: lists every deployment page of one project, deletes only the pull request's `pr-<number>` deployments, and reports every failure as retained. The preview destroy fails when a deployment is retained.
 - [scripts/sync-postmark-templates.mjs](./scripts/sync-postmark-templates.mjs) and `scripts/sync-postmark-environment.sh` — the trusted deploy job that reads each managed Postmark alias, validates and creates or updates a changed template, and verifies the read-back, and the shell wrapper that runs it for one stable environment.
 - `scripts/install-tools.sh`, `scripts/install-build-tools.sh`, `scripts/check-terraform.sh` and `scripts/run-infrastructure-tests.py` — the pinned tool installers, the Terraform format, validate and test runner, and the Python test partition runner.
 - `helm/tests/check.py` — the Helm lint, golden renders and rejected-input cases.

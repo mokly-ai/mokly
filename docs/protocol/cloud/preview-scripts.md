@@ -1,6 +1,6 @@
 # Preview Script Interfaces
 
-Status: The release scripts still build and push an app image, and deploy still requires `MKC_APP_IMAGE`. PR previews do not deploy or delete an app build on `mokly-app-preview` yet, and their comment does not report a kept build. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys and deletes them and adds the comment line, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: The release scripts still build and push an app image, and deploy still requires `MKC_APP_IMAGE`. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 These scripts implement [PR previews](./pr-preview-environments.md).
 `capture-catalogue.py` runs from the PR checkout in the unprivileged capture
@@ -17,6 +17,7 @@ Never evaluate PR titles, branch names, labels or provider output as shell code.
 | `bash infra/scripts/preview-platform-ready.sh`                       | No arguments; read-only readiness gate            |
 | `bash infra/scripts/preview-deploy.sh preview-pr-N`                  | Exactly one environment; deploys and smokes       |
 | `bash infra/scripts/preview-destroy.sh preview-pr-N`                 | Exactly one environment; removes all PR resources |
+| `bash infra/scripts/preview-pages-deploy.sh preview-pr-N FOLDER`     | One environment and app build; deploys it         |
 | `python3 infra/scripts/preview-link.py preview-pr-N --email ADDRESS` | Prints newest matching sign-in URL only           |
 | `python3 infra/scripts/preview-lifecycle.py preview-verifier`        | Reads a password on stdin; prints its verifier    |
 | `python3 infra/scripts/capture-catalogue.py preview-pr-N`            | Unprivileged; captures the PR's catalogue upload  |
@@ -58,7 +59,8 @@ Deploy additionally requires `MKC_REVISION`, `MKC_API_IMAGE` and
 Postmark, GitHub App, stable ingress map, notification-channel or Terraform
 state input. `preview-seed-job.py` requires the common inputs and
 `MKC_REVISION`. Its `--validate-evidence` mode requires only `MKC_REVISION`
-and `MKC_DOMAIN`.
+and `MKC_DOMAIN`. `preview-pages-deploy.sh` requires only `MKC_REVISION`,
+`MKC_DOMAIN`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 `MKC_INGRESS_IPS` / `MKC_INGRESS_IP` are stable-environment inputs only.
 
 `build-release.sh ENVIRONMENT...` builds the API and catalogue image archives
@@ -123,7 +125,9 @@ Serialise deploy/destroy under concurrency group `preview-pr-N` with
 `cancel-in-progress: false`. Uninstall `mokly-cloud`, then delete the namespace
 and wait up to 900s for disappearance. This removes Pods, the PVC, generated
 Secrets and the Certificate; allow cert-manager finalizers to finish. Never
-force-remove certificate/PVC finalizers to hide an error.
+force-remove certificate/PVC finalizers to hide an error. Independently, a
+trusted-main job lists every page of the deployments of `mokly-app-preview`
+and deletes each deployment of branch `pr-N`.
 
 After namespace disappearance, remove the two exact conditional IAM bindings,
 delete every live object whose name starts with `pr-N/` (trailing slash required),
@@ -131,7 +135,6 @@ and delete only the marked exact catalogue A record. Paginate object listings
 and DNS queries, preserve IAM etags and unrelated policy members, and use the
 provider's canonical DNS record ID. Verify the final prefix listing is empty.
 Cloudflare challenges belong to cert-manager, not this A-record cleanup.
-Destroy also deletes every deployment of branch `pr-N` of `mokly-app-preview`.
 
 Missing Helm release, namespace, binding, prefix objects, marked DNS record or
 branch deployments is success for that step. Authentication/authorization,
@@ -197,16 +200,17 @@ it in workflow logs/comments/artifacts.
 requires an open PR with `preview`; close or removal of that label selects
 destroy even after a failed build. Forks and unrelated label events explicitly
 skip. `preview-event.py` exposes the action, environment and revision. The
-unprivileged build and capture jobs get only `contents: read`, no
-environment, secrets or OIDC. They persist no checkout
-credentials and never restore or save an Actions cache. Privileged release runs
-trusted-main scripts and handles only image archives and the captured catalogue
-plan archive and blobs, which it copies unopened to the PR's bucket prefix. PR
-code runs in the unprivileged build and capture jobs and as the PR namespace's
-workloads, including the seed Job. The build job also builds the PR's app
-build. Before release, a deploy job that runs only trusted-main code deploys
-that build unopened to branch `pr-N` of `mokly-app-preview`. No job that runs
-PR code holds the Pages token.
+unprivileged build and capture jobs get only `contents: read`, no environment,
+secrets or OIDC. They persist no checkout credentials and never restore or save
+an Actions cache. Privileged release runs trusted-main scripts and handles only
+image archives and the captured catalogue plan archive and blobs, which it
+copies unopened to the PR's bucket prefix. PR code runs in the unprivileged
+build and capture jobs and as the PR namespace's workloads, including the seed
+Job. The build job also builds the PR's app build. Before release, a trusted
+deploy job checks it as [Web application](./web-app.md#hosting) requires and
+deploys it unchanged, as files and folders without `_worker.js`, to branch
+`pr-N` of `mokly-app-preview`. Release deploys the workloads only after that
+deploy succeeds. No job that runs PR code holds the Pages token.
 
 Grant `pull-requests: write` only to the trusted comment step's job alongside
 its existing scoped permissions. Upsert a bot-authored comment with marker
@@ -226,9 +230,10 @@ release also passes `--seed-status .context/seed-status.json`; it passes
 The script parses status, uses proof only as a presence flag, validates the
 matrix and derives the Sample project link from the other trusted inputs. The
 trusted release job posts a running comment before deployment and a final
-comment even after a failed build, capture, seed or cleanup. After a failed
-release, the final comment also says that the app build stays newer than the
-API until the next push.
+comment even after a failed build, capture, seed or cleanup. When the app build
+deployed and the workload deploy did not succeed, release passes
+`--kept-app-build`, and the final comment says that the app build stays newer
+than the API until the next push.
 
 **Require deploy evidence** checks only smoke and its report. The seed step
 then runs `preview-seed-job.py` as [Preview seed Job](./preview-seed-job.md)
@@ -236,10 +241,10 @@ defines. This step is conditioned only on deploy evidence, not capture
 success: an absent capture can therefore still record accepted sign-in before
 seeding fails. **Require seed evidence** runs
 `python3 infra/scripts/preview-seed-job.py preview-pr-N --validate-evidence`.
-The unconditional `required` aggregate separately checks
-prepare/build/capture/release policy, smoke evidence, the seed step, its
-status and proof, and comment publication for deploy; complete cleanup/comment
-for destroy; and only the explicit policy skip for ineligible events. A
-missing, cancelled or failed required step fails.
+The unconditional `required` aggregate separately checks the policy of each
+lifecycle job, smoke evidence, the seed step, its status and proof, and comment
+publication for deploy; complete cleanup/comment for destroy; and only the
+explicit policy skip for ineligible events. A missing, cancelled or failed
+required step fails.
 Retain available `deployment-smoke.json`, `seed-status.json` and
 `seed-proof.json` even on failure.

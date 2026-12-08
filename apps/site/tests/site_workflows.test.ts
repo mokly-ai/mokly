@@ -133,7 +133,13 @@ test("site events and guards exclude forks and release pull requests", () => {
   assert.deepEqual(site.jobs["deploy-pr"]!.needs, ["build-pr"]);
   assert.equal(
     site.jobs["deploy-pr"]!.if,
-    "github.event_name == 'pull_request_target' && !cancelled() && needs.build-pr.result != 'skipped'",
+    [
+      "vars.MKC_CLOUD_CUTOVER_ENABLED == 'true'",
+      "github.event_name == 'pull_request_target'",
+      "github.event.pull_request.head.repo.full_name == github.repository",
+      "!cancelled()",
+      "needs.build-pr.result != 'skipped'",
+    ].join(" && "),
   );
 });
 

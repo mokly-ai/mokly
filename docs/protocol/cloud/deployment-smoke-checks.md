@@ -1,6 +1,6 @@
 # Deployment Smoke Checks
 
-Status: Smoke does not read the app's Pages addresses yet, a failed stable release does not roll back its Pages project, and the public app hosts still reach the GKE `app` workload. [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) adds the check and the rollback, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR builds, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the public app hosts from Pages.
+Status: The public app hosts still reach the GKE `app` workload. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them from Pages.
 
 Every complete rollout runs `python3 infra/scripts/smoke.py`. It uses real HTTPS
 origins, verifies server certificates and does not follow redirects. Every

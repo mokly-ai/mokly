@@ -65,6 +65,7 @@ function permitted(
   return Boolean(
     runInNewContext(source, {
       always: () => true,
+      cancelled: () => false,
       contains: (value: string, part: string) => value.includes(part),
       github: {
         event,

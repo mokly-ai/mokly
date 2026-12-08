@@ -94,15 +94,17 @@ there is no per-PR Terraform state.
 
 On a labelled PR, the unprivileged `build` and `capture` jobs run in parallel:
 the first produces the three workload image archives and the second produces
-the captured catalogue. The trusted `release` job deploys and smokes after a
-successful build even when capture failed. After deploy evidence it runs the
+the captured catalogue. The trusted `app-pages` job deploys the PR's app
+build to branch `pr-N` of `mokly-app-preview` from `main`'s code. The trusted
+`release` job deploys and smokes after a successful build and app deploy even
+when capture failed. After deploy evidence it runs the
 seed as a Job of the PR's API image, publishes the final PR comment and
 retains available smoke, seed status and seed proof in the 14-day
 `preview-evidence-pr-N` artifact. For a deploy, **Preview required** requires
-prepare, build, capture and release; cloud configuration; deployment smoke and
+prepare, build, capture, app-pages and release; cloud configuration; deployment smoke and
 its report; the seed step and validated seed evidence; and the final comment.
-Cleanup requires deletion and the final comment while build and capture stay
-skipped. See [Previews](./preview.md).
+Cleanup requires deletion, `app-pages-cleanup` of the `pr-N` deployments and
+the final comment while build and capture stay skipped. See [Previews](./preview.md).
 
 Stable environment SQL, DNS, IP, Cloud Armor, catalogue edge
 certificate and alert-policy changes are applied by CI through a dedicated

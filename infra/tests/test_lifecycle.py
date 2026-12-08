@@ -57,11 +57,15 @@ class LifecycleTests(unittest.TestCase):
         )
 
     def test_preview_scripts_reject_stable_names_before_provider_calls(self):
-        for script in ("preview-deploy.sh", "preview-destroy.sh"):
+        for script, more in (
+            ("preview-deploy.sh", []),
+            ("preview-destroy.sh", []),
+            ("preview-pages-deploy.sh", ["app-pages-build"]),
+        ):
             for name in ("production", "main-preview", "preview-pr-0", "preview-pr-1;true", ""):
                 with self.subTest(script=script, name=name):
                     result = subprocess.run(
-                        ["bash", f"infra/scripts/{script}", name],
+                        ["bash", f"infra/scripts/{script}", name, *more],
                         cwd=ROOT,
                         env={"PATH": os.environ["PATH"]},
                         capture_output=True,

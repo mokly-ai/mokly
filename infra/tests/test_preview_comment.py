@@ -19,6 +19,7 @@ class PreviewCommentTests(unittest.TestCase):
         sign_in=None,
         project="failed",
         proof=False,
+        kept_app_build=False,
         **changes,
     ):
         inputs = dict(
@@ -59,6 +60,7 @@ class PreviewCommentTests(unittest.TestCase):
                 inputs["run_url"],
                 status_file,
                 proof_file,
+                kept_app_build,
             )
 
     def test_every_outcome_keeps_its_status_and_has_no_credential_link(self):
@@ -103,6 +105,21 @@ class PreviewCommentTests(unittest.TestCase):
                     [line for line in body.splitlines() if line.startswith("- Sample project:")],
                     [f"- Sample project: {sample_project}"] if sample_project else [],
                 )
+
+    def test_only_a_failed_comment_reports_the_kept_app_build(self):
+        kept = "- App build: newer than the API until the next push"
+        body = self.render("failed", sign_in="accepted", kept_app_build=True)
+        self.assertIn("Status: **Checks failed. Open the run for details.**", body)
+        self.assertEqual([line for line in body.splitlines() if line.startswith("- App build:")], [kept])
+        self.assertNotIn("- App build:", self.render("failed"))
+        for state, inputs in (
+            ("running", {}),
+            ("success", {"sign_in": "accepted", "project": "seeded", "proof": True}),
+            ("removed", {}),
+            ("cleanup-failed", {}),
+        ):
+            with self.subTest(state=state), self.assertRaisesRegex(ValueError, "kept app build"):
+                self.render(state, kept_app_build=True, **inputs)
 
     def test_proof_content_and_other_credentials_never_appear(self):
         body = self.render(

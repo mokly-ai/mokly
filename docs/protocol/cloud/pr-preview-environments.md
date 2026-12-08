@@ -1,6 +1,6 @@
 # PR Preview Environments
 
-Status: PR previews do not deploy their app build to `mokly-app-preview` yet, and the router still serves the app from the namespace's `app` workload through `app-origin-pr-N.preview.D`. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) adds the deploy, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the branch and deletes the workload.
+Status: The router still serves the app from the namespace's `app` workload through `app-origin-pr-N.preview.D`. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves branch `pr-N` of `mokly-app-preview` and deletes the workload.
 
 This contract defines the environment that every labelled pull request gets:
 its namespace, data, hosts, TLS, identity and network boundaries. The

@@ -3,7 +3,8 @@
 import json
 import unittest
 
-from smoke_http_support import API, APP, CSP, DESKTOP, DOMAIN, REVISION, SmokeTransport, smoke
+from smoke_http_support import API, APP, CSP, DESKTOP, DOMAIN, PAGES, REVISION, SmokeTransport, smoke
+import smoke_http
 
 
 class SmokeTests(SmokeTransport):
@@ -89,8 +90,8 @@ class SmokeTests(SmokeTransport):
         self.check()
         self.assertTrue(self.requests)
         for path, headers in self.requests:
-            self.assertEqual(headers.get("user-agent"), smoke.USER_AGENT, path)
-        self.assertEqual(smoke.USER_AGENT, "mkc-smoke")
+            self.assertEqual(headers.get("user-agent"), smoke_http.USER_AGENT, path)
+        self.assertEqual(smoke_http.USER_AGENT, "mkc-smoke")
 
     def test_production_checks_the_site_instead_of_preview_root(self):
         results = []
@@ -168,6 +169,16 @@ class SmokeTests(SmokeTransport):
         with self.assertRaisesRegex(ValueError, "not immutable"):
             self.check()
         asset[1]["Cache-Control"] = original_cache
+
+    def test_preview_pages_build_records_the_catalogue_base_domain(self):
+        preview_catalogue = "br-main.preview." + DOMAIN
+        results = []
+        smoke.checks(self.client, APP, API, preview_catalogue, REVISION, True, True, PAGES, results)
+        self.assertTrue(next(item for item in results if item["check"] == "app-build")["passed"])
+        data = json.loads(self.responses["/_config"][2])
+        self.responses["/_config"][2] = json.dumps(dict(data, catalogueBaseDomain=preview_catalogue)).encode()
+        with self.assertRaisesRegex(ValueError, "Pages build configuration does not match"):
+            smoke.checks(self.client, APP, API, preview_catalogue, REVISION, True, True, PAGES, [])
 
     def test_pages_build_requires_a_missing_asset_to_return_404(self):
         missing = "/__mkc_smoke_missing__-" + REVISION[:12] + ".js"

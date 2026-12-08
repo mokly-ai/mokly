@@ -561,16 +561,22 @@ On 2026-12-07 the agent created both projects through the REST API, at the user'
 
 Depends on: 2a, 3 and 4
 
-- [ ] `preview.yml`: the token-free build job builds the `pr-N` app build,
+- [x] `preview.yml`: the token-free build job builds the `pr-N` app build,
       and the deploy job of Milestone 3 deploys it to branch `pr-N` of
       `mokly-app-preview` before the Helm release.
-- [ ] A failed PR release keeps its new build, as decision 3 says. The PR
+- [x] A failed PR release keeps its new build, as decision 3 says. The PR
       comment says that the app build is newer than the API until the next
       push. Add that line to the comment texts in
       `docs/protocol/cloud/preview-seed.md`.
-- [ ] Preview destroy deletes the branch's deployments, as
+- [x] Preview destroy deletes the branch's deployments, as
       `scripts/cloud/site/cleanup.sh` does for the site.
-- [ ] Update `test_lifecycle.py` and the preview workflow `xtask` tests.
+- [x] Update `test_lifecycle.py` and the preview workflow `xtask` tests.
+
+Design calls (agent, 2026-12-08): the `app-pages` job checks the build's
+`build-config.json` against the preview's origins and revision before it
+deploys, as Web application requires of every release; and
+`app-pages-cleanup` runs before the namespace deletion, because the app build
+holds no preview data. Report: `.context/app-on-cloudflare/m6-report.md`.
 
 ## Milestone 7: Verification, commit, review, and pull request
 

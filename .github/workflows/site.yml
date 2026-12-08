@@ -134,7 +134,12 @@ jobs:
       pull-requests: write
     name: Deploy PR Site
     needs: [build-pr]
-    if: github.event_name == 'pull_request_target' && !cancelled() && needs.build-pr.result != 'skipped'
+    if: >-
+      vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !cancelled() &&
+      needs.build-pr.result != 'skipped'
     runs-on: ubuntu-24.04
     environment: cloudflare-pages
     env:

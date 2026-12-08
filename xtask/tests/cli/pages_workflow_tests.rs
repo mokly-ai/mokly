@@ -15,6 +15,22 @@ const WORKFLOWS: [(&str, &str); 2] = [
 ];
 const TOKEN: &str = "${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}";
 
+/// The jobs of each workflow that may read the Pages token, with their event.
+fn token_jobs(file: &str) -> Vec<(&'static str, &'static str)> {
+    let mut jobs = vec![
+        ("deploy-main", "push"),
+        ("deploy-pr", "pull_request_target"),
+        ("close-pr", "pull_request_target"),
+    ];
+    if file == "preview.yml" {
+        jobs.extend([
+            ("app-pages", "pull_request_target"),
+            ("app-pages-cleanup", "pull_request_target"),
+        ]);
+    }
+    jobs
+}
+
 fn workflow(file: &str) -> Value {
     let source = fs::read_to_string(repository().join(".github/workflows").join(file)).unwrap();
     serde_saphyr::from_str(&source).unwrap()
@@ -52,7 +68,7 @@ fn pages_token_is_used_only_by_environment_deployments_on_main() {
                 .contains("secrets.CLOUDFLARE_PAGES_API_TOKEN");
             assert_eq!(
                 reads_token,
-                matches!(name.as_str(), "deploy-main" | "deploy-pr" | "close-pr"),
+                token_jobs(file).iter().any(|(job, _)| job == name),
                 "{file}/{name}"
             );
             assert_eq!(
@@ -66,11 +82,7 @@ fn pages_token_is_used_only_by_environment_deployments_on_main() {
                     .contains("secrets.CLOUDFLARE_PAGES_API_TOKEN")
             );
         }
-        for (name, event) in [
-            ("deploy-main", "push"),
-            ("deploy-pr", "pull_request_target"),
-            ("close-pr", "pull_request_target"),
-        ] {
+        for (name, event) in token_jobs(file) {
             let job = &jobs[name];
             let condition = job["if"].as_str().unwrap();
             assert!(
