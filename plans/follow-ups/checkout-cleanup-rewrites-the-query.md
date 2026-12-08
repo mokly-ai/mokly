@@ -3,34 +3,36 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from finding 12 of the round 1 review of `calummoore/public-private-choice-95pl` and its finding check. The check split the wider fix, option C, into its own item and added option D.
-- **Location:** `packages/app/src/settings/panes/billing-stripe.ts:17-22` (`withoutCheckout`), which `clearLanding` calls in `packages/app/src/settings/panes/billing-pane.tsx:84-88`. The helper is `removeQueryKeys` in `packages/app/src/navigation/query.ts:22-30`.
+- **Location:** `packages/app/src/settings/panes/billing-stripe.ts:17-22` (`withoutCheckout`), which `clearLanding` calls in `packages/app/src/settings/panes/billing-pane.tsx:94-99`. The helper is `removeQueryKeys` in `packages/app/src/navigation/query.ts:22-30`.
 - **Reason:** The defect changes only the spelling of some query pairs, not their decoded values, so the fix rule defers this Low and rare product bug.
 - **Category:** Product bug.
 
 - **Terms:**
-  - **Return record:** the tab's record of the page beneath the Billing pane, in `packages/app/src/settings/billing-return.ts`. It keeps the page's query as written, without the dialog's keys and `checkout`.
-  - **Checkout landing:** the address that Stripe's hosted payment page opens after the reader pays or cancels. It carries `checkout=success` or `checkout=cancelled`.
+  - **Return records:** the tab's records of the page beneath the Billing pane: the opening record in `packages/app/src/settings/billing-return.ts`, made each time the pane opens over a page, and the Checkout record in `packages/app/src/settings/checkout-record.ts`, made as the pane sends the reader to Checkout. Each keeps the page's query as written, without the dialog's keys and `checkout`.
+  - **Checkout landing:** the address that Stripe's hosted payment page opens after the reader pays or cancels. It carries the landing parameter, `checkout=success` or `checkout=cancelled`.
 - **Background:**
-  - On a wide screen, a Checkout landing opens the Billing pane over the recorded page, with the record's query, in `packages/app/src/settings/layer-address.ts:81-82`.
-  - When the pane's confirmation ends, `clearLanding` removes `checkout` from the address with `writeAddress(withoutCheckout(...), true)`.
+  - On a wide screen, a Checkout landing opens the Billing pane over the page of its Checkout record, with the record's query, in `packages/app/src/settings/layer-address.ts:76-77`.
+  - `clearLanding` removes `checkout` from the address with `writeAddress(withoutCheckout(...), true)`. It runs at once for a cancelled landing, at `billing-pane.tsx:106-108`, and for a successful landing when its confirmation ends.
   - `withoutCheckout` parses the whole query with `URLSearchParams`, deletes `checkout`, and serializes the rest again.
   - `removeQueryKeys` removes the named pairs and keeps every other pair as written. The comment at the top of `query.ts` says that every edit keeps the pairs it does not touch byte for byte.
+  - Three builders each join a path and a query with `?` in their own code: `withoutCheckout` at `billing-stripe.ts:20-21`, `recordedPage` at `packages/app/src/settings/billing-return.ts:78-79`, and `pageBeneath` at `packages/app/src/settings/routes.ts:113-114`. The options call this the duplicate address assembly.
+  - `recordedPage`, at `billing-return.ts:72-81`, builds the page that both return records keep. It already keeps the other pairs, through `removeQueryKeys`.
+  - No test calls `withoutCheckout`. `packages/app/src/_tests_/settings/billing-stripe.test.ts` tests `openStripe` of the same file.
   - `docs/protocol/cloud/web-product-shell.md:46-47` says that each surface edits only the keys it owns.
 - **Problem:** The cleanup re-spells the pairs that it does not own. For example, `note=one%20two` becomes `note=one+two`, and `flag` becomes `flag=`.
 - **Screenshot:** None, because the review and its check were read-only, and nobody reproduced it in a browser. A picture would mark the changed pairs in the address bar, after Billing removes `checkout` over a wide page whose record held those pairs.
 - **Impact if no action:** The address that the reader gets back can differ from the address that the tab saved. The decoded values stay the same.
 - **Root question:** How does Billing remove its landing parameter and keep the rest of the page's query as written?
 - **Options:**
-  - **A.** Build the cleanup's address with `removeQueryKeys`. It keeps the other pairs as written. It changes one function, and the duplicate address assembly stays. Effort: Small.
-  - **B.** Share one address builder that removes owned keys, for both the return record and the visible address. It also removes the duplicate address assembly. It changes the return record's builder too, which already keeps the pairs. Effort: Small.
-  - **C.** Let each same-page address write take a query edit, not a whole address, for all seven `writeAddress` calls. `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md` holds it. Effort: Large.
+  - **A.** Build the cleanup's address with `removeQueryKeys`. It keeps the other pairs as written. It changes one function, and the duplicate address assembly stays. Its regression test goes in `billing-stripe.test.ts`. Effort: Small.
+  - **B.** Share one address builder that removes named keys from a query and joins the rest to the path. `withoutCheckout`, `recordedPage` and `pageBeneath` use it, so it also removes the duplicate address assembly. It changes `recordedPage` and `pageBeneath` too, which already keep the pairs. Effort: Small.
+  - **C.** Let each same-page address write take a query edit, not a whole address, for all five `writeAddress` calls. `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md` holds it. Effort: Large.
   - **D.** Add a lint that rejects a same-page address that `URLSearchParams` serializes. It is a new lint, so it needs the user's approval. Effort: Medium.
 - **Left out:** Serialize the whole query, as today. It fails the goal.
 - **Wider fix:** C, in its own item. It makes every same-page write keep the pairs that it does not own.
 - **Previous examples:** Commit `904d1a3e9` kept the whole Checkout query while the settings routes wait.
 - **Related:**
   - `plans/follow-ups/same-page-writes-rebuild-the-whole-query.md`, the wider fix of this item. It also covers `viewerHref`, which rebuilds the whole query in the same way.
-  - `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`, the same code. The cleanup's address write is the write that makes the dialog record the page again.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, the same file. Its fix replaces `openStripe` in `billing-stripe.ts`, and this fix changes `withoutCheckout` beside it. The two fixes do not conflict.
-- **Recommendation:** A. It applies the existing query rule to the one cleanup that breaks it, with the smallest change. B also changes a builder that already works. C best protects the codebase, and its own item holds it.
+- **Recommendation:** A. It applies the existing query rule to the one cleanup that breaks it, with the smallest change. B also changes two builders that already work. C best protects the codebase, and its own item holds it.
 - **Action:** fix after merge, apply A, because the defect changes only the spelling of some pairs, not their decoded values.

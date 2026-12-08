@@ -598,13 +598,13 @@ Tags: ui
 
 Depends on: 6, 7
 
-- [ ] Make the opening record and the Checkout record, and return a landing
+- [x] Make the opening record and the Checkout record, and return a landing
       through the Checkout record, as the design of decision 4 B says.
-- [ ] Give the compact Billing route its back control to the recorded page.
-- [ ] Add logic tests of both records, and browser tests of the compact way
+- [x] Give the compact Billing route its back control to the recorded page.
+- [x] Add logic tests of both records, and browser tests of the compact way
       back, a reload during the compact confirmation, a change of width during
       the confirmation, and a Checkout from the compact settings index.
-- [ ] Delete `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md`
+- [x] Delete `plans/follow-ups/checkout-landing-not-tied-to-its-checkout.md`
       and `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`,
       and update each item that links them.
-- [ ] Smoke-test the step on a phone width and a desktop width.
+- [x] Smoke-test the step on a phone width and a desktop width.

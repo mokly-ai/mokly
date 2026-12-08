@@ -1,23 +1,40 @@
 # A failed settings home read repeats without a limit
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-11-06, from the check of finding 82 of the round 1 review of `calummoore/skeleton-sizing-mismatch`.
-- **Location:** `packages/app/src/settings/layer-address.ts:97-102`, where `useLayerAddress` reads the reader's home for a wide settings route and the read's `catch` clears `redirecting`. `resolveHome` is in `packages/app/src/navigation/destinations.ts`.
+- **Added:** 2026-11-06, from the check of finding 82 of the round 1 review of `calummoore/skeleton-sizing-mismatch`. On 2026-12-08 a fresh check of the item added option B.
+- **Location:** `packages/app/src/settings/layer-address.ts:92-97`, where `useLayerAddress` reads the reader's home for a wide settings route and the read's `catch` clears `redirecting`. The effect is `:71-107`. `resolveHome` is in `packages/app/src/navigation/destinations.ts:49-85`. `SettingsRoute` draws `SettingsRouteWait` of `packages/app/src/settings/route-wait.tsx` at `packages/app/src/settings/layer-screen.tsx:115-131`. The requirement is `docs/protocol/cloud/settings-dialog-states.md:14`.
 - **Reason:** The code moved unchanged from `origin/main`, so the fix belongs to a separate branch.
 - **Checked:** 2026-11-06, after the fix of review finding 82: on a wide surface, the settings dialog's wait now stays on screen during the repeated reads, instead of a blank page. The repeated reads remain.
 - **Category:** Product bug.
 
-- **Background:** On a wide surface, a durable settings route resolves the reader's home with `resolveHome` before it opens the dialog over that page. A failure clears its `redirecting` flag.
+- **Terms:**
+  - **Durable settings route:** a settings address in route form, such as `/{workspace}/-/settings/billing`, which `SettingsRoute` in `layer-screen.tsx` draws.
+  - **Wide surface:** a window at least as wide as the breakpoint of `useCompact` in `packages/app/src/layout/viewport.ts`, where settings is a dialog over a page.
+  - **Hand-over:** on a wide surface, a durable settings route replaces itself with the settings dialog over a page.
+  - **The dialog's wait:** `SettingsRouteWait`, the settings dialog in its waiting form over the stage placeholder, which the wide route draws until the hand-over.
+- **Background:**
+  - On a wide surface, a durable settings route hands over once its scope is read. A Checkout landing whose Checkout record holds a page hands over to that page. A scope that names a project hands over to the project's viewer. Both are at `layer-address.ts:76-91`.
+  - Only when neither applies does the route read the reader's home with `resolveHome`. That read lists the projects of the workspace. When the scope names no workspace, it first tries the last opened project, then lists the workspaces. A failure clears the `redirecting` flag, which is a dependency of the effect.
+  - `docs/protocol/cloud/settings-dialog-states.md:14` says that a pane that fails to load says so where the pane would be, with one retry.
+  - The dialog's wait already draws "Settings couldn’t load" through `PaneError`, with one Try again through `onRetry`, when the scope read fails, at `route-wait.tsx:60` and `:94-99`. `PaneError` takes an `ApiError`, at `packages/app/src/components/resource-state.tsx:21`.
+  - `useLayerAddress` returns nothing, so `SettingsRoute` has no failure of the home read to give the wait.
 - **Problem:** When `resolveHome` fails, the effect runs again and sends the failed read again, with no limit. The dialog's wait stays on screen the whole time.
 - **Screenshot:** None, because nobody reproduced a failed home read in a browser. A picture would show the dialog's wait that never ends.
 - **Impact if no action:** A failed read loops quietly. The reader sees only the wait, with no failure and no way to try again.
 - **Root question:** What does the settings layer do when its home read fails?
 - **Options:**
-  - **A.** Stop after a failure and draw the settings error with one Try again, as other settings reads do. Effort: Small.
-- **Left out:** Retry with a delay. It still hides the failure from the reader. Fewer than three approaches are real, because the layer either stops and reports the failure or reads again.
-- **Wider fix:** None, because the loop lives in one effect, so the fix is local.
+  - **A.** Stop after a failure and draw the settings error with one Try again, as other settings reads do. `useLayerAddress` returns the failure and a way to read again. It turns the failure into an `ApiError` with `asApiError(caught) ?? unexpectedError()`, as `packages/app/src/data/use-resource.ts:140` does. `SettingsRoute` passes both to `SettingsRouteWait`, which draws them as it draws a failed scope read. Effort: Small.
+    - Regression test: on a workspace route, the scope read lists no projects, at `packages/app/src/settings/scope.ts:77-107`. So a 503 answer to `GET /v1/workspaces/{workspaceId}/projects`, which `listProjects` sends at `packages/app/src/data/projects.ts:17-25`, fails only the home read. Copy `packages/app/src/_tests_/settings/panes.spec.ts:101-127`, because the home read runs only on a wide surface. Expect "Settings couldn’t load" with one Try again after one projects request, and the hand-over after Try again once the list answers.
+  - **B.** A through one failure input in `SettingsRoute`, which the session read, the scope read and the home read feed, each with the retry that reads it again. The compact layer and the dialog's wait draw only that input, so no read of the route can fail without "Settings couldn’t load" and one Try again. The session read is the subject of `plans/follow-ups/settings-layer-retry-skips-session.md`. Use the regression test of A, and the session read tests of that item. Effort: Medium.
+- **Left out:**
+  - Retry with a delay. It still hides the failure from the reader.
+  - Hand over without the home read, for example to `/dashboard` with the pane, whose resolver already shows "This couldn’t load" with Try again, at `packages/app/src/screens/app/home-redirect.tsx:49-73`. It breaks a requirement that stays: the resolver replaces itself with the destination's bare address at `:39`, which drops the `settings` pane that `docs/protocol/cloud/settings-dialog.md:165-169` keeps on the redirect. Its failure also draws the account shell, not the settings dialog.
+- **Wider fix:** B. One failure input serves every read of the route, so a later read cannot fail without an error and a working Try again. `plans/follow-ups/settings-layer-retry-skips-session.md` names the same option.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`, the same code. Its recommended fix rebuilds the wide hand-over of `useLayerAddress`, so one branch can fix both.
-- **Recommendation:** A. It reports the failure as other settings reads do, with one Try again.
-- **Action:** fix after merge, apply A, because the code is outside the change that found it.
+- **Related:**
+  - `plans/follow-ups/widened-billing-route-loses-its-page.md`, the same code. Its option B adds a case to the wide hand-over of `useLayerAddress`, so one branch can fix both.
+  - `plans/follow-ups/settings-layer-retry-skips-session.md`, the same class, the same review check and the same wider fix: a failed read of a durable settings route gives the reader no working Try again. Both fixes change `SettingsRoute` in `layer-screen.tsx` and draw their failure in the dialog's wait, so one branch can apply B here and C there.
+  - `plans/follow-ups/route-wait-rail-scope.md`, the same file. Its fix changes the rail that `SettingsRouteWait` draws, and A and B here add a failure that the wait draws. The two fixes do not conflict.
+- **Recommendation:** B. It reports the home read's failure with one Try again, it also fixes the session read of the linked item, and a later read of the route reports its failure in the same way.
+- **Action:** fix after merge, apply B, because the code is outside the change that found it, and one branch can apply it for both linked items.

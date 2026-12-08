@@ -20,5 +20,8 @@
 - **Left out:** Guess the project. It can name the wrong project.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/settings-layer-retries-without-limit.md`, the same file. Its fix adds a failed home read that `SettingsRouteWait` in `route-wait.tsx` draws, and this item changes the rail of the same wait. The two fixes do not conflict.
+  - `plans/follow-ups/settings-layer-retry-skips-session.md`, the same file. Its fix gives `SettingsRouteWait` a failure input for a failed session read, and this item changes the rail of the same wait. The two fixes do not conflict.
 - **Recommendation:** B. It follows the requirement as written, and the new group appears below everything else.
 - **Action:** ask the user, because the protocol is silent and each option decides which side is right.
