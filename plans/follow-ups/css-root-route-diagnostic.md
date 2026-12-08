@@ -91,12 +91,10 @@
   - `Compiler::prepare` checks the route of each root and returns
     `CssError::RootRoute` with the root path.
   - The describe step bundles the CSS root of each entry module, each stories
-    module, and each Storybook preview. It bundles the renderer root too,
-    except under folder graphs. The describe step takes one renderer, at
-    `crates/mokly-render/src/bundle_styles.rs:138`. Milestone 8 of the
-    configuration parts change gives each part its own renderer stylesheet,
-    so that step then bundles one renderer root for each part that names a
-    renderer. A folder graph is the Vite module graph of
+    module, and each Storybook preview. It also bundles one renderer
+    root for each part that names a renderer, except under folder graphs
+    (`RendererRoots` in `crates/mokly-render/src/bundle_styles.rs:134-165`,
+    since Milestone 8 of the configuration parts change on 2026-12-08). A folder graph is the Vite module graph of
     one setup, when the parts of the catalogue have several setups under the
     Vite adapter. A part is one product of a catalogue, with its own
     renderer, and the user chose parts on 2026-12-03, option E. A part's

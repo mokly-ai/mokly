@@ -56,8 +56,8 @@
     bundles a copy of a part's renderer stylesheet exactly when a document
     links that copy, and that each story document links the renderer
     stylesheet of its own part. So a later graph delivers a copy also when it
-    renders only the stories or the HTML entries of a part. That copy is not
-    built yet: Milestone 8 of the configuration parts change builds it. A
+    renders only the stories or the HTML entries of a part. Milestone 8 of the
+    configuration parts change built that copy on 2026-12-08. A
     design call of 2026-12-03 on the parts plan gave the later graph of an
     app setup the route
     `styles/{base folder path}/vite-app/{renderer module path}.css`. It

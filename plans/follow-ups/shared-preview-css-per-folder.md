@@ -53,8 +53,8 @@
     part has its own renderer, and each story document links the renderer
     sheet of its own part from the graph of that part. The user chose that
     link on 2026-12-06, answer B of the decision on the renderer stylesheet
-    of a story document. The renderer sheet of each part is not built yet:
-    Milestone 8 of the configuration parts change builds it.
+    of a story document. Milestone 8 of the configuration parts change built
+    the renderer sheet of each part on 2026-12-08.
   - Each stylesheet root holds its folder in its `vite_folder` field, at
     `types.rs:16-17`. `scan` at `bundle_style_roots.rs:142-146` gives each
     preview root

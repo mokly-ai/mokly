@@ -260,6 +260,17 @@
     shows that a shared ancestor can change during a capture with no
     controller. Nobody has seen this in real use or measured how often it
     happens.
+  - Gate runs on 2026-12-08, on the branch
+    `calummoore/mokly-config-parts-jx9q`, failed once each on three Rust
+    tests whose captures were not durable under the full parallel run. Each
+    one passed alone and in the next full run:
+    `plan_invalidation_tests::serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    (`durable: false, plan: false`),
+    `plan_candidate_tests::an_unrelated_broken_link_rejects_the_plan_and_keeps_native_results`
+    (`BundleStore::save` never called), and
+    `postcss_restart_tests::a_warm_restart_takes_the_postcss_module_and_environment_of_its_process`
+    (compiles `(1, 1)` against `(0, 1)`). Nobody confirmed that ancestor churn
+    caused them.
 - **Task:**
   1. Reproduce and trace on a real repository with a Mokly catalogue. Run
      Serve with a bundle cache, once idle and once with controlled changes in
