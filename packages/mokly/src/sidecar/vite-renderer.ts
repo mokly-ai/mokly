@@ -3,20 +3,51 @@ import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.j
 
 import type { BundleExports } from "./bundle-exports.js";
 import { SidecarError } from "./errors.js";
+import type { FilePartSettings } from "./part-renderers.js";
 
-export async function replayViteRenderer(
+type Renderers = NonNullable<BundleExports["renderers"]>;
+
+/**
+ * The renderers of a replayed folder graph, by part. The graph needs the
+ * renderer of a part to render when an entry of that part in the graph exports
+ * a screen or a component, and it loads only these renderers. It also needs
+ * the renderer for its CSS when it renders a story of that part. A needed
+ * renderer that did not compile in the graph fails with its `bundle-failed`
+ * message.
+ */
+export async function replayViteRenderers(
+  params: FilePartSettings,
   exports: BundleExports,
-  renderer: ViteRendererState | undefined,
-): Promise<BundleExports["renderer"]> {
-  if (!renderer || renderer.status === "absent") return exports.renderer;
-  const needsRenderer = Object.values(exports.entries).some((module) =>
-    Object.values(module).some((value) => {
-      const kind = definitionData(value)?.kind;
-      return kind === "screen" || kind === "component";
-    }),
+  states: Readonly<Record<string, ViteRendererState>>,
+): Promise<Renderers> {
+  const partOf = (file: string) => params.fileParts?.[file];
+  const rendering = new Set(
+    Object.entries(exports.entries)
+      .filter(([, module]) => Object.values(module).some(rendersReact))
+      .map(([file]) => partOf(file)),
   );
-  if (!needsRenderer) return exports.renderer;
-  if (renderer.status === "failed")
-    throw new SidecarError("bundle-failed", renderer.message);
-  return exports.loadRenderer!();
+  const styling = new Set(Object.keys(exports.stories).map(partOf));
+  const compiled = new Map(Object.entries(states));
+  const loads = new Map<string, Promise<{ default?: unknown }>>();
+  const renderers: Renderers = {};
+  for (const [part, { renderer }] of (params.parts ?? []).entries()) {
+    if (renderer === undefined) continue;
+    const state = compiled.get(renderer);
+    if (!state || !(rendering.has(part) || styling.has(part))) continue;
+    if (state.status === "failed")
+      throw new SidecarError("bundle-failed", state.message);
+    if (!rendering.has(part)) continue;
+    let load = loads.get(renderer);
+    if (!load) {
+      load = exports.loadRenderers![renderer]!();
+      loads.set(renderer, load);
+    }
+    renderers[part] = await load;
+  }
+  return renderers;
+}
+
+function rendersReact(value: unknown): boolean {
+  const kind = definitionData(value)?.kind;
+  return kind === "screen" || kind === "component";
 }

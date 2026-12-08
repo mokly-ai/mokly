@@ -19,7 +19,11 @@ function recordsAndEdges() {
   };
 }
 
-/** Record all fetches before any evaluation, including uncalled dynamic imports. */
+/**
+ * Record all fetches before any evaluation, including uncalled dynamic imports.
+ * Walk each deferred renderer import after the other imports, and give each its
+ * state by its renderer module.
+ */
 export async function walkVite(
   entry: string,
   fetch: ViteFetch,
@@ -51,9 +55,8 @@ export async function walkVite(
     return id;
   };
   const root = await walk(entry);
-  const deferred = imports.get(root)?.renderer;
-  let renderer: ViteRendererState = { status: "absent" };
-  if (deferred) {
+  const renderers: Record<string, ViteRendererState> = {};
+  for (const deferred of imports.get(root)?.renderers ?? []) {
     // Share completed records with the renderer. Keep new records and edges only on success.
     const staged = recordsAndEdges();
     try {
@@ -63,17 +66,17 @@ export async function walkVite(
       for (const [module, edges] of staged.children)
         graph.children.set(module, edges);
       graph.children.get(root)!.push(id);
-      renderer = { status: "ready" };
+      renderers[deferred.name] = { status: "ready" };
     } catch (error) {
       if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
         throw error;
-      renderer = { status: "failed", message: error.message };
+      renderers[deferred.name] = { status: "failed", message: error.message };
     }
   }
   return {
     recipe: { version, entry, modules: [...graph.records.values()] },
     children: graph.children,
-    renderer,
+    renderers,
   };
 }
 

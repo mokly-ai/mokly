@@ -10,30 +10,21 @@ import type { PreviewProbe } from "./storybook-folders.js";
 
 export const virtualEntry = "mokly-entry";
 
-/** The one renderer of a Vite graph, and whether the graph defers its import. */
-export interface GraphRenderer {
-  file: string | undefined;
-  deferred: boolean;
-}
-
 /**
  * The virtual entry module: it imports every entry, story, and renderer file
  * and exports them by logical path. `inputPaths` maps each logical path to its
  * confined real file. Captured previews supply the selection. Missing
- * evidence uses the file probes. On the esbuild path, the entry imports the
- * renderer of each part once and exports it by part. A Vite graph names its
- * one renderer in `graph`.
+ * evidence uses the file probes. The entry imports the renderer of each part
+ * once and exports it by part. A Vite folder graph names the renderer modules
+ * that it defers in `deferred`: the entry then exports a loader for each, and
+ * `deferred` of the result maps the absolute path of each to its module.
  */
 export async function entryModule(
   params: BundleParams,
   capturedPreviews?: PreviewProbe,
-  graph?: GraphRenderer,
+  deferred?: readonly string[],
 ) {
-  const renderers = graph
-    ? graph.file
-      ? [graph.file]
-      : []
-    : rendererFiles(params);
+  const renderers = deferred ?? rendererFiles(params);
   const files = [...params.entryFiles, ...params.storiesFiles, ...renderers];
   const inputPaths = new Map<string, string>();
   for (const file of files)
@@ -43,11 +34,13 @@ export async function entryModule(
     );
   const previewProbe = capturedPreviews ?? (await probePreviews(params));
   const previews = new Map(previewModules(previewProbe.selections));
-  const renderer =
-    graph?.deferred === true && renderers[0] !== undefined
-      ? path.resolve(params.sourceRoot, renderers[0])
-      : undefined;
-  const imports = (renderer ? files.slice(0, -1) : files).map((file, index) => {
+  const loaders = new Map(
+    (deferred ?? []).map(
+      (file) => [path.resolve(params.sourceRoot, file), file] as const,
+    ),
+  );
+  const statics = files.slice(0, files.length - (deferred?.length ?? 0));
+  const imports = statics.map((file, index) => {
     const specifier = JSON.stringify(path.resolve(params.sourceRoot, file));
     return `import * as m${index} from ${specifier};`;
   });
@@ -72,40 +65,48 @@ export async function entryModule(
     `export const stories = {${params.storiesFiles.map((file, index) => `${JSON.stringify(logical(params.sourceRoot, path.resolve(params.sourceRoot, file)))}:m${index + params.entryFiles.length}`).join(",")}};`,
   );
   const first = params.entryFiles.length + params.storiesFiles.length;
-  imports.push(...rendererExports(params, renderers, first, graph));
-  if (renderer)
-    imports.push(
-      `export const loadRenderer = () => import(${JSON.stringify(renderer)});`,
-    );
+  imports.push(
+    ...(deferred
+      ? loaderExports(loaders)
+      : rendererExports(params, renderers, first)),
+  );
   return {
     contents: imports.join("\n"),
     inputPaths,
     previews,
     previewProbe,
-    renderer,
+    deferred: loaders,
   };
 }
 
 /**
  * The renderer exports of a virtual entry whose renderer imports start at
- * module `first`: on the esbuild path, `renderers` maps each part that names
- * a renderer to its module. A Vite graph that imports its renderer exports it
- * as `renderer`.
+ * module `first`: `renderers` maps each part that names a renderer to its
+ * module.
  */
 function rendererExports(
   params: BundleParams,
   renderers: readonly string[],
   first: number,
-  graph: GraphRenderer | undefined,
 ): string[] {
-  if (graph)
-    return renderers.length && !graph.deferred
-      ? [`export const renderer = m${first};`]
-      : [];
   const byPart = (params.parts ?? []).flatMap(({ renderer }, part) =>
     renderer ? [`${part}:m${first + renderers.indexOf(renderer)}`] : [],
   );
   return byPart.length
     ? [`export const renderers = {${byPart.join(",")}};`]
+    : [];
+}
+
+/**
+ * The `loadRenderers` export of a Vite folder graph: a loader of each deferred
+ * renderer, by its module, from the absolute path of each module.
+ */
+function loaderExports(loaders: ReadonlyMap<string, string>): string[] {
+  const entries = [...loaders].map(
+    ([file, name]) =>
+      `${JSON.stringify(name)}:() => import(${JSON.stringify(file)})`,
+  );
+  return entries.length
+    ? [`export const loadRenderers = {${entries.join(",")}};`]
     : [];
 }

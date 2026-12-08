@@ -2,18 +2,21 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
+import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
 import type { PageResult } from "../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { fetchKey } from "../packages/mokly/src/sidecar/vite-urls.js";
 
 import {
   app,
+  appStory,
   central,
   folderGraphSidecar,
+  uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
 
-test("a React graph uses its configured renderer despite an absolute alias and a page-only graph ignores renderer failure", async (context) => {
+test("a React graph uses its configured renderer despite an absolute alias and only a graph that renders a screen or a story of its part fails on its renderer", async (context) => {
   const screen = "packages/app/specs/screen.mockup.tsx";
   const page = "packages/ui/specs/page.mockup.ts";
   const required = "packages/ui/specs/required.mockup.tsx";
@@ -40,10 +43,13 @@ test("a React graph uses its configured renderer despite an absolute alias and a
         '#renderer-only': file('shared/renderer-label.ts'),
       } } };`,
   });
+  // The stories belong to a part without a renderer, so the page is the only
+  // file of the renderer's part in the central graph.
   const params = {
     ...fixture.params,
     entryFiles: [screen, page],
-    parts: [{ renderer }],
+    parts: [{ renderer }, {}],
+    fileParts: { [screen]: 0, [page]: 0, [appStory]: 1, [uiStory]: 1 },
     viteInputs: {
       ...fixture.params.viteInputs!,
       entryFolders: { [screen]: app, [page]: central },
@@ -53,8 +59,10 @@ test("a React graph uses its configured renderer despite an absolute alias and a
   const pageGraph = compiled.vite?.folderGraphs?.find(
     ({ folder }) => folder === central,
   );
-  assert.ok(pageGraph?.renderer.status === "failed");
-  assert.match(pageGraph.renderer.message, missingLabel);
+  assert.ok(pageGraph);
+  const pageRenderer = pageGraph.renderers[renderer];
+  assert.ok(pageRenderer?.status === "failed");
+  assert.match(pageRenderer.message, missingLabel);
   for (const file of [renderer, dependency]) {
     assert.equal(
       pageGraph.fetches.some(
@@ -105,34 +113,45 @@ test("a React graph uses its configured renderer despite an absolute alias and a
   });
   await exercise();
 
-  await fixture.worker.replaceWorker();
-  const requiredParams = {
+  const rejectsRendererFailure = async (settings: BundleParams) => {
+    await fixture.worker.replaceWorker();
+    const bundle = await fixture.compile(settings);
+    const rejects = async () => {
+      const sidecar = fixture.worker.sidecar;
+      const { generation } = bundle;
+      await sidecar.call("cssModules", { generation, classMaps: {} });
+      await assert.rejects(sidecar.call("describe", { generation }), {
+        code: "bundle-failed",
+        message: missingLabel,
+      });
+    };
+    await rejects();
+    await fixture.worker.replaceWorker();
+    await fixture.worker.sidecar.call("restoreGeneration", {
+      generation: bundle.generation,
+      compiled: bundle.compiled,
+      modules: bundle.modules,
+      params: settings,
+    });
+    await rejects();
+  };
+  await rejectsRendererFailure({
     ...params,
     entryFiles: [screen, required],
+    fileParts: { ...params.fileParts, [required]: 0 },
     viteInputs: {
       ...params.viteInputs,
       entryFolders: { [screen]: app, [required]: central },
     },
-  };
-  const requiredBundle = await fixture.compile(requiredParams);
-  const rejectsRendererFailure = async () => {
-    const sidecar = fixture.worker.sidecar;
-    const { generation } = requiredBundle;
-    await sidecar.call("cssModules", { generation, classMaps: {} });
-    await assert.rejects(sidecar.call("describe", { generation }), {
-      code: "bundle-failed",
-      message: missingLabel,
-    });
-  };
-  await rejectsRendererFailure();
-  await fixture.worker.replaceWorker();
-  await fixture.worker.sidecar.call("restoreGeneration", {
-    generation: requiredBundle.generation,
-    compiled: requiredBundle.compiled,
-    modules: requiredBundle.modules,
-    params: requiredParams,
   });
-  await rejectsRendererFailure();
+  // A part with only stories in the central graph needs its renderer for its CSS.
+  await rejectsRendererFailure({
+    ...params,
+    entryFiles: [],
+    storiesFiles: [uiStory],
+    parts: [{ renderer }],
+    fileParts: { [uiStory]: 0 },
+  });
 });
 
 test("the folder recipe replays a renderer and its shared provider with one record per fetch", async (context) => {
@@ -153,6 +172,7 @@ test("the folder recipe replays a renderer and its shared provider with one reco
     ...fixture.params,
     entryFiles: [screen],
     parts: [{ renderer }],
+    fileParts: { [screen]: 0, [appStory]: 0, [uiStory]: 0 },
     viteInputs: {
       ...fixture.params.viteInputs!,
       entryFolders: { [screen]: app },
@@ -179,12 +199,14 @@ test("the folder recipe replays a renderer and its shared provider with one reco
       assert.equal(new Set(keys).size, keys.length);
     },
   );
-  await context.test("records one renderer state in each graph", () => {
-    assert.deepEqual(graph.renderer, { status: "ready" });
+  await context.test("records the state of the renderer in each graph", () => {
+    assert.deepEqual(graph.renderers, { [renderer]: { status: "ready" } });
     assert.equal("rendererCapture" in graph, false);
+    // The central graph renders only a story of the part, for which it
+    // compiles the renderer for its CSS.
     assert.deepEqual(
-      graphs?.find(({ folder }) => folder === central)?.renderer,
-      { status: "absent" },
+      graphs?.find(({ folder }) => folder === central)?.renderers,
+      { [renderer]: { status: "ready" } },
     );
   });
 

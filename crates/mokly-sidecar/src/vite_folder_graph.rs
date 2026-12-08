@@ -16,8 +16,10 @@ pub struct ViteFolderGraph {
     pub folder: String,
     /// Entries and stories that this graph evaluates.
     pub roots: Vec<String>,
-    /// State of this graph's deferred renderer import.
-    pub renderer: ViteRendererState,
+    /// The state of each deferred renderer import of this graph, by the
+    /// repository-relative renderer module that the parts name. A renderer that
+    /// the graph does not defer has no state.
+    pub renderers: BTreeMap<String, ViteRendererState>,
     /// Each fetch indexed by the requested URL and importer.
     pub fetches: Vec<ViteModuleFetch>,
     /// Local export declarations, indexed by transformed module id.
@@ -47,12 +49,10 @@ pub struct ViteImportResolution {
     pub file: String,
 }
 
-/// The outcome of compiling the deferred renderer import of a folder graph.
+/// The outcome of compiling one deferred renderer import of a folder graph.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "lowercase")]
 pub enum ViteRendererState {
-    /// This graph has no renderer import.
-    Absent,
     /// The graph's fetches include the renderer and its dependencies.
     Ready,
     Failed {

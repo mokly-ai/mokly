@@ -57,7 +57,7 @@ export function viteRecipe(
       ? graphs.map(({ plan, compile }) => ({
           folder: plan.folder!,
           roots: plan.roots,
-          renderer: compile.renderer,
+          renderers: compile.renderers,
           fetches: compile.recipe.modules,
           declaredExports: compile.declaredExports,
           importResolutions: compile.importResolutions,

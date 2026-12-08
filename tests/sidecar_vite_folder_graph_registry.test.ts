@@ -248,6 +248,13 @@ test("each graph renders with its own provider and the first graph's React", asy
     ...fixture.params,
     parts: [{ renderer }],
     entryFiles: [appEntry, uiEntry, styledEntry],
+    fileParts: {
+      [appEntry]: 0,
+      [uiEntry]: 0,
+      [styledEntry]: 0,
+      [appStory]: 0,
+      [uiStory]: 0,
+    },
     viteInputs: {
       ...fixture.params.viteInputs!,
       entryFolders: { [appEntry]: app, [uiEntry]: central, [styledEntry]: app },

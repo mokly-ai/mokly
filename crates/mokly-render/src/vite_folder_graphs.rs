@@ -12,7 +12,13 @@ use crate::bundle_styles::BundleStyles;
 use crate::definition_handle;
 use crate::render_environment::{class_digests, resolution};
 
-pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
+/// The core record of each folder graph. `renderer` is the renderer module whose
+/// routes and closure the core uses, and a graph has it when its deferred
+/// import of that module compiled in the graph.
+pub(crate) fn graphs(
+    result: &results::Bundle,
+    renderer: Option<&str>,
+) -> Vec<JavaScriptFolderGraph> {
     let Some(vite) = &result.compiled.vite else {
         return Vec::new();
     };
@@ -22,7 +28,12 @@ pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
         .map(|graph| JavaScriptFolderGraph {
             folder: graph.folder.clone(),
             roots: graph.roots.iter().cloned().collect(),
-            renderer: matches!(graph.renderer, ViteRendererState::Ready),
+            renderer: renderer.is_some_and(|renderer| {
+                matches!(
+                    graph.renderers.get(renderer),
+                    Some(ViteRendererState::Ready)
+                )
+            }),
             modules: graph
                 .module_graph
                 .iter()

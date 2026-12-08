@@ -135,11 +135,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   renders screens and Mokly components inside the renderer that
   `handleRenderer` gives.
 - [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
-  `rendererFiles`, the renderer module of each part once, in part order, and
-  `handleRenderer`. On the esbuild path, `handleRenderer` gives a screen or
+  `rendererFiles`, the renderer module of each part once, in part order,
+  `partRenderers`, the renderer modules of the parts of a list of files, and
+  `handleRenderer`. On both compile paths, `handleRenderer` gives a screen or
   component render the renderer of the part of the module that its handle
-  names. In a Vite graph, it gives the renderer of the first part that names
-  one, which `firstRenderer` gives.
+  names, from the exports of the graph of that module.
 - [`src/sidecar/render-markup.ts`](./render-markup.ts) holds `renderMarkup`,
   which renders React to static markup, collects styles, and checks the
   markup for invalid markers and reserved elements.
@@ -299,10 +299,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each Storybook folder, keyed by the folder. On esbuild, the entry loads each
   preview with `require`, so a CommonJS preview and an ES module preview give
   Storybook the same exports. On Vite, it imports each preview as a namespace.
-  On the esbuild path, the entry imports the renderer of each part once, and
-  its `renderers` export maps each part that names a renderer to its module.
-  A Vite graph names its one renderer. When the graph defers it, the entry
-  leaves the renderer out, and `entryModule` returns the path of the renderer.
+  The entry imports the renderer of each part once, and its `renderers`
+  export maps each part that names a renderer to its module. A Vite folder
+  graph names the renderer modules that it defers. The entry then leaves them
+  out of its imports and exports `loadRenderers`, a loader of each by its
+  module, and `entryModule` returns the absolute path of each with its module.
   `configuredFiles` in
   [`src/sidecar/configured-files.ts`](./configured-files.ts), the
   first plugin of each attempt, resolves each of its imports to the canonical
@@ -768,21 +769,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each folder a virtual entry. With several folders, an entry module goes to
   the folder of its discovered root, and a stories file goes to its Storybook
   folder. A file whose folder does not exist goes to the first folder. Each
-  virtual entry then holds only the preview of its own folder. With several
-  folders, each folder graph with a renderer defers its import from the
-  virtual entry: `entryModule` exports `loadRenderer`, which imports the
-  renderer, for each graph with entry modules. A graph without entry modules
-  has no renderer. Each graph runs the renderer of the first part that names
-  one.
+  virtual entry then holds only the preview of its own folder. With one
+  folder or none, the one graph imports the renderer of each part. With
+  several folders, each folder graph defers the renderer of each part whose
+  entry modules or stories files compile in it, which `partRenderers` gives,
+  also when the graph has no entry module.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
-  `ViteRendererState` that `walkVite` gives for the deferred renderer import
-  of the graph. It adds the file that supplies the code of a mocked module to
-  the consumed files. Its setup digest adds the automock or spy mode of each
-  module of the graph that a mock replaces without a `__mocks__` file.
+  `ViteRendererState` that `walkVite` gives for each deferred renderer import
+  of the graph, by renderer module. It adds the file that supplies the code
+  of a mocked module to the consumed files. Its setup digest adds the
+  automock or spy mode of each module of the graph that a mock replaces
+  without a `__mocks__` file.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
   of one side by folder. Its `open` collects the changes of every context,
   sends each watched event to every server, and gives every graph the React
@@ -922,15 +923,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [CommonJS default import rules](../../../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation).
 - [`vite-graph.ts`](./vite-graph.ts) records every fetch from the virtual entry
   of a graph before evaluation and builds its module graph. `walkVite`
-  records one fetch for each URL and importer. It walks the deferred renderer
-  import of a folder graph after the other imports, and it keeps the fetches
-  and the edges of that branch only when the renderer compiles. Its
-  `ViteRendererState` is absent, ready, or failed with the `bundle-failed`
-  message. A module whose code a `__mocks__` file supplies imports that file
-  in the module graph, with the digest of its bytes.
+  records one fetch for each URL and importer. It walks each deferred renderer
+  import of a folder graph after the other imports, one renderer at a time,
+  and it keeps the fetches and the edges of the branch of a renderer only when
+  that renderer compiles. The `ViteRendererState` of each deferred renderer is
+  ready, or failed with the `bundle-failed` message. A module whose code a
+  `__mocks__` file supplies imports that file in the module graph, with the
+  digest of its bytes.
   [`vite-recipe.ts`](./vite-recipe.ts) holds `viteRecipe`, which builds the
   compiled recipe. With several folders, the recipe keeps the fetches, the
-  declaring exports, the import resolutions, the renderer state, the module
+  declaring exports, the import resolutions, the renderer states, the module
   graph, and the setup digest of each graph. The bundle result keeps the union
   of the module graphs, which drives watching. Every recipe keeps one list of
   Node built-ins for the side, and the `storybookSetups` probes. The `main.*`
@@ -989,12 +991,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   its live export object and its declaring export names to the map that it
   gave `RegistryBridge.useModules`, under its module name with its query
   variant. So a lookup also sees a module that a story loader imports later.
-  `replayViteRenderer` of [`vite-renderer.ts`](./vite-renderer.ts) loads the
-  renderer of a graph only when its entries hold a screen or a component. For
-  such a graph, it throws the `bundle-failed` message of a failed renderer
-  state, and it loads a ready renderer through the `loadRenderer` import of
-  the virtual entry. [`vite-urls.ts`](./vite-urls.ts) converts URLs, IDs, query
-  variants, and virtual names to files and logical names. `viteModuleName`
+  `replayViteRenderers` of [`vite-renderer.ts`](./vite-renderer.ts) gives a
+  folder graph the renderer of each part that it loads, by part. It loads the
+  renderer of a part only when an entry of that part in the graph exports a
+  screen or a component, through the `loadRenderers` export of the virtual
+  entry. It throws the `bundle-failed` message of a failed renderer state
+  when the graph needs that renderer: to render, or for its CSS when the
+  graph renders a story of the part. [`vite-urls.ts`](./vite-urls.ts)
+  converts URLs, IDs, query variants, and virtual names to files and logical
+  names. `viteModuleName`
   keeps the query variant of a module on its logical name.
   [`vite-errors.ts`](./vite-errors.ts) reports transform and resolve failures
   with the logical module, plugin, and, once loaded, the installed and tested
@@ -1251,9 +1256,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   graph of its entry.
 - [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
   `BundleExports`, the exports of an evaluated graph on both compile paths:
-  its entry modules, its stories files, the renderer of each part on the
-  esbuild path or the one renderer of a Vite graph, and the previews of its
-  Storybook folders. `EvaluatedGraph` pairs them with the authoring runtime of
+  its entry modules, its stories files, the renderer of each part, the
+  loader of each renderer that a Vite folder graph defers, and the previews of
+  its Storybook folders. A folder graph holds only the renderers that it
+  loads. `EvaluatedGraph` pairs them with the authoring runtime of
   the graph.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes
   the render scope and collects the styles of one render with the runtime and

@@ -688,12 +688,13 @@ spawn the built sidecar and render a component, screen, story, and page. The
   folder selects, or `None` when the folder is absent. With several Storybook
   folders, its `folder_graphs` hold one `ViteFolderGraph` of
   [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
-  its entry modules and stories files, its `ViteRendererState`, its fetches,
-  its declaring exports, its `ViteImportResolution` records, its module graph,
-  its setup digest, and its metadata inputs. The renderer state is absent,
-  ready, or failed with its diagnostic. When it is ready, the fetches of the
-  graph hold the renderer and its imports. Replay loads a ready renderer
-  through the virtual entry when the graph needs it. A `ViteImportResolution`
+  its entry modules and stories files, the `ViteRendererState` of each
+  renderer that it defers, by renderer module, its fetches, its declaring
+  exports, its `ViteImportResolution` records, its module graph, its setup
+  digest, and its metadata inputs. A renderer state is ready, or failed with
+  its diagnostic. When it is ready, the fetches of the graph hold the renderer
+  and its imports. Replay loads a ready renderer through the virtual entry
+  when the graph needs it. A `ViteImportResolution`
   holds an importer, its written specifier, the module that the specifier
   selects, and the file of that module. A replay restores each graph from
   these fetches.

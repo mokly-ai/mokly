@@ -135,7 +135,7 @@ pub(crate) fn describe(
     let (mut result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
     record_usage(runtime, &side, &result);
     let mut modules = bundle_attempt::modules(&result);
-    let mut folder_graphs = vite_folder_graphs::graphs(&result);
+    let mut folder_graphs = vite_folder_graphs::graphs(&result, renderer.as_deref());
     let maps = match prepared_maps {
         Some(maps) => maps,
         None => bundle_styles::prepare(
@@ -160,7 +160,7 @@ pub(crate) fn describe(
         (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
         record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
-        folder_graphs = vite_folder_graphs::graphs(&result);
+        folder_graphs = vite_folder_graphs::graphs(&result, renderer.as_deref());
     }
     vite_folder_graphs::include_styles(&mut folder_graphs, &maps);
     let folder_graphs = Arc::from(folder_graphs);

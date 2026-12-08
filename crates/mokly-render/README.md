@@ -546,13 +546,15 @@ view after the edit and counts real process starts and hello calls.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
-  closure, stylesheet order, CSS Module bindings, and render input keys.
-  `include_styles` adds the stylesheet inputs and the class map digests of
-  each folder. `react_entries` lists the modules that export a screen or a
-  component. `renderer_folders` gives the folders of the graphs in
-  configuration order and maps each such module of a graph to the folder of
-  that graph. `mokly-graph` uses them to select the renderer stylesheets that
-  each screen and component document links.
+  closure, stylesheet order, CSS Module bindings, and render input keys. A
+  graph has the renderer of `ResolvedConfig::renderer` when the renderer
+  state of that module in the graph is ready. `include_styles` adds the
+  stylesheet inputs and the class map digests of each folder.
+  `react_entries` lists the modules that export a screen or a component.
+  `renderer_folders` gives the folders of the graphs in configuration order
+  and maps each such module of a graph to the folder of that graph.
+  `mokly-graph` uses them to select the renderer stylesheets that each screen
+  and component document links.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
