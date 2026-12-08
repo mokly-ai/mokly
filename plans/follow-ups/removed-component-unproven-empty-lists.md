@@ -15,7 +15,10 @@
     of the current lists, which reads only the current views.
   - `crates/mokly-model/src/detail_encoding.rs:113-127`, `:164-178` and
     `:229-230`: the encoder, which writes both lists from the workspace.
-  - `crates/mokly-static/src/comparison_output.rs:28-40` and
+  - `crates/mokly-static/src/comparison_output.rs:44`, `:49` and `:50-53`,
+    the calls of `projection_removed::details_from_usage`,
+    `projection_removed::workspaces` and `WorkspaceProjection::apply` in
+    `Output::append`, and
     `crates/mokly-server/src/comparison_metadata.rs:31-33`: the callers for
     historical files.
   - `crates/mokly-static/src/assembly.rs:147-154` and
@@ -53,8 +56,8 @@
     input of each `affected` list.
   - Static output and Serve build the historical details with
     `projection_removed::details`, then call `projection_removed::workspaces`,
-    then `projection_workspace::apply`. See
-    `crates/mokly-static/src/comparison_output.rs:28-40` and
+    then `projection_workspace::apply`. See `append` in
+    `crates/mokly-static/src/comparison_output.rs:44`, `:49` and `:50-53`, and
     `crates/mokly-server/src/comparison_metadata.rs:31-33`.
   - `details` renders each historical view, and a render failure fails the
     command, at `crates/mokly-compare/src/projection_removed.rs:85`. It

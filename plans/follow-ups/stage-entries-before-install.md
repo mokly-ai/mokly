@@ -14,9 +14,10 @@
   `crates/mokly-static/src/comparison_deferred.rs:25-29`
   (`DeferredDocuments::save`) and `:37-52` (`write_embedded`),
   `crates/mokly-static/src/comparison_usage.rs:29-43` (`UsageStore::save`),
-  `crates/mokly-static/src/comparison_pass_files.rs:61-66` (the two saves of
-  the view pass), `:87` and `:109` (the two removals in `BeforeFiles::close`),
-  and `:113-117` (`BeforeFiles::discard`),
+  `crates/mokly-static/src/comparison_pass_files.rs:62-67` (the two saves of
+  `BeforeFiles::write`), `:88` and `:93` (the two removals in
+  `BeforeFiles::close`), `:113` (the call of `BeforeFiles::discard` in
+  `BeforeFiles::close_empty`), and `:116-120` (`BeforeFiles::discard`),
   `crates/mokly-static/src/stage_writer.rs:218-230` (`deferred_documents` and
   `scratch`) and `:48-74` (`StageWriter::open`),
   `crates/mokly-static/src/transaction.rs:16` (`BEFORE_DOCUMENT_MEMORY_LIMIT`)
@@ -71,12 +72,17 @@
     view pass is the step that reads, compares, and writes each view at its
     own turn, under `docs/protocol/mokly-build-pass.md`. It writes each
     before document whose bytes differ at once.
+  - When no entry compares and no entry is removed, the build then
+    discards the pending generation that the view pass filled, so no file
+    of the view pass reaches the output, under "Before Side Of A Build" in
+    `docs/protocol/mokly-comparison-serving.md`.
   - The view pass saves the bytes of every equal before document, at
-    `crates/mokly-static/src/comparison_pass_files.rs:64-66`. A later before
+    `crates/mokly-static/src/comparison_pass_files.rs:65-67`, in
+    `BeforeFiles::write`. A later before
     document or copied public file can still embed it. The view pass renders
     no before document again.
   - The view pass also saves the serialized base usage of each changed view
-    with a viewport, at `comparison_pass_files.rs:61-63`, in `UsageStore` at
+    with a viewport, at `comparison_pass_files.rs:62-64`, in `UsageStore` at
     `crates/mokly-static/src/comparison_usage.rs:29-43`. The closing
     projection reads that usage one view at a time.
   - Both stores keep bytes in memory up to a budget, and `Scratch::save`
@@ -92,12 +98,14 @@
     - `Scratch::discard` removes it with `remove_stage`, at
       `comparison_scratch.rs:63-68`.
     - `BeforeFiles::close` removes the usage spill at
-      `comparison_pass_files.rs:87`.
+      `comparison_pass_files.rs:88`.
     - `DeferredDocuments::write_embedded` writes the held documents that the
       scan requires, and then removes their spill, at
       `crates/mokly-static/src/comparison_deferred.rs:43-51`.
-    - `BeforeFiles::discard`, at `comparison_pass_files.rs:113-117`, removes
+    - `BeforeFiles::discard`, at `comparison_pass_files.rs:116-120`, removes
       both when the build drops the comparison generation.
+      `BeforeFiles::close_empty` calls it at line 113, when the generation
+      stays empty.
   - So a missed removal would install the spill files as unlisted entries,
     against the rule of `docs/protocol/mokly-export.md:142-146`. Before
     2026-12-02 the writer tests used small documents, so removing the
@@ -249,9 +257,9 @@
   `4a2abae9f` is the second.
 - **Related:**
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
-    options B and D hold more before documents in `DeferredDocuments`, so
-    they spill more bytes. E here removes that hold. Neither item waits for
-    the other.
+    options B and D remove staged before documents in the closing work, so
+    they hold no more documents in `DeferredDocuments` than today. E here
+    removes that hold. Neither item waits for the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C gives the static build the embedding edges of the files that
     the closure walk reads, in place of its own scan. The view pass still

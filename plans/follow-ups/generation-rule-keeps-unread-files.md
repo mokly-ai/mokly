@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 and round 2 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: findings 201 and 4, which the orchestrator asked as user item 27 on 2026-12-04. The item letters are the letters that the user saw.
 - **Location:**
-  - `crates/mokly-static/src/comparison_output.rs`, `has_comparable_row` and its early return in `append` (Milestone 9 branch, pull request #703): the folder rule.
+  - `crates/mokly-static/src/comparison_output.rs:34-40`, the empty case at the start of `Output::append`, which calls `BeforeFiles::close_empty` and returns, and `:83-104`, `has_comparable_row` (Milestone 9 branch, pull request #703): the folder rule.
   - `docs/protocol/mokly-comparison-serving.md`, the sentence "It holds no file when no reader can open one" of "Generation And Serving", and the rule and its two decisions in "Before Side Of A Build" (Milestone 9 branch, pull request #703): the protocol.
   - `crates/mokly-compare/src/projection_index.rs:54-57` (`apply`, the component record flag) and `:97-102` (`visual`, the view flags), `crates/mokly-compare/src/projection_context.rs:87-100` (`eligible`), and `crates/mokly-compare/src/projection_workspace.rs:94-95` (`workspace`, the detail flag): where the build sets the flags.
   - `crates/mokly-model/src/public_comparison.rs:27-46` (`component` and `views`): the reader checks that tie each flag to its change kind.

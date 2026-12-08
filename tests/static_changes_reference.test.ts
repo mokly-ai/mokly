@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { detailJson } from "./helpers/detail_files.js";
@@ -18,12 +19,19 @@ test(
         "mokly.config.json",
         '{"review":{"base":"fixture-base"}}',
       );
+      const retired = "specs/retired.md";
       await write(root, "specs/note.md", "# Note\n\nBefore text\n");
+      await write(root, retired, "# Retired document\n");
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "base document");
       await git(root, "branch", "fixture-base");
       await write(root, "specs/note.md", "# Note\n\nAfter text\n");
+      await fs.unlink(path.join(root, retired));
       const built = await build(root);
+      assert.deepEqual(
+        built.index.removedEntries.map(({ entry }) => entry.path),
+        ["retired"],
+      );
       assert.deepEqual(built.index.documents[0]!.changes, {
         status: "ready",
         kind: "changed",

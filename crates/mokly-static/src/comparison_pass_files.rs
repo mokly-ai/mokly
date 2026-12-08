@@ -1,6 +1,7 @@
 //! Stage before documents and keep the compact facts needed to finish their generation.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem;
 use std::sync::Arc;
 
 use mokly_compare::comparison_types::ComparisonResult;
@@ -85,29 +86,31 @@ impl BeforeFiles {
             usage,
         } = self;
         usage.discard()?;
-        let facts = DocumentFacts::new(result);
-        for route in equal {
-            let plan = generation
-                .plans()
-                .get(&route)
-                .ok_or(InternalError::IncompleteDocuments)?;
-            let entry = &generation.catalogue().model.entries[plan.entry];
-            let path = &entry.metadata.path;
-            if removed.contains_key(path)
-                || !same_document(
-                    result.after.as_ref(),
-                    entry,
-                    details.get_mut(path),
-                    plan,
-                    facts.same_document(&route),
-                )
-            {
-                embedded.require(route);
-            }
+        for route in mark_equal_views(generation.as_ref(), equal, result, details, removed)? {
+            embedded.require(route);
         }
         write_resources(generation.as_ref(), &mut embedded, &mut pending)?;
         deferred.write_embedded(&embedded, &mut pending)?;
         Ok(pending)
+    }
+
+    /// Close a generation that no reader opens. Set the `sameDocument` markers of the
+    /// equal views, then discard the staged before documents and the scratch, so that
+    /// the generation stays empty. It writes no file and reads none.
+    pub(crate) fn close_empty(
+        mut self,
+        result: &ComparisonResult,
+        details: &mut BTreeMap<String, EntryDetail>,
+    ) -> Result<()> {
+        let equal = mem::take(&mut self.equal);
+        mark_equal_views(
+            self.generation.as_ref(),
+            equal,
+            result,
+            details,
+            &BTreeMap::new(),
+        )?;
+        self.discard()
     }
 
     pub(crate) fn discard(self) -> Result<()> {
@@ -115,4 +118,38 @@ impl BeforeFiles {
         self.usage.discard()?;
         self.pending.discard()
     }
+}
+
+/// Set the `sameDocument` marker of each equal view that repeats its current page, and
+/// return the equal routes whose before documents the generation keeps: the views of a
+/// removed entry and the documents that do not repeat their current page.
+fn mark_equal_views(
+    generation: &dyn RenderGeneration,
+    equal: BTreeSet<String>,
+    result: &ComparisonResult,
+    details: &mut BTreeMap<String, EntryDetail>,
+    removed: &BTreeMap<String, EntryDetail>,
+) -> Result<Vec<String>> {
+    let facts = DocumentFacts::new(result);
+    let mut kept = Vec::new();
+    for route in equal {
+        let plan = generation
+            .plans()
+            .get(&route)
+            .ok_or(InternalError::IncompleteDocuments)?;
+        let entry = &generation.catalogue().model.entries[plan.entry];
+        let path = &entry.metadata.path;
+        if removed.contains_key(path)
+            || !same_document(
+                result.after.as_ref(),
+                entry,
+                details.get_mut(path),
+                plan,
+                facts.same_document(&route),
+            )
+        {
+            kept.push(route);
+        }
+    }
+    Ok(kept)
 }
