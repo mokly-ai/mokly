@@ -24,10 +24,19 @@ const LOADING = "Loading description…";
 const FAILED = "Description couldn’t be loaded.";
 /** The detail id of a family file that another deployment wrote. */
 const OTHER_DETAIL_ID = "1".repeat(64);
+/** The source path that the index fixture gives the home screen. */
+const HOME_SOURCE = "specs/product/browse/home.mockup.tsx";
 
 /** The head of the shown shell. */
 function inspectHead(view: Awaited<ReturnType<typeof renderPublicationShell>>) {
   return within(view.view.getByRole("region", { name: "Details" }));
+}
+
+/** The value of the head's Path row and Source row, as their text. */
+function pathAndSource(head: ReturnType<typeof inspectHead>) {
+  const value = (label: string) =>
+    head.queryByText(label)?.nextElementSibling?.textContent;
+  return { path: value("Path"), source: value("Source") };
 }
 
 test("a screen's head waits for its family file, then shows its description, rationale and related docs", async (t) => {
@@ -36,6 +45,8 @@ test("a screen's head waits for its family file, then shows its description, rat
   const head = inspectHead(shell);
   assert.equal(head.getByRole("heading", { level: 2 }).textContent, "Home");
   assert.equal(head.getByRole("status").textContent, LOADING);
+  // The index gives the Details rows, so they show while the text waits.
+  assert.deepEqual(pathAndSource(head), { path: HOME, source: HOME_SOURCE });
   assert.equal(head.queryByText("The landing screen.")?.textContent, undefined);
   assert.equal(head.queryByText("Related docs")?.textContent, undefined);
   assert.equal(
@@ -69,6 +80,7 @@ test("after the route's detail failed, the head's Try again loads it again", asy
   const head = inspectHead(shell);
   assert.equal(head.getByRole("alert").textContent, FAILED);
   assert.equal(head.queryByRole("status")?.textContent, undefined);
+  assert.deepEqual(pathAndSource(head), { path: HOME, source: HOME_SOURCE });
 
   fireEvent.click(head.getByRole("button", { name: "Try again" }));
   assert.deepEqual(

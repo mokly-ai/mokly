@@ -19,7 +19,7 @@
   - The design catalogue shows each shipped screen state. On 2026-11-17 `design/browse/appearance/status/error` was the only screen that showed the stage failure. A branch replaced that screen with another failure state by mistake. The review found it, and the branch restored the screen.
   - The Canvas redesign, #488 on 2026-11-24, removed the `design/browse` folder. The stage failure now shows in the failed states of three artboards: `design/canvas/loading/entry`, `design/canvas/stage/document` and `design/canvas/flows/tour`.
   - Each of the three draws the failure with `DetailsCard` at `canvas/loading/parts/stage_state.tsx:99-116`. `DetailsCard` copies the title and the body of `StageFailure` into the design part `EmptyState`. It does not render the shipped `StageFailure`.
-  - `examples/basic/specs/design/library/README.md:16-21` says that each part that a package component provides renders the package component, and that no artboard keeps a copy of its markup.
+  - `examples/basic/specs/design/library/README.md:18-23` says that each part that a package component provides renders the package component, and that no artboard keeps a copy of its markup.
 - **Problem:** No check notices when a change removes the only mockup of a shipped state. The mockups of the stage failure copy its text, so a change of `StageFailure` does not show in them either.
 - **Impact if no action:** A later change can delete the depiction of a shipped state, and only a review can catch it.
 - **Root question:** How does the repository notice that a shipped state lost its only mockup?

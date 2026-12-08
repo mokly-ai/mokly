@@ -38,7 +38,7 @@
     sections of `docs/protocol/mokly-export.md`.
   - `docs/protocol/mokly-package.md:91`, and
     `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:349-350`.
+  - `examples/basic/specs/design/library/README.md:353-354`.
   - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
     validation and publish that this repository runs uses `--strict`, so
     both errors and warnings must be fixed in source." A `base-dependencies`

@@ -116,8 +116,8 @@ function lightOnlyDesign(details: PendingDetails | undefined) {
  * light version under Dark, and the head's label then says so. A removed
  * document loads its reading frame from its own preview file, apart from
  * its detail. So while the detail loads, or after its load failed, the
- * frame still shows the previous version, with no Try again, and only
- * the head waits or fails. On a phone, the Inspect sheet is then open.
+ * frame still shows the previous version, and only the head waits or fails.
+ * On a phone, the Inspect sheet is then open.
  */
 function LightOnly({
   details,
@@ -214,7 +214,7 @@ export const canvasRemovedDocumentScreen = defineScreen({
       removedState(
         "inspect-unavailable",
         "Inspect unavailable",
-        "Payment terms on Inspect after its detail could not be loaded. The reading frame still shows the previous version, with no Try again. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
+        "Payment terms on Inspect after its detail could not be loaded. The reading frame still shows the previous version. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.failed} viewport={viewport} />
         ),

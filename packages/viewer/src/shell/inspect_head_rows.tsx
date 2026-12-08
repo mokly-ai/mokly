@@ -7,7 +7,6 @@
  * waits for the entry's text. `@mokly/ui/metadata-row` draws the rows.
  */
 
-import type { DetailMetadata } from "@mokly/model";
 import {
   MetadataCode,
   MetadataPath,
@@ -70,15 +69,18 @@ export function EntryDetailRows({
   changedViews,
   crumbs,
   entry,
-  text,
+  relatedDocs,
 }: {
   catalogue: Catalogue;
   changedViews: readonly ChangedView[] | undefined;
   /** The crumbs of the entry's folders, as its head gives them. */
   crumbs: readonly CatalogueCrumb[];
   entry: ShellCatalogueRoutedEntry;
-  /** The entry's text, once every route detail arrived. */
-  text: DetailMetadata | undefined;
+  /**
+   * The entry's related docs, once every route detail arrived, and none
+   * before, so that no other row can wait for the text.
+   */
+  relatedDocs: readonly string[];
 }) {
   const store = useShellStore();
   const removed = catalogue.removedEntries.find(
@@ -87,7 +89,6 @@ export function EntryDetailRows({
   const movedFrom = removed
     ? undefined
     : branchPoints(catalogue).previousPath(entry);
-  const relatedDocs = text?.relatedDocs ?? [];
   return (
     <>
       <MetadataRow label="Path" mark="data-inspect-path">

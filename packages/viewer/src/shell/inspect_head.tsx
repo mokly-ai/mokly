@@ -84,7 +84,7 @@ export function EntryInspectHead({
           changedViews={changedViews}
           crumbs={head.crumbs}
           entry={entry}
-          text={text}
+          relatedDocs={text?.relatedDocs ?? []}
         />
         {aside}
       </InspectHead>
