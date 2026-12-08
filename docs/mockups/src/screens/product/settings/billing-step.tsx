@@ -4,7 +4,11 @@ import type { Viewport } from "@mokly/mokly";
 
 import { RepositoryStepBeneath } from "../account/choose-repository-screen";
 import { CliFormBeneath } from "../account/cli-form-screen";
-import { setupBilling, setupBillingClose } from "../setup-destinations";
+import {
+  setupBilling,
+  setupBillingBack,
+  setupBillingClose,
+} from "../setup-destinations";
 import type { SetupForm } from "../setup-destinations";
 
 import { FreePlan } from "./billing-plans";
@@ -23,9 +27,10 @@ const formBeneath = {
  * wide surface the settings dialog opens over that form, which stays beneath
  * it as the reader left it, and Close returns to it. A setup form names no
  * project, so the rail has no Project section. On a compact surface the
- * full-screen Billing route replaces the form, as every pane's route does.
- * The form decides the page beneath, Close and the rail, so the dialog cannot
- * open over one form and close to the other.
+ * full-screen Billing route replaces the form, as every pane's route does,
+ * and the bar's way back returns to the form, named by its title, in place of
+ * the settings index. The form decides the page beneath, Close, the way back
+ * and the rail, so the pane cannot open over one form and return to the other.
  */
 function SetupBillingPane({
   form,
@@ -45,6 +50,7 @@ function SetupBillingPane({
       absent={projectPanes}
       beneath={<Beneath />}
       close={setupBillingClose(form)}
+      back={setupBillingBack(form)}
     >
       <FreePlan role="owner" />
     </SettingsSurface>

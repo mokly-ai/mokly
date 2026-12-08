@@ -79,11 +79,24 @@ function Rail({
   );
 }
 
+/** A way back that names where it leads. */
+interface WayBack {
+  label: string;
+  to: string;
+}
+
+/** The compact bar's way back from a pane that the settings index opened. */
+const settingsIndex: WayBack = {
+  label: "Settings",
+  to: "product/settings/sections",
+};
+
 /**
  * Closing settings returns to the viewer the dialog opened over. From a pane
- * the bar returns to the settings index instead, which is a real screen.
+ * the bar goes back instead, named for where it leads: the settings index,
+ * which is a real screen, or the page that the pane was opened over.
  */
-function LayerBar({ current }: { current: SurfaceId }) {
+function LayerBar({ current, back }: { current: SurfaceId; back: WayBack }) {
   return (
     <>
       {current === "sections" ? (
@@ -95,9 +108,9 @@ function LayerBar({ current }: { current: SurfaceId }) {
           to="product/viewer/standalone"
         />
       ) : (
-        <MockLink className="fo-layer-back" to="product/settings/sections">
+        <MockLink className="fo-layer-back" to={back.to}>
           <Icon name="back" size={16} />
-          Settings
+          {back.label}
         </MockLink>
       )}
       <Brand />
@@ -112,7 +125,8 @@ function LayerBar({ current }: { current: SurfaceId }) {
  * it is inert, so the dialog carries the document's single main landmark and
  * heading. A pane drawn over the page that opened it, such as Billing over a
  * setup form, draws that page beneath the dialog instead, inert and with no
- * landmark of its own, and Close returns to it.
+ * landmark of its own, and Close returns to it. On mobile its bar's way back
+ * returns to that page too.
  */
 export function SettingsSurface({
   pane,
@@ -126,6 +140,7 @@ export function SettingsSurface({
   macApp = false,
   beneath,
   close = "product/viewer/standalone",
+  back = settingsIndex,
   children,
 }: {
   pane: SurfaceId;
@@ -161,6 +176,11 @@ export function SettingsSurface({
   beneath?: ReactNode;
   /** The drawing that the dialog's Close returns to. */
   close?: string;
+  /**
+   * The mobile bar's way back from the pane: the settings index, or the page
+   * that the pane was opened over, named by its title.
+   */
+  back?: WayBack;
   children: ReactNode;
 }) {
   const heading = <h1 className="fo-dialog-title">{title}</h1>;
@@ -187,7 +207,7 @@ export function SettingsSurface({
       <SettingsLayer
         moklyInstance={"settings-" + pane}
         label="Settings"
-        bar={<LayerBar current={pane} />}
+        bar={<LayerBar current={pane} back={back} />}
         header={heading}
       >
         {children}

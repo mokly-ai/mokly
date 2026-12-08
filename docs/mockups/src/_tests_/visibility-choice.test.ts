@@ -3,7 +3,8 @@
  * Create project at the plan's default, with the line that says who can open
  * the project's publications, the plan consequence of Private on the free
  * plan for an owner and for everyone else, and the Billing pane that an
- * owner's Open billing opens over the form that offered it.
+ * owner's Open billing opens over the form that offered it, whose ways out
+ * return to that form.
  */
 
 import assert from "node:assert/strict";
@@ -228,9 +229,9 @@ test("on Team the choice starts at Private and asks nothing of the plan", () => 
     }
 });
 
-test("Open billing opens the Billing pane over the form that offered it, or in its place", () => {
+test("Open billing opens the Billing pane over the form that offered it, or in its place, and its way out returns to that form", () => {
   // Each form's Billing drawing, the form's title, and the form with Private
-  // chosen that the dialog's Close returns to.
+  // chosen that the dialog's Close and the compact bar's way back return to.
   for (const [id, form, close] of [
     [
       "product/settings/billing/repository-step",
@@ -277,5 +278,18 @@ test("Open billing opens the Billing pane over the form that offered it, or in i
       ["You", "Workspace"],
       where,
     );
+    // On a compact surface the bar goes back to that same form, in place of
+    // the settings index, named by the title that the form's heading shows.
+    const back = only(drawnPage(id, "mobile").main, "fo-layer-back");
+    assert.deepEqual([label(back), destination(back)], [form, close], id);
   }
+  // The Billing route that the settings index opens goes back to the index.
+  const index = only(
+    drawnPage("product/settings/billing", "mobile").main,
+    "fo-layer-back",
+  );
+  assert.deepEqual(
+    [label(index), destination(index)],
+    ["Settings", "product/settings/sections"],
+  );
 });

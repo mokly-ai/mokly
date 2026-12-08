@@ -5,8 +5,9 @@
  * project, or between the two forms of setup's third step, takes that fact as
  * a required argument. No link can then draw one workspace while its reader
  * stands in the other, show a build that the new project can never run, show
- * a visibility the new project does not have, or open Billing over a form the
- * reader did not leave.
+ * a visibility the new project does not have, open Billing over a form the
+ * reader did not leave, or return from Billing to a form the reader did not
+ * leave.
  */
 
 import type { Visibility } from "../../fixtures/product-states";
@@ -70,6 +71,28 @@ export function setupBillingClose(form: SetupForm): string {
   return form === "repository"
     ? "product/account/choose-repository/private"
     : "product/account/choose-repository/cli/private";
+}
+
+/**
+ * Each setup form's title, which its heading shows. A control that leads to a
+ * form names it by this title, as the Workspace pane names the setup step
+ * that its empty state opens.
+ */
+const setupFormTitles = {
+  repository: "Choose a repository",
+  cli: "Publish with the CLI",
+} as const satisfies Record<SetupForm, string>;
+
+/**
+ * The compact bar's way back from that Billing pane's full-screen route: the
+ * same form that Close returns to on a wide surface, named by its title, as
+ * the bar names the settings index that it returns to otherwise.
+ */
+export function setupBillingBack(form: SetupForm): {
+  label: string;
+  to: string;
+} {
+  return { label: setupFormTitles[form], to: setupBillingClose(form) };
 }
 
 /**
