@@ -24,14 +24,16 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `github-webhook-secret` | API webhook verification / GitHub App owner                                            | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
 | `e2b-api-key`           | API cloud build sandboxes / E2B team owner                                             | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
 | `title-key`             | API session titles / Anthropic account owner                                           | See [enablement, rotation and revocation](#session-title-key).                                                                                                               |
+| `anthropic-api-key`     | API model gateway, Mokly credits / Anthropic account owner                             | See [Mokly keys](./mokly-keys.md).                                                                                                                                           |
 | `publish-smoke-token`   | Operator publish proof / project owner                                                 | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
 | `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner                                  | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
 | `stripe-secret-key`     | API billing provider / Stripe account owner                                            | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
 | `stripe-webhook-secret` | API webhook verification / Stripe account owner                                        | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
 
 The chart mounts all three GitHub secrets into the API only when
-`github.enabled` is true, `e2b-api-key` only when `builds.enabled` is true, and
-`title-key` only when `sessionTitles.enabled` is true;
+`github.enabled` is true, `e2b-api-key` only when `builds.enabled` is true,
+`title-key` only when `sessionTitles.enabled` is true, and `anthropic-api-key`
+only when `moklyCredits.enabled` is true;
 the entrypoint maps them to the runtime's secret
 environment variables. Disabled environments need no active GitHub secret
 versions. Disabled builds need no active E2B key version. The two API Stripe secrets follow the same rule under `billing.enabled`,
@@ -161,8 +163,8 @@ account** annotated on each Kubernetes service account. Foundation passes its
 created account emails to `modules/secrets`, which owns one scoped
 `google_secret_manager_secret_iam_member.workload` binding per workload/secret.
 The API reads its signing key, three GitHub secrets and (for stable environments)
-Postmark token, two Stripe credentials, E2B key, agent login key list and title
-key. Catalogue reads only its signing
+Postmark token, two Stripe credentials, E2B key, agent login key list, title
+key and Mokly key. Catalogue reads only its signing
 key. Neither workload reads `stripe-catalogue-key`.
 Workloads cannot read origin TLS credentials or the operator's publish token. The namespace-specific
 Kubernetes-to-Google Workload Identity binding also serves Cloud SQL and GCS.

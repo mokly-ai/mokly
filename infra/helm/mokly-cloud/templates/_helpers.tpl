@@ -104,6 +104,14 @@
 {{- fail "Billing is not enabled in PR environments" -}}
 {{- end -}}
 {{- end -}}
+{{- if .Values.moklyCredits.enabled -}}
+{{- if hasPrefix "preview-pr-" $env -}}
+{{- fail "Mokly credits are not enabled in PR environments" -}}
+{{- end -}}
+{{- if not .Values.agentLogins.enabled -}}
+{{- fail "Mokly credits require agentLogins.enabled" -}}
+{{- end -}}
+{{- end -}}
 {{- include "mkc.validateBuilds" . -}}
 {{- range $name := list "api" "app" "catalogue" -}}
 {{- $workload := index $.Values $name -}}

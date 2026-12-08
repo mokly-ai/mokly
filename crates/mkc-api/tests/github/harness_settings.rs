@@ -5,6 +5,7 @@ use std::net::SocketAddr;
 
 use mkc_config::builds::BuildSettings;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
 use mkc_config::title_key::TitleKey;
@@ -58,6 +59,7 @@ pub(super) fn settings_url(
         }),
         billing: None,
         secret_keys: Vec::new(),
+        mokly_claude_key: MoklyKey::Off,
         http_loopback: false,
         title_key: TitleKey::Off,
         publications: PublicationSettings {

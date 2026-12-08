@@ -48,9 +48,12 @@ the model gateway to open.
 model gateway. `insert_agent_turn` writes the turn's session, the login ID of
 its token, the token's digest, its start and its expiry. `agent_turn_permits`
 is true only while the record has the given digest, no revocation and no
-end. `revoke_agent_turn` sets the revocation time once, for a matching digest
-only, and `end_agent_turn` sets the end time once. A `NewAgentTurn` also
-names the starter's GitHub grant, when the starter has one.
+end. `agent_turn_payer` reads the payer of a turn as an `AgentTurnPayer`: the
+workspace of the project in which the turn runs, and the starter of the turn's
+session. It is `None` for an unknown turn. `revoke_agent_turn` sets the
+revocation time once, for a matching digest only, and `end_agent_turn` sets
+the end time once. A `NewAgentTurn` also names the starter's GitHub grant,
+when the starter has one.
 
 [`ScopedTokens`](./src/scoped_tokens.rs) keeps the scoped GitHub tokens of
 each turn, sealed for their rows. A turn runs while its record has no
@@ -260,7 +263,7 @@ service.
 
 - [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub facts (`AgentBranchRead`, `BranchPullRequest` and `FirstSession`), and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
-- [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns` and `NewAgentTurn`, the turn records that the model gateway writes, checks and revokes.
+- [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns`, `NewAgentTurn` and `AgentTurnPayer`, the turn records that the model gateway writes, checks and revokes, and the payer of a turn that its usage sink charges.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, close and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep`, `ClaimedScopedToken` and `ScopedTokenClose`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.

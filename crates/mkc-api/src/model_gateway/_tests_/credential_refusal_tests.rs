@@ -6,6 +6,7 @@
 use axum::http::{HeaderName, StatusCode, header};
 use chrono::{TimeDelta, Utc};
 use mkc_github_interface::user_tokens::{Error, Result, ScopedToken};
+use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
 use runner_protocol::credentials::TurnCredential;
 use tower::ServiceExt;
@@ -58,7 +59,8 @@ async fn stopped_expired_and_unknown_turns_get_401_with_no_scoped_call() {
     let (ended, ended_credential) = start_turn(&fixture, issuer, login);
     let (_, running) = start_turn(&fixture, issuer, login);
     let three_hours_ago = api_now() - TimeDelta::hours(3);
-    let (_, expired) = start_turn_at(&fixture, issuer, Reader::Owner, login, three_hours_ago);
+    let personal = TurnLogin::Personal(login);
+    let (_, expired) = start_turn_at(&fixture, issuer, Reader::Owner, personal, three_hours_ago);
     let revocation = fixture.router.clone().oneshot(revoke_request(&revoked));
     assert_eq!(revocation.await.unwrap().status(), StatusCode::NO_CONTENT);
     let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(ended, Utc::now());

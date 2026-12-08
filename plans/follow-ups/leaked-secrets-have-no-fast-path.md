@@ -1,0 +1,38 @@
+# Leaked secrets have no fast path
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, the wider fix that the finding check of review item 1604 split off in round 2.
+- **Location:** `docs/ops/secrets.md:16-31` (the rotation column of the Inventory table), `:440-453` (the rotation of the key list, in "Agent Login Encryption Keys") and `:516-520` (the delete-first revocation of "Session Title Key"); `docs/ops/mokly-keys.md:72-79` (the leak paragraph of "Put A New Key In Place"). Other rotations in `docs/ops/secrets.md`: the Cloudflare API token (`:84-85`), the apply token (`:92-94`), the Pages token (`:113-114`), the Worker token (`:124-125`), the desktop release secrets (`:224-231`), the catalogue signing material (`:386`), the Origin CA (`:536`) and the DNS token (`:544`).
+- **Reason:** The fix reaches the rotations of secrets that the branch did not change, and several of them are on `origin/main`.
+
+- **Terms:**
+  - **Rotation:** an operator's steps that put a new value of a secret in place and end the old value.
+  - **Fast path:** steps that end a leaked value at its owner first, and accept that its consumer fails until it runs the new value.
+  - **Key list:** the setting `MKC_SECRET_KEYS`, whose keys seal the stored agent logins and the GitHub grants (a sealed value is one encrypted with a key of the list) and sign the turn tokens that let a sandbox reach the model gateway during one turn.
+  - **Mokly key and title key:** Mokly's own Anthropic API keys, `MKC_ANTHROPIC_API_KEY` for turns on Mokly credits and `MKC_TITLE_KEY` for session titles.
+- **Background:**
+  - Each row of the Inventory table of `docs/ops/secrets.md` gives the rotation of one secret. Most provider rotations roll the API before they revoke the old value, for example "Replace Postmark server token, add version, roll API, revoke old token after smoke" and "Add replacement App key, roll API, then revoke the old key".
+  - Some secrets have consumers other than the API: the deploy workflow reads `stripe-catalogue-key`, the ingress uses the origin TLS secrets, the operator holds `publish-smoke-token`, and the desktop release workflow reads its own secrets.
+  - The rotation of the key list takes two restarts and keeps the previous first key valid for at least 2 hours 10 minutes after the second one, because that key still checks the turn tokens that it signed. No code seals a stored value again with a new key, so a leaked key stays in the list for as long as any value that it sealed exists.
+  - Two pages already give a fast path: "Session Title Key" deletes a revoked title key at Anthropic first, and `docs/ops/mokly-keys.md` deletes a leaked Mokly key first and warns that turns on Mokly credits fail until the restart ends.
+  - API secrets are read at process start, so a new value needs a restart (`docs/ops/secrets.md:394` and `:513`, `docs/protocol/cloud/preview-sign-in.md:101`, `docs/ops/mokly-keys.md:26`).
+- **Problem:** The other rotations give no fast path. An operator who follows them after a leak keeps the leaked value valid for the length of a rollout, or for at least 2 hours 10 minutes for the key list.
+- **Impact if no action:** A leaked provider token, App key or Stripe key keeps working while its consumer rolls out, and the holder can use it in that time.
+- **Root question:** How does an operator end the use of a leaked secret of `docs/ops/secrets.md` at once, and what does its consumer do until the new value is in place?
+- **Options:**
+  - **A.** Add a fast path to each rotation in the Location that lacks one, in its own words, next to its rotation. Effort: Medium.
+  - **B.** Add one leak rule to `docs/ops/secrets.md`: end the leaked value at its owner first, accept that its consumer fails until it runs the new value, then follow the rotation of that secret. Give the internal keys, such as the key list and the catalogue signing key, their own lines, because no outside owner ends them and a dropped key leaves its sealed values unreadable. The Mokly key page and "Session Title Key" link the rule and keep only their own effects. Effort: Medium.
+  - **C.** Reload each API secret with no restart. The entrypoint `infra/docker/entrypoint.sh:8-18` stops exporting the mounted files once at start, the API reads them again, and the Secret Manager CSI driver's rotation is turned on in the `secret_manager_config` block of `infra/terraform/modules/gke/main.tf:56-58`, which the Foundation root (`infra/terraform/foundation/main.tf:41`) applies. It changes the rule that API secrets are read at start, in each page above. Effort: Large.
+- **Left out:** A second value of each secret that serves during a rotation. For the Mokly key it breaks a requirement in force: `docs/protocol/cloud/model-gateway.md:66-72` records the choice of an operator alert rather than a second key. For a provider token, the provider's own overlap rules already set how two values live side by side.
+- **Wider fix:** B. One rule covers each secret of the file, new ones included.
+- **Previous examples:** The leak paragraph of `docs/ops/mokly-keys.md` and the revocation of "Session Title Key", which each give the fast path for one key only.
+- **Related:**
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: a shared cause. A dropped key of the key list leaves GitHub grants that read as usable, so B's line for the key list must name that effect.
+  - `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: its option D edits the same rotation steps of the key list (`docs/ops/secrets.md:440-453`).
+  - `plans/follow-ups/desktop-certificate-rotation-revokes-shipped-apps.md`: options that conflict. Its option B adds a step for a leaked `CSC_LINK` certificate, and a revocation of that certificate stops every shipped macOS app, not only until a rollout ends. B here must keep that case apart.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`: it splits `docs/ops/secrets.md`, so B's rule gives that split more anchors to move.
+  - `plans/follow-ups/preview-app-secrets-not-rotated.md`: a weaker link. Its task rotates preview GitHub App secrets with the rotation column that this item changes.
+  - `plans/follow-ups/unusable-preview-verifier-stops-the-api.md`: a weaker link. It leaves out a reload at run time, the approach of option C here, because a reload changes the rule that the API reads its settings at start.
+- **Recommendation:** B. It puts the rule in one place, and each key page keeps only what its consumer does while the key is gone.
+- **Action:** fix after merge, apply B, because it edits rotations that this branch does not change. It adds no gate, no stored format and no shipped output, so it needs no answer from Cal.

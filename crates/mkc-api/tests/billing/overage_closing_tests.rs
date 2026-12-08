@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use chrono::Duration;
+use mkc_billing::entitlements::Entitlements;
 use mkc_billing::error::Error as BillingError;
 use mkc_billing::lifecycle::{BillingLifecycle, SubscriptionLifecycle};
 use mkc_billing::overage_worker::DatabaseOverageWorker;

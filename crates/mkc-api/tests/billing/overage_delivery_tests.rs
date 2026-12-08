@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use chrono::{DateTime, Duration, Utc};
 use diesel::prelude::*;
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
 use mkc_billing::overage_worker::DatabaseOverageWorker;
 use mkc_billing::worker::worker::BillingDeliveryWorker;
 use mkc_billing_interface::error::{Error, ProviderDetail};

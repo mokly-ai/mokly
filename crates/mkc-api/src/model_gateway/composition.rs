@@ -1,12 +1,14 @@
-//! Compose the gateway with its Postgres stores, the turn issuer, the source
-//! of the members' GitHub tokens, and the API's Git credential route in front
-//! of the gateway.
+//! Compose the gateway with its Postgres stores, its usage sink, the turn
+//! issuer, the source of the members' GitHub tokens, and the API's Git
+//! credential route in front of the gateway.
 
 use std::sync::Arc;
 
 use axum::Router;
 use mkc_auth::runtime::Runtime;
+use mkc_billing::entitlements::Entitlements;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_github_interface::user_tokens::UserTokens;
 use mkc_store_interface::store::Store;
 use runner_sidecar::logins::LoginStore;
@@ -22,8 +24,10 @@ use super::github_logins::GitHubApp;
 use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
 use super::login_store::PostgresLoginStore;
+use super::mokly_keys::served_key;
 use super::revocation_store::PostgresRevocationStore;
 use super::token_source::GatewayTokenSource;
+use super::usage_sink::MoklyUsageSink;
 
 /// The path under which the API serves the gateway routes.
 const GATEWAY_PATH: &str = "/gateway";
@@ -63,6 +67,14 @@ impl ModelGateway {
     }
 }
 
+/// What the gateway needs to serve and charge Mokly credits.
+pub(crate) struct MoklyCredits {
+    /// The `MKC_ANTHROPIC_API_KEY` setting. Only a set key serves Mokly credits.
+    pub(crate) key: MoklyKey,
+    /// The policy that checks and charges the Mokly credits of each turn.
+    pub(crate) entitlements: Arc<dyn Entitlements>,
+}
+
 /// Compose the gateway over the logins and grants that `key_ring` sealed and
 /// the turn rows.
 ///
@@ -70,6 +82,11 @@ impl ModelGateway {
 /// `github`, the API's GitHub settings, the gateway holds no GitHub login.
 /// `user_tokens` is GitHub's scoped-token call of the Git credential route;
 /// without it, the route makes no token.
+/// The Mokly key setting logs one line here, as `served_key` says.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The gateway's stores, its GitHub parts, and its Mokly credits."
+)]
 pub(crate) fn compose(
     key_parts: &[(String, [u8; 32])],
     key_ring: Arc<KeyRing>,
@@ -78,22 +95,30 @@ pub(crate) fn compose(
     api_origin: &str,
     github: Option<&GitHubSettings>,
     user_tokens: Option<Arc<dyn UserTokens>>,
+    credits: MoklyCredits,
 ) -> Result<ModelGateway> {
     let github = github
         .map(GitHubApp::new)
         .transpose()
         .context("read the GitHub token URL")?;
-    let logins = Arc::new(PostgresLoginStore::new(
-        store.clone(),
-        key_ring.clone(),
-        runtime.clone(),
-        github,
-    ));
+    let MoklyCredits { key, entitlements } = credits;
+    let logins = PostgresLoginStore::new(store.clone(), key_ring.clone(), runtime.clone(), github)
+        .with_mokly_key(served_key(key));
+    let mokly_credits = logins.holds_mokly_key();
     let route = RouteParts {
         keys: key_ring,
         user_tokens,
     };
-    assemble(key_parts, logins, store, runtime, api_origin, route)
+    assemble(
+        key_parts,
+        Arc::new(logins),
+        store,
+        runtime,
+        api_origin,
+        mokly_credits,
+        entitlements,
+        route,
+    )
 }
 
 /// What the Git credential route needs beside the gateway's own parts.
@@ -106,20 +131,34 @@ pub(super) struct RouteParts {
 
 /// Compose the gateway with the given login store, and the Git credential
 /// route with `route`.
+///
+/// `mokly_credits` says whether `logins` holds a Mokly key, and
+/// `entitlements` checks and charges the Mokly credits of each turn.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The gateway's parts, its Mokly credits, and the route's parts."
+)]
 pub(super) fn assemble(
     key_parts: &[(String, [u8; 32])],
     logins: Arc<dyn LoginStore>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     api_origin: &str,
+    mokly_credits: bool,
+    entitlements: Arc<dyn Entitlements>,
     route: RouteParts,
 ) -> Result<ModelGateway> {
     let keys = derive_keys(key_parts).context("derive turn-token keys")?;
+    let usage = MoklyUsageSink::new(store.clone(), runtime.clone(), entitlements.clone());
     let gateway = Gateway::new(GatewaySettings {
         keys: keys.verifying,
         logins,
-        revocations: Arc::new(PostgresRevocationStore::new(store.clone(), runtime.clone())),
-        usage: None,
+        revocations: Arc::new(PostgresRevocationStore::new(
+            store.clone(),
+            runtime.clone(),
+            entitlements,
+        )),
+        usage: Some(Arc::new(usage)),
     })
     .context("initialize model gateway")?;
     let gateway = Arc::new(gateway);
@@ -134,6 +173,7 @@ pub(super) fn assemble(
             keys.signing,
             gateway_url,
             git_credential_url,
+            mokly_credits,
         )),
         github_tokens: github_tokens.clone(),
         git_credentials: Arc::new(DatabaseGitCredentials {

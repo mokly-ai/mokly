@@ -5,13 +5,15 @@
 //! keeps its login until it ends. Model logins never rotate, so they take no
 //! rotation right and are named for no renewal. The members' GitHub grants are
 //! the GitHub logins: they rotate under a lease on their row, and the idle
-//! ones are named for renewal.
+//! ones are named for renewal. Mokly's own key is a hidden model login that
+//! the store holds in memory.
 
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use mkc_auth::runtime::Runtime;
 use mkc_store_interface::store::Store;
+use runner_protocol::sensitive::SensitiveString;
 use runner_sidecar::logins::{
     GitHubLogin, LoginId, LoginRefusal, LoginStore, LoginStoreError, ModelLogin, TokenLock,
 };
@@ -19,6 +21,7 @@ use runner_sidecar::logins::{
 use crate::secret_sealing::KeyRing;
 
 use super::github_logins::GitHubApp;
+use super::mokly_keys::{MOKLY_CLAUDE_LOGIN_ID, report_refusal};
 
 /// The login store that opens the sealed logins and grants of Postgres.
 pub(super) struct PostgresLoginStore {
@@ -30,10 +33,14 @@ pub(super) struct PostgresLoginStore {
     pub(super) runtime: Arc<dyn Runtime>,
     /// The App that refreshes the grants, or `None` without GitHub settings.
     pub(super) github: Option<GitHubApp>,
+    /// Mokly's Anthropic API key, or `None` while the API serves no Mokly credits.
+    pub(super) mokly_key: Option<SensitiveString>,
 }
 
 impl PostgresLoginStore {
     /// Open logins and grants with `keys`, the key ring that sealed them.
+    ///
+    /// The store holds no Mokly key until `with_mokly_key` gives it one.
     pub(super) fn new(
         store: Arc<dyn Store>,
         keys: Arc<KeyRing>,
@@ -45,13 +52,23 @@ impl PostgresLoginStore {
             keys,
             runtime,
             github,
+            mokly_key: None,
         }
+    }
+
+    /// Serve `mokly_key` as the login that turns on Mokly credits name.
+    pub(super) fn with_mokly_key(mut self, mokly_key: Option<SensitiveString>) -> Self {
+        self.mokly_key = mokly_key;
+        self
     }
 }
 
 #[async_trait]
 impl LoginStore for PostgresLoginStore {
     async fn model_login(&self, id: &str) -> Result<Option<ModelLogin>, LoginStoreError> {
+        if id == MOKLY_CLAUDE_LOGIN_ID {
+            return Ok(self.mokly_login());
+        }
         self.read_model_login(id).await
     }
 
@@ -76,6 +93,10 @@ impl LoginStore for PostgresLoginStore {
         refusal: LoginRefusal,
     ) -> Result<(), LoginStoreError> {
         match id {
+            LoginId::Model(id) if id == MOKLY_CLAUDE_LOGIN_ID => {
+                report_refusal(refusal);
+                Ok(())
+            }
             LoginId::Model(id) => self.mark_model_refused(id, refusal).await,
             LoginId::GitHub(id) => self.mark_github_refused(id).await,
         }

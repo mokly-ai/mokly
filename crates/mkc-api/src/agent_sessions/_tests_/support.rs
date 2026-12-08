@@ -11,6 +11,7 @@ use axum::http::{Method, Request, header};
 use diesel::{Connection, PgConnection};
 use mkc_auth::runtime::Runtime;
 use mkc_config::github::GitHubSettings;
+use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::secret_keys::SecretKey;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::store::{Callback, Store};
@@ -24,7 +25,6 @@ use uuid::Uuid;
 
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
-use crate::github_providers::GitHubProviderFactory;
 use crate::model_gateway::composition::ModelGateway;
 use crate::session_titles::composition::Titles;
 
@@ -105,50 +105,38 @@ impl Fixture {
 
     pub(super) fn with_colliding_names(collide: bool) -> Option<Self> {
         let runtime = Arc::new(test_runtime(collide));
-        Self::build(factory(runtime), None, Vec::new(), false, TitleSetup::off())
+        Self::build(
+            factory(runtime),
+            None,
+            Vec::new(),
+            false,
+            TitleSetup::off(),
+            MoklyKey::Off,
+        )
     }
 
     pub(super) fn with_titles(titles: TitleSetup) -> Option<Self> {
         let runtime = Arc::new(test_runtime(false));
-        Self::build(factory(runtime), None, Vec::new(), false, titles)
-    }
-
-    pub(crate) fn with_agent_logins(
-        secret_keys: Vec<SecretKey>,
-        http_loopback: bool,
-    ) -> Option<Self> {
-        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
         Self::build(
             factory(runtime),
             None,
-            secret_keys,
-            http_loopback,
-            TitleSetup::off(),
+            Vec::new(),
+            false,
+            titles,
+            MoklyKey::Off,
         )
     }
 
-    /// The API with the keys of `secret_keys`, the GitHub settings `github`,
-    /// and the GitHub providers that `providers` composes. Development HTTP
-    /// endpoints on loopback hosts are allowed.
-    pub(crate) fn with_github(
-        providers: Arc<dyn GitHubProviderFactory>,
-        github: GitHubSettings,
-        secret_keys: Vec<SecretKey>,
-    ) -> Option<Self> {
-        let mut factory = factory(Arc::new(test_runtime(false).no_verify_in_drop()));
-        factory.github = providers;
-        Self::build(factory, Some(github), secret_keys, true, TitleSetup::off())
-    }
-
     /// The API that `factory` composes over a seeded scratch schema, with
-    /// `github` as its GitHub settings and the title key and title model
-    /// factory of `titles`.
+    /// `github` as its GitHub settings, the title key and title model factory
+    /// of `titles`, and `mokly_key` as its Mokly key setting.
     pub(super) fn build(
         factory: ConfiguredApplicationFactory,
         github: Option<GitHubSettings>,
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
         titles: TitleSetup,
+        mokly_key: MoklyKey,
     ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
@@ -163,6 +151,7 @@ impl Fixture {
             secret_keys,
             http_loopback,
             titles.key,
+            mokly_key,
         ))
         .unwrap();
         let store = PgStoreFactory {

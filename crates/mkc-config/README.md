@@ -82,6 +82,14 @@ also a value that is not Unicode, gives `TitleKey::Invalid`. No value of this
 setting fails startup. `TitleSecret` holds the key, with a redacted `Debug`
 and no serialization.
 
+`MKC_ANTHROPIC_API_KEY` is Mokly's own optional Anthropic API key, which pays
+for each turn on Mokly credits. An absent or empty value configures no key.
+A value of 1 to 4,096 visible ASCII characters is the key. Every other value
+is invalid and configures no key. No value of this setting fails startup.
+`read_mokly_key` gives `MoklyKey::Off`, `MoklyKey::Set` or `MoklyKey::Invalid`,
+and `MoklySecret` holds the key, with a redacted `Debug` and no
+serialization.
+
 `BuildConfigProvider` reads the all-or-none `MKC_E2B_API_KEY`,
 `MKC_E2B_BUILD_TEMPLATE` and `MKC_E2B_DEPLOYMENT_ID` group. It requires GitHub
 configuration. The deployment ID accepts 1–63 lowercase letters, digits and
@@ -157,6 +165,7 @@ check compares the documented and the rendered settings in both directions.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
 - [title_key.rs](./src/title_key.rs) — `read_title_key`, `TitleKey` and `TitleSecret`, the optional key of the session title calls.
+- [mokly_keys.rs](./src/mokly_keys.rs) — `read_mokly_key`, `MoklyKey` and `MoklySecret`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.

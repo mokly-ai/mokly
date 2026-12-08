@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: The gateway holds no Mokly key and meters no answer yet, and no turn gets a turn token yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly's own keys, the usage sink and the refusal of a spent pool, and the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn. No request waits for a hold yet. The [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) makes the gateway forward a request on Mokly credits only after Mokly holds its largest cost, and charges each answer to the payer of its hold.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
@@ -27,8 +27,10 @@ session, which would also work in later turns.
 
 ## Where Logins Live
 
-- The gateway reads the logins of [Agent logins](./agent-logins.md) and
-  Mokly's own API keys from Mokly's database, which every API replica shares.
+- The gateway reads the logins of [Agent logins](./agent-logins.md) from
+  Mokly's database, which every API replica shares.
+- The gateway reads Mokly's own API key from the secret store of the API's
+  environment. Every API replica reads the same key.
 - Its login store and its revocation store keep each
   [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
@@ -52,6 +54,22 @@ session, which would also work in later turns.
   own endpoint, or a subscription token.
 - Mokly then marks the login, as
   [Agent logins](./agent-logins.md#refused-logins) says.
+- The gateway also reports a refusal of one of Mokly's own keys. Mokly marks
+  nothing then, and the login order does not change.
+- An alert notifies Mokly's operators of refusals of one of Mokly's own keys,
+  so that an operator puts a new key in place.
+- An invalid stored value of Mokly's own key does not stop the API. The API
+  then holds no Mokly key and serves no Mokly credits, and the same alert
+  notifies the operators. Decision: the API goes on without Mokly credits,
+  rather than failing at start, because an optional key must not stop every
+  route of the API.
+- Decision: an operator alert, rather than a mark that turns Mokly credits
+  off, a second key, an email from the API, a status command, an alert on
+  turns that end with no usage record, the provider account's guards alone, a
+  timed test request, a failed-answer report from agent-runner, or a job that
+  reads the provider's key list or usage report. Reason: only Mokly can
+  replace its key, and a billing failure reaches Mokly's account owner through
+  Anthropic's billing emails.
 
 ## GitHub Logins
 
@@ -90,10 +108,11 @@ session, which would also work in later turns.
   request of a turn whose login was replaced or removed, so the turn ends at
   that request, as [Agent logins](./agent-logins.md#login-order) says.
 - When Mokly holds a usable GitHub user token of the turn's starter, the turn
-  credential carries Mokly's Git credential route. So `git` and `gh` get the GitHub
-  token of the turn while that turn runs, as
+  credential carries Mokly's Git credential route. So `git` and `gh` get the
+  GitHub token of the turn while that turn runs, as
   [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
-  says.
+  says. When the Mokly credits of the turn are spent, they get no token, as
+  [Metering](#metering) says.
 
 ## Services
 
@@ -116,5 +135,10 @@ session, which would also work in later turns.
   every login or two gateways, because Mokly meters only its own keys, and
   the account of a member or a workspace pays for no answer that nobody
   reads.
-- When the Mokly credits of a turn are spent, the gateway refuses the turn's
-  next model request, as [Agent usage](./agent-usage.md#spent-pools) defines.
+- When the Mokly credits of a turn are spent, the gateway refuses each further
+  request of the turn, its Git credential requests included, and the API stops
+  the turn. [Agent usage](./agent-usage.md#spent-pools) defines when the
+  credits are spent.
+- The gateway forwards a model request of a turn on Mokly credits only after
+  Mokly holds the largest cost of the request, as
+  [Agent usage](./agent-usage.md#spent-pools) says.

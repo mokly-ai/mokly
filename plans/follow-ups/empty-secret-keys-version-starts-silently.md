@@ -1,0 +1,36 @@
+# An empty key list version starts silently
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a new problem that the finding check of review item 1602 found in round 1.
+- **Location:** `infra/docker/entrypoint.sh:8-11` (`MKC_SECRET_KEYS=$(cat "$secrets_dir/secret-keys")`); `crates/mkc-config/src/secret_keys.rs:25-30` (`read_secret_keys` gives an empty key list for an empty value), called at `crates/mkc-config/src/settings.rs:216`; `crates/mkc-api/src/application_composition.rs:59-61` (`KeyRing::new` gives no key ring for an empty list); the docs of an empty value in `crates/mkc-api/README.md:66-69` and in `docs/ops/secrets.md`, "Agent Login Encryption Keys".
+- **Reason:** The key list came with the agent logins in commit `bfe2477ba` of 2026-12-04, and this branch did not change how it is read.
+
+- **Terms:**
+  - **Key list:** the setting `MKC_SECRET_KEYS`, a comma-separated list of `keyId:base64url` pairs. It seals the stored agent logins and the GitHub grants, and it gives the turn-token keys of the model gateway.
+  - **Secret version:** one value of a Secret Manager ID, here `mkc-{environment}-secret-keys`, which the chart mounts into the API with CSI while `agentLogins.enabled` is true.
+  - **Stable environment:** `production` or `main-preview`, the two environments that read their secrets from Secret Manager.
+- **Background:**
+  - The API container's entrypoint reads the mounted file with `$(cat …)`, which drops the LF line ends at its end, and exports the result as `MKC_SECRET_KEYS`. A CR stays, and `read_secret_keys` refuses a value with a CR, so the API then stops at start.
+  - `read_secret_keys` gives an empty key list for an empty value. The API then serves no login routes (each answers `operation-unavailable`), serves no model gateway, and keeps no GitHub grant. At each GitHub sign-in or connection, it warns "GitHub grant not kept: no key seals stored secrets" (`crates/mkc-api/src/github/kept_grant.rs:49`).
+  - Secret Manager refuses a version with an empty payload (Google's Secret Manager API reference), but it takes a version that holds only LF line ends.
+  - Every other mounted secret of a stable API either stops the API on a set but empty value (`crates/mkc-config/src/billing.rs:54`, `github.rs:90`, `builds.rs:49`, `settings.rs:147`, and `publications.rs:59` with `:93-99`) or logs its state at start, as the title key and the Mokly key do.
+  - A developer can set an empty `MKC_SECRET_KEYS` on purpose to turn the local login routes off (`crates/mkc-api/README.md:66-69`). The development launcher `scripts/cloud/dev-api.sh:6-12` makes a key only when the setting is unset.
+- **Problem:** A key list version that holds only LF line ends becomes an empty value. A stable API then starts with no login routes and no gateway, and it logs nothing about it at start.
+- **Impact if no action:** An operator who stores such a version by mistake sees healthy pods. Members find that every agent login route refuses them. The cause shows in `GET /v1/configuration`, which says `agentLogins: false`, and in the warning of each later GitHub sign-in.
+- **Root question:** How does an operator learn at start that the key list setting is set but holds no key?
+- **Options:**
+  - **A.** The API logs one warning at start when `MKC_SECRET_KEYS` is set but empty. `mkc-config` has no `tracing`, so the line goes in `mkc-api`, where the composition builds the key ring. Nothing else changes, and a developer's empty value still turns the routes off. Effort: Small.
+  - **B.** A set but empty `MKC_SECRET_KEYS` stops the API with `Error::Invalid("MKC_SECRET_KEYS")`, as most other mounted secrets do. A developer then turns the local login routes off another way, and `crates/mkc-api/README.md` changes. Effort: Small.
+  - **C.** The entrypoint refuses to export an empty mounted file and prints a warning, as it does for a bad `preview-sign-in` verifier. The API then starts as with no setting, with a line in the log. Effort: Small.
+  - **D.** The rotation steps of `docs/ops/secrets.md` check `GET /v1/configuration`, or the start log, after each new version, as `docs/ops/mokly-keys.md` does for the Mokly key. No code changes. Effort: Small.
+- **Left out:** None. Each approach is an option.
+- **Wider fix:** None, because the key list is the only mounted secret that is silent at start, so a fix of this one setting closes the class.
+- **Previous examples:** The `preview-sign-in` block of `infra/docker/entrypoint.sh:20-30`, added in commit `895ad2d1c` on 2026-11-26, skips a bad mounted value with a warning, the shape of option C. `docs/ops/mokly-keys.md` already names the only-line-ends case for the Mokly key.
+- **Related:**
+  - `plans/follow-ups/unusable-preview-verifier-stops-the-api.md`: the same file and the same class, a bad mounted secret value at start. Its entrypoint check has the shape of option C.
+  - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same key list and the same kind of cause, a wrong key list version that the API does not report. Its option C edits the same runbook as option D here.
+  - `plans/follow-ups/key-settings-read-non-unicode-by-name.md`: the same reader `read_secret_keys` and the same class, a key list value that is set but reads as no key list with no warning.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: its leak rule edits the same rotation steps of the key list that option D here edits.
+- **Recommendation:** A. It tells the operator at start and keeps a developer's empty value.
+- **Action:** fix after merge, apply A, because the key list came with an earlier change, and the fix is one log line in the API's composition.

@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [model gateway milestone](../../plans/agents-panel.md#milestone-8-model-gateway) adds Mokly credits and their meter to the gateway, the [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) adds the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
@@ -24,10 +24,11 @@ agent branch holds.
 
 The API serves the model gateway, the `runner-sidecar` gateway of
 agent-runner, on a Kubernetes Service of its own. The sandbox holds only a
-turn token. The gateway adds the stored login to each model request and
+turn token. The gateway adds the turn's login to each model request and
 meters the answers on Mokly credits. Every API replica serves the gateway, and
 the replicas share the stored logins and a record of each turn in the
-database.
+database. Each replica reads Mokly's own Anthropic API key, which pays for
+Mokly credits, from the secret store of its environment.
 
 ## GitHub Access
 

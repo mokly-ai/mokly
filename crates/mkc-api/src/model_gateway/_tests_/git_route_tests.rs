@@ -8,6 +8,7 @@ use chrono::{TimeDelta, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_sessions::agent_turns;
 use mkc_db::schema::github_identity::github_user_tokens;
+use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -66,7 +67,12 @@ async fn a_running_turn_gets_a_scoped_token_of_its_starter_and_a_turn_without_a_
         )
     );
     assert_eq!(fake.scoped_calls(), [("ghu_fresh".to_owned(), SCOPE)]);
-    let (_, other) = start_turn_by(&fixture, gateway.issuer.as_ref(), Reader::Admin, login);
+    let (_, other) = start_turn_by(
+        &fixture,
+        gateway.issuer.as_ref(),
+        Reader::Admin,
+        TurnLogin::Personal(login),
+    );
     assert_eq!(other.git_credential_url, None);
     let response = gateway.router().oneshot(git_request(&url, &other)).await;
     assert_eq!(response.unwrap().status(), StatusCode::NO_CONTENT);

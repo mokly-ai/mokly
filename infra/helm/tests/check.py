@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 import chart_support
+from api_secrets_contract import check_api_secrets
 from build_contract import ENABLED, check_builds
 from maintenance_contract import check_maintenance
 from namespace_contract import (
@@ -16,7 +17,6 @@ from namespace_contract import (
     check_preview_sign_in_rollout_marker,
 )
 from runtime_settings import check_runtime_settings
-from secret_keys_contract import check_stable_secret_keys
 from title_key_contract import check_title_key
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -81,8 +81,7 @@ def check(update=False):
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
-            if environment != "preview-pr":
-                check_stable_secret_keys(environment, options, run)
+            check_api_secrets(environment, options, run)
             check_title_key(environment, options, run)
             for workload in ("api", "app", "catalogue"):
                 spec = chart_support.resource(documents, "Deployment", workload)["spec"]
