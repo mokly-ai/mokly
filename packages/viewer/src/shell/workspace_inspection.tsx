@@ -39,13 +39,13 @@ import {
 /**
  * Own the workspace's highlight: the masks and labels of the instances that
  * each shown frame's view owns, and their geometry refreshes. A press of a
- * label selects its instance through `onLabel`. While the Browse tab shows,
- * the registry's highlight modes, which the right panel tells which tab
- * shows, keep every highlight's frames in mode `off`. Escape ends the
- * highlight, also an Escape that a frame forwards. In the Browse tab it
- * returns focus to the switch. In another tab focus stays, unless a label
- * that goes with the highlight has it: focus then moves to the right
- * panel's selected tab.
+ * label selects its instance, with the label's copy, through `onLabel`.
+ * While the Browse tab shows, the registry's highlight modes, which the
+ * right panel tells which tab shows, keep every highlight's frames in mode
+ * `off`. Escape ends the highlight, also an Escape that a frame forwards. In
+ * the Browse tab it returns focus to the switch. In another tab focus stays,
+ * unless a label that goes with the highlight has it: focus then moves to
+ * the right panel's selected tab.
  */
 export function useWorkspaceInspection(
   input: WorkspaceInspectionInput,
@@ -276,8 +276,7 @@ export function useWorkspaceInspection(
         measured={measured}
         onSelect={
           input.onLabel
-            ? (label) =>
-                latest.current.input.onLabel?.(label.session, label.key)
+            ? (label) => latest.current.input.onLabel?.(label)
             : undefined
         }
       />

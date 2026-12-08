@@ -101,7 +101,7 @@
     renders the whole shell. It moves by `history.pushState` and a `popstate`
     event, as `packages/viewer/tests/browser_history_state.test.tsx:62-68`
     does.
-  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
+  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:120`
     does not fit. It passes no initial details, and it creates its data
     source inside the call without returning it.
   - The viewer fixture has one page. `docs/protocol/fixtures/catalogue-v10.json`
@@ -160,7 +160,7 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:135-139`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx:139-143`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a

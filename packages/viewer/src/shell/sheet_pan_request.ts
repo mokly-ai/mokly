@@ -36,20 +36,21 @@ export interface BoxRead {
 }
 
 /**
- * The instance's box in a read that starts now, such as after a page
- * scroll: the same read that the selection draws from. `stop` ends a read
- * that has not given a box yet.
+ * The instance's box, with its chosen copy, in a read that starts now, such
+ * as after a page scroll: the same read that the selection draws from.
+ * `stop` ends a read that has not given a box yet.
  */
 export function readBox(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
   key: string,
+  copy: string | undefined,
 ): BoxRead {
   const reader = new InstanceBoxModelReader(registry);
   let stop = () => {};
   const box = new Promise<Box | undefined>((resolve) => {
     const unsubscribe = reader.subscribe(() => {
-      const reading = reader.read(session, key);
+      const reading = reader.read(session, key, copy);
       if (!reading) return;
       stop();
       resolve(reading.box);
@@ -59,7 +60,7 @@ export function readBox(
       unsubscribe();
       disconnect();
     };
-    reader.select(session, key);
+    reader.select(session, key, copy);
   });
   return { box, stop: () => stop() };
 }

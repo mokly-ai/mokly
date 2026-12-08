@@ -3,36 +3,34 @@
  * measures the box model through the frame adapter's `boxModel`, again after
  * each `geometry` event, and fences each result to the session revision that
  * asked for it. An instance without a box model, or a frame whose adapter
- * has none, takes the smallest rectangle that holds its boxes instead.
+ * has none, takes the smallest rectangle that holds its boxes instead. An
+ * instance with more than one copy reads no box model, because the frame
+ * measures the box model of a whole key, and takes the smallest rectangle
+ * that holds the boxes of the chosen copy's range.
  */
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import type {
-  Box,
-  BoxSides,
-  InstanceBoundary,
-  InstanceBoxModel,
-} from "@mokly/frame";
+import type { Box, InstanceBoxModel } from "@mokly/frame";
 
+import type { CanvasSelected } from "./canvas_selection.js";
 import {
   captureFrame,
   currentFrameCapture,
   frameHasInstance,
+  readyFrameRanges,
   type ShellFrameCapture,
 } from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
-
-export interface InstanceBoxSizes {
-  width: number;
-  height: number;
-  padding: BoxSides;
-  contentWidth: number;
-  contentHeight: number;
-}
+import {
+  boundaryBox,
+  instanceBoxSizes,
+  type InstanceBoxSizes,
+} from "./instance_box_sizes.js";
+import { copiesOf, keptCopy } from "./instance_copies.js";
 
 export interface InstanceBoxReading {
   /**
@@ -46,56 +44,11 @@ export interface InstanceBoxReading {
   sizes?: InstanceBoxSizes;
 }
 
-/** The smallest rectangle that holds the boxes of one instance, if it has any. */
-function boundaryBox(
-  boundaries: readonly InstanceBoundary[],
-  key: string,
-): Box | undefined {
-  const boxes = boundaries
-    .filter((boundary) => boundary.key === key)
-    .flatMap((boundary) => boundary.ranges.flatMap((range) => range.boxes));
-  if (!boxes.length) return undefined;
-  const left = Math.min(...boxes.map((box) => box.x));
-  const top = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-/** Derive shown lengths from unrounded CSS pixels. */
-export function instanceBoxSizes({
-  box,
-  border,
-  padding,
-}: InstanceBoxModel): InstanceBoxSizes {
-  return {
-    width: Math.round(box.width),
-    height: Math.round(box.height),
-    padding: {
-      top: Math.round(padding.top),
-      right: Math.round(padding.right),
-      bottom: Math.round(padding.bottom),
-      left: Math.round(padding.left),
-    },
-    contentWidth: Math.round(
-      Math.max(
-        0,
-        box.width - border.left - border.right - padding.left - padding.right,
-      ),
-    ),
-    contentHeight: Math.round(
-      Math.max(
-        0,
-        box.height - border.top - border.bottom - padding.top - padding.bottom,
-      ),
-    ),
-  };
-}
-
 /** Serialize selection measurements and fence results to their session revision. */
 export class InstanceBoxModelReader {
   private session: ShellFrameSession | undefined;
   private key: string | undefined;
+  private copy: string | undefined;
   private revision = -1;
   private status: ShellFrameSession["status"] | undefined;
   private mounted: ShellFrameSession["mounted"];
@@ -119,7 +72,7 @@ export class InstanceBoxModelReader {
   connect(): () => void {
     this.connected = true;
     const unsubscribe = this.registry.subscribe(() =>
-      this.select(this.session, this.key),
+      this.select(this.session, this.key, this.copy),
     );
     const unsubscribeEvents = this.registry.subscribeEvents(
       (session, event) => {
@@ -138,13 +91,16 @@ export class InstanceBoxModelReader {
     };
   }
 
+  /** Measure the instance `key` on a session, with its chosen copy. */
   select(
     session: ShellFrameSession | undefined,
     key: string | undefined,
+    copy?: string,
   ): void {
     if (
       session === this.session &&
       key === this.key &&
+      copy === this.copy &&
       (session?.usageRevision ?? -1) === this.revision &&
       session?.status === this.status &&
       session?.mounted === this.mounted
@@ -152,6 +108,7 @@ export class InstanceBoxModelReader {
       return;
     this.session = session;
     this.key = key;
+    this.copy = copy;
     this.revision = session?.usageRevision ?? -1;
     this.status = session?.status;
     this.mounted = session?.mounted;
@@ -163,9 +120,11 @@ export class InstanceBoxModelReader {
   read(
     session: ShellFrameSession | undefined,
     key: string | undefined,
+    copy?: string,
   ): InstanceBoxReading | undefined {
     return session === this.session &&
       key === this.key &&
+      copy === this.copy &&
       this.capture &&
       currentFrameCapture(this.registry, this.capture)
       ? this.value
@@ -186,7 +145,7 @@ export class InstanceBoxModelReader {
   private async measure(): Promise<void> {
     if (!this.connected || this.inFlight || !this.pending) return;
     this.pending = false;
-    const { session, key } = this;
+    const { copy, session, key } = this;
     const mounted = session?.mounted;
     if (
       !session ||
@@ -203,6 +162,7 @@ export class InstanceBoxModelReader {
       if (
         request === this.request &&
         key === this.key &&
+        copy === this.copy &&
         session === this.session &&
         session.status === "ready" &&
         session.mounted === mounted &&
@@ -215,11 +175,16 @@ export class InstanceBoxModelReader {
     this.inFlight = true;
     try {
       if (!frameHasInstance(session, key)) return;
-      const model = await this.registry.elements.inspect(
-        session,
-        "instance",
-        () => mounted.boxModel?.(key) ?? Promise.resolve(null),
-      );
+      const copies = copiesOf(readyFrameRanges(session), key);
+      const chosen = copies.length > 1 ? keptCopy(copies, copy) : undefined;
+      const model =
+        chosen === undefined
+          ? await this.registry.elements.inspect(
+              session,
+              "instance",
+              () => mounted.boxModel?.(key) ?? Promise.resolve(null),
+            )
+          : null;
       if (model) {
         apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
         return;
@@ -229,7 +194,7 @@ export class InstanceBoxModelReader {
         "instance",
         () => mounted.listInstanceBoundaries(),
       );
-      const box = boundaryBox(boundaries, key);
+      const box = boundaryBox(boundaries, key, chosen);
       apply(box ? { box } : undefined);
     } catch {
       apply(undefined);
@@ -240,11 +205,13 @@ export class InstanceBoxModelReader {
   }
 }
 
+/** The box of the selected instance, with its chosen copy, on its session. */
 export function useInstanceBoxModel(
   registry: ShellFrameRegistry | undefined,
   session: ShellFrameSession | undefined,
-  key: string | undefined,
+  instance: Extract<CanvasSelected, { kind: "instance" }> | undefined,
 ): InstanceBoxReading | undefined {
+  const { copy, key } = instance ?? {};
   const reader = useMemo(
     () => (registry ? new InstanceBoxModelReader(registry) : undefined),
     [registry],
@@ -256,6 +223,9 @@ export function useInstanceBoxModel(
   const snapshot = useCallback(() => reader?.snapshot(), [reader]);
   useSyncExternalStore(subscribe, snapshot, () => undefined);
   useEffect(() => reader?.connect(), [reader]);
-  useEffect(() => reader?.select(session, key), [key, reader, session]);
-  return reader?.read(session, key);
+  useEffect(
+    () => reader?.select(session, key, copy),
+    [copy, key, reader, session],
+  );
+  return reader?.read(session, key, copy);
 }

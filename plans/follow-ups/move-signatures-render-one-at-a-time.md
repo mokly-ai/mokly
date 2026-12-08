@@ -1,0 +1,37 @@
+# Move signatures render one entry at a time
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from branch `calummoore/build-memory-when-most-views-are-added-i4cl`: option B of item 3 of its research report, which the answer of 2026-12-07 kept as the wider fix when the plan of that branch is deleted.
+- **Location:** `crates/mokly-compare/src/moves.rs:77-191`, the identical pass, with its two signature loops at `:99-109` and `:110-120`. `crates/mokly-compare/src/rendered_moves.rs:19-117`, `RenderedMoves::signature`, which composes the comparison document of each view of an entry in turn at `:31-32`.
+- **Reason:** The performance orchestrator kept this option for later on 2026-12-07, and no measurement shows its gain after the move guard of that branch.
+
+- **Source:** Design.
+- **Category:** Performance.
+- **Terms:**
+  - **Move pairing:** the step of a comparison that pairs a removed base entry with an added head entry of the same kind, under `docs/protocol/mokly-moves.md`. It runs before the view pass of a build with Changes. Its identical pass, `identical` in `moves.rs`, asks the evidence for a signature of each candidate and pairs entries with equal content.
+  - **Signature:** the result of `MoveEvidence::signature`. `RenderedMoves::signature` composes every view of one entry on a render process and hashes the views.
+  - **Move guard:** the check of the identical pass, since 2026-12-07 (`275971df1`), that asks for the signature of an entry only when an unblocked entry of its kind and role exists on the other side.
+  - **Conductive #709:** pull request 709 of `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure builds.
+- **Background:**
+  - The identical pass asks for the signatures of its candidates one at a time, in index order. Each signature composes the views of one entry in turn, so move pairing uses one render process while the others wait.
+  - Before the move guard, the all-added build of Conductive #709 (`mokly build --base 641a12f43` at `fa86dd8b1`, 6,868 views, all added) spent 310 s in move pairing on one render process. The one-week build (`--base d4af7873d`) spent 17 s for 320 added views and 1 removed entry. The guard removed the signatures of entries that cannot pair, so a build whose base has no Mokly configuration now skips this work.
+  - The research report of 2026-12-07 gave three options. The performance orchestrator, the agent session that runs the official performance checks and merges for Cal, the maintainer of Mokly, chose the guard for Cal on 2026-12-07, kept the parallel signatures as the wider fix, and rejected a buffer of move-pairing renders, which saves a render only for the views that fit and so few for a large pull request.
+  - The view pass already spreads its renders over every render process through its slot reads (`crates/mokly-compare/src/pass_slot_reads.rs`).
+- **Problem:** A pull request that removes and adds many entries of one kind, such as a folder rename, still renders the signature of each candidate one entry at a time on one render process. `identical` calls `evidence.signature` in two loops, one call at a time (`moves.rs:99-109` and `:110-120`), and `RenderedMoves::signature` composes each view in turn (`rendered_moves.rs:31-32`). No measurement after the guard gives the time of such a pull request.
+- **Impact if no action:** Such a pull request spends render time on one process before the first view of the pass, while the other render processes wait.
+- **Root question:** How does move pairing keep its render time low when many entries can pair?
+- **Options:**
+  - **A.** Change nothing until a measurement shows the cost. Time move pairing on a pull request that moves many entries, as the gap between the start of the span `review.compare-views` and its first `review.css-analysis` record. Effort: Small.
+  - **B.** Compute the signatures of one iteration of the identical pass in parallel, on a pool of worker threads with one thread for each render process, and keep the pairing logic and the first failure in index order, as the loops return it today. A render process serves one source root (`docs/protocol/mokly-sidecar-modules.md:26`), and removed entries render in the base root while added entries render in the head root, so parallel signatures can move processes between the roots. Each root change cost about 2.6 s of sidecar time on Conductive #709 on 2026-12-03. The estimate of 2026-12-07, before that cost, is about four times faster on four render processes, also when candidates exist. No protocol rule changes. Effort: Medium.
+  - **C.** Keep the composed documents of move pairing for the view pass in a bounded buffer, as the lead buffer of the view pass does. It saves a render only for the views that fit, so few for a large pull request, and it changes the section "Renders" of `docs/protocol/mokly-build-pass.md`. Effort: Large.
+- **Left out:** A cheaper source signal before the renders: it changes the move signals of `docs/protocol/mokly-moves.md`, and B saves the time without that change.
+- **Wider fix:** B. It speeds up every pull request that has move candidates.
+- **Previous examples:** The move guard of 2026-12-07 (`275971df1`), the direct fix of the same time cost for entries that cannot pair.
+- **Related:**
+  - `plans/follow-ups/blocked-move-candidates-stay-open.md`: the same signature loops of the identical pass. Whichever item lands second keeps the open-entry rule of the other.
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: a weak link. It moves the CSS analysis off the one consumer thread, the other time cost of builds with many added views in the same research. Neither item waits for the other.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: option A here times move pairing up to the first `review.css-analysis` record. Under options B and D of that item, a view with no changed stylesheet writes no span, so measure to another mark when one of them lands first.
+  - `plans/follow-ups/self-url-material-moves.md` and `plans/follow-ups/srcdoc-material-urls-respelled.md`: a weak link. They change what `RenderedMoves::signature` hashes, and B runs that function in parallel. Neither item waits for the other.
+- **Recommendation:** B. It uses the render processes that wait today and changes no protocol rule. A comes first when Cal wants the gain measured before the change.
+- **Action:** ask the user, because no option is clearly best until a measurement after the guard: B can move render processes between the base and the head roots, about 2.6 s for each root change on #709, and nobody measured its gain after the guard.

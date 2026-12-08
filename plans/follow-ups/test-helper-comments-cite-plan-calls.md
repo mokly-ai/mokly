@@ -227,13 +227,14 @@
     **Background** here copies what it says. Neither answer depends on the
     other.
   - `plans/follow-ups/settings-skip-link-outside-open-modal.md`: the same
-    lines. Its location `docs/mockups/src/_tests_/responsive.spec.ts:65-74`
-    holds the comment at `:66` that cites decision 38. Its option A changes
+    lines. Its location names the link rule of
+    `docs/mockups/src/_tests_/responsive.spec.ts:61-76`, which holds the
+    comment at `:66` that cites decision 38. Its option A changes
     the link check of the same block, so the branch that comes second
     rewords the comment on the code of the other.
   - `plans/follow-ups/row-link-press-sweep.md`: the same range. Its options
     B and C add steps to the responsive sweep at
-    `docs/mockups/src/_tests_/responsive.spec.ts:44-92`, which holds the
+    `docs/mockups/src/_tests_/responsive.spec.ts:44-96`, which holds the
     comment at `:66`. The branch that comes second keeps the comment true
     for the steps of the other.
   - `plans/follow-ups/saved-view-test-terms.md`: the same file and the same

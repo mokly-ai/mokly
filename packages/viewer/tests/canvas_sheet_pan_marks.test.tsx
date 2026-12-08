@@ -84,7 +84,10 @@ function drawn(t: TestContext) {
 test("an outermost selection counts the highlight labels, which the layer draws at its depth", (t) => {
   const { bottom, unmount } = drawn(t);
   try {
-    assert.equal(bottom({ kind: "instance", frame: "f", key: "toolbar" }), 349);
+    assert.equal(
+      bottom({ kind: "instance", frame: "f", key: "toolbar", copy: undefined }),
+      349,
+    );
   } finally {
     unmount();
   }
@@ -93,7 +96,10 @@ test("an outermost selection counts the highlight labels, which the layer draws 
 test("a nested selection counts no highlight label of the outermost depth", (t) => {
   const { bottom, unmount } = drawn(t);
   try {
-    assert.equal(bottom({ kind: "instance", frame: "f", key: "action" }), 250);
+    assert.equal(
+      bottom({ kind: "instance", frame: "f", key: "action", copy: undefined }),
+      250,
+    );
   } finally {
     unmount();
   }

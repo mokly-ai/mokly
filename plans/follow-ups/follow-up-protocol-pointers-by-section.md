@@ -1,14 +1,19 @@
-# Item pointers into protocol pages drift
+# Item pointers into protocol pages and code drift
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`,
   Milestone 38 review round 2 of `plans/storybook-support.md`: the wider fix
   of finding 559, its options B and D, which the final call split off.
+  Updated on 2026-12-08 from the branch
+  `calummoore/element-inspection-layers-model-m21-ekdl`, review round 2,
+  finding 103: option G, for pointers into code.
 - **Location:** The line pointers into `docs/protocol/` in the items under
   `plans/follow-ups/`, which
   `grep -o -E 'docs/protocol/[a-z0-9/-]+\.md:[0-9]+' plans/follow-ups/*.md`
-  lists. `skills/plans/templates/follow-up.md`, the **Location** slot, and
+  lists. The line pointers into code in the same items, which
+  `grep -o -E '(packages|crates|apps|xtask|scripts|tests|examples)/[A-Za-z0-9_./@-]+\.(ts|tsx|rs|js|mjs|css):[0-9]+' plans/follow-ups/*.md`
+  lists by full path. `skills/plans/templates/follow-up.md`, the **Location** slot, and
   `skills/plans/references/follow-up-items.md`, the sections "Writing an
   item" and "Keeping an item current", in the `Firna-AI/skills` repository.
   `tests/markdown_links.test.ts:22-30` and `:74`, which select the checked
@@ -44,6 +49,12 @@
     rules of `AGENTS.md`.
   - On 2026-12-01, the `grep` command of the **Location** found 801 line
     pointers into protocol pages, in 291 items.
+  - Items point to code with line pointers too. A commit that adds or removes
+    lines above a function moves each pointer below it. On 2026-12-08, the
+    second `grep` command of the **Location** found 6,976 such pointers by
+    full path, in 930 items. The items that re-anchor moved code pointers name
+    the symbol beside each line, as option B of
+    `folder-evidence-line-pointers.md` does.
 - **Problem:**
   - On 2026-12-01 the commit `f0cc14f0a` of the Storybook branch changed at
     least 48 line pointers into protocol pages, after the status lines of a
@@ -62,13 +73,18 @@
     155 to 156, `vite-setup-error-location.md:32` cites line 161 for a rule
     at lines 156 to 158, and `worker-native-load-versions.md:34` cites line
     156 for a rule at lines 149 to 151.
+  - On 2026-12-08, the fix commit `6c26bf822` of the branch
+    `calummoore/element-inspection-layers-model-m21-ekdl` moved 24 line
+    pointers into code, in 13 items, after the docs commit `2c7f10954` of the
+    same branch had corrected the line pointers of 26 items. The fix commit
+    `2459809fc` then moved 4 more, so a scan found 28 in 16 items.
 - **Impact if no action:** A later branch can edit the wrong rule, or miss the
   rule that it must keep. Three items told a later branch to change a rule at
   a wrong line: `vite-tailwind-scan-scopes.md`,
   `vite-sass-outside-root-reads.md`, and `vite-tailwind-source-edit-reload.md`.
-- **Root question:** How do follow-up items point to the protocol rules that
-  they depend on, so that each pointer leads to its rule now and after later
-  edits of the page?
+- **Root question:** How do follow-up items point to the protocol rules and
+  the code that they depend on, so that each pointer leads to its target now
+  and after later edits of the page or the file?
 - **Options:** The letters follow the options of the review finding that
   found this class.
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
@@ -99,15 +115,26 @@
   - **F.** Do D, and turn each of the 801 line pointers into protocol pages,
     in 291 items, into a section link in one pass. Cost: each pointer needs
     a read of its rule, which takes more than a day. Effort: Large.
+  - **G.** Do D, and extend its rule to code: an item names code by its path
+    and its symbol, with no line number, also in **Location**, such as
+    `presentWorkspaceInspection` in
+    `packages/viewer/src/shell/workspace_inspection_runtime.ts`. A line shift
+    then cannot break a pointer, and a search for the symbol finds the
+    pointers that a rename breaks. Cost: a symbol can repeat in one file, so a
+    pointer can need its enclosing symbol too, such as
+    `InstanceBoxModelReader.connect`. It departs from the "file path and line"
+    wording of the template, and it replaces the rule of B that keeps line
+    numbers for code. Effort: Small.
 - **Left out:**
   - A test that resolves each line pointer: the `testing` skill gives plans
     no test apart from the link check, the repository rules forbid a test
     that asserts the words of a protocol page, and a test cannot tell a
     moved target from a line that still exists.
   - Change nothing: the next status line moves the pointers again.
-- **Wider fix:** E. Section links survive the edits that move lines, the link
-  test checks them, and the skill rule keeps new items and touched items in
-  that form.
+- **Wider fix:** E and G. Section links survive the edits that move lines, the
+  link test checks them, and the skill rule keeps new items and touched items
+  in that form. G gives each code pointer a path and a symbol that a line
+  shift cannot break.
 - **Previous examples:**
   - The [line pointer drift item](https://github.com/mokly-ai/mokly/blob/be42d49389035be592175cef37933a48ecab0291/plans/follow-ups/follow-up-line-pointer-drift.md),
     which `2e0dec995` deleted on 2026-11-20 after it re-anchored two stale
@@ -145,10 +172,20 @@
     READMEs, protocol pages, and the plan. The review of its
     review round 1 still found 57 stale line pointers in 29 items, in every
     form: `path:line`, `:N`, "line N", and "lines N-M".
+  - On 2026-12-08 round 2 of the review of the branch
+    `calummoore/element-inspection-layers-model-m21-ekdl`, pull request #766,
+    found 24 line pointers into code in 13 items that a code commit of that
+    branch had moved. A later scan found 28 such pointers in 16 items, after
+    one more code commit of the branch, and two in the live records of
+    `plans/element-inspection.md`. The fix corrected each pointer that the
+    code commits of the branch had moved, and named its symbol beside it. It
+    is a case for option G.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
-    beside each pointer. One change to the skills can cover both.
+    beside each pointer and keeps the line, and G here names the symbol in
+    place of the line. The options conflict: if Cal chooses G, it replaces the
+    form of B there. One change to the skills can cover both.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     an earlier case of the class in one item. Its own fix stays separate.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
@@ -173,7 +210,7 @@
     placeholders of `skills/plans/templates/follow-up.md`. The **Location**
     here names that section and the **Location** slot of that template as
     the places of the rule of D. One pull request to the skills repository
-    can carry both. Neither item waits for the other.
+    can carry both. Neither item waits for the other. Its option E answers the same case, finding 103 of 2026-12-08: E keeps the line numbers current, and G here removes them.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
     options that interact. It corrects line pointers into protocol pages in
     `vite-renderer-pruning-css-modules.md`, and its option C gives them
@@ -188,10 +225,12 @@
     options that interact. Its option B writes the protocol pointers of
     fifteen build items again. If the user answers this item first, that pass
     uses the form of the answer.
-- **Recommendation:** E. One rule and one small pass give each protocol
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md): the same class, line pointers into code that later commits moved. Its option B names the symbol beside each pointer and keeps the line, and G here names the symbol in place of the line. The options conflict: if Cal chooses G, it replaces the form of B there.
+- **Recommendation:** E and G. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
-  status line cannot move. F converts every item at once, but it costs more
-  than a day.
+  status line cannot move. G gives each code pointer a path and a symbol that
+  a line shift cannot break, at the cost of an enclosing symbol where a name
+  repeats. F converts every item at once, but it costs more than a day.
 - **Action:** ask the user, because D changes the shared skills of every
   repository that uses them, B needs the template rule of D, and no recorded
   user decision covers that change.

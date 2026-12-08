@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2.
-- **Location:** `packages/viewer/src/shell/frame_instances.ts:148-151` (`validFrameUsage`). `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). `packages/viewer/src/shell/frame_element_pick_errors.ts:13` and line 36 (a call inside a `catch`).
+- **Location:** `packages/viewer/src/shell/frame_instances.ts:152-155` (`validFrameUsage`), and the guard of a session's usage at lines 166-188 (`frameUsageState`, `readyFrameUsage`, and `readyFrameRanges`). `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). `packages/viewer/src/shell/frame_element_pick_errors.ts:13` and line 36 (a call inside a `catch`).
 - **Reason:** The function and its callers predate the branch that found the problem, and that branch's review covered only its own changes.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
 - **Background:**
   - `validFrameUsage(session)` says whether the session's usage is ready and inside the inspector's bounds. It returns `session.usage.status === "ready" && !frameUsage(session.usage).error`.
   - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` when the ranges do not compact, when the metadata does not read back, or when the keys of the ranges differ from the instance keys (`frame_usage.ts:29`, `:37`, and `:40`).
-  - Twelve other calls in the viewer use `validFrameUsage` as a boolean test, for example `frame_markers.ts:118`, `frame_geometry.ts:193`, `canvas_selection_frames.ts:62`, and `host_bridge_events.ts:129`.
+  - `validFrameUsage` has 13 direct calls in the viewer. One is in `endsPick` at `frame_element_pick_errors.ts:13`, which `isElementPickRequestError` runs at line 23 and, inside a `catch` block, at line 36. Eleven use it as a boolean test: `frame_element_session.ts:169`, `frame_geometry.ts:193`, `frame_inspection_controller.ts:147` and `:230`, `frame_instances.ts:53` and `:61`, `frame_markers.ts:118`, and `workspace_inspection_runtime.ts:102` and `:148`, under `packages/viewer/src/shell`, and `host_bridge_element_pick.ts:87` and `host_bridge_events.ts:129`, under `packages/viewer/src/viewer`. The thirteenth is in the guard of a session's usage, `frameUsageState` at `frame_instances.ts:166-173`, which calls it at line 172. Each reader of that guard also receives the throw: `layers_model.ts:146` calls `frameUsageState`; `canvas_escape_step.ts:96` and `canvas_selection_frames.ts:60` call `readyFrameUsage` (`frame_instances.ts:176-181`); and `canvas_click_copy.ts:63`, `copy_scroll.ts:88`, `instance_box_model.ts:178`, `use_canvas_selection.ts:269`, and `use_shown_copy.ts:42` and `:72` call `readyFrameRanges` (`frame_instances.ts:184-188`).
   - `isElementPickRequestError` calls it inside a `catch` block, through `endsPick(rangeError, session)` (`frame_element_pick_errors.ts:36`).
 - **Problem:** For malformed usage, `validFrameUsage` throws instead of returning false. A caller that treats it as a test then stops with an error that it did not expect, and a caller in a `catch` block loses its original error.
 - **Impact if no action:** A catalogue with malformed usage ranges can make an unrelated viewer step throw `invalid-boundary`, for example a marker evaluation or a geometry read, in place of the "not valid" result that the caller handles.
@@ -27,5 +27,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same line. Its option A deletes the call at `frame_element_pick_errors.ts:13`, so the call in the `catch` goes. The other callers keep the problem.
+  - `plans/follow-ups/workspace-presentation-copies-usage-guard.md`: the same function. `presentWorkspaceInspection` tests `validFrameUsage` by hand at `workspace_inspection_runtime.ts:148`, and that item moves the test onto the guard of a session's usage. Its option B moves more of the calls that this item lists. Neither answer depends on the other.
 - **Recommendation:** A. It fixes every caller in one small change, and the adapters keep their mount rule.
 - **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and the fix rule defers a product bug with the severity Low and the likelihood Rare.

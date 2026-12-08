@@ -13,6 +13,7 @@ test("without a label handler, as in an entry without Inspect, a highlight label
   registerDom(t);
   const session = sessionFixture(new ShellFrameRegistry(adapter), "frame");
   const label = {
+    copy: "r-1",
     id: "toolbar",
     key: "toolbar",
     left: 24,

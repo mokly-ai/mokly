@@ -1,6 +1,6 @@
 # Canvas Selection Presentation
 
-Status: The box of a selected copy and the labels that give way to a name tag are not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the box of a selected copy, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
+Status: The labels that give way to a name tag are not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance and a selected frame, when

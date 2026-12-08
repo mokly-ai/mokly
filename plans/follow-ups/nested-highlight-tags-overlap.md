@@ -6,7 +6,7 @@
   `calummoore/element-inspection-mockups-m16-a9kk`: item 2 of the fix round
   of its second review, which a design call of 2026-12-03 answered with
   option A until the user chooses.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:79`
+- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:85`
   and `packages/viewer/src/viewer/inspection_label_position.ts:21` give the
   shipped label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
   gives the viewer's name tag and size tag.
@@ -70,7 +70,7 @@
     `examples/basic/specs/design/components/parts/label_places.ts:7-8`.
     A label is 19px high, with 13px of text and 3px of padding above and
     below. The shipped code clamps each label with `Math.max(0, …)`.
-    `workspace_inspection_labels.tsx:79` clamps it to the window's top.
+    `workspace_inspection_labels.tsx:85` clamps it to the window's top.
     `inspection_label_position.ts:21` clamps it to the label layer's top.
     Near that edge, a label stands less than 22px above its box. The label
     covers its box when the box's top is less than 19px below the edge.
@@ -206,8 +206,8 @@
     matches the open state. All other artboards keep their labels in place.
   - The mockups scale a label with its frame, so their test gives the same
     result at every zoom. The shipped viewer and the protocol keep the label
-    at its size while the boxes scale (`workspace_inspection_labels.tsx:60-61`
-    and line 77, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
+    at its size while the boxes scale (`workspace_inspection_labels.tsx:65-66`
+    and line 83, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
     "Highlight components" uses the sizes the canvas draws for the test.
@@ -271,17 +271,22 @@
     `CanvasSelection`. Under the design calls of 2026-12-04, C here changes
     no selection part, because both tags keep their places, so the two
     changes do not meet.
-  - [instance-copies-share-one-outline.md](instance-copies-share-one-outline.md):
-    the same section "Selected Instance" of
-    `docs/protocol/mokly-viewer-selection-presentation.md`. That item uses
-    the boxes of the chosen copy's range for the outline and size tag. This
-    item sets the places of the name tag and the labels. Milestone 27
-    stated both rules there. The rules work independently and meet when
-    the reader selects another copy. Its name tag stands above that copy.
-    The label stays at the copy whose box places it, unless the name tag
-    covers the label. The Milestone 26 call put the label at the first
-    copy, and the pages correct it to the first copy that shows a box,
-    which can be a later copy.
+  - [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md),
+    deleted on 2026-12-08: the same section "Selected Instance" of
+    `docs/protocol/mokly-viewer-selection-presentation.md`. That item asked
+    how the canvas outlines a selected instance whose copies sit apart on the
+    page. The orchestrator of `plans/element-inspection.md` chose its option B
+    without its wire change (a frame measurement of one range for the padding
+    redline, which would have changed `boxModel` in the version 6 frame
+    messages) as a design call of 2026-12-04, and the outline and the size tag
+    of a selected instance now use the boxes of the chosen copy's range. A
+    selected copy shows no padding redline. This item sets the places of the
+    name tag and the labels. Milestone 27 stated both rules there. The rules
+    work independently and meet when the reader selects another copy. Its name
+    tag stands above that copy. The label stays at the copy whose box places
+    it, unless the name tag covers the label. The Milestone 26 call put the
+    label at the first copy, and the pages correct it to the first copy that
+    shows a box, which can be a later copy.
   - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
     the same artboard, and the moved label that the sheet hid. On a phone,
     the open Inspect sheet covered the label `Action · secondary` below the
@@ -304,7 +309,7 @@
     the other.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
-    `workspace_inspection_labels.tsx:79` and `inspection_label_position.ts:21`
+    `workspace_inspection_labels.tsx:85` and `inspection_label_position.ts:21`
     for option C here. That item asked whether the rewrite keeps the clamp that
     holds a label at the top edge of its label layer. Cal chose option B
     there on 2026-12-04, so the rewrite drops the clamp, and a label whose
@@ -322,26 +327,32 @@
     key that lies in the shown part of the frame, so that a label whose
     first box lies off the stage still shows. Make its box choice in that
     rewrite, or after it. Neither answer depends on the other.
-  - [layers-instance-copies-selection.md](layers-instance-copies-selection.md):
-    the same rule. Under Cal's answer D of 2026-12-04 to that item, the
-    selection keeps a chosen copy beside the instance key. The label of an
-    instance with copies gives way only when the reader selected the copy
-    that the label marks
-    (`docs/protocol/mokly-viewer-selection-presentation.md:51-55`), so C
-    here reads that chosen copy. Milestone 21 builds D before Milestone 19
-    builds C.
+  - [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md),
+    deleted on 2026-12-08: the same rule. That item asked whether a selection
+    in Inspect points at the instance or at one copy, when one instance
+    renders in several places. Cal chose its option D on 2026-12-04, and the
+    canvas selection now keeps the chosen copy of an instance beside its key.
+    The label of an instance with copies gives way only when the reader
+    selected the copy that the label marks
+    (`docs/protocol/mokly-viewer-selection-presentation.md:51-55`), so C here
+    reads that chosen copy. The canvas selection now keeps that copy, so
+    Milestone 19 of `plans/element-inspection.md` builds C on it. A Layers row
+    and the hover outline give no copy until Milestones 19 and 8, as the
+    status line of `docs/protocol/mokly-viewer-instance-copies.md` says.
   - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
     the same marks. That item sets which part of a selection taller than
     the strip above a phone's compact sheet the pan shows: Cal chose its
     option A on 2026-12-05, which puts the name tag at the top of the strip.
     C here sets where the name tag and the labels stand, so it sets the
     anchor of that pan and the labels that can leave the strip.
-  - [route-copy-differs-from-scrolled-range.md](./route-copy-differs-from-scrolled-range.md):
-    the same copy. Under Cal's answer B of 2026-12-04 there and a call of
-    the orchestrator of Milestone 27 of the same day, a route selects the
-    first copy that shows a box, which is the copy whose box places the
-    label, so that label gives way to the name tag. Neither answer depends
-    on the other.
+  - [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md),
+    deleted on 2026-12-08: the same copy. That item asked how a route and a
+    host call choose a copy that the selection and the scroll of the frame's
+    page both name. Under Cal's answer B of 2026-12-04 there and a call of the
+    orchestrator of Milestone 27 of the same day, a route now selects the
+    first copy that shows a box in the frame's first boundary list after the
+    selection, which is the copy whose box places the label, so that label
+    gives way to the name tag. Neither answer depends on the other.
   - [test-helper-comments-cite-plan-calls.md](test-helper-comments-cite-plan-calls.md):
     the same facts. The comment at `tests/helpers/design_label_places.ts:27`
     cites C here as "the design calls of 2026-12-04 on item 123". That item

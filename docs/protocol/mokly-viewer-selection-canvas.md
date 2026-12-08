@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape on an element, and the hover outline, [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds Escape from a nested component, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -146,7 +146,7 @@ selects in a current frame, and comparison documents have no inspection.
 In every tab:
 
 - A press in a frame makes it the
-  [active frame](./mokly-shell-canvas-stage.md#active-frame), the one frame
+  [active frame](./mokly-shell-canvas-active-frame.md), the one frame
   that the wheel scrolls.
 - The wheel, a swipe, a pinch, pan, zoom, and Fit keep the rules of the
   [canvas stage](./mokly-shell-canvas-stage.md#pan-zoom-and-fit).

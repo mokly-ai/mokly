@@ -5,9 +5,10 @@
  * as the page: a click selects nothing, and the canvas draws only a selected
  * frame, so a component or an element selection that Inspect made stays
  * without a drawing. Changes selects nothing and draws no selection. Escape
- * and a click on the empty canvas clear the selection that the canvas draws,
- * so the Browse tab clears only a selected frame. On a variant set, a frame's
- * label selects its frame in the Browse tab and in Inspect.
+ * and a click on the empty canvas act only on the selection that the canvas
+ * draws: a click on the empty canvas clears it, and Escape steps it up one
+ * level, so in the Browse tab both clear only a selected frame. On a variant
+ * set, a frame's label selects its frame in the Browse tab and in Inspect.
  */
 
 import type { PanelTab } from "@mokly/ui/panel-tabs";
@@ -43,7 +44,10 @@ export function drawnSelection(
   return mode === "browse" && selected?.kind === "frame" ? selected : undefined;
 }
 
-/** Whether Escape or a click on the empty canvas clears the selection. */
+/**
+ * Whether Escape or a click on the empty canvas acts on the selection: the
+ * click clears it, and Escape steps it up one level.
+ */
 export function canvasClears(
   mode: CanvasMode,
   selected: CanvasSelected | undefined,

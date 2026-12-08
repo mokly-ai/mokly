@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/frame/src/probe/element_geometry.ts:56-59`, where the probe scrolls each scrollport with a plain `scrollBy`.
   - `packages/viewer/src/shell/use_sheet_pan.ts`, `request` (from line 86 on 2026-12-08), which treats the end of the `scrollToInstance` promise as the end of the page scroll, and then reads the box once.
-  - `packages/viewer/src/shell/sheet_pan_request.ts`, `readBox` (line 43 on 2026-12-08) and `sheetPanReady` (line 97), which wait until the drawn box equals the box of that one read.
+  - `packages/viewer/src/shell/sheet_pan_request.ts`, `readBox` (line 43 on 2026-12-08) and `sheetPanReady` (line 98), which wait until the drawn box equals the box of that one read.
   - `docs/protocol/mokly-frame-adapter.md:127-128`, the rule of the frame method `scrollTo`, and `docs/protocol/mokly-viewer-api.md:84`, the viewer method `scrollToInstance` that calls it.
 - **Reason:** The fix changes the frame probe, which ships in each published page and in Mokly Cloud, outside the phone pan that the branch built.
 

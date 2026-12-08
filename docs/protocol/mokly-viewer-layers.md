@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: Not built yet. [Milestone 21 of the element inspection plan](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) builds the tree's rows and their rules, with the chosen copy of an instance, the pending state of element details, and the rows of a frame whose runtime check fails again. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with the line in its head that says that element details are loading.
+Status: The tree does not show yet, and Inspect still lists the view's components in its Components section. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with its head lines, its rows, its keys, and the line in its head that says that element details are loading. It also deletes the Components section.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
@@ -160,7 +160,7 @@ tree still lists the frame that the reader opened the rows in.
 
 A press on a component row or an element row selects its component or element
 on the tree's frame. The frame becomes the
-[active frame](./mokly-shell-canvas-stage.md#active-frame), its page scrolls
+[active frame](./mokly-shell-canvas-active-frame.md), its page scrolls
 to the selection, and the details below the tree show it. On a phone, the
 [compact layout](./mokly-shell-device-chrome.md#compact-layout) says how the
 canvas then keeps the selection above the Inspect sheet. A component row

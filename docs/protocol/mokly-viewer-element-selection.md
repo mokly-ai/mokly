@@ -1,6 +1,6 @@
 # Element Selection
 
-Status: A click on the canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the clicks, Escape, and the hover outline of this page to the canvas in Inspect, and shows the selection on the canvas and in Inspect. [Milestone 21](../../plans/element-inspection.md#milestone-21-the-layers-model-in-the-viewer) adds the holding component, Escape from a nested component, the chosen copy that Escape uses, and the pending state of element details in the Layers model. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the line in its head that says that element details are loading.
+Status: A click on the canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline of this page to the canvas in Inspect, and shows the selection on the canvas and in Inspect. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the line in its head that says that element details are loading.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a

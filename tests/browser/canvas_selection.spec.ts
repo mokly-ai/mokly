@@ -1,11 +1,12 @@
 /**
  * The canvas selection under the selection canvas contract: in Inspect a
- * click selects the innermost instance, which the canvas outlines with its
- * handles and tags; Escape, also from inside a frame, and the empty canvas
- * clear it (`canvas_selection_reveal.spec.ts` holds the scroll to
- * Selection); the tags on a frame hide while the canvas draws its frames at
- * less than 60% of their size; a variant set's frame label selects its
- * frame; and the compact layout's pill names the selection.
+ * click on the Toolbar's title selects the Toolbar, which the canvas
+ * outlines with its handles and tags; Escape, also from inside a frame, and
+ * the empty canvas clear the Toolbar, which no component holds
+ * (`canvas_selection_reveal.spec.ts` holds the scroll to Selection); the
+ * tags on a frame hide while the canvas draws its frames at less than 60% of
+ * their size; a variant set's frame label selects its frame; and the compact
+ * layout's pill names the selection.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -37,7 +38,7 @@ async function emptyCanvasPoint(page: Page) {
   return { x: stage.x + stage.width / 2, y: stage.y + 8 };
 }
 
-test("a click in Inspect selects the innermost instance, and Escape or the empty canvas clears it", async ({
+test("a click in Inspect selects the Toolbar, and Escape or the empty canvas clears it", async ({
   page,
 }) => {
   await openWelcome(page);
@@ -83,7 +84,7 @@ test("a click in Inspect selects the innermost instance, and Escape or the empty
   await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
 });
 
-test("Escape pressed inside a frame clears the selection that a click in it made", async ({
+test("Escape pressed inside a frame clears the Toolbar that a click in it selected", async ({
   page,
 }) => {
   await openWelcome(page);

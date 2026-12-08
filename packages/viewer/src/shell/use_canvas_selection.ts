@@ -2,12 +2,17 @@
  * The canvas selection of a screen's or a component's workspace. In
  * Inspect, a click on a frame selects the innermost instance under the
  * pointer, unless the click follows a link, and a host pick takes the click
- * in every tab. Escape clears the selection that the canvas draws, under the
- * rules of each tab in `canvas_modes.ts`. A route's instance and a variant
- * set's routed saved variant select on arrival. Each frame's session tells
- * the selection when the frame's document is replaced or the instance leaves
- * its ready usage. The workspace holds the state, so the compact layout can
- * show a variant set's selected frame alone.
+ * in every tab. A click on the empty canvas and Escape follow the rules of
+ * each tab in `canvas_modes.ts`: they act only on the selection that the
+ * canvas draws. A click on the empty canvas clears that selection, and
+ * Escape steps it up one level, which clears a selected frame. Each new
+ * instance selection keeps a chosen copy of its key: the copy that a click,
+ * a label, or Escape gives, else the first copy, and a route's copy follows
+ * the frame's next boundary list. A route's instance and a variant set's
+ * routed saved variant select on arrival. Each frame's session tells the
+ * selection when the frame's document is replaced or the instance leaves its
+ * ready usage. The workspace holds the state, so the compact layout can show
+ * a variant set's selected frame alone.
  */
 
 import {
@@ -20,7 +25,9 @@ import {
   type Dispatch,
 } from "react";
 
+import { clickedCopy } from "./canvas_click_copy.js";
 import { useCanvasEscape } from "./canvas_escape.js";
+import { escapeAction } from "./canvas_escape_step.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { canvasClears, clickSelects, type CanvasMode } from "./canvas_modes.js";
 import {
@@ -37,11 +44,14 @@ import {
   routeSelection,
   sessionFrame,
 } from "./canvas_selection_frames.js";
+import { readyFrameRanges } from "./frame_instances.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
+import { chosenCopy } from "./instance_copies.js";
 import { useShellStore } from "./store_context.js";
+import { useShownCopy } from "./use_shown_copy.js";
 
 /** The canvas selection, and how a reader changes it. */
 export interface WorkspaceCanvasSelection {
@@ -55,8 +65,16 @@ export interface WorkspaceCanvasSelection {
   routeNamed(): CanvasSelected | undefined;
   /** Select a frame of a variant set. */
   selectFrame(frame: string): void;
-  /** Select an instance on a frame; `reveal` scrolls Inspect to Selection. */
-  selectInstance(frame: string, key: string, reveal: boolean): void;
+  /**
+   * Select an instance on a frame, with `copy` as its chosen copy, else the
+   * first copy of its key; `reveal` scrolls Inspect to Selection.
+   */
+  selectInstance(
+    frame: string,
+    key: string,
+    reveal: boolean,
+    copy?: string,
+  ): void;
 }
 
 /**
@@ -169,6 +187,8 @@ export function useCanvasSelection({
           : { type: "route", frame: named.frame },
     );
   }, [installation, routed.path]);
+  // A route's instance and a host's scroll take the copy that shows.
+  useShownCopy(registry, sessions, state, dispatch);
 
   // A click selects; the navigation of a link that the same click follows
   // takes the selection back, so the click selects nothing.
@@ -195,20 +215,28 @@ export function useCanvasSelection({
       dispatch({
         type: "select",
         generation: session.generation,
-        selected: { kind: "instance", frame, key: event.key },
+        selected: {
+          kind: "instance",
+          frame,
+          key: event.key,
+          copy: clickedCopy(registry, session, event.key, event.element),
+        },
         reveal: true,
       });
     });
   }, [registry]);
 
-  // Escape clears the selection under the canvas's Escape rule.
+  // Escape steps the selection up under the canvas's Escape rule.
   useCanvasEscape(() => {
-    const { mode, state } = latest.current;
-    if (canvasClears(mode(), state.selected)) dispatch({ type: "clear" });
+    const { mode, sessions, state } = latest.current;
+    if (!state.selected || !canvasClears(mode(), state.selected)) return;
+    const session = sessions.get(state.selected.frame);
+    const elements = session && registry?.elements.getState(session);
+    dispatch(escapeAction(state, session, elements));
   });
 
   return useMemo(
-    () => ({
+    (): WorkspaceCanvasSelection => ({
       state,
       sessions,
       clear: () => dispatch({ type: "clear" }),
@@ -217,8 +245,10 @@ export function useCanvasSelection({
         const { route, routed: shown } = latestRoute.current;
         const named = routeSelection(route, latestPlans.current, shown);
         if (named === undefined) return undefined;
+        // A route's copy follows the frame's next boundary list, so the
+        // route names none.
         return "instance" in named
-          ? { kind: "instance" as const, ...named.instance }
+          ? { kind: "instance" as const, ...named.instance, copy: undefined }
           : { kind: "frame" as const, frame: named.frame };
       },
       selectFrame: (frame: string) =>
@@ -228,11 +258,16 @@ export function useCanvasSelection({
           selected: { kind: "frame", frame },
           reveal: true,
         }),
-      selectInstance: (frame: string, key: string, reveal: boolean) =>
+      selectInstance: (frame, key, reveal, copy) =>
         dispatch({
           type: "select",
           generation: sessions.get(frame)?.generation,
-          selected: { kind: "instance", frame, key },
+          selected: {
+            kind: "instance",
+            frame,
+            key,
+            copy: chosenCopy(readyFrameRanges(sessions.get(frame)), key, copy),
+          },
           reveal,
         }),
     }),

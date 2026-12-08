@@ -88,6 +88,10 @@
     the same code. Both make a moved view differ in the canonical form. A
     self URL inside a `srcdoc` value gets the rule of this item once option
     B of that item applies.
+  - `plans/follow-ups/move-signatures-render-one-at-a-time.md`: a weak
+    link. This item changes what `RenderedMoves::signature` hashes, and
+    option B of that item runs that function in parallel. Neither item
+    waits for the other.
 - **Recommendation:** C. It fixes the paired comparison and the
   identical-content signal with one small rule.
 - **Action:** ask the user, because C changes the normalisation rule of

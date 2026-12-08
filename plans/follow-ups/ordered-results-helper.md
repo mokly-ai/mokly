@@ -107,6 +107,7 @@
   2026-12-06 (branch `calummoore/build-parallel-entry-details-qhxs`) wrote
   another result store, with its own lock scope and index match.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same ordered stream and slot store. The option A of that item fills the slots with CSS results, so the shared helper must hold them.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: this helper
     can host its stop skip after a failed `consume` for the consumers that
     use the helper. The view pass calls `comparison_stream::parallel`

@@ -33,6 +33,7 @@ import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
 import { ShellFrameInspectState } from "./frame_inspect_state.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
 import type { FrameLayout } from "./frame_layout_context.js";
+import { HostInstanceScrolls } from "./host_instance_scrolls.js";
 
 /** Complete identity of one frame rendered by the current shell route. */
 export interface ShellFrameIdentity {
@@ -80,6 +81,7 @@ export class ShellFrameRegistry {
   readonly elements: ShellFrameElementController;
   /** Each mount's Inspect state, which follows the shown tab, and the hold. */
   readonly inspectState: ShellFrameInspectState;
+  readonly hostScrolls = new HostInstanceScrolls();
 
   constructor(
     readonly adapter: FrameAdapter,

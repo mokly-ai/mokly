@@ -43,10 +43,13 @@
   keeps its controls in every state.
 - **Wider fix:** C.
 - **Previous examples:** None found.
-- **Related:** [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md):
-  the same code. That item names the condition in which a comparison shows,
-  which the comment of `inspectionAvailability` now spells "a compare mode
-  other than Current". C here changes the same function. Neither answer depends on the other.
+- **Related:**
+  - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md):
+    the same code. That item names the condition in which a comparison shows,
+    which the comment of `inspectionAvailability` now spells "a compare mode
+    other than Current". C here changes
+    the same function. Neither answer depends on the other.
+  - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): a weak link, the same file. That item leaves `inspectionAvailability`, which gives the reasons of this item, as it is. Neither answer depends on the other.
 - **Recommendation:** C. One delivery-state owner gives every disabled reason
   the actual request state. The record first recommended B.
 - **Action:** fix after merge, apply C, because the shell views change preserved

@@ -63,7 +63,12 @@ testPan(
 );
 
 testPan("the next request drops a waiting pan", async ({ probe, scrolled }) => {
-  const other: CanvasSelected = { kind: "instance", frame: "x", key: "y" };
+  const other: CanvasSelected = {
+    kind: "instance",
+    frame: "x",
+    key: "y",
+    copy: undefined,
+  };
   act(() => probe.pan!.request({ target: other }));
   await scrolled();
   assert.deepEqual(probe.pans, []);

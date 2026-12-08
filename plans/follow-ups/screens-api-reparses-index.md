@@ -60,5 +60,6 @@
   - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same reader and the same sizing. Each lookup of that task reads a stored index through the two read slots that the screens API uses, and it can hold up to 1 GiB besides.
   - `plans/follow-ups/screens-read-fails-on-old-index.md`: the same code. Both change the `Read::Screens` arm of `crates/mkc-api/src/viewer/service.rs`, which loads the stored index. Option C here serves the screens from the database, so it also removes the index read that fails there for an old index.
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. That task measures the memory of the API under real traffic, the screens API included, and option B here must fit its cache into the headroom that the measurement confirms.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: a weak link. Its option D makes `followPages` keep one row for each key, so `listScreens` at `publications.ts:177-189` then names its row key. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.

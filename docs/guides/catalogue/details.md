@@ -61,13 +61,15 @@ innermost component under the pointer. The canvas outlines it with handles
 and tags for its component and its size. Selection then lists the props and
 slots that it received, its size and box model, and its component's source
 file, and its component chip opens the component's page. Selecting an
-instance under Components does the same. Click the empty canvas, or press
-Escape, to clear the selection. In Inspect, a click on a link or a control in
-the page selects too: the link does not follow, and the control does not
-change. A ⌘ or Ctrl click or a middle click on a link to another entry selects
-nothing and opens the link in a new browser tab. A click selects nothing
-while the Browse tab or Changes is the selected tab. Your selection stays
-while you look at another tab, and Inspect shows it again when you return.
+instance under Components does the same. Click the empty canvas to clear the
+selection. Press Escape to select the component that holds the selected one,
+or to clear the selection when no component holds it. In Inspect, a click on
+a link or a control in the page selects too: the link does not follow, and
+the control does not change. A ⌘ or Ctrl click or a middle click on a link to
+another entry selects nothing and opens the link in a new browser tab. A
+click selects nothing while the Browse tab or Changes is the selected tab.
+Your selection stays while you look at another tab, and Inspect shows it
+again when you return.
 
 ## Stylesheet evidence
 

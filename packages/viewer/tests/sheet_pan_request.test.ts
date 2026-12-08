@@ -12,6 +12,7 @@ const INSTANCE = {
   kind: "instance",
   frame: "mobile-light",
   key: "member",
+  copy: undefined,
 } as const;
 const SCROLL = {
   done: Promise.resolve(),

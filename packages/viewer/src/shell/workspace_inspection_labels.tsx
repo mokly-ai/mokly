@@ -13,6 +13,8 @@ import type { ShellFrameSession } from "./frame_registry.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
 export interface WorkspaceHighlightLabel {
+  /** The range id of the copy whose box places the label. */
+  copy: string;
   id: string;
   key: string;
   left: number;
@@ -25,7 +27,9 @@ export interface WorkspaceHighlightLabel {
 /**
  * Translate authenticated inner-frame boxes into outer viewport labels. A
  * frame drawn below the canvas's tag zoom draws no label, under the one rule
- * for the fixed-size tags on a frame: its highlight's outlines stay.
+ * for the fixed-size tags on a frame: its highlight's outlines stay. A label
+ * stands at the first box of the first range of its key that has a box, and
+ * it names that range as its copy.
  */
 export function workspaceHighlightLabels(
   data: WorkspaceData,
@@ -54,9 +58,10 @@ export function workspaceHighlightLabels(
     if (!canvasTagsShown(scaleX)) return [];
     return keys.flatMap((key) => {
       const boundary = boundaries.find((item) => item.key === key);
-      const box = boundary?.ranges.flatMap((range) => range.boxes)[0];
+      const range = boundary?.ranges.find((item) => item.boxes.length > 0);
+      const box = range?.boxes[0];
       const instance = usage.instances.find((item) => item.key === key);
-      if (!box || !instance) return [];
+      if (!range || !box || !instance) return [];
       const left = rectangle.left + (box.x + frame.clientLeft) * scaleX;
       const top = rectangle.top + (box.y + frame.clientTop) * scaleY;
       if (
@@ -71,6 +76,7 @@ export function workspaceHighlightLabels(
       );
       return [
         {
+          copy: range.id,
           id: JSON.stringify([session.generation, key]),
           key,
           left: Math.max(0, left),

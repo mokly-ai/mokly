@@ -224,10 +224,20 @@ test("a highlight label selects its instance and selects Inspect from the Browse
       act(() => seen.store!.setPanelTab(mode));
       view.rerender(node(mode));
       act(() => seen.picks!.clear());
-      act(() => seen.views!.selectLabel!(session, "toolbar"));
+      act(() =>
+        seen.views!.selectLabel!({
+          copy: "r-1",
+          id: "toolbar",
+          key: "toolbar",
+          left: 0,
+          session,
+          text: "Toolbar",
+          top: 0,
+        }),
+      );
       assert.deepEqual(
         seen.picks!.state.selected,
-        { kind: "instance", frame: plan.key, key: "toolbar" },
+        { kind: "instance", frame: plan.key, key: "toolbar", copy: undefined },
         mode,
       );
       assert.equal(seen.store!.state.panelTab, "inspect", mode);

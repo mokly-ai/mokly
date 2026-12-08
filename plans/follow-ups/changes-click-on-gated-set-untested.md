@@ -9,8 +9,8 @@
     getter, the set gate, the shown tab, and the canvas mode of that tab.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:192`, the frame click,
-    and `:200-204`, the Escape clear.
+  - `packages/viewer/src/shell/use_canvas_selection.ts:212`, the frame click
+    of `useCanvasSelection`, and `:229-236`, its Escape step.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
@@ -62,9 +62,10 @@
     `packages/viewer/src/shell/use_canvas_selection.ts` calls it when a frame
     click or the Escape key arrives. A click selects only while the getter
     returns `inspect` (`clickSelects` in
-    `packages/viewer/src/shell/canvas_modes.ts`). Escape clears a selected
-    frame in the Browse tab, every selection in Inspect, and nothing in
-    Changes (`canvasClears`).
+    `packages/viewer/src/shell/canvas_modes.ts`). Escape acts on a selected
+    frame in the Browse tab, on every selection in Inspect, and on nothing in
+    Changes (`canvasClears`). Where it acts, it steps the selection up one
+    level, which clears a selected frame.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
     set gate. At line 104 it writes to a ref, `mode`, the canvas mode of the
     shown tab. A removed entry gets the mode of Changes in every tab

@@ -1,5 +1,7 @@
 //! Explicit side-bearing caller-ownership proof for affected consumers.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -32,22 +34,23 @@ pub enum ConsumerKind {
 pub struct ComponentUsageContext {
     /// Kind of the context entry.
     pub kind: ConsumerKind,
-    /// Original side's entry address.
-    pub entry: ReviewEntryAddress,
+    /// Original side's entry address. The evidence items of one view share one allocation.
+    pub entry: Arc<ReviewEntryAddress>,
     /// Viewport axis.
     pub viewport: Viewport,
     /// Appearance axis.
     pub color_scheme: ColorScheme,
 }
 
-/// One ownership edge in an actual composed view.
+/// One ownership edge in an actual composed view. The evidence items of one view
+/// share the allocations of its strings.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AffectedInstance {
     /// Original side's registered component path.
-    pub component_id: String,
+    pub component_id: Arc<str>,
     /// Logical scoped instance key.
-    pub instance_key: String,
+    pub instance_key: Arc<str>,
 }
 
 /// One nonempty chain from a consumer to an impacted component.

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1, finding 51, with a new problem that the check of finding 51 found.
 - **Location:**
   - `packages/ui/src/canvas-stage/canvas-gestures.ts:98-104` (the press, which records `held`), `:124` (the early return of a move for a held press), and `:137-151` (the release and `swallowClick`).
-  - `packages/ui/src/canvas-stage/canvas-stage.tsx:111` (`onEmptyCanvas`) and `:203-214` (the click listener that reports an empty click).
+  - `packages/ui/src/canvas-stage/canvas-stage.tsx:115` (`onEmptyCanvas`) and `:207-218` (the click listener that reports an empty click).
   - `packages/ui/README.md`, the sentences on `CanvasStage` and `onEmptyClick`.
   - `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame", which says that a press or a click over a held frame changes nothing.
 - **Reason:** The likelihood is Rare and the severity Low, and the case of a press on a control that ends on the empty canvas predates the branch that found this.

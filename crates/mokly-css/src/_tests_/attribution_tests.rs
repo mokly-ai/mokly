@@ -1,5 +1,7 @@
 //! Rule proof is joined across bundles before nested ownership and wire reduction.
 
+use std::sync::Arc;
+
 use mokly_model::evidence::{EvidenceOwner, RuleStatus};
 
 use crate::attribution::{MatchProof, PageObservation, RuleObservation, SelectorProof, attribute};
@@ -9,10 +11,10 @@ use crate::observation;
 fn proof(stylesheet: &str, selector: &str, regions: &[(&str, bool)]) -> RuleObservation {
     RuleObservation {
         stylesheet: stylesheet.into(),
-        identity: (
+        identity: Arc::new((
             Some((vec![selector.into()], "color:red".into())),
             Some((vec![selector.into()], "color:blue".into())),
-        ),
+        )),
         selectors: vec![SelectorProof {
             selector: selector.into(),
             unresolved: false,

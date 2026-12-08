@@ -33,10 +33,7 @@ import {
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
 import { frameInstanceRef } from "./frame_instances.js";
-import {
-  useOptionalShellFrameRegistry,
-  type ShellFrameSession,
-} from "./frame_registry.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useInstanceBoxModel } from "./instance_box_model.js";
 import { useShellRoot } from "./root_context.js";
 import {
@@ -50,6 +47,7 @@ import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
 import { useSheetPan } from "./use_sheet_pan.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
+import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 /** The nominal size of a frame, by its kind and its measured size. */
 function nominalSize(
@@ -96,7 +94,7 @@ export function useWorkspaceSelection({
   const reading = useInstanceBoxModel(
     registry,
     session,
-    selected?.kind === "instance" ? selected.key : undefined,
+    selected?.kind === "instance" ? selected : undefined,
   );
   // A phone's canvas pans a selection that the panel sheet makes, or opens
   // over, above the sheet.
@@ -189,7 +187,8 @@ export function useWorkspaceSelection({
         picks.selectInstance(tree.key, key, true);
         sheetPan.request({
           scroll: reveal(tree.key, key),
-          target: { kind: "instance", frame: tree.key, key },
+          // A row names no copy, so the selection takes the first copy.
+          target: { kind: "instance", frame: tree.key, key, copy: undefined },
         });
       },
       selectedKey: selected?.kind === "instance" ? selected.key : undefined,
@@ -209,10 +208,10 @@ export function useWorkspaceSelection({
       ) : null,
     // The selected instance shows in Selection, which Inspect holds.
     selectLabel: workspaceInspectable(data)
-      ? (labelled: ShellFrameSession, key: string) => {
-          const frame = sessionFrame(picks.sessions, labelled);
+      ? (label: WorkspaceHighlightLabel) => {
+          const frame = sessionFrame(picks.sessions, label.session);
           if (!frame) return;
-          picks.selectInstance(frame, key, true);
+          picks.selectInstance(frame, label.key, true, label.copy);
           store.setPanelTab("inspect");
         }
       : undefined,

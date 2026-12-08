@@ -18,6 +18,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
+import { scrollToInstanceForHost } from "../shell/host_instance_scrolls.js";
 import type { useShellStore } from "../shell/store_context.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
@@ -81,9 +82,9 @@ export function useViewerHostHandle({
       highlightInstances,
       highlightElements,
       async scrollToInstance(instance) {
-        if (!inspection) throw new Error("The viewer is not ready.");
+        if (!registry) throw new Error("The viewer is not ready.");
         try {
-          await inspection.scrollToInstance(instance);
+          await scrollToInstanceForHost(registry, instance);
         } catch (error) {
           if (registry?.elements.reportedPickError(error))
             throw reportElement(error);

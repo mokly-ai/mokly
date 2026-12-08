@@ -11,7 +11,7 @@
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx`: `WorkspaceInspectionOverlay`, which draws each label as a picture that lets the pointer through when it gets no `onSelect`. The workspace passes its view's `selectLabel` there, through `onLabel` at `packages/viewer/src/shell/workspace.tsx:168`, and `selectLabel` is absent in an entry without an Inspect tab.
   - `docs/protocol/mokly-component-explorer.md`, section "Highlight Components", lines 185-188, and its status line.
   - `examples/basic/specs/design/canvas/flows/parts/inspect.tsx:8-15` and `:38-46`: the tour's Browse tab with the switch available.
-  - `docs/guides/catalogue/browse.md:144-146`, the paragraph of the shipped Browse guide on Highlight components in the Browse tab. Its sentence that a flow's labels only draw was removed on 2026-12-08, because no flow shows such a label yet, and a shipped guide describes only the released product.
+  - `docs/guides/catalogue/browse.md:145-147`, the paragraph of the shipped Browse guide on Highlight components in the Browse tab. Its sentence that a flow's labels only draw was removed on 2026-12-08, because no flow shows such a label yet, and a shipped guide describes only the released product.
 - **Reason:** The shell disabled the switch in a use case before the branch that found it, and that branch builds the tabs of the right panel, not the highlight of a use case.
 
 - **Source:** Implementation.

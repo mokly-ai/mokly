@@ -20,6 +20,7 @@ import type {
   ShellFrameSession,
 } from "./frame_registry.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
 export const WAITING_REASON = "Waiting for the component preview.";
 
@@ -39,10 +40,11 @@ export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
    */
   browse: boolean;
   /**
-   * Receives a press of a highlight's label, which names its instance.
-   * Without it, as in an entry without Inspect, each label only draws.
+   * Receives a press of a highlight's label, which names its instance and
+   * the copy at whose box it stands. Without it, as in an entry without
+   * Inspect, each label only draws.
    */
-  onLabel?: ((session: ShellFrameSession, key: string) => void) | undefined;
+  onLabel?: ((label: WorkspaceHighlightLabel) => void) | undefined;
 }
 
 export interface WorkspaceInspectionResult {

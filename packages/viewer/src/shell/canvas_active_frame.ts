@@ -1,6 +1,6 @@
 /**
  * The active frame of the canvas, under the
- * [canvas stage contract](../../../../docs/protocol/mokly-shell-canvas-stage.md#active-frame).
+ * [active frame contract](../../../../docs/protocol/mokly-shell-canvas-active-frame.md).
  * Only the active frame takes the plain wheel as its own scroll. Every other
  * frame forwards it, so the wheel over it pans the canvas. A press in a
  * frame's document, or a move into it by Tab, activates the frame. A click

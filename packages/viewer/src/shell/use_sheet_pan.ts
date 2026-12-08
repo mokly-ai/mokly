@@ -107,7 +107,12 @@ export function useSheetPan(
             scrolled(undefined);
             return;
           }
-          reading.current = readBox(registry, scroll.session, target.key);
+          reading.current = readBox(
+            registry,
+            scroll.session,
+            target.key,
+            target.copy,
+          );
           void reading.current.box.then(scrolled);
         });
     },

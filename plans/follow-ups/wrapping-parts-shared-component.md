@@ -41,7 +41,7 @@
   - `tests/browser/shell_styles_page.ts`, `renderWithShellStyles`, the harness
     of the bare-page browser tests.
   - `packages/ui/README.md:227-229`, the sentence of `MetadataPath`, and
-    `:687-689`, the file entry of `wrap-parts.ts`.
+    `:690-692`, the file entry of `wrap-parts.ts`.
 - **Reason:** The wider fix changes `MetadataPath`, which is outside the diff
   of the branch that found it and outside the scope of its task.
 
@@ -147,7 +147,7 @@
       `tests/browser/comparison_evidence_wrap.spec.ts:33`.
     - Update the sentence of `MetadataPath` at `packages/ui/README.md:227-229`.
       Add the entry of the new component to the file entries of the evidence
-      at lines 677-692.
+      at lines 680-695.
     - Import the new component sheet in each sheet that loads the parts:
       - `packages/ui/src/styles.css`, which sets the cascade order. It loads
         `metadata-row.css` at line 16, and `comparison-evidence.css` at line

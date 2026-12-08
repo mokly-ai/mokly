@@ -8,8 +8,9 @@
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasFrameState } from "./canvas_selection.js";
 import type { FrameElementState } from "./frame_element_session.js";
-import { validFrameUsage } from "./frame_instances.js";
+import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
+import { instanceCopies } from "./instance_copies.js";
 import type { ShellRoute } from "./routes.js";
 
 /** Whether a session shows a frame of the canvas. */
@@ -52,18 +53,12 @@ export function sessionFrame(
   return undefined;
 }
 
-/** The ready usage of a session, as the keys of its instances. */
-function readyKeys(
+/** The ready usage of a session, as the copies of each of its instances. */
+function readyCopies(
   session: ShellFrameSession | undefined,
-): ReadonlySet<string> | undefined {
-  if (
-    !session ||
-    session.status !== "ready" ||
-    !validFrameUsage(session) ||
-    session.usage.status !== "ready"
-  )
-    return undefined;
-  return new Set(session.usage.instances.map((instance) => instance.key));
+): ReadonlyMap<string, readonly string[]> | undefined {
+  const usage = readyFrameUsage(session);
+  return usage && instanceCopies(usage);
 }
 
 /** The state that the selection reads of each frame of the canvas. */
@@ -85,7 +80,7 @@ export function canvasFrameStates(
         {
           generation: session?.generation,
           shown: plan.hidden !== true,
-          usage: readyKeys(session),
+          usage: readyCopies(session),
           elements:
             elements?.kind === "ready"
               ? { kind: "ready", count: elements.map.count }
@@ -104,7 +99,11 @@ export function frameStatesSignature(
     .map(
       ([key, state]) =>
         `${key}:${state.generation ?? "-"}:${state.shown}:${
-          state.usage ? [...state.usage].join(",") : "-"
+          state.usage
+            ? [...state.usage]
+                .map(([instance, copies]) => `${instance}=${copies.join("+")}`)
+                .join(",")
+            : "-"
         }:${
           state.elements?.kind === "ready"
             ? `ready:${state.elements.count}`
