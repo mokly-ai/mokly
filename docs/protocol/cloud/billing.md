@@ -119,7 +119,7 @@ and do not see the Billing pane.
 | Agent pool on Team         | **Agents**: Session minutes, Mokly credits, Overage, and Resets on the day the period renews                                                       |
 | Overage limit on Team      | Owner: **Overage limit** with **Save limit**; admin: the limit as a fact                                                                           |
 | Agent pool on Free         | **Agents**: Session minutes, and Resets on the first of the next month                                                                             |
-| Overage limit field        | "US dollars a month. Overage costs <price> a minute and the list price of credits."                                                                |
+| Overage limit field        | "Whole US dollars a month. Overage costs <price> a minute and the list price of credits."                                                          |
 | Saving the overage limit   | **Saving…**, heard as "Saving the overage limit…"; a refusal draws the write failure with **Try again**                                            |
 | Private session on free    | "Agent sessions on private projects are on Team" · the actions of a private upload on free                                                         |
 

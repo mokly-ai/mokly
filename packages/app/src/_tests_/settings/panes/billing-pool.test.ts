@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Billing } from "../../../api/types";
+import { typedLimit } from "../../../settings/panes/billing-pool-facts";
 import { emptyAgentPool } from "../../agent-pool-fixture";
 
 import { fact, pane, team } from "./billing-render";
@@ -53,6 +54,13 @@ function limitField(html: string): string | undefined {
     ?.find((tag) => tag.includes('data-testid="field-overage-limit"'));
 }
 
+/** The words that describe the limit field, as the markup draws them. */
+function limitHint(html: string): string | undefined {
+  const hint = /aria-describedby="([^"]+)"/.exec(limitField(html) ?? "")?.[1];
+  if (hint === undefined) return undefined;
+  return new RegExp(`id="${hint}"[^>]*>([^<]*)<`).exec(html)?.[1];
+}
+
 test("an owner on Team reads the pool under the plan and sets the limit", async () => {
   const { html, testIDs } = await pane(team({ agentPool: teamPool() }));
   assert.ok(html.includes(fact("Session minutes", "1,140 of 3,600 used")));
@@ -62,10 +70,9 @@ test("an owner on Team reads the pool under the plan and sets the limit", async 
   // The pool stands under the plan's facts.
   assert.ok(html.indexOf("Monthly total") < html.indexOf("Session minutes"));
   assert.match(limitField(html) ?? "", /value="50"/);
-  assert.ok(
-    html.includes(
-      "US dollars a month. Overage costs $0.003 a minute and the list price of credits.",
-    ),
+  assert.equal(
+    limitHint(html),
+    "Whole US dollars a month. Overage costs $0.003 a minute and the list price of credits.",
   );
   assert.ok(!html.includes(fact("Overage limit", "$50 a month")));
   assert.deepEqual(testIDs, ["manage-billing", "save-limit"]);
@@ -99,6 +106,47 @@ test("an admin reads the limit as a fact, with no field and no control", async (
   assert.deepEqual(testIDs, []);
 });
 
+test("the helper states only the minute price that the read carries", async () => {
+  const priced = async (millicents: number | null) =>
+    (
+      await pane(
+        team({ agentPool: teamPool({ overageMinuteMillicents: millicents }) }),
+      )
+    ).html;
+  const unpriced = await priced(null);
+  assert.equal(limitHint(unpriced), "Whole US dollars a month.");
+  assert.ok(!unpriced.includes("Overage costs"));
+  // A price is written from its whole thousandths of a cent, never cut or
+  // rounded, with at least three decimals.
+  assert.equal(
+    limitHint(await priced(250)),
+    "Whole US dollars a month. Overage costs $0.0025 a minute and the list price of credits.",
+  );
+  assert.equal(
+    limitHint(await priced(1000)),
+    "Whole US dollars a month. Overage costs $0.010 a minute and the list price of credits.",
+  );
+});
+
+test("a Team read without credit and overage amounts leaves those facts out", async () => {
+  const { html } = await pane(
+    team({
+      agentPool: teamPool({
+        creditsIncludedCents: null,
+        creditsUsedCents: null,
+        creditsLeftCents: null,
+        overageSpentCents: null,
+      }),
+    }),
+  );
+  assert.ok(html.includes(fact("Session minutes", "1,140 of 3,600 used")));
+  assert.ok(html.includes(fact("Resets", "15 Oct")));
+  // The pane still names the overage in its limit field and its helper, so
+  // only the fact terms are absent.
+  assert.ok(!html.includes("<dt>Mokly credits</dt>"));
+  assert.ok(!html.includes("<dt>Overage</dt>"));
+});
+
 test("Free reads its minutes and the first of next month, and no limit", async () => {
   const { html, testIDs } = await pane(free);
   assert.ok(html.includes(fact("Session minutes", "180 of 300 used")));
@@ -113,4 +161,43 @@ test("Free reads its minutes and the first of next month, and no limit", async (
   const team = html.indexOf(fact("Editor", "$20 a month"));
   assert.ok(headline < pool && pool < team);
   assert.deepEqual(testIDs, ["upgrade-to-team"]);
+});
+
+test("the limit field takes the usual typings of a whole amount", () => {
+  // Each typed text, and the whole US dollars it saves; undefined leaves
+  // Save limit disabled.
+  const cases: readonly (readonly [string, number | undefined])[] = [
+    ["50", 50],
+    ["0", 0],
+    [" 25 ", 25],
+    ["050", 50],
+    ["$50", 50],
+    ["1,000", 1000],
+    ["$1,000", 1000],
+    ["12,345,678", 12345678],
+    ["50.00", 50],
+    ["$1,000.00", 1000],
+    ["2147483647", 2147483647],
+    ["2,147,483,647", 2147483647],
+    ["2147483648", undefined],
+    ["", undefined],
+    ["   ", undefined],
+    ["$", undefined],
+    ["50,00", undefined],
+    ["1,00", undefined],
+    ["1,0000", undefined],
+    [",100", undefined],
+    ["100,", undefined],
+    ["1.000", undefined],
+    ["50.5", undefined],
+    ["50.", undefined],
+    ["50.000", undefined],
+    [".00", undefined],
+    ["-5", undefined],
+    ["50 USD", undefined],
+    ["$$50", undefined],
+  ];
+  for (const [text, saves] of cases) {
+    assert.equal(typedLimit(text), saves, JSON.stringify(text));
+  }
 });

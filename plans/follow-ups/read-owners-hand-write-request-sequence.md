@@ -1,0 +1,47 @@
+# Two read owners hand-write the request sequence
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, the wider fix that the branch split off review finding 1402.
+- **Location:** `packages/app/src/settings/panes/billing-watch.ts:62-94` (`useFocusReads`), `packages/app/src/viewer/build-follow.ts:78-83`, `:99-106` and `:141-147` (`followBuild`), `packages/app/src/data/request-sequence.ts`, `packages/app/README.md:240-242` (the data entries).
+- **Reason:** The branch fixed the one owner in its diff, `useResource`, and the two other owners are in files that the branch does not change.
+- **Category:** Code structure.
+
+- **Terms:**
+  - **Request sequence:** `createRequestSequence` in `packages/app/src/data/request-sequence.ts`. `next()` starts a request and answers a function that is true only while that request is the newest. `invalidate()` ends every request in flight.
+  - **Owner:** a part of the app that starts asynchronous reads and decides which answer may still change the screen.
+- **Background:**
+  - An older answer must not replace newer state. The request sequence holds this rule in one helper of 19 lines.
+  - `useSlugSuggestion` in `packages/app/src/data/use-slug-suggestion.ts:74`, `:81`, `:85` and `:99` uses it. `createSessionReadOwner` in `packages/app/src/session/read-owner.ts:24`, `:32`, `:51` and `:61` uses it too.
+  - `useResource` in `packages/app/src/data/use-resource.ts` used a `live` flag and a `stored` counter. The review of the branch that added this item moved it onto the sequence. It calls `next()` when a read starts at `:122`, and `invalidate()` in the effect cleanup at `:151` and in `set` at `:157`.
+  - `packages/app/README.md` does not name `src/data/request-sequence.ts`. Its data entries are at lines 240 to 242.
+- **Problem:** Two owners still hand-write the same rule:
+  - `useFocusReads` in `billing-watch.ts` keeps its own `generation` counter at `:66`. The effect cleanup for each scope moves it on at `:67-73`. `onFocus` compares it with a saved `run` at `:85-86`, and passes that check to `readUntilTeam` as `live`.
+  - `followBuild` in `build-follow.ts` keeps a `clock` and a `written` mark at `:80-83`. `readBuild` saves `started` from the clock at `:100-101` and drops its answer when `started < written` at `:103`. `apply` moves `written` to the clock at `:143-144`, so a read that began before the last write answer is dropped.
+- **Impact if no action:** A writer who adds an owner copies one of three patterns. A change to the rule, such as an end for a read on a new event, must then be made in each copy.
+- **Root question:** How do the app's owners of asynchronous reads say, in one place, which answers may still apply?
+- **Options:**
+  - **A.** Move both owners onto the request sequence, and name `src/data/request-sequence.ts` in the data entries of `packages/app/README.md`. The cost: it changes `billing-watch.ts` and `build-follow.ts`. Other open items also change `build-follow.ts`, so the later change must merge with theirs. The risk: a missed `invalidate()` in the scope cleanup of `useFocusReads` lets a wait outlive the pane, which the named test of `billing-watch.test.ts` catches. Effort: Small. The steps:
+    - In `useFocusReads`, create one sequence with `useState(createRequestSequence)`, as `use-resource.ts:101` does. Call `invalidate()` in the scope effect's cleanup. Take `live` from `next()` in `onFocus`, and remove `generation` and `run`. `readUntilTeam` already takes `live` as a function that answers a boolean.
+    - In `followBuild`, call `next()` in `readBuild` and `invalidate()` in `apply`. Remove `clock`, `written` and `started`. Keep the `live` flag, because `stop` also ends the log reads at `:93`, the drawing at `:88` and the first read's failure at `:121`. `exclusive` at `:107-115` runs one read at a time, so `next()` ends no other build read.
+    - Existing tests cover both moves. "leaving the pane ends the wait" is at `packages/app/src/_tests_/settings/billing-watch.test.ts:173`. "a read that started before Cancel's answer is dropped when it answers later" is at `packages/app/src/_tests_/viewer/build-follow.test.ts:65`.
+  - **B.** Give each read an `AbortController`. Each owner aborts the read that it ends, and passes the signal to its load. This also stops the request on the network. The cost: each load function and its API call must take a signal, and the other owners of the app keep the request sequence, so the app then has two ways. Effort: Medium.
+- **Left out:**
+  - Fewer than three approaches are real, because an owner either takes its turn from a shared sequence or aborts the request itself.
+  - One hook that gives each run of an effect its turn and ends it in the effect's cleanup. It answers another question, how a dropped cleanup is caught, which `plans/follow-ups/read-cleanup-guard-has-no-probe-case.md` holds as its option C. After both fixes, `useFocusReads` can move onto that hook.
+  - A lint that rejects a hand-written counter. A new lint needs the user's approval, and it finds copies but does not remove them.
+  - Name the sequence in the README only, and leave the two owners as they are. It fails the goal, because two copies of the rule stay.
+  - Change nothing. It fails the goal for the same reason.
+- **Wider fix:** A. One helper that every owner uses removes the copies. B prevents the class too, but A is better on every point except the network request, which the goal does not need.
+- **Previous examples:**
+  - `useResource` hand-wrote the rule with a `live` flag and a `stored` counter until the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g` on 2026-12-08.
+  - PR #377, commit `525b4d7e` of 2026-11-20, added the session read owner on the request sequence after an older session read replaced a newer one.
+- **Related:**
+  - `plans/follow-ups/read-cleanup-guard-has-no-probe-case.md`: the same helper. Its option C adds an effect hook on the request sequence, which `useFocusReads` can use after both fixes. Neither item waits for the other.
+  - `plans/follow-ups/billing-wait-limit-ignores-pending-read.md`: the same code, `useFocusReads` and `readUntilTeam` in `billing-watch.ts`. Its fix ends the wait at 30 seconds and drops late answers. The fix that comes second must keep the other's check of `live`. Neither item waits for the other.
+  - `plans/follow-ups/desktop-billing-focus-untested.md`: the same code. Its test of the real pane on window focus also covers the moved `useFocusReads`. Neither item waits for the other.
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same code. Its option C changes `followBuild` in `build-follow.ts` so that the follower reports whether it follows. A here changes the read guard of the same function. Neither item waits for the other, and the later change merges with the earlier one.
+  - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: the same code. Its option E changes `readBuild` and makes `poll` read the build before the log. A here changes the guard of `readBuild`. Neither item waits for the other.
+  - `plans/follow-ups/build-poll-three-second-boundary-untested.md` and `plans/follow-ups/full-window-misses-replacement-growth.md`: the same file, `build-follow.ts`, with no shared fix. Neither item waits for the other.
+- **Recommendation:** A. It is the structural wider fix: both owners use the helper that three owners already use, and the existing tests cover the move.
+- **Action:** fix after merge, apply A, because both owners are outside the files that the branch changes.

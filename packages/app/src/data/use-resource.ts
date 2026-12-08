@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { asApiError, unexpectedError } from "../api/errors";
 import type { ApiError } from "../api/errors";
 
+import { createRequestSequence } from "./request-sequence";
 import {
   resourceInvalidationVersion,
   useResourceInvalidationVersions,
@@ -94,10 +95,10 @@ export function useResource<T>(
   // only a read of the same key may keep that value.
   const readFor = useRef<string | undefined>(undefined);
   const latestKey = useRef(key);
-  // How many values the screen has stored. A value the screen stores, such as
-  // a write's answer, is newer than every read already in flight, so a read
-  // that started before it may not replace it.
-  const stored = useRef(0);
+  // Only the newest read may answer. A read whose effect is cleaned up, and
+  // every read in flight when the screen stores a value, such as a write's
+  // answer, lose their turn, so an older answer never replaces a newer one.
+  const [reads] = useState(createRequestSequence);
   useEffect(() => {
     latest.current = load;
     latestScopes.current = scopes;
@@ -118,9 +119,7 @@ export function useResource<T>(
       last.invalidation === invalidation
     )
       return;
-    let live = true;
-    const storedBefore = stored.current;
-    const mayAnswer = () => live && stored.current === storedBefore;
+    const mayAnswer = reads.next();
     completed.current = undefined;
     const sameKey = readFor.current === key;
     setHeld((current) => ({
@@ -149,23 +148,24 @@ export function useResource<T>(
           },
         });
       });
-    return () => {
-      live = false;
-    };
-  }, [attempt, key, enabled, invalidation, reloadOnEnable]);
+    return () => reads.invalidate();
+  }, [attempt, key, enabled, invalidation, reloadOnEnable, reads]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
-  const set = useCallback((value: T) => {
-    stored.current += 1;
-    const configured = latestScopes.current;
-    activeScopes.current =
-      typeof configured === "function" ? configured(value) : configured;
-    // Another key's manual value replaces the held settled read.
-    if (completed.current?.key !== latestKey.current) {
-      completed.current = undefined;
-    }
-    readFor.current = latestKey.current;
-    setHeld({ key: latestKey.current, state: { status: "ready", value } });
-  }, []);
+  const set = useCallback(
+    (value: T) => {
+      reads.invalidate();
+      const configured = latestScopes.current;
+      activeScopes.current =
+        typeof configured === "function" ? configured(value) : configured;
+      // Another key's manual value replaces the held settled read.
+      if (completed.current?.key !== latestKey.current) {
+        completed.current = undefined;
+      }
+      readFor.current = latestKey.current;
+      setHeld({ key: latestKey.current, state: { status: "ready", value } });
+    },
+    [reads],
+  );
   return { key: held.key, state: resourceForKey(key, held), reload, set };
 }

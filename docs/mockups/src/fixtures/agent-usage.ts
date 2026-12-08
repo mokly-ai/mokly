@@ -182,7 +182,7 @@ export const poolCopy = {
   limit: "Overage limit",
   limitFact: usage.team.limit + " a month",
   limitHelper:
-    "US dollars a month. Overage costs " +
+    "Whole US dollars a month. Overage costs " +
     poolFacts.overageMinute +
     " and the list price of credits.",
   save: "Save limit",

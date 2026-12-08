@@ -2068,6 +2068,14 @@ Cal can reverse each one.
   hook stores with `set` now ends each read in flight, so the saved pool stays
   on screen. Reason: option B of `plans/follow-ups/resource-set-loses-to-older-read.md`,
   which this branch fixes and deletes.
+- An owner can type the overage limit in the usual forms of a whole amount: a
+  leading `$`, commas between groups of three digits, and a final `.00`. Other
+  text leaves Save limit disabled, and the helper names the rule: "Whole US
+  dollars a month. Overage costs {price} a minute and the list price of
+  credits.". A successful save drops the field's draft, so the field shows the
+  saved number. Reason: review finding 1400 of 2026-12-08. No comma or dot that
+  could change the amount is read, so no typing saves a limit 100 times too
+  high, and the helper explains the rest without a new drawn state.
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
@@ -3694,6 +3702,13 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `comments-name-plan-milestones.md`.
 - From the plan `mokly-connect`: the planner check of bounded prune deletes
   (205), the skills change of item 219, and the generated notices of 204 G.
+- From the review of Milestones 43, 44 and 20:
+  `read-owners-hand-write-request-sequence.md`, the split-off wider fix of
+  finding 1402; `team-read-without-limit-shows-zero.md`, a new problem of the
+  check of finding 1401; and three problems outside its scope:
+  `read-cleanup-guard-has-no-probe-case.md`,
+  `billing-test-reads-built-by-hand.md` and
+  `read-billing-comment-omits-agent-pool.md`.
 
 ## Post-merge follow-up (non-blocking)
 

@@ -122,7 +122,7 @@ export function limitFact(pool: AgentPool): string {
  * pane never states a price of its own.
  */
 export function limitHelper(pool: AgentPool): string {
-  const unit = "US dollars a month.";
+  const unit = "Whole US dollars a month.";
   if (pool.overageMinuteMillicents === null) return unit;
   return (
     unit +
@@ -136,13 +136,20 @@ export function limitHelper(pool: AgentPool): string {
 const largestLimit = 2_147_483_647;
 
 /**
+ * The usual typings of a whole amount: a leading `$`, commas only between
+ * groups of three digits, and a fraction of exactly `.00`. No separator that
+ * passes can change the amount, so `50,00` and `1.000` do not pass.
+ */
+const wholeAmount = /^\$?(\d{1,3}(?:,\d{3})+|\d+)(?:\.00)?$/;
+
+/**
  * The limit the reader typed, in whole US dollars, when the write accepts
- * it: digits only, within the write's range. Anything else is nothing to
+ * it: a whole amount within the write's range. Anything else is nothing to
  * send.
  */
 export function typedLimit(text: string): number | undefined {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return undefined;
-  const value = Number(trimmed);
+  const digits = wholeAmount.exec(text.trim())?.[1];
+  if (digits === undefined) return undefined;
+  const value = Number(digits.replace(/,/g, ""));
   return value <= largestLimit ? value : undefined;
 }

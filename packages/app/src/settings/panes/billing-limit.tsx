@@ -5,7 +5,7 @@ import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 import { formFailure } from "../../components/form-failure";
 import { saveOverageLimit } from "../../data/billing";
-import { useDraft } from "../dirty";
+import { useDirtyState, useDraft } from "../dirty";
 import { draftKey } from "../drafts";
 import { nothingToDo, useWrite } from "../write";
 
@@ -23,11 +23,14 @@ import {
  * other settings field.
  *
  * Save limit sends only a whole number of US dollars in the write's range
- * that differs from the saved limit. While its write runs, the control reads
- * its working word and the field keeps the typed limit, disabled. A refusal
- * that the same request could overcome stands above the control, which reads
- * Try again. The write answers the pool it stored, which `onSaved` puts into
- * the billing read, so the field and the facts settle to what was stored.
+ * that differs from the saved limit, typed in any usual form that
+ * `typedLimit` reads. While its write runs, the control reads its working
+ * word and the field keeps the typed limit, disabled. A refusal that the same
+ * request could overcome stands above the control, which reads Try again.
+ * The write answers the pool it stored, which `onSaved` puts into the billing
+ * read. The field then drops its draft, so it shows the stored number rather
+ * than the typed form, such as `1000` for `$1,000`, and leaving settings has
+ * nothing to ask about.
  */
 export function OverageLimitForm({
   workspaceId,
@@ -39,10 +42,9 @@ export function OverageLimitForm({
   onSaved: (pool: AgentPool) => void;
 }) {
   const saved = limitDollars(pool);
-  const [text, setText] = useDraft(
-    draftKey("billing", workspaceId, "overage-limit"),
-    saved,
-  );
+  const drafts = useDirtyState();
+  const field = draftKey("billing", workspaceId, "overage-limit");
+  const [text, setText] = useDraft(field, saved);
   const typed = typedLimit(text);
   const limit = useWrite(
     nothingToDo,
@@ -53,8 +55,9 @@ export function OverageLimitForm({
       limit.run(async () => {
         if (typed === undefined) return;
         onSaved(await saveOverageLimit(workspaceId, typed));
+        drafts.forget(field);
       }),
-    [limit, onSaved, typed, workspaceId],
+    [drafts, field, limit, onSaved, typed, workspaceId],
   );
   const failure = formFailure(limit, { "validation-failed": "limit" });
   return (

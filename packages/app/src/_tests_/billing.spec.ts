@@ -175,7 +175,9 @@ test("an owner saves the overage limit and reads it back", async ({ page }) => {
   await expect(limit).toHaveValue("0");
   await expect(save).toBeDisabled();
 
-  await limit.fill("25");
+  // The owner types the amount as they write it.
+  await limit.fill("$1,000");
+  await expect(save).toBeEnabled();
   const release = await holdWrite(page, limitWrite, "PUT");
   const written = page.waitForResponse(
     (answer) =>
@@ -186,17 +188,17 @@ test("an owner saves the overage limit and reads it back", async ({ page }) => {
   // While the write runs, the field keeps the typed limit and waits.
   await expect(save).toHaveAttribute("aria-busy", "true");
   await expect(limit).toBeDisabled();
-  await expect(limit).toHaveValue("25");
+  await expect(limit).toHaveValue("$1,000");
   release();
   expect((await written).status()).toBe(200);
-  // The pane takes the pool that the write stored, so the field holds no
-  // draft and Save limit has nothing to send.
-  await expect(limit).toHaveValue("25");
+  // The pane takes the pool that the write stored and drops the typed text,
+  // so the field shows the saved number and Save limit has nothing to send.
+  await expect(limit).toHaveValue("1000");
   await expect(save).toHaveText("Save limit");
   await expect(save).toBeDisabled();
 
   await openBilling(page, projectId);
   await expect(page.getByLabel("Overage limit", { exact: true })).toHaveValue(
-    "25",
+    "1000",
   );
 });

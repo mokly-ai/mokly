@@ -1,0 +1,33 @@
+# No probe case checks the read effect's cleanup
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, a problem outside the scope that the check of review finding 1402 found.
+- **Location:** `packages/app/src/data/use-resource.ts:151` (the cleanup of the read effect), `packages/app/src/data/use-slug-suggestion.ts:99`, `packages/app/src/data/request-sequence.ts`, `packages/app/src/_tests_/data/resource-key.spec.ts`, `packages/app/src/_tests_/data/resource-probe.tsx`.
+- **Reason:** The cleanup guard and its missing case are older than the branch. The branch moved the guard onto the request sequence, and added a probe output and a case for `set`, not for the cleanup.
+- **Category:** Test.
+
+- **Terms:**
+  - **`useResource`:** the app hook in `packages/app/src/data/use-resource.ts` that loads one thing for a screen, with loading, ready and error states.
+  - **Request sequence:** `createRequestSequence` in `packages/app/src/data/request-sequence.ts`. `next()` starts a request that may answer only while it is the newest, and `invalidate()` ends every request in flight.
+  - **Probe:** `resource-probe.tsx`, a page that mounts `useResource` with buttons and outputs. `resource-key.spec.ts` drives it in a browser. "Resolve read" and "Fail read" settle the oldest pending read, at `resource-probe.tsx:58-64`. "Reads settled" counts the reads that these buttons settled.
+- **Background:**
+  - The read effect of `useResource` calls `reads.next()` when a read starts, at `use-resource.ts:122`. Its cleanup calls `reads.invalidate()`, at `:151`, so a read whose effect is cleaned up cannot change the state.
+  - When a new read starts, its `next()` already ends the older read. So the cleanup alone matters only when no new read starts: the resource turns disabled, or the screen unmounts. React drops a state update after an unmount, so only a disable shows.
+  - Without the cleanup, a read that settles while its resource is disabled applies its answer. A failure shows the error state. The read is also recorded in `completed`, so `reloadOnEnable: false` skips the next read when the resource is enabled again.
+  - Before the branch, a `live` flag that the cleanup cleared held the same guard. No case checked it then either.
+  - Commit `0812ffc5f` of the branch added the "Reads settled" output to the probe, and the seventh case, "a value set while a read runs is not replaced by that read", at `resource-key.spec.ts:148-168`. That case checks the `invalidate()` of `set`, not the cleanup.
+- **Problem:** No case of `resource-key.spec.ts` fails when the cleanup stops ending its read. Of its seven cases, only "immutable reuse reads the first key again after an unfinished key change" at `:92-110` has a read in flight when the effect is cleaned up. That read belongs to the key "two". The next read of the key "one" ends it through `next()`, and `resourceForKey` at `packages/app/src/data/resource-key.ts:8` hides an answer of another key anyway.
+- **Impact if no action:** A change that drops the cleanup passes every case of `resource-key.spec.ts`, the only test that mounts the hook itself. The Node tests import only its types and its helpers `startRead` and `isRefreshing`, and the pane tests replace it with `packages/app/src/_tests_/resource-doubles.ts`. Nobody checked whether a browser spec of a whole screen disables a resource while it reads. A disabled resource can then show an error, or a value, from a read that it stopped waiting for.
+- **Root question:** What makes a test fail when a read whose effect is cleaned up still changes the resource?
+- **Options:**
+  - **A.** Add one case to `resource-key.spec.ts` with the probe's existing buttons. `openProbe` at `resource-key.spec.ts:21-28` resolves the first read, so "Reads settled" shows `1` when the case starts. Press "Reload". Press "Toggle enabled" to disable the resource, then press "Fail read". Wait until "Reads settled" shows `2`. Assert that "Resource error" is empty and that "Resource value" is still `one`. The cost: one more browser case in the gate. The risk: `useSlugSuggestion` keeps the same cleanup with no test. Effort: Small.
+  - **B.** Add the same case as a Node test that mounts `useResource` with React DOM in the Node window harness. `withWindowAsync` in `packages/app/src/_tests_/page-window.ts` gives that harness, and `packages/app/src/_tests_/settings/billing-watch.test.ts` uses it. It runs faster than a browser case. The cost: a second harness for the hook, so its cases live in two places. The risk is the same as for A. Effort: Small.
+  - **C.** Add one hook in `request-sequence.ts` that gives each run of an effect its turn and ends that turn in the effect's cleanup. Move `useResource` and `useSlugSuggestion` onto it. Test the cleanup once at that hook, with the steps of A through the probe. Then no owner can drop the cleanup alone. The cost: a new shared hook, two hooks that change, and their review. The risk: a mistake in the shared hook reaches every screen that reads through `useResource`, and the probe cases must catch it. Effort: Medium.
+  - **D.** Add a test that checks the guard of every owner of the request sequence. It is a test for the class, so it is blocked: it needs the user's approval. Effort: Medium.
+- **Left out:** Change nothing, and check the cleanup by reading in each review. It fails the goal, because no test fails.
+- **Wider fix:** C. The cleanup then lives in one shared hook with one test.
+- **Previous examples:** `useSlugSuggestion` ends its read in the same kind of cleanup, at `packages/app/src/data/use-slug-suggestion.ts:99`, and no test checks that cleanup either. No test mounts `useSlugSuggestion`. `packages/app/src/_tests_/slug-suggestion.test.ts` tests only the request sequence and the value helpers.
+- **Related:** `plans/follow-ups/read-owners-hand-write-request-sequence.md`: the same helper. It moves `useFocusReads` and `followBuild` onto the request sequence. After both fixes, `useFocusReads` can also use the hook of C here. Neither item waits for the other.
+- **Recommendation:** C. It is the structural wider fix and no condition blocks it: it puts the cleanup of both effect owners in one hook with one test.
+- **Action:** fix after merge, apply C, because the guard and its missing case are older than the branch, and C reaches `use-slug-suggestion.ts`, which the branch does not change.

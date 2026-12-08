@@ -18,5 +18,8 @@
 - **Left out:** A test of the focus helper alone repeats existing coverage. A source-text assertion does not check behaviour.
 - **Wider fix:** None. The `testing` skill already asks for a test through the real entry point.
 - **Previous examples:** PR #377 added the session focus probe after a focus-refresh defect.
+- **Related:**
+  - `plans/follow-ups/read-owners-hand-write-request-sequence.md`: the same code. That item moves `useFocusReads` onto the request sequence, and the test of A here also covers the moved hook. Neither item waits for the other.
+  - `plans/follow-ups/billing-test-reads-built-by-hand.md`: the same kind of read. A here needs a billing read, which it can take from the shared fixture module of that item. Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** Fix after merge, apply A, because the review found it after the last fix round.
