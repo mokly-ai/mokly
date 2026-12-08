@@ -1,7 +1,5 @@
 # Removed Content Previews
 
-Status: The shell has no Browse tab yet, so Inspect keeps the base commit's record. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the

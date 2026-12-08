@@ -91,8 +91,8 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`packages/viewer/src/shell/workspace_selection_view.tsx:115-120` and
-    `:152-156`).
+    (`packages/viewer/src/shell/workspace_selection_view.tsx:131-139` and
+    `:184-191`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",
@@ -269,8 +269,14 @@
   Since 2026-12-05 they draw Cal's answer A to
   `plans/follow-ups/selection-taller-than-sheet-strip.md` for a selection
   that does not fit: the two failed story states at 390 × 844, and
-  `design/canvas/browse/variant` at 390 × 664. The shell does not build it
-  yet.
+  `design/canvas/browse/variant` at 390 × 664. Since 2026-12-08 the shell
+  builds the pan and the lowered sheet for a selection that the sheet's own
+  controls make: the Variants of the Browse tab and Inspect's instance list.
+  It pans also whenever the panel sheet opens over a drawn selection, from
+  the pill or the dock (`packages/viewer/src/shell/use_sheet_pan.ts`, with
+  the distance of `sheetPanDistance` in
+  `packages/viewer/src/shell/canvas_sheet_pan.ts`). The rows of the Layers
+  tree do not exist yet.
 - **Screenshot:** The marked picture of the phone's
   `design/canvas/layers/default/highlight-nested` showed a box around the
   area below the second Action, which the open sheet covered before
@@ -435,5 +441,5 @@
   artboards that drew a selection under an open sheet, the two failed story
   states under Cal's answer A of 2026-12-05 to
   `plans/follow-ups/selection-taller-than-sheet-strip.md`. Milestone 18
-  builds the pan and the lowered sheet, and Milestone 19 adds the rows of the
-  Layers tree and deletes this item.
+  built the pan and the lowered sheet on 2026-12-08, and Milestone 19 adds
+  the rows of the Layers tree and deletes this item.

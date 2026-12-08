@@ -3,9 +3,11 @@
  * makes in the open panel sheet, or over which the reader opens the panel
  * sheet. A request lowers an expanded sheet to its compact height at once.
  * Once the selection is drawn, and a page scroll to it has ended and been
- * drawn, the canvas moves once, by `sheetPanDistance`. The containers
- * request the pan from the callbacks of the sheet's controls; a saved
- * variant's link row in the Browse tab's Variants requests it here. A
+ * drawn, the canvas moves once, by `sheetPanDistance`. The panel sheet
+ * that opens over a drawn selection, from the dock or the pill, requests
+ * the pan here. The containers request it from the callbacks of the sheet's
+ * controls, and a saved variant's link row in the Browse tab's Variants
+ * requests it here. A
  * press outside the sheet, on the canvas or in a frame, a sheet that closes,
  * the wide layout, and the next request drop a request that still waits, so
  * a tap on the canvas never pans it. The wide layout makes no request.
@@ -161,13 +163,20 @@ export function useSheetPan(
     };
   }, [drop, id, registry, root]);
 
-  // A sheet that closes, or the wide layout, drops a waiting request. A
-  // request that opens the sheet, as the pill's does, waits for it to open.
+  // A panel sheet that opens over a drawn selection, from any opener,
+  // requests its pan. Changes draws no selection, so it takes none.
   const wasOpen = useRef(open);
   useLayoutEffect(() => {
-    if (id !== undefined && (wide || (wasOpen.current && !open))) drop(id);
+    const opened = open && !wasOpen.current;
     wasOpen.current = open;
-  }, [drop, id, open, wide]);
+    if (opened && shown.current && !wide) request({ target: shown.current });
+  }, [open, request, wide]);
+
+  // A sheet that closes, or the wide layout, drops a waiting request.
+  const closed = !open;
+  useLayoutEffect(() => {
+    if (id !== undefined && (wide || closed)) drop(id);
+  }, [closed, drop, id, wide]);
 
   // Once the selection is drawn, place it on the next frame, after the
   // canvas's own layout; wait for the marks while they do not show yet.

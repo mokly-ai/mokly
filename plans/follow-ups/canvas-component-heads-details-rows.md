@@ -8,7 +8,7 @@
   - `examples/basic/specs/design/canvas/parts/inspect_entries.tsx:32`, the `SubjectRows` function of screen pages.
   - The 9 call sites of the two functions, all under `examples/basic/specs/design/canvas/`: `parts/inspect_sets.tsx:88` and `:137`, `parts/inspect_entries.tsx:95`, `parts/browse_screen.tsx:64`, `components/parts/browse.tsx:21` and `:55`, `evidence/parts/inspect.tsx:70`, `evidence/parts/inspect_entries.tsx:27`, and `loading/parts/inspect.tsx:38`.
   - `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows.
-  - `docs/protocol/mokly-shell-design.md:128-140`, the list of Details rows and the rule of the Changed views row.
+  - `docs/protocol/mokly-shell-design.md:126-138`, the list of Details rows and the rule of the Changed views row.
 - **Reason:** The heads and the list are on `origin/main` since commit `6d4f4f6cf`, the Canvas redesign of pull request 488, so the problems are outside the scope of this branch. Each fix decides which side of a mismatch between the mockups, the viewer, and the shell design page is right.
 
 - **Source:** Review.
@@ -25,11 +25,10 @@
   - The shell design page lists the Details rows of the head of the Browse
     tab: "Path, Source, Story, Storybook, Address, Moved from, Schemes,
     Changed views, Tags, Related docs, Dependencies and Used by, in that
-    order", at `docs/protocol/mokly-shell-design.md:128-132`. Cal chose on
+    order", at `docs/protocol/mokly-shell-design.md:126-130`. Cal chose on
     2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
     Inspect, and Changes, and that the Browse tab holds the head with its
-    Details rows. The page's status line says that the shell has no Browse
-    tab yet, so the viewer's Inspect still holds the head.
+    Details rows. The viewer's Browse tab holds the head.
   - The same page says that the Changed views row names each view as
     `Viewport · Scheme`, mobile before desktop and light before dark, and
     that the row is hidden while it names no view, at lines 137-140.

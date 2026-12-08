@@ -7,7 +7,7 @@
   implementation review.
 - **Location:** `crates/mokly-html/src/javascript.rs:115-128`,
   `crates/mokly-html/src/ignore_checks.rs:16-52`, and
-  `docs/protocol/mokly-html-screens.md:141-143` and `:197`.
+  `docs/protocol/mokly-html-screens.md:139-141` and `:197`.
 - **Reason:** The defect needs an ignore wrapper inside SVG, MathML, or a
   table in a page callback document, and the fix costs the same after the
   merge.
@@ -33,7 +33,7 @@
     when the document then fails another check, and `--strict` counts it.
     It names the wrapper whose start tag comes first in the HTML text, also
     when HTML parsing moves a wrapper, as authored bodies do.
-  - `docs/protocol/mokly-html-screens.md:141-143` states these rules. Line
+  - `docs/protocol/mokly-html-screens.md:139-141` states these rules. Line
     141 says: "When several wrappers carry the same unknown attribute, its
     warning names the wrapper whose start tag comes first in the HTML text.
     This rule applies also when HTML parsing moves a wrapper." `:197` says

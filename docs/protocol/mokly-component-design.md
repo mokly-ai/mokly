@@ -1,6 +1,6 @@
 # Component Explorer Design
 
-Status: The shell has no Browse tab and no Layers tree yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The shell has no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds it.
 
 ## Owning Catalogue
 

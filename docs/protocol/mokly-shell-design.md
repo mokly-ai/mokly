@@ -1,7 +1,5 @@
 # Mokly Shell Design Contract
 
-Status: The shell has no Browse tab yet, so the right panel shows Inspect and Changes, and Inspect holds the head with its Details rows. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Scope
 
 This document records the design of the package-owned Browse shell and its

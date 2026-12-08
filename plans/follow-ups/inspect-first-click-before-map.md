@@ -53,8 +53,8 @@
     `canvas/layers/default.tsx:114-131` gives the saved states
     `design/canvas/layers/default/loading` and
     `design/canvas/layers/default/loading-selected`.
-- **Reason:** The work waits for Milestones 18, 21, and 19 of
-  `plans/element-inspection.md`, which build option A before that plan's
+- **Reason:** The work waits for Milestones 21 and 19 of
+  `plans/element-inspection.md`, which complete option A before that plan's
   branch merges into `main`.
 
 - **Source:** Review.
@@ -70,11 +70,9 @@
     Changes. In Inspect, the first click on a frame selects the innermost
     component under the pointer. After the frame's runtime check passes, a
     click outside every component selects its element at once. The built
-    viewer has only Inspect and Changes
-    (`packages/ui/src/panel-tabs/panel-tabs.tsx:15`). It cannot select an
-    element yet. Milestone 7 built the element selection in the canvas
-    selection, and Milestone 8 wires it to the canvas. Milestone 18 builds
-    the Browse tab.
+    viewer has the three tabs (`packages/ui/src/panel-tabs/panel-tabs.tsx:17`).
+    It cannot select an element yet. Milestone 7 built the element selection
+    in the canvas selection, and Milestone 8 wires it to the canvas.
   - On 2026-12-03 Cal chose that a frame names an element only after a
     runtime check passes. Hover and click carry `element` only while the page
     matches the last passed check. A mount with no passed check reports no
@@ -131,7 +129,7 @@
   - A frame whose usage is pending cannot select a component either. The
     Components section shows "Waiting for the component preview."
     (`WAITING_REASON` in
-    `packages/viewer/src/shell/workspace_inspection_runtime.ts:22`). The
+    `packages/viewer/src/shell/workspace_inspection_runtime.ts:24`). The
     Layers head uses this as its usage line.
   - The orchestrator of Milestone 26 made these design calls on
     2026-12-04. The section "Browse and Inspect", part "The Layers tree",
@@ -207,8 +205,12 @@
 - **Problem:** The frame cannot report a click outside every component while
   the map loads, so a first click there selects nothing. The protocol pages
   state that result and the pending state. The mockups draw the state. The
-  viewer has the pending state of each frame, but no part of Inspect shows
-  it yet.
+  Selection section shows the pending state with the note
+  `Loading element details…` below its head (`elementDetailsLoading` of
+  `packages/ui/src/inspect-selection/inspect-selection.tsx`, which
+  `useElementDetailsLoading` of
+  `packages/viewer/src/shell/element_details_loading.ts` sets). The Layers
+  tree, whose head shows the same state, does not exist yet.
 - **Impact if no action:** A reader clicks a heading on a visible frame, sees nothing happen, and clicks again.
 - **Root question:** How does Inspect respond while a frame prepares element selection?
 - **Options:**
@@ -228,7 +230,7 @@
 - **Previous examples:** Commit `8e0ca928a` made the frame withhold element numbers until a check passes, and no earlier fix for the lost click exists.
 - **Related:**
   - [canvas-tab-links-pair-by-hand.md](./canvas-tab-links-pair-by-hand.md): the same kind of link. The `Action · details` row of the pending state keeps the loading state through a link that the code pairs by hand: `loadingPage` at `examples/basic/specs/design/canvas/parts/instance_records.ts:56`, copied to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65` and used at lines 174-179. Options D and E of that item would move such links into one record. Neither answer depends on the other.
-  - [inspect-protection-during-replacement.md](./inspect-protection-during-replacement.md): the same cause. In both items, a frame shows in Inspect before it can select, and each asks what Inspect does meanwhile. One readiness state for each frame can answer both, with option B of each. Cal chose option B there on 2026-12-04: in Inspect, a frame's page takes no input until the frame's newest `inspect` call has applied the Inspect state. With option A here, component clicks then start when the Inspect state applies, and element clicks start when the check passes.
+  - [The item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), deleted on 2026-12-08: the same cause. In both items, a frame shows in Inspect before it can select, and each asked what Inspect does meanwhile. Cal chose option B there on 2026-12-04, and the viewer now builds it: in Inspect, a frame's page takes no input until the frame's newest `inspect` call has applied the Inspect state. With option A here, component clicks then start when the Inspect state applies, and element clicks start when the check passes.
   - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`__eventElement` at `elements.ts:92-99`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
   - [layers-instance-copies-selection.md](./layers-instance-copies-selection.md): the same code. Cal chose its option D on 2026-12-04: a canvas click gives the copy that holds the clicked element. Under options A, D, and E here, a component click before the check passes carries no element, so it selects the first copy, as for a frame without element details. Options C and F here give such a click its element.
   - [page-change-after-check-stops-element-clicks.md](./page-change-after-check-stops-element-clicks.md): the same cause. That item asked what Inspect does after a page script changes a checked page, and its option C is E here. On 2026-12-04 Cal chose A here and B there. Under B, the viewer runs the runtime check again after each `geometry` event of a frame that shows in Inspect, and until a check passes again, the frame is a frame without element details. Neither answer adds the flag of E here.
@@ -258,6 +260,6 @@
   when the line ends in "Head". It listed the saved states in the artboard
   tables. It replaced the rules for the line's start, end, and restart in
   the TODOs of Milestones 18, 19, and 21 with links to "Head". Milestone 18
-  shows the line in Selection. Milestone 21 builds the
+  built the line in Selection on 2026-12-08. Milestone 21 builds the
   state in the Layers model. Milestone 19 builds the Layers tree, shows the
   line in its head, and deletes this item.

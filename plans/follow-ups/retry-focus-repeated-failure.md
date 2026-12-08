@@ -10,7 +10,7 @@
 - **Category:** Product bug.
 - **Terms:**
   - **Recovery focus rule:** the rule in the "Package And Props" section of `docs/protocol/mokly-viewer.md`. After Try again, focus moves to the status that replaces the button, and then to the content that replaces the status. The user chose it on 2026-11-20.
-  - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the rule. Its private step is none, waiting for the status, or waiting for the content.
+  - **RetryFocus:** the helper in `packages/viewer/src/shell/retry_focus.ts` that applies the rule. Its private step is none, waiting for the status, waiting for the content, or waiting for the element of the content that claimed it: in Inspect, a held preview frame claims the step with `RetryFocus.claim`, and it takes focus once its page takes input, if focus is still on nothing.
 - **Background:**
   - After Try again on the catalogue, the routed stage, Props, or Usage, the loading status takes focus. When the focused status leaves, the step becomes "waiting for the content".
   - When the second load fails too, the failure state with a new Try again replaces the status. It offers nothing to the recovery, so focus falls to the page body.

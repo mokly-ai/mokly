@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 156 of review round 2, with option C of its check.
-- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:83-92` (`scrollToInstance`, with the branch `reportedPickError` at lines 88-89). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:102-108` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:180-184` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:272-289` (the test that asserts the code).
+- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:83-92` (`scrollToInstance`, with the branch `reportedPickError` at lines 88-89). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:102-108` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:191-195` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:272-289` (the test that asserts the code).
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the likelihood Rare, and the fix belongs in one change with `plans/follow-ups/element-failures-name-an-instance.md`.
 
 - **Source:** Review.

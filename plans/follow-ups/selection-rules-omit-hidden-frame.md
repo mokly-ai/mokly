@@ -48,7 +48,7 @@
     another frame alone (`pickedAlone`,
     `packages/viewer/src/shell/canvas_compact.ts:101-109`).
   - On a variant set, a phone pick selects the picked frame instead
-    (`packages/viewer/src/shell/workspace_picks.ts:50-63`). So a phone pick
+    (`packages/viewer/src/shell/workspace_picks.ts:48-61`). So a phone pick
     clears only a screen's selection.
 - **Problem:** Neither page lists a frame that leaves the canvas among the
   causes that clear a selection, although the product clears it.

@@ -10,7 +10,19 @@ test.use({ viewport: { width: 390, height: 844 } });
 const GAP = 8;
 
 /** Layout places each edge on a grid of a fraction of a pixel. */
-const ROUNDING = 0.5;
+const ROUNDING = 0.05;
+
+/**
+ * The canvas draws on whole pixels, so the pan moves whole pixels: the
+ * marks end up to a pixel past the place that the rule names, on the side
+ * that keeps the gap and the entry bar clear.
+ */
+const WHOLE_PIXEL = 1 + ROUNDING;
+
+/** How far a value stands past a place, toward the side that the pan keeps. */
+function past(value: number, place: number): number {
+  return value - place;
+}
 
 const MEMBERS = "/view/example/team/members/";
 
@@ -80,16 +92,39 @@ async function expectCompactSheet(page: Page): Promise<number> {
 
 /**
  * Expect the marks to end 8px above the compact sheet, below the entry bar:
- * the least pan of marks that fit.
+ * the least pan of marks that fit, within the pixel that the pan rounds.
  */
 async function expectMarksAboveSheet(page: Page): Promise<void> {
   const sheetTop = await expectCompactSheet(page);
   await expect
-    .poll(async () => Math.abs((await marks(page)).bottom - (sheetTop - GAP)))
-    .toBeLessThanOrEqual(ROUNDING);
+    .poll(async () => past(sheetTop - GAP, (await marks(page)).bottom))
+    .toBeGreaterThanOrEqual(-ROUNDING);
+  expect(past(sheetTop - GAP, (await marks(page)).bottom)).toBeLessThan(
+    WHOLE_PIXEL,
+  );
   expect((await marks(page)).top).toBeGreaterThanOrEqual(
     (await barBottom(page)) - ROUNDING,
   );
+}
+
+/** Expect the marks to reach into the gap above the sheet, or under it. */
+async function expectMarksUnderSheet(page: Page): Promise<void> {
+  const sheetTop = await expectCompactSheet(page);
+  await expect
+    .poll(async () => (await marks(page)).bottom)
+    .toBeGreaterThan(sheetTop - GAP + 1);
+}
+
+/**
+ * Expect the selection's own top, its name tag or its frame's label, at the
+ * entry bar's bottom, within the pixel that the pan rounds below it.
+ */
+async function expectOwnTopAtBar(page: Page): Promise<void> {
+  const bar = await barBottom(page);
+  await expect
+    .poll(async () => past((await marks(page)).own, bar))
+    .toBeLessThan(WHOLE_PIXEL);
+  expect(past((await marks(page)).own, bar)).toBeGreaterThanOrEqual(-ROUNDING);
 }
 
 /** Open the panel sheet through the dock, on its Inspect tab. */
@@ -149,10 +184,7 @@ test("an instance taller than the strip pans until its name tag meets the entry 
   await page.goto(MEMBERS);
   await openInspectSheet(page);
   await chooseInstance(page, "Workspace panel · workspace-panel");
-  const bar = await barBottom(page);
-  await expect
-    .poll(async () => Math.abs((await marks(page)).own - bar))
-    .toBeLessThanOrEqual(ROUNDING);
+  await expectOwnTopAtBar(page);
   // Its lower part stays under the sheet.
   expect((await marks(page)).bottom).toBeGreaterThan(
     await expectCompactSheet(page),
@@ -186,12 +218,15 @@ test("a tap on the canvas above the open sheet selects in place and does not pan
   expect((await marks(page)).own).toBe(tapped.own);
 });
 
-/** Move the canvas down 300px from the empty canvas at the stage's left edge. */
-async function dragCanvasDown(page: Page): Promise<void> {
-  const canvas = await extent(page.locator("[data-mokly-stage]"));
-  await page.mouse.move(8, canvas.top + 40);
+/**
+ * Move the canvas down from the empty canvas at its left edge, just below
+ * the entry bar, so that a drag of 200px stays above the open sheet.
+ */
+async function dragCanvasDown(page: Page, distance: number): Promise<void> {
+  const start = (await barBottom(page)) + 10;
+  await page.mouse.move(8, start);
   await page.mouse.down();
-  await page.mouse.move(8, canvas.top + 340, { steps: 6 });
+  await page.mouse.move(8, start + distance, { steps: 6 });
   await page.mouse.up();
 }
 
@@ -208,9 +243,10 @@ test("a saved variant's row in the Browse sheet pans its selected frame above th
 }) => {
   await page.goto("/view/example/components/action/disabled/");
   await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
-  // Move the frame down, under the place of the sheet.
-  await dragCanvasDown(page);
   await openBrowseSheet(page);
+  // Move the frame down under the open sheet, from the strip above it.
+  await dragCanvasDown(page, 200);
+  await expectMarksUnderSheet(page);
   await openVariant(page, "Disabled");
   await expectMarksAboveSheet(page);
 });
@@ -227,13 +263,21 @@ test("another saved variant's row on a shorter phone pans its frame's label to t
   await openVariant(page, "Secondary");
   await expect(page).toHaveURL(/\/components\/action\/secondary\/$/u);
   await expect(selection(page)).toHaveAccessibleName(/^Secondary · Light/u);
-  const bar = await barBottom(page);
-  await expect
-    .poll(async () => Math.abs((await marks(page)).own - bar))
-    .toBeLessThanOrEqual(ROUNDING);
+  await expectOwnTopAtBar(page);
   expect((await marks(page)).bottom).toBeGreaterThan(
     await expectCompactSheet(page),
   );
+});
+
+test("the dock opens the Browse sheet over a selected frame and pans it above the sheet", async ({
+  page,
+}) => {
+  await page.goto("/view/example/components/action/disabled/");
+  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  // Move the frame down, under the place of the sheet.
+  await dragCanvasDown(page, 300);
+  await openBrowseSheet(page);
+  await expectMarksAboveSheet(page);
 });
 
 test("the set's own example row in the Browse sheet pans its frame above the sheet", async ({
@@ -243,10 +287,9 @@ test("the set's own example row in the Browse sheet pans its frame above the she
   await openBrowseSheet(page);
   await chooseOwnExample(page, "Action");
   await expect(selection(page)).toHaveAccessibleName(/^Action · Light/u);
-  await page.getByRole("button", { name: "Close panel" }).click();
-  // Move the frame down, under the place of the sheet, and choose it again.
-  await dragCanvasDown(page);
-  await openBrowseSheet(page);
+  // Move the frame down under the open sheet, and choose it again.
+  await dragCanvasDown(page, 200);
+  await expectMarksUnderSheet(page);
   await chooseOwnExample(page, "Action");
   await expectMarksAboveSheet(page);
 });

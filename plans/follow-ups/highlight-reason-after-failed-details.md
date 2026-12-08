@@ -15,7 +15,6 @@
     reason as its tooltip and as its screen reader description. Cal chose on
     2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
     Inspect, and Changes, and that the Browse tab holds the Frames filter.
-    Until the shell builds the Browse tab, the Frames filter stays in Inspect.
   - **Entry details:** the per-entry JSON that the shell loads before it can
     list a preview's component instances.
 - **Background:**

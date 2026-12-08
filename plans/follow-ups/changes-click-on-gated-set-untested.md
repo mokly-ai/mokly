@@ -5,19 +5,21 @@
 - **Added:** 2026-11-23, from the branch
   `calummoore/m12-variant-rows-lifecycle-qne8`.
 - **Location:**
-  - `packages/viewer/src/shell/workspace.tsx:75-99`: the `inspecting` ref, the
-    `selecting` getter, the set gate and the shown tab.
-  - `packages/viewer/src/shell/workspace_picks.ts:27-39` and `:64-77`:
-    `useWorkspacePicks` takes `selecting` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:198`, the frame click,
-    and `:195-205`, the Escape clear.
+  - `packages/viewer/src/shell/workspace.tsx:76-104`: the `mode` ref, its
+    getter, the set gate, the shown tab, and the canvas mode of that tab.
+  - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
+    takes `mode` and returns the canvas's frames.
+  - `packages/viewer/src/shell/use_canvas_selection.ts:188`, the frame click,
+    and `:200-204`, the Escape clear.
+  - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
+    `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
     gate, `comparisonOffered`.
   - `tests/browser/right_panel_tabs.spec.ts:69-97`, the test "in Changes a
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:113-119`, section "Clicks By Tab": the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:130-136`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 
@@ -33,11 +35,11 @@
   - **Gated set:** a variant set whose Changes tab comes from the set gate
     alone. Changes does not list the routed entry, and the routed entry does
     not compare, but another shown row does.
-  - **Shown tab:** the tab of the right panel that the workspace draws, Inspect
-    or Changes. `shownPanelTab` in `packages/viewer/src/shell/right_panel.tsx`
-    shows Changes only where the workspace has a Changes tab. Cal chose on
-    2026-12-03 that the tabs are Browse, Inspect, and Changes, but the shell
-    does not have the Browse tab yet.
+  - **Shown tab:** the tab of the right panel that the workspace draws,
+    Browse, Inspect, or Changes. `shownPanelTab` in
+    `packages/viewer/src/shell/right_panel.tsx` shows Changes only where the
+    workspace has a Changes tab, and Inspect only where it has an Inspect
+    tab.
 - **Background:**
   - A click on a canvas frame selects an instance only while Inspect shows. In
     Changes, a click on a frame selects nothing, and the canvas draws no
@@ -54,16 +56,20 @@
   - Since the set gate, the workspace knows its shown tab only after the
     canvas's frames, because the gate counts the shown rows that compare.
     `useWorkspacePicks` in `packages/viewer/src/shell/workspace_picks.ts`
-    returns those frames. It also takes `selecting`, which says whether a
-    click on a frame selects.
-  - So `selecting` is a getter, `() => boolean`.
+    returns those frames. It also takes `mode`, which gives the canvas rules
+    of the shown tab.
+  - So `mode` is a getter, `() => CanvasMode`.
     `packages/viewer/src/shell/use_canvas_selection.ts` calls it when a frame
-    click or the Escape key arrives. A click selects, and Escape clears the
-    selection, only while the getter returns true.
+    click or the Escape key arrives. A click selects only while the getter
+    returns `inspect` (`clickSelects` in
+    `packages/viewer/src/shell/canvas_modes.ts`). Escape clears a selected
+    frame in the Browse tab, every selection in Inspect, and nothing in
+    Changes (`canvasClears`).
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
-    set gate. At line 99 it writes to a ref, `inspecting`, whether Inspect
-    shows on an entry that is not removed. The getter reads that ref. A
-    comment at lines 75-76 says why.
+    set gate. At line 104 it writes to a ref, `mode`, the canvas mode of the
+    shown tab. A removed entry gets the mode of Changes in every tab
+    (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
+    77-78 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`
     holds the Tag set, `components/tag`. Its own example and its Plain variant
     are unmodified, and its Bold variant changed. The fixture's second commit
@@ -79,7 +85,7 @@
   `screens/changed`, where the old and the new tab rules agree. That test is
   "in Changes a click on a frame selects nothing, and the canvas draws no
   selection" in `tests/browser/right_panel_tabs.spec.ts`.
-- **Impact if no action:** A later change can compute `selecting` from the old
+- **Impact if no action:** A later change can compute the mode from the old
   rule, the routed entry alone, and pass every test. A click in Changes
   then selects an instance on the Tag set.
 - **Root question:** How does a test prove that a click on a frame selects

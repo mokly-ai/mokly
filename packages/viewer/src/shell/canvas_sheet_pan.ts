@@ -46,7 +46,10 @@ export interface SheetPanGeometry {
  * place a selection's marks above the panel sheet. Marks that fit between
  * the bar's bottom and 8px above the compact sheet move the least distance
  * that puts them there, and stay where they already stand there. Marks that
- * do not fit move until their own top meets the bar's bottom.
+ * do not fit move until their own top meets the bar's bottom. The canvas
+ * draws its section on whole pixels, so the distance is whole too: a move up
+ * rounds up, so the gap stays 8px or more, and a move down rounds down the
+ * page, so no mark that the bar should clear passes under it.
  */
 export function sheetPanDistance({
   barBottom,
@@ -55,9 +58,11 @@ export function sheetPanDistance({
 }: SheetPanGeometry): number {
   const limit = sheetTop - SHEET_PAN_GAP;
   if (marks.bottom - marks.top > limit - barBottom + FIT_TOLERANCE)
-    return barBottom - marks.anchor;
-  if (marks.top < barBottom) return barBottom - marks.top;
-  if (marks.bottom > limit) return limit - marks.bottom;
+    return Math.ceil(barBottom - marks.anchor);
+  if (marks.top < barBottom - FIT_TOLERANCE)
+    return Math.ceil(barBottom - marks.top);
+  if (marks.bottom > limit + FIT_TOLERANCE)
+    return Math.floor(limit - marks.bottom);
   return 0;
 }
 

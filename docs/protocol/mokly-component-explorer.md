@@ -1,6 +1,6 @@
 # Component Pages And Screen Inspection
 
-Status: The Browse tab and the Layers tree are not built yet. Until [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with its highlight and label rules, Variants and the Frames filter with Highlight components sit in Inspect. Until [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, the highlight's nested focus, and the places of the labels and the name tag, Inspect lists the instances in its Components section.
+Status: The Layers tree is not built yet. Until [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, the highlight's nested focus, and the places of the labels and the name tag, Inspect lists the instances in its Components section. A use case offers no Highlight components yet, so its labels, which only draw, do not show. The [use case highlight item](../../plans/follow-ups/use-case-highlight-unavailable.md) adds it.
 
 ## Catalogue And Component Pages
 
@@ -186,15 +186,26 @@ A highlight label is a shell control over the frame, except in
 [an entry without an Inspect tab](./mokly-component-inspector-design.md#right-panel),
 such as a use case. There a label only draws, and the clicks over it reach the
 page. A label that is a control takes the clicks over its own area, also where
-it covers a page link. In Inspect, it selects its component. In the Browse tab,
-it selects its component and selects Inspect. Decision of the element
-inspection orchestrator on 2026-12-02: a label in the Browse tab also selects
-Inspect, because the selected component shows in Selection, which Inspect
-holds.
+it covers a page link. In Inspect, it selects its component. In the Browse tab
+and in Changes, it selects its component and selects Inspect. Decision of the
+element inspection orchestrator on 2026-12-02: a label in the Browse tab also
+selects Inspect, because the selected component shows in Selection, which
+Inspect holds.
+
+Decision of the element inspection orchestrator on 2026-12-08: a label in
+Changes also selects its component and selects Inspect, for the same reason,
+and because Changes draws no component selection. A selection that Changes
+neither draws nor shows, and a label that only draws in Changes, were
+rejected.
 
 Escape ends the highlight in every tab. In the Browse tab, it returns focus to
 the switch. In Inspect and in Changes, where the switch does not show, focus
-stays where it is. Selection is exposed through the Layers tree so neither
+stays where it is. When one of the highlight's labels has focus there, focus
+moves to the selected tab of the right panel, because the label goes with the
+highlight. Decision of the element inspection orchestrator on 2026-12-08: the
+selected tab takes that focus, because it names the mode that the label press
+opened. Focus that falls to the page body, and a label press that moves focus
+to Selection, were rejected. Selection is exposed through the Layers tree so neither
 hover nor pointer precision is required. Labels must not rely on colour alone.
 
 Turning off highlighting removes all masks and listeners and returns the

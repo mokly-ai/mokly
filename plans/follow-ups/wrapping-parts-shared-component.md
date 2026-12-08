@@ -85,7 +85,7 @@
     only in the 284px panel, or when a scrollbar takes width from the panel.
     The old inline block wrapped above 225.65px, about 32.7 characters, in
     the 312px panel, and above 197.65px, about 28.6, in the 284px panel.
-  - `docs/protocol/mokly-shell-design.md:161` says that paths render as
+  - `docs/protocol/mokly-shell-design.md:159` says that paths render as
     monospace chips that may wrap after each `/`.
   - `MetadataPath` puts each segment in a span with `white-space: nowrap`, and
     a `<wbr>` after its `/`.
@@ -181,7 +181,7 @@
   - B, which the branch applied on 2026-12-04 as
     `tests/browser/comparison_evidence_wrap.spec.ts`. It tests the card only.
   - Let the whole chip wrap anywhere. It breaks the rule of
-    `docs/protocol/mokly-shell-design.md:161`, because a name that fits on
+    `docs/protocol/mokly-shell-design.md:159`, because a name that fits on
     the next line would break in the middle.
   - A check of the CSS declarations, or more checks of the spans. Neither can
     show where a line breaks.

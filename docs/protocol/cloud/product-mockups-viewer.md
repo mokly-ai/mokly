@@ -1,7 +1,5 @@
 # Product Mockups: Viewer
 
-Status: The right panel of the viewer drawings has no Browse tab yet, so a branch drawing does not open on it. [Milestone 18 of the element inspection plan](../../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab to the drawings.
-
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 

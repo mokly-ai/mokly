@@ -74,7 +74,10 @@ The React shell does not count a mount that a load ended as a failed frame.
 When a load ends the mount of a built-in adapter, the shell ends its session of
 the frame at that load, so no inspection, marker, or usage update uses the
 ended mount. The frame keeps its page and its status. It shows no error and no
-loading state, because its page stays visible and usable. At a later load, the
+loading state, because its page stays visible. Its page stays usable in the
+Browse tab and in Changes. In Inspect, the
+[hold](./mokly-viewer-selection-canvas.md#clicks-by-tab) keeps it from input
+until the shell mounts the frame again. At a later load, the
 shell mounts a frame again only when a built-in adapter made the frame's mount,
 that mount has ended, and the frame's same-origin document is its assigned
 resource, such as after the reader goes back. The shell mounts nothing at a

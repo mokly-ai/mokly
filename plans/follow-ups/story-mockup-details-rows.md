@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
-- **Location:** `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `examples/basic/specs/design/canvas/stories/failed.tsx:39-66`, the `FailedStory` function of the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:128-140`, the Details rows of the Browse tab.
+- **Location:** `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `examples/basic/specs/design/canvas/stories/failed.tsx:39-66`, the `FailedStory` function of the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head.tsx:89-130`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:32-44`, the `ChangedViewsRow` function, and `:150-173`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:126-138`, the Details rows of the Browse tab.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The mockup and the viewer show different Details rows, and the fix decides which side is right.
 
 - **Source:** Review.
@@ -41,7 +41,7 @@
   - The `Changed views` row is hidden while it names no view, at
     `details_rows.tsx:32-44`. It names each view as `Viewport · Scheme`, at
     `view_marks.ts:32-40`, mobile before desktop and light before dark,
-    under `docs/protocol/mokly-shell-design.md:137-140`. The viewer lists an
+    under `docs/protocol/mokly-shell-design.md:135-138`. The viewer lists an
     added view as changed.
 - **Problem:** `StoryHead` draws `Schemes` after the Storybook link, and it
   draws no `Changed views` or `Variant of` row. A static render of the

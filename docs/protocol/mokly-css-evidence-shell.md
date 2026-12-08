@@ -1,6 +1,6 @@
 # CSS Evidence In The Shell
 
-Status: A move between two whole-document pages that list the same file can keep the reader's card state. The [page card state item](../../plans/follow-ups/evidence-cards-keep-state-across-pages.md) makes each page start its cards by the rule below. The shell shows evidence for entries without Changes in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) moves that evidence to Browse.
+Status: A move between two whole-document pages that list the same file can keep the reader's card state. The [page card state item](../../plans/follow-ups/evidence-cards-keep-state-across-pages.md) makes each page start its cards by the rule below.
 
 ## Shell Presentation
 

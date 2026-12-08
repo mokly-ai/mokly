@@ -1,7 +1,5 @@
 # Moves
 
-Status: The shell has no Browse tab yet, so the Variants list sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Candidates And Uniqueness
 
 Pairing runs once per comparison after the base and current catalogues are

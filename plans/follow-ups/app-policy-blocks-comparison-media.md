@@ -13,7 +13,7 @@
   - **Publication host:** the per-publication host on the catalogue domain that serves a publication's files.
   - **Current:** the compare mode that shows the current frames, each loaded from the publication host.
 - **Background:**
-  - The viewer presents each comparison document in a `srcdoc` frame with `sandbox="allow-same-origin"` (`packages/ui/src/preview-frame/preview-frame.tsx:106`). So each document inherits the policy of the app page.
+  - The viewer presents each comparison document in a `srcdoc` frame with `sandbox="allow-same-origin"` (`packages/ui/src/preview-frame/preview-frame.tsx:115`). So each document inherits the policy of the app page.
   - `docs/protocol/mokly-comparison-panes.md`, section "Embedded Fetch Set", says that an embedded host must allow the artifact origin for the resources a pane document needs.
   - The viewer rewrites each relative `src` and `poster` of such a document to an absolute address on the publication host. An absolute address stays as authored (`packages/viewer/src/previews/presentation_url.ts:21-30`).
   - The web app's policy and the desktop shell's policy list `img-src`, `font-src`, and `style-src` with the catalogue source, but no `media-src`. So audio and video fall back to `default-src 'self'`.

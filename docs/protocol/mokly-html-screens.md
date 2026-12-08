@@ -1,7 +1,5 @@
 # HTML Screens, Pages, And Use Cases
 
-Status: The shell has no Browse tab yet, so the Address row shows in the Details of Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## File Kinds Without JavaScript
 
 | Kind      | File suffix       | Body                                              |

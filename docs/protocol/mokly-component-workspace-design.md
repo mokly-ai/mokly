@@ -1,6 +1,6 @@
 # Component Workspace Design
 
-Status: The Browse tab, the Layers tree, and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab with the Frames filter and the comparison evidence of an entry without Changes. [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
+Status: The Layers tree and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
 
 ## Frames Filter And Highlighting
 

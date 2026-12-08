@@ -6,7 +6,7 @@
   `calummoore/element-inspection-mockups-m16-a9kk`: item 2 of the fix round
   of its second review, which a design call of 2026-12-03 answered with
   option A until the user chooses.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:77`
+- **Location:** `packages/viewer/src/shell/workspace_inspection_labels.tsx:79`
   and `packages/viewer/src/viewer/inspection_label_position.ts:21` give the
   shipped label offset. `packages/ui/src/canvas-selection/canvas-selection.css:85-111`
   gives the viewer's name tag and size tag.
@@ -71,7 +71,7 @@
     `examples/basic/specs/design/components/parts/label_places.ts:7-8`.
     A label is 19px high, with 13px of text and 3px of padding above and
     below. The shipped code clamps each label with `Math.max(0, …)`.
-    `workspace_inspection_labels.tsx:77` clamps it to the window's top.
+    `workspace_inspection_labels.tsx:79` clamps it to the window's top.
     `inspection_label_position.ts:21` clamps it to the label layer's top.
     Near that edge, a label stands less than 22px above its box. The label
     covers its box when the box's top is less than 19px below the edge.
@@ -207,7 +207,7 @@
     matches the open state. All other artboards keep their labels in place.
   - The mockups scale a label with its frame, so their test gives the same
     result at every zoom. The shipped viewer and the protocol keep the label
-    at its size while the boxes scale (`workspace_inspection_labels.tsx:58-59`
+    at its size while the boxes scale (`workspace_inspection_labels.tsx:60-61`
     and line 77, and `docs/protocol/mokly-viewer-selection-presentation.md:116-121`).
     The 6px between the stacked Actions are 4.3px at 72% zoom. From about
     367% zoom the label fits above its box. A design call of 2026-12-04 in
@@ -305,7 +305,7 @@
     the other.
   - [highlight-label-clamp-has-no-rule.md](highlight-label-clamp-has-no-rule.md):
     the same lines. Milestone 19 of `plans/element-inspection.md` rewrites
-    `workspace_inspection_labels.tsx:77` and `inspection_label_position.ts:21`
+    `workspace_inspection_labels.tsx:79` and `inspection_label_position.ts:21`
     for option C here. That item asked whether the rewrite keeps the clamp that
     holds a label at the top edge of its label layer. Cal chose option B
     there on 2026-12-04, so the rewrite drops the clamp, and a label whose

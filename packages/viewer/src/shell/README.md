@@ -503,12 +503,15 @@ for a selection that the reader makes in the open sheet, or over which the
 reader opens it, in the Browse tab and in Inspect, as the
 [compact layout](../../../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
 says. `workspace_selection_view.tsx` requests the pan from the sheet's own
-controls: a set's own example row in Variants, an instance of Inspect's
-Components list, and the pill. A saved variant's row in Variants is a link
-that no callback hears, so the hook requests its pan from a press on that
-link. A request lowers an expanded sheet to its compact height at once. Once
+controls: a set's own example row in Variants and an instance of Inspect's
+Components list. A saved variant's row in Variants is a link that no
+callback hears, so the hook requests its pan from a press on that link. The
+hook also requests it whenever the panel sheet opens over a drawn selection,
+from the pill or the dock, so no opener needs its own call; Changes draws no
+selection, so it takes none. A request lowers an expanded sheet to its compact height at once. Once
 the selection is drawn, and after a page scroll to an instance once the drawn
-box is the box that a read after the scroll gives, the canvas moves once.
+box is the box that a read after the scroll gives, the canvas moves once, by whole pixels, because the canvas draws its section
+on whole pixels.
 `canvas_sheet_pan.ts` measures the drawn marks, the entry bar, and the sheet's
 compact top from `compactSheetTop` of `@mokly/ui/floating-panel`, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px

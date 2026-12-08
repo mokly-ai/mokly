@@ -201,7 +201,6 @@ export function useWorkspaceSelection({
           onOpen={() => {
             store.setSheet("panel");
             picks.reveal();
-            if (selected) sheetPan.request({ target: selected });
           }}
         />
       ) : null,

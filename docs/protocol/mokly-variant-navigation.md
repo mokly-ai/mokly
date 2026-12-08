@@ -1,7 +1,5 @@
 # Variant Navigation And Changes
 
-Status: The shell has no Browse tab yet, so the Variants list sits in Inspect, and Inspect alone shows the current frames while Changes holds a compare mode. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Navigation Rows
 
 The catalogue tree lists no variants, in every layout and under every filter.

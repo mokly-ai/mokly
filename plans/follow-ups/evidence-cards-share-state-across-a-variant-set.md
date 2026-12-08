@@ -13,9 +13,9 @@
     each of its variants with an eligible parent under the same path.
   - `packages/viewer/src/shell/views.tsx:144`, where `ShellMain` keys the
     workspace with `workspaceKey`.
-  - `packages/viewer/src/shell/workspace.tsx:96-97`, which decides for each
+  - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:157` and `:184-185`, the
+  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:184-185`, the
     evidence in the Changes tab and in Inspect.
   - `packages/viewer/src/shell/public_workspace.ts:131` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
@@ -39,7 +39,7 @@
     fixture of the reproduction.
   - `docs/protocol/mokly-css-evidence-shell.md:48-54`, the open rule, in the
     Shell Presentation section.
-  - `docs/protocol/mokly-variant-navigation.md:36-40`, what a move between the
+  - `docs/protocol/mokly-variant-navigation.md:34-38`, what a move between the
     entries of one variant set keeps.
 - **Reason:** No requirement says whether a reader's toggle holds on a move
   inside a variant set, and each option sets one.
@@ -68,7 +68,7 @@
     and a variant's page, and between two variants. The comment at
     `workspace_entry.ts:33-37` says that moving between siblings keeps the
     workspace state.
-  - `docs/protocol/mokly-variant-navigation.md:36-40` says that a move between
+  - `docs/protocol/mokly-variant-navigation.md:34-38` says that a move between
     the entries of one variant set keeps the selected compare mode. It also
     keeps each compared row's comparison, pending work, and presented
     documents, because the canvas keeps the same rows.
@@ -174,12 +174,12 @@
   - Restart the cards on every render. It fails the goal, because it erases
     the reader's choices while the same page updates.
   - Remount the whole workspace on each move inside the set. It breaks the
-    requirement of `docs/protocol/mokly-variant-navigation.md:36-40`, because
+    requirement of `docs/protocol/mokly-variant-navigation.md:34-38`, because
     the move then loses the compare mode and the comparisons.
 - **Wider fix:** None, because the class is a gap in the spec, and the answer
   closes it in the protocol.
 - **Previous examples:** The compare mode had the same question.
-  `docs/protocol/mokly-variant-navigation.md:36-40` settles it: a move
+  `docs/protocol/mokly-variant-navigation.md:34-38` settles it: a move
   between the entries of one variant set keeps it.
 - **Related:**
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same

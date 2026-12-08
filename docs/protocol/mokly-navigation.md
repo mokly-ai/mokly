@@ -1,7 +1,5 @@
 # Mokly Catalogue Navigation Contract
 
-Status: A modified or a middle click on a marked link that requests `_top` or `_parent` still takes the outer route transition. One on a marked link that requests a named context still asks for that context, so the browser can reuse a window or frame of that name that the current tab can reach. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) makes each open a new tab.
-
 ## Scope
 
 This document defines how links authored in mockup documents behave when a

@@ -17,6 +17,30 @@ test("marks that fit and end under the sheet move up the least distance, to 8px 
   );
 });
 
+test("the canvas moves whole pixels: up past the least distance, and down to at most a pixel below the bar", () => {
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 385.75, top: 385.75, bottom: 488.75 },
+    }),
+    -163,
+  );
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 60.25, top: 60.25, bottom: 180.25 },
+    }),
+    40,
+  );
+  assert.equal(
+    sheetPanDistance({
+      ...PHONE,
+      marks: { anchor: 237.75, top: 230, bottom: 550 },
+    }),
+    -137,
+  );
+});
+
 test("marks that already stand between the bar and 8px above the sheet keep the canvas still", () => {
   assert.equal(
     sheetPanDistance({
@@ -53,7 +77,7 @@ test("marks taller than the strip move until their own top meets the bar, whatev
       ...PHONE,
       marks: { anchor: 237.5, top: 230, bottom: 550 },
     }),
-    -137.5,
+    -137,
   );
   assert.equal(
     sheetPanDistance({

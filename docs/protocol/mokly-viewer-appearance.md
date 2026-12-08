@@ -1,7 +1,5 @@
 # Viewer Appearance
 
-Status: The shell has no Browse tab yet, so the Frames filter sits in Inspect. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 ## Interface Appearance And Frame Schemes
 
 The model has two inputs: the interface appearance around the frames, and the

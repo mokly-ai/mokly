@@ -1,7 +1,5 @@
 # Changes Screen Controls
 
-Status: The shell has no Browse tab yet, so Inspect holds the head with its `Changed views` row and the Frames filter, and Inspect alone shows the current frames while Changes holds a compare mode. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab.
-
 Continuation of [Changes serving](./mokly-changes-serving.md).
 
 ## Screen controls

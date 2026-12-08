@@ -11,7 +11,7 @@
 - **Location:** `crates/mokly-catalogue/src/html_tokens.rs:91-102`,
   `crates/mokly-html/src/elements.rs:30-48`,
   `crates/mokly-html/src/source_checks.rs:53` and line 98, and
-  `docs/protocol/mokly-html-screens.md:144` and `:195`.
+  `docs/protocol/mokly-html-screens.md:142` and `:195`.
 - **Reason:** On 2026-11-01 the diagnostics branch left this choice to the
   user, because each option changes a protocol rule or adds a build error.
 
@@ -31,7 +31,7 @@
   - **Callback output:** the HTML that a JavaScript render callback returns
     through the render sidecar. Failure messages call it "consumer output".
 - **Background:**
-  - `docs/protocol/mokly-html-screens.md:137-140` says that `mokly-ignore`
+  - `docs/protocol/mokly-html-screens.md:135-138` says that `mokly-ignore`
     accepts `id` and `material-key`, and that `mokly-ignore-scope` accepts
     `enabled`. Both accept `mokly-if` and `mokly-viewport`. Other wrapper
     attributes are unknown: they warn, and their values are not evaluated.

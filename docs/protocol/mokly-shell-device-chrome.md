@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The dock and the panel sheet have no Browse tab, the pill and the frame's label show no element selection, the Inspect sheet holds no Layers tree, and the canvas does not pan a selection above the panel sheet yet. [Milestone 18 of the element inspection plan](../../plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) adds the Browse tab and the rules of each tab, with the hold on a loading frame's input in Inspect, and the pan above the panel sheet with the lowered sheet. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet, with the same pan after a press on its rows.
+Status: The pill and the frame's label show no element selection, and the Inspect sheet holds no Layers tree yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the pill and the label of an element selection, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet, with the pan above the panel sheet after a press on its rows.
 
 ## Canvas Frames
 

@@ -10,7 +10,7 @@
   `crates/mkc-mokly-contract/src/paths.rs:82-86`,
   `docs/protocol/mokly-imported-styles.md` section "Routes And Ownership",
   `docs/protocol/mokly-imported-styles-assets.md:66-73`, the asset route,, and
-  `docs/protocol/mokly-moves.md:78-84`.
+  `docs/protocol/mokly-moves.md:76-82`.
 - **Reason:** The user chose F on 2026-11-28 to unblock track E, and asked
   for a high-priority re-review of the whole route strategy, because the route
   form gets harder to change once Mokly Cloud stores many publications.
