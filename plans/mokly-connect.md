@@ -10,7 +10,7 @@ members' own machines need are under "Later work". Cal answered decisions
 2026-12-06. Decisions 204, 205, 206 and 209 were settled on 2026-12-05 as
 design calls under agents-panel decision 181 C. Cal answered decision 214 on
 2026-12-07, and decisions 215 and 216 on 2026-12-08. Decision 217 is open.
-Milestone 13 sends items 470 and 472 to 475 of 2026-12-07 to Cal, each as a
+Milestone 13 sends items 470 and 472 to 476 of 2026-12-07 to Cal, each as a
 follow-up item. Whether Futex and Firna are one owner stays a fact for Cal
 under 204.
 
@@ -2360,8 +2360,10 @@ milestone took the three High items, the flaky test and "Later work":
     `connect-untested-on-wsl-and-mac.md`, two post-merge tasks.
   - Codex: `connect-codex-agent.md`, a post-merge task.
 - The wider fix G of item 304 of Milestone 6, which the call of 2026-12-04
-  sent to a follow-up item, had no item. It is now
-  [`program-lookups-search-relative-entries.md`](./follow-ups/program-lookups-search-relative-entries.md).
+  sent to a follow-up item, had no item. It is now item 476 for Cal,
+  [`program-lookups-search-relative-entries.md`](./follow-ups/program-lookups-search-relative-entries.md),
+  because its option G changes how Mokly finds `git`, the browser opener and
+  the fallback `node`, which no requirement states.
 - The checks of this milestone found three more items that wait for Cal:
   item 473,
   [`branch-sandbox-turns-share-credentials.md`](./follow-ups/branch-sandbox-turns-share-credentials.md),
