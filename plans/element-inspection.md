@@ -2060,6 +2060,28 @@ the five questions that the answers left open with design calls on
     `design/canvas/browse/variant` then pans 13.0px, to y 100.0 to 323.4, and
     the compact sheet covers 53.6px of its marks. The orchestrator of
     Milestone 30 made this call. Milestone 30 draws it.
+  - Design call (2026-12-08): a new canvas selection that follows a press
+    inside the open panel sheet pans, whether the press names the selection
+    or causes it. An example of a caused selection is a press that makes the
+    canvas show and select another frame. Reason: the rule says "when the
+    reader selects in the open panel sheet", and a selection that the
+    reader's press in the sheet causes is such a selection. The call of
+    2026-12-04 above that rejects a pan for every selection while the sheet
+    is open rests on a tap on the canvas, which moves the canvas under the
+    finger. A press in the sheet does not touch the canvas, so that reason
+    does not hold for it. Rejected: a pan only for a selection that the press
+    names, because a caused selection then stays under the sheet. Milestone
+    18 requests the pan from each control of the sheet that names a
+    selection, and Milestone 19 gives its Layers rows a request in the same
+    way. Option C of `plans/follow-ups/sheet-pan-for-caused-selections.md`
+    builds the call in a branch after the merge: the shell root records a
+    press inside the open panel sheet, and the next new canvas selection
+    pans. Option B of
+    `plans/follow-ups/sheet-pan-press-record-outlives-requests.md` goes into
+    the same branch, because both change the press record. The section
+    "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md` states
+    the rule, and its status line names the missing pan. The W-440
+    orchestrator made this call, under the process of 2026-12-05.
 
 ### Public API
 
@@ -3532,9 +3554,10 @@ orchestrator accepted each one.
     as the Variants list alone, which the next list forgets, and a pan at
     each route installation while the sheet is open, which also pans Back
     and Forward, a case that no requirement covers.
-    `plans/follow-ups/sheet-pan-for-caused-selections.md` asks whether the
-    canvas pans when a press in the open sheet causes a selection but names
-    none.
+    Under the design call of 2026-12-08 in "Phone and compact layout", a
+    selection that a press in the open sheet causes but does not name pans
+    too, and `plans/follow-ups/sheet-pan-for-caused-selections.md` builds it
+    after the merge.
   - A Used by link in the open sheet is one of the sheet's own controls, so
     its selection pans. The ticked sub-TODO of the pan names only the
     Variants of the Browse tab and Inspect's instance list, and this call
