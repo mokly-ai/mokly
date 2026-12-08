@@ -55,6 +55,11 @@ export interface CanvasStageHandle {
   /** Show a zoom about the stage's centre, such as 1 for 100%. */
   zoomTo(zoom: number): void;
   /**
+   * Multiply the zoom by a factor about the stage's centre, such as for a
+   * pinch over a host's chrome, which points at no frame.
+   */
+  zoomBy(factor: number): void;
+  /**
    * Multiply the zoom by a factor about a point of the page, in CSS pixels
    * from the viewport's top left, so the point stays in its place, as a
    * wheel or a pinch that a frame's document forwards does.
@@ -173,6 +178,10 @@ function commands(
     change((view, extent, stage) =>
       zoomAbout(view, extent, zoom, stageCentre(stage)),
     );
+  const zoomBy = (factor: number) =>
+    change((view, extent, stage) =>
+      zoomAbout(view, extent, view.zoom * factor, stageCentre(stage)),
+    );
   const fit = () =>
     change((_view, extent, stage) => fitView(extent, stage, align()));
   const zoomIn = () =>
@@ -188,6 +197,7 @@ function commands(
       else if (command === "zoom-in") zoomIn();
       else zoomOut();
     },
+    zoomBy,
     zoomIn,
     zoomOut,
     zoomTo,

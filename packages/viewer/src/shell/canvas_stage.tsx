@@ -108,13 +108,12 @@ function useCanvasKeys(
 /**
  * Zoom the canvas for the zoom wheel and the pinch over the shell's chrome,
  * such as the panels and the top bar, about the stage's centre, in place of
- * the browser's zoom of the page: on the whole document of a standalone
+ * the browser's zoom of the page, while a touch pinch keeps the page's zoom: on the whole document of a standalone
  * shell, and only on an embedded root, so the host page keeps its own input.
  * The input acts while the canvas shows.
  */
 function useChromeZoom(
   canvas: RefObject<HTMLDivElement | null>,
-  stage: RefObject<HTMLDivElement | null>,
   handle: RefObject<CanvasStageHandle | null>,
   embedded: boolean,
 ): void {
@@ -129,14 +128,9 @@ function useChromeZoom(
     return bindChromeZoom(target, {
       canvas: element,
       shown: () => shown(element),
-      zoomBy: (factor) => {
-        const box = stage.current?.getBoundingClientRect();
-        if (!box) return;
-        const x = box.left + box.width / 2;
-        handle.current?.zoomAt(factor, x, box.top + box.height / 2);
-      },
+      zoomBy: (factor) => handle.current?.zoomBy(factor),
     });
-  }, [canvas, embedded, handle, root, stage]);
+  }, [canvas, embedded, handle, root]);
 }
 
 /**
@@ -205,7 +199,7 @@ export function CanvasEntryStage({
   const control = useMemo(() => ({ canvas, handle, zoom }), []);
   const embedded = store.context.embedded ?? false;
   useCanvasKeys(canvas, handle, embedded);
-  useChromeZoom(canvas, stage, handle, embedded);
+  useChromeZoom(canvas, handle, embedded);
   const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
   const shownCanvas = useShownCanvas();
   const last = shownCanvas?.last;

@@ -129,7 +129,8 @@ meaning, the preview scheme.
 - While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
   the rest of the shell, such as a panel or the top bar, zoom the canvas about
   the stage's centre. The browser does not zoom the page for this input. An
-  embedded shell takes only the input over its own root.
+  embedded shell takes only the input over its own root. A two-finger pinch
+  on a touch screen over the rest of the shell keeps the page's zoom.
 - The pill's Zoom in and Zoom out, and the keys `+` (or `=`) and `-`, step the
   zoom about the stage's centre. Shift+0 shows 100%. Shift+1 and the pill's
   Fit refit the stage. These keys act while focus is not in a text field, and

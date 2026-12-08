@@ -124,3 +124,30 @@ test("the release removes every listener", () => {
   assert.deepEqual(factors, []);
   assert.equal(event.defaultPrevented, false);
 });
+
+/** Dispatch a touch event with a number of fingers on the screen. */
+function touch(on: Element, type: string, fingers: number): void {
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperty(event, "touches", { value: { length: fingers } });
+  on.dispatchEvent(event);
+}
+
+test("a touch pinch over a panel keeps the page's zoom, and a trackpad pinch after it zooms the canvas", (t) => {
+  const { factors, panel, release } = shell();
+  t.after(release);
+  touch(panel, "touchstart", 1);
+  touch(panel, "touchstart", 2);
+  const touched = [
+    gesture(panel, "gesturestart", 1),
+    gesture(panel, "gesturechange", 2),
+  ];
+  assert.deepEqual(factors, []);
+  assert.deepEqual(
+    touched.map((event) => event.defaultPrevented),
+    [false, false],
+  );
+  touch(panel, "touchend", 0);
+  gesture(panel, "gesturestart", 1);
+  gesture(panel, "gesturechange", 2);
+  assert.deepEqual(factors, [2]);
+});
