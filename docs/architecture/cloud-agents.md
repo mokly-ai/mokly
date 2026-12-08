@@ -25,7 +25,10 @@ agent branch holds.
 The API serves the model gateway, the `runner-sidecar` gateway of
 agent-runner, on a Kubernetes Service of its own. The sandbox holds only a
 turn token. The gateway adds the turn's login to each model request and
-meters the answers on Mokly credits. Every API replica serves the gateway, and
+meters the answers on Mokly credits. Before it forwards a request on Mokly
+credits, it holds the request's largest cost in the database, so that the
+requests that run at once share the credits that are left. Every API replica
+serves the gateway, and
 the replicas share the stored logins and a record of each turn in the
 database. Each replica reads Mokly's own Anthropic API key, which pays for
 Mokly credits, from the secret store of its environment.
@@ -55,7 +58,8 @@ holds the requirements.
   [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md) and
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md).
 - [Agent logins](../protocol/cloud/agent-logins.md),
-  [Model gateway](../protocol/cloud/model-gateway.md) and
-  [Agent usage](../protocol/cloud/agent-usage.md).
+  [Model gateway](../protocol/cloud/model-gateway.md),
+  [Agent usage](../protocol/cloud/agent-usage.md) and
+  [Agent credit holds](../protocol/cloud/agent-credit-holds.md).
 - [GitHub sign-in](../protocol/cloud/github-sign-in.md) and
   [GitHub App requests](../protocol/cloud/github-app-requests.md).

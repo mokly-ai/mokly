@@ -39,6 +39,9 @@ use super::grants::login_store;
 pub(super) const API_ORIGIN: &str = "https://api.mokly.example";
 /// Mokly's Anthropic API key of the replica with a local provider.
 pub(super) const MOKLY_KEY: &str = "mokly-test-key";
+/// The body of each model request of the fixture: a Claude message whose
+/// largest cost is about 5 US cents.
+pub(super) const MODEL_BODY: &str = r#"{"model":"claude-sonnet-5-5","max_tokens":1000,"messages":[{"role":"user","content":"Edit the header."}]}"#;
 
 /// The keys of `MKC_SECRET_KEYS` of the serving API, in their order.
 pub(super) fn materials() -> Vec<(String, [u8; 32])> {
@@ -228,7 +231,7 @@ pub(super) fn model_request(credential: &TurnCredential) -> Request<Body> {
         LoginKind::Token => request.header(header::AUTHORIZATION, format!("Bearer {token}")),
         LoginKind::ApiKey => request.header("x-api-key", token),
     };
-    request.body(Body::from("{}")).unwrap()
+    request.body(Body::from(MODEL_BODY)).unwrap()
 }
 
 /// The runner's revoke call of the turn token, at the URL that the runner
@@ -246,8 +249,13 @@ pub(super) fn revoke_request(credential: &TurnCredential) -> Request<Body> {
 
 /// Assert the gateway's refusal of a turn token that cannot start a request.
 pub(super) async fn assert_invalid_turn(response: Response) {
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_refusal(response, StatusCode::UNAUTHORIZED, "turn_token_invalid").await;
+}
+
+/// Assert a gateway refusal with `status` and the error code `code`.
+pub(super) async fn assert_refusal(response: Response, status: StatusCode, code: &str) {
+    assert_eq!(response.status(), status);
     let body = to_bytes(response.into_body(), 1024).await.unwrap();
     let body: Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(body["error"]["code"], "turn_token_invalid");
+    assert_eq!(body["error"]["code"], code);
 }

@@ -19,7 +19,19 @@ seat counts and verified overage. Send whole-cent reports to Stripe.
 `Entitlements` answers plan questions with the caller's own `Queries`, so a plan
 gate and the write it protects share one transaction. It also reads agent pools
 and trial credit. `mokly_credits_available` says whether an account can make a
-model request on Mokly credits. `charge_model_usage` charges one answer on Mokly
+model request on Mokly credits. `hold_mokly_credits` holds the largest cost of
+one model request for its payer under the workspace lock, and on Free under the
+lock of the payer's trial credit. It takes at most the credits that are left
+after the payer's other holds, so the requests that run at once pass the
+credits by at most one request. It answers `Spent` at spent credits and `Busy`
+when other holds take each credit that is left. A hold counts for
+`HOLD_LIFETIME`, two hours, and the same transaction prunes the workspace's
+holds that expired a day before. `largest_request_cost` reads that largest cost
+from the body of a Claude message request: the list price of its model for
+`max_tokens` of output and for its input at the highest input price, where
+the body's bytes, without the inline data of images, bound the input. It
+refuses a body whose cost the body does not bound, such as a PDF or a tool
+that the provider runs. `charge_model_usage` charges one answer on Mokly
 credits and takes an entry ID and occurrence time; a repeated entry ID charges
 nothing again. A sandbox charge takes an interval ID and its inclusive start and
 exclusive end. It splits the elapsed time at pool resets. Run each charge, and
@@ -126,8 +138,9 @@ queries they call are tested in `mkc-store-pg`.
 
 ### Key Code
 
-- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, and charge each answer on Mokly credits with `charge_model_usage`.
-- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`.
+- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, hold its largest cost with `hold_mokly_credits`, and charge each answer on Mokly credits with `charge_model_usage`.
+- [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`. [price_table.rs](./src/agent_usage/price_table.rs) holds the prices of each model, and [pricing.rs](./src/agent_usage/pricing.rs) prices one answer.
+- [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the body reader of [request_body.rs](./src/agent_usage/request_body.rs).
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.
@@ -144,6 +157,7 @@ queries they call are tested in `mkc-store-pg`.
 ### Related Docs
 
 - [Billing](../../docs/protocol/cloud/billing.md), [Billing plan gates](../../docs/protocol/cloud/billing-plan-gates.md) and [Billing subscriptions](../../docs/protocol/cloud/billing-subscriptions.md)
+- [Agent usage](../../docs/protocol/cloud/agent-usage.md) and [Agent credit holds](../../docs/protocol/cloud/agent-credit-holds.md)
 - [Billing workers](../../docs/protocol/cloud/billing-workers.md)
 - [Stripe billing catalogue](../../docs/protocol/cloud/billing-catalogue.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)

@@ -1,6 +1,6 @@
 # Model Gateway
 
-Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn. No request waits for a hold yet. The [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) makes the gateway forward a request on Mokly credits only after Mokly holds its largest cost, and charges each answer to the payer of its hold.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
@@ -132,6 +132,8 @@ session, which would also work in later turns.
   request of the turn, its Git credential requests included, and the API stops
   the turn. [Agent usage](./agent-usage.md#spent-pools) defines when the
   credits are spent.
-- The gateway forwards a model request of a turn on Mokly credits only after
-  Mokly holds the largest cost of the request, as
-  [Agent usage](./agent-usage.md#spent-pools) says.
+- The API gives the gateway the
+  [request hooks](https://github.com/Firna-AI/agent-runner/blob/e880eb4587c0498f5a0045af76ba01f549b31963/docs/request-hooks.md)
+  of agent-runner. With them, the gateway forwards a model request of a turn
+  on Mokly credits only after Mokly holds the largest cost of the request, as
+  [Agent credit holds](./agent-credit-holds.md) says.

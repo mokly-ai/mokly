@@ -2,6 +2,9 @@
 
 mod capture;
 mod commit_author_tests;
+mod credit_hold_tests;
+mod credit_hooks_tests;
+mod credits;
 mod failure_tests;
 mod forward_tests;
 mod gateway_tests;

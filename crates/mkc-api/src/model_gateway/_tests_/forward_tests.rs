@@ -10,7 +10,8 @@ use tower::ServiceExt;
 use crate::agent_logins::tests::fixture;
 
 use super::support::{
-    connect, endpoint, gateway_fixture, local_provider, model_request, served, start_turn,
+    MODEL_BODY, connect, endpoint, gateway_fixture, local_provider, model_request, served,
+    start_turn,
 };
 use super::upstream::{Recorded, Upstream};
 
@@ -59,7 +60,7 @@ async fn an_endpoint_login_reaches_its_address_through_the_api_router() {
         upstream.finish(),
         [Recorded {
             path: "/anthropic/v1/messages".into(),
-            body: "{}".into(),
+            body: MODEL_BODY.into(),
             authorization: None,
             api_key: Some("endpoint-key".into()),
             beta: Some("claude-code-20250219".into()),
@@ -102,7 +103,7 @@ async fn a_key_and_a_subscription_reach_the_provider_with_their_own_headers() {
             upstream.finish(),
             [Recorded {
                 path: "/v1/messages".into(),
-                body: "{}".into(),
+                body: MODEL_BODY.into(),
                 authorization: authorization.map(Into::into),
                 api_key: api_key.map(Into::into),
                 beta: Some("claude-code-20250219".into()),

@@ -233,8 +233,9 @@ Change a doc only when a requirement or a decision changes.
   [names and tabs](./agent-sessions-names-and-tabs.md) of branches and
   sessions; [agent logins](./agent-logins.md) the stored logins and the login
   order, the [model gateway](./model-gateway.md) the gateway that adds a login
-  to each model request, and [agent usage](./agent-usage.md) the pools, the
-  meter and the overage.
+  to each model request, [agent usage](./agent-usage.md) the pools, the
+  meter and the overage, and [agent credit holds](./agent-credit-holds.md)
+  the hold of each request on Mokly credits.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

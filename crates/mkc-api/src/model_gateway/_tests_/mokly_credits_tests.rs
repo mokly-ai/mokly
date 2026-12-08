@@ -10,7 +10,6 @@ use axum::response::Response;
 use chrono::{TimeDelta, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
-use mkc_db::schema::agent_usage::agent_usage_entries;
 use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
 use mokly_test_support::capture::Trace;
@@ -25,36 +24,16 @@ use crate::agent_sessions::tests::support::{Fixture, Reader};
 use crate::model_gateway::composition::ModelGateway;
 
 use super::capture::{error_events, fields, logged};
+use super::credits::{ANSWER, ANSWER_COST, TRIAL_CREDIT, charges, spend_trial_credit, trial_spent};
 use super::grants::{answer, git_request, keep_grant, tokens};
 use super::support::{
-    MOKLY_KEY, assert_invalid_turn, connect, gateway_fixture, local_provider, model_request,
+    MODEL_BODY, MOKLY_KEY, assert_refusal, connect, gateway_fixture, local_provider, model_request,
     revoke_request, start_turn, start_turn_by,
 };
 use super::upstream::{Recorded, Upstream};
 
-/// A Claude answer of 1 000 input and 500 output tokens.
-const ANSWER: &str = r#"{"id":"answer","model":"claude-sonnet-5-5","usage":{"input_tokens":1000,"output_tokens":500}}"#;
-/// The list price of `ANSWER` in nanocents. Claude Sonnet 5.5 costs 2 US
-/// dollars a million input tokens and 10 a million output tokens:
-/// 1 000 × 200 000 + 500 × 1 000 000 = 700 000 000, which is 0.7 cents.
-const ANSWER_COST: i64 = 700_000_000;
-/// The 5 US dollars of a new account's trial credit, in nanocents.
-const TRIAL_CREDIT: i64 = 500_000_000_000;
 /// The personal key of the workspace owner.
 const OWN_KEY: &str = "provider-key";
-
-/// One entry of the usage ledger: its workspace, turn, login, payer, model,
-/// input and output tokens, and cost.
-type Charge = (
-    Uuid,
-    Option<String>,
-    Option<String>,
-    Option<Uuid>,
-    Option<String>,
-    Option<i64>,
-    Option<i64>,
-    i64,
-);
 
 /// The Mokly turn's answer ends after its token was revoked and its turn
 /// ended, and the answer is still charged.
@@ -110,7 +89,7 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
     let upstream = Upstream::answering(200, ANSWER);
     let gateway = local_provider(&fixture, &upstream.origin);
     let personal = connect(&fixture, &own_key()).await;
-    spend_trial_credit(&fixture, Reader::Owner);
+    spend_trial_credit(&fixture, Reader::Owner, TRIAL_CREDIT);
     keep_fresh_grant(&fixture, Reader::Owner, "ghu_owner");
     keep_fresh_grant(&fixture, Reader::Admin, "ghu_admin");
     let issuer = gateway.issuer.as_ref();
@@ -118,7 +97,8 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
     let (_, left) = start_turn_by(&fixture, issuer, Reader::Admin, TurnLogin::MoklyCredits);
     let (_, own) = start_turn(&fixture, issuer, personal);
 
-    assert_invalid_turn(git_credential(&gateway, &spent).await).await;
+    let refused = git_credential(&gateway, &spent).await;
+    assert_refusal(refused, StatusCode::FORBIDDEN, "request_refused").await;
     assert_eq!(
         answer(git_credential(&gateway, &left).await).await,
         (
@@ -128,7 +108,7 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
         )
     );
     let refused = gateway.router().oneshot(model_request(&spent)).await;
-    assert_invalid_turn(refused.unwrap()).await;
+    assert_refusal(refused.unwrap(), StatusCode::FORBIDDEN, "request_refused").await;
     for credential in [&left, &own] {
         let response = gateway.router().oneshot(model_request(credential)).await;
         let response = response.unwrap();
@@ -185,40 +165,12 @@ fn own_key() -> Value {
 fn recorded(key: &str) -> Recorded {
     Recorded {
         path: "/v1/messages".into(),
-        body: "{}".into(),
+        body: MODEL_BODY.into(),
         authorization: None,
         api_key: Some(key.into()),
         beta: Some("claude-code-20250219".into()),
         user_agent: Some("claude-cli/1".into()),
     }
-}
-
-fn charges(fixture: &Fixture) -> Vec<Charge> {
-    agent_usage_entries::table
-        .select((
-            agent_usage_entries::organization_id,
-            agent_usage_entries::turn_id,
-            agent_usage_entries::login_id,
-            agent_usage_entries::payer_user_id,
-            agent_usage_entries::model,
-            agent_usage_entries::input_tokens,
-            agent_usage_entries::output_tokens,
-            agent_usage_entries::cost_nanocents,
-        ))
-        .load(&mut fixture.connection())
-        .unwrap()
-}
-
-fn trial_spent(fixture: &Fixture, reader: Reader) -> i64 {
-    let mut spent = None;
-    fixture
-        .store
-        .read(&mut Callback(&mut |queries| {
-            spent = Some(queries.trial_credit_spent(reader.id())?);
-            Ok(())
-        }))
-        .unwrap();
-    spent.unwrap()
 }
 
 /// Keep a grant of `reader` whose token `access` stays fresh for 8 hours.
@@ -237,16 +189,6 @@ async fn git_credential(gateway: &ModelGateway, credential: &TurnCredential) -> 
 fn end_turn(fixture: &Fixture, turn: Uuid) {
     let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
-}
-
-fn spend_trial_credit(fixture: &Fixture, reader: Reader) {
-    fixture
-        .store
-        .transaction(&mut Callback(&mut |queries| {
-            queries.lock_trial_credit(reader.id())?;
-            queries.set_trial_credit_spent(reader.id(), TRIAL_CREDIT)
-        }))
-        .unwrap();
 }
 
 fn refused_logins(fixture: &Fixture) -> i64 {

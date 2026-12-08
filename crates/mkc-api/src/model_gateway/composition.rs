@@ -1,5 +1,5 @@
-//! Compose the gateway with its Postgres stores, its usage sink, the turn
-//! issuer, and the source of the members' GitHub tokens.
+//! Compose the gateway with its Postgres stores, its usage sink, its request
+//! hooks, the turn issuer, and the source of the members' GitHub tokens.
 
 use std::sync::Arc;
 
@@ -9,6 +9,7 @@ use mkc_billing::entitlements::Entitlements;
 use mkc_config::github::GitHubSettings;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_store_interface::store::Store;
+use runner_sidecar::hooks::RequestHooks;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
 
@@ -16,6 +17,7 @@ use crate::error::{ApiErrorResultExt, Result};
 use crate::github_token_source::GitHubTokenSource;
 use crate::secret_sealing::KeyRing;
 
+use super::credit_hooks::MoklyCreditHooks;
 use super::github_logins::GitHubApp;
 use super::issuer::{TurnCredentialIssuer, TurnIssuer};
 use super::keys::derive_keys;
@@ -59,7 +61,8 @@ impl ModelGateway {
 pub(crate) struct MoklyCredits {
     /// The `MKC_ANTHROPIC_API_KEY` setting. Only a set key serves Mokly credits.
     pub(crate) key: MoklyKey,
-    /// The policy that checks and charges the Mokly credits of each turn.
+    /// The policy that holds, checks and charges the Mokly credits of each
+    /// turn.
     pub(crate) entitlements: Arc<dyn Entitlements>,
 }
 
@@ -100,7 +103,9 @@ pub(crate) fn compose(
 /// Compose the gateway with the given login store.
 ///
 /// `mokly_credits` says whether `logins` holds a Mokly key, and
-/// `entitlements` checks and charges the Mokly credits of each turn.
+/// `entitlements` holds, checks and charges the Mokly credits of each turn.
+/// Only a gateway that holds a Mokly key gets the request hooks, because no
+/// other turn takes a hold.
 pub(super) fn assemble(
     key_parts: &[(String, [u8; 32])],
     logins: Arc<dyn LoginStore>,
@@ -112,11 +117,19 @@ pub(super) fn assemble(
 ) -> Result<ModelGateway> {
     let keys = derive_keys(key_parts).context("derive turn-token keys")?;
     let usage = MoklyUsageSink::new(store.clone(), runtime.clone(), entitlements.clone());
+    let hooks = mokly_credits.then(|| {
+        Arc::new(MoklyCreditHooks::new(
+            store.clone(),
+            runtime.clone(),
+            entitlements,
+        )) as Arc<dyn RequestHooks>
+    });
     let gateway = Gateway::new(GatewaySettings {
         keys: keys.verifying,
         logins,
-        revocations: Arc::new(PostgresRevocationStore::new(store, runtime, entitlements)),
+        revocations: Arc::new(PostgresRevocationStore::new(store, runtime)),
         usage: Some(Arc::new(usage)),
+        hooks,
     })
     .context("initialize model gateway")?;
     let gateway = Arc::new(gateway);

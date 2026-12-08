@@ -20,7 +20,7 @@
   - A deploy that replaces the API pods while an answer streams kills the pod after 30 seconds. The stream is cut, and the drain does not run.
   - Each push to `main` deploys the cloud.
 - **Problem:** The grace period of the API pod is shorter than the longest model answer that the gateway serves, so a deploy cuts open answers and can skip the gateway drain.
-- **Impact if no action:** Once turns run, each deploy fails the model requests that stream at that moment, and the gateway can lose refusal reports and, with a usage sink, usage records.
+- **Impact if no action:** Once turns run, each deploy fails the model requests that stream at that moment, and the gateway can lose refusal reports and, with a usage sink, usage records. A lost usage record of a turn on Mokly credits also leaves the hold of its request on the payer's credits until the hold expires, 2 hours after the request started (`docs/protocol/cloud/agent-credit-holds.md`), so the payer's other requests can wait that long for credits that the cut answer no longer uses.
 - **Root question:** How does an API deploy end the open model answers of the gateway and still run the gateway drain before the pod stops?
 - **Options:**
   - **A.** Raise the grace period of the API pod alone to cover a long answer, for example 15 minutes, with `drainingTimeoutSec` to match. Then either `minReadySeconds` grows past it, and each rollout step waits that long, or several API pods stop at once, past the connection counts of `plans/follow-ups/database-connection-budget.md`. Effort: Small.

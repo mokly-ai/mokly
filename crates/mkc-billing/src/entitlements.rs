@@ -7,7 +7,8 @@ use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
 use crate::agent_usage::{
-    AgentCharge, AgentPool, ModelUsage, NANOCENTS_PER_CENT, PoolSnapshot, model_entry, trial_left,
+    AgentCharge, AgentPool, CreditHold, CreditHoldRequest, ModelUsage, NANOCENTS_PER_CENT,
+    PoolSnapshot, model_entry, trial_left,
 };
 use crate::error::{Error, ErrorResultExt, Feature, Result};
 use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
@@ -53,6 +54,16 @@ pub trait Entitlements: Send + Sync {
         user: UserId,
         at: DateTime<Utc>,
     ) -> Result<bool>;
+    /// Hold the largest cost of a model request on the Mokly credits of its
+    /// payer, in the caller's serializable transaction.
+    ///
+    /// The hold is `Spent` when the payer's credits are spent, and `Busy`
+    /// when the payer's other holds take each credit that is left.
+    fn hold_mokly_credits(
+        &self,
+        queries: &mut dyn Queries,
+        request: &CreditHoldRequest,
+    ) -> Result<CreditHold>;
     /// Whether included sandbox time or billable overage room is available.
     fn sandbox_time_available(
         &self,
@@ -196,6 +207,14 @@ impl Entitlements for DatabaseEntitlements {
             }
             Plan::Team => snapshot.credits_available(),
         })
+    }
+
+    fn hold_mokly_credits(
+        &self,
+        queries: &mut dyn Queries,
+        request: &CreditHoldRequest,
+    ) -> Result<CreditHold> {
+        self.hold(queries, request)
     }
 
     fn sandbox_time_available(

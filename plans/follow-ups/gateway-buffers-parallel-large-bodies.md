@@ -25,7 +25,7 @@
   - **D.** Serve the gateway from a Deployment of its own, so that a killed gateway pod stops no REST route. It adds a workload, its Helm values and its network rules, and `docs/protocol/cloud/model-gateway.md` changes where the API serves the gateway. Effort: Large.
 - **Left out:**
   - A higher memory limit for the pod alone, because it bounds nothing: a sender sends more bodies.
-  - A gateway that streams the body to the provider and never buffers it whole, because the hold of Milestone 46 reads the body's model and `max_tokens` before the gateway forwards the request, and the Codex route parses the body as JSON (`upload.rs:48-54`).
+  - A gateway that streams the body to the provider and never buffers it whole, because the hold of each request on Mokly credits reads the price inputs of the whole body before the gateway forwards the request (`docs/protocol/cloud/agent-credit-holds.md`), and the Codex route parses the body as JSON (`upload.rs:48-54`).
 - **Wider fix:** B. A budget bounds the memory of the bodies whatever their count and size, so it still holds when a later route or a larger limit comes.
 - **Previous examples:** The upload memory budget of `MKC_UPLOAD_MEMORY_BYTES` and the admission of two plan requests at a time bound the same pod's memory for upload bodies.
 - **Related:**

@@ -101,12 +101,30 @@ class `invalid` at start, so the same alert notifies the operators.
 
 The gateway's usage sink, `MoklyUsageSink`, meters only the `mokly-claude`
 login, so the gateway reads a cut answer to its end only for a turn on Mokly
-credits. Each usage record charges the turn's workspace once, with the turn's
-session starter as the payer, at the answer's list price, through
-`Entitlements::charge_model_usage` of `mkc-billing`. A record of an unknown
-turn or of another agent than Claude, and a record whose charge fails, log
-`agent usage not charged` with the cause and charge nothing. Mokly counts no
-use of a personal or a workspace login.
+credits. Each usage record charges once, at the answer's list price, through
+`Entitlements::charge_model_usage` of `mkc-billing`, the workspace and the
+payer that the hold of its request names, and deletes that hold in the same
+transaction. So an answer that ends after its project was deleted is still
+charged. A record with no hold charges the turn's workspace, with the turn's
+session starter as the payer. A record of an unknown turn or of another agent
+than Claude, and a record whose charge fails, log `agent usage not charged`
+with the cause and charge nothing. Mokly counts no use of a personal or a
+workspace login.
+
+A gateway that holds a Mokly key gets the request hooks, `MoklyCreditHooks`,
+which act only on the turns of `mokly-claude`. For a Claude message request,
+the start hook reads the largest cost from the body with
+`largest_request_cost` on the blocking pool, then holds it for the turn's
+payer with `Entitlements::hold_mokly_credits` in one transaction. Spent
+credits refuse the request with `request_refused`, credits that other holds
+take refuse it with `request_busy`, which Claude retries, and a body whose
+cost it does not bound refuses it with `request_refused` and logs the warning
+`mokly credits request refused` with only the cause. Every other request of
+such a turn, its token counts and its Git requests included, takes no hold,
+and the start hook refuses it while the credits are spent. A store failure
+answers `request_check_unavailable`. The end hook deletes the hold of a held
+request whose answer gives no usage record. Each replica remembers its held
+requests, so the end of an unheld request makes no database call.
 
 The members' kept GitHub grants are the gateway's GitHub logins, named by the
 grant ID. A GitHub login carries the App's client ID and secret, and with a
@@ -128,10 +146,8 @@ request takes a fresh token of a kept grant from the gateway with
 the same lease, and Mokly keeps no refresh path of its own.
 
 The revocation store lets a token start a request only while its `agent_turns`
-row has the token's digest, no revocation and no end. A turn on Mokly credits
-also needs Mokly credits: the store refuses each request of the turn, its Git
-requests included, while the turn's workspace and starter have no Mokly
-credits. A revocation commits before the gateway answers. The API derives one
+row has the token's digest, no revocation and no end. A revocation commits
+before the gateway answers. The API derives one
 Ed25519 key from each of the first two keys of `MKC_SECRET_KEYS` with
 HKDF-SHA256, with the key's ID as `kid`. The first key signs turn tokens, and
 the gateway checks the tokens of both.
@@ -557,7 +573,8 @@ setting or test detection that selects the fake runner. The
 - [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway`, `MoklyCredits` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its usage sink, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key; `assemble` composes it with a given login store.
 - [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read, serves the Mokly key that `with_mokly_key` gives it, and marks the login of each refusal report; [model_logins.rs](./src/model_gateway/model_logins.rs) reads the model logins.
 - [model_gateway/mokly_keys.rs](./src/model_gateway/mokly_keys.rs) — `MOKLY_CLAUDE_LOGIN_ID`, the hidden login of the Mokly key, `served_key`, which turns the `MKC_ANTHROPIC_API_KEY` setting into the served key and its start log line, and the `mokly key refused` line of each refusal of the key and of an invalid setting.
-- [model_gateway/usage_sink.rs](./src/model_gateway/usage_sink.rs) — `MoklyUsageSink`, the gateway's `UsageSink`, which meters only the Mokly key and charges each answer to the turn's payer.
+- [model_gateway/usage_sink.rs](./src/model_gateway/usage_sink.rs) — `MoklyUsageSink`, the gateway's `UsageSink`, which meters only the Mokly key and charges each answer to the payer of its request's hold, else to the turn's payer.
+- [model_gateway/credit_hooks.rs](./src/model_gateway/credit_hooks.rs) — `MoklyCreditHooks`, the gateway's `RequestHooks`, which hold the largest cost of each Claude message request on Mokly credits, refuse each request of a turn on spent credits, and end the hold of an answer that gives no usage record.
 - [model_gateway/github_logins.rs](./src/model_gateway/github_logins.rs) — `GitHubApp` and the GitHub login reads, the renewal list and the refusal mark over the kept grants.
 - [model_gateway/token_lease.rs](./src/model_gateway/token_lease.rs) and [token_lock.rs](./src/model_gateway/token_lock.rs) — the rotation lease of a grant, which a dropped wait or a dropped right gives back, and `GitHubTokenLock`, its compare-and-write save.
 - [model_gateway/commit_author.rs](./src/model_gateway/commit_author.rs) — `commit_author`, the Git author of a member's turns from the member's GitHub identity.
@@ -565,7 +582,7 @@ setting or test detection that selects the fake runner. The
 - [github_grant.rs](./src/github_grant.rs) — the sealed document of a grant and the associated data that binds it to the grant, the member and the GitHub account.
 - [github/kept_grant.rs](./src/github/kept_grant.rs) — the grant that a sign-in or a connection keeps in its identity transaction.
 - [agent_sessions/start_branches.rs](./src/agent_sessions/start_branches.rs) — `listStartBranches`: the query, the page and the `StartBranch` view.
-- [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows, which also refuses each request of a turn on Mokly credits while its payer has no Mokly credits.
+- [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows.
 - [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
 - [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token for a `TurnLogin`, with a life of 2 hours 10 minutes and the starter's usable grant as its GitHub login, and writes its turn row in the caller's transaction; `mokly_credits()` says whether the gateway holds a Mokly key.
 - [model_gateway/renewal.rs](./src/model_gateway/renewal.rs) — `LoginRenewalLoop`, which runs the gateway's login renewal beside the other workers, and waits forever when the API has no gateway.
