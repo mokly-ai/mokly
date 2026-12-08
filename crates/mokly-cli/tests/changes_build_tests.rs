@@ -256,3 +256,29 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     assert!(!stdout.contains("  cache "), "{stdout}");
     assert!(output.stderr.is_empty());
 }
+
+#[path = "changes_support/part_shapes.rs"]
+mod part_shapes;
+
+#[test]
+fn a_parts_head_keeps_the_screens_of_a_flat_base_and_adds_those_of_its_new_part() {
+    let index = part_shapes::build(part_shapes::FLAT, part_shapes::PARTS);
+    assert_eq!(
+        part_shapes::screens(&index),
+        [
+            ("home", part_shapes::UNMODIFIED),
+            ("settings", part_shapes::ADDED)
+        ]
+    );
+    assert_eq!(part_shapes::removed(&index), Vec::<&str>::new());
+}
+
+#[test]
+fn a_flat_head_keeps_the_screens_of_its_part_in_a_parts_base_and_removes_the_others() {
+    let index = part_shapes::build(part_shapes::OTHER_PART_FIRST, part_shapes::FLAT);
+    assert_eq!(
+        part_shapes::screens(&index),
+        [("home", part_shapes::UNMODIFIED)]
+    );
+    assert_eq!(part_shapes::removed(&index), ["settings"]);
+}
