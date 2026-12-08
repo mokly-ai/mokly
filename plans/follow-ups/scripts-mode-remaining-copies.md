@@ -5,12 +5,12 @@
 - **Added:** 2026-11-01, from the branch
   `conductor/rust-rebuild-150-base-install-scripts-and-managers`: the rest
   of user item 155, from finding 51 of the review of user decision 135 B.
-- **Location:** `crates/mokly-cli/src/options.rs:62` to line 73,
-  `crates/mokly-cli/src/serve_services.rs:78` and `:137`,
-  `crates/mokly-cli/src/static_runtime.rs:91` and `:161`,
-  `crates/mokly-cli/src/changes_runtime.rs:45`, `:82`, and `:124` to line
-  146, `config_key::resolved` at `crates/mokly-graph/src/config_key.rs:9` to line 26, and
-  `crates/mokly-graph/src/planning.rs:127` to line 128.
+- **Location:** `crates/mokly-cli/src/options.rs:72-82`,
+  `crates/mokly-cli/src/serve_services.rs:112` and `:220`,
+  `crates/mokly-cli/src/static_runtime.rs:93` and `:165`,
+  `crates/mokly-cli/src/changes_runtime.rs:46`, `:91`, and `:133-154`,
+  `config_key::resolved` at `crates/mokly-graph/src/config_key.rs:9-18`, and
+  `crates/mokly-graph/src/planning.rs:146-152`.
 - **Reason:** The fix deletes a live configuration write on `origin/main`
   whose value reaches head document keys, and no user decision approves that
   deletion.
@@ -51,17 +51,18 @@
     review had proposed the removal of the copies below as a separate option.
     The user did not select it.
   - The configuration write, `options::apply_base_install_scripts` at
-    `crates/mokly-cli/src/options.rs:62` to line 73, also puts the override
+    `crates/mokly-cli/src/options.rs:72-82`, also puts the override
     into the in-memory resolved configuration. Serve calls it at
-    `crates/mokly-cli/src/serve_services.rs:78` and `:137`. `build` and
-    `publish` call it at `crates/mokly-cli/src/static_runtime.rs:91`, also
+    `crates/mokly-cli/src/serve_services.rs:112` and `:220`. `build` and
+    `publish` call it at `crates/mokly-cli/src/static_runtime.rs:93`, also
     with `--no-changes`.
   - `PhasedChanges` in `crates/mokly-cli/src/changes_runtime.rs` keeps a
-    third copy, which `static_runtime.rs:161` passes to
+    third copy, which `static_runtime.rs:165` passes to
     `changes_runtime::service`. Its `classify` drops the parameter that its
     caller passes.
-  - `config_key::resolved` at `crates/mokly-graph/src/config_key.rs:9` to
-    line 26 serializes all of `config.input`. Lines 127 and 128 of
+  - `config_key::resolved` at `crates/mokly-graph/src/config_key.rs:9-18`
+    serializes the projected configuration, including the scripts mode.
+    Lines 146 to 152 of
     `crates/mokly-graph/src/planning.rs` put the configuration key into each
     document key. So the write can enter each head document key and the Serve
     live generation.
@@ -74,7 +75,7 @@
     `loader.load` at `crates/mokly-cli/src/changes_base.rs:78` to line 92.
   - Both sides share one render cache, `self.runtime.cache`, at
     `crates/mokly-cli/src/changes_base.rs:146`. The lookup at
-    `crates/mokly-graph/src/session_lookup.rs:27` uses the document key. So
+    `crates/mokly-graph/src/session_lookup.rs:32` uses the document key. So
     an unchanged base view reuses the head render only when the two
     configuration keys are equal.
   - In the usual case, the base configuration file equals the working
@@ -139,6 +140,12 @@
 - **Previous examples:** Before 2026-10-28, the install environment guessed
   the mode from the install arguments. The user's decision of that day to
   store the mode on `Command` removed that copy.
+- **Related:** `plans/follow-ups/config-keys-hash-written-values.md`: the
+  same key code. Its option D builds the configuration key from one identity
+  of the resolved configuration, and it keeps `review.baseInstallScripts` in
+  that identity. A here removes the value that a run writes into the
+  configuration before the key code reads it. The two changes do not
+  conflict.
 - **Recommendation:** A. It is the smallest option that stops a one-run flag
   from changing head document keys.
 - **Action:** ask the user, because A deletes a live configuration write on

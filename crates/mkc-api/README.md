@@ -40,12 +40,24 @@ methods, paths and operation IDs. Every documented operation has a route. A
 deferred operation, and an optional operation (preview sign-in, GitHub,
 billing) whose runtime configuration is incomplete, returns
 `operation-unavailable` from the dispatcher before Origin, CSRF or body
-validation. Synchronous services and Diesel queries run on the blocking pool.
+validation. The public `GET /v1/configuration` reports which of these
+optional configurations the API has, from the same configuration as that
+gate. Synchronous services and Diesel queries run on the blocking pool.
 `ApiError` is the one translation of authentication, platform policy, store,
 upload, GitHub, build and billing outcomes into the pinned `rpc-error`
 envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.md)
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
+
+`GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
+member. The API starts one hub with the Postgres relay when it begins serving.
+Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
+to listen and one to send.
+[Environments](../../docs/ops/environment.md#workload-settings) counts every
+database session of an API pod. Tests can inject an in-memory relay.
+On SIGTERM or Ctrl-C, the hub signals close code 1001. The server waits for
+the upgraded sockets to finish during graceful shutdown.
+[Live channel](../../docs/protocol/cloud/live-channel.md)
 
 The platform service runs each command in one transaction and executes its
 recorded effects, such as the invitation mail, after the commit. Workspace
@@ -63,10 +75,12 @@ slug suggestion require a repository-relative config path that ends in
 
 Email, desktop grant and GitHub authentication persist the domain-validated `returnTo`
 through issue and exchange; a rejected destination resolves to `/dashboard`.
-`POST /v1/auth/preview` exists only when both preview sign-in settings
-validate and returns the ordinary session payload and cookie. Optional
+`POST /v1/auth/preview` exists only when the preview sign-in email validates.
+It checks a typed password against the optional verifier, at most two checks
+at once in one process, and returns the ordinary session payload and cookie,
+with the request's validated `returnTo`. Optional
 `MKC_PREVIEW_SIGN_IN_PLAN` accepts `free` (the absent default) or `team` under
-the same pair and capability. Workspace creation compares the creator's
+the same email and capability. Workspace creation compares the creator's
 normalized email read in its own transaction with the configured preview
 email. A match uses the configured initial plan; all other workspaces
 start on Free. Existing plans do not change. Team defaults projects to private
@@ -127,6 +141,17 @@ tests. Every replica claims attempts at a two-second idle interval, runs them
 within its process limit and reconciles sandbox inventory every five minutes.
 Postgres claims, leases and outcome fences coordinate replicas. With the group
 absent, webhooks schedule no builds and no build worker runs.
+
+`SIGINT` or `SIGTERM` stops build claims and starts HTTP graceful shutdown.
+The API waits up to 15 seconds for builds to hand off. Publish preparation
+and launch can finish before detach. The worker releases the lease after
+detach settles the active log write.
+It requeues work dropped before takeover without delay or an attempt charge.
+A claim that returns after the stop handles its attempt in the blocking task.
+Another replica can resume publish in the same attempt. The API logs a warning
+if the hand-off reaches its time limit.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read
@@ -137,7 +162,7 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
-Build failure views expose the 0.18.0 runner causes. Unrecognized CLI codes
+Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
 Optional billing verifies both catalogue prices once at startup; when a price
@@ -152,7 +177,7 @@ catalogue access grants and the six viewer reads are implemented over
 `mkc-publications`: a failed attempt exposes its typed failure code, an
 expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
-message `Update Mokly to 0.18.0 and publish again.` PR rows also carry required
+message `Update Mokly to 0.25.0 and publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
 head/base IDs make it true. All authorized readers receive this fact,
 independently of role, plan and build availability. Build upload grants
@@ -165,13 +190,14 @@ use their existing behavior. `GET /v1/health` is public, sets
 version, the build revision and live migration readiness; pending migrations
 return 503 `migrations-pending`.
 
-`ApplicationFactory::create` returns an `Application` with two entry points.
+`ApplicationFactory::create` returns an `Application` with three serving entry points.
 The `serve` command uses `Application::serve`, which binds the `bind` setting.
 `Application::serve_on` serves a `tokio::net::TcpListener` that the caller
 already bound, in place of the `bind` setting. An embedding caller can bind
 port 0 and write the bound address into the `api_origin` setting. No other
-socket can then take the port before the API serves. Both entry points serve
-the same routes, run the same workers and stop in the same way.
+socket can then take the port before the API serves. `Application::serve_on_until`
+accepts a shutdown future from the caller. All three entry points serve the same
+routes, run the same workers and close live sockets during graceful shutdown.
 
 ## Quick Start
 
@@ -214,7 +240,8 @@ nonzero on failure and never prints a secret.
 
 Before `preview-seed`, stage `request.json`, `catalogue/plan.tar.gz` and the
 catalogue blobs under `seed/<run>/` in the configured store. Use `local`
-for a local run. Set the preview sign-in email, secret and plan as below.
+for a local run. Set the preview sign-in email and plan as below; the seed
+needs no verifier.
 Read `seed-status.json` and `seed-proof.json` in that folder for the result.
 The command retries failed seed-folder requests for up to two minutes.
 
@@ -232,7 +259,7 @@ defaults:
 - `MKC_DATABASE_URL`, `MKC_BIND`, `MKC_APP_ORIGIN` and `MKC_API_ORIGIN`, this API's own public origin, on which upload plans build their blob and completion URLs.
 - `MKC_MAILER=log`; `postmark` needs `POSTMARK_FROM`, `POSTMARK_SERVER_TOKEN` and `MKC_SITE_ORIGIN`.
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
-- `MKC_PREVIEW_SIGN_IN_SECRET` and `MKC_PREVIEW_SIGN_IN_EMAIL`, which the script generates for the shared preview sign-in link, and `MKC_PREVIEW_SIGN_IN_PLAN=team`.
+- `MKC_PREVIEW_SIGN_IN_EMAIL`, `MKC_PREVIEW_SIGN_IN_PLAN=team` and `MKC_PREVIEW_SIGN_IN_VERIFIER`, which the script derives from its local preview password in `.context/preview-password`.
 - `MKC_DESKTOP_CLIENT=true`, which admits the desktop shell's `mokly-app://desktop` origin.
 - Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, and the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration).
 
@@ -281,6 +308,12 @@ command and every platform command reaches an implemented handler.
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
 provider composition runs against recorded answers over real HTTP.
+
+The API's workers run beside each GitHub test and write the same rows as the
+test's own transactions. A `Harness::queries` operation returns each store
+error with `?`, as production callers do, so the store retries a
+serialization failure. Do not unwrap a store result inside the operation: a
+conflict with a worker then fails the test instead of retrying.
 
 `github_tests` and `billing_tests` include the shared test server support,
 `tests/support/server.rs`, with `#[path]`. Include it in the same way in each
@@ -347,23 +380,33 @@ setting or test detection that selects the fake runner. The
 - [preview_seed/factory.rs](./src/preview_seed/factory.rs) and [preview_seed/service.rs](./src/preview_seed/service.rs) — `PreviewSeedFactory` and `PreviewSeeder`, the configuration guard, shared server composition and ordered one-time seed.
 - [preview_seed/identity.rs](./src/preview_seed/identity.rs), [preview_seed/upload.rs](./src/preview_seed/upload.rs) and [preview_seed/retry.rs](./src/preview_seed/retry.rs) — sample identity actions, captured ingestion and the injected storage retry budget.
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
-- [application.rs](./src/application.rs) — `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`, the composition root that migrates, connects the store, selects the mailer, composes every service and worker and returns the `Application` that serves; the configured factory takes an injected `GitHubProviderFactory`, `BillingProviderFactory` and `BuildProviderFactory` for embedded use.
-- [application_server.rs](./src/application_server.rs) — the `Application` implementation, which serves the router and runs every worker. `serve` binds the `bind` setting. `serve_on` serves a listener that the caller bound.
+- [application.rs](./src/application.rs) defines the application entry points and factories. `ConfiguredApplicationFactory` accepts provider factories, a live relay and clock, and `WorkerIntervals` for embedded use.
+- [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers.
+- [application_server.rs](./src/application_server.rs) serves the router and runs the workers. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. Shutdown closes the upgraded sockets and waits for the build worker to hand off its work.
+- [application_shutdown.rs](./src/application_shutdown.rs) handles SIGTERM and Ctrl-C.
 - [contract/document.rs](./src/contract/document.rs) — `ApiDoc` merges the area contracts, schema adapters, security schemes and deferred types.
 - [contract/parameters.rs](./src/contract/parameters.rs) — shared header and pagination parameters for the operation stubs.
 - [contract/responses.rs](./src/contract/responses.rs) — the shared `ErrorResponse` component for standard operation failures.
 - [contract/session_cookie.rs](./src/contract/session_cookie.rs) — `SessionCookie`, which points every declared `Set-Cookie` response header at one shared component that states the Origin-dependent `SameSite` rule.
-- [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including authenticated desktop grant issue and public grant exchange with the inherited session deadline.
+- [contract/account.rs](./src/contract/account.rs) and [account/desktop_grant.rs](./src/contract/account/desktop_grant.rs) — account contracts, including the preview password exchange, authenticated desktop grant issue and public grant exchange with the inherited session deadline.
 - [contract/metadata.rs](./src/contract/metadata.rs) — derives deferred operation markers from `Operation::implemented()` after the area merges.
 - [contract/builds.rs](./src/contract/builds.rs) — the five cloud build contracts, including member-only reads with anonymous `not-found` transport.
+- The project WebSocket operation and message components. [contract/live.rs](./src/contract/live.rs)
+- WebSocket admission, hub and Postgres relay composition, and tracking of upgraded sockets. [live/handler.rs](./src/live/handler.rs)
+- Read-only session and project access checks. [live/access.rs](./src/live/access.rs)
+- Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.
+- [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop and the build claim loop. The default holds the production pauses: one second, five seconds and two seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
 - [views/](./src/views/) — response schema modules preserve component names and required nullable fields beside the serde wire types.
 - [router.rs](./src/router.rs) — `RouterFactory::build` registers document paths and methods by their `Operation` IDs from one in-memory `ApiDoc`, and grants credentialed CORS to exactly the admitted app and desktop origins.
 - [route_contract.rs](./src/route_contract.rs) — validates operation IDs, methods, duplicate routes and anonymous-read capabilities before registration.
 - [operation.rs](./src/operation.rs) — `Operation`, the typed operation identifiers shared by the OpenAPI contract and dispatch.
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
-- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher`; `dispatch_target` returns `operation-unavailable` for an unconfigured preview sign-in or GitHub operation and `dispatch_billing` in `billing_dispatch.rs` for unconfigured billing, both before Origin, CSRF or body validation; a deferred operation is refused by `Operation::implemented()`; `cookie` writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
+- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
+- [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
+- [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
+- [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
 - [desktop_grant_dispatch.rs](./src/desktop_grant_dispatch.rs) and [desktop_grant_input.rs](./src/desktop_grant_input.rs) — desktop request validation after session, Origin and CSRF admission, the grant response, and exchange cookies whose `Max-Age` follows the inherited deadline.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — the auth service against Postgres, including issuer sign-out, a wrong verifier that leaves the grant unused, concurrent exchange and atomic session replacement.
 - [health.rs](./src/health.rs) — `DatabaseHealth`, the migration readiness read at startup and after a five-second cache expiry; concurrent callers share one refresh.
@@ -379,10 +422,9 @@ setting or test detection that selects the fake runner. The
 - [project_input.rs](./src/project_input.rs) and [platform/project_creation.rs](./src/platform/project_creation.rs) — the closed creation alternatives, shared duplicate rule, and optional installed repository link.
 - [github/listing.rs](./src/github/listing.rs) and [github/listing_input.rs](./src/github/listing_input.rs) — member-scoped installation lists with suspended rows and the optional workspace filter.
 - [platform/slugs.rs](./src/platform/slugs.rs) — the available slug suggestions, derived without exposing the incumbent.
-- [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
+- [publishing.rs](./src/publishing.rs) — `SystemPublishingFactory`, which composes the file store, the one stored-index reader that completion, the viewer and check delivery share, the contract validator, the upload memory budget, the ingest and access services and the viewer from `PublicationSettings`.
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
-- [viewer/service.rs](./src/viewer/service.rs) — `ViewerService`, which runs each of the six reads, pages the rows and, after a stored-index read, reauthorizes the project and rechecks that the publication is still ready.
-- [viewer/artifacts.rs](./src/viewer/artifacts.rs) — `StoredArtifacts`, which decodes the accepted catalogue index for the screen list.
+- [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.
@@ -393,7 +435,7 @@ setting or test detection that selects the fake runner. The
 - [builds/views.rs](./src/builds/views.rs), [builds/state.rs](./src/builds/state.rs) and [builds/step.rs](./src/builds/step.rs) — build schemas and API-owned value mappings, with a nullable `BuildStep`.
 - [builds/history.rs](./src/builds/history.rs) — derives tagged history entries and closes their variant schemas without repeating their fields.
 - [build_providers.rs](./src/build_providers.rs) and [build_runtime.rs](./src/build_runtime.rs) — build composition and loops.
-- [check_runtime.rs](./src/check_runtime.rs) — check batches and five-second polling.
+- [check_runtime.rs](./src/check_runtime.rs) — check batches and their polling loop.
 - [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService`, the authorized billing read, the owner-only Checkout and Portal sessions and the durable webhook acceptance.
 - [billing_providers.rs](./src/billing_providers.rs) — `BillingProviderFactory` and `SystemBillingProviderFactory`, the composition of the Stripe transport, the short-deadline verification transport and the signature verifier.
 - [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins.
@@ -409,7 +451,7 @@ setting or test detection that selects the fake runner. The
 - [REST API](../../docs/protocol/cloud/rest-api.md), [REST API surface](../../docs/protocol/cloud/rest-api-surface.md), [REST requests and responses](../../docs/protocol/cloud/rest-transport.md) and [REST trusted proxies](../../docs/protocol/cloud/rest-proxies.md)
 - [API contract guide](../../docs/api/README.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
-- [Authentication](../../docs/protocol/cloud/auth-sessions.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
+- [Authentication](../../docs/protocol/cloud/auth-sessions.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)

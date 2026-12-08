@@ -70,13 +70,15 @@ A workspace or local `file:` package can resolve outside `node_modules`
 through a package-manager link. When its real path lies inside a supplied
 repository root, it uses the same relative path inside the side's source
 root. The mapped file must be regular and its real path must stay inside
-that source root. Missing files and escaping symlinks fail closed. npm and
-pnpm links follow the same rule. A file outside source, repository mapping,
-and selected dependencies fails closed for JavaScript and CSS alike.
+that source root. npm and pnpm links follow the same rule. A file outside
+source, repository mapping, and selected dependencies fails closed for
+JavaScript and CSS alike.
 
-The graph lists each module's imports in record order from the bundler's
-metafile. That order includes re-exports and dynamic imports. Stylesheets
-use their resolved logical names. The binary watches source files, hashes
+On the esbuild path, the graph lists each module's imports in record order
+from the bundler's metafile. That order includes re-exports and dynamic
+imports. The [module graph rules](./mokly-vite-adapter.md#module-graph) of
+the Vite adapter define the graph of a Vite compile. Stylesheets use their
+resolved logical names. The binary watches source files, hashes
 dependency inputs, and reads stylesheet order from these edges under the
 [imported stylesheet contract](./mokly-imported-styles.md#roots-collection-and-deduplication).
 
@@ -100,10 +102,42 @@ same importer mapping. Installation metadata outside the source root is read
 from the selected installation, even when a tracked source directory has the
 same logical name.
 
-Each bundle starts from a virtual entry. The virtual entry imports each
-configured entry module, stories file, and renderer, and the selected
-Storybook preview, and each import loads that file. TypeScript `paths` never
-apply to these imports, in any attempt of a compile.
+The [workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
+applies to bundled imports of bare package specifiers, including JavaScript
+imports of CSS. It also covers missing build targets for requires that Node
+loads. Both bundle capture modes keep the workspace layout probes of every
+layout that the rule tries in private reuse evidence, including when no
+source matches. Each `package.json` that the rule reads to find a package
+root and its `name` enters the same evidence, because an entry of
+`moduleResolution.sourcePackages` applies by that `name`. In marked edit
+evidence, build files, export targets, and source files that a lookup checks
+for presence use path-only entries. Manifests and layout files carry digests.
+A build file known to be a target of the restored Node `require` when the
+bundle records the lookup also carries a digest. Build files read by a
+synchronous PostCSS `require` carry digests in the stylesheet input evidence.
+Layout files and package manifests used for build targets also enter the
+bundle metadata. The bundle keeps the absent build and source candidates of
+every tried layout as watch inputs. Selected source contents enter through
+the module graph and stylesheet inputs.
+
+Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), the rule
+applies to the file that the project's Vite setup selects, on the head and the
+base. It covers a catalogue import, an import in the Vite config file, a
+JavaScript import of a package CSS file, and a stylesheet `@import` of a
+package CSS file. It also covers missing build targets for modules that Node
+loads for the Vite config.
+
+Each bundle starts from a virtual entry, or from one virtual entry for each
+[folder graph](./mokly-vite-adapter-folder-graphs.md) of the Vite adapter. A
+virtual entry imports each configured entry module, stories file, and
+renderer of its graph, and the selected preview file of each
+[Storybook folder](./mokly-storybook.md#storybook-folders) of those stories
+files, and each import loads that file. In each folder graph with a renderer,
+the virtual entry defers the renderer import. The compiled recipe of a graph
+records the answer of Vite to each import once, by the URL of the import and
+its importer. It keeps the answers below the renderer import only when the
+renderer compiles. TypeScript `paths` never apply to these imports, in any
+attempt of a compile.
 Decision: the imports of the virtual entry never follow `paths`, also when a
 `paths` key matches the path of a configured file. Imports that follow `paths`
 were rejected, because the
@@ -118,7 +152,11 @@ Bundle parsing ignores each module's package `type` and `tsconfig.json` parse
 settings. A source `@jsxImportSource` pragma can select that module's JSX import
 source; a tsconfig `jsxImportSource` setting does not. Use the source pragma
 when a JSX library requires its own runtime. This parsing policy does not
-disable the source-side tsconfig path resolution described above.
+disable the source-side tsconfig path resolution described above. Under the
+[Vite adapter](./mokly-vite-adapter.md#moklys-plugin), the project's Vite
+setup decides these parse settings instead. That setup also
+[resolves imports](./mokly-vite-adapter.md#replaced-settings), so the
+source-side tsconfig path resolution does not apply.
 
 Repository-owned imports of `@mokly/mokly` receive the attributed authoring
 facade. Installed dependencies receive the unattributed API. Their JSX
@@ -130,8 +168,11 @@ metadata under the
 source file names resolve from the configuration directory before conversion
 to repository-relative invocation paths.
 
-The core scopes each `*.module.css` stylesheet after PostCSS and supplies all
-class maps with `cssModules` before `describe` evaluates the bundle.
+On the esbuild path, the core scopes each `*.module.css` stylesheet after
+PostCSS. The
+[Vite adapter stylesheet rules](./mokly-vite-adapter-styles.md#css-modules)
+define the CSS Modules of a Vite compile. The core supplies all class maps
+with `cssModules` before `describe` evaluates the bundle.
 `cssModules` installs the maps without bundling or reading source files. A
 root import and a subpath import of a style library use the same package copy
 of its style registry. Wrappers keep the importer's CommonJS default-import interop:
@@ -139,8 +180,11 @@ Node's rule for `.mjs` and `.mts` importers, the `__esModule` default otherwise.
 The rule matches unwrapped imports in the same Mokly bundle.
 A wrapper diagnostic names the importer's logical source path as its location
 and the wrapped file's logical name when it describes that module's exports.
-Peers resolve from the configuration directory. Virtual modules do not enter the source inventory. CSS Modules
-in dependencies use the same logical dependency names as their graph records.
+Peers resolve from the configuration directory. When `@storybook/react` does
+not resolve there, it resolves under the
+[framework lookup](./mokly-storybook-main.md#the-framework-lookup). Virtual
+modules do not enter the source inventory. CSS Modules in dependencies use the
+same logical dependency names as their graph records.
 A changed map uses a new evaluation digest and retains the old generation
 until its final graph or request releases it.
 An evaluation-only change reuses compiled code without another compilation.

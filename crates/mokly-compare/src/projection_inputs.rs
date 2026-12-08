@@ -7,9 +7,15 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::{ComparisonResult, EntryClassification};
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::projection_context::Context;
+use crate::projection_workspace::BeforeUsage;
 
+/// Append the caller input changes of the paired views of one entry.
+///
+/// A view whose two sides have the same document bytes has no input change,
+/// because the instance markers of those bytes carry each instance key and props
+/// key. It skips the base usage read, which can compose the base document again.
 pub(crate) fn append(
     path: &str,
     detail: &EntryDetailV4,
@@ -17,8 +23,12 @@ pub(crate) fn append(
     classification: &EntryClassification,
     context: &Context<'_>,
     result: &ComparisonResult,
+    before_usage: Option<&dyn BeforeUsage>,
 ) -> Result<()> {
     for document in &classification.documents {
+        if document.same_document {
+            continue;
+        }
         let Some(route) = &document.before_route else {
             continue;
         };
@@ -36,13 +46,17 @@ pub(crate) fn append(
         else {
             continue;
         };
-        let previous = result.before.comparison_usage(route).compare()?;
-        let usage = previous
-            .as_ref()
-            .expect("the graph composes a document for every comparison view plan");
+        let usage = if let Some(usage) = before_usage {
+            usage.usage(route)?
+        } else {
+            result.before.comparison_usage(route).compare()?
+        }
+        .ok_or_else(|| InternalError::MissingViewUsage {
+            route: route.clone(),
+        })?;
         let CatalogueUsage::Ready {
             instances: before, ..
-        } = usage
+        } = &usage
         else {
             continue;
         };

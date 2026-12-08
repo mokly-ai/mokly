@@ -6,7 +6,7 @@
   `calummoore/mokly-edit-background-render-olos`: the wider fix that the
   branch split off.
 - **Location:**
-  - `crates/mokly-graph/src/session_render.rs:55`: `finish_artifact`, which
+  - `crates/mokly-graph/src/session_render.rs:71`: `finish_artifact`, which
     keeps a walk record only for a background read of a route with a
     viewport.
   - `crates/mokly-graph/src/head_walks.rs:46`: `PassWalks::insert`, the
@@ -88,6 +88,18 @@
   - [serve-pass-rereads-unchanged-pages.md](./serve-pass-rereads-unchanged-pages.md):
     if it completes unchanged pages and Markdown documents, the viewport rule
     must go, and B, C, or D replaces it.
+  - [large-react-head-validation-timing.md](./large-react-head-validation-timing.md):
+    the same code, the `validationWalks` and `validationReused` counts of
+    `review.compare-views`. That task cannot measure this fix, because both
+    of its arms, `d596e4aa3` and `27ffad4b2`, precede the walk records of #472.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
+    the same code, the walk record in `Session::finish_artifact`, a step of
+    every native miss. No arm of its option B keeps walk records, because
+    every arm precedes #472.
+  - [validation-identity-holds-input-lock.md](./validation-identity-holds-input-lock.md):
+    the same arenas. The bound at `crates/mokly-compare/src/reuse_budget.rs:41`
+    clears them, and that clear waits for each identity read that runs.
+    Neither item waits for the other.
 - **Recommendation:** D, when a measurement shows walks of edited pages or of
   first classifications on a real catalogue. Until then, A costs only the
   walks that Serve made before 2026-11-22.

@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use crate::bounded_json::MAX_JSON_DEPTH;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
@@ -58,7 +59,8 @@ pub(crate) fn validate(value: &Value, boundary: &'static str) -> Result<(), Read
     }) = pending.pop()
     {
         nodes += 1;
-        if nodes > 5_000_000 || depth > 128 {
+        let max_depth = if data { MAX_JSON_DEPTH } else { 128 };
+        if nodes > 5_000_000 || depth > max_depth {
             return Err(invalid(boundary, ContractViolation::PublicDataLimit));
         }
         match value {

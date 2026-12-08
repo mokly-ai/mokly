@@ -4,7 +4,9 @@ use serde_json::json;
 
 use crate::data::{DataValue, Props};
 use crate::wire_decode::{DataViolation, WireError, decode};
-use crate::wire_props::{ArrayTag, ComponentWireProps, ComponentWireValue, NullTag, encode};
+use crate::wire_props::{
+    ArrayTag, ComponentWireProps, ComponentWireValue, NullTag, NumberTag, ObjectTag, encode,
+};
 
 fn nested_wire(depth: usize) -> ComponentWireProps {
     let mut value = ComponentWireValue::Null([NullTag::Value]);
@@ -93,4 +95,68 @@ fn alternate_numbers_duplicate_keys_and_reserved_keys_fail() {
         let wire: ComponentWireProps = serde_json::from_value(value).unwrap();
         assert!(decode(&wire).is_err());
     }
+}
+
+#[test]
+fn decoding_errors_keep_escaped_nested_and_ordered_paths() {
+    let escaped = ComponentWireProps::from([(
+        "a/b".into(),
+        ComponentWireValue::Object(
+            ObjectTag::Value,
+            vec![(
+                "c~d".into(),
+                ComponentWireValue::Number(NumberTag::Value, "not-a-number".into()),
+            )],
+        ),
+    )]);
+    let WireError::Number { path } = decode(&escaped).unwrap_err() else {
+        panic!("escaped number returned another error");
+    };
+    assert_eq!(path, "/a~1b/c~0d");
+
+    let unordered = ComponentWireProps::from([(
+        "value".into(),
+        ComponentWireValue::Object(
+            ObjectTag::Value,
+            vec![
+                ("2".into(), ComponentWireValue::Null([NullTag::Value])),
+                ("10".into(), ComponentWireValue::Null([NullTag::Value])),
+            ],
+        ),
+    )]);
+    let WireError::Keys { path } = decode(&unordered).unwrap_err() else {
+        panic!("unordered object returned another error");
+    };
+    assert_eq!(path, "/value/10");
+
+    let reserved = ComponentWireProps::from([(
+        "a/b".into(),
+        ComponentWireValue::Object(
+            ObjectTag::Value,
+            vec![(
+                "__proto__".into(),
+                ComponentWireValue::Null([NullTag::Value]),
+            )],
+        ),
+    )]);
+    let WireError::Data { path, .. } = decode(&reserved).unwrap_err() else {
+        panic!("reserved object key returned another error");
+    };
+    assert_eq!(path, "/a~1b/__proto__");
+
+    let nested_index = ComponentWireProps::from([(
+        "a/b".into(),
+        ComponentWireValue::Array(
+            ArrayTag::Value,
+            vec![
+                ComponentWireValue::Null([NullTag::Value]),
+                ComponentWireValue::Null([NullTag::Value]),
+                ComponentWireValue::Number(NumberTag::Value, "not-a-number".into()),
+            ],
+        ),
+    )]);
+    let WireError::Number { path } = decode(&nested_index).unwrap_err() else {
+        panic!("nested index returned another error");
+    };
+    assert_eq!(path, "/a~1b/2");
 }

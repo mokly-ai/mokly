@@ -11,7 +11,7 @@ authentication, repository authorization and request deadlines.
 ## Responsibilities
 
 - Decode bounded single-member gzip and USTAR/PAX streams without extraction.
-- Type and validate upload envelope 3, ownership marker 3 and the index 9
+- Type and validate upload envelope 3, ownership marker 3 and the index 10
   fields that publication consumers read.
 - Validate a plan archive against the catalogue its marker declares: exact
   artifact set, declared digests, hosting policy and comparison generation.
@@ -45,7 +45,8 @@ policy and the reserved roots apply at plan validation, so upstream valid
 marker cases stay valid marker shapes. Marker and index unknown fields are
 ignored. Envelope unknown fields are rejected. The index reader checks only
 the fields that the receiver reads: the base fields, the record paths and
-titles, `changes`, and the screen view axes. It does not validate the
+titles, the `status` of each `changes` object with its `kind` and `included`
+when it is `ready`, and the screen view axes. It does not validate the
 catalogue tree, details, usage, resource evidence or producer attribution.
 
 `PlanBundle::index()` returns the validated index facts. `index_bytes()`
@@ -124,8 +125,9 @@ cargo xtask check
 Unit tests use unimock at the injected reader boundary; byte-level tests
 exercise in-memory compressed streams. The integration tests validate the real
 frozen plan archives and refuse a complete export as a plan. The allocation
-test bounds memory for maximum-size archives and JSON artifacts. The fixture
-generator captures envelope 3 and index 9 from the real workspace CLI. The Rust
+test bounds memory for maximum-size archives, JSON artifacts and ignored
+`changes` values. The fixture
+generator captures envelope 3 and index 10 from the real workspace CLI. The Rust
 and Node checks run the shared index Changes-count corpus, both captured
 indexes and the published catalogue. Each corpus case checks its exact input
 hash before decoding. Both readers derive the same Changes counts. The
@@ -146,11 +148,12 @@ run `npm run build` and `cargo xtask mokly-fixtures`, review the fixture
 metadata and content changes as compatibility input, update this crate and
 the docs where the contract requires it, and run `cargo xtask check` before
 committing. The `cloud-fixtures` suite fails while the committed fixtures
-differ from the workspace build. A bump of the fixture packer `tar` also
+differ from the workspace CLI build. A bump of the fixture packer `tar` also
 updates the toolchain-pins table and reviews the archive header differences.
-A viewer-only change does not regenerate producer fixtures unless its
-contract also requires a producer change. Never regenerate merely to suppress
-a failing decoder.
+The exports carry a frozen viewer client, so a change that touches only the
+viewer client leaves the fixtures unchanged. The [fixture guide](./fixtures/README.md#frozen-viewer-client)
+says when to refresh that client. Never regenerate merely to suppress a
+failing decoder.
 
 ### Key Code
 
@@ -160,14 +163,15 @@ a failing decoder.
 - [scanned_archive.rs](./src/scanned_archive.rs) — `ScannedArchive::from_files`, the validated-namespace result an alternate reader builds.
 - [bundle_validation.rs](./src/bundle_validation.rs) — the plan checks: exact artifact set, declared digests, hosting policy, reserved roots and the comparison generation.
 - [manifest.rs](./src/manifest.rs), [inventory.rs](./src/inventory.rs) and [index.rs](./src/index.rs) — `UploadManifest`, `Inventory` and `CatalogueIndex`, each with its version probe and `parse`.
+- [index_document.rs](./src/index_document.rs) — the decoded index fields and the `Changes` map visitor, which skips every other value of a `changes` object without buffering it.
 - [index_records.rs](./src/index_records.rs) and [index_values.rs](./src/index_values.rs) — the validated record, count, screen and view-axis types for publication consumers.
 - [index_validation.rs](./src/index_validation.rs) and [index_projection.rs](./src/index_projection.rs) — the documented read-field checks and the ordered publication facts.
 - [json_guard.rs](./src/json_guard.rs) — the streaming JSON preflight that bounds nodes, retained key digests and depth (`JSON_DEPTH`, 256 levels) and rejects duplicate keys before typed decoding.
-- [json.rs](./src/json.rs) — the strict typed decoding helpers and the version probe shared by the three artifacts.
+- [json.rs](./src/json.rs) — the strict typed decoding helpers and the shared version probe that keeps only an integer diagnostic.
 - [limits.rs](./src/limits.rs) — `Quotas` and `Limits::lowered`, the clamped receiver quotas.
 - [error.rs](./src/error.rs) — `Error`, `Rejection`, `Limit` and `ArtifactKind`, the typed rejections and their HTTP statuses.
 - [tests/dogfood.rs](./tests/dogfood.rs), [tests/compatibility](./tests/compatibility) and [tests/memory.rs](./tests/memory.rs) — the frozen-fixture, moves, index corpus and allocation tests.
-- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`.
+- [xtask/scripts/mokly-fixtures.mjs](../../xtask/scripts/mokly-fixtures.mjs) — the fixture generator, the CLI failure probes and the Node side of the index Changes-count corpus check, run by `cargo xtask mokly-fixtures`. [mokly-fixture-viewer.mjs](../../xtask/scripts/mokly-fixture-viewer.mjs) unpacks and refreshes the frozen viewer client.
 
 ### Related Docs
 

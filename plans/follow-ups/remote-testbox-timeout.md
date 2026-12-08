@@ -61,6 +61,7 @@
     minutes. Both items recommend cutting suite cost over raising a limit,
     so one measurement of suite times can serve both. The limits and the
     runners differ. Since 2026-11-01, neither item waits for the user.
+  - [testbox-trusted-rust-cache.md](./testbox-trusted-rust-cache.md): the same job. A cold Rust build uses part of the 30-minute guard of the Testbox job.
 - **Recommendation:** C. It keeps the guard and makes the suite
   fit it.
 - **Action:** fix after merge, apply C, because the run cost lies outside the

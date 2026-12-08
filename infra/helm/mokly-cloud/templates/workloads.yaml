@@ -12,6 +12,10 @@ spec:
   {{- end }}
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  {{- if and (eq $.Values.database.mode "cloudsql") (ne $name "app") }}
+  {{- /* Wait longer than the 30-second termination grace period so the previous pod can stop before the next rollout step. */}}
+  minReadySeconds: 35
+  {{- end }}
   selector:
     matchLabels: { app.kubernetes.io/name: {{ $name }} }
   strategy:
@@ -24,6 +28,10 @@ spec:
   template:
     metadata:
       labels: { app.kubernetes.io/name: {{ $name }} }
+      {{- if and (eq $.Values.database.mode "namespace") (eq $name "api") (ne $.Values.preview.signInRolloutMarker "none") }}
+      annotations:
+        mokly.ai/preview-sign-in-rollout-marker: {{ $.Values.preview.signInRolloutMarker | quote }}
+      {{- end }}
     spec:
       serviceAccountName: {{ $name }}
       terminationGracePeriodSeconds: 30

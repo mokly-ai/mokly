@@ -83,8 +83,8 @@ function frameState(
     return { message: row.message, status: "failed" };
   const presentations = row?.status === "ready" ? row.presentations : undefined;
   const pane = (side: "after" | "before") => {
-    const address = frame.documents[side];
-    const presentation = address ? presentations?.get(address) : undefined;
+    const document = frame.documents[side];
+    const presentation = document && presentations?.get(document.address);
     const name = side === "before" ? "Before" : "Current";
     // A Light view that stands in for a missing Dark view names its Dark
     // frame, so no two frames' panes share one title.

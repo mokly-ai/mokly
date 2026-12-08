@@ -30,11 +30,30 @@ When a replacement's first check remains over the bound, emit one diagnostic
 line for that pressure episode. Further high checks increase the delay without
 repeating that line. A low sample permits a later episode to report again.
 
-The 500-render rule applies independently of the memory checks. Each render
-request and each [return warm-up](./mokly-sidecar-return-warmup.md#end) replay
-adds one to the render count of its process. The pool recycles a process after
-the render request that brings its render count to 500. A warm-up replay never
-brings the count to 500.
+In Serve, the 500-render rule applies independently of the memory checks. Each
+render request and each [return warm-up](./mokly-sidecar-return-warmup.md#end)
+replay adds one to the render count of its process. The pool recycles a process
+after the render request that brings its render count to 500. A warm-up replay
+never brings the count to 500. `build` and `publish` have no render-count rule,
+so only the memory checks recycle their sidecars.
+
+A sidecar of `build` and `publish` sets a fixed V8 heap growth factor of at
+most two, when its Node supports that setting. The factor replaces V8's
+adaptive factor, which can reach four, when V8 sizes the heap for its next
+collection. It is not a limit on the heap: V8 still adds its own minimum step
+and the young generation, and the memory checks stay the safeguard. The
+sidecar sets no heap limit, so no render fails because of this setting. When
+its Node does not support that setting, the sidecar keeps V8's adaptive heap
+growth and prints nothing, and the memory checks still recycle it.
+
+Decision: one-shot commands recycle by memory alone, with a fixed heap growth
+factor. Rejected: the 500-render rule in `build` and `publish`, because a
+build of 13,736 views restarted about 100 sidecars whose memory stayed
+bounded, and each restart repeats `describe` and loses compiled code.
+Rejected: V8's adaptive heap growth without the rule, because its factor of
+up to four let sidecars reach 1 GiB within a few hundred renders. Rejected: a
+heap limit, because a render that needs more heap would fail where it works
+today, and a limit near the live heap makes V8 collect without pause.
 
 For direct native runs, `MOKLY_NODE_EXECUTABLE` must name the real Node binary
 when PATH supplies a launcher that starts Node as a child. A non-Node launcher
@@ -115,16 +134,23 @@ swap. Swap never counts as free memory.
 On Linux, the cgroup v2 memory limits of the command's cgroup and of each
 ancestor also apply. A level with a finite `memory.max` or `memory.high` gives
 one value. That value is its smaller finite limit minus `memory.current`, plus
-`inactive_file` from `memory.stat`. The estimate is the smallest of the host
-value and these values. A level without a finite limit gives no value. When no
-cgroup memory controller applies, the host value is the estimate.
+`inactive_file` and `active_file` from `memory.stat`. The estimate is the
+smallest of the host value and these values. A level without a finite limit
+gives no value. When no cgroup memory controller applies, the host value is
+the estimate.
 
 A Linux cgroup v1 leaf uses its finite `memory.limit_in_bytes` and
-`memory.usage_in_bytes`. It credits `total_inactive_file` from `memory.stat`,
-or `inactive_file` when the recursive field is absent. An ancestor applies
-only when `memory.use_hierarchy` accounts for descendants. The kernel's
-unbounded limit gives no value. These values combine with the host and other
-applicable limits in the same way as v2 values.
+`memory.usage_in_bytes`. It credits `total_inactive_file` and
+`total_active_file` from `memory.stat`. When `total_inactive_file` is absent,
+it uses `inactive_file` and `active_file`. An ancestor applies only when
+`memory.use_hierarchy` accounts for descendants. The kernel's unbounded limit
+gives no value. These values combine with the host and other applicable
+limits in the same way as v2 values.
+
+A finite level requires a valid inactive file count. A missing or invalid
+active file count contributes zero. The kernel can reclaim pages on either
+file list without an out-of-memory kill. Shared memory and tmpfs pages use
+the anonymous page lists and count as used.
 
 The estimate is unknown when the host reading reports zero physical or zero
 used memory. It is also unknown when a memory controller applies to a level

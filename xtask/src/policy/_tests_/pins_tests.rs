@@ -15,12 +15,13 @@ fn pins() -> Pins {
         tar: "7.5.22".into(),
         terraform: "1.16.2".into(),
         helm: "4.3.0".into(),
+        nextest: "0.9.152".into(),
     }
 }
 
 #[test]
 fn protocol_requires_one_row_per_version() {
-    let table = "| Rust | 1.98.1 | file |\n| Node | 24.14.1 | file |\n| npm | 11.11.0 | file |\n| tar | 7.5.22 | file |\n| Terraform | 1.16.2 | file |\n| Helm | 4.3.0 | file |\n";
+    let table = "| Rust | 1.98.1 | file |\n| Node | 24.14.1 | file |\n| npm | 11.11.0 | file |\n| tar | 7.5.22 | file |\n| Terraform | 1.16.2 | file |\n| Helm | 4.3.0 | file |\n| cargo-nextest | 0.9.152 | file |\n";
     assert_eq!(protocol(table).ok().unwrap().node, "24.14.1");
     assert!(protocol(&table.replace("| npm |", "| missing |")).is_err());
     assert!(protocol(&format!("{table}| Rust | 1.98.1 | extra |\n")).is_err());
@@ -88,13 +89,17 @@ fn workspace_cli_meets_the_floor_without_a_fallback_pin() {
         r#"{"engines":{"node":">=24.21.0 <25"},"packageManager":"npm@11.11.0","version":"0.13.0"}"#;
     let source = "pub const MIN_MOKLY_VERSION: &str = \"0.13.0\";\n";
     assert!(mokly(package, source).unwrap().is_empty());
-    assert!(
-        mokly(&package.replace("0.13.0", "0.14.0"), source)
-            .unwrap()
-            .is_empty()
-    );
+    // The floor may name the workspace CLI's next minor release.
+    for version in ["0.14.0", "0.12.0", "0.12.3"] {
+        assert!(
+            mokly(&package.replace("0.13.0", version), source)
+                .unwrap()
+                .is_empty(),
+            "{version}"
+        );
+    }
     assert_eq!(
-        mokly(&package.replace("0.13.0", "0.12.0"), source)
+        mokly(&package.replace("0.13.0", "0.11.0"), source)
             .unwrap()
             .len(),
         1
@@ -106,8 +111,15 @@ fn workspace_cli_meets_the_floor_without_a_fallback_pin() {
     ] {
         assert!(!mokly(package, &source).unwrap().is_empty());
     }
+    // A pre-release counts as the release that it precedes, so one two minors
+    // below the floor still fails.
     assert!(
-        !mokly(&package.replace("0.13.0", "0.13.0-alpha.1"), source)
+        mokly(&package.replace("0.13.0", "0.13.0-alpha.1"), source)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        !mokly(&package.replace("0.13.0", "0.11.0-alpha.1"), source)
             .unwrap()
             .is_empty()
     );

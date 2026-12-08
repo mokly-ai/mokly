@@ -8,8 +8,9 @@ use std::sync::Arc;
 use unimock::Unimock;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
+use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::Discoverer;
-use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
+use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue};
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
@@ -30,6 +31,7 @@ use mokly_git::repository::{GitRepositories, Repositories};
 use mokly_git::system::SystemRunner;
 use mokly_git::tree::Limits;
 use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
 use mokly_graph::types::{RenderGeneration, RenderGraph};
@@ -60,6 +62,10 @@ impl Fixture {
             write(directory.path(), path, text);
         }
         git(directory.path(), &["init", "--initial-branch=fixture-base"]);
+        // Git for Windows sets `core.autocrlf=true` for the whole system, and base
+        // extraction applies checkout conversion. Pin identity conversion, so the
+        // base reads the bytes of the working files on every host.
+        git(directory.path(), &["config", "core.autocrlf", "false"]);
         git(directory.path(), &["add", "."]);
         git(
             directory.path(),
@@ -171,6 +177,18 @@ pub fn prepare(
     cache: Arc<dyn RenderCache>,
     workers: Arc<dyn RenderWorkers>,
 ) -> Result<Arc<dyn RenderGeneration>> {
+    let (graph, config, catalogue) = prepared_graph(root, tree, cache, workers)?;
+    graph
+        .prepare(config, catalogue, None)
+        .map_err(|source| Error::Graph { source })
+}
+
+pub fn prepared_graph(
+    root: &Path,
+    tree: Arc<dyn SourceTree>,
+    cache: Arc<dyn RenderCache>,
+    workers: Arc<dyn RenderWorkers>,
+) -> Result<(Graph, ResolvedConfig, PreparedCatalogue)> {
     let tree: Arc<dyn SourceTree> = Arc::new(SourceSnapshot::new(tree));
     let config = Loader { tree: tree.clone() }
         .load(root, None)
@@ -182,7 +200,7 @@ pub fn prepare(
     }
     .prepare(&config, None)
     .map_err(|source| Error::Catalogue { source })?;
-    let graph: &dyn RenderGraph = &Graph {
+    let graph = Graph {
         inputs: Default::default(),
         tree: tree.clone(),
         composer: Arc::new(HtmlComposer {
@@ -191,6 +209,7 @@ pub fn prepare(
         stylesheets: Arc::new(Compiler {
             tree: tree.clone(),
             repo_root: config.repo_root.clone(),
+            resolution: Default::default(),
             resolver: Arc::new(SourceResolver {
                 tree,
                 repo_root: config.repo_root.clone(),
@@ -198,13 +217,11 @@ pub fn prepare(
             }),
             processor: Arc::new(IdentityProcessor),
         }),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers,
         version: "fixture".into(),
     };
-    graph
-        .prepare(config, catalogue, None)
-        .map_err(|source| Error::Graph { source })
+    Ok((graph, config, catalogue))
 }
 
 pub fn entry<'a>(result: &'a ComparisonResult, path: &str) -> &'a ReviewEntry {

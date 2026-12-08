@@ -15,6 +15,7 @@ use crate::background::{BackgroundRead, BackgroundWorker};
 use crate::cache::Artifact;
 use crate::capture_window::{self, CaptureConsumer};
 use crate::closure::Closure;
+use crate::collection::CaptureObserver;
 use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::error::{GraphError, InternalError, Result};
 use crate::types::ComparisonDocument;
@@ -103,6 +104,10 @@ impl fmt::Debug for dyn StylesheetWorker + '_ {
 /// Worker scheduling is an injectable runtime boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RenderWorkersMock))]
 pub trait RenderWorkers: Send + Sync {
+    /// Create an observer for the next capture pass, when progress is enabled.
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        None
+    }
     /// Run a bounded capture window and join every admitted task before returning.
     fn capture_window(
         &self,
@@ -116,21 +121,17 @@ pub trait RenderWorkers: Send + Sync {
     fn capture_parallelism(&self) -> usize {
         self.comparison_parallelism()
     }
-    /// Run early document jobs on the same workers as bounded capture.
+    /// Run a bounded batch of early document jobs and release each completed slot.
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        self.capture_window(
-            self.capture_parallelism(),
-            task,
-            &mut capture_window::All { count },
-        );
+        let mut consumer = capture_window::All { count };
+        self.capture_window(self.capture_parallelism(), task, &mut consumer);
     }
     /// Run one background lookup on an existing worker and retain its typed outcome.
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         worker.read(route)
     }
-    /// Complete the bounded indexed batch before returning. Results and errors
-    /// remain with the supplied task, including cancellation checks. Pure preparation
-    /// jobs can submit all indexes when they retain only finished results.
+    /// Complete every submitted index within worker capacity before returning.
+    /// The task bounds each index's state and owns its results, errors, and cancellation checks.
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);
@@ -172,7 +173,7 @@ pub trait RenderWorkers: Send + Sync {
 
 /// Machine-sized dedicated render pool, independent of global Rayon settings.
 pub struct ThreadWorkers {
-    pool: rayon::ThreadPool,
+    pub(crate) pool: rayon::ThreadPool,
 }
 
 impl ThreadWorkers {
@@ -204,7 +205,8 @@ impl RenderWorkers for ThreadWorkers {
             .install(|| context.in_scope(|| worker.read(route)))
     }
     fn comparison_stream(&self, task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
-        comparison_stream::parallel(&self.pool, task, consumer);
+        let limit = self.comparison_parallelism().max(1).saturating_mul(2);
+        comparison_stream::parallel(&self.pool, limit, task, consumer);
     }
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         let context = WorkerContext::current();

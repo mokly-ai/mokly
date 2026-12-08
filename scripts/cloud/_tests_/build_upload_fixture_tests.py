@@ -35,7 +35,7 @@ class BuildUploadFixtureTests(unittest.TestCase):
         self.assertNotIn("comparisonPath", envelope)
         self.assertEqual(set(files), {"mokly-upload.json", ".mokly-export-artifact", "mokly-viewer/index.json"})
         index = json.loads(files["mokly-viewer/index.json"])
-        self.assertEqual(index["schemaVersion"], 9)
+        self.assertEqual(index["schemaVersion"], 10)
         self.assertEqual(index["changesStatus"], "disabled")
         self.assertIsNone(index["comparisonUrl"])
         self.assertNotIn("baseCommit", index)

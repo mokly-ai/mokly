@@ -14,7 +14,7 @@ keeps the sentence during loading; an index without a `base` omits it.
 ## Scope
 
 `comparison_selection.ts`
-uses each side's original path for snapshot URLs, including moved variants.
+uses each side's original path for comparison pane URLs, including moved variants.
 `catalogue.ts` keeps each paired current entry's branch-point path in
 `previousPaths`, read from the index's `previousPath`. No shell module
 reads those pairs, follows a `variantOf`, or case-folds a path itself:
@@ -63,31 +63,29 @@ the data it reads.
 from plain records: `nav_rows.ts` builds the sections and the folder groups,
 which the package draws as native `<details>` that only browse, and
 `nav_leaf_rows.ts` the leaves: links carrying their
-entry-kind glyph, and a screen or component's variants as a container the
-row's chevron button discloses, because a row cannot be both a link and a
-`<summary>`. `nav_filter.ts` builds the All and Changes filter and the status
+entry-kind glyph. The tree lists no variants, so a screen or component's row
+stands for them: it is the current row while one of them shows, it carries
+their changed mark, and it stays visible while one of them matches. `nav_filter.ts` builds the All and Changes filter and the status
 line. The package records interactive folder and section choices during
 summary activation, before queued toggle events, and reports each through
 `onDisclosure`. Search therefore receives the last choice as its pre-filter
 baseline. Non-interactive summaries retain native behavior.
-`nav_tree.ts` lists a folder's own document, page, or
-use case as the folder's first child row, labelled `Overview` when its title
-is the folder's title, and renders a folder whose own page is a screen or
-component as that entry's row, whose container holds the variants and then
-the folder's other members. A deleted variant joins the container of the
-current parent the lookup resolves, including a moved or case-renamed parent,
-as a Removed row. `nav_removed_variants.ts` records actual attachment before
+`nav_tree.ts` lists a folder's own page as the folder's first child row. A
+document, page, or use case is labelled `Overview` when its title is the
+folder's title. A screen or component keeps its own title. A row node keeps its
+variants for marks, search, and the change order, but draws none. A deleted
+variant joins the variants of the current parent the lookup resolves,
+including a moved or case-renamed parent. `nav_removed_variants.ts` records actual attachment before
 removing the row from flat fallback, so a former parent that is now a variant
 or another kind cannot make its historical child disappear and every removed
 entry remains represented once. A removed page or document is a flat row.
-Only Changes shows removed rows of any kind; All and search hide them. Current section nodes use the
-shared folder-first comparator. Flat removed rows keep `removedEntries` order,
+Only Changes shows removed rows of any kind; All and search hide them. Current
+section nodes keep the tree's order. Flat removed rows keep `removedEntries` order,
 with each removed parent's variants directly after it, under the
 [serialization contract](../../../../docs/protocol/mokly-catalogue-serialization.md#canonical-bytes).
 Specs and Components keep independent section roots even when they reuse the
-same folder paths. `filterHierarchy` orders each section again by the rows it
-shows, applying the `order` each folder node carries, so a screen or component
-that is its folder's own page sorts as a folder row in the other section.
+same folder paths. `filterHierarchy` prunes each section to its own kinds and
+keeps the order of the rows it shows.
 `search_query.ts` implements the single [search rule](../../../../docs/protocol/mokly-folders.md#titles),
 using resolved titles from `registry/folder_titles.ts`. Row visibility,
 Changes activation and route reveals all use that shared query and row, and
@@ -119,14 +117,12 @@ wording, so every rendered row uses the same presentation contract, and its
 stylesheet draws the mark from `data-changed` and `data-changed-variants`
 alone. `nav_model.ts` applies search and Changes
 visibility to parents and their variant children. `changes_activation.ts`
-owns Changes-filter activation for both standalone and embedded shells under
-the [lookup's consumer rule](../../../../docs/protocol/mokly-branch-point-lookup.md#consumers): an
-unmodified container row selects its first visible changed tree entry, walking
-the rows `catalogueNavSections` built in the order its list shows them, so a
-removed variant attached under a moved member is reachable, and a changed
-destination selects its first changed view only when the current selection is
-not already a changed entry. Later navigation within Changes keeps the sticky
-view axes; container redirection still applies. The shared typed query
+owns Changes-filter activation for both standalone and embedded shells: a row
+opens its own entry, and a changed destination selects its first changed view
+only when the current selection is not already a changed entry. Later
+navigation within Changes keeps the sticky view axes.
+`inspect_variants.ts` marks each changed variant in Inspect's Variants list
+and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
 route result. `details_rows.tsx` resolves the lookups of Inspect's
@@ -481,7 +477,11 @@ the workspace offers its compare modes. `workspace_panel.tsx` and
 `comparison_canvas.tsx` draws the compare on the
 canvas. The dock's Fit refits the canvas that `canvas_stage.tsx` registers in
 `root_context.tsx` while it shows, also during a compare, and it hides while
-the state of a comparison covers the canvas.
+the state of a comparison covers the canvas. `root_context.tsx` also keeps the
+latest view of the routed entry's canvas and that entry's path, because the
+canvas unmounts while the next entry loads. `canvas_stage.tsx` offers that view
+as the canvas's kept view only to another entry, so the next entry of the same
+layout keeps it and the same entry's Frames filter still refits.
 
 `stages.tsx` shows the routed screen, component, page or document on the
 canvas of `@mokly/ui/canvas-stage`, under the
@@ -529,7 +529,8 @@ without the measurement, a failed measurement, and a document without
 content keep the desktop size, and a measurement that ends after the frame
 loads another document is dropped. A fitted canvas refits to the measured
 frames. Each live canvas frame, a screen's, a component's or a reading
-frame, mounts with the adapter's canvas input: the mount hook's
+frame, and each step frame of a use case, mounts with the adapter's canvas
+input: the mount hook's
 `onCanvasInput` receives it with the frame element, and the
 `useCanvasFrameInput` hook of `canvas_frame_input.tsx` routes it through
 `CanvasControlContext`.
@@ -545,6 +546,22 @@ While the document reports keyboard focus, the frame's
 `focusVisible` draws its focus glow; `canvas-blur`, a focus without
 `visible`, and the end of the document's mount put the glow out, since the
 mount hook sends `canvas-blur` when it disposes of or replaces the mount.
+`canvas_active_frame.ts` holds the canvas's active frame under the
+[active frame contract](../../../../docs/protocol/mokly-shell-canvas-stage.md#active-frame),
+and `CanvasEntryStage` provides it through `CanvasActiveFrameContext`. Each
+caller of `useCanvasFrameInput` names its frame by a key: a live or a step
+frame by its plan's key, a reading frame by `READING_KEY`, and both panes of a
+compared frame by `compare:` and the frame's key, so the panes of Side by side
+are active together. A `canvas-press`, a `canvas-focus` with `visible`, and a
+live frame's selection make the frame active, and the hook's `forwardScroll`
+tells the frame's mount, or `forwardCanvasInput` for a frame without an
+adapter, to forward the plain wheel while the frame is not active.
+`canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
+A click on the empty canvas, the Escape of `canvas_escape.ts`, which the
+selection shares, and a change of layout end the active frame, and in the
+compact layout every frame is active. A wheel that the canvas takes never
+claims the scroll owner of a comparison, because `comparison_layer_listeners.ts`
+hears the wheel in the bubble phase, after the document stops it.
 `canvas_reading.tsx` shows a page or a Markdown document as one reading frame,
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under
@@ -552,7 +569,10 @@ Dark, and while the catalogue has a dark axis its reading frame's label adds
 `Light only` after the file name. `canvas_stage.tsx`
 gives the section the head band's title, path chip copy and status, binds the
 canvas's keys on the whole document of a standalone shell and only on an
-embedded root while the canvas shows, and asks the registry's geometry for one
+embedded root while the canvas shows, binds the zoom wheel and Safari's pinch
+over the chrome on the same target, through `canvas_chrome_zoom.ts`, to zoom the
+canvas about the stage's centre with the handle's `zoomBy`, and leaves a touch
+pinch to the page, and asks the registry's geometry for one
 refresh per animation frame after each pan or zoom, which fire no scroll or
 resize event. The canvas clips the frames and their highlights. The frames'
 stage is the canvas stage's invisible box, the canvas between the floating
@@ -750,8 +770,8 @@ capability in the static build.
 Before the first render, the browser entry reads the stored disclosure map
 and the navigation width through
 [`../standalone/preferences.ts`](../standalone/preferences.ts), so the shell
-paints them at once. Disclosure helpers treat native `<details>` groups and the
-button-controlled entry-variant lists as the same persisted state. Folder
+paints them at once. Disclosure helpers persist the native `<details>` groups of sections and
+folders. Folder
 identities follow the [folder contract](../../../../docs/protocol/mokly-folders.md#order),
 and persisted values follow the
 [disclosure persistence contract](../../../../docs/protocol/mokly-disclosure-persistence.md).
@@ -856,16 +876,11 @@ parents and variants use the current index's advertised generation in every
 host, which separates historical entries from current entries at the same path.
 `comparison_presentation.ts` owns its request identity and
 axes. The comparison holds one generation for each compared row, by the row's
-entry id (`generations`), and `comparison_selection.ts` gives each compared
-frame its row's view of the frame's viewport and scheme, with the snapshot
-addresses of its row's generation. `use_comparison_documents.ts` presents
-every selected pane document through the shared snapshot loader of its row's
-immutable generation, and reports each row ready only when all of its
-documents are accepted. Its framework-free core, `comparison_documents.ts`,
-keeps one generation's presentations across mode, frame, viewport and scheme
-switches and discards them when Refresh, Try again, a new generation,
-Current or navigation replaces the comparison; a failure shows the existing
-failure copy with Try again. The compared frames share one last-scrolled
+entry id (`generations`). `comparison_documents.ts` keeps the row's
+presentations across mode, frame, viewport and scheme switches. It discards
+them when Refresh, Try again, a new generation, Current or navigation
+replaces the comparison. A failure shows the comparison copy with Try again.
+The compared frames share one last-scrolled
 version (`comparison_scroll_owner.ts`). `comparison_stack.tsx` draws one
 frame of Overlay, Difference or Swipe, whose page viewport holds the Before
 layer and the Current layer, at half opacity, blended, or to the right of
@@ -991,3 +1006,13 @@ the canvas's width.
 scheme through the same page preview lifecycle. Documents have no viewport or
 usage axis; logical links in a document reach the parent shell through the
 frame adapter.
+
+### Key Code
+
+- [`comparison_selection.ts`](./comparison_selection.ts) derives pane
+  addresses from each row's view axes and entry paths. In pinned delivery, the
+  after pane and a marked before pane share the current document as their
+  fetch source. The before pane keeps its snapshot address for presentation.
+- [`use_comparison_documents.ts`](./use_comparison_documents.ts) creates the
+  loader for each row's loaded comparison. It reports the row ready once
+  the loader accepts the presentation for every selected pane address.

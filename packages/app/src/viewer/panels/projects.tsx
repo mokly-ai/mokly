@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Workspace, Project } from "../../api/types";
 import { Action } from "../../components/action";
 import { Pending, StateMessage } from "../../components/page-parts";
-import { ControlPlaceholder, TextBar } from "../../components/placeholders";
+import { TextBar } from "../../components/placeholders";
 import { PaneResource } from "../../components/resource-state";
 import { appAddress } from "../../config";
 import { listInstallations } from "../../data/installations";
@@ -11,6 +11,7 @@ import { listProjects } from "../../data/projects";
 import { useResource } from "../../data/use-resource";
 import { listWorkspaces } from "../../data/workspaces";
 import { projectPath } from "../../navigation/paths";
+import { MenuTriggerPlaceholder } from "../../settings/panes/row-placeholders";
 
 import { PanelList } from "./panel-rows";
 
@@ -49,10 +50,10 @@ function administers(workspace: Workspace): boolean {
 }
 
 /**
- * One workspace group: its name and the GitHub accounts it connects, its
- * projects, and Workspace settings for an administrator. The loaded panel and
- * its wait both draw it, each passing its own parts, as the catalogue's
- * `WorkspaceGroup` does.
+ * One workspace group: its line, with its name, the GitHub accounts it
+ * connects and, for an administrator, the Workspace settings cog at its end,
+ * then its projects. The loaded panel and its wait both draw it, each passing
+ * its own parts, as the catalogue's `WorkspaceGroup` does.
  */
 function WorkspaceGroup({
   name,
@@ -64,7 +65,7 @@ function WorkspaceGroup({
   /** The accounts the workspace connects; empty when it connects none. */
   accounts: ReactNode;
   projects: ReactNode;
-  /** Workspace settings, for a workspace the reader administers. */
+  /** The Workspace settings cog, for a workspace the reader administers. */
   settings?: ReactNode;
 }) {
   return (
@@ -72,11 +73,11 @@ function WorkspaceGroup({
       <div className="fo-ref-head">
         <span className="fo-ref-name">{name}</span>
         {accounts && <span className="fo-ref-detail">{accounts}</span>}
+        {settings !== undefined && (
+          <span className="fo-ref-head-action">{settings}</span>
+        )}
       </div>
       {projects}
-      {settings !== undefined && (
-        <div className="fo-panel-foot">{settings}</div>
-      )}
     </section>
   );
 }
@@ -112,12 +113,11 @@ function Workspaces({
                     projectPath(project.workspaceSlug, project.slug),
                   ),
                   // The project the reader is in takes the signal-soft fill
-                  // and says Current in place of a destination.
+                  // and says Current; every other project is a link.
                   ...(project.id === currentProjectId
                     ? { current: true, mark: "Current" }
                     : {
                         href: projectPath(project.workspaceSlug, project.slug),
-                        action: "Open",
                         onFollow: () => onOpenProject(project),
                       }),
                 }))}
@@ -128,6 +128,8 @@ function Workspaces({
             administers(workspace) ? (
               <Action
                 label="Workspace settings"
+                icon="settings"
+                iconOnly
                 tone="quiet"
                 size="sm"
                 onPress={() => onWorkspaceSettings(workspace)}
@@ -141,16 +143,14 @@ function Workspaces({
   );
 }
 
-/** The width of Workspace settings at the panel foot's size, in px. */
-const workspaceSettingsWidth = 143;
-
 /**
  * One workspace group while the panel's read runs. The workspace's name and
  * the accounts it connects are the read's, so each is a bar in its own line.
  * The projects list draws one placeholder row in the row's own frame, and
- * Workspace settings, which only an administrator is offered, is a
- * placeholder over its own box. The person who creates a workspace owns it,
- * so the wait draws an administrator's form, which connects an account.
+ * the Workspace settings cog, which only an administrator is offered, is a
+ * placeholder over its own square box. The person who creates a workspace
+ * owns it, so the wait draws an administrator's form, which connects an
+ * account.
  */
 function WaitingWorkspace() {
   return (
@@ -166,12 +166,11 @@ function WaitingWorkspace() {
               waiting: true,
               title: "",
               detail: "",
-              action: "Open",
             },
           ]}
         />
       }
-      settings={<ControlPlaceholder size="sm" width={workspaceSettingsWidth} />}
+      settings={<MenuTriggerPlaceholder />}
     />
   );
 }
@@ -179,7 +178,8 @@ function WaitingWorkspace() {
 /**
  * The workspaces the reader can reach and the projects inside each one. The
  * product has no workspace page, so this panel is where a workspace is
- * administered from and where the next project is created.
+ * administered from and where the next project and the next workspace are
+ * created.
  */
 export function ProjectsPanel({
   workspaceId,
@@ -187,14 +187,40 @@ export function ProjectsPanel({
   onOpenProject,
   onWorkspaceSettings,
   onCreateProject,
+  onCreateWorkspace,
 }: {
   workspaceId: string;
   currentProjectId: string;
   onOpenProject: (project: Project) => void;
   onWorkspaceSettings: (workspace: Workspace) => void;
   onCreateProject: (workspaceId: string) => void;
+  onCreateWorkspace: () => void;
 }) {
   const groups = useResource(readWorkspaceProjects, "viewer-projects");
+  // A failed read removes the footer, so the footer is in the read's region:
+  // the wait draws it with both actions disabled, and the loaded panel draws
+  // it live.
+  const foot = (waiting: boolean) => (
+    <div className="fo-panel-foot">
+      <Action
+        label="Create project"
+        tone="primary"
+        size="md"
+        icon="start"
+        disabled={waiting}
+        onPress={() => onCreateProject(workspaceId)}
+        testID="projects-create"
+      />
+      <Action
+        label="Create workspace"
+        size="md"
+        icon="start"
+        disabled={waiting}
+        onPress={onCreateWorkspace}
+        testID="projects-create-workspace"
+      />
+    </div>
+  );
   return (
     <div className="fo-panel-stack">
       <PaneResource
@@ -204,37 +230,28 @@ export function ProjectsPanel({
           // text place here is the read's, so it is named for screen readers.
           <Pending label="Loading projects" labelMode="screen-reader-only">
             <WaitingWorkspace />
+            {foot(true)}
           </Pending>
         }
         failure="Projects couldn’t load"
         onRetry={groups.reload}
       >
-        {(items) =>
-          items.length === 0 ? (
-            <StateMessage title="No workspaces yet" icon="workspace" />
-          ) : (
-            <Workspaces
-              groups={items}
-              currentProjectId={currentProjectId}
-              onOpenProject={onOpenProject}
-              onWorkspaceSettings={onWorkspaceSettings}
-            />
-          )
-        }
+        {(items) => (
+          <>
+            {items.length === 0 ? (
+              <StateMessage title="No workspaces yet" icon="workspace" />
+            ) : (
+              <Workspaces
+                groups={items}
+                currentProjectId={currentProjectId}
+                onOpenProject={onOpenProject}
+                onWorkspaceSettings={onWorkspaceSettings}
+              />
+            )}
+            {foot(false)}
+          </>
+        )}
       </PaneResource>
-      {groups.state.status !== "error" && (
-        <div className="fo-panel-foot">
-          <Action
-            label="Create project"
-            tone="primary"
-            size="md"
-            icon="start"
-            disabled={groups.state.status === "loading"}
-            onPress={() => onCreateProject(workspaceId)}
-            testID="projects-create"
-          />
-        </div>
-      )}
     </div>
   );
 }

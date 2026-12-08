@@ -4,7 +4,7 @@ import { test } from "./browser_test.js";
 import {
   canvasFrame,
   chooseScheme,
-  chooseVariant,
+  openVariant,
   chooseViewport,
 } from "./workspace_actions.js";
 
@@ -29,8 +29,9 @@ for (const scheme of ["light", "dark"] as const)
       "New items appear here.",
     );
     await expect(frame.locator(".panel-actions")).toBeHidden();
-    // A row of Variants selects its Light frame on the canvas.
-    await chooseVariant(page, "Workspace panel with actions");
+    // A saved variant's row opens its own page, which selects its Light frame
+    // on the canvas.
+    await openVariant(page, "Workspace panel with actions");
     await expect(
       page.locator('[data-inspect-section="variants"] [data-checked]'),
     ).toHaveText("Workspace panel with actions");

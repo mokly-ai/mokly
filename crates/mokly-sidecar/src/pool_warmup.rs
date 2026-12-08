@@ -8,9 +8,9 @@ use crate::pool::Pool;
 use crate::pool_cleanup::{pending, stale_generation};
 use crate::pool_exchange::reusable;
 use crate::pool_preparation::{Preparation, Prerequisites};
-use crate::pool_recycle::RENDER_LIMIT;
 use crate::pool_requests::generation;
 use crate::pool_state::{Slot, State};
+use crate::wire::MethodResult;
 
 /// The next action of a warm-up step.
 enum Step {
@@ -30,9 +30,10 @@ impl Pool {
         let Some((index, serial, mut slot)) = self.claim_warmup() else {
             return false;
         };
+        let render_limit = self.render_limit();
         let mut sent = false;
         let (ended, kept) = loop {
-            let step = next(&mut self.lock(), index, serial, &slot);
+            let step = next(&mut self.lock(), index, serial, &slot, render_limit);
             let outcome = match step {
                 Step::Pause => break (false, true),
                 Step::End => break (true, true),
@@ -42,7 +43,10 @@ impl Pool {
                 Step::Replay(call) => {
                     slot.renders += 1;
                     let outcome = self.prerequisite(&mut slot, (*call).clone(), true);
-                    if outcome.is_ok() {
+                    if outcome
+                        .as_ref()
+                        .is_ok_and(MethodResult::is_successful_render)
+                    {
                         let mut state = self.lock();
                         if let Some(epoch) = state
                             .head
@@ -63,12 +67,14 @@ impl Pool {
                             );
                         }
                     }
-                    outcome
+                    outcome.map(|_| ())
                 }
             };
             sent = true;
             if let Err(error) = outcome {
-                tracing::warn!(%error, slot = index, "sidecar warm-up failed");
+                if !error.fresh_worker_required() {
+                    tracing::warn!(%error, slot = index, "sidecar warm-up failed");
+                }
                 if reusable(&error) {
                     break (true, true);
                 }
@@ -132,7 +138,13 @@ impl Pool {
 }
 
 /// End and pause conditions come before the next call; the slot holds the claimed process.
-fn next(state: &mut State, index: usize, serial: u64, slot: &Slot) -> Step {
+fn next(
+    state: &mut State,
+    index: usize,
+    serial: u64,
+    slot: &Slot,
+    render_limit: Option<u64>,
+) -> Step {
     let generation = state.head.warm.as_ref().map(|warm| warm.generation.clone());
     let Some(generation) = generation.filter(|generation| {
         !state.stopped
@@ -152,7 +164,7 @@ fn next(state: &mut State, index: usize, serial: u64, slot: &Slot) -> Step {
     if let Some((preparation, describe)) = preparation(state, slot, &generation) {
         return Step::Prepare(Box::new(preparation), generation, describe);
     }
-    if slot.renders >= RENDER_LIMIT - 1 {
+    if render_limit.is_some_and(|limit| slot.renders >= limit - 1) {
         return Step::End;
     }
     state

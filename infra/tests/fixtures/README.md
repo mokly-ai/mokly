@@ -75,7 +75,7 @@ It sets `origin/main` to the first revision. Every publish uses `--strict`,
 The temporary root owns CLI build and cache directories. It removes kept failed
 builds with the rest of the isolated checkout.
 
-The real receiver accepts envelope 3, marker 3 and index 9. Success completes
+The real receiver accepts envelope 3, marker 3 and index 10. Success completes
 Plan, Blob and Complete and reports 18 uploaded files. The `invalid-bundle`
 and `too-large` cases send one authenticated Plan to receivers that return
 400 and 413. `--unknown-option` produces `failure`. An untracked `untracked.txt`
@@ -85,10 +85,12 @@ No stale-output case exists in the released CLI.
 All recordings keep their exact stdout, stderr and exit status. No diagnostic
 is normalized or invented. Empty streams remain empty files. The raw stdout
 includes the private build path and cache address. The timing sample keeps the
-real session, process ID and elapsed value. Check mode reads the two private paths and the timing session, process ID and
-elapsed value separately. It checks their shape and compares every other byte
-exactly. It never rewrites the recorded streams. Refusal streams and exit files
-always compare byte for byte.
+real session, process ID and elapsed value. Check mode finds the private build
+and cache paths by their prefixes. It reads the timing session, process ID and
+elapsed value separately. It checks their shapes and skips recognized publish
+progress lines, including phase, step, count and Changes lines. It compares
+every other byte exactly. It keeps the recorded streams as captured. Refusal
+streams and exit files always compare byte for byte.
 
 `mokly-double.py` validates the strict publish arguments and replays the five
 recorded outcomes exactly. Success sends the synthetic export through the real
@@ -151,6 +153,16 @@ streams and exit statuses, retry one etag conflict, reject authorization/API
 errors as absence and require a final empty listing. Failed list/removal calls
 count as absence only when the entire diagnostic matches the pinned CLI's
 no-object message; any additional error remains a failure.
+
+`gcloud-verifier-no-versions.stderr.txt` keeps the public
+`gcloud secrets versions access latest` diagnostic for a secret with no
+version. The fixture substitutes a test project number and the verifier ID.
+The companion exit fixture uses status 1. The Actions variant adds the
+credential-file suffix from `CredentialInfo.GetInfoString` in Cloud CLI
+585.0.0 with a synthetic account and path. The doubles replay stderr and
+exit status without a live Secret Manager call.
+[Public CLI output](https://stackoverflow.com/questions/75116369/google-cloud-secret-is-there-or-not)
+[Cloud CLI 585.0.0 archive](https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-585.0.0-linux-x86_64.tar.gz)
 
 `api-log-invitation.txt` holds two lines recorded from the live preview API
 on 2026-09-23 (token and return address redacted, host renamed to the fixture

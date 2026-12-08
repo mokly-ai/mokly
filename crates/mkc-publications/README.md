@@ -118,7 +118,7 @@ so an upload that completes concurrently stays intact. It reads no GitHub
 state. Historical expired publications keep their read behavior.
 Published builds remain linked to expired publications; the build query layer
 prunes their rows separately after its own retention window. The build
-upload grant authorizes only its live attempt. Ready completion consumes it
+upload grant authorizes its running attempt within the deadline. Ready completion consumes it
 and attaches the winner in the ready transaction; its own 201 receipt can
 repeat after the build ends. `GarbageCollector` uses
 per-project reference counts, a 24-hour grace and incarnation fences, and its
@@ -138,24 +138,38 @@ scheduling transactions. `BuildHeadRecorder` saves each pre-read observation
 through the guarded query and returns the stored reference for every trigger.
 The scheduler rechecks repository access, plan, automatic settings, fork
 identity and ready/active head duplicates before scheduling with supersession.
-`BuildWorker` claims and starts or recovers one build in the same transaction.
-It keeps a process slot, mints an uncached Contents-read credential, runs
-`dyn BuildRunner`, persists redacted output and renews ownership every thirty
-seconds. Claims, renewal and grant consumption pass a live `BuildClock`
-guard to the queries. They read it after all ownership locks on each
-transaction attempt. Start times, lease expiry and deadlines use a fresh
-reading under the claim locks. Renewal extends from its fresh reading and
-refuses a lease at or after its stored expiry. Lost ownership drops the runner future. An attempt start under
-the organization lock is the only way to make a lease live. The store enforces
-two live
-attempts per organization and one MiB of retained output. Infrastructure
-failures retry four times; a committed publication always wins over failure.
+`BuildWorker` starts, takes over, or recovers a build in the claim transaction.
+A started attempt uses a process slot and mints an uncached Contents-read
+credential. A takeover uses a slot and resumes publish in the recorded
+sandbox with both durable stream offsets. It keeps the original attempt,
+deadline, and upload grant. Both paths persist redacted output and renew the
+lease every thirty seconds through finalization. If the lease is lost during
+finalization, the worker still awaits that transaction. Claims, lease writes, and grant consumption read
+the shared clock after their ownership locks. A missed renewal tries again
+while the last confirmed lease is live. The store counts every running
+attempt towards the organization limit of two and retains one MiB of output.
+
+The worker records publish launch intent under the live lease. On lease loss
+before dispatch it drops the run. After dispatch it reads the build and
+detaches a still-running publish of the same attempt. Shutdown lets publish
+probes and launch finish, detaches, and then releases the lease. It drops
+earlier steps and requeues them under the live lease without charging an
+attempt. It can also stop a late claim before execution starts.
+For a dropped run with a recorded sandbox, the worker starts destruction
+after the requeue commits. For a launched publish, finalization or a
+lease-loss read must confirm that the attempt ended before destruction.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
+Infrastructure failures retry four times. A committed publication wins over failure.
+Every committed infrastructure retry or exhaustion, including lease recovery,
+logs one safe warning, as the
+[lifecycle](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) says.
 Publish failures follow the [lifecycle mapping](../../docs/protocol/cloud/cloud-builds.md#claims-leases-and-retries),
-including the Mokly 0.18.0 failure codes.
+including the Mokly CLI failure codes.
 The worker matches typed `MoklyCliCode` values from `mkc-build-interface`.
 `git-uncommitted` fails with `uncommitted-changes`. `upload-failed` retries as
 an infrastructure failure. Unknown codes fail with `exit`.
-The unsupported-version check names the 0.18.0 minimum.
+The unsupported-version check names the 0.25.0 minimum.
 A test binds every mapped code and result to
 the public CLI's `cli-errors.json` fixture. The scheduler and REST request
 path use the domain fork rule that reference reads also use. The output-limit
@@ -164,7 +178,7 @@ Build uploads reserve a cleanup event UUID v7 before admission. Cancellation,
 supersession, finalization and recovery use that ID in their shared cleanup query.
 Upload cleanup follows the [attempt-ending rule](../../docs/protocol/cloud/publication-ingest.md#ending-build-attempts).
 `BuildChecksWorker` claims each outbox row immediately before delivery. It
-shares immutable index 9 publication rendering, including pure moves and
+shares immutable index 10 publication rendering, including pure moves and
 current screen-path links, through `CheckRenderer`; publication
 events with a build link skip provider delivery. `BuildCheckRerequests`
 schedules only eligible failed, timed-out or cancelled current heads.
@@ -174,8 +188,8 @@ schedules only eligible failed, timed-out or cancelled current heads.
 ## Quick Start
 
 Compose the ingest service at a composition root from the store, the file
-store and the `mkc-mokly-contract` receiver, then hand `Arc<dyn Ingest>` to
-the HTTP boundary:
+store, the stored-index reader and the `mkc-mokly-contract` receiver, then
+hand `Arc<dyn Ingest>` to the HTTP boundary:
 
 ```rust
 use std::sync::Arc;
@@ -186,12 +200,14 @@ use mkc_mokly_contract::bundle::UploadValidator;
 use mkc_publications::blob_writer::ParallelBlobWriter;
 use mkc_publications::ingest::{Ingest, PublicationIngest};
 use mkc_publications::policy::DatabaseAccessPolicy;
+use mkc_publications::stored_index::StoredIndexReader;
 use mkc_publications::transaction::{StoreTransactions, Transactions};
 use mkc_store_interface::store::Store;
 
 fn ingest(
     store: Arc<dyn Store>,
     files: Arc<dyn FileStore>,
+    indexes: Arc<dyn StoredIndexReader>,
     validator: Arc<dyn UploadValidator>,
 ) -> Arc<dyn Ingest> {
     let transactions: Arc<dyn Transactions> = Arc::new(StoreTransactions { store });
@@ -202,15 +218,20 @@ fn ingest(
         policy: Arc::new(DatabaseAccessPolicy),
         validator,
         writer: Arc::new(ParallelBlobWriter {
-            files: files.clone(),
+            files,
             transactions,
             runtime,
             worker_count: 8,
         }),
-        files,
+        files: indexes,
     })
 }
 ```
+
+Build one reader per process with
+`Arc::new(BoundedStoredIndexReader::new(files.clone()))`, and pass the same
+reader to the ingest, the viewer and check delivery. Its two read slots then
+bound the parsed indexes of the whole process.
 
 ## Development
 
@@ -235,7 +256,9 @@ The Postgres suite runs two worker instances, concurrent schedulers, bounded
 logs and the queued/running/published check sequence. It drives every runner
 and grant outcome, claim refusal, lease recovery, retry delay and exhaustion
 through real store transitions, checking exit codes, steps, log completion and
-outbox bumps. Check summary tests include budgets too small for an output
+outbox bumps. It tests a shutdown hand-off followed by resume in the same
+attempt and the retry when resume loses the sandbox or supervisor.
+Check summary tests include budgets too small for an output
 block. The fake runner uploads the released fixture through the real
 exchange with its minted grant. Rejected uploads retain publish exit codes.
 The completion lock suite overlaps the full ready transaction, including
@@ -244,7 +267,7 @@ supersession, finalization, infrastructure requeue and expired-lease recovery
 in both orders. Database gates and observed lock waits select each order.
 The build fixture helper adapts the shared released export and removes its
 comparison files for current-only tests. The shared test adapter under `mkc-api/tests/github` keeps envelope 3 and
-index 9 in each Plan. It updates identity and marker digests for build and
+index 10 in each Plan. It updates identity and marker digests for build and
 preview-seed exchanges.
 
 ### Key Code
@@ -253,8 +276,9 @@ preview-seed exchanges.
 - [preflight.rs](./src/preflight.rs) — the plan request: admits the attempt, validates the archive, reserves every declared file, stores the artifacts and emits the `publication upload planned` trace event.
 - [blob_upload.rs](./src/blob_upload.rs) — the blob request: resolves the reservation before the body is read and stores only a body whose digest and length match it.
 - [completion.rs](./src/completion.rs) — the completion request: resolves the attempt in the released order, checks pending blobs, reloads the stored catalogue index and runs the ready transaction.
+- [stored_index.rs](./src/stored_index.rs) — `StoredIndexReader` and `BoundedStoredIndexReader`, which load accepted indexes for completion, the viewer and check delivery under two process-wide read slots, and hold each slot until its parsed index is dropped.
 - [completion_outcome.rs](./src/completion_outcome.rs) — `Outcome` and `decide`, the one decision the fast check and the ready transaction both take from the attempt's own row, so a repeated completion never treats its own upload as another winner.
-- [reservation/reserve.rs](./src/reservation/reserve.rs) — the reservation transaction: authorizes the envelope, finds the ready winner of a replay, and reserves blob rows and paths in canonical hash-then-path order.
+- [reservation/reserve.rs](./src/reservation/reserve.rs) — the reservation transaction: authorizes the envelope, finds the ready winner of a replay, and reserves the blob rows and the paths of every declared file in canonical hash-then-path order with set-based calls; the doc comment of `reserve_candidates` states the order of its checks and writes.
 - [reservation/finish.rs](./src/reservation/finish.rs) — the ready transaction: rereads the attempt, requires every referenced blob to be durable, and commits the state, Changes totals, screen selections, branch alias and ready event together.
 - [lifecycle.rs](./src/lifecycle.rs) — `close_unfinished`, which fails an unfinished attempt and releases its files only when its own conditional update closed it.
 - [blob_writer.rs](./src/blob_writer.rs) — `BlobWriter` and `ParallelBlobWriter`, the bounded parallel puts with per-put operation deadlines and batched durability-marker transactions.
@@ -263,7 +287,7 @@ preview-seed exchanges.
 - [upload_authorization.rs](./src/upload_authorization.rs) and [build_upload.rs](./src/build_upload.rs) — `Credential`, which selects a project token (`mkc_`) or a build grant (`mkb_`) by its prefix and keeps only its digest, `UploadPolicy`, the per-transaction authorization both share, and `BuildAuthorization`, the live build-grant check, upload scoping and atomic ready consumption.
 - [envelope.rs](./src/envelope.rs) — canonical repository identity and config-path authorization across Git hosts, and the retention of a rejected plan's identity.
 - [error.rs](./src/error.rs) — `Error`, the typed outcomes the API maps to HTTP, and `DurabilityFailure`, the internal invariant failures.
-- [screens.rs](./src/screens.rs) — `screens::current`, the projection of current screens and view pairs from index screen records.
+- [screens.rs](./src/screens.rs) — `screens::current` projects each current screen with its distinct view pairs for the viewer and upload completion.
 - [locations.rs](./src/locations.rs) — `Locations`, the canonical catalogue and viewer URLs, and `branch_alias`, the DNS-safe branch identity.
 - [access.rs](./src/access.rs) — `CatalogueAccess`, one-use grants and signed-cookie authorization.
 - [check_worker.rs](./src/check_worker.rs) and [check_summary.rs](./src/check_summary.rs) — `ChecksWorker`, the durable GitHub check delivery, and the Changes counting and summary text.
@@ -271,7 +295,8 @@ preview-seed exchanges.
 - [check_provider.rs](./src/check_provider.rs) — `GitHubCheckRuns`, the `CheckRuns` adapter over the GitHub App `Checks` client that authorizes delivery through the project's installation and recovers a create whose response was lost.
 - [check_rerequests.rs](./src/check_rerequests.rs) — `CheckRerequests` and `PublicationCheckRerequests`, the atomic consumption of verified rerequest marks into fresh due check events.
 - [check_recovery.rs](./src/check_recovery.rs) — `CheckRecovery`, the dead-letter requeue and count.
-- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler`, the query-only scheduling callback that rechecks eligibility and supersedes older builds, and `BuildWorker`, which claims, runs, renews and finalizes one durable build attempt.
+- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler` rechecks eligibility and supersedes older builds. `BuildWorker` claims, runs, renews, finalizes, and requeues attempts on shutdown.
+- [build_worker/outcome.rs](./src/build_worker/outcome.rs) and [build_worker/reason.rs](./src/build_worker/reason.rs) — `finish`, which maps a runner and upload outcome to an `Ending`, whose infrastructure variant must carry the safe reason that `reason::log` writes after the commit.
 - [build_check_worker.rs](./src/build_check_worker.rs), [build_reconciliation.rs](./src/build_reconciliation.rs) and [build_maintenance.rs](./src/build_maintenance.rs) — `BuildChecksWorker`, the build check outbox delivery; `BuildReconciler`, the cleanup of orphaned managed sandboxes; and `BuildMaintenance`, the terminal-build pruning and build check dead-letter requeue.
 - [retention.rs](./src/retention.rs) and [garbage_collection.rs](./src/garbage_collection.rs) — `RetentionWorker` and `GarbageCollector`: the abandoned-attempt recovery, failed-attempt pruning and expired-grant removal, each candidate rechecked in its own transaction, and the fenced blob collection that claims a tombstone, deletes the exact incarnation outside the transaction, removes the row, then sweeps aged objects with no matching `BlobKey` row.
 - [maintenance.rs](./src/maintenance.rs) — `PublicationMaintenance` and `Maintenance`: the complete cycle that exhausts both workers, rejects stalled cursors and returns the `MaintenanceReport` counts.

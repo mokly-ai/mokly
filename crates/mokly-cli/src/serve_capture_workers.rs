@@ -31,3 +31,7 @@ pub(super) fn workers(
         capacity: Arc::new(Capacity { sidecars }),
     }))
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_capture_policy_tests.rs"]
+mod serve_capture_policy_tests;

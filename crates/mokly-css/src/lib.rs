@@ -12,6 +12,7 @@ pub mod resolution;
 pub mod resolver;
 pub mod syntax;
 pub mod types;
+pub mod vite;
 pub mod watch_inputs;
 
 mod delivery;
@@ -23,6 +24,10 @@ mod rename_animations;
 mod rename_output;
 mod rename_selectors;
 mod source_position;
+mod workspace_sources;
+mod workspace_tsconfig;
+
+pub use workspace_sources::workspace_package_name;
 
 #[cfg(test)]
 #[path = "_tests_/compiler_tests.rs"]
@@ -67,6 +72,10 @@ mod attribution_records;
 mod rule_tests;
 
 #[cfg(test)]
+#[path = "_tests_/custom_property_tests.rs"]
+mod custom_property_tests;
+
+#[cfg(test)]
 #[path = "_tests_/has_depth_tests.rs"]
 mod has_depth_tests;
 
@@ -77,6 +86,10 @@ pub mod observation;
 #[cfg(test)]
 #[path = "_tests_/attribution_tests.rs"]
 mod attribution_tests;
+
+#[cfg(test)]
+#[path = "_tests_/attribution_prune_tests.rs"]
+mod attribution_prune_tests;
 
 #[cfg(test)]
 #[path = "_tests_/physical_ownership_tests.rs"]
@@ -98,11 +111,6 @@ mod token_grammar;
 mod token_sections;
 mod token_statement;
 mod token_tree;
-
-/// Both statement readers, for the differential tests of the section reader.
-#[cfg(any(test, feature = "test-support"))]
-#[path = "_tests_/token_differential.rs"]
-pub mod token_differential;
 
 #[cfg(test)]
 #[path = "_tests_/deep_scanner_tests.rs"]

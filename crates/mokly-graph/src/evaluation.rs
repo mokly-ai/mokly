@@ -7,7 +7,7 @@ use crate::cache::Artifact;
 use crate::closure::{ClosureBuilder, GeneratedResources};
 use crate::error::{GraphError, Result};
 use crate::session::Session;
-use crate::session_collection;
+use crate::stylesheet_keys;
 use crate::types::ComparisonDocument;
 use crate::workers::{DocumentWorker, ValidatedView};
 
@@ -27,23 +27,32 @@ impl GeneratedResources for Session {
         let Some(plan) = self.state.resources.get(route) else {
             return Ok(None);
         };
-        if let Some(artifact) = self.state.cache.get(&plan.key) {
+        if let Some(artifact) = self.state.cache.stylesheet(&plan.document_key) {
             return Ok(Some(artifact.bytes.clone()));
         }
-        let bundle = match self.state.stylesheets.bundle(&plan.root) {
-            Ok(bundle) => bundle,
-            Err(source) => return Err(GraphError::Css { source }),
+        let (bytes, prepared) = if let Some(bytes) = self.state.stylesheet_text.text(route) {
+            (bytes, true)
+        } else {
+            let bundle = match self.state.stylesheets.bundle(&plan.root) {
+                Ok(bundle) => bundle,
+                Err(source) => return Err(GraphError::Css { source }),
+            };
+            let prepared = stylesheet_keys::output(&bundle) == plan.document_key;
+            (bundle.css.into_bytes(), prepared)
         };
-        let bytes = bundle.css.into_bytes();
-        self.state.cache.insert(
-            plan.key.clone(),
-            Arc::new(Artifact {
-                bytes: bytes.clone(),
-                document: None,
-                fragment: None,
-                content_type: plan.content_type.clone(),
-            }),
-        );
+        // A rebuild whose output differs from the prepared identity keeps today's delivery,
+        // but it never fills the entry of that identity, which the other side can share.
+        if prepared {
+            self.state.cache.insert_stylesheet(
+                plan.document_key.clone(),
+                Arc::new(Artifact {
+                    bytes: bytes.clone(),
+                    document: None,
+                    fragment: None,
+                    content_type: plan.content_type.clone(),
+                }),
+            );
+        }
         Ok(Some(bytes))
     }
     fn is_document(&self, route: &str) -> bool {
@@ -53,10 +62,7 @@ impl GeneratedResources for Session {
 
 impl DocumentWorker for Session {
     fn validate(&self, route: &str) -> Result<ValidatedView> {
-        Ok(session_collection::view(
-            route,
-            &self.validation_input(route, false)?,
-        ))
+        ValidatedView::from_input(route, &self.validation_input(route, false)?)
     }
 }
 
@@ -66,7 +72,16 @@ impl Session {
         route: &str,
         capture: bool,
     ) -> Result<ComparisonDocument> {
-        let artifact = {
+        self.validation_input_with_fallback(route, capture, None)
+    }
+
+    pub(crate) fn validation_input_with_fallback(
+        &self,
+        route: &str,
+        capture: bool,
+        fallback: Option<&Arc<Artifact>>,
+    ) -> Result<ComparisonDocument> {
+        let read = {
             let span =
                 capture.then(|| tracing::info_span!("review.capture-document", status = "error"));
             let _scope = span.as_ref().map(tracing::Span::enter);
@@ -81,16 +96,17 @@ impl Session {
             } else {
                 None
             };
-            let artifact = match prefetched {
+            let read = match prefetched {
                 Some(result) => result?,
-                None => self.raw(route)?,
+                None => self.raw_with_fallback(route, fallback)?,
             };
             if let Some(span) = &span {
                 span.record("status", "ok");
             }
-            artifact
+            read
         };
-        let document = artifact
+        let document = read
+            .artifact
             .document
             .as_ref()
             .expect("rendered document artifacts carry their composed tree");
@@ -117,9 +133,10 @@ impl Session {
             }
             closure
         };
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        Ok(ComparisonDocument { artifact, closure })
+        self.state.cache.retain(&self.state.plans[route].key, &read);
+        Ok(ComparisonDocument {
+            artifact: read.artifact,
+            closure,
+        })
     }
 }

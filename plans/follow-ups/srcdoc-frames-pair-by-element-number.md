@@ -1,0 +1,38 @@
+# Srcdoc frames pair by element number
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the branch `calummoore/high-component-usage-fgsr`, review finding 10.
+- **Location:** `crates/mokly-compare/src/css_documents.rs:40` and `:63`, and `crates/mokly-compare/src/comparison_resources.rs:192-207`.
+- **Reason:** A review found it after the branch's two fix rounds, and it is not critical (not a security problem, not data loss, and not High with Common likelihood), so the review rules move it after the merge.
+
+- **Terms:**
+  - **Changes:** the Mokly list of catalogue screens and components whose rendered views differ from the comparison base.
+  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors.
+  - **Paired ignore region:** a `<mokly-ignore id="…">` region whose id exists on both sides. Mokly leaves its own differences out of the comparison (`docs/protocol/mokly-comparison.md:63-64`).
+  - **Discovery:** `css_documents::collect` in `crates/mokly-compare/src/css_documents.rs`, which lists the documents of a view and the stylesheets that each one links.
+  - **`srcdoc` frame:** an `iframe` whose document is the HTML in its `srcdoc` attribute.
+- **Background:**
+  - Discovery names each `srcdoc` frame document `{parent}#srcdoc-{index}`, where `index` is the frame's element number in the match tree (`css_documents.rs:63`). `comparison_resources.rs:192-207` pairs base and current documents by that name and matches a changed stylesheet against both.
+  - Since commit `3de924fc1` on 2026-12-04, the match tree keeps ignored content in place, as the user chose that day. So ignored elements now count toward the element number. On `origin/main`, a component whose rendered element count changed already moved the numbers of later frames.
+- **Problem:** With two adjacent `srcdoc` frames A and B after a paired ignore region, where only A links `theme.css` and only B holds `.target`, adding one ignored element and editing `.target` in `theme.css` pairs A on the current side with B on the base side. Mokly then matches `theme.css` against `.target` in B, and Changes lists the screen, though no document that loads `theme.css` holds `.target`.
+- **Screenshot:** None, because nobody reproduced the problem end to end. The review traced it through the code.
+- **Impact if no action:** Changes can list a screen where the changed stylesheet reaches no element.
+- **Root question:** How can CSS evidence match a changed stylesheet only in the versions of a frame that load it, whatever else changes around that frame?
+- **Options:**
+  - **A.** In discovery, count only the frames that it visits and name each `srcdoc` document by that count. Add the two-frame case to `crates/mokly-compare/tests/css_engine_tests.rs`, which builds catalogues with `Fixture::new` and compares them with `fixture.compare()`. Risk: an added or removed frame before them still shifts the pairing. Effort: Small.
+  - **B.** Pair `srcdoc` frames with equal `srcdoc` text first, in document order, then pair the rest by the count of A. Cost: cross-side pairing code and cases for repeated and edited frames. Effort: Medium.
+  - **C.** Match each side's `srcdoc` documents alone by putting the side in the document name. A stylesheet then reaches only frames that link it. This changes the rule that both sides of an embedded document take part (`docs/protocol/mokly-css-attribution-membership.md:22-23`, `docs/protocol/mokly-css-attribution-rules.md:39-41`), so it needs a user decision. Effort: Small.
+- **Left out:**
+  - Test the stylesheet in every frame on the screen: it matches in documents that never load it, against `docs/protocol/mokly-css-attribution-rules.md:15-16`.
+  - Renumber the match tree so that ignored elements take no number: it moves the numbers that `ElementMatch` (`crates/mokly-css/src/rule_matching.rs:31`) and `owned_style_instances.rs:64` read, and the count of A gives the same frame numbers.
+- **Wider fix:** C, because it uses no position at all. B is the widest fix that keeps the two-sided rule.
+- **Previous examples:** `plans/follow-ups/css-documents-reference-table.md` records another case where discovery reads a frame document that the browser does not use.
+- **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: it moves `comparison_resources::evidence` off the consumer. Whichever lands second carries the change of the other.
+  - `plans/follow-ups/ignored-css-discovery-tests-miss-a-branch.md`: same loop in discovery, and its new engine case can hold the two-frame case. Do both in one pass.
+  - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark that discovery skips, so it changes which frames A counts. Land it first or adapt the count.
+  - `plans/follow-ups/css-documents-reference-table.md`, `plans/follow-ups/css-evidence-skips-frame-documents.md`, and `plans/follow-ups/mixed-case-public-html.md`: they rewrite the same loop of discovery. Whichever lands second must keep the frame count of A.
+  - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: the same loop of `comparison_resources::evidence`. This item changes the frame documents that it pairs, and so the stylesheet and document pairs that options B and D of that item count. Neither item waits for the other.
+- **Recommendation:** A. It removes the regression of `3de924fc1` with a few lines and keeps the protocol. C best protects the codebase, but it needs a user decision.
+- **Action:** fix after merge, apply A, because a review found it after the branch's two fix rounds and it is not critical.

@@ -51,9 +51,8 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
         )),
         graphs,
         changes: Arc::new(Unimock::new((
-            capture_head(),
-            ChangesServiceMock::classify
-                .next_call(matching!(_, _, _, _))
+            ChangesServiceMock::prepare_build
+                .next_call(matching!(_, _))
                 .returns(Err(Error::Base {
                     commit: "a".repeat(40),
                     scripts_off: false,
@@ -64,6 +63,7 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
                         },
                     }),
                 })),
+            capture_head(),
         ))),
     };
     let mut options = options();

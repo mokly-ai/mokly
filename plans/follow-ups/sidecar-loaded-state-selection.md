@@ -7,7 +7,7 @@
   `calummoore/mokly-first-edit-warm-sidecars-8npz`.
 - **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:72`, line 75,
   line 76, and line 86, the B rank at line 18 and line 35,
-  `crates/mokly-sidecar/src/pool.rs:171`, and
+  `crates/mokly-sidecar/src/pool.rs:220`, and
   `docs/protocol/mokly-sidecar-root-scheduling.md`, sections Roots And The
   Warm Head Process and Generation Affinity.
 - **Reason:** C and D change the replacement rule and need their own
@@ -38,7 +38,7 @@
     pass, at line 72. Then it takes an empty slot, at line 76. Then it takes the oldest
     idle process other than the warm head process, at line 86. The warm head
     process comes last. A slot goes to the back of the idle queue when its
-    request ends, at `pool.rs:171`.
+    request ends, at `pool.rs:220`.
   - Option B, below, now ranks the idle processes of one root by the
     generation state that a call needs, at `pool_affinity.rs:18` and line 35.
     When no idle process holds the generation, a head request still takes the
@@ -57,7 +57,7 @@
     process before its warm-up ends still loads the runtime packages and
     evaluates the generation from a cold start.
   - Serve keeps a base capture of at most 256 MiB, at
-    `crates/mokly-compare/src/capture_weight.rs:12`. A view outside it renders
+    `crates/mokly-compare/src/capture_weight.rs:9`. A view outside it renders
     again through the kept base and needs a base process. After the return
     pass, that render can replace a head process that the next edit needs.
   - The options check of 2026-11-18 named this wider policy as the wider fix
@@ -83,7 +83,9 @@
     table. Next comes another process that holds that lifetime. Queue order
     breaks ties. The pass preference comes before the rank. A call never
     waits for a busy process that holds its generation. Calls without a
-    generation keep queue order. The rank starts no process and keeps no state
+    generation keep queue order, except a head `bundle` and a head
+    `transformViteCss` call, which use the head bundle rank. The rank starts no
+    process and keeps no state
     of its own.
   - The orchestrator kept C and D open. B answers the root question below
     only inside one root. The choice of the process that changes root still
@@ -91,6 +93,15 @@
     eviction rather than the immediate restore. D combines B and C after
     measurements establish the replacement policy. C and D can extend the B
     rank to the state that a root switch destroys.
+  - Since 2026-12-04, the view pass of a `build` or `publish` with Changes
+    also moves processes between the roots through `acquire`. With one
+    sidecar, the process changes root each time the one read passes to the
+    other side. With more, when one side has no reads left to start, the
+    other side gets one more read for each whole 220 reads that it still has
+    to start, and those reads can replace idle processes of the first root,
+    under
+    `docs/protocol/mokly-sidecar-root-scheduling.md#view-pass-reads`. So C and
+    D also choose which process the view pass replaces.
 - **Problem:** Under option B, the pool weighs the generation state that a
   call uses, but only among the idle processes of its root. It still chooses
   the process that changes root by queue order and the warm head process
@@ -147,6 +158,8 @@
     options changes the Generation Affinity rule, so that requested documents
     wait for the process that holds the new generation. Design the two
     together.
+  - [head-only-builds-view-pass.md](./head-only-builds-view-pass.md): the same file. Its work changes `crates/mokly-compare/src/capture_weight.rs`, which this item cites for Serve's base capture bound. Serve keeps that capture. Neither item waits for the other.
+  - [capture-summary-charge-skips-block-rounding.md](./capture-summary-charge-skips-block-rounding.md): the same file. Its option B can add an import to `capture_weight.rs`, which moves the line that this item cites. Update that line in the same change.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.

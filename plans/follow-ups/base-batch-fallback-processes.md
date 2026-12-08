@@ -67,6 +67,10 @@
   - [git-opaque-asset-batching.md](./git-opaque-asset-batching.md) concerns
     the Git processes of each opaque asset in the base. It is the same cost
     class in another reader, so one design can cover both.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md)
+    concerns the same loop of `extract_sources`. Its option D gives each
+    `checkout` call a directory inside the cache stage. The two changes do
+    not depend on each other.
 - **Recommendation:** B. It keeps every failure with its file and
   bounds the process count.
 - **Action:** ask the user, because B changes the failed-batch retry rule in

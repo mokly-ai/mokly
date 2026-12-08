@@ -7,6 +7,15 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import type * as Scratch from "../../../../apps/_tests_/scratch.mjs";
 import { catalogueOrigin } from "../../../app/src/_tests_/origins";
 
+import { keepLog, launchOutput, printCaptureFailure } from "./electron-output";
+import { recordFrames } from "./frame-record";
+
+/**
+ * A developer asks for the screenshots and a verbose Chromium log.
+ * CI sets no MKC_DESKTOP_CAPTURES, so a CI run takes no screenshot.
+ */
+const capturesRequested = process.env.MKC_DESKTOP_CAPTURES === "1";
+
 // The app harness loads this shared MJS helper through CommonJS. Use the same
 // loader so Playwright never tries to register it as both CJS and ESM.
 const { scratchDirectory } = createRequire(import.meta.url)(
@@ -17,22 +26,32 @@ export function profileDirectory(label: string): string {
   return scratchDirectory(resolve("../../.context/m5", label + "-"));
 }
 
+/**
+ * Launch the shell with `profile` and wait until its first screen shows.
+ * `started` receives the application as soon as it runs, so that its owner
+ * can close it also when a later wait fails.
+ */
 export async function launch(
   profile: string,
-  address?: string,
+  started: (electron: ElectronApplication) => void,
 ): Promise<ElectronApplication> {
+  const output = launchOutput(profile, capturesRequested);
   const electron = await _electron.launch({
-    args: [".", `--user-data-dir=${profile}`, ...(address ? [address] : [])],
+    args: [".", `--user-data-dir=${profile}`, ...output.args],
     cwd: process.cwd(),
     env: {
       ...process.env,
+      ...output.env,
       MKC_DESKTOP_CATALOGUE_SOURCE: `http://*.localhost:${new URL(catalogueOrigin).port}`,
     },
   });
+  started(electron);
+  keepLog(electron, output.log);
   const page = await electron.firstWindow();
   await page.waitForURL((url) => url.protocol === "mokly-app:");
-  if (!address)
-    await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
+  // The first document has started, so the record covers each later one.
+  await recordFrames(electron, output.frames);
+  await expect(page.locator("[data-mkc-screen]").first()).toBeVisible();
   await electron.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setBounds({
       x: 20,
@@ -81,8 +100,17 @@ export async function follow(
   );
 }
 
+/** Save a capture on request. On failure, print the error and the Chromium log. */
 export async function screenshot(page: Page, name: string): Promise<void> {
-  await page.screenshot({ path: resolve("../../.context/m5", name + ".png") });
+  if (!capturesRequested) return;
+  try {
+    await page.screenshot({
+      path: resolve("../../.context/m5", name + ".png"),
+    });
+  } catch (error) {
+    printCaptureFailure(page, name, error);
+    throw error;
+  }
 }
 
 export async function signedInEmail(page: Page, api: string): Promise<string> {
@@ -118,10 +146,9 @@ export async function expectShellSettings(
     ).getLastWebPreferences();
     return {
       settings,
-      menu: Menu.getApplicationMenu()?.items.flatMap((item) => [
-        item.label,
-        ...(item.submenu?.items.map((child) => child.label) ?? []),
-      ]),
+      help: Menu.getApplicationMenu()
+        ?.items.find((item) => item.role === "help")
+        ?.submenu?.items.map(({ label, enabled }) => ({ label, enabled })),
     };
   });
   for (const key of ["contextIsolation", "sandbox", "webSecurity"] as const)
@@ -133,7 +160,11 @@ export async function expectShellSettings(
   ] as const)
     expect(preferences.settings[key]).toBe(false);
   expect(preferences.settings.preload).toBeUndefined();
-  expect(preferences.menu).toContain("Check for updates");
+  // A development launch keeps the updater off, so its item is disabled.
+  expect(preferences.help).toContainEqual({
+    label: "Check for updates",
+    enabled: false,
+  });
 }
 
 /** Capture the production logger at its real console boundary. */

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
@@ -9,7 +10,7 @@ import {
   detailFixture,
   indexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
 import {
   BASE,
@@ -55,7 +56,7 @@ test("an unchanged document lists examined stylesheets, then its terminal line",
       '<h3 class="mbk-reset">Comparison details</h3>' +
       `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>` +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
-      '<p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">mockups/page.css</li></ul>' +
+      examinedFiles("mockups/page.css") +
       '<p class="mbk-reset">No changes to this page.</p></section>',
   );
 });

@@ -19,6 +19,7 @@ import {
   expectTakesClicks,
   expectTakesClicksThroughout,
   partsUnderButtons,
+  regionAt,
   spaceAfter,
   windowInsets,
 } from "./regions";
@@ -103,7 +104,7 @@ test("the account header moves the window and keeps clear of its buttons, and it
   await expectBarsClearOfButtons(page, { "the account header": header });
 });
 
-test("the viewer's cloud bars move the window and keep clear of its buttons, while their controls and overlays take clicks", async ({
+test("the viewer's cloud bars move the window and keep clear of its buttons, while their controls and overlays take clicks, and the package's mark follows the buttons", async ({
   page,
 }) => {
   const made = await publishedProject(page, "mac-window-viewer");
@@ -128,6 +129,12 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
   await publishedViewerReady(page);
   const start = page.locator(".fo-package-slot-start");
   const centre = page.locator(".fo-package-slot-center");
+  // The package's start column: its menu button where it shows, its mark and
+  // the cloud's start slot.
+  const mark = page
+    .locator("[data-mokly-shell]")
+    .getByRole("link", { name: "Mokly", exact: true })
+    .locator("..");
   for (const [width, composition] of [
     [1440, "full"],
     [960, "compact"],
@@ -144,6 +151,16 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
       "centre slot": centre,
       "end slot": page.locator(".fo-package-slot-end"),
     };
+    await test.step(`the viewer package's mark comes after the Mac window's buttons, on the ${composition} bar`, async () => {
+      await emulateMacWindow(page, "start");
+      await expect
+        .poll(
+          () => partsUnderButtons(mark, "start"),
+          `the ${composition} bar's mark keeps clear of the buttons`,
+        )
+        .toEqual([]);
+      await clearMacWindow(page);
+    });
     for (const [label, slot] of Object.entries(slots)) {
       await expectBarRegions(slot, `the ${composition} bar's ${label}`);
     }
@@ -166,6 +183,20 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
       .poll(() => spaceAfter(page, part, slot), `the space ${label}`)
       .toEqual({ width: expect.any(Number), region: "drag" });
     expect((await spaceAfter(page, part, slot)).width).toBeGreaterThan(16);
+    // On the full bar, the package's own room after the centre slot, up to
+    // the search, moves the window as well.
+    if (composition === "full") {
+      const room = await centre.boundingBox();
+      expect(room, "the centre slot is drawn").not.toBeNull();
+      if (room !== null)
+        await expect
+          .poll(
+            () =>
+              regionAt(page, room.x + room.width + 8, room.y + room.height / 2),
+            "the space after the centre slot",
+          )
+          .toBe("drag");
+    }
   }
 
   // A dialog or a menu over the bar takes its clicks.
@@ -179,6 +210,15 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The avatar lies over the account Button, so no press on it moves the
+  // window, at its middle neither.
+  await emulateMacWindow(page, "start");
+  await expectTakesClicksThroughout(
+    page,
+    page.getByTestId("viewer-account"),
+    "the account control",
+  );
+  await clearMacWindow(page);
   const account = await openAccountMenu(page);
   await expectTakesClicks(account, "the account menu");
   await account
@@ -186,37 +226,4 @@ test("the viewer's cloud bars move the window and keep clear of its buttons, whi
     .click();
   await expect(page.getByTestId("settings-dialog")).toBeVisible();
   await expectTakesClicks(page.getByRole("dialog"), "the settings dialog");
-});
-
-test("the viewer package's mark comes after the Mac window's buttons in both compositions", async ({
-  page,
-}) => {
-  const made = await publishedProject(page, "mac-window-viewer-mark");
-  await open(page, made.publicationPath);
-  await publishedViewerReady(page);
-  // The package's start column: its menu button where it shows, its mark and
-  // the cloud's start slot.
-  const start = page
-    .locator("[data-mokly-shell]")
-    .getByRole("link", { name: "Mokly", exact: true })
-    .locator("..");
-  for (const [width, composition] of [
-    [1440, "full"],
-    [960, "compact"],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(
-      page.getByTestId(
-        composition === "full" ? "viewer-history" : "viewer-more",
-      ),
-    ).toBeVisible();
-    await emulateMacWindow(page, "start");
-    await expect
-      .poll(
-        () => partsUnderButtons(start, "start"),
-        `the ${composition} bar's mark keeps clear of the buttons`,
-      )
-      .toEqual([]);
-    await clearMacWindow(page);
-  }
 });

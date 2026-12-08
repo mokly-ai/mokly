@@ -36,10 +36,19 @@ MOKLY_PLAYWRIGHT_FILE_DIR=.context/example npm run test:browser -- tests/browser
 ```
 
 `npm run test:delivery:prepared` builds a fresh example after `npm run build`
-and checks both delivery modes. The design journeys and the private component
+and checks both delivery modes. `-- --mode static-http` or `-- --mode file`
+checks one mode. The design journeys and the private component
 fixture run through static HTTP and file delivery. File mode opens exact output
 bytes without an HTTP fallback. The
 [browser fixture guide](../../tests/browser/README.md#delivery-spec-inventory)
 lists the delivery specs.
 
 Browser traces and screenshots stay under `.context/playwright-results/`.
+The design library specs save the full-page screenshot of each saved sample
+only when `MOKLY_BROWSER_CAPTURES=1` is set. They do not save it in every run,
+because no check reads it and a screenshot can fail at random. CI does not set
+the variable. For example:
+
+```bash
+MOKLY_BROWSER_CAPTURES=1 npm run test:browser -- tests/browser/design_library.spec.ts
+```

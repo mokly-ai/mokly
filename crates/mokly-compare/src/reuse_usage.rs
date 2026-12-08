@@ -1,5 +1,6 @@
 //! Reused views move current checked usage into the current reduction working set.
 
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
@@ -12,7 +13,7 @@ use crate::comparison_address::address;
 use crate::comparison_consumer::Consumer;
 use crate::comparison_error::CompareResult;
 use crate::comparison_routes::ViewRoutes;
-use crate::comparison_views::{PairViews, UsageView};
+use crate::comparison_views::{InstanceLink, PairViews, UsageView};
 use crate::error::Result;
 use crate::reuse_probes::Probes;
 
@@ -31,19 +32,19 @@ pub(crate) fn collect(
         {
             result.usage.push(UsageView {
                 side: ReviewSide::Before,
-                entry: address(entry),
+                entry: Arc::new(address(entry)),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
-                usage,
+                instances: InstanceLink::of(&usage),
             });
         }
         if let (Some(entry), Some(usage)) = (consumer.current, head) {
             result.usage.push(UsageView {
                 side: ReviewSide::After,
-                entry: address(entry),
+                entry: Arc::new(address(entry)),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
-                usage,
+                instances: InstanceLink::of(&usage),
             });
         }
         Ok(())

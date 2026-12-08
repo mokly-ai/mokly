@@ -3,9 +3,9 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-20, from PR #394, review round 4, finding 4.
-- **Location:** `crates/mokly-compare/src/render_writer.rs:54`,
+- **Location:** `crates/mokly-compare/src/render_writer.rs:58`,
   `crates/mokly-compare/src/render_admission.rs:51`, and
-  `docs/protocol/mokly-timings.md:135`.
+  `docs/protocol/mokly-timings.md:138-140`.
 - **Reason:** The diagnostic omission affects no output or accepted performance,
   and the branch has used both review fix rounds.
 
@@ -75,8 +75,10 @@
   - Coordinate resume with the pending-set lock, as `stop` does. Publish
     before the admission release lets a batch start.
   - A snapshot emitted after release without this coordination can repeat the
-    writer's busy snapshot. The delayed-observer regression then waits on a
-    barrier that the writer owns, and can deadlock.
+    writer's busy snapshot. The delayed-observer regression then blocks the
+    test thread inside `resume`: its observer callback waits for a release
+    that only the test thread sends (`render_writer_state_tests.rs:78-81` and
+    `:113`), so the test deadlocks.
   - Preserve every assertion in
     `crates/mokly-compare/src/_tests_/render_writer_state_tests.rs`.
     Its state-order regression calls `resume` and shares this publication path.
@@ -89,6 +91,17 @@
   alignment in the same change. No additional wider mechanism is needed.
 - **Previous examples:** `plans/follow-ups/stylesheet-roots-span-parent.md`
   records a separate timing-output mismatch. It has a different cause and fix.
+- **Related:**
+  - `plans/follow-ups/render-writer-test-waits-without-exit.md`: it changes how
+    the observer and identity waits of `render_writer_state_tests.rs` get their
+    senders. The delayed-observer regression of that file waits on the
+    snapshots that option A here publishes, so fix the two items one after the
+    other and keep every assertion.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: a weak link, the
+    same page. Its work adds a row for the new `output.views` span to the
+    core span table of `docs/protocol/mokly-timings.md`, which moves the lines
+    `:138-140` that this item cites. Update them in the same change. Neither
+    item waits for the other.
 - **Recommendation:** A. It restores the promised event without a new record
   field, owner, or setting.
 - **Action:** fix after merge, apply A. The independent source check confirmed

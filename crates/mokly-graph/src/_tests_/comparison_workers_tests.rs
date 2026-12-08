@@ -1,6 +1,7 @@
 //! Comparison workers overlap independent inputs and return authored route order.
 
 use std::sync::{Arc, Barrier, Mutex};
+use std::thread;
 
 use unimock::{MockFn, Unimock, matching};
 
@@ -97,4 +98,38 @@ fn parallel_failures_keep_the_requested_route_order() {
         assert_eq!(route, expected);
     }
     assert_eq!(ThreadWorkers::new(0).unwrap().comparison_parallelism(), 1);
+}
+
+#[test]
+fn the_default_prefetch_runs_the_batch_on_the_capture_workers() {
+    let workers = ThreadWorkers::new(1).unwrap();
+    let thread_id = Arc::new(Mutex::new(None));
+    let observed = thread_id.clone();
+    let identify = Unimock::new(ComparisonTaskMock::run.some_call(matching!(0)).answers_arc(
+        Arc::new(move |_, _| {
+            *observed.lock().unwrap() = Some(thread::current().id());
+        }),
+    ));
+    workers.comparison_tasks(1, &identify);
+    let started = Arc::new(Mutex::new(Vec::new()));
+    let observed = started.clone();
+    let task = Unimock::new(
+        ComparisonTaskMock::run
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, index| {
+                observed
+                    .lock()
+                    .unwrap()
+                    .push((index, thread::current().id()));
+            })),
+    );
+
+    let workers: &dyn RenderWorkers = &workers;
+    workers.prefetch_tasks(3, &task);
+    let expected = thread_id.lock().unwrap().unwrap();
+    assert_eq!(
+        *started.lock().unwrap(),
+        [(0, expected), (1, expected), (2, expected)],
+        "the default scheduler must run every index on the capture pool"
+    );
 }

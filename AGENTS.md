@@ -84,21 +84,28 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 
 - Build: `npm run build`. It builds the host native target, the UI package,
   the model package, the frame package, the viewer, and then the shim and the
-  sidecar, in that order. The cloud builds of the app, the site, the mockups,
+  sidecar. A package build starts after the package builds whose outputs it
+  reads, and it is skipped when the content of its inputs and outputs did not
+  change since its last successful build. The cloud builds of the app, the site, the mockups,
   and the desktop bundle use these built workspace packages, so run it first.
 - Dev server: `npm run dev` serves the example catalogue with watching. It
   runs `npm ci` and `npm run build` first when the install or the build is
   missing or out of date with `package-lock.json`. It does not rebuild after
   a source change, so run `npm run build` first.
+- Cloud dev stack: `npm run dev:cloud` builds, then starts Postgres when
+  none answers, the API, the catalogue server, and the app on `:8081`. The
+  [local servers guide](./docs/development/cloud.md#local-servers) says
+  more.
 - Targeted tests: `npm test -- <file> --test-name-pattern=<regex>` for the
   Node test files under `tests/`, `packages/viewer/tests/`,
   `packages/ui/tests/`, `packages/model/tests/`, and `packages/frame/tests/`,
-  `cargo test -p <crate>` for one crate, and
+  `cargo nextest run -p <crate>` for one crate (`cargo test --doc -p <crate>`
+  for its doc tests), and
   `npm run test:browser -- <spec> -g "<name>"` for browser specs. The npm
   commands build first. The
   [developer test commands](./docs/protocol/developer-test-commands.md)
   hold the full rules, including the raw commands that test the last build.
-  `cargo test -p <crate>` also runs one `mkc-` crate, whose database tests
+  `cargo nextest run -p <crate>` also runs one `mkc-` crate, whose database tests
   need Postgres. `npm run <script> --workspace @mokly-cloud/<project>` runs
   the tests of one cloud project, as its README says.
 - Early check (format, lint, file length, exports, Rust):
@@ -111,6 +118,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Contract fixtures: `cargo xtask mokly-fixtures` regenerates the cloud
   contract fixtures from the workspace build. Commit its output when a Mokly
   change changes them, because the drift check of the gate fails until then.
+  The fixtures carry a frozen viewer client, so a change that touches only
+  the viewer client leaves them unchanged.
 - Palette: `npm run palette:generate` writes the `@mokly/ui` theme and the
   Markdown document palette from `packages/ui/src/palette/palette.ts`. Run it
   after a palette change and commit its output, because `npm run
@@ -167,6 +176,12 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   what the line links and when it goes. The guides under `docs/guides` ship
   with the npm package, describe the released product, and carry no status
   line.
+- When a plan records a change of a requirement, each protocol,
+  architecture, or README page that describes the behaviour states the new
+  behaviour at once. It does not wait for the milestone that changes the
+  code. The status line of the page links the plan milestone that builds the
+  change. A change of a requirement still waits for the user's answer, as
+  the `documentation` skill says.
 - A page names an earlier format number or a removed input only where its
   rule needs the name: a version gate that rejects the number, a
   removed-input warning, or a migration step in a guide.
@@ -215,7 +230,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   comparison behaviour, and protocol alignment.
 - The end-state rule: a page describes the intended behaviour only, with the
   status line of the repository rules while that behaviour is not
-  implemented.
+  implemented. The intended behaviour includes each change of a requirement
+  that a plan records.
 - The boundary and the license scope of the
   [repository layout](./docs/protocol/repository-layout.md): Mokly never
   depends on the cloud, and every cloud path keeps its AGPL license.

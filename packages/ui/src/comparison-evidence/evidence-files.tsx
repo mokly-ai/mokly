@@ -1,12 +1,12 @@
 /**
  * The parts of the comparison evidence that a workspace and a whole-document
- * page share: the heading with the branch point, and each changed file with
- * its outcomes, then the stylesheets that were examined and excluded.
+ * page share: the heading with the branch point, and each changed file as a
+ * card with its outcomes, then the stylesheets that were examined and
+ * excluded, each as a static card.
  */
 
-import { Fragment } from "react";
-
-import { MetadataCode } from "../metadata-row/metadata-row.js";
+import { EvidenceList } from "./evidence-list.js";
+import { FileCard, StaticFileCard } from "./file-card.js";
 
 /** One outcome sentence under a changed file, with the selectors it names. */
 export interface EvidenceOutcome {
@@ -48,34 +48,28 @@ export function ComparisonHeading({ base }: { base: string }) {
 }
 
 /**
- * Each changed file once, with its outcome sentences and selector lists
- * nested in its own item, so that no list mixes two stylesheets.
+ * Each changed file once, as a card in its own item that holds its outcome
+ * sentences and selector lists, so that no list mixes two stylesheets. When
+ * one listed stylesheet has outcomes, its card starts open; when several
+ * have, every card starts closed. A file without outcomes is a static card.
  */
 function FileList({ lead, stylesheets }: EvidenceFiles) {
+  const open =
+    stylesheets.filter((stylesheet) => stylesheet.outcomes.length).length === 1;
   return (
     <>
       <p className="mbk-reset">{lead}</p>
-      <ul className="mbk-evidence-files mbk-reset">
-        {stylesheets.map((stylesheet) => (
-          <li className="mbk-reset" key={stylesheet.path}>
-            {stylesheet.path}
-            {stylesheet.outcomes.map((outcome) => (
-              <Fragment key={outcome.lead}>
-                <p className="mbk-reset">{outcome.lead}</p>
-                {outcome.selectors.length ? (
-                  <ul className="mbk-reset">
-                    {outcome.selectors.map((selector) => (
-                      <li className="mbk-reset" key={selector}>
-                        <MetadataCode>{selector}</MetadataCode>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </Fragment>
-            ))}
+      <EvidenceList kind="files">
+        {stylesheets.map(({ outcomes, path }) => (
+          <li className="mbk-reset" key={path}>
+            {outcomes.length ? (
+              <FileCard open={open} outcomes={outcomes} path={path} />
+            ) : (
+              <StaticFileCard path={path} />
+            )}
           </li>
         ))}
-      </ul>
+      </EvidenceList>
     </>
   );
 }
@@ -97,13 +91,13 @@ export function StylesheetDetails({
         <>
           <p className="mbk-reset">{excluded.sentence}</p>
           <p className="mbk-reset">Examined and excluded:</p>
-          <ul className="mbk-reset">
+          <EvidenceList kind="excluded">
             {excluded.paths.map((path) => (
               <li className="mbk-reset" key={path}>
-                {path}
+                <StaticFileCard path={path} />
               </li>
             ))}
-          </ul>
+          </EvidenceList>
         </>
       ) : null}
     </>

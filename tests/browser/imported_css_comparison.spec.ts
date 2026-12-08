@@ -24,6 +24,6 @@ test("static export comparison panes retain CSS Modules and url assets", async (
   await chooseViewport(page, "desktop");
   for (const mode of ["Overlay", "Difference", "Side by side"] as const) {
     await chooseMode(page, mode);
-    await expectStyledPanes(page, imageSize, mode);
+    await expectStyledPanes(page, imageSize, mode, "pinned");
   }
 });

@@ -1,6 +1,6 @@
 /**
  * An embedded viewer's comparison stays lazy until a mode is chosen, reads
- * only the pinned generation's pane documents, and reports a failed document
+ * the pinned before snapshot and the current pane document, and reports a failure
  * without exposing its details.
  */
 
@@ -11,8 +11,12 @@ import type { CatalogueReadModel, MoklyViewerProps } from "@mokly/viewer";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { chooseMode } from "./comparison_ui.js";
-import { generationDocumentsNotice } from "./document_error_allowance.js";
+import {
+  generationDocumentsNotice,
+  unavailableResourceNotice,
+} from "./document_error_allowance.js";
 import type {} from "./viewer_harness.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
@@ -32,15 +36,26 @@ test("comparison is lazy, confined, and reports safe failures", async ({
   allowBrowserError,
 }) => {
   const generation = `${fixture.host.url}/mokly-viewer/diffs/generations/${"a".repeat(64)}/`;
+  const currentRoot = `${fixture.host.url}/static/mokly-generated/`;
   allowBrowserError(generationDocumentsNotice(generation, 503));
   const comparisons: string[] = [];
-  await page.route("**/mokly-viewer/diffs/**", async (route) => {
-    comparisons.push(route.request().url());
-    await route.fulfill({
-      status: 503,
-      json: { details: "/private/user/secret.ts" },
-    });
-  });
+  await page.route(
+    /\/(?:mokly-viewer\/diffs|static\/mokly-generated)\//u,
+    async (route) => {
+      const request = route.request();
+      const url = request.url();
+      if (isCurrentPaneFetch(request)) {
+        allowBrowserError(unavailableResourceNotice(url));
+      } else if (!url.includes("/mokly-viewer/diffs/")) {
+        return route.continue();
+      }
+      comparisons.push(url);
+      await route.fulfill({
+        status: 503,
+        json: { details: "/private/user/secret.ts" },
+      });
+    },
+  );
   await page.evaluate(() => {
     const host = window.viewerHarness.start("one");
     const catalogue = structuredClone(host.props.index) as CatalogueReadModel;
@@ -74,7 +89,10 @@ test("comparison is lazy, confined, and reports safe failures", async ({
   // A pinned comparison reads only its pane documents, never its root.
   expect(comparisons.length).toBeGreaterThan(0);
   for (const url of comparisons)
-    expect(url.startsWith(`${generation}snapshots/`)).toBe(true);
+    expect(
+      url.startsWith(`${generation}snapshots/before/`) ||
+        url.startsWith(currentRoot),
+    ).toBe(true);
   expect(
     await page.evaluate(() =>
       window.viewerHarness

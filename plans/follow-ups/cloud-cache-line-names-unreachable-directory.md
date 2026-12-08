@@ -1,0 +1,52 @@
+# Two cloud output lines name unreachable directories
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem outside the scope that its mockup milestone found.
+- **Location:**
+  - The cache line: `crates/mokly-compare/src/locations.rs:119` to `:121` (`plain_line`), `crates/mokly-cli/src/one_shot/phases.rs:81` to `:88` (the hold), `docs/protocol/mokly-terminal-cache.md:7` to `:38` (Cache Directory), `docs/protocol/mokly-terminal-errors.md:15` and `:30` to `:32`, and `docs/mockups/src/fixtures/build-publish-output.ts:39` to `:46` (the drawn line).
+  - The build directory line: `crates/mokly-cli/src/one_shot/output.rs:46` to `:51` (`build_directory`), `docs/protocol/mokly-terminal-errors.md:16` and `:28` to `:30`, and `docs/mockups/src/fixtures/build-publish-output.ts:31` to `:37` (the drawn line).
+  - The environment of the publish step: `crates/mkc-build-sandbox/src/command.rs:36` to `:56`, and `docs/protocol/cloud/cloud-build-runner.md:84` to `:86` and `:141` to `:142`.
+- **Reason:** The two lines are CLI behaviour that is older than this branch, and each fix changes a terminal or viewer contract, which needs the user.
+- **Category:** UX wording.
+
+- **Terms:**
+  - **Cache line:** the line `Mokly cache: {directory}`, which names the directory of the Mokly caches, at most once per process.
+  - **Build directory line:** the line `Mokly publish build: {directory}`, which each `mokly publish` writes first and which names its private build directory.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
+  - **Runner:** the Mokly Cloud code in `crates/mkc-build-sandbox` that runs each build in a one-shot E2B sandbox.
+- **Background:**
+  - `docs/protocol/mokly-terminal-cache.md:27` to `:28` says that the cache line "names the directory so a reader can delete it, which is always safe".
+  - While `build` or `publish` runs the `Rendering catalogue` phase, the CLI holds the cache line, at `crates/mokly-cli/src/one_shot/phases.rs:22` and `:81` to `:88`. In a build without Changes, that phase renders the head catalogue. In a build with Changes, it covers only the head preparation. The CLI writes the line before the next phase starts or when rendering passes validation. A failure or a cancellation while the line waits drops it, as `docs/protocol/mokly-terminal-cache.md:13` to `:18` says.
+  - The build directory line names the private directory that `publish` keeps after a failed upload, as `docs/protocol/mokly-terminal-errors.md:28` to `:30` says.
+  - The compatibility contract at `docs/protocol/mokly-terminal-errors.md:15` to `:16` lists both lines as exact plain strings.
+  - Some tools find the lines by their prefixes. `infra/scripts/catalogue_recording_streams.py:11` to `:12` finds both lines, and `tests/helpers/static_publication.ts` finds the build directory line. `scripts/large/render_store.ts:54` and the static base tests under `tests/` find the cache line. These tools run the CLI outside Mokly Cloud.
+  - While a build runs, its sandbox exists, but the reader of the build card cannot reach it. The runner destroys the sandbox after every outcome, as `docs/protocol/cloud/cloud-build-sandbox.md:39` says. So the reader can never use either directory.
+  - In the sandbox the cache directory is the workload user's cache, named by the SHA-256 digest of `/workspace/repo`. So every cloud build writes the same cache line of 101 characters: `Mokly cache: /home/user/.cache/mokly/b996db19eb104a1e0ba213eaabd58708e7accb972b949a08c6a27f0e279aa00f`.
+  - The build card wraps long lines, as `docs/protocol/cloud/viewer-builds.md:155` says.
+  - The cloud mockup catalogue draws the published and the timed-out builds at `product/viewer/standalone/build/published` and `product/viewer/standalone/build/failed/timed-out`. Their mobile views show the cache line in four of about fifteen visible rows of the Output box.
+  - The runner sets `CI=1`, `NO_COLOR=1`, `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0`, and `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` for every step. It adds `MOKLY_ENDPOINT`, `MOKLY_TOKEN`, and `MOKLY_PROGRESS=redraw` for the publish step.
+- **Problem:** A cloud build shows two lines that name directories that its reader can never reach. Each publish writes the build directory line, and each publish that gets past its `Rendering catalogue` phase writes the cache line. The reader cannot act on either line. On a phone the cache line wraps to four rows of the Output box.
+- **Screenshot:** None, because a real build card needs a deployed cloud build. The count of four of about fifteen rows comes from the drawn mobile pages of the mockups.
+- **Impact if no action:** On a phone, the two lines push useful output, such as the phase lines, out of the first view of the Output box. The reader also sees paths that the reader cannot reach.
+- **Root question:** Should the output of a cloud build show lines that name directories that its reader can never reach?
+- **Options:**
+  - **A.** Change nothing. Both lines keep their exact strings everywhere, and a phone shows the cache line in four rows. Effort: Small.
+  - **B.** Add a CLI setting that turns off the cache line only, and set it in the environment of the publish step of the runner. It adds a CLI environment variable, and it changes the cache rule, the compatibility contract, and the runner contract. The tools that find the line by its prefix keep it, because they do not set the variable. Effort: Medium.
+  - **C.** Leave out the cache line in redraw mode, which only the runner sets today. It needs no new setting. But it gives `MOKLY_PROGRESS=redraw` a second meaning, so any other CI that asks for redraws loses the line. It changes the cache rule and the progress contract. Effort: Small.
+  - **D.** Make the build card show a line that starts with `Mokly cache: ` on one row, cut with an ellipsis. It changes the rule of the build card that long lines wrap, and it makes the viewer depend on the words of the CLI. The user's decision of 2026-11-30 rejected a viewer fold by the words of the CLI for progress lines, because those words change between versions. Effort: Medium.
+  - **E.** Add one CLI setting for a one-shot run, whose local files the reader of the output can never reach, and set it in the runner. With it, the CLI leaves out both lines, because each only names a local path to act on later. It changes the same three contracts as B. Effort: Medium.
+- **Left out:**
+  - A shorter cache directory in the sandbox, through `XDG_CACHE_HOME`. The 64-character digest stays in the path, so the line still wraps on a phone.
+  - A cache that outlives the sandbox. The reader still cannot reach it, and it breaks the one-shot sandbox that the runner contract requires.
+  - No cache line whenever `CI` is set. E is better on every point, because it reaches only the runner and keeps the line in every other CI log.
+- **Wider fix:** E. One setting covers every line that names a local path that the reader of a one-shot run cannot reach.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/cloud-build-pages-name-code.md`: both edit the Steps section of `docs/protocol/cloud/cloud-build-runner.md`. B and E here change the publish environment at lines 84 to 86, and that item rewords line 81. Merge the two edits.
+  - `plans/follow-ups/build-mockups-draw-version-without-progress.md`: both change `docs/mockups/src/fixtures/build-publish-output.ts` and the drawn published and timed-out pages. Check both pages after either change.
+  - `plans/follow-ups/cloud-progress-folding-unproven.md`: it checks the same publish output on a real build card, whose environment `crates/mkc-build-sandbox/src/command.rs:53` sets.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option E also changes the step environment in `crates/mkc-build-sandbox/src/command.rs`.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same cache line. That work changes the cache line rule of `docs/protocol/mokly-terminal-cache.md#cache-directory`, its hold in `crates/mokly-cli/src/one_shot/phases.rs`, and the fixture lines at `docs/mockups/src/fixtures/build-publish-output.ts:39-46` for the view pass. Under the progress lines that Cal chose on 2026-12-04, the cache line of a Changes build waits until the head preparation ends.
+- **Recommendation:** E. It removes both lines that the reader of a cloud build cannot use, with one setting whose meaning holds for any one-shot run. B is the narrower form of the same change.
+- **Action:** ask the user, because E adds a CLI setting and changes the terminal contracts, and no user decision covers that change.

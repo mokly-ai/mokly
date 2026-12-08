@@ -8,7 +8,9 @@ that work until the classification adopts it. The
 dependencies, and the kept base. The
 [on-demand contract](./mokly-on-demand.md#background-work-and-replacement)
 owns the order of the background pass and the base renders. `build` and
-`publish` prepare no base early.
+`publish` prepare no base early. They prepare it after the head preparation and
+before the [view pass](./mokly-build-pass.md#order). They start no early
+renders.
 
 ## Start
 
@@ -20,8 +22,12 @@ checkout settings, the base sources, the lease of an existing complete
 extraction, the base configuration, discovery, and the clean dependency
 identities of both sides. It builds an extraction only when discovery shows
 that the base needs a sidecar, under the
-[source rules](./mokly-base-preparation.md#sources). So an HTML base without a
-renderer or PostCSS builds no extraction and starts no sidecar.
+[source rules](./mokly-base-preparation.md#sources). A base configuration that
+[reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+also builds one. A base that needs no extraction under those rules builds none
+and starts no sidecar. For a base configuration that reads `main.*` before
+discovery, discovery is not part of this work. It follows the load of the base
+`main.*`, which uses the selected base dependencies.
 
 The configured size is the exact size from `--sidecars` or `MOKLY_SIDECARS`,
 or the core count that bounds a
@@ -54,12 +60,14 @@ with head startup and delay readiness. Rejected: a start when the head bundle
 ends, because head startup work continues after the bundle.
 
 Head dependency evidence is the set of dependency directories that the head
-preparation used. The
+preparation
+[used](./mokly-base-dependencies.md#installation-and-bundle-settings). The
 [package tiers](./mokly-comparison-packages.md#javascript-package-selection)
 select the base dependencies with it. Dependency selection, installation, the
 validation of the base catalogue, the base graph, and the freshness record
 wait until Serve adopts the head preparation of the state, after any watch
-recheck.
+recheck. For a base configuration that reads `main.*` before discovery, the
+load of the base `main.*` and base discovery wait too.
 
 Eager preparation starts no work of the comparison: it lists no views for
 [early renders](./mokly-base-preparation.md#shared-render-runtime), starts no

@@ -25,11 +25,24 @@ use crate::capture_restore::LosslessRestorer;
 use crate::comparison_capture::CapturedView;
 
 pub(super) fn generation(head: bool, parallel: bool) -> Arc<dyn RenderGeneration> {
-    let paths = if head {
-        ["changed", "stable", "ignored", "moved", "added", "styled"]
+    styled_generation(head, parallel, &["styled"])
+}
+
+/// The mixed fixture with one styled entry for each path of `styled`, after the five other
+/// entries. A styled entry has its path on both sides. Its views link the shared stylesheet, and
+/// its closure gives that stylesheet as entry evidence. So each of its views changes the one
+/// `.styled` rule.
+pub(super) fn styled_generation(
+    head: bool,
+    parallel: bool,
+    styled: &[&str],
+) -> Arc<dyn RenderGeneration> {
+    let mut paths = if head {
+        vec!["changed", "stable", "ignored", "moved", "added"]
     } else {
-        ["changed", "stable", "ignored", "old", "removed", "styled"]
+        vec!["changed", "stable", "ignored", "old", "removed"]
     };
+    paths.extend_from_slice(styled);
     let mut catalogue: PreparedCatalogue = inputs::catalogue();
     let template = catalogue.model.entries[0].clone();
     catalogue.model.entries.clear();
@@ -57,7 +70,7 @@ pub(super) fn generation(head: bool, parallel: bool) -> Arc<dyn RenderGeneration
                 ("ignored", false) => {
                     "<p>Same</p><mokly-ignore id=\"chrome\">Before</mokly-ignore>"
                 }
-                ("styled", _) => {
+                _ if styled.contains(path) => {
                     "<link rel=\"stylesheet\" href=\"../../style.css\"><p class=\"styled\">Style</p>"
                 }
                 ("added", _) => "<p>Added</p>",
@@ -91,7 +104,7 @@ pub(super) fn generation(head: bool, parallel: bool) -> Arc<dyn RenderGeneration
                         message: "retained warning".into(),
                     }]
                 },
-                evidence: if *path == "styled" {
+                evidence: if styled.contains(path) {
                     vec![ResourceEvidence {
                         path: "static/style.css".into(),
                         owner: EvidenceOwner::Entry,
@@ -183,7 +196,7 @@ pub(super) fn generation(head: bool, parallel: bool) -> Arc<dyn RenderGeneration
         source.render_all().unwrap();
         Arc::new(CapturedGeneration {
             source,
-            views: retained,
+            views: retained.into_iter().collect(),
             summary: RenderSummary::default(),
             styles: BTreeMap::new(),
             retained_bytes: 0,

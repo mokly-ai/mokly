@@ -1,0 +1,38 @@
+# Upload retries show the previous round's count
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 2 of review round 1.
+- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:98` to `:108` (`Reporter::round` of `Lines`), `crates/mokly-publish/src/exchange.rs:62` to `:63` (the round loop that calls it), and `docs/protocol/mokly-terminal-progress.md:97` to `:111` (Redraw Mode).
+- **Reason:** The stale count needs an upload re-plan in redraw mode, and its fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Redraw mode:** plain output with `MOKLY_PROGRESS=redraw`, which ends each start, step, and count line with a carriage return so that the next stdout text replaces it.
+  - **Plan round:** one pass of the upload exchange, from the Plan request that names the missing files to the Complete request.
+  - **Re-plan:** the one second Plan round, which a `409` or `410` answer, or a local expiry of the upload, starts.
+  - **Rich spinner:** the one progress line of rich output on a terminal, which the CLI redraws in place every 80 milliseconds.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
+- **Background:**
+  - `mokly publish` uploads in Plan rounds. The loop at `crates/mokly-publish/src/exchange.rs:62` calls `Reporter::round` before each round. A round with missing files then reports its counts through `Reporter::progress`.
+  - `Lines` in `crates/mokly-cli/src/one_shot/` implements the reporter for `build` and `publish`. Its `round` clears the count and starts the count schedule again. It writes a frame only for the rich spinner.
+  - In redraw mode a count line prints at most once every 3 seconds, and the first one 3 seconds after its pass starts.
+  - An upload count line is the upload label, such as `Uploading 4 of 4 files · 4.1 KiB`.
+  - Mokly Cloud sets redraw mode for `mokly publish`, and its build card applies carriage returns.
+  - `docs/protocol/mokly-upload-exchange.md:205` to `:207` says that a re-plan restarts the counts and that a round with empty `missing` shows no progress label. `docs/protocol/mokly-terminal-output.md:189` says: "No progress label is shown for empty `missing`."
+- **Problem:** In redraw mode a re-plan writes nothing, so the open line keeps the last count of the earlier round. An empty re-plan writes no count, so the old count stays until the result line. A nonempty re-plan replaces it 3 seconds after the round starts at the earliest.
+- **Screenshot:** None, because nobody captured a picture, and the evidence is a read of `Lines::round`.
+- **Impact if no action:** A reader can see an old count, such as `Uploading 4 of 4 files · 4.1 KiB`, while the receiver decides what the new round needs.
+- **Root question:** What should the live upload line show while a new Plan round starts?
+- **Options:**
+  - **A.** In redraw mode, write `Uploading catalogue…` when a re-plan replaces a visible count. It adds a branch for redraw mode only. Effort: Small.
+  - **B.** Let one round transition clear the count and refresh the label in both in-place modes. The in-place modes are the rich spinner and redraw mode. In redraw mode, write the start line `Uploading catalogue…\r` at each re-plan. A re-plan has a round number above zero. Do not write the line at the first round, because the phase start already wrote it. So a normal publish gets no extra line. Keep the spinner's frame at the first round. Add an empty re-plan case in redraw mode with the fake-clock fixture `Report` of `crates/mokly-cli/src/_tests_/one_shot_progress_support.rs`. Assert that the first round adds no line. Add one sentence on the re-plan to the Redraw Mode section of `docs/protocol/mokly-terminal-progress.md`. Effort: Small.
+  - **C.** At a re-plan in redraw mode, end the open count line with a newline. The last count of the earlier round then stays as a finished line, and the new round redraws below it. It adds a line to the log for each re-plan. Effort: Small.
+  - **D.** Make the redraw writer follow the progress state, as the spinner does. It writes the current label, step, and count after each change of the state, so no event needs its own branch. Effort: Medium.
+  - **E.** Report the stages of a round, such as `planning` and `completing`, through the `Reporter` of the exchange. The user's decision of 2026-11-30 chose phase lines, comparison step lines, and counts. E adds new words and more lines, so it needs the user. Effort: Large.
+- **Left out:** Wait for the next count line. An empty round writes no count, so the old count stays.
+- **Wider fix:** D. A redraw writer that follows the progress state cannot keep a stale line after any change of the state. B must know the round boundary.
+- **Previous examples:** `d935e6a66` added the rich test of an empty re-plan, `an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted` at `crates/mokly-cli/src/_tests_/one_shot_tests.rs:89`. `real_exchange_restores_the_rich_base_label_for_an_empty_replan` at `crates/mokly-cli/src/_tests_/publication_progress_tests.rs:135` checks the same through the real exchange. Both cover the rich spinner only.
+- **Related:** `plans/follow-ups/progress-timer-races-exact-stdout-tests.md` changes the same file, `crates/mokly-cli/src/one_shot/progress.rs`, and the two fixes do not conflict. `plans/follow-ups/shorter-redraws-leave-terminal-text.md`: the same redraw writer. On a terminal, the shorter `Uploading catalogue…` line of B leaves the end of a longer count line until that item's fix erases the row. Fix that item before this one, or with it. `plans/follow-ups/view-pass-progress-and-timings.md`, a weak link: its work edits `docs/protocol/mokly-terminal-progress.md` and `docs/protocol/mokly-terminal-output.md`, which can move the lines `:97` to `:111` and `:189` that this item cites. Update them in the same change. Neither item waits for the other.
+- **Recommendation:** B. It gives both in-place modes the same reset at the round boundary, with a small change and an exact test. D best protects the codebase, because no change of the state can leave a stale line, but it rewrites how redraw mode writes every line.
+- **Action:** fix after merge, apply B, because this Rare product bug is not High, and its fix does not get harder after the merge.

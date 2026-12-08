@@ -1,18 +1,39 @@
 //! Receiver fixture independent of source discovery or the static renderer.
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use flate2::read::GzDecoder;
 use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
+use mokly_model::versions::{CATALOGUE_INDEX, EXPORT_OWNERSHIP};
+use mokly_publish::error::Result;
+use mokly_publish::snapshot::{BlobSource, Prepared};
 use serde_json::Value;
 
-pub fn artifact(directory: PathBuf, comparison: bool) -> Artifact {
+struct Installed(PathBuf);
+
+impl BlobSource for Installed {
+    fn read(&self, entry: &Entry) -> Result<Vec<u8>> {
+        Ok(fs::read(self.0.join(&entry.path)).unwrap())
+    }
+}
+
+pub fn prepare(output: &Artifact) -> Prepared {
+    Prepared::new(
+        output.clone(),
+        Arc::new(Installed(output.directory.clone())),
+    )
+    .unwrap()
+}
+
+pub fn artifact(directory: PathBuf, comparison: bool, extra: &[(&str, &[u8])]) -> Artifact {
     let publication = Publication {
         mokly_version: "0.14.0".to_owned(),
         repository: Repository::parse("example.com/team/project").unwrap(),
@@ -24,42 +45,53 @@ pub fn artifact(directory: PathBuf, comparison: bool) -> Artifact {
         base_ref: "origin/main".to_owned(),
         base_sha: "b".repeat(40),
     });
-    let mut files = Inventory::default();
-    for (path, bytes) in [
+    let index = match &comparison {
+        Some(comparison) => format!(
+            "{{\"schemaVersion\":{CATALOGUE_INDEX},\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
+            comparison.base_ref, comparison.base_sha
+        ),
+        None => format!("{{\"schemaVersion\":{CATALOGUE_INDEX}}}"),
+    };
+    let metadata = publication
+        .metadata(&BuildInventory {
+            config_path: "nested/mokly.config.json".to_owned(),
+            exported_at: "2026-09-26T12:00:00.000Z".to_owned(),
+            comparison,
+        })
+        .unwrap();
+    let manifest = metadata.bytes().unwrap();
+    let mut files: Vec<_> = [
         ("index.html", b"shell".as_slice()),
         ("404.html", b"shell".as_slice()),
         ("static/shared.txt", b"\0\xff\x80shared".as_slice()),
         ("static/alias.txt", b"\0\xff\x80shared".as_slice()),
-    ] {
-        files.insert(path.into(), bytes.into()).unwrap();
-    }
-    files
-        .insert(
-            INDEX.into(),
-            match &comparison {
-                Some(comparison) => format!(
-                    "{{\"schemaVersion\":9,\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
-                    comparison.base_ref, comparison.base_sha
-                ),
-                None => "{\"schemaVersion\":9}".to_owned(),
-            }
-            .into(),
-        )
-        .unwrap();
-    Artifact::finalize(
-        directory,
+        (INDEX, index.as_bytes()),
+        (MANIFEST, &manifest),
+    ]
+    .into_iter()
+    .chain(extra.iter().copied())
+    .map(|(path, bytes)| {
+        let destination = directory.join(path);
+        fs::create_dir_all(destination.parent().unwrap()).unwrap();
+        fs::write(destination, bytes).unwrap();
+        Entry {
+            path: path.into(),
+            sha256: digest(bytes),
+            size: bytes.len() as u64,
+        }
+    })
+    .collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    let ownership = Ownership {
+        schema_version: EXPORT_OWNERSHIP,
         files,
-        Some(
-            publication
-                .metadata(&BuildInventory {
-                    config_path: "nested/mokly.config.json".to_owned(),
-                    exported_at: "2026-09-26T12:00:00.000Z".to_owned(),
-                    comparison,
-                })
-                .unwrap(),
-        ),
-    )
-    .unwrap()
+    };
+    fs::write(directory.join(MARKER), ownership.bytes().unwrap()).unwrap();
+    Artifact {
+        directory,
+        ownership,
+        metadata: Some(metadata),
+    }
 }
 
 pub fn validate_plan(body: &[u8], output: &Artifact) -> BTreeMap<String, Vec<u8>> {
@@ -72,15 +104,7 @@ pub fn validate_plan(body: &[u8], output: &Artifact) -> BTreeMap<String, Vec<u8>
         let path = file.path().unwrap().to_str().unwrap().to_owned();
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes).unwrap();
-        assert_eq!(
-            bytes,
-            output
-                .files
-                .iter()
-                .find(|file| file.path == path)
-                .unwrap()
-                .bytes
-        );
+        assert_eq!(bytes, fs::read(output.directory.join(&path)).unwrap());
         assert!(files.insert(path.clone(), bytes).is_none());
         order.push(path);
     }
@@ -92,13 +116,13 @@ pub fn validate_plan(body: &[u8], output: &Artifact) -> BTreeMap<String, Vec<u8>
     assert_eq!(order, [MANIFEST, MARKER, INDEX]);
     for entry in marker["files"].as_array().unwrap() {
         let path = entry["path"].as_str().unwrap();
-        let actual = output.files.iter().find(|file| file.path == path).unwrap();
-        assert_eq!(entry["sha256"], digest(&actual.bytes));
-        assert_eq!(entry["size"], actual.bytes.len());
+        let actual = fs::read(output.directory.join(path)).unwrap();
+        assert_eq!(entry["sha256"], digest(&actual));
+        assert_eq!(entry["size"], actual.len());
     }
     assert_eq!(
-        marker["files"].as_array().unwrap().len() + 1,
-        output.files.len()
+        marker["files"].as_array().unwrap().len(),
+        output.ownership.files.len()
     );
     files
 }

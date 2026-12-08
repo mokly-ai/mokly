@@ -88,6 +88,7 @@
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md)
     waits for the user on the kind and the home of experiment records, this
     record included.
+  - [sidecar-boot-and-encoding.md](./sidecar-boot-and-encoding.md): the same cause, a session load with Babel before `hello`. That item moves Babel off the start path.
 - **Recommendation:** A. No measured form gained beyond noise on both
   fixtures, and the official check of E found no gain.
 - **Action:** No action. The closure of 2026-11-22 is settled, and no current

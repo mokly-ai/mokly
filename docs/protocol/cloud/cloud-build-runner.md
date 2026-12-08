@@ -1,15 +1,18 @@
 # Cloud Build Runner
 
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
-E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
-operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
-`mkc-build-sandbox` implements the runner over `Arc<dyn SandboxBackend>` from
-`sandbox-interface`; `mkc-api` alone constructs the `sandbox-e2b` backend.
+E2B sandbox. It can start a new attempt or resume supervised publish in an
+existing sandbox. Each operation returns a cancellable future.
+`mkc-build-interface` owns the runner, request, log sink, step and outcome contracts.
+`mkc-build-sandbox` implements the runner over `sandbox-interface` capabilities;
+`mkc-api` alone constructs the `sandbox-e2b` backend.
 The runner knows no database, HTTP route or schedule. It runs the published
 `@mokly/mokly` CLI exactly as CI does and imports nothing from Mokly. The
 runner is a library; `infra/e2b/build` owns the template.
-[Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, the output
-stream and the reconciliation of stray sandboxes.
+[Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, the
+output stream and the reconciliation of stray sandboxes.
+[Cloud build takeover](./cloud-build-takeover.md) defines the supervised
+publish command, the resume of a publish step and the stop without a kill.
 
 ## Request And Outcomes
 
@@ -35,7 +38,7 @@ the [upload exchange](./publication-upload-exchange.md). The two tokens are secr
 | `UnsupportedMoklyVersion`                   | The installed CLI failed its compatibility check              |
 | `TimedOut { step, budget }`                 | A step hit the attempt deadline or its idle budget            |
 | `OutputOverflow { step }`                   | A stream passed its 64 MiB cap                                |
-| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file-write failure  |
+| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file failure        |
 
 The [lifecycle](./cloud-builds.md#claims-leases-and-retries) maps outcomes to
 build states. A sink failure ends the run as `Infrastructure`. For the publish
@@ -73,34 +76,20 @@ a package upgrade can silently change the result.
 
 ## Template
 
-The template, `mokly-build-v<N>`, is 2 vCPU and 4 GiB with `/bin/sh`,
-coreutils, Python 3, git, curl, CA certificates, an exact Node release with
-npm and corepack on the template `PATH`, the non-root workload `user`, and
-`/workspace` owned by it. The template contains no file at C, so the credential
-write creates a new 0600 file rather than preserving a pre-existing mode.
-`infra/e2b/build/e2b.Dockerfile` pins its `e2bdev/base` image by a SHA-256
-digest, so a new tag cannot change a template release's base.
-Its Node release is the repository's pin in
-`.nvmrc`, which `toolchain-pins` compares with the template definition, so the
-template satisfies the CLI's engines. The CLI is a native binary
-with no musl build and no JavaScript fallback. The template
-therefore runs Linux x64 with glibc 2.28 or newer, and the candidate assertion
-checks that floor. `docs/ops/build-template.md`
-records its release procedure. The template sets `HOME=/home/user` and
-`PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`.
-The candidate assertion runs as `user` through `stream_process` with only
-`MKC_TEMPLATE_PROBE=stream-process-added-env` added to its environment. It
-requires that entry and the exact template `PATH` and `HOME`. A replaced,
-rather than merged, process environment must fail verification.
+The [template contract](./cloud-build-template.md) defines the E2B template in
+which every attempt runs, and the candidate assertion that checks each release.
 
 ## Steps
 
-Every process runs through `stream_process` as the workload user with an
-explicit argv, a `cwd` and an environment map; no step uses a shell. `R` is
+Every process runs as the workload user with an explicit argv, a `cwd` and an
+environment map. No step uses a shell. The publish command runs under the
+[publish supervisor](./cloud-build-takeover.md#supervisor), which a launcher
+starts through `run_process`. Every other process runs through
+`stream_process`. `R` is
 `/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
 base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0` and
-`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its two variables.
+`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its three variables.
 
 | Step       | Process (cwd)                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -129,9 +118,9 @@ The sink is told when each step starts, before its first process.
 **Install.** Candidate directories are the config file's directory and each
 ancestor up to R. The nearest directory with a tracked lockfile wins; within
 it `pnpm-lock.yaml`, then `yarn.lock`, then `package-lock.json` or
-`npm-shrinkwrap.json`. With no lockfile install is skipped; a directory whose
-only lockfile is `bun.lock` or `bun.lockb` is `UnsupportedLockfile`. In that
-directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
+`npm-shrinkwrap.json`. With no lockfile, no install command runs. A directory
+whose only lockfile is `bun.lock` or `bun.lockb` is `UnsupportedLockfile`. In
+that directory `D` (as cwd): pnpm runs `corepack pnpm install --frozen-lockfile`;
 Yarn runs `corepack yarn --version`, then `corepack yarn install
 --frozen-lockfile --non-interactive` when the major version is 1 and
 `corepack yarn install --immutable` otherwise; npm runs `npm ci --no-audit
@@ -148,22 +137,26 @@ to D (or R without an install). The first `node_modules/.bin/mokly` found is
 the repository's CLI. The runner first runs `<that path> --version`; a
 nonzero exit, output that is not a SemVer, or a version below
 `MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
-`MIN_MOKLY_VERSION` is 0.18.0, the first release that writes upload envelope 3
-with catalogue index 9, the only versions the receiver accepts.
+`MIN_MOKLY_VERSION` is 0.25.0, the first release that writes upload envelope 3
+with catalogue index 10, the only versions the receiver accepts.
 Otherwise it runs `<that path> publish --config
 <config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
 arguments. `--config` names the project's JSON configuration file.
 `<mode>` is `--no-changes` or `--base origin/B`. The environment
-adds `MOKLY_ENDPOINT` (the upload endpoint) and `MOKLY_TOKEN` (the upload
-token). The runner never runs bare `npx mokly`, which can resolve the
-unregistered unscoped `mokly` name. A fixed release pin and the workspace CLI
-were rejected for this fallback. It must use the newest published release.
+adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
+token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
+which can resolve the unregistered unscoped `mokly` name. A fixed release pin
+and the workspace CLI were rejected for this fallback. It must use the newest
+published release.
 Accepted risk: if npm publishes a release whose cloud deploy fails, the
 fallback CLI can be newer than the running cloud until the next deploy. The
 [build toolchain checks](./repository-layout.md#build-toolchain-checks) also
 validate the version in the failure sentence.
-In CI mode the CLI keeps the counted result line, such as
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
+redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
+defines. Releases that predate progress ignore the variable. Each release
+keeps the counted result line, such as
 `Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
 URL. A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.
@@ -197,13 +190,18 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 
 ## Budgets
 
-The attempt deadline is absolute. Each process receives the remaining time,
-capped at 3600 seconds, as its deadline; no time left is `TimedOut` with the
-deadline budget. Idle budgets count time without stdout or stderr bytes:
-two minutes for every `checkout` process, five minutes for every `install`
-process, and none for `publish`, whose CI output reports only its result, so
-its idle timeout equals its deadline. No idle budget exceeds its process
-deadline.
+The attempt deadline is absolute, also across a takeover. Each streamed
+process receives the remaining time as its deadline, capped at 3600 seconds.
+If no time remains, the streamed step ends as `TimedOut` with the deadline budget.
+Idle budgets count time without stdout or stderr bytes. They are two minutes
+for checkout and five minutes for install, bounded by the process deadline.
+The supervisor uses the remaining budget to stop the publish process group
+at expiry and records the result. The [poll loop's grace](./cloud-build-takeover.md#poll-loop)
+covers file reads and output delivery.
+
+Decision: publish keeps no idle budget. Rejected: an idle budget, because
+older CLIs print no progress and graph preparation can stay quiet for minutes.
+
 `stdout_limit` and `stderr_limit` are 64 MiB. A stream outcome maps as
 follows: `Completed` with an exit code continues or fails the step,
 `IdleTimeout` and `DeadlineExpired` are `TimedOut`, overflow is
@@ -211,11 +209,14 @@ follows: `Completed` with an exit code continues or fails the step,
 `Infrastructure`. The 64 MiB cap is a failure limit for each stream, separate
 from the [one MiB retained log](./cloud-build-api.md#listbuildlog). Dropping
 retained output alone does not fail a build, including a successful one.
+The [poll loop](./cloud-build-takeover.md#poll-loop) maps the outcomes of the
+supervised publish command, with the same caps.
 
 ## Configuration
 
 The chart delivers an all-or-none builds group: `MKC_E2B_API_KEY` (secret,
-CSI-mounted), `MKC_E2B_BUILD_TEMPLATE` (the released template ID) and
+CSI-mounted), `MKC_E2B_BUILD_TEMPLATE` (the verified build reference,
+`TEMPLATE_ID:BUILD_ID`, which starts only that build) and
 `MKC_E2B_DEPLOYMENT_ID` (1–63 lowercase letters, digits and hyphens, unique
 per environment). With the group present, the GitHub App group is required;
 startup fails otherwise. The upload endpoint uses the API's existing
@@ -235,7 +236,7 @@ and release renderer enforce these runtime rules.
 
 ## Verification
 
-Unit tests drive `mkc-build-sandbox` through `SandboxBackendMock`, and no test
+Unit tests drive `mkc-build-sandbox` through the capability mocks, and no test
 contacts E2B without the credentialed live feature: credential write and argv,
 cwd and environment of every process; the fetch ladder; lockfile, Yarn
 generation, local CLI discovery and the version floor; every stream outcome;
@@ -245,4 +246,5 @@ error or `Debug` output. The
 sandbox and output cases of the same tests. The build template's
 assertion script and the credentialed live proof are operational checks.
 CLI-code tests cover split lines, multiple errors, unknown codes and missing
-codes.
+codes. The [takeover verification](./cloud-build-takeover.md#verification)
+lists the supervised publish and resume cases.

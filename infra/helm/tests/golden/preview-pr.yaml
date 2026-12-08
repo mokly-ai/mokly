@@ -224,6 +224,8 @@ spec:
   template:
     metadata:
       labels: { app.kubernetes.io/name: api }
+      annotations:
+        mokly.ai/preview-sign-in-rollout-marker: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
     spec:
       serviceAccountName: api
       terminationGracePeriodSeconds: 30
@@ -261,8 +263,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 100m
+              memory: 256Mi
         - name: migrate
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           args: [migrate]
@@ -279,8 +281,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
       containers:
         - name: api
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -293,6 +295,8 @@ spec:
           ports:
             - { name: http, containerPort: 8080 }
           env:
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             - name: MKC_BIND
               value: "0.0.0.0:8080"
             - name: MKC_ENV
@@ -315,7 +319,7 @@ spec:
             - name: MKC_UPLOAD_MEMORY_BYTES
               value: "536870912"
             - name: MKC_UPLOAD_BLOB_GZIP
-              value: "false"
+              value: "true"
             - name: MKC_CATALOGUE_ORIGIN
               value: "https://pr-42.preview.catalogues.invalid"
             - name: MKC_FILE_STORE
@@ -344,9 +348,9 @@ spec:
             periodSeconds: 20
           resources:
             limits:
-              memory: 1Gi
+              memory: 1536Mi
             requests:
-              cpu: 250m
+              cpu: 100m
               memory: 512Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
@@ -363,6 +367,7 @@ spec:
                     - { key: catalogue-signing-key, path: catalogue-signing-key }
               - secret:
                   name: preview-sign-in
+                  optional: true
                   items:
                     - { key: preview-sign-in, path: preview-sign-in }
 
@@ -433,8 +438,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
       volumes:
@@ -523,8 +528,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
       containers:
         - name: catalogue
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/catalogue@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -573,8 +578,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 256Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -652,8 +657,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 100m
+              memory: 256Mi
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
             - { name: tmp, mountPath: /tmp }
@@ -727,8 +732,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -780,8 +785,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -829,8 +834,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/preview-seed.yaml
@@ -872,6 +877,8 @@ spec:
                 capabilities:
                   drop: [ALL]
               env:
+                - name: MALLOC_ARENA_MAX
+                  value: "2"
                 - name: MKC_BIND
                   value: "0.0.0.0:8080"
                 - name: MKC_ENV
@@ -894,7 +901,7 @@ spec:
                 - name: MKC_UPLOAD_MEMORY_BYTES
                   value: "536870912"
                 - name: MKC_UPLOAD_BLOB_GZIP
-                  value: "false"
+                  value: "true"
                 - name: MKC_CATALOGUE_ORIGIN
                   value: "https://pr-42.preview.catalogues.invalid"
                 - name: MKC_FILE_STORE
@@ -913,8 +920,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
               volumeMounts:
                 - { name: tmp, mountPath: /tmp }
                 - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -928,10 +935,6 @@ spec:
                       name: catalogue-signing-key
                       items:
                         - { key: catalogue-signing-key, path: catalogue-signing-key }
-                  - secret:
-                      name: preview-sign-in
-                      items:
-                        - { key: preview-sign-in, path: preview-sign-in }
 
 ---
 # Source: mokly-cloud/templates/ingress.yaml
@@ -976,6 +979,28 @@ spec:
             backend:
               service:
                 name: catalogue
+                port: { name: http }
+
+---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-live
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: "pr-42.preview.api.example.invalid"
+      http:
+        paths:
+          - path: /v1/live/
+            pathType: Prefix
+            backend:
+              service:
+                name: api
                 port: { name: http }
 
 ---

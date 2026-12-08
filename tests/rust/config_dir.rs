@@ -90,9 +90,13 @@ pub fn bundle(pool: &Pool, root: &Path) -> results::Bundle {
         preparation: None,
         plan: None,
         params: Bundle {
+            vite: false,
+            vite_inputs: None,
             evaluation: None,
             entry_files: vec!["entry.ts".into()],
             stories_files: Vec::new(),
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             renderer: None,
             source_root: root.to_string_lossy().into_owned(),
             configuration_directory: ".".into(),

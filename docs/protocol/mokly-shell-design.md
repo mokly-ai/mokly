@@ -60,7 +60,8 @@ of its own padding and the end inset, so a host that sets neither sees no
 change. A host sets them only to clear its own window controls, such as the
 buttons of a desktop window at the start of the bar. Decision: the insets, not
 padding on the host's start slot, because the Mokly mark starts the bar,
-before every host slot.
+before every host slot. [Desktop window](./mokly-shell-desktop-window.md) says
+how the bar moves a desktop window without a title bar.
 
 ## Package-Owned Tokens
 
@@ -153,7 +154,8 @@ preview scheme and the compact layout.
   exists, and otherwise expands that folder in the catalogue.
 
 Inspect's head names the entry, its kind and its change status, and shows its
-description and its Details rows: Path, Source, Address, Moved from, Schemes,
+description and its Details rows: Path, Source, Story, Storybook, Address,
+Moved from, Schemes,
 Changed views, Tags, Related docs, Dependencies and Used by, in that order. A
 section named for the entry's kind, such as `Why this screen`, holds its
 rationale. Paths render as monospace chips that may wrap after each `/`; use

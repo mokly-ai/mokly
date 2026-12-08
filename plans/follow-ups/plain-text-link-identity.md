@@ -53,6 +53,12 @@
   a removed plan kept a warm Serve render while a fresh build failed with
   `link target ... does not exist`. The user's fix of 2026-10-28, in
   `e236ea78`, keyed each linked plan by existence.
+- **Related:**
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
+    the same file, `crates/mokly-graph/src/planning_resources.rs`, where
+    lines 60-62 read edges only from lowercase `.css`, `.html`, and `.htm`
+    names. There is no shared cause or fix, so neither item waits for the
+    other.
 - **Recommendation:** C. It removes the path special case. The
   review that found the problem named C as the best protection.
 - **Action:** ask the user, because C changes the rule of

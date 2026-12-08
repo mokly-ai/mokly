@@ -28,6 +28,7 @@ impl Drop for Lease {
 
 fn compiled() -> CompiledGeneration {
     CompiledGeneration {
+        vite: None,
         toolchain: "test".into(),
         metadata_identity: None,
         reuse_evidence: Arc::new(ReuseEvidence {
@@ -44,6 +45,8 @@ fn compiled() -> CompiledGeneration {
         css_modules: vec![],
         sources: BTreeMap::new(),
         peers: BTreeMap::new(),
+        storybook_react: Default::default(),
+        storybook_previews: Default::default(),
         inputs: BTreeMap::new(),
         metadata_inputs: BTreeMap::new(),
         input_directories: BTreeMap::new(),
@@ -83,6 +86,7 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
                         plan: None,
                         generation: "g".into(),
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count: 1,
                         compiled: Arc::new(compiled()),
@@ -135,11 +139,15 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
     head.request(Call::Bundle(BundleRequest {
         preparation: None,
         params: Bundle {
+            vite: false,
+            vite_inputs: None,
             source_root: "/head".into(),
             configuration_directory: ".".into(),
             entry_files: vec!["entry.tsx".into()],
             renderer: None,
             stories_files: vec![],
+            instance_name_props: None,
+            storybook_folders: Default::default(),
             module_resolution: Default::default(),
             repository_roots: vec![],
             evaluation: None,
@@ -150,6 +158,8 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
     .unwrap();
     head.request(Call::CssModules(CssModules {
         generation: "g".into(),
+        named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }))
     .unwrap();

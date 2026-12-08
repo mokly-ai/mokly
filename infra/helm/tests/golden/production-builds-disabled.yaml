@@ -77,6 +77,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 
 ---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-live
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "api-live"}'
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: api }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+
+---
 # Source: mokly-cloud/templates/workloads.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -85,6 +100,7 @@ metadata:
 spec:
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  minReadySeconds: 35
   selector:
     matchLabels: { app.kubernetes.io/name: api }
   strategy:
@@ -133,8 +149,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: api
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -147,6 +163,8 @@ spec:
           ports:
             - { name: http, containerPort: 8080 }
           env:
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             - name: MKC_BIND
               value: "0.0.0.0:8080"
             - name: MKC_ENV
@@ -168,7 +186,7 @@ spec:
             - name: MKC_UPLOAD_MEMORY_BYTES
               value: "536870912"
             - name: MKC_UPLOAD_BLOB_GZIP
-              value: "false"
+              value: "true"
             - name: MKC_GITHUB_APP_ID
               value: "123"
             - name: MKC_GITHUB_CLIENT_ID
@@ -203,9 +221,9 @@ spec:
             periodSeconds: 20
           resources:
             limits:
-              memory: 1Gi
+              memory: 1536Mi
             requests:
-              cpu: 250m
+              cpu: 100m
               memory: 512Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
@@ -286,8 +304,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
       volumes:
@@ -303,6 +321,7 @@ metadata:
 spec:
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  minReadySeconds: 35
   selector:
     matchLabels: { app.kubernetes.io/name: catalogue }
   strategy:
@@ -351,8 +370,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: catalogue
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -398,8 +417,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 256Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -516,8 +535,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -542,8 +561,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -600,8 +619,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -622,8 +641,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -680,8 +699,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -698,8 +717,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -756,8 +775,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -774,8 +793,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/maintenance.yaml
@@ -832,8 +851,8 @@ spec:
                 limits:
                   memory: 256Mi
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 25m
+                  memory: 64Mi
           containers:
             - name: maintenance
               image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -856,8 +875,8 @@ spec:
                 limits:
                   memory: 1Gi
                 requests:
-                  cpu: 250m
-                  memory: 512Mi
+                  cpu: 50m
+                  memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/ingress.yaml
@@ -880,6 +899,12 @@ spec:
     - host: "api.example.invalid"
       http:
         paths:
+          - path: /v1/live/*
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: api-live
+                port: { name: http }
           - path: /*
             pathType: ImplementationSpecific
             backend:
@@ -955,6 +980,24 @@ spec:
   healthCheck:
     type: HTTP
     requestPath: "/_health"
+    port: 8080
+    checkIntervalSec: 10
+    timeoutSec: 5
+
+---
+# Source: mokly-cloud/templates/services.yaml
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: api-live
+spec:
+  securityPolicy:
+    name: "mkc-production"
+  timeoutSec: 3600
+  connectionDraining: { drainingTimeoutSec: 30 }
+  healthCheck:
+    type: HTTP
+    requestPath: "/v1/health"
     port: 8080
     checkIntervalSec: 10
     timeoutSec: 5
@@ -1100,8 +1143,8 @@ spec:
             limits:
               memory: 256Mi
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 25m
+              memory: 64Mi
       containers:
         - name: migrate
           image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -1118,8 +1161,8 @@ spec:
             limits:
               memory: 1Gi
             requests:
-              cpu: 250m
-              memory: 512Mi
+              cpu: 50m
+              memory: 128Mi
 
 ---
 # Source: mokly-cloud/templates/bootstrap.yaml

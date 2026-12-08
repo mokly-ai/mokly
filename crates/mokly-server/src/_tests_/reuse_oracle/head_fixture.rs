@@ -19,6 +19,7 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::IdentityProcessor;
 use mokly_graph::background::BackgroundRead;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::delivery_inputs::DeliveryInputs;
 use mokly_graph::error::GraphError;
 use mokly_graph::graph::Graph;
@@ -121,6 +122,7 @@ impl Fixture {
             stylesheets: Arc::new(Compiler {
                 tree: tree.clone(),
                 repo_root: config.repo_root.clone(),
+                resolution: Default::default(),
                 resolver: Arc::new(SourceResolver {
                     settings: Default::default(),
                     tree,
@@ -128,7 +130,7 @@ impl Fixture {
                 }),
                 processor: Arc::new(IdentityProcessor),
             }),
-            cache: self.cache.clone(),
+            cache: RenderCacheHandle::new(self.cache.clone()),
             workers: Arc::new(ThreadWorkers::new(2).unwrap()),
             version: "head-reuse-test".into(),
         };

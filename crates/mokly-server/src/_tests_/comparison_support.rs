@@ -110,6 +110,7 @@ pub(crate) fn accepted(
                             rules: vec![],
                             resources: vec![],
                         },
+                        same_document: false,
                     }],
                 })
                 .to_vec(),

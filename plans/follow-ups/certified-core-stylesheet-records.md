@@ -42,9 +42,12 @@
     through their module evidence, and its settings key covers the whole
     configuration. A record without module evidence proves nothing.
   - The census of 2026-11-21 on runtime `d5f53f82c` found 0 certified
-    records everywhere. Core-only candidates: Basic 3 of 39 roots, the current
-    monorepo cloud configuration 161 of 161, and the isolated `mokly-cloud`
-    consumer at `194fdb789b243ca649a592c6488e8d56b0a32be5` 60 of 60.
+    records everywhere. It found these core-only candidates:
+    - Basic: 3 of 39 roots.
+    - The monorepo cloud catalogue of the root `mokly.config.json`: 161 of 161
+      roots.
+    - The isolated consumer of the archived repository `mokly-ai/mokly-cloud`,
+      at `194fdb789b243ca649a592c6488e8d56b0a32be5`: 60 of 60 roots.
   - Basic has 36 roots with PostCSS work and 38 PostCSS calls. Its 3
     core-only roots run no PostCSS, although its configuration names a
     PostCSS module.
@@ -54,6 +57,9 @@
     of the 161-root monorepo configuration, before PR #459 merged, had a
     249 ms CSS union. The estimated check cost is under 5 ms on Basic. Nobody
     measured it on cloud.
+  - On 2026-11-24, #488 grew the CSS files of Basic from 39 to 50. It also
+    grew the CSS files under `docs/mockups` from 39 to 83. The census and
+    the saving ceilings of this item predate that change.
 - **Problem:** No core-only record carries a positive proof that a later
   process can check every input of its compile. So a strict store can admit
   none of them.
@@ -83,9 +89,16 @@
   - A whole-configuration rule, such as "no `postcss` module". Basic shows
     core-only roots under a configured module, and an absence of module
     evidence is no positive proof.
-  - A late digest or an equal list of file names as a proof of a read.
-  - PostCSS records. They need the complete process boundary of the
-    restart item.
+  - A late digest or an equal list of file names as a proof of a read. A
+    late digest detects only edits after the capture, under
+    [Incomplete Coverage](../../docs/protocol/mokly-sidecar-postcss.md#incomplete-coverage).
+    So it cannot show the bytes that the compile read. An equal list of file
+    names proves no bytes.
+  - PostCSS records. They need a complete PostCSS process boundary, which
+    witnesses or confines every read of the PostCSS child, native reads
+    included. Option B of
+    [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md)
+    studies that boundary.
 - **Wider fix:** B. The certificate type keeps each unsupported record out of
   any strict store, whatever its configuration.
 - **Previous examples:** The bundle cache stores a durable recipe only with
@@ -99,6 +112,10 @@
     source of the stylesheet bytes and digest for Serve, build, and comparison
     reads, and it can reach `crates/mokly-render/src/stylesheet_store.rs`,
     which this item also changes. Design the two changes together.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same record files. Its option F makes each record smaller, and the
+    certificate here adds proofs to each core-only record, so both change
+    the record charge. Neither item waits for the other.
 - **Recommendation:** B, when the user wants the restart gain of catalogues
   without PostCSS. It is the only option that admits a record on proof, and
   its gain is bounded by the measured CSS union.

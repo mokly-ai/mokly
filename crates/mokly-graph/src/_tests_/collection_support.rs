@@ -17,6 +17,7 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
@@ -26,7 +27,7 @@ use crate::resource_inputs::ResourceInputsMock;
 use crate::session::{Session, SessionInput};
 use crate::styles::Matchers;
 use crate::types::{DocumentPlan, RenderGeneration};
-use crate::workers::RenderWorkersMock;
+use crate::workers::{RenderWorkers, RenderWorkersMock, ThreadWorkers};
 
 pub(super) struct Probe {
     pub(super) session: Session,
@@ -74,6 +75,36 @@ pub(super) fn probe_with_cache(
     closures: Arc<dyn ClosureInputs>,
     cache: Option<Arc<dyn RenderCache>>,
 ) -> Probe {
+    build_probe(count, closures, cache, None)
+}
+
+pub(super) fn probe_with_asset(source: Arc<Unimock>) -> Probe {
+    build_probe(
+        1,
+        Arc::new(MemoryClosureInputs::default()),
+        None,
+        Some(source),
+    )
+}
+
+pub(super) fn probe_with_asset_and_cache(
+    source: Arc<Unimock>,
+    cache: Arc<dyn RenderCache>,
+) -> Probe {
+    build_probe(
+        1,
+        Arc::new(MemoryClosureInputs::default()),
+        Some(cache),
+        Some(source),
+    )
+}
+
+fn build_probe(
+    count: usize,
+    closures: Arc<dyn ClosureInputs>,
+    cache: Option<Arc<dyn RenderCache>>,
+    asset_source: Option<Arc<Unimock>>,
+) -> Probe {
     let renders = Arc::new(Mutex::new(Vec::new()));
     let recorded = renders.clone();
     let options = Arc::new(Mutex::new(Options::default()));
@@ -81,13 +112,38 @@ pub(super) fn probe_with_cache(
     let cancelled = Arc::new(AtomicBool::new(false));
     let trigger = cancelled.clone();
     let check = cancelled.clone();
-    let mock = Arc::new(Unimock::new((
-        ResourceInputsMock::retain.each_call(matching!(_)).returns(()),
-        ResourceInputsMock::release.each_call(matching!(_)).returns(()),
-        ResourceInputsMock::paths.each_call(matching!(_)).returns(BTreeMap::new()),
-        RenderWorkersMock::run.each_call(matching!(_, _)).answers(&|_, routes, worker| routes.iter().map(|route| worker.validate(route)).collect()).at_least_times(0),
-        RenderWorkersMock::cancelled.each_call(matching!()).answers_arc(Arc::new(move |_| check.load(Ordering::SeqCst))).at_least_times(0),
-        RenderWorkersMock::capture_parallelism.each_call(matching!()).returns(2_usize),
+    let with_asset = asset_source.is_some();
+    let (source, workers): (Arc<Unimock>, Arc<dyn RenderWorkers>) = match asset_source {
+        Some(source) => (source, Arc::new(ThreadWorkers::new(1).unwrap())),
+        None => {
+            let mock = Arc::new(Unimock::new((
+                ResourceInputsMock::retain
+                    .each_call(matching!(_))
+                    .returns(()),
+                ResourceInputsMock::release
+                    .each_call(matching!(_))
+                    .returns(()),
+                ResourceInputsMock::paths
+                    .each_call(matching!(_))
+                    .returns(BTreeMap::new()),
+                RenderWorkersMock::run
+                    .each_call(matching!(_, _))
+                    .answers(&|_, routes, worker| {
+                        routes.iter().map(|route| worker.validate(route)).collect()
+                    })
+                    .at_least_times(0),
+                RenderWorkersMock::cancelled
+                    .each_call(matching!())
+                    .answers_arc(Arc::new(move |_| check.load(Ordering::SeqCst)))
+                    .at_least_times(0),
+                RenderWorkersMock::capture_parallelism
+                    .each_call(matching!())
+                    .returns(2_usize),
+            )));
+            (mock.clone(), mock)
+        }
+    };
+    let composer = Arc::new(Unimock::new(
         ComposerMock::compose.each_call(matching!(_)).answers_arc(Arc::new(move |_, request| {
             let path = &request.entry.metadata.path;
             recorded.lock().unwrap().push(path.clone());
@@ -95,31 +151,32 @@ pub(super) fn probe_with_cache(
             if options.cancel_on.as_ref() == Some(path) { trigger.store(true, Ordering::SeqCst); }
             let content = if options.invalid.contains(path) { "<a href='#missing'>Invalid</a>" }
                 else if options.cross_link && path == "page-000" { "<a href='mock:page-003#missing'>Target</a>" }
+                else if with_asset { "<img src='../../icon.png'>" }
                 else { "" };
             Ok(Composed {
                 tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{path}</title></head><body><p id=anchor>{path}</p>{content}</body></html>"))),
                 usage: CatalogueUsage::Unavailable, warnings: vec![warning(path)], resources: vec![], components: vec![], links: vec![],
             })
         })),
-    )));
+    ));
     let graph = Graph {
         inputs: DeliveryInputs {
-            resources: mock.clone(),
+            resources: source.clone(),
             closures,
             ..Default::default()
         },
-        tree: mock.clone(),
-        composer: mock.clone(),
-        stylesheets: mock.clone(),
-        cache: cache.unwrap_or_else(|| {
+        tree: source.clone(),
+        composer,
+        stylesheets: source.clone(),
+        cache: RenderCacheHandle::new(cache.unwrap_or_else(|| {
             Arc::new(Unimock::new((
                 RenderCacheMock::get.each_call(matching!(_)).returns(None),
                 RenderCacheMock::insert
                     .each_call(matching!(_, _))
                     .returns(()),
             )))
-        }),
-        workers: mock.clone(),
+        })),
+        workers,
         version: "test".into(),
     };
     let config = ResolvedConfig {
@@ -172,13 +229,15 @@ pub(super) fn probe_with_cache(
     let session = Session::new(
         &graph,
         SessionInput {
+            stylesheet_imports: Default::default(),
             stylesheet_resolution_files: Default::default(),
             stylesheet_resolution_roots: Default::default(),
+            stylesheet_text: Default::default(),
             config,
             catalogue,
             plans,
             resources: BTreeMap::new(),
-            policy: mock,
+            policy: source,
             generation_key: "test".into(),
             matchers,
             directories: vec![],

@@ -10,9 +10,11 @@ use mokly_model::evidence::ViewEvidence;
 use mokly_model::review::{EntryChangeReason, ReviewResultV8, ReviewState};
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 
+use crate::build_comparison::{CompletedPass, PassInput};
 use crate::comparison_capture;
 use crate::comparison_capture::CaptureSide;
 use crate::comparison_error::CompareResult;
+pub use crate::comparison_pipeline::view_sink::ViewSink;
 use crate::error::Result;
 use crate::move_types::Pairing;
 use crate::resource_memo::ResourceWork;
@@ -41,6 +43,8 @@ pub struct DocumentComparison {
     pub ignored_ids: Vec<String>,
     /// Ready rule and resource records, with explicit empty arrays.
     pub evidence: ViewEvidence,
+    /// Both sides have this route, and its two documents have the same bytes.
+    pub same_document: bool,
 }
 
 /// Entry classification includes pages and documents without synthetic review records.
@@ -110,6 +114,9 @@ impl fmt::Debug for ComparisonResult {
 /// One catalogue-wide policy serves every command and comparison route.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ComparisonMock))]
 pub trait Comparison: Send + Sync {
+    /// Compare uncaptured sides while the build writes and validates the views.
+    fn compare_pass(&self, input: PassInput<'_>) -> mokly_graph::error::Result<CompletedPass>;
+
     /// Validate and retain bounded base inputs before comparison begins.
     fn capture_base(&self, before: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         comparison_capture::capture(before, CaptureSide::Base).compare()

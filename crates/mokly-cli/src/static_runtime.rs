@@ -24,13 +24,16 @@ use mokly_graph::cache::RenderCache;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::upload::Publication;
 use mokly_platform::rename::{Rename, SystemRename};
+use mokly_render::runtime::Runtime;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::assembly::CatalogueAssembler;
 use mokly_static::filesystem::{Files, SystemFiles};
 use mokly_static::fingerprint::CapturedTree;
+use mokly_static::modules::preview_calls_mock;
 use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 
+use crate::pool_drain::PoolDrain;
 #[cfg(debug_assertions)]
 use crate::test_faults;
 use crate::{changes_runtime, static_setup, viewer_assets};
@@ -126,54 +129,56 @@ fn prepare(
         pinned,
     } = match setup {
         Ok(value) => value,
-        Err(primary) => {
-            let _protection = context
-                .cancellation
-                .protect_output()
-                .ok_or(BuildError::Cancelled)?;
-            return match transaction.abandon() {
-                Ok(()) => Err(primary),
-                Err(cleanup) => Err(BuildError::Cleanup {
-                    primary: Box::new(primary),
-                    cleanup: Box::new(cleanup),
-                    path: transaction.recovery_path().into(),
-                }),
-            };
-        }
+        Err(primary) => return abandon(context, transaction, primary),
     };
     *context
         .pool
         .lock()
         .unwrap_or_else(|error| error.into_inner()) = Some(services.pool.clone());
-    let drain: Arc<dyn Drain> = Arc::new(PoolDrain {
-        pool: services.pool,
-        stopped: Mutex::new(false),
-    });
+    let drain: Arc<dyn Drain> = Arc::new(PoolDrain::new(services.pool.clone()));
+    let config = match pre_installation::settle(
+        expand(config.clone(), services.runtime.as_ref(), transaction),
+        context.cancellation.as_ref(),
+    ) {
+        Ok(config) => config,
+        Err(primary) => {
+            let primary = match drain.stop() {
+                Ok(()) => primary,
+                Err(shutdown) => BuildError::Shutdown {
+                    primary: Box::new(primary),
+                    shutdown: Box::new(shutdown),
+                },
+            };
+            return abandon(context, transaction, primary);
+        }
+    };
     let render: Arc<dyn BuildService> = Arc::new(CatalogueBuild {
         inputs: Some(captured.clone()),
         changes: changes_runtime::service(
-            services.runtime.clone(),
+            &services,
             captured.clone(),
             context.cancellation.clone(),
             pinned,
-            services.reporter.clone(),
             context.phases.clone(),
             options.common.base_install_scripts_override(),
         ),
         cancellation: context.cancellation.clone(),
         graphs: services.runtime.clone(),
         config: Arc::new(LoadedConfig(config.clone())),
-        catalogue: Arc::new(Builder {
+        catalogue: Builder {
             tree: tree.clone(),
             discovery: Arc::new(Discoverer { tree: tree.clone() }),
             definitions: services.runtime,
-        }),
+        }
+        .with_preview_mock_scan(preview_calls_mock),
     });
     #[cfg(debug_assertions)]
     let render = test_faults::render(render);
     let service: &dyn StaticBuild = &static_build::Builder {
         render,
-        assembler: Arc::new(CatalogueAssembler { tree }),
+        assembler: Arc::new(CatalogueAssembler {
+            tree: captured.clone(),
+        }),
         inputs: captured,
         cancellation: context.cancellation.clone(),
         drain: drain.clone(),
@@ -188,7 +193,7 @@ fn prepare(
         .build(
             Request {
                 cwd,
-                config,
+                config: &config,
                 options,
                 viewer,
                 repository,
@@ -199,37 +204,61 @@ fn prepare(
         .map(|(artifact, _summary)| artifact)
 }
 
+fn expand(
+    mut config: ResolvedConfig,
+    runtime: &Runtime,
+    transaction: &mut dyn Transaction,
+) -> Result<ResolvedConfig, BuildError> {
+    if config.needs_storybook() {
+        runtime
+            .expand_storybook_roots(&mut config)
+            .map_err(|source| BuildError::Catalogue { source })?;
+        let roots = config
+            .roots
+            .iter()
+            .filter(|root| root.from_storybook_main())
+            .flat_map(|root| [root.directory.clone(), root.identity.clone()])
+            .collect();
+        let protected = config
+            .authored_inputs
+            .iter()
+            .cloned()
+            .chain(
+                config
+                    .storybook_read_paths()
+                    .map(|path| config.repo_root.join(path)),
+            )
+            .collect();
+        transaction
+            .protect_roots(roots, protected)
+            .map_err(|source| BuildError::Static { source })?;
+    }
+    Ok(config)
+}
+
+fn abandon<T>(
+    context: &Context,
+    transaction: &mut dyn Transaction,
+    primary: BuildError,
+) -> Result<T, BuildError> {
+    let _protection = context
+        .cancellation
+        .protect_output()
+        .ok_or(BuildError::Cancelled)?;
+    match transaction.abandon() {
+        Ok(()) => Err(primary),
+        Err(cleanup) => Err(BuildError::Cleanup {
+            primary: Box::new(primary),
+            cleanup: Box::new(cleanup),
+            path: transaction.recovery_path().into(),
+        }),
+    }
+}
+
 struct LoadedConfig(ResolvedConfig);
 impl ConfigLoader for LoadedConfig {
     fn load(&self, _: &Path, _: Option<&str>) -> mokly_catalogue::error::Result<ResolvedConfig> {
         Ok(self.0.clone())
-    }
-}
-struct PoolDrain {
-    pool: Arc<dyn SidecarPool>,
-    stopped: Mutex<bool>,
-}
-impl Drain for PoolDrain {
-    fn stop(&self) -> Result<(), BuildError> {
-        let mut stopped = self
-            .stopped
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if *stopped {
-            return Ok(());
-        }
-        *stopped = true;
-        match self.pool.shutdown() {
-            Ok(()) => Ok(()),
-            Err(source) => Err(BuildError::Rendering {
-                source: Box::new(mokly_graph::error::GraphError::Internal(
-                    mokly_graph::error::InternalError::Provider {
-                        source: Box::new(source),
-                    },
-                )),
-                warnings: Vec::new(),
-            }),
-        }
     }
 }
 struct SystemTimestamp;

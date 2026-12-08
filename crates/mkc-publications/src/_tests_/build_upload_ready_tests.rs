@@ -78,7 +78,9 @@ fn finish_with_lock(queries: impl Clause, locked: bool) -> Result<Ingested> {
         &authorization,
         &attempt(),
         &attempt().metadata.unwrap(),
-        &StoredIndex::Loaded(Box::new(super::index_fixture::current_only())),
+        &StoredIndex::Loaded(Box::new(super::index_fixture::load(
+            serde_json::to_vec(&super::index_fixture::current_document("disabled")).unwrap(),
+        ))),
     )
 }
 
@@ -100,7 +102,7 @@ fn a_changed_grant_or_build_blocks_the_ready_transaction_before_publication_writ
             1 => grant.consumed_at = Some(now()),
             2 => build.state = BuildState::Cancelled,
             3 => build.attempt += 1,
-            _ => build.lease_expires_at = Some(now()),
+            _ => build.deadline_at = Some(now()),
         }
         let result = finish((
             BuildUploadGrantsMock::build_grant

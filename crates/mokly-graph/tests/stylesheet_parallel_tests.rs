@@ -16,6 +16,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::{Bundle, IdentityProcessor, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::error::GraphError;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
@@ -234,6 +235,7 @@ fn the_first_failed_root_in_root_order_gives_the_error_when_a_later_root_fails_f
         inner: Arc::new(Compiler {
             tree: tree.clone(),
             repo_root: config.repo_root.clone(),
+            resolution: Default::default(),
             resolver: Arc::new(SourceResolver {
                 settings: Default::default(),
                 tree: tree.clone(),
@@ -252,7 +254,7 @@ fn the_first_failed_root_in_root_order_gives_the_error_when_a_later_root_fails_f
             fragments: Arc::new(DeferredFragments),
         }),
         stylesheets: stylesheets.clone(),
-        cache: Arc::new(MemoryCache::new(1024 * 1024, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0))),
         workers: Arc::new(ThreadWorkers::new(3).unwrap()),
         version: "fixture".into(),
     };

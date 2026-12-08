@@ -9,6 +9,7 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorker};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::Closure;
+use mokly_graph::collection::CaptureObserver;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::{GraphError, Result};
 use mokly_graph::workers::{
@@ -81,6 +82,11 @@ impl SourceTree for CancellableTree {
         }
         self.inner.prefetch(paths)
     }
+    fn hint_projections(&self, paths: &[PathBuf]) {
+        if !self.cancellation.requested() {
+            self.inner.hint_projections(paths);
+        }
+    }
     fn read_public(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<u8>> {
         self.check(path)?;
         self.inner.read_public(path)
@@ -143,6 +149,9 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
 }
 
 impl RenderWorkers for CancellableWorkers {
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        self.inner.capture_observer()
+    }
     fn capture_window(
         &self,
         limit: usize,

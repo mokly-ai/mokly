@@ -1,0 +1,32 @@
+# The plan-step size conflict rule is unstated
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from the branch `calummoore/conductive-batched-upload-plan-oc1h`, a problem outside the scope that the check of review finding 8 found.
+- **Location:** `docs/protocol/cloud/publication-ingest.md:109-116`, `docs/protocol/mokly-export-ownership.md:104-115`.
+- **Reason:** `main` already gives this answer, in `crates/mkc-publications/src/reservation/reserve.rs:137-141` at commit `41d89192c`, and the branch keeps it, so the missing requirement is not part of the branch's change.
+
+- **Terms:**
+  - **Plan request:** the first upload request of `mokly publish`. It sends the envelope, the ownership marker and the catalogue index, and it reserves every declared file.
+  - **Blob request:** a later upload request that sends the bytes of one declared hash.
+  - **Ownership marker:** `.mokly-export-artifact`, the file that declares every exported file with its path, its SHA-256 hash and its size.
+- **Background:**
+  - The plan request rejects a plan whose marker gives one hash two different sizes. It answers HTTP 400 `upload-invalid-bundle`, also when the project has no stored copy of that hash. The size check is at `crates/mkc-publications/src/reservation/reserve.rs:138-142`.
+  - The rejection table of `crates/mkc-publications/src/_tests_/reservation_batch_tests.rs` pins it, in the rows "conflicting lengths for a new hash" (lines 136-141) and "deleting before conflicting lengths for a new hash" (lines 142-147).
+  - Archive validation accepts such a plan today: `plan_with_conflicting_lengths` in `crates/mkc-publications/src/_tests_/reservation_fixture.rs:210-229` builds one through the real `ContractValidator`.
+  - `docs/protocol/cloud/publication-ingest.md:109-116` says only that "a declared size that differs from the project's existing copy of the same hash is an invalid bundle".
+  - The marker table of `docs/protocol/mokly-export-ownership.md:104-115` lists a length mismatch only as "400 on that Blob", the answer of the blob request.
+- **Problem:** No protocol doc states that the plan request rejects two sizes for one hash in one plan.
+- **Impact if no action:** A later change could move this check to the blob request or drop it, and no requirement would say which answer is right. A correct client never sends such a plan, so users do not meet it.
+- **Root question:** Which protocol doc states the answer of the plan request to a marker that gives one hash two sizes?
+- **Options:**
+  - **A.** Add one requirement sentence to `docs/protocol/cloud/publication-ingest.md`, next to the rule for a stored copy: a plan whose marker gives one hash two sizes is an invalid bundle. Cost: one sentence, and the protocol doc review of the user. Effort: Small.
+  - **B.** Add a row to the marker table of `docs/protocol/mokly-export-ownership.md` for two sizes of one hash, with the answer of the plan request. Cost: the Mokly export protocol then states a rule that only Mokly Cloud enforces. Effort: Small.
+  - **C.** Keep the protocol silent and rely on the unit test. Cost: no requirement guards the answer. Effort: Small.
+- **Left out:** Rejecting the conflict when the archive is validated, before the reservation. A plan whose lower hash is being collected would then get 400 where it gets 503 today.
+- **Wider fix:** None, because one missing sentence causes it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same rejection path. Its option A changes what a rejected plan writes, and a plan that gives one new hash two sizes must keep its 400 answer there.
+- **Recommendation:** A. The ingest protocol already holds the rule for a stored copy, so the rule of the plan request belongs next to it.
+- **Action:** ask the user, because A adds a requirement to a protocol doc, and the user reviews each new requirement.

@@ -51,6 +51,15 @@ ends in `.ts`.
 [Platform model](./platform-model.md#projects-and-visibility) defines the
 config path grammar.
 
+## Live Channel
+
+`GET /v1/live/projects/{projectId}`, operation `openLiveChannel`, upgrades the
+request to the WebSocket of one project and answers 101. It is an operation of
+the document, like every route. A refused upgrade answers with the
+`rpc-error` envelope and a reason of the catalogue below.
+[Live channel](./live-channel.md) defines its authentication, its messages,
+its limits and its close codes.
+
 ## Trusted Proxies
 
 [REST trusted proxies](./rest-proxies.md) defines verified client-IP selection,
@@ -73,13 +82,13 @@ implemented operation.
 | `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`              |
 | `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                        |
 | `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant or OAuth admission, or a GitHub or Stripe provider rate limit; positive Retry-After seconds        | —                                        |
-| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage                                                                                           | —                                        |
+| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage or full preview password queue                                                            | —                                        |
 | `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`              |
 | `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}` |
 | `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}` |
 | `last-owner`                   | `failed-precondition` | 400  | Mutation would remove the last workspace owner                                                                                   | —                                        |
 | `csrf-rejected`                | `permission-denied`   | 403  | Missing or mismatched Origin or CSRF token                                                                                       | —                                        |
-| `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic-link or preview sign-in credential                                                                    | —                                        |
+| `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic link, or a preview password that the preview's verifier does not accept                               | —                                        |
 | `magic-link-expired`           | `failed-precondition` | 400  | Unused link reached its expiry deadline                                                                                          | —                                        |
 | `magic-link-used`              | `failed-precondition` | 400  | Previously consumed magic link, including a concurrent loser                                                                     | —                                        |
 | `desktop-grant-invalid`        | `bad-request`         | 400  | Desktop grant, challenge or verifier is malformed, unknown, expired, used or mismatched                                          | —                                        |
@@ -87,7 +96,7 @@ implemented operation.
 | `token-revoked`                | `unauthenticated`     | 401  | Deferred: publishing bearer credential was revoked                                                                               | —                                        |
 | `invitation-expired`           | `failed-precondition` | 400  | Invitation reached its acceptance deadline                                                                                       | —                                        |
 | `already-member`               | `already-exists`      | 409  | Active membership, pending invitation or direct grant already exists                                                             | —                                        |
-| `operation-unavailable`        | `unavailable`         | 503  | Operation is deferred, required catalogue metadata is unavailable, or GitHub, preview sign-in or billing configuration is absent | —                                        |
+| `operation-unavailable`        | `unavailable`         | 503  | Deferred, missing catalogue metadata, absent GitHub, preview sign-in or billing settings, or relay awaits its first subscription | —                                        |
 | `migrations-pending`           | `unavailable`         | 503  | Database has unapplied migrations embedded in the running API                                                                    | —                                        |
 | `method-not-allowed`           | `bad-request`         | 400  | HTTP method unsupported on a registered path                                                                                     | —                                        |
 | `payload-too-large`            | `payload-too-large`   | 413  | Request body exceeds its operation limit                                                                                         | —                                        |

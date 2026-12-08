@@ -1,5 +1,7 @@
 # Static Build
 
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture, and their strict check still runs before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass.
+
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and
@@ -13,8 +15,10 @@ control, and host configuration. `build` uploads nothing, fetches nothing from
 Git, and performs no commit, push, npm publication, or hosting-account
 operation. `publish` is the one command that uploads: it runs this same build
 into its own private directory outside the repository, then runs the
-[upload exchange](./mokly-upload.md). Nothing reads the output back. No
-command writes into the repository except `build` into its output directory.
+[upload exchange](./mokly-upload.md). Only `publish` reads its own installed
+output back for its upload under the
+[consistent publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
+No command writes into the repository except `build` into its output directory.
 
 ## Command
 
@@ -90,9 +94,12 @@ deployment file.
 `build` includes Changes unless `--no-changes` is given. It resolves the base
 ref and `HEAD`, pins their merge base once, renders the base side from that
 commit's Git tree under the [comparison contract](./mokly-comparison.md#sides),
-and writes one complete comparison generation. Entry-level Changes attribution
-and every screen comparison use that one commit, the same current documents,
-and the same source-capture and resource-comparison exclusions. The index carries `base`,
+and writes one comparison generation that holds the before side. Under the
+[generation rule](./mokly-comparison-serving.md#generation-and-serving), the
+after side reads the current documents.
+Entry-level Changes attribution and every screen comparison use that one
+commit, the same current documents, and the same source-capture and
+resource-comparison exclusions. The index carries `base`,
 `baseCommit`, `changesStatus: "ready"`, and the `comparisonUrl` of the
 generation's root; removed screens, pages, documents, components, and variants
 keep their base context under [removed previews](./mokly-removed-previews.md),
@@ -120,63 +127,36 @@ Changes; Serve's watcher ignores the same paths.
 `build` validates the output boundary and the existing ownership marker, and
 reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
-renders. It resolves the base commit without changing the checkout. With
-`--strict`, a warning fails the build before any write.
+renders. It resolves the base commit without changing the checkout. Every
+build writes to its private stage during the
+[view pass](./mokly-build-pass.md), with or without Changes. With `--strict`,
+a warning fails the build in its
+[closing work](./mokly-build-pass-closing.md#closing-work), after the view
+pass and before installation, so its output directory stays unchanged.
+
+`build` writes each output file to its private stage as soon as it makes the
+file. Output assembly holds the bytes of one resource or public file at a time,
+while it writes that file. It holds its views in the
+[window of the view pass](./mokly-build-pass.md#window). The comparison output holds
+at most 16 MiB of before documents that repeat a current document, until it
+knows which ones the before side embeds. The output also holds up to 8 MiB
+of serialized base view usage for closing projection. It keeps excess
+document bytes and usage in the private stage. Scratch files stay private.
+It keeps the path, size, and digest of each written file until it writes
+the ownership marker.
+It keeps the catalogue index and the entry details until it fixes the
+deployment identity. The memory of assembly therefore grows with the number of
+output files and entries and with the worker count, not with the total bytes of
+the output. The source reads that the build keeps for its input checks are
+outside this rule. The stage becomes the output only at installation.
+Decision: the build streams its output to the stage. Holding the complete
+output in memory before the first write was rejected, because that memory
+grows with the catalogue and has no limit.
 
 ### Input Fingerprint
 
-`build` fingerprints its inputs: every inventoried source, the configuration,
-the renderer module, the configured stylesheets, the authored closure, and
-the membership of every root. Root membership is captured when the build
-starts, before catalogue preparation. An edit to a fingerprinted input during
-the build aborts with `export-invalid` and the instruction to build again.
-The earlier output stays in place instead of mixing generations.
-
-Root membership includes matching regular files and folder records under the
-discovery rules. Each root uses its own file patterns and resolved directory
-identity. Child symlinks do not add root members or linked-directory walks.
-The output and reservation directories are excluded by both logical and
-resolved paths. Unrelated repository files do not participate. Explicit
-inventoried inputs and reached closure files participate even beneath
-excluded directory names. A selected path resolves inside the real
-repository, and the fingerprint hashes the bytes of its target.
-
-Installed stylesheets that Mokly resolves itself, their `url()` assets, the
-`package.json` files that this resolution reads, PostCSS plugin modules, and
-the package manifests that PostCSS module resolution names participate. The
-fingerprint excludes JavaScript modules that the sidecar bundles from
-`node_modules`, files under `node_modules` that a PostCSS plugin reports,
-`.gitignore` and the Git index, ancestor `tsconfig.json` files, ancestor
-`package.json` files that PostCSS module resolution does not name, missing
-resolution candidates, the file list of a directory that a PostCSS plugin
-reports, files that a PostCSS plugin reads without reporting them, and files
-that a render callback reads without an import. An edit to one of these
-during a build is not detected. These include an installed stylesheet that a
-PostCSS plugin inlines. Decision: the fingerprint covers only the build's
-inputs. A walk of every repository file was rejected because it hashes
-unrelated files on every build and stops a build when an unrelated file
-changes.
-
-The baseline of a bundled JavaScript module is the digest of the exact bytes
-that the sidecar bundled. The baseline of every other input is its first
-captured digest. A later read never replaces a baseline. A PostCSS input also
-counts as changed when it conflicts with a read witness of the
-[PostCSS evidence contract](./mokly-sidecar-postcss.md#read-evidence),
-including a changed target with equal bytes. Bundled modules and PostCSS
-witnesses are compared before document callbacks run. PostCSS coverage stays
-incomplete under its [coverage rules](./mokly-sidecar-postcss.md#incomplete-coverage),
-so an edit between an unobserved read and its capture is not detected. An
-opaque CSS asset follows the
-[asset delivery rules](./mokly-imported-styles-assets.md#validation-and-the-render-cache):
-a mismatch with its first captured digest is an input change.
-
-An unreadable input or directory has a fixed unreadable marker. Catalogue
-discovery and validation report required-input failures first. An unreadable
-excluded input does not fail the fingerprint check unless its marker changes.
-
-Before installation, `build` checks every input again: root membership,
-unreadable markers, resolved identities, and digests. Any change from a
-captured baseline aborts with the input-change outcome above.
+The input fingerprint continues in
+[Static Build Input Fingerprint](./mokly-export-fingerprint.md).
 
 ### Assembly And Installation
 
@@ -210,9 +190,8 @@ file content is exposed:
 [mokly/export-invalid] The output path "<path>" is not portable. Rename that file or folder, then build again.
 ```
 
-JSON permits DEL and the C1 controls as literal characters, so any category
-Cc character still present in that string is written as lowercase `\uXXXX`
-before it reaches the terminal.
+A category Cc character that the JSON string still holds, such as DEL or a
+C1 control, is written as lowercase `\uXXXX` before it reaches the terminal.
 
 ## Publish
 
@@ -220,7 +199,7 @@ before it reaches the terminal.
 private directory outside the repository. No option names that output. The
 `Mokly publish build` line of the [terminal errors contract](./mokly-terminal-errors.md) reports the output path. The command then
 uploads the result under the [upload contract](./mokly-upload.md). It needs a
-clean checkout, fails on warnings only with `--strict` before it writes or uploads, and
+clean checkout, fails on warnings only with `--strict` before installation and upload, and
 `publish --no-changes` builds current-only. Private-directory retention and
 cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 
@@ -228,6 +207,5 @@ cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 
 Output confinement and ownership reservations follow the separate
 [safety contract](./mokly-export-safety.md). The output inventory and the
-imported CSS capture continue in
-[Static Build Public Files And Package Boundary](./mokly-export-public-files.md);
+imported CSS capture continue in the [public files contract](./mokly-export-public-files.md);
 the [ownership marker](./mokly-export-ownership.md) records exact file bytes.

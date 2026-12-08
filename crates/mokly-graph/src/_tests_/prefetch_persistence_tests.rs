@@ -6,6 +6,7 @@ use mokly_catalogue::render_sources::RenderSource;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{MemoryCache, RenderCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::document_store::{DocumentStoreMock, OfferOutcome, Persistence, ReadOutcome, StoreKey};
 use crate::types::RenderGeneration;
@@ -101,7 +102,7 @@ fn early_documents_are_offered_after_validation_with_cache_charges_intact() {
     let offers = Arc::new(Mutex::new(Vec::new()));
     let offered = offers.clone();
     let state = Arc::get_mut(&mut probe.session.state).unwrap();
-    state.cache = cache.clone();
+    state.cache = RenderCacheHandle::new(cache.clone());
     state.inputs.persistence = Some(Persistence {
         javascript: None,
         store: Arc::new(Unimock::new((

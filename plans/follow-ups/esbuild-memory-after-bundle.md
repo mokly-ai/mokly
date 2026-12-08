@@ -109,6 +109,11 @@
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md):
     its option D can test whether returning bundler memory removes added
     demand of early base work.
+  - [sidecar-shutdown-keeps-esbuild.md](./sidecar-shutdown-keeps-esbuild.md):
+    the same esbuild service. A sidecar with Storybook's merged Vite setup
+    kept two esbuild services answering pings after its `shutdown` reply, and
+    did not exit. Its option C can call `stop()` at `shutdown`.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same cause. The sidecars of the view pass live through the whole pass, so they keep their esbuild memory at its low point.
 - **Recommendation:** E. It frees the largest idle service at the startup
   peaks and costs no edit. B and D cost edit time or end the kept context.
 - **Action:** fix after merge, apply E, because no open branch owns the

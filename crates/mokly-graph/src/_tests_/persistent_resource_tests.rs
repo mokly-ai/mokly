@@ -7,6 +7,7 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::collection::ComparisonCollectorMock;
 use crate::document_store::{DocumentStoreMock, Persistence, ReadOutcome};
 use crate::error::GraphError;
@@ -104,7 +105,7 @@ fn side(allowed: bool) -> (Session, Arc<Artifact>) {
         tree: source,
         composer: Arc::new(Unimock::new(())),
         stylesheets: original.stylesheets.clone(),
-        cache: Arc::new(MemoryCache::new(1024 * 1024, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0))),
         workers: Arc::new(Unimock::new(
             RenderWorkersMock::document
                 .some_call(matching!(_, _))
@@ -115,8 +116,10 @@ fn side(allowed: bool) -> (Session, Arc<Artifact>) {
     let session = Session::new(
         &graph,
         SessionInput {
+            stylesheet_imports: original.stylesheet_imports.clone(),
             stylesheet_resolution_files: original.stylesheet_resolution_files.clone(),
             stylesheet_resolution_roots: original.stylesheet_resolution_roots.clone(),
+            stylesheet_text: Default::default(),
             config: original.config.as_ref().clone(),
             catalogue: original.catalogue.as_ref().clone(),
             plans: original.plans.as_ref().clone(),

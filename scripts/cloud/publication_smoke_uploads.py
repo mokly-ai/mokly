@@ -73,10 +73,10 @@ def marker_rejections(api, project, secret, files):
         changed = marker(files, schemaVersion=version)
         refused = plan(api, project, secret, plan_archive(changed), 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.18.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
         assert "data" not in refused["error"]
     entry = {"path": "index.html", "sha256": "0" * 64, "size": 1}
-    for entries in [[dict(entry, path="p" + str(index) + ".html") for index in range(20_000)],
+    for entries in [[dict(entry, path="p" + str(index) + ".html") for index in range(60_000)],
                     [dict(entry, size=64 * 1024 * 1024 + 1)]]:
         changed = marker(files, files=entries)
         assert reason(plan(api, project, secret, plan_archive(changed), 413)) == "upload-too-large"
@@ -102,7 +102,7 @@ def content_rejections(api, project, secret, files):
             for version in [5, 8]]:
         refused = plan(api, project, secret, body, 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.18.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
         assert "data" not in refused["error"]
     extra = archive(dict({name: files[name] for name in names}, **{"index.html": files["index.html"]}))
     invalid = [extra, plan_archive(envelope(files, branch="unlisted-digest"))]
@@ -147,7 +147,7 @@ def idempotency(api, project, token, files):
     assert api.sql("SELECT count(*) FROM publication_files f JOIN publications p ON p.id=f.publication_id WHERE p.project_id='" + project["id"] + "' AND p.state='failed'") == "0"
     assert api.sql("SELECT count(*) FROM blobs b WHERE b.ref_count<>(SELECT count(*) FROM publication_files f WHERE f.project_id=b.project_id AND f.blob_hash=b.hash)") == "0"
     connections = int(api.sql("SELECT count(*) FROM pg_stat_activity WHERE application_name='mkc_api_smoke' AND pid<>pg_backend_pid()"))
-    assert connections <= 9
-    print("MEASURE concurrent publication writes: retained_api_database_connections=" + str(connections) + " pool_capacity=8 health_capacity=1")
+    assert connections <= 11, connections
+    print("MEASURE concurrent publication writes: retained_api_database_connections=" + str(connections) + " pool_capacity=8 health_capacity=1 relay_capacity=2")
     print("PASS keep-first completion: one 201, superseded 200, repeated completion statuses, empty replay plans and reference counts")
     return first

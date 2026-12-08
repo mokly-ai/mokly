@@ -38,15 +38,20 @@ it carries only the identity and the two legal links.
   40px.
 - **Mark**. The wordmark sits inside the panel, 32px above the title. The brand
   belongs to the form the reader came for, not to a header that holds one link.
-  It leaves for the site's home on the logged-out screens and is inert once the
-  user is signed in; the mark and the wordmark keep the design and the colours
-  that [Shell brand](../mokly-shell-brand.md) defines.
+  It leaves for the site's home on the logged-out screens. Once the user is
+  signed in, it opens `/dashboard`, which returns them to their last project
+  or to the step they left; the mark and the wordmark keep the design and the
+  colours that [Shell brand](../mokly-shell-brand.md) defines.
 - **Title**. One line of `heading3` in sentence case, one color, 32px above the
   body. An optional 13px muted line sits under it only when it changes a
   decision.
 - **Body**. One column, 20px between fields, every action full width. Entry
   stacks the GitHub action in the `secondary` tone with its mark, the `or`
-  rule, the email field, then the one `primary` submit. In the desktop app's
+  rule, the email field, then the one `primary` submit. Where the
+  configuration answer names a shared account, sign in adds a second `or`
+  rule, the **Password** field and a `secondary` action named for that
+  account, as [Preview sign-in](./preview-sign-in.md#sign-in-section)
+  defines, so the submit stays the one `primary`. In the desktop app's
   window, entry draws only its one `primary` action, which opens the browser,
   as [Desktop sign-in](./desktop-sign-in.md#entry-screen) defines. A step
   pairs its `primary` with at most one `secondary` alternative when there is a

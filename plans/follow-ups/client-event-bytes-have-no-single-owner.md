@@ -1,0 +1,43 @@
+# Client event bytes have no single owner
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-25, from the implementation review of the branch `calummoore/live-channel-foundation-implementation-n1hi`, finding 4, "Valid client events can miss remote replicas". Its finding check added options D and E, and it named D with E as the wider fix. Round 2 of that review raised the same problem again as finding 12. On 2026-12-03 Cal chose option B, which that branch applied. This item keeps the wider fix D with E.
+- **Location:** `crates/mkc-live/src/connection.rs:87-115` (`submit`), `crates/mkc-live/src/limits.rs:9-10` (`MAX_CLIENT_MESSAGE_BYTES`), `crates/mkc-api/src/live/socket.rs:137`, `crates/mkc-live-pg/src/payload.rs:13` (`PAYLOAD_LIMIT`) and `:33-83` (`encode`), and `crates/mkc-live-interface/src/messages.rs:40-49` (`ClientEvent`).
+- **Reason:** Option B already gives every replica the same events, and the wider fix changes the event type, the socket writer, and the relay encoder, which the build notices of the live channel do not need.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Client event:** a message from one live socket that the server passes to the other sockets of its project, on every replica.
+  - **Live relay:** `PostgresRelay` in `crates/mkc-live-pg`. It passes the client events of each 50-millisecond tick to the other replicas through the Postgres channel `mkc_live_relay`.
+  - **Admission:** the step in which `Connection::submit` in `crates/mkc-live/src/connection.rs` accepts a client message and queues it for the next tick.
+- **Background:**
+  - The "Limits" section of `docs/protocol/cloud/live-channel.md` accepts a client message of at most 4,096 bytes. Since the decision of 2026-12-03 by Cal, the same limit applies to the event as the server writes it for delivery. The server closes the socket with code 1009 when either size exceeds the limit.
+  - `submit` parses the received text into `ClientEvent`, whose fields are `serde_json` values (`crates/mkc-live-interface/src/messages.rs:40-49`). It then serializes the event with `serde_json::to_vec` only to measure it, and it refuses an event over 4,096 bytes (`crates/mkc-live/src/connection.rs:101-104`).
+  - Each socket serializes each outbound message again (`crates/mkc-api/src/live/socket.rs:137`). So a project with many local sockets writes each event once for each socket.
+  - The relay encoder serializes each event again, to measure it and to build the payload (`crates/mkc-live-pg/src/payload.rs:33-83`). A relay payload stays under 7,900 bytes (`PAYLOAD_LIMIT` at `crates/mkc-live-pg/src/payload.rs:13`), because Postgres refuses a payload of 8,000 bytes or more.
+  - These writes give the same bytes only because they use the same `serde_json` settings on the same value. `serde_json` writes some numbers longer than a client sent them, for example `1e15` as `1000000000000000.0`. The output of `JSON.stringify` does not grow when `serde_json` writes it again.
+  - The event limit lives in `crates/mkc-live/src/limits.rs:10`, and the payload limit in `crates/mkc-live-pg/src/payload.rs:13`. Nothing in the code ties the two limits together. An event of 4,096 bytes fits in one payload with the relay envelope today.
+  - The Postgres test `two_hubs_receive_committed_notices_and_every_split_event` in `crates/mkc-live-pg/tests/postgres_tests.rs` sends an event of exactly 4,096 bytes through the relay, and the remote socket receives it. The test skips on a machine without Postgres, and CI always runs it.
+  - The route test `a_client_event_that_grows_past_the_limit_closes_with_1009` in `crates/mkc-api/tests/live/route_tests.rs` sends a frame of 4,031 bytes with 800 numbers `1e14`. The server writes that event as 14,431 bytes, so it closes the socket with 1009, and no peer receives the event.
+  - Since 2026-12-03, the relay also marks the project of each event that cannot fit in a relay payload. Its next transaction carries the mark, and the other replicas send `resync` to their sockets of that project.
+  - No client event kind exists yet. The API starts its hub with an empty kind list (`live_event_kinds` at `crates/mkc-api/src/application.rs:109`). The presence plan, `plans/live-presence-cursors.md`, adds the first kinds, `cursor` and `view`.
+- **Problem:** The server writes each client event many times: once to measure it at admission, once for each local socket, and once in the relay encoder. Each copy matches the others only because one `serde_json` setting writes them all. The event limit and the relay payload limit live in two crates, and nothing in the code ties them together.
+- **Impact if no action:** A busy project spends work on each event for each local socket. A later change to one writer, or to one of the two limits, can let admission accept an event that a delivery path sends larger or drops.
+- **Root question:** How can admission, local delivery, and the relay use the same bytes and the same limit for each client event?
+- **Options:**
+  - **D.** Serialize each event once at admission, keep that server-written text with the event, and apply the 4,096-byte limit to that text. Send the same text to the local sockets and in the relay messages, so each socket sends the stored text and serializes nothing again. Cost: a type change in `mkc-live-interface`, the hub, the socket writer, and the relay encoder. Effort: Medium.
+  - **E.** Move the client event limit from `crates/mkc-live/src/limits.rs:10` into `mkc-live-interface`, next to `ClientEvent`. Add a test of `encode` in `crates/mkc-live-pg/src/_tests_/payload_tests.rs` that encodes an event at that limit, with the full relay envelope, into one payload. Use it with D. Effort: Small.
+- **Left out:**
+  - A, which keeps the validated text of the client in the event, now fails the goal. Since 2026-12-03 the limit applies to the event as the server writes it, so the text of the client would be a second encoding.
+  - C, which splits each oversized event across relay messages, has nothing to carry. An event that passes admission fits in one relay payload.
+  - Option B, the size check of the written event at admission, is in force since 2026-12-03.
+  - A higher Postgres payload limit does not exist, because Postgres refuses payloads of 8,000 bytes or more.
+  - The `arbitrary_precision` feature of `serde_json` breaks `crates/mkc-mokly-contract/src/json_integer.rs`, which relies on `visit_f64`.
+  - No change keeps three writers that agree only because they share one setting, so the class can return.
+  - The item has two options because D and E are the two parts of the wider fix, and the other approaches fail the goal.
+- **Wider fix:** D, with E. One server-written text then serves admission, local delivery, and the relay, and one owner holds the byte budget that admission and the relay share.
+- **Previous examples:** `plans/follow-ups/bundle-response-single-encoding.md` records another path that must measure and send the same encoding.
+- **Recommendation:** D, with E. D removes the repeated writes, and E keeps the two limits in step. D best protects the codebase.
+- **Action:** fix after merge, apply D with E, because option B already gives every replica the same events, and D changes the event type that the presence work will use.

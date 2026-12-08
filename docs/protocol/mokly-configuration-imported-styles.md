@@ -1,5 +1,7 @@
 # Imported CSS Configuration
 
+Status: A stylesheet that a PostCSS plugin inlines through its own package lookup bypasses the layout order. See the [PostCSS package import follow-up](../../plans/follow-ups/postcss-inlined-package-imports.md).
+
 Continuation of [Mokly Configuration](./mokly-configuration.md). The
 [imported stylesheet contract](./mokly-imported-styles.md) owns delivery and
 the [error catalogue](./mokly-imported-styles-errors.md) owns diagnostics.
@@ -12,7 +14,8 @@ bundles every local delivery root:
 - configured `stylesheets` rules: local paths, config-relative, or HTTP(S)
   URLs, with the scheme-specific lists and the `$componentStylesheets` marker
   of the [configuration contract](./mokly-configuration.md#shape);
-- stylesheets that entry modules and the renderer import, which the
+- stylesheets that entry modules, the renderer, and the
+  [preview files](./mokly-storybook.md#storybook-folders) of stories import, which the
   [sidecar](./mokly-sidecar.md#bundling) reports in the module graph and the
   core delivers under the imported stylesheet contract;
 - component-declared local stylesheet roots under the
@@ -20,7 +23,10 @@ bundles every local delivery root:
 
 A local stylesheet, its `@import` chain, and its `url()` assets are transformed by the consumer's PostCSS module when `postcss` is set, then
 bundled under the [bundling rules](./mokly-imported-styles.md#bundling).
-Serve answers the bundle from memory, and `build` writes it into `--out`.
+Under the
+[Vite adapter](./mokly-vite-adapter-styles.md#stylesheet-transforms), the
+project's Vite setup transforms each local stylesheet in place of the PostCSS
+module. Serve answers the bundle from memory, and `build` writes it into `--out`.
 Nothing is written into the repository. The
 [renderer stylesheet contract](./mokly-rendering.md#renderer-stylesheets)
 owns the complete stylesheet list of a document and its order, including
@@ -48,11 +54,17 @@ dependency contract is
 
 ## Loader Boundaries
 
-Mokly owns `.css` and `.module.css` handling. At those keys,
+Mokly owns `.css` and `.module.css` handling. Under the Vite adapter, this
+handling also covers Vite's other stylesheet languages, such as `.scss` and
+`.module.scss`. At the `.css` and `.module.css` keys,
 `moduleResolution.loaders` accepts only `"empty"`: `.css` skips both plain
 and module CSS, while `.module.css` skips only module CSS and its class map.
-Opted-out CSS stays inventoried as a watched source. A `file` loader on
-another JavaScript-imported asset fails `build`. A consumer `css` loader on any
+Under the [Vite adapter](./mokly-vite-adapter.md#replaced-settings), these
+opt-outs cover every stylesheet language.
+Opted-out CSS stays inventoried as a watched source. Without the adapter, the
+[JavaScript asset import rules](./mokly-imported-assets.md#imported-types) say
+when a `file` loader at another key delivers the file and when it fails the
+bundle. A consumer `css` loader on any
 extension is rejected at config validation because it would emit an
 undelivered sibling stylesheet; rename the input to `.css` or use a
 JavaScript-safe loader. Configured and component-declared local stylesheets and PostCSS inputs
@@ -63,3 +75,13 @@ JavaScript inside selected dependency roots are also allowed under the
 names and no catalogue source attribution.
 Authored public CSS enters a document only through the
 [referenced asset closure](./mokly-public-closure.md).
+
+## Workspace Package Imports
+
+Mokly applies the
+[workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
+to CSS `@import` targets after it selects the package export or main field.
+CSS tries the same [layout order](./mokly-comparison-packages.md#layout-order)
+as JavaScript, with the entries of `moduleResolution.sourcePackages`. A base
+that starts no sidecar uses the same order. The mapped stylesheet keeps its
+`.css` extension.

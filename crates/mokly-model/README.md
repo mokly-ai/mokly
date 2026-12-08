@@ -11,8 +11,8 @@ depends on it. It has no internal crate dependency and performs no file IO.
   [format inventory](../../docs/protocol/mokly-format-versions.md) lists them.
 - Own shared output shapes, output file admission, and one pure marker writer
   for build and publish.
-- Encode canonical JSON with recursive UTF-16 key order, two-space indentation,
-  explicit empty values, omitted absent optionals, and a final LF.
+- Encode canonical JSON with recursive UTF-16 key order, no whitespace between
+  tokens, explicit empty values, omitted absent optionals, and a final LF.
 - Validate the JSON Schema 2020-12 prop profile and complete JSON props with
   one validator on `jsonschema`.
 - Own the review result, change snapshot, in-memory comparison records, and
@@ -29,23 +29,19 @@ exact JSON Pointer. HTML uses `html-front-matter` or `html-attribute`.
 JavaScript and stories use `component-schema` or `component-props`.
 
 `output` defines the ownership marker, upload metadata, repository identity,
-and immutable file inventory. `Artifact::finalize` takes an admitted
-`Inventory` and optional upload metadata, and writes the marker last. It
-retains the typed ownership inventory and upload metadata beside the finalized
-bytes. Plain builds pass no metadata. Both
+and finalized static output. `Artifact` holds the destination, typed ownership
+entries, and optional upload metadata. The static writer and the upload
+client use `Ownership::bytes` to serialize the marker. Both
 `mokly-static` and `mokly-publish` use these shapes without a dependency on
 each other. The marker parser checks persisted ownership before an existing
 output directory can be replaced. The publication client reuses the finalized
 inventory and checks upload file-count and file-size limits.
 
-`Inventory` holds admitted ordinary output files. Ordinary files are all
-regular output files except the marker and the upload metadata. Only
-`Inventory::insert` adds a file to an `Inventory`. It checks the portable path
-and the 64 MiB regular-file limit. It also rejects exact, case, and
-directory-prefix collisions with admitted paths and the marker path. An
-`AdmissionError` names the rejected path. `Paths` applies the same path checks
-to final filesystem write paths without file bytes. The upload metadata and
-the marker keep their own byte limits at their writers.
+`Paths::insert_file` checks the portable path and the 64 MiB regular-file
+limit. It also rejects exact, case, and directory-prefix collisions with
+admitted paths and the marker path. An `AdmissionError` names the rejected
+path. `Paths::insert` checks paths alone when the writer reserves a name or
+admits a file whose size it already checked.
 
 Canonical encoding preserves array order. Each shape owner supplies the entry
 kind/path order, authored variant order, instance/slot key order, and region
@@ -81,6 +77,8 @@ The optional detail-root `reasons` uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
 Ready included entries carry it even when their usage workspace is unavailable.
+The generated detail view also carries the optional `sameDocument` marker
+defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.md#entry-detail).
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
@@ -90,8 +88,10 @@ relationships, and union field placement. They ignore additive unknown
 fields in public records. Prop schemas still reject unknown keywords.
 The readers inspect the original JSON for private evidence and unsafe public
 paths before they discard unknown fields. The privacy walk permits authored
-props and schema property names. It limits depth to 128 and visits to
-5,000,000. The existing `index` and `detail` readers stay strict and reject
+props and schema property names. It limits visits to 5,000,000. It limits the
+depth of the record structure to 128 levels. Authored prop data takes the
+256-level depth bound of the JSON decoder instead, because its tagged form
+nests deeper. The existing `index` and `detail` readers stay strict and reject
 unknown fields through their re-encode comparison.
 
 `detail_context::read` validates a current detail against its installed index.
@@ -99,7 +99,10 @@ It checks identity, deployment, revision, kind, exact views, and reason presence
 against ready included membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
 recomputes the shared props, instance, and slot keys, and checks references,
-cycles, input order, locations, and physical ranges. Historical callers supply
+cycles, input order, locations, and physical ranges. It also checks each slot
+name against the declared slots of the receiving component. An instance of a
+stories entry, whose index record carries `story`, skips the schema check and
+accepts every slot name. Historical callers supply
 the component schemas of the base catalogue. A structural detail read alone
 cannot validate relationships that need this context.
 
@@ -130,7 +133,9 @@ actual-instance `implementation` reason does not alter own view states.
 `routes` owns Rust artifact routes and portable relative URL operations,
 including comparison generation, snapshot-side, and removed-preview paths.
 
-`inference::infer` builds closed schemas from own and merged variant props.
+`inference::infer` builds a closed schema from one list of
+[complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A
+top-level key is required when every set contains it.
 `data::merge_props` replaces top-level keys only. `wire_props` and `wire_decode`
 encode and decode tagged public props, including negative zero. Derived controls
 use the same binary64 values as the core. Plain prop decoding rounds integers
@@ -178,7 +183,7 @@ use serde_json::json;
 fn encode() -> Result<()> {
     let value = json!({"z": [], "a": {}});
     let bytes = canonical::to_string(&value)?;
-    assert_eq!(bytes, "{\n  \"a\": {},\n  \"z\": []\n}\n");
+    assert_eq!(bytes, "{\"a\":{},\"z\":[]}\n");
     Ok(())
 }
 ```
@@ -190,6 +195,11 @@ cargo test -p mokly-model
 cargo xtask generate-types
 ```
 
+A snapshot test of canonical JSON shows the bytes through
+`canonical_view::pretty`. It returns an indented view only when the bytes are
+canonical, so the view still pins every byte. Tests of other crates enable it
+with the `test-support` feature in their dev-dependencies.
+
 ### Key Code
 
 - [`src/versions.rs`](./src/versions.rs) holds every independent format
@@ -197,6 +207,8 @@ cargo xtask generate-types
 - [`src/canonical.rs`](./src/canonical.rs) provides `to_string`, the
   canonical JSON encoder, and `detail_preimage`, the zeroed canonical bytes
   shared by detail hashing and Serve publication.
+- [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
+  readable snapshot view of checked canonical JSON, under `test-support`.
 - [`src/validation.rs`](./src/validation.rs) defines `PropValidator`, the one
   validator for the `PropSchema` profile of
   [`src/prop_schema.rs`](./src/prop_schema.rs) and for complete props.
@@ -207,6 +219,10 @@ cargo xtask generate-types
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
+- [`src/public_records.rs`](./src/public_records.rs) defines the index
+  entry records, including `CatalogueStory` for Storybook components.
+- [`src/storybook.rs`](./src/storybook.rs) defines `StorybookEntry`, the
+  normalized entry that the sidecar and catalogue discovery share.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,
@@ -224,15 +240,12 @@ cargo xtask generate-types
   of another variant.
 - [`src/review.rs`](./src/review.rs) and [`src/snapshot.rs`](./src/snapshot.rs)
   define `ReviewResultV8` and `CatalogueChangeSnapshotV4`.
-- [`src/output/mod.rs`](./src/output/mod.rs) holds the shared output shapes,
-  and `Artifact::finalize` in [`src/output/artifact.rs`](./src/output/artifact.rs)
-  takes an admitted `Inventory` and writes the ownership marker last.
-- [`src/output/inventory.rs`](./src/output/inventory.rs) defines `Inventory`,
-  whose `insert` admits one ordinary output file or returns an
-  `AdmissionError` with the rejected path.
-- [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the
-  portable-path and collision check that `Inventory` and the final filesystem
-  write check share.
+- [`src/output/artifact.rs`](./src/output/artifact.rs) defines `Artifact`, the
+  finalized destination and its ownership and upload metadata.
+- [`src/output/ownership.rs`](./src/output/ownership.rs) parses and serializes
+  the shared ownership marker.
+- [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
+  portable-path, collision, and file-size check.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate` and
   `catalogue_modules`, which return the declarations that
   `cargo xtask generate-types` writes.

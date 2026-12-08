@@ -3,11 +3,14 @@
 use std::fmt;
 use std::mem;
 
+use crate::allocation::block_bytes;
 use crate::closure::Closure;
-use crate::collection_charge;
 use crate::comparison_proof::ContentIdentity;
 use crate::document_codec::EncodedView;
+use crate::document_error;
 use crate::error::{GraphError, InternalError, Result};
+use crate::packed_closure::PackedClosure;
+use crate::packed_view::PackedView;
 use crate::types::ComparisonDocument;
 
 /// Encoding boundary supplied by a collector, including any checking wrapper.
@@ -30,46 +33,71 @@ impl ComparisonEncoder for DocumentEncoder {
         _route: &str,
         input: &ComparisonDocument,
     ) -> Result<(EncodedView, ContentIdentity)> {
-        match EncodedView::encode_identified(&input.artifact) {
-            Ok(document) => Ok(document),
-            Err(source) => Err(GraphError::Internal(InternalError::Provider {
-                source: Box::new(source),
-            })),
-        }
+        graph_codec(EncodedView::encode_identified(&input.artifact))
     }
 }
 
-/// One encoded view waiting for its route's capture turn.
+/// One packed view waiting for its route's capture turn.
 pub struct EncodedComparisonDocument {
-    /// Exact compressed document bytes, tree, and composition metadata.
-    pub document: EncodedView,
+    /// Exact compressed document payload and packed composition facts.
+    pub document: PackedView,
     /// Exact codec input identity for retained equal-document admission.
     pub identity: ContentIdentity,
-    /// Validated authored resources and comparison evidence.
-    pub closure: Closure,
+    /// Packed authored resources and comparison evidence.
+    pub closure: PackedClosure,
 }
 
 impl EncodedComparisonDocument {
-    /// Encode and release one transient decoded input on its current worker.
+    /// Encode and pack one transient decoded input on its current worker.
     pub fn encode(
         route: &str,
         input: ComparisonDocument,
         encoder: &dyn ComparisonEncoder,
     ) -> Result<Self> {
-        let (document, identity) = encoder.encode(route, &input)?;
+        let (document, identity, closure) = release(route, input, encoder)?;
         Ok(Self {
-            document,
+            document: graph_codec(PackedView::pack(document))?,
             identity,
-            closure: input.closure,
+            closure: graph_codec(PackedClosure::pack(closure))?,
         })
     }
 
     /// Charge the queued input beside already retained views in the same bound.
     pub fn retained_bytes(&self, route: &str) -> usize {
-        256 + route.len()
-            + self.document.retained_bytes()
-            + mem::size_of::<ContentIdentity>()
-            + collection_charge::closure(&self.closure)
+        charge(route, &self.document, &self.closure)
+    }
+}
+
+/// Room for one view's slot in a collection of kept views, beyond the inline
+/// sizes that the charge already counts.
+pub const VIEW_SLOT_BYTES: usize = 256;
+
+/// Charge one waiting or kept view: its allocator blocks, its inline sizes, and
+/// [`VIEW_SLOT_BYTES`] for its slot among the kept views.
+pub fn charge(route: &str, document: &PackedView, closure: &PackedClosure) -> usize {
+    VIEW_SLOT_BYTES
+        + block_bytes(route.len())
+        + mem::size_of::<ContentIdentity>()
+        + document.retained_bytes()
+        + closure.retained_bytes()
+}
+
+/// Encode one input and release its decoded artifact before packing allocates.
+fn release(
+    route: &str,
+    input: ComparisonDocument,
+    encoder: &dyn ComparisonEncoder,
+) -> Result<(EncodedView, ContentIdentity, Closure)> {
+    let (document, identity) = encoder.encode(route, &input)?;
+    Ok((document, identity, input.closure))
+}
+
+pub(crate) fn graph_codec<T>(result: document_error::Result<T>) -> Result<T> {
+    match result {
+        Ok(value) => Ok(value),
+        Err(source) => Err(GraphError::Internal(InternalError::Provider {
+            source: Box::new(source),
+        })),
     }
 }
 
@@ -78,7 +106,7 @@ impl fmt::Debug for EncodedComparisonDocument {
         formatter
             .debug_struct("EncodedComparisonDocument")
             .field("encoded_bytes", &self.document.bytes())
-            .field("closure", &self.closure)
+            .field("closure_retained_bytes", &self.closure.retained_bytes())
             .finish()
     }
 }

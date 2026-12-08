@@ -4,18 +4,20 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildError;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::{Mode, Style, bounded};
 use mokly_cli::redaction::Redactor;
+use mokly_cli::render_counts::CountedComparison;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::base_render::{Changes, ChangesService, GitSourceFactory, selected_base};
 use mokly_compare::base_selection::{BaseLookup, GitBaseLookup, PinnedBase};
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::{Step, Steps};
-use mokly_compare::comparison_types::ComparisonResult;
+use mokly_compare::comparison_types::{Comparison, ComparisonResult};
 use mokly_compare::error::Result;
 use mokly_compare::extraction_snapshots::ProcessSnapshots;
 use mokly_compare::locations::{OnceReporter, plain_line};
@@ -28,19 +30,18 @@ use mokly_git::system::SystemRunner;
 use mokly_git::tree::Limits;
 use mokly_graph::types::RenderGeneration;
 use mokly_platform::processes::SystemProcessGroups;
-use mokly_render::runtime::Runtime;
 use mokly_static::fingerprint::InputTree;
 
 use crate::base_dependencies::NativeDependencies;
 use crate::changes_base::NativeBase;
 use crate::changes_static::StaticBase;
+use crate::render_runtime::Services;
 
 pub(super) fn service(
-    runtime: Arc<Runtime>,
+    services: &Services,
     inputs: Arc<dyn InputTree>,
     cancellation: Arc<dyn Cancellation>,
     pinned: Option<Arc<PinnedBase>>,
-    reporter: Arc<dyn Reporter>,
     phases: Arc<dyn Phases>,
     install_scripts: Option<bool>,
 ) -> Arc<dyn ChangesService> {
@@ -48,6 +49,17 @@ pub(super) fn service(
         command: cancellation.clone(),
         token: Token::default(),
     });
+    let engine: Arc<dyn Comparison> = Arc::new(Engine {
+        moves: Arc::new(Detector),
+        css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
+    });
+    let comparison = match &services.counts {
+        Some(counts) => Arc::new(CountedComparison {
+            inner: engine,
+            counts: counts.clone(),
+        }),
+        None => engine,
+    };
     let changes = Arc::new(Changes {
         lookup: Arc::new(GitBaseLookup {
             repositories: repositories(token.clone()),
@@ -61,19 +73,16 @@ pub(super) fn service(
         provider: Arc::new(NativeBase {
             validation: None,
             admission: Arc::new(StaticBase { inputs }),
-            runtime,
+            runtime: services.runtime.clone(),
             cancellation,
             freshness: None,
             dependencies: Arc::new(NativeDependencies {
                 routing: None,
                 cancellation: token,
-                reporter,
+                reporter: services.reporter.clone(),
             }),
         }),
-        comparison: Arc::new(Engine {
-            moves: Arc::new(Detector),
-            css: Arc::new(MemoryParsedCss::new(64 * 1024 * 1024)),
-        }),
+        comparison,
         steps: Arc::new(PhaseSteps(phases.clone())),
     });
     Arc::new(PhasedChanges {
@@ -127,6 +136,18 @@ struct PhasedChanges {
     install_scripts: Option<bool>,
 }
 impl ChangesService for PhasedChanges {
+    fn prepare_build(
+        &self,
+        mut working: mokly_compare::base_render::WorkingBase<'_>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<mokly_compare::base_render::BuildBase> {
+        self.phases.start(Phase::Comparing(
+            selected_base(working.config, working.base).into(),
+        ));
+        working.install_scripts = self.install_scripts;
+        self.changes.prepare_build(working, warnings)
+    }
+
     fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         self.changes.capture_head(head)
     }
@@ -137,11 +158,12 @@ impl ChangesService for PhasedChanges {
         base: Option<&str>,
         head: Arc<dyn RenderGeneration>,
         _: Option<bool>,
+        warnings: &mut Vec<Warning>,
     ) -> Result<ComparisonResult> {
         self.phases
             .start(Phase::Comparing(selected_base(config, base).into()));
         self.changes
-            .classify(config, base, head, self.install_scripts)
+            .classify(config, base, head, self.install_scripts, warnings)
     }
 }
 

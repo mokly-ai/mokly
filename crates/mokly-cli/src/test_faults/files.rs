@@ -1,5 +1,6 @@
 //! Debug fault injection delegates every unaffected filesystem operation.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -47,16 +48,12 @@ impl Files for Injected {
                 return Err(failure(path));
             }
         }
-        if path.components().any(|part| part.as_os_str() == "stage") {
-            if self.faults.has("stage-signal") {
-                let _ = self.faults.gate("stage-signal");
-                return Err(failure(path));
-            }
-            if self.faults.has("stage") {
-                return Err(failure(path));
-            }
-        }
+        self.check_stage_write(path)?;
         self.inner.write(path, bytes)
+    }
+    fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
+        self.check_stage_write(path)?;
+        self.inner.create_file(path)
     }
     fn unlink(&self, path: &Path) -> Result<()> {
         if path.components().any(|part| part.as_os_str() == "backup")
@@ -84,5 +81,20 @@ impl Files for Injected {
             return Err(failure(path));
         }
         self.inner.remove_stage(path)
+    }
+}
+
+impl Injected {
+    fn check_stage_write(&self, path: &Path) -> Result<()> {
+        if path.components().any(|part| part.as_os_str() == "stage") {
+            if self.faults.has("stage-signal") {
+                let _ = self.faults.gate("stage-signal");
+                return Err(failure(path));
+            }
+            if self.faults.has("stage") {
+                return Err(failure(path));
+            }
+        }
+        Ok(())
     }
 }

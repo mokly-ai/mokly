@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::Warning;
 use mokly_git::identity::ObjectId;
 use mokly_git::repository::Repository;
 use mokly_git::tree::Limits;
@@ -11,6 +12,7 @@ use mokly_graph::prefetch::PrefetchGuard;
 use mokly_graph::types::RenderGeneration;
 use mokly_source_interface::tree::SourceTree;
 
+pub use crate::base_for_build::{BuildBase, WorkingBase};
 use crate::base_freshness::PreparationInputs;
 use crate::base_retention::{BaseRetentionRequest, BaseReuse, KeptBase};
 use crate::base_selection::{BaseLookup, PinnedBase};
@@ -171,16 +173,24 @@ pub trait BaseProvider: Send + Sync {
 /// Build and Serve call the same base-selection service.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ChangesServiceMock))]
 pub trait ChangesService: Send + Sync {
+    /// Prepare the pinned base for a static view pass without capturing it.
+    fn prepare_build(
+        &self,
+        working: WorkingBase<'_>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<BuildBase>;
+
     /// Validate and retain the working-tree head before static output reads it.
     fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>>;
 
-    /// Select the merge base once, prepare sources, and compare with the supplied head.
+    /// Compare with the merge base and retain head import warnings on either outcome.
     fn classify(
         &self,
         config: &ResolvedConfig,
         base: Option<&str>,
         head: Arc<dyn RenderGeneration>,
         install_scripts: Option<bool>,
+        warnings: &mut Vec<Warning>,
     ) -> Result<ComparisonResult>;
 }
 
@@ -201,6 +211,14 @@ pub struct Changes {
 }
 
 impl ChangesService for Changes {
+    fn prepare_build(
+        &self,
+        working: WorkingBase<'_>,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<BuildBase> {
+        self.prepare_for_build(working, warnings)
+    }
+
     fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
         self.comparison.capture_head(head)
     }
@@ -211,8 +229,9 @@ impl ChangesService for Changes {
         base: Option<&str>,
         head: Arc<dyn RenderGeneration>,
         install_scripts: Option<bool>,
+        warnings: &mut Vec<Warning>,
     ) -> Result<ComparisonResult> {
-        self.classify_base(config, base, head, install_scripts)
+        self.classify_base(config, base, head, install_scripts, warnings)
     }
 }
 

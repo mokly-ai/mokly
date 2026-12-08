@@ -24,7 +24,7 @@ resource "google_sql_database_instance" "this" {
   database_version    = "POSTGRES_16"
   deletion_protection = true
   settings {
-    tier                        = var.environment == "production" ? "db-custom-2-7680" : "db-custom-1-3840"
+    tier                        = "db-custom-1-3840"
     edition                     = "ENTERPRISE"
     availability_type           = var.environment == "production" ? "REGIONAL" : "ZONAL"
     disk_type                   = "PD_SSD"
@@ -34,6 +34,17 @@ resource "google_sql_database_instance" "this" {
     database_flags {
       name  = "cloudsql.iam_authentication"
       value = "on"
+    }
+    # This tier defaults to 100 connections. At six replicas per workload,
+    # count 11 sessions per API pod (8 store, 1 readiness, 2 relay), 8 per
+    # catalogue pod and 1 per maintenance job.
+    # With one surge and one outgoing pod per workload, the total is
+    # 8 * 11 + 8 * 8 + 3 = 155. An eviction or autoscaler change can add a
+    # second outgoing pod per workload, giving 9 * 11 + 9 * 8 + 3 = 174.
+    # Keep four more slots for a fourth job and three superuser connections.
+    database_flags {
+      name  = "max_connections"
+      value = "178"
     }
     ip_configuration {
       ipv4_enabled    = false

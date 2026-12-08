@@ -10,6 +10,8 @@ definition provider boundary.
 ## Responsibilities
 
 - Resolve `mokly.config.json` and config-relative input paths.
+- Expand each root without `dir` into the roots of its Storybook `main.*`
+  through an injected reader.
 - Walk roots once per pass and preserve each matched file's root owner.
 - Parse HTML front matter, YAML use cases, Markdown metadata, and folder records.
 - Derive paths, flatten variants, validate schemas and props, and resolve flows.
@@ -28,7 +30,8 @@ fails its check, and the `config-invalid` message names the symlink.
 Config-relative parent segments are accepted when their normalized lexical
 paths and physical targets stay inside the resolved `repoRoot`. PostCSS path,
 suffix, and regular-file checks use the catalogued `config-invalid` diagnostics
-before a sidecar starts. Git root validation belongs to the Git boundary.
+before a sidecar starts. Under the Vite adapter, only the lexical `postcss`
+checks run, and the field resolves no module. Git root validation belongs to the Git boundary.
 The [configuration contract](../../docs/protocol/mokly-configuration.md)
 owns the accepted fields, the path rules, and the stylesheet matcher warnings.
 
@@ -40,8 +43,8 @@ and base dependency selection read package roots in this form, so a working
 tree and a Git tree name the same package root. A symbolic link before `..`
 does not change that root, and the manifest check reads only it.
 
-Loading gives each configured module, the renderer and the PostCSS module,
-one resolved form. It removes `.`, `..`, and empty segments first, as
+Loading gives each configured module one resolved form, which
+`ResolvedModules` holds. It removes `.`, `..`, and empty segments first, as
 `repository_path` does. The source tree then resolves that path, and the
 resolved form is the repository-relative path of the file that it reaches.
 The working tree follows symbolic links, so `link/renderer.tsx` gives
@@ -51,12 +54,26 @@ links, so a module path that it accepts keeps its lexical form.
 form. Validation messages still repeat the authored values, and the authored
 inputs still hold both the lexical and the physical path of each module.
 
-`mokly-render` and `mokly-graph` read the renderer and the PostCSS module in
-the resolved form, which is the form in which the module graph names each
-module. Bundle requests, render input keys, the renderer's stylesheet root
-and link, and the module that each PostCSS request names use that form.
+`mokly-render` and `mokly-graph` read each configured module from
+`ResolvedModules` in the resolved form, which is the form in which the module
+graph names each module. Bundle requests, render input keys, the stylesheet
+roots and links of the renderer, and the module that each PostCSS request
+names use that form.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
+
+`config_validation::parse` checks `moduleResolution.sourcePackages` with the
+shipped schema. It then normalizes the folders of each entry and rejects an
+entry that names one build folder twice, with `config-invalid` at the
+position of that folder. `SourcePackage` holds one entry: `Disabled` for
+`false`, or `Folders`, a map from build folder to source folder.
+`ResolvedConfig::source_packages` returns the entries of one configuration.
+When `mokly-cli` loads the base configuration of a comparison, it keeps the
+working entries beside it in `ResolvedModules.working_source_packages`.
+`mokly-render` then passes the entries of each render in the
+[layout order](../../docs/protocol/mokly-comparison-packages.md#layout-order).
+The [source package rules](../../docs/protocol/mokly-configuration-module-resolution.md#source-packages)
+own the accepted values.
 
 `WorkingTree` is the working-tree `SourceTree` adapter. It uses the shared
 `dunce` path spelling, so output confinement and input rechecks use matching
@@ -70,6 +87,36 @@ so an aliased output directory stays outside the entry inventory.
 subdirectories and symlinks. Excluded files remain protected source inputs.
 The inventory stores lexical paths, physical aliases, file kinds, and root
 ownership. Later stages reuse it instead of walking again.
+
+A root that names a Storybook folder and has no `dir` needs its `main.*`
+before discovery. `storybook_roots::expand` replaces each such root with one
+root for each `stories` entry, in order. It reads the entries through the
+injected `StorybookReader`, which `mokly-render` implements with a sidecar
+call. Roots with `storybook.url` also use it for story IDs. Each folder shares
+one read in the pass. The shared glob compiler handles Storybook's `(a|b)`,
+`@(a|b)`, and `?(a|b)` alternatives. It checks path safety without expanding
+combinations of alternatives. Each expanded root keeps the index of its
+configured root. The overlap error and
+`SourcePolicy` name that configured root, and the empty-root check covers all
+the roots of one configured root together. An expanded root selects only
+stories files. When two entries of one configured root reach the same file or
+folder record, the first entry owns it. After all walks of one configured
+root, `Discoverer` applies the exclusions of every folder record to every
+selected file. A record takes its path from the deepest entry whose directory
+holds the record and that owns a story kept below the record's directory.
+If no such entry exists, it uses the deepest entry directory that holds the
+record. Folder records compare directories by resolved location, as the
+overlap check does.
+
+Expansion adds the local files read during root discovery to the authored inputs,
+under the reported path
+and under the in-repository path that the source tree projects it to, and
+`ResolvedConfig::storybook_inputs` gives every observed version and absence
+from all loaded folders. Each main record also keeps the dependency directories
+that its load used. `ResolvedConfig::storybook_discovery_dependency_directories`
+gives the directories of the folders that select sources. `Discoverer` rejects
+a root that still needs its `main.*`. See the
+[Storybook main file rules](../../docs/protocol/mokly-storybook-main.md).
 
 `Builder` implements `CatalogueBuilder`. It produces `PreparedCatalogue`: a
 validated in-memory model, private HTML and Markdown bodies, variant slot
@@ -170,7 +217,8 @@ duplicate rules of the [build warnings contract](../../docs/protocol/mokly-build
 
 ## Quick Start
 
-Inject a source tree and the JavaScript definition provider:
+Inject a source tree, the JavaScript definition provider, and the Storybook
+reader:
 
 ```rust
 use std::path::Path;
@@ -179,15 +227,18 @@ use mokly_catalogue::config::{ConfigLoader, Loader};
 use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_catalogue::discovery::Discoverer;
 use mokly_catalogue::preparation::{Builder, CatalogueBuilder, PreparedCatalogue};
+use mokly_catalogue::storybook_roots::{self, StorybookReader};
 use mokly_source_interface::tree::SourceTree;
 
 fn prepare(
     tree: Arc<dyn SourceTree>,
     definitions: Arc<dyn DefinitionProvider>,
+    storybook: &dyn StorybookReader,
     cwd: &Path,
 ) -> mokly_catalogue::error::Result<PreparedCatalogue> {
     let loader: &dyn ConfigLoader = &Loader { tree: tree.clone() };
-    let config = loader.load(cwd, None)?;
+    let mut config = loader.load(cwd, None)?;
+    storybook_roots::expand(&mut config, tree.as_ref(), storybook)?;
     let builder: &dyn CatalogueBuilder = &Builder {
         discovery: Arc::new(Discoverer { tree: tree.clone() }),
         tree,
@@ -223,9 +274,17 @@ The property test of the source maps over the vendored HTML corpus lives in
   which find and load the configuration into a `ResolvedConfig`.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
   shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
-  which holds the resolved renderer and PostCSS module paths.
+  which holds the resolved path of each configured module and, beside a base
+  configuration, the working `sourcePackages` entries.
+  `ViteConfig` is the `vite` switch, and `ViteOptions` is its object form. The
+  [configuration contract](../../docs/protocol/mokly-configuration.md#shape)
+  gives their accepted values. `ResolvedConfig::vite` tells whether a side
+  compiles JavaScript through its project's Vite setup.
+- [`src/config_validation.rs`](./src/config_validation.rs) provides `parse`,
+  which validates the configuration text against the shipped schema and the
+  semantic rules, and normalizes the folders of each `sourcePackages` entry.
 - [`src/config_inputs.rs`](./src/config_inputs.rs) confines local inputs at
-  load and resolves the renderer and the PostCSS module.
+  load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
   paths, and `package_roots` in that form. Its `renderer` and `postcss`
@@ -234,11 +293,40 @@ The property test of the source maps over the vendored HTML corpus lives in
   resolved repository root.
 - [`src/config_links.rs`](./src/config_links.rs) provides `link_error`, which
   names the symlink that keeps a failed root or package root from resolving.
+- [`src/storybook_roots.rs`](./src/storybook_roots.rs) defines
+  `StorybookReader`, the boundary that reads the `stories` entries of one
+  `main.*`. Its `StorybookStories` result holds the normalized entries,
+  input evidence, and dependency directories. `expand` replaces each root
+  without `dir` with the roots of those entries and registers each input that the read
+  reports, and also the projected in-repository path of each present input.
+  `ResolvedConfig::storybook_entries` gives description the normalized entries
+  by Storybook folder.
+- [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
+  published Storybook URL and prepares each story page's catalogue metadata.
+  `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`
+  project each root's effective Storybook folder for render and comparison keys.
+- [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
+  including Storybook alternatives.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
+  [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.
+  [`src/discovery_folders.rs`](./src/discovery_folders.rs) applies exclusions
+  and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
   `Builder`, which prepare one validated `PreparedCatalogue` per pass, with
-  its shared `prop_validators`.
+  its shared `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
+  that tells whether a preview file's text calls `sb.mock()`, such as
+  `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
+  builder that it returns scans the selected preview file of the Storybook
+  folder of each root with stories. Each preview file that calls `sb.mock()`
+  gives one `storybook-mock-without-vite` warning.
+- [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
+  variant props. Inference and validation use the same
+  [complete props](../../docs/protocol/mokly-entry-props.md#one-model) of the
+  parent and of each variant, resolved once.
+- [`src/prepare_parent.rs`](./src/prepare_parent.rs) prepares the shared
+  schema. It infers the schema from those complete props, or it compiles the
+  declared schema and validates those props against it.
 - [`src/definition_provider.rs`](./src/definition_provider.rs) defines
   `DefinitionProvider`, the boundary that describes JavaScript definitions.
 - [`src/working_tree.rs`](./src/working_tree.rs) defines `WorkingTree`, the
@@ -267,7 +355,7 @@ The property test of the source maps over the vendored HTML corpus lives in
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
   records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON
   quoting helper for catalogue warning messages, with the escapes of the build
-  warnings contract.
+  warnings contract. `STORY_RENDER_FAILED` identifies a saved story error document.
 
 ### Related Docs
 

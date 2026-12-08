@@ -9,7 +9,10 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { accentColor } from "../helpers/comparison_catalogue.js";
 
-import { test } from "./serve_comparison_test.js";
+import {
+  closeReadOnlyCatalogue,
+  test,
+} from "./serve_comparison_read_only_test.js";
 import {
   expectPresentedPane,
   loadComparison,
@@ -17,11 +20,13 @@ import {
   selectedRequests,
 } from "./serve_comparison_ui.js";
 import {
-  chooseVariant,
+  openVariant,
   chooseViewport,
   openPanelTab,
   setFrames,
 } from "./workspace_actions.js";
+
+test.afterAll(closeReadOnlyCatalogue);
 
 /** A frame of the canvas, named `name`, that holds a compared document. */
 function comparedFrame(page: Page, name: RegExp): Locator {
@@ -110,12 +115,12 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   const requests = selectedRequests(page);
   await page.goto(`/view/${card}/`);
   await chooseViewport(page, "mobile");
-  await chooseVariant(page, "Featured");
-  // The wide canvas selects Featured's frame in place, on the set's route.
+  await openVariant(page, "Featured");
+  // The row opens Featured's own route, which selects its frame in the set.
   await expect(
     page.getByRole("button", { name: "Featured · Light", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
+  await expect(page).toHaveURL(new RegExp(`/view/${featured}/`, "u"));
   await openPanelTab(page, "Changes");
   await loadComparison(page, "Overlay");
   const featuredFrame = comparedFrame(page, /^Featured · Light\b/u);
@@ -147,9 +152,12 @@ test("saved variant selection and refresh keep each compared row's comparison sc
     expect(request.searchParams.size).toBe(index < 2 ? 1 : 2);
   for (const request of requests.slice(2))
     expect(request.searchParams.get("refresh")).toBe("1");
-  // The parent keeps Overlay and its own comparison: its row requests nothing.
-  await openPanelTab(page, "Inspect");
-  await chooseVariant(page, "Card");
+  // The parent keeps Overlay and its own comparison: its page requests
+  // nothing. Side by side compares the shown route's first frame, so the
+  // catalogue's Card row opens Card's page.
+  await page
+    .locator(`nav.mbk-nav a[data-nav-row][data-entry-id="${card}"]`)
+    .click();
   await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
   await openPanelTab(page, "Changes");
   await page.getByRole("button", { name: "Side by side", exact: true }).click();

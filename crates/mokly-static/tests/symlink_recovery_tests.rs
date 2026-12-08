@@ -5,8 +5,6 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
 use mokly_platform::rename::{Rename, SystemRename};
 use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
@@ -43,21 +41,24 @@ fn a_captured_symlink_is_retained_and_never_restored_as_a_directory() {
     let temporary = TempDir::new().unwrap();
     let root = dunce::canonicalize(temporary.path()).unwrap();
     let output = root.join("site");
-    let mut files = Inventory::default();
-    files
-        .insert("index.html".into(), b"old".as_slice().into())
-        .unwrap();
-    let old = Artifact::finalize(output.clone(), files, None).unwrap();
-    fs::create_dir(&output).unwrap();
-    for file in &old.files {
-        fs::write(output.join(&file.path), &file.bytes).unwrap();
+    let earlier = OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
     }
+    .open(&output, boundary(&root))
+    .unwrap();
+    let mut stage = earlier.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"old").unwrap();
+    stage.finish(None).unwrap();
+    earlier.install(&Active).unwrap();
     let writer = OutputTransactions {
         files: Arc::new(SystemFiles),
         rename: Arc::new(Substitute),
     };
     let transaction = writer.open(&output, boundary(&root)).unwrap();
-    transaction.stage(&old, &Active).unwrap();
+    let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"old").unwrap();
+    stage.finish(None).unwrap();
     let Error::Recovery { path, .. } = transaction.install(&Active).unwrap_err() else {
         panic!("recovery required")
     };
@@ -65,6 +66,39 @@ fn a_captured_symlink_is_retained_and_never_restored_as_a_directory() {
     assert!(!output.exists());
     assert_eq!(fs::read(root.join("original/index.html")).unwrap(), b"old");
 }
+#[test]
+fn a_retargeted_discovery_root_blocks_installation_after_staging() {
+    let temporary = TempDir::new().unwrap();
+    let root = dunce::canonicalize(temporary.path()).unwrap();
+    let output = root.join("site");
+    let stories = root.join("stories");
+    let library = root.join("library");
+    fs::create_dir(&library).unwrap();
+    std::os::unix::fs::symlink(&library, &stories).unwrap();
+
+    let mut transaction = OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
+    }
+    .open(&output, boundary(&root))
+    .unwrap();
+    transaction
+        .protect_roots(vec![stories.clone(), library], vec![])
+        .unwrap();
+    let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"head").unwrap();
+    stage.finish(None).unwrap();
+
+    fs::remove_file(&stories).unwrap();
+    std::os::unix::fs::symlink(&root, &stories).unwrap();
+    assert!(matches!(
+        transaction.install(&Active),
+        Err(Error::Destination { path }) if path == output
+    ));
+    assert!(!output.exists());
+    assert!(!transaction.recovery_path().exists());
+}
+
 #[test]
 fn symlinked_namespace_owner_and_output_do_not_authorize_a_reservation() {
     for kind in ["namespace", "owner", "output"] {

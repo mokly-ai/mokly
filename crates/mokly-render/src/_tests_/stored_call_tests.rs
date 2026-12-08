@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::fragments::MemoFragments;
 use mokly_graph::key::NodeKey;
 use mokly_graph::render_inputs::RenderKeys;
@@ -36,7 +37,7 @@ fn stored_fragment_calls_keep_source_root_current_generation_and_exact_transport
             generation: "current".into(),
             source_root: "/exact/head".into(),
         }),
-        Arc::new(Unimock::new(())),
+        RenderCacheHandle::new(Arc::new(Unimock::new(()))),
     );
     for kind in [
         RenderKind::Screen,

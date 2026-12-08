@@ -8,11 +8,68 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorkerMock};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::render_class::RenderClass;
-use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, ThreadWorkers};
+use mokly_graph::workers::{
+    ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers, RenderWorkersMock, ThreadWorkers,
+};
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{CaptureCapacityMock, CaptureWorkers};
+use crate::render_counts::CaptureCounts;
+
+use super::{CaptureCapacityMock, CaptureWorkers, CountedWorkers};
+
+#[test]
+fn counted_workers_forward_prefetch_to_the_inner_workers() {
+    let workers = CountedWorkers {
+        inner: Arc::new(Unimock::new(
+            RenderWorkersMock::prefetch_tasks
+                .some_call(matching!(2, _))
+                .returns(())
+                .once(),
+        )),
+        counts: Arc::new(CaptureCounts::new(Arc::new(Unimock::new(())))),
+    };
+    workers.prefetch_tasks(2, &Unimock::new(()));
+}
+
+#[test]
+fn early_renders_share_capture_threads() {
+    let capture: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
+    let workers = CaptureWorkers {
+        inner: capture.clone(),
+        capture: capture.clone(),
+        capacity: Arc::new(Unimock::new(
+            CaptureCapacityMock::capacity
+                .each_call(matching!())
+                .returns(1_usize),
+        )),
+    };
+    let ids = Arc::new(Mutex::new(Vec::new()));
+    let recorded = ids.clone();
+    let task = Unimock::new(
+        ComparisonTaskMock::run
+            .each_call(matching!(0))
+            .answers_arc(Arc::new(move |_, _| {
+                recorded.lock().unwrap().push(thread::current().id());
+            }))
+            .n_times(2),
+    );
+    let mut consumer = Unimock::new((
+        CaptureConsumerMock::admit
+            .each_call(matching!(_))
+            .answers(&|_, index| index == 0),
+        CaptureConsumerMock::complete
+            .each_call(matching!(_))
+            .returns(true),
+    ));
+
+    workers.capture_window(1, &task, &mut consumer);
+    workers.prefetch_tasks(1, &task);
+
+    let ids = ids.lock().unwrap();
+    assert_eq!(ids.len(), 2);
+    assert_eq!(ids[0], ids[1], "Serve early renders use the capture pool");
+}
 
 #[test]
 fn a_base_capture_wait_leaves_the_foreground_worker_available() {

@@ -9,7 +9,7 @@ use mokly_catalogue::preparation::CatalogueBuilderMock;
 use mokly_compare::base_render::{ChangesService, ChangesServiceMock};
 use mokly_compare::error::Error;
 use mokly_graph::error::GraphError;
-use mokly_graph::types::{GraphFactoryMock, RenderGenerationMock, RenderGraphMock, RenderSummary};
+use mokly_graph::types::{GraphFactoryMock, RenderGeneration, RenderGraphMock};
 use mokly_sidecar::workers::ClockMock;
 use mokly_static::fingerprint::InputTreeMock;
 use unimock::{MockFn, Unimock, matching};
@@ -17,7 +17,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::build::{BuildError, BuildService, CatalogueBuild};
 use crate::cancellation::{BuildCancellation, Cancellation};
 
-use super::build_tests::{capture_head, config, options, prepared};
+use super::build_tests::{config, options, prepared};
 
 #[test]
 fn an_interrupt_before_or_during_classification_cannot_publish_changes() {
@@ -26,34 +26,27 @@ fn an_interrupt_before_or_during_classification_cannot_publish_changes() {
             Unimock::new(ClockMock::now_ms.next_call(matching!()).returns(0_u64)),
         )));
         let interrupt = cancellation.clone();
-        let generation_mock = Unimock::new(
-            RenderGenerationMock::render_all
-                .next_call(matching!())
-                .answers_arc(Arc::new(move |_| {
-                    if before {
-                        interrupt.interrupt();
-                    }
-                    Ok(RenderSummary::default())
-                })),
-        );
         let graph_mock = Unimock::new(
             RenderGraphMock::prepare
                 .next_call(matching!(_, _, _))
-                .returns(Ok(Arc::new(generation_mock.clone())
-                    as Arc<dyn mokly_graph::types::RenderGeneration>)),
+                .answers_arc(Arc::new(move |_, _, _, _| {
+                    if before {
+                        interrupt.interrupt();
+                    }
+                    Ok(Arc::new(Unimock::new(())) as Arc<dyn RenderGeneration>)
+                })),
         );
         let factory = Unimock::new(GraphFactoryMock::create.next_call(matching!(_)).returns(Ok(
             Arc::new(graph_mock.clone()) as Arc<dyn mokly_graph::types::RenderGraph>,
         )));
         let interrupt = cancellation.clone();
         let changes: Arc<dyn ChangesService> = if before {
-            Arc::new(Unimock::new(capture_head()))
+            Arc::new(Unimock::new(()))
         } else {
-            Arc::new(Unimock::new((
-                capture_head(),
-                ChangesServiceMock::classify
-                    .next_call(matching!(_, _, _, _))
-                    .answers_arc(Arc::new(move |_, _, _, _, _| {
+            Arc::new(Unimock::new(
+                ChangesServiceMock::prepare_build
+                    .next_call(matching!(_, _))
+                    .answers_arc(Arc::new(move |_, _, _| {
                         interrupt.interrupt();
                         Err(Error::Base {
                             commit: "a".repeat(40),
@@ -66,7 +59,7 @@ fn an_interrupt_before_or_during_classification_cannot_publish_changes() {
                             }),
                         })
                     })),
-            )))
+            ))
         };
         let service: &dyn BuildService = &CatalogueBuild {
             inputs: None,
@@ -103,27 +96,23 @@ fn a_base_input_rejection_survives_a_later_clean_verification() {
                 .answers(&|_| Ok(())),
         ))),
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
-        changes: Arc::new(Unimock::new(
-            ChangesServiceMock::classify
-                .next_call(matching!(_, _, _, _))
-                .returns(Err(Error::Base {
-                    commit: "a".repeat(40),
-                    scripts_off: false,
-                    source: Box::new(Error::Graph {
-                        source: GraphError::InputsChanged { path: path.into() },
-                    }),
-                })),
-        )),
+        changes: Arc::new(Unimock::new(())),
         graphs: Arc::new(Unimock::new(())),
         config: Arc::new(Unimock::new(())),
         catalogue: Arc::new(Unimock::new(())),
     };
     let mut options = options();
     options.no_changes = false;
-    let result = service.classify_changes(
+    let result = service.settle_changes(
         &config(),
         &options,
-        Arc::new(Unimock::new(())),
+        Err(Error::Base {
+            commit: "a".repeat(40),
+            scripts_off: false,
+            source: Box::new(Error::Graph {
+                source: GraphError::InputsChanged { path: path.into() },
+            }),
+        }),
         &mut Vec::new(),
     );
     service.inputs.as_ref().unwrap().verify().unwrap();

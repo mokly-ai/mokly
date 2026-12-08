@@ -37,16 +37,21 @@ const SHELL_KEYS = ["escape", "search"] as const satisfies readonly CanvasKey[];
  */
 export type ShellKey = (typeof SHELL_KEYS)[number];
 
-/** The input that moves the canvas: a wheel, a pinch, or a zoom key. */
+/**
+ * The input that moves the canvas: a wheel, a pinch, a zoom key, or the
+ * plain wheel of a frame that is not active.
+ */
 export type CanvasGestureEvent =
-  | Extract<CanvasInputEvent, { type: "canvas-pinch" | "canvas-wheel" }>
+  | Extract<
+      CanvasInputEvent,
+      { type: "canvas-pinch" | "canvas-scroll" | "canvas-wheel" }
+    >
   | { type: "canvas-key"; key: Exclude<CanvasKey, ShellKey> };
 
-/** What the route reads of the canvas: the canvas, its handle, its zoom. */
+/** What the route reads of the canvas: the canvas and its handle. */
 export interface CanvasInputTarget {
   canvas: RefObject<Pick<HTMLElement, "clientHeight"> | null>;
   handle: RefObject<CanvasStageHandle | null>;
-  zoom: RefObject<number>;
 }
 
 const CANVAS_INPUT: ReadonlySet<FrameEvent["type"]> = new Set([
@@ -54,6 +59,8 @@ const CANVAS_INPUT: ReadonlySet<FrameEvent["type"]> = new Set([
   "canvas-focus",
   "canvas-key",
   "canvas-pinch",
+  "canvas-press",
+  "canvas-scroll",
   "canvas-wheel",
 ] satisfies CanvasInputEvent["type"][]);
 
@@ -123,9 +130,10 @@ export function framePagePoint(
 
 /**
  * Move the canvas for one forwarded input of a frame. A zoom key runs its
- * command. A wheel, whose lines and pages count as the canvas's own wheel
- * counts them, and a pinch zoom by their factor about their point in
- * `frame`, or about the stage's centre without a frame.
+ * command. The plain wheel of a frame that is not active pans the canvas as
+ * the canvas's own wheel does. A wheel and a pinch zoom by their factor
+ * about their point in `frame`, or about the stage's centre without a
+ * frame. A wheel counts its lines and pages as the canvas's own wheel does.
  */
 export function routeFrameInput(
   target: CanvasInputTarget,
@@ -136,6 +144,14 @@ export function routeFrameInput(
   if (!handle) return;
   if (event.type === "canvas-key") {
     handle.run(KEY_COMMANDS[event.key]);
+    return;
+  }
+  if (event.type === "canvas-scroll") {
+    const page = target.canvas.current?.clientHeight ?? 0;
+    handle.panBy(
+      -wheelPixels(event.deltaX, event.deltaMode, page),
+      -wheelPixels(event.deltaY, event.deltaMode, page),
+    );
     return;
   }
   const factor =
@@ -150,7 +166,7 @@ export function routeFrameInput(
           ),
         );
   if (!frame) {
-    handle.zoomTo(target.zoom.current * factor);
+    handle.zoomBy(factor);
     return;
   }
   const page = framePagePoint(frame, event);

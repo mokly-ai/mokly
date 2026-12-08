@@ -1,12 +1,11 @@
 /**
- * Inspector copy and readers for the stylesheet Details specs on comparison
- * copies. The copy is fixed by docs/protocol/mokly-css-evidence-presentation.md
- * and docs/protocol/mokly-css-evidence-shell.md.
+ * Copy and actions shared by browser specs for comparison details.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { comparedRail } from "./changes_tab_ui.js";
+import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The base that the copies name. */
@@ -57,13 +56,14 @@ export const PAGE_OUTSIDE_LEAD =
   "These changed styles also apply outside the changed components on this page:";
 export const PAGE_UNRESOLVED_LEAD =
   "This change can apply anywhere on the page, so the page stays in Changes:";
-export const PAGE_EXCLUDED_LEAD =
-  "This stylesheet changed, but none of the changed styles apply to this page.";
 export const PAGE_TERMINAL = "No changes to this page.";
+
+/** The window of the desktop inspector dock. */
+export const DESKTOP_INSPECTOR = { width: 1440, height: 1000 } as const;
 
 /** The desktop inspector dock and the mobile inspector sheet. */
 export const INSPECTOR_VIEWPORTS = [
-  ["desktop", { width: 1440, height: 1000 }],
+  ["desktop", DESKTOP_INSPECTOR],
   ["mobile", { width: 390, height: 844 }],
 ] as const;
 
@@ -170,56 +170,13 @@ export async function expectExcludedOnly(
 ): Promise<void> {
   await expect(evidence.locator(":scope > p")).toHaveText([...sentences]);
   await expect(evidence.locator(":scope > ul")).toHaveCount(1);
-  await expect(evidence.locator(":scope > ul > li")).toHaveText([...files]);
+  await expectExcludedFiles(evidence, files);
   await expect(evidence.locator(".mbk-evidence-files")).toHaveCount(0);
 }
 
-/** A listed file: its own path text, then each nested lead and its styles. */
-export type EvidenceFile = [path: string, outcomes: [string, string[]][]];
-
-/**
- * The one changed-files list as it is grouped. Any other number of lists
- * reads as that count alone, so a poll for the expected files keeps waiting.
- */
-export function evidenceFiles(scope: Locator): Promise<EvidenceFile[]> {
-  return scope.evaluate((panel) => {
-    const lists = panel.querySelectorAll(".mbk-evidence-files");
-    if (lists.length !== 1) return [[`${lists.length} file lists`, []]];
-    return [...lists[0]!.children].map((item): EvidenceFile => {
-      const outcomes: [string, string[]][] = [];
-      for (const child of item.children)
-        if (child.tagName === "P")
-          outcomes.push([child.textContent?.trim() ?? "", []]);
-        else
-          outcomes
-            .at(-1)?.[1]
-            .push(
-              ...[...child.querySelectorAll("code")].map(
-                (code) => code.textContent ?? "",
-              ),
-            );
-      return [item.firstChild?.textContent?.trim() ?? "", outcomes];
-    });
-  });
-}
-
-/**
- * The card's spacing: its first paragraph and list, the first file's nested
- * sentence and style list, and the first paragraph after a list. An absent
- * part reads as an empty string.
- */
-export function evidenceSpacing(scope: Locator) {
-  return scope.evaluate((panel) => {
-    const margin = (selector: string) => {
-      const element = panel.querySelector(selector);
-      return element ? getComputedStyle(element).marginTop : "";
-    };
-    return {
-      paragraph: margin("p"),
-      list: margin("ul"),
-      sentence: margin(".mbk-evidence-files > li > p"),
-      styles: margin(".mbk-evidence-files > li > ul"),
-      afterList: margin("ul + p"),
-    };
-  });
+/** Status literals of the evidence format never reach the reader. */
+export async function expectNoStatusWords(evidence: Locator): Promise<void> {
+  for (const word of [/\bmatched\b/, /\bunresolved\b/, /\bentry\b/])
+    await expect(evidence).not.toContainText(word);
+  await expect(evidence).not.toContainText(/[0-9a-f]{64}/);
 }

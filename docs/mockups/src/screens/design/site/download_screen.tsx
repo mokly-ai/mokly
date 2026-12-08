@@ -5,6 +5,9 @@
  * labelled with the file that it downloads.
  */
 
+import "./styles/shared.js";
+import "./styles/download.js";
+
 import { SiteLayout } from "./parts/chrome.js";
 import { DownloadInstallers } from "./parts/download-installers.js";
 import { SiteKicker } from "./parts/labels.js";

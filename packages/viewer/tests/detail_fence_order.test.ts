@@ -8,7 +8,7 @@ import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 import { loadFencedDetail } from "../src/shell/data_requests.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_v10_fixture.js";
 
 const HOME = "product/browse/home";
 const OTHER = "b2".repeat(32);

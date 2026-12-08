@@ -24,7 +24,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/cloud"))
 from smoke_support import Api
-from publication_exchange import ENVELOPE, INDEX, MARKER, publish
+from publication_exchange import ENVELOPE, INDEX, MARKER, publish, with_marker
 from publication_smoke_support import Catalogue, files_from_tar, fixture_mokly_version, project_and_token
 
 
@@ -40,7 +40,7 @@ def publication_fixture():
     assert envelope["moklyVersion"] == fixture_mokly_version(ROOT)
     assert json.loads(files[MARKER])["schemaVersion"] == 3
     index = json.loads(files[INDEX])
-    assert index["schemaVersion"] == 9
+    assert index["schemaVersion"] == 10
     assert re.fullmatch(r"mokly-viewer/diffs/generations/[a-f0-9]{64}/", index["comparisonUrl"])
     assert index["baseCommit"] == envelope["baseSha"]
     assert "comparisonPath" not in envelope
@@ -105,8 +105,9 @@ def app_smoke(root, config, directory):
     assert "basePath" not in build, build
     prefix = ""
     catalogue = "https://*." + build["catalogueBaseDomain"]
+    api_socket = "wss://" + urlsplit(build["apiOrigin"]).netloc
     csp = (f"default-src 'self'; frame-src 'self' {build['appOrigin']} {build['apiOrigin']} {catalogue}; "
-           f"connect-src 'self' {build['appOrigin']} {build['apiOrigin']} {catalogue}; "
+           f"connect-src 'self' {build['appOrigin']} {build['apiOrigin']} {api_socket} {catalogue}; "
            f"img-src 'self' data: {catalogue}; font-src 'self' {catalogue}; "
            f"style-src 'self' 'unsafe-inline' {catalogue}; frame-ancestors 'none'")
     environment = dict(os.environ, PORT="18083", MKC_EXPECTED_REVISION=build["revision"])
@@ -180,8 +181,11 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
         command(["psql", database, "-v", "ON_ERROR_STOP=1", "-f", "-"], input=sql, text=True, stdout=subprocess.DEVNULL)
         address = urlsplit(scoped)
         reader_url = urlunsplit(address._replace(netloc=f"{reader}:{password}@{address.hostname}:{address.port or 5432}"))
+        probe_file = next(item.split("=", 1)[1] for item in catalogue_config["Env"]
+                          if item.startswith("MKC_FRAME_PROBE_FILE="))
         catalogue = Api("unused", command=inside(catalogue_root, catalogue_config), overrides=dict(
-            api.environment, MKC_DATABASE_URL=reader_url, MKC_CATALOGUE_BIND="127.0.0.1:0"))
+            api.environment, MKC_DATABASE_URL=reader_url, MKC_CATALOGUE_BIND="127.0.0.1:0",
+            MKC_FRAME_PROBE_FILE=probe_file))
         with urlopen(catalogue.url + "/_health", timeout=5) as response:
             assert response.status == 200 and response.read() == b"ok"
             assert response.headers["Cache-Control"] == "no-store"
@@ -189,6 +193,9 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
         owner = api.signup()
         _, project, token = project_and_token(api, owner, "Image smoke")
         fixture = publication_fixture()
+        # The upload's probe differs from the image's, so the probe check sees which one the server sends.
+        probe_path = "mokly-viewer/client/frame-probe.js"
+        fixture = with_marker(dict(fixture, **{probe_path: fixture[probe_path] + b"\n/* uploaded copy */\n"}))
         publication = publish(api, project, token["secret"], fixture)
         command(["sudo", "cp", "-a", str(api_root / "blobs/.") + "/.", str(catalogue_root / "blobs")])
         grant, _ = api.call("POST", "/v1/projects/" + project["id"] + "/publications/" + publication["id"] + "/access-grants", {}, owner, 201)
@@ -202,11 +209,15 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
             route = "/view/start/" if path == "view/start/index.html" else "/" + path
             data, headers = Catalogue.fetch(catalogue, publication, route, cookie=cookie, origin=api.origin)
             assert data == fixture[path] and headers["cache-control"] == "no-store"
+        probe = (catalogue_root / probe_file.lstrip("/")).read_bytes()
+        assert probe and probe != fixture[probe_path]
+        data, headers = Catalogue.fetch(catalogue, publication, "/" + probe_path, cookie=cookie, origin=api.origin)
+        assert data == probe and headers["cache-control"] == "no-store"
         for subcommand in ("prune", "publication-check-status"):
             result = command(inside(api_root, api_config, [subcommand]), env=environment, capture_output=True, text=True)
             events = [json.loads(line)["fields"] for line in result.stdout.splitlines() if line.startswith("{")]
             assert any(event.get("message") == ("authentication records pruned" if subcommand == "prune" else "publication check status") for event in events), result.stdout
-        print("PASS API/catalogue images: migrate, health, unknown host, signed private grant, exact publication bytes, prune, dead-letter count", flush=True)
+        print("PASS API/catalogue images: migrate, health, unknown host, signed private grant, exact publication bytes, cloud frame probe, prune, dead-letter count", flush=True)
     finally:
         for service in (catalogue, api):
             if service:

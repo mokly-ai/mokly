@@ -3,22 +3,21 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_catalogue::config::ConfigLoaderMock;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
-use mokly_catalogue::preparation::CatalogueBuilderMock;
-use mokly_compare::base_render::ChangesServiceMock;
 use mokly_compare::comparison_types::ComparisonResult;
+use mokly_graph::types::RenderSummary;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
-use unimock::{MockFn, Unimock, matching};
+use unimock::Unimock;
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, CatalogueBuild};
+use crate::build::{BuildChanges, BuildError, BuildSummary, CatalogueBuild};
 use crate::build_output::failure;
+use crate::build_prepare::PreparedHead;
 use crate::cancellation::BuildCancellation;
 use crate::output::{Mode, Style};
 use crate::redaction::Redactor;
 
-use super::build_tests::{capture_head, config, graphs, options, prepared};
+use super::build_tests::{config, options};
 
 fn configuration_warning(code: &'static str, message: &str) -> Warning {
     Warning {
@@ -57,34 +56,39 @@ fn ready(warnings: Vec<Warning>) -> ComparisonResult {
     }
 }
 
-/// Run a strict build whose head render and comparison raise these warnings.
+/// Settle a strict build whose pass has returned head and comparison warnings.
 fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, BuildError> {
-    let (graphs, _guards) = graphs(head.clone());
-    let service: &dyn BuildService = &CatalogueBuild {
+    let service = CatalogueBuild {
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
-        config: Arc::new(Unimock::new(
-            ConfigLoaderMock::load
-                .next_call(matching!(_, _))
-                .returns(Ok(config())),
-        )),
-        catalogue: Arc::new(Unimock::new(
-            CatalogueBuilderMock::prepare
-                .next_call(matching!(_, _))
-                .returns(Ok(prepared(head))),
-        )),
-        graphs,
-        changes: Arc::new(Unimock::new((
-            capture_head(),
-            ChangesServiceMock::classify
-                .next_call(matching!(_, _, _, _))
-                .answers_arc(Arc::new(move |_, _, _, _, _| Ok(ready(base.clone())))),
-        ))),
+        config: Arc::new(Unimock::new(())),
+        catalogue: Arc::new(Unimock::new(())),
+        graphs: Arc::new(Unimock::new(())),
+        changes: Arc::new(Unimock::new(())),
+    };
+    let generation = Arc::new(Unimock::new(()));
+    let prepared = PreparedHead {
+        config: config(),
+        generation: generation.clone(),
+        warnings: Vec::new(),
+        counts: Default::default(),
+    };
+    let mut rendered = RenderSummary {
+        warnings: head,
+        ..Default::default()
     };
     let mut options = options();
     options.no_changes = false;
-    options.strict = true;
-    service.run(Path::new("/repo"), &options)
+    let changes = service.settle_changes(
+        &prepared.config,
+        &options,
+        Ok(ready(base)),
+        &mut rendered.warnings,
+    )?;
+    Ok(prepared
+        .complete(generation, rendered, changes, None)
+        .strict(true)?
+        .summary)
 }
 
 #[test]

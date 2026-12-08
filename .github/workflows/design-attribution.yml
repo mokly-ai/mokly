@@ -3,11 +3,27 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
+  # A pull request that changes the design mockups, their styles and fixtures,
+  # the @mokly/ui sources, the matrix test, or this workflow runs the matrix,
+  # so that stale matrix data fails before the merge.
+  pull_request:
+    paths:
+      - .github/workflows/design-attribution.yml
+      - crates/mokly-cli/tests/design_attribution_tests.rs
+      - crates/mokly-cli/tests/design_support/**
+      - examples/basic/design*.css
+      - examples/basic/design-library/**
+      - examples/basic/specs/design/**
+      - packages/ui/src/**
+      - tests/fixtures/design/**
+      - tests/fixtures/design-library/**
 permissions:
   contents: read
+# A newer push cancels the older run of its pull request. A nightly or manual
+# run is never cancelled while it runs.
 concurrency:
   group: design-attribution-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
 jobs:
@@ -33,8 +49,6 @@ jobs:
         with:
           node-version: 24.21.0
           package-manager-cache: false
-          cache: npm
-          cache-dependency-path: package-lock.json
       - name: Set up npm
         run: npm install --global npm@11.21.0
       - name: Set up Rust

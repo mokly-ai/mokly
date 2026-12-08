@@ -72,6 +72,7 @@ const panelWaits = [
     controls: [
       ["Close", false],
       ["Create project", true],
+      ["Create workspace", true],
     ],
     placeholders: 1,
     hidden: projects,
@@ -99,7 +100,8 @@ const panelWaits = [
       ["Close", false],
       ["Copy link", true],
     ],
-    placeholders: 2,
+    // Each screen row is one button, so a waiting row draws no control.
+    placeholders: 0,
     hidden: [
       // Every link that the answer supplies starts with this address.
       publicationAddress,
@@ -122,7 +124,7 @@ test("a panel's read draws the panel's own groups with one placeholder row in ea
       assert.equal(regions.length, entry.regions, where);
       for (const region of regions) {
         assert.equal(attribute(region, "aria-busy"), "true", where);
-        // A destination's label is known, but its target is the answer's.
+        // A row's target is the answer's, so no waiting row is a link.
         assert.deepEqual(linksIn(region), [], where);
       }
       const rows = regions.flatMap((region) =>
@@ -176,5 +178,20 @@ test("the switcher keeps its search, disabled, and the share link names its read
     const access = only(panel, "review-inline");
     assert.equal(label(access), sample.visibility, viewport);
     assert.equal(byClass(access, "fo-wait-text").length, 1, viewport);
+  }
+});
+
+test("the projects panel's wait holds its footer, both actions disabled", () => {
+  for (const viewport of viewports) {
+    const page = drawnPage("product/viewer/projects/loading", viewport);
+    const region = only(page.main, "fo-wait");
+    assert.deepEqual(
+      controlStates(region).filter(([name]) => name.startsWith("Create")),
+      [
+        ["Create project", true],
+        ["Create workspace", true],
+      ],
+      viewport,
+    );
   }
 });

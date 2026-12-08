@@ -4,7 +4,11 @@ import { test } from "node:test";
 
 import { parse } from "parse5";
 
-import { causeSentence, elisionText } from "../fixtures/build-copy";
+import {
+  causeSentence,
+  elapsedText,
+  elisionText,
+} from "../fixtures/build-copy";
 import { builds, shortSha } from "../fixtures/builds";
 
 import { drawings } from "./build-drawings";
@@ -30,7 +34,7 @@ test("each build failure selects its recovery sentence", () => {
     [
       "unsupported-mokly-version",
       "publish",
-      "Update `@mokly/mokly` to 0.18.0 or later to publish.",
+      "Update `@mokly/mokly` to 0.25.0 or later to publish.",
     ],
     [
       "uncommitted-changes",
@@ -42,7 +46,7 @@ test("each build failure selects its recovery sentence", () => {
       "publish",
       "The build printed too much output; print less to publish.",
     ],
-    ["deadline", "publish", "The build stopped at its 15-minute limit."],
+    ["deadline", "publish", "The build stopped at its 30-minute limit."],
     ["idle", "publish", "The build stopped after going quiet."],
     ["infrastructure", "checkout", "Mokly couldn’t run this build."],
     [
@@ -81,7 +85,11 @@ test("each build drawing draws its state's title, line, steps and one action", (
             ? drawing.build.reference.name
             : drawing.build.reference.number +
               " " +
-              drawing.build.reference.title) + shortSha(drawing.build),
+              drawing.build.reference.title) +
+            shortSha(drawing.build) +
+            (drawing.build.elapsed === null
+              ? ""
+              : "·" + elapsedText(drawing.build.elapsed)),
           where,
         );
         const line = byClass(card, "fo-build-line")[0];

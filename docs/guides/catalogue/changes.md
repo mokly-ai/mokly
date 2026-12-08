@@ -48,7 +48,8 @@ screen alone never changes the invoked component.
 A screen gets its own Changes row when a rule matches outside components
 changed by that rule. This page test includes all nested output inside each
 changed component's occurrence. It also gets a row when Mokly cannot resolve the rule,
-such as a global style or a custom property change. Otherwise the screen is
+such as a global style, or a custom property change whose rule matches an
+element on the screen. Otherwise the screen is
 under the changed components' Affected screens. Those links show usage, not
 proof that every use looks different. In Serve and in a static build, each one
 opens that screen's comparison in Side by side when the linked view has a base
@@ -165,7 +166,7 @@ other than Current. Each compared row gets snapshots of its own views and
 resources. When you change the shown frames, the compared frame or the mode,
 Mokly renews each row's snapshots as needed before using them. Mokly reloads
 an expired comparison for you. In a static build, each compared row uses the
-snapshots that the build includes.
+before snapshots that the build includes and the build's current pages.
 
 If a row's comparison fails, its frames show the error while the other rows
 still compare. Choose Try again on that row to load its comparison again.
@@ -184,8 +185,9 @@ Before and Current. Pages and scrolling panels move
 together by default. Each version keeps the size of its frame, so full-height
 sections, fixed bars, and sticky headers look just as they do in Current; a
 component's frame takes the larger width and height of its two versions. The
-wheel, touch, scroll keys, and anchors use the panel you are working in before
-moving the whole page.
+wheel over a compared frame pans the canvas until you click in either
+version. Both versions then scroll. The wheel, touch, scroll keys, and anchors
+use the panel you are working in before moving the whole page.
 
 Every mode other than Current adds **Scroll together** and Refresh to the
 Changes tab. Refresh loads the comparison again, and Scroll together unlinks
@@ -208,12 +210,13 @@ linked screen through the catalogue, where it has its own comparison.
 
 ## Variants and views
 
-A screen or component variant is its own row in Changes and counts on its own.
-When only a variant changed, the parent still shows a changed mark on its row
-so the group stays visible, and opening the parent from Changes takes you to
-the first changed variant. A deleted variant keeps a Removed row under the
-parent it belonged to, shown in Changes and hidden in All; if the parent went
-too, the row joins the others at the top level.
+A screen or component variant counts on its own in Changes, but the tree
+shows only its parent's row. When only a variant changed, the parent's row
+shows a changed mark, and opening it opens the parent. Inspect's Variants list
+marks each changed variant with a dot and names each deleted one
+`{title} · Removed`. Previous change and Next change also step through each
+changed variant. If a deleted variant's parent went too, the variant keeps a
+Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
 on that view's frame. When a toggle under Frames in Inspect hides a frame

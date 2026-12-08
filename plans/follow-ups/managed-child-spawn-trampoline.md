@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-16, from branch `calummoore/plain-git-spawns`.
-- **Location:** `crates/mokly-platform/src/unix.rs:64`, `crates/mokly-platform/src/processes.rs:35`, and `crates/mokly-git/src/system.rs:69`.
+- **Location:** `crates/mokly-platform/src/unix.rs:69` (`configure`, its `pre_exec` hook), `crates/mokly-platform/src/processes.rs:44` (`SystemProcessGroups::configure`), and `crates/mokly-git/src/system.rs:70` (`SystemRunner::execute`, the `ProcessMode::FullTree` arm).
 - **Reason:** A shared launcher changes every managed child and needs its own packaging and lifecycle checks.
 
 - **Terms:**
@@ -12,6 +12,7 @@
   - **Trampoline:** A small executable that sets up process ownership, then replaces itself with the requested child.
   - **Subreaper:** A Linux process that adopts orphan descendants while it runs.
   - **Plain group:** A Unix process group that starts without a child setup hook.
+  - **Identity guard:** The process-tree guard that `unix::attach` makes at `crates/mokly-platform/src/unix.rs:92` from the root's process ID and start time, before any reap.
 
 - **Background:**
 
@@ -20,6 +21,11 @@
   `crates/mokly-platform/src/unix.rs` uses a `pre_exec` hook. The hook starts a
   new session and sets `PR_SET_CHILD_SUBREAPER` on Linux. The hook forces Rust's
   standard library to fork the core before it starts the child.
+
+  On 2026-11-26, #557 and #560 changed the ownership through `ProcessGroups`.
+  `ProcessGroups::attach` now takes the child and returns a `ProcessTree`. The
+  tree, in `crates/mokly-platform/src/processes/tree.rs`, reaps the root only
+  after its guard is gone.
 
   A probe touched 800 MB, then ran 40 `git rev-parse` commands. Full setup cost
   29.7 ms wall time per command. `posix_spawn` with a separate process group
@@ -30,7 +36,9 @@
   Helper-free Git commands can select `ProcessMode::PlainGroup` in
   `crates/mokly-git/src/command.rs`. Commands that can start helpers keep full
   setup. Sidecars, package managers, and PostCSS children also keep full setup.
-  Windows uses its kill-on-close job for both Git modes.
+  Windows uses its kill-on-close job for both Git modes. `SystemRunner::execute`
+  in `crates/mokly-git/src/system.rs` applies the mode of each request. Both
+  modes then share one ownership and cancellation path.
 
 - **Problem:**
 
@@ -65,10 +73,10 @@
 - **Wider fix:**
 
   A. Route every managed Unix child through one launcher. Keep the same child
-  PID across the trampoline's exec, so the existing identity guard can attach
-  before reaping. Keep argument vectors, directories, environments, pipes, and
-  spawn errors explicit. Do not use a shell. Preserve full session and
-  subreaper setup before the target program starts. Keep Windows job setup.
+  PID across the trampoline's exec, so the identity guard can attach before
+  reaping. Keep argument vectors, directories, environments, pipes, and spawn
+  errors explicit. Do not use a shell. Preserve full session and subreaper
+  setup before the target program starts. Keep Windows job setup.
 
   The Git runner, render sidecar, dependency installer, and PostCSS worker must
   all use the launcher. Test cancellation, exited children before attachment,
@@ -84,9 +92,9 @@
 
 - **Previous examples:**
 
-  `crates/mokly-platform/src/unix.rs` holds the full setup used by managed
-  children. `crates/mokly-git/src/system.rs` selects the Git mode and keeps one
-  shared ownership and cancellation path.
+  #295, merged as `0b82cf6c0` on 2026-11-17, removed the same fork for
+  helper-free Git commands. Those commands now start in a plain group through
+  `posix_spawn`.
 
 - **Related:**
 
@@ -103,6 +111,9 @@
     the user's configuration and the Git build. The launcher of option A
     removes the need for that list and for its promisor condition, so it is
     also the wider fix of both cases.
+  - [macos-stop-mid-walk-orphans.md](./macos-stop-mid-walk-orphans.md): same
+    code, because its Linux case relies on the subreaper call at
+    `crates/mokly-platform/src/unix.rs:77` (`configure`), which option A moves.
 
 - **Recommendation:**
 

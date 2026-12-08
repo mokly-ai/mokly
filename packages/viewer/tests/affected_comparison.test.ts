@@ -29,7 +29,7 @@ import {
   rawDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 /** A screen variant, a component, and its variant that Changes does not list. */
 const SCREEN = "product/browse/home/empty";

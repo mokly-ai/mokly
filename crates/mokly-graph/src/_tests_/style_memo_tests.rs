@@ -11,6 +11,7 @@ use mokly_model::catalogue::CatalogueModel;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::cache_handle::RenderCacheHandle;
 use crate::closure::ClosureBuilder;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::graph::Graph;
@@ -19,7 +20,7 @@ use crate::session::{Session, SessionInput};
 use crate::styles::Matchers;
 use crate::viewer_fonts::ViewerFonts;
 
-fn config() -> ResolvedConfig {
+pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         input: Default::default(),
         file: "/repo/mokly.config.json".into(),
@@ -30,7 +31,7 @@ fn config() -> ResolvedConfig {
     }
 }
 
-fn catalogue() -> PreparedCatalogue {
+pub(super) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: CatalogueModel {
             entries: vec![],
@@ -90,7 +91,7 @@ fn two_generations_share_the_scans_of_equal_inline_styles() {
         tree: mock.clone(),
         composer: mock.clone(),
         stylesheets: mock.clone(),
-        cache: mock.clone(),
+        cache: RenderCacheHandle::new(mock.clone()),
         workers: mock.clone(),
         version: "test".into(),
     };
@@ -99,8 +100,10 @@ fn two_generations_share_the_scans_of_equal_inline_styles() {
         let session = Session::new(
             &graph,
             SessionInput {
+                stylesheet_imports: Default::default(),
                 stylesheet_resolution_files: Default::default(),
                 stylesheet_resolution_roots: Default::default(),
+                stylesheet_text: Default::default(),
                 matchers: Matchers::new(&config).unwrap(),
                 config,
                 catalogue: catalogue(),

@@ -14,11 +14,14 @@ use mokly_model::review::ReviewState;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_address::address;
-use crate::comparison_preparation::{self, PreparedView};
+use crate::comparison_documents;
+use crate::comparison_preparation::PreparedView;
 use crate::comparison_resources::{self, ResourceInput};
 use crate::comparison_types::{DocumentComparison, ViewKey};
-use crate::comparison_views::{ImmutableView, PairViews, PendingView, UsageView};
+use crate::comparison_views::{ImmutableView, InstanceLink, PairViews, PendingView, UsageView};
 use crate::error::Result;
+use crate::identity_interning::IdentityInterner;
+use crate::instance_policy::Transparency;
 use crate::instance_proof::ProofInput;
 use crate::resource_memo::ResourceMemo;
 use crate::{inline_styles, instance_proof, owned_styles, view_material};
@@ -40,7 +43,9 @@ pub(crate) struct Consumer<'a> {
     pub(crate) current: Option<&'a ModelEntry>,
     pub(crate) component: Option<String>,
     pub(crate) paths: &'a BTreeMap<String, String>,
+    pub(crate) transparent: &'a Transparency,
     pub(crate) memo: &'a dyn ResourceMemo,
+    pub(crate) identities: &'a IdentityInterner,
 }
 
 impl ViewConsumer for Consumer<'_> {
@@ -60,7 +65,7 @@ impl ViewConsumer for Consumer<'_> {
             material,
             equal_document,
         } = prepared;
-        let [before_document, after_document] = comparison_preparation::documents(&artifacts);
+        let [before_document, after_document] = comparison_documents::documents(&artifacts);
         if self.moved {
             resources.aliases =
                 comparison_resources::aliases(&resources.before, &resources.after, self.memo)?;
@@ -104,6 +109,7 @@ impl ViewConsumer for Consumer<'_> {
                 ),
                 self.paths,
                 &resources.aliases,
+                self.transparent,
             )),
             _ => material,
         };
@@ -159,6 +165,7 @@ impl ViewConsumer for Consumer<'_> {
         };
         observation.rules.extend(inline);
         observation.rules = observation::merge(mem::take(&mut observation.rules));
+        self.identities.intern(&mut observation.rules);
         let proofs = match (&comparison, self.previous, self.current) {
             (Some(comparison), Some(_), Some(_)) => instance_proof::collect(ProofInput {
                 comparison,
@@ -178,6 +185,9 @@ impl ViewConsumer for Consumer<'_> {
         let ignored_ids = comparison
             .as_ref()
             .map_or_else(Vec::new, |comparison| comparison.ignored_ids.clone());
+        let same_document = before_route.is_some()
+            && before_route == after_route
+            && matches!(&artifacts, [Some(before), Some(after)] if before.bytes == after.bytes);
         result.views.push(PendingView::new(Arc::new(ImmutableView {
             document: DocumentComparison {
                 key,
@@ -189,6 +199,7 @@ impl ViewConsumer for Consumer<'_> {
                     rules: Vec::new(),
                     resources: evidence,
                 },
+                same_document,
             },
             observation,
             material: comparison
@@ -219,10 +230,10 @@ impl ViewConsumer for Consumer<'_> {
                 if let (Some(entry), Some(document)) = (entry, document) {
                     result.usage.push(UsageView {
                         side,
-                        entry: address(entry),
+                        entry: Arc::new(address(entry)),
                         component: matches!(entry.content, EntryContent::Component { .. }),
                         key,
-                        usage: document.usage.clone(),
+                        instances: InstanceLink::of(&document.usage),
                     });
                 }
             }

@@ -16,29 +16,12 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{
     CatalogueModel, EntryContent, EntryMetadata, ModelEntry, SourceLocation,
 };
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::usage::CatalogueUsage;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly::{Assembly, CatalogueAssembler};
-use crate::changes::ChangeState;
-
-struct Disabled;
-
-impl ChangeState for Disabled {
-    fn status(&self) -> ChangesStatus {
-        ChangesStatus::Disabled
-    }
-
-    fn base(&self) -> Option<&str> {
-        None
-    }
-
-    fn ready(&self) -> Option<&mokly_compare::comparison_types::ComparisonResult> {
-        None
-    }
-}
+use crate::fingerprint::CapturedTree;
 
 pub(crate) fn config() -> ResolvedConfig {
     ResolvedConfig {
@@ -116,14 +99,19 @@ pub(crate) fn request<'a>(
         config,
         generation,
         config_path: "mokly.config.json".into(),
-        directory: "/repo/site".into(),
         viewer: vec![],
-        changes: &Disabled,
         publication: None,
     }
 }
 
 pub(crate) fn graph_with_catalogue(catalogue: PreparedCatalogue) -> Unimock {
+    graph_with_public_files(catalogue, BTreeSet::new())
+}
+
+pub(crate) fn graph_with_public_files(
+    catalogue: PreparedCatalogue,
+    public_files: BTreeSet<String>,
+) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -155,7 +143,7 @@ pub(crate) fn graph_with_catalogue(catalogue: PreparedCatalogue) -> Unimock {
             .returns(Vec::<String>::new()),
         RenderGenerationMock::public_files
             .next_call(matching!())
-            .returns(BTreeSet::<String>::new()),
+            .returns(public_files),
     ))
 }
 
@@ -169,7 +157,7 @@ pub(crate) fn source_tree() -> Unimock {
 
 pub(crate) fn assembler() -> CatalogueAssembler {
     CatalogueAssembler {
-        tree: Arc::new(source_tree()),
+        tree: Arc::new(CapturedTree::new(Arc::new(source_tree()))),
     }
 }
 

@@ -10,7 +10,7 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod, RenderSource};
 use mokly_html::composition::HtmlComposer;
 use mokly_html::fragment::FragmentRenderer;
-use mokly_model::axes::ColorScheme;
+use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::routes;
 use mokly_source_interface::tree::{FileKind, Node, SourceTreeMock};
@@ -20,6 +20,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::background::{BackgroundRead, Completion, CompletionMock};
 
 use crate::cache::{Artifact, RenderCache};
+use crate::cache_handle::RenderCacheHandle;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::{InternalError, Result};
 use crate::fragments::MemoFragments;
@@ -77,7 +78,7 @@ pub(super) fn session(
     let fragments = MemoFragments {
         keys: Arc::new(RenderKeys::whole(NodeKey("inputs".into()))),
         renderer,
-        cache: cache.clone(),
+        cache: RenderCacheHandle::new(cache.clone()),
         flights: flights.clone(),
     };
     let graph = Graph {
@@ -87,7 +88,7 @@ pub(super) fn session(
             fragments: Arc::new(fragments),
         }),
         stylesheets: Arc::new(Unimock::new(())),
-        cache,
+        cache: RenderCacheHandle::new(cache),
         workers: Arc::new(ThreadWorkers::new(1).unwrap()),
         version: "test".into(),
     };
@@ -105,7 +106,15 @@ pub(super) fn session(
         .iter()
         .enumerate()
         .map(|(entry, model)| {
-            let route = route(&model.metadata.path);
+            let viewport = matches!(
+                model.content.kind(),
+                EntryKind::Component | EntryKind::Screen
+            )
+            .then_some(Viewport::Mobile);
+            let route = viewport.map_or_else(
+                || route(&model.metadata.path),
+                |viewport| routes::view(&model.metadata.path, viewport, ColorScheme::Light),
+            );
             (
                 route.clone(),
                 DocumentPlan {
@@ -113,7 +122,7 @@ pub(super) fn session(
                     resource_key: model.metadata.path.clone(),
                     route,
                     entry,
-                    viewport: None,
+                    viewport,
                     color_scheme: ColorScheme::Light,
                     stylesheets: vec![],
                 },
@@ -133,8 +142,10 @@ pub(super) fn session(
                 generation_key: "test".into(),
                 matchers,
                 directories: vec![],
+                stylesheet_imports: Default::default(),
                 stylesheet_resolution_files: Default::default(),
                 stylesheet_resolution_roots: Default::default(),
+                stylesheet_text: Default::default(),
             },
         ),
         flights,

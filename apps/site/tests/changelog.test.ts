@@ -63,7 +63,12 @@ test("the newest release is first and keeps its link and notes", () => {
     newest.link ?? "",
     new RegExp(`\\.\\.\\.v${MOKLY_PACKAGE_VERSION.replaceAll(".", "\\.")}$`),
   );
-  assert.ok(newest.groups.some((group) => group.kind === "features"));
+  // A release can have no features, such as a patch release, so the newest
+  // release only has to name each group with a kind that the page knows.
+  assert.ok(newest.groups.length > 0);
+  for (const group of newest.groups) {
+    assert.notEqual(group.kind, "other", group.heading);
+  }
 });
 
 test("a heading with no link publishes no link", () => {

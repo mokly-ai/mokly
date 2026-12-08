@@ -17,3 +17,9 @@
 - **Impact if no action:** Two copies of the same formats can drift, and each Mokly format change needs a second edit in the cloud crate.
 - **Needs:** Nothing.
 - **Done when:** `mkc-mokly-contract` defines no Mokly format type that `mokly-model` provides, and its tests pass.
+- **Related:**
+  - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same class. The readers of `mokly-model` build a whole JSON tree, outside the files that the lint of that item would scan.
+  - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B builds a new type on `ViewAxes`, `Viewport` and `ColorScheme`, which this task replaces, so one branch should do both or the later one adapts.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
+  - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.

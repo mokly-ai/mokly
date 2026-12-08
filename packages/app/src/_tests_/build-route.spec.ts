@@ -76,15 +76,56 @@ test("a build address is one screen and carries no viewer selection", async ({
   expect(await page.evaluate(stateDocumentViolations)).toEqual([]);
 });
 
-test("a build's UUID permalink keeps its tail", async ({ page }) => {
-  const scenario = await buildScenario(page, "build-permalink");
+test("a working build's time counts on and an ended build's time stays", async ({
+  page,
+}) => {
+  const scenario = await buildScenario(page, "build-time");
   const { double, projectId } = scenario;
-  const id = buildId(250);
-  double.builds.set(id, build({ id, projectId }));
-  await open(page, `/projects/${projectId}/builds/${id}?panel=history`);
-  await page.waitForURL(
-    (url) =>
-      url.pathname === scenario.buildAt(id) && url.search === "?panel=history",
+  const running = buildId(250);
+  double.builds.set(running, build({ id: running, projectId }));
+  // The fixture build started at 16:30:05. The clock pauses at 1:42 into it
+  // before the page opens, so a slow load cannot move the time on.
+  await page.clock.install({ time: new Date("2026-09-15T16:31:00Z") });
+  await page.clock.pauseAt(new Date("2026-09-15T16:31:47Z"));
+  await open(page, scenario.buildAt(running));
+  const time = page.locator(".fo-build-reference time");
+  await expect(time).toHaveText("1:42");
+  await expect(time).toHaveAttribute("datetime", "PT102S");
+  await page.clock.runFor(2_000);
+  await expect(time).toHaveText("1:44");
+
+  const published = buildId(251);
+  double.builds.set(
+    published,
+    build({
+      id: published,
+      projectId,
+      state: "published",
+      step: "publish",
+      finishedAt: "2026-09-15T16:32:19Z",
+      canCancel: false,
+    }),
   );
-  await expect(page.getByTestId("viewer-panel-history")).toBeVisible();
+  await open(page, scenario.buildAt(published));
+  await expect(
+    page.getByRole("heading", { name: "Published this branch" }),
+  ).toBeVisible();
+  await expect(time).toHaveText("2:14");
+  await page.clock.runFor(5_000);
+  await expect(time).toHaveText("2:14");
+
+  const queued = buildId(252);
+  double.builds.set(
+    queued,
+    build({
+      id: queued,
+      projectId,
+      state: "queued",
+      step: null,
+      startedAt: null,
+    }),
+  );
+  await open(page, scenario.buildAt(queued));
+  await expect(page.locator(".fo-build-line")).toHaveText("Waiting to start.");
+  await expect(time).toHaveCount(0);
 });

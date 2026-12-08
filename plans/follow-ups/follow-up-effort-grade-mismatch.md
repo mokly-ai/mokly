@@ -5,7 +5,7 @@
 - **Added:** 2026-11-21, from `calummoore/mokly-cheaper-sidecar-describe-dlz0`,
   review round 1: the wider fix of finding 1 and a problem outside the review
   scope.
-- **Location:** `plans/follow-ups/`, the 15 open items listed below, and
+- **Location:** `plans/follow-ups/`, the 14 open items listed below, and
   `skills/plans/templates/follow-up.md` line 3 in the `Firna-AI/skills`
   repository.
 - **Reason:** The rule that would prevent the mismatch lives in the shared
@@ -32,10 +32,12 @@
     - `blobless-base-read-extra-listing.md`: first line Medium, option B Small.
     - `build-sigterm-exit-delay.md`: Medium, option A Small.
     - `embedded-document-closures.md`: Medium, option C Large.
+      Resolved on 2026-12-02: its first line now gives Large.
     - `mac-buttons-follow-measured-bar.md`: Large, option A Small.
     - `macos-serve-signal-test-cache-warning.md`: Small, option B Medium.
       Resolved on 2026-11-22: that item now recommends option A, which is
-      Small.
+      Small. On 2026-11-25 the flaky-test branch deleted the item, because
+      it fixed that flake.
     - `marked-metadata-owner-timing.md`: Medium, option A Small.
     - `marked-sibling-file-candidates.md`: Medium, option C Large.
     - `node-24-crash-workaround.md`: Medium, option A Small.
@@ -57,7 +59,7 @@
 - **Root question:** How does the priority score of each item use the effort
   of the option that the item recommends?
 - **Options:**
-  - **A.** Correct the first-line grade of the 15 open items in this
+  - **A.** Correct the first-line grade of the 14 open items in this
     repository. It does not prevent new cases. Effort: Small.
   - **B.** Do A, and state the rule in the template placeholder of the shared
     `plans` skill: the first-line effort is the grade of the recommended
@@ -75,10 +77,30 @@
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
-- **Related:** `plans/follow-ups/follow-up-code-lists-go-stale.md`: another
-  rule for the shared `plans` skill from the same review. The two can change
-  the skill in one pull request.
-- **Recommendation:** B. It fixes the 15 open items and prevents new cases
+- **Related:**
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
+    shared `plans` skill from the same review. The two can change the skill
+    in one pull request.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same code, the template `templates/follow-up.md` of the shared `plans`
+    skill. B here states the rule of the effort grade on its first line.
+    Option D there changes its **Location** slot, which asks for "Each file
+    path and line". One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same template. Its option C adds fields to the placeholders of
+    `skills/plans/templates/follow-up.md`, where B here states the rule of the
+    effort grade. One pull request to the skills repository can carry both
+    changes. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    the same code. Its option B changes how `follow-ups.sh` scores the
+    likelihood of an item, and C here changes how it scores the effort. One
+    change of the script can carry both. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same code. Its option B adds a report mode to `follow-ups.sh`, whose
+    score C here changes. On 2026-12-05 Cal chose option C of that item,
+    which changes no script. Neither item waits for the other.
+- **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.
 - **Action:** ask the user, because B and C change the shared skills of every

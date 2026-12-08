@@ -3,16 +3,15 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use mokly_model::output::validation::digest;
+use mokly_model::output::validation::{INDEX, MANIFEST};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
 use crate::exchange::{Client, Exchange};
 use crate::http::{HttpMock, Step};
 use crate::runtime::ReporterMock;
-use crate::snapshot::Prepared;
 
-use super::support::{active, artifact, clock, plan, response, settings};
+use super::support::{active, clock, digest_for, plan, prepared, response, settings};
 
 #[tokio::test]
 async fn a_second_completion_replan_is_refused() {
@@ -37,11 +36,7 @@ async fn a_second_completion_replan_is_refused() {
     };
     assert!(matches!(
         client
-            .publish(
-                &Prepared::new(&artifact(false)).unwrap(),
-                &settings(8),
-                &active()
-            )
+            .publish(&prepared(false), &settings(8), &active())
             .await,
         Err(Error::Failed)
     ));
@@ -49,13 +44,12 @@ async fn a_second_completion_replan_is_refused() {
 
 #[tokio::test]
 async fn archived_missing_digest_is_uploaded_without_double_counting_progress() {
-    let prepared = Prepared::new(&artifact(true)).unwrap();
-    let archived = prepared
-        .plan_files
-        .iter()
-        .filter(|file| file.path != ".mokly-export-artifact")
-        .map(|file| digest(&file.bytes))
-        .collect();
+    let prepared = prepared(true);
+    let archived = [
+        digest_for(&prepared, MANIFEST),
+        digest_for(&prepared, INDEX),
+    ]
+    .into();
     let planned = plan(archived);
     let http = Unimock::new((
         HttpMock::send

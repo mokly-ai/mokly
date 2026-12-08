@@ -160,6 +160,9 @@
 - **Related:**
   [module-source-read-fifo-wait.md](./module-source-read-fifo-wait.md) holds
   the same wait in the compile's module read. One branch can fix both.
+  [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md) uses the
+  same mechanism as option D here: its option F adds a `disallowed-methods`
+  rule in a `clippy.toml`, and each needs the approval of a lint.
 - **Recommendation:** C. It closes every known case and keeps the evidence and
   digest reads of each language on one open rule. The first recommendation was
   B, before the Rust readers joined this item.

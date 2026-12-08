@@ -7,14 +7,13 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::build::BuildError;
 use mokly_cli::grammar::Build;
-use mokly_cli::static_build::Phases;
 use mokly_compare::base_selection::PinnedBase;
 use mokly_model::output::artifact::File;
 use mokly_server::assets::{PackageAssets, ViewerAssets};
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules;
 
-use crate::bundle_runtime::Reporting;
+use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
 use crate::render_runtime::Services;
 use crate::static_runtime::Context;
 use crate::{changes_runtime, viewer_assets};
@@ -50,21 +49,17 @@ pub(super) fn setup(
     if let Err(source) = modules::validate(&viewer) {
         return Err(BuildError::Static { source });
     }
-    let services = match Services::new(
-        tree.clone(),
+    let mut services = match one_shot_services(
+        tree,
         cwd,
         &config.repo_root,
         &options.common,
-        Arc::new(RenderDiagnostics(context.phases.clone())),
         context.cancellation.clone(),
         context.cache.clone(),
-        Reporting {
-            directory: changes_runtime::reporter(
-                context.phases.clone(),
-                context.style.clone(),
-                context.redactor.clone(),
-            ),
-            mode: context.style.mode,
+        OneShotOutput {
+            phases: context.phases.clone(),
+            style: context.style.clone(),
+            redactor: context.redactor.clone(),
         },
     ) {
         Ok(services) => services,
@@ -75,16 +70,12 @@ pub(super) fn setup(
             });
         }
     };
+    if pinned.is_some() {
+        Arc::make_mut(&mut services.runtime).enable_build_cache_sharing();
+    }
     Ok(Setup {
         services,
         viewer,
         pinned,
     })
-}
-
-struct RenderDiagnostics(Arc<dyn Phases>);
-impl mokly_sidecar::workers::Diagnostics for RenderDiagnostics {
-    fn emit(&self, message: &str) {
-        self.0.diagnostic(message);
-    }
 }

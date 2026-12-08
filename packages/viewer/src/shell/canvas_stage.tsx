@@ -2,15 +2,27 @@
  * The canvas of the routed entry. This container gives
  * `@mokly/ui/canvas-stage` the entry's section and the path chip's copy,
  * binds the canvas's keys, registers the canvas for the dock's Fit while it
- * shows, and measures the frames again after each pan and zoom, which fire
- * no scroll or resize event. The canvas clips each frame and its highlights,
- * and the stage, the canvas between the floating panels and above the zoom
- * pill, clips its markers. A frame that forwards the canvas input of its own
- * document reaches the canvas through `CanvasControlContext`. In the compact
- * layout the section takes its compact form.
+ * shows, keeps its view for the next entry, and measures the frames again
+ * after each pan and zoom, which fire no scroll or resize event. The zoom
+ * wheel and the trackpad pinch over the shell's chrome zoom the canvas, not
+ * the page.
+ * The canvas clips each frame and its highlights, and the stage, the canvas
+ * between the floating panels and above the zoom pill, clips its markers. A
+ * frame that forwards the canvas input of its own document reaches the
+ * canvas through `CanvasControlContext`, and the active
+ * frame, the one frame whose document takes the plain wheel, through
+ * `CanvasActiveFrameContext`. In the compact layout the section takes its
+ * compact form.
  */
 
-import { createContext, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { RefObject } from "react";
 
 import type {
@@ -20,11 +32,17 @@ import type {
 import {
   CanvasStage,
   canvasKeyCommand,
+  type CanvasExtent,
   type CanvasStageHandle,
   type CanvasView,
 } from "@mokly/ui/canvas-stage";
 import { ChangeStatus, type ChangeStatusValue } from "@mokly/ui/change-status";
 
+import {
+  CanvasActiveFrameContext,
+  useCanvasActiveFrame,
+} from "./canvas_active_frame.js";
+import { bindChromeZoom } from "./canvas_chrome_zoom.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -37,13 +55,12 @@ import { useShellStore } from "./store_context.js";
 
 /**
  * The canvas that holds the routed entry's section, for a frame that forwards
- * the canvas input of its own document to it: the canvas, the handle with
- * Fit and the zoom steps, and the zoom of the latest view.
+ * the canvas input of its own document to it: the canvas, and the handle
+ * with Fit and the zoom steps.
  */
 export interface CanvasControl {
   canvas: RefObject<HTMLDivElement | null>;
   handle: RefObject<CanvasStageHandle | null>;
-  zoom: RefObject<number>;
 }
 
 /** The canvas of the section that holds a frame, if any. */
@@ -85,6 +102,33 @@ function useCanvasKeys(
     };
     target.addEventListener("keydown", keydown);
     return () => target.removeEventListener("keydown", keydown);
+  }, [canvas, embedded, handle, root]);
+}
+
+/**
+ * Zoom the canvas about the stage's centre for the zoom input over the
+ * shell's chrome, such as the panels and the top bar, which `bindChromeZoom`
+ * reads. The listener binds on the whole document of a standalone shell,
+ * and only on an embedded root, so the host page keeps its own input.
+ */
+function useChromeZoom(
+  canvas: RefObject<HTMLDivElement | null>,
+  handle: RefObject<CanvasStageHandle | null>,
+  embedded: boolean,
+): void {
+  const root = useShellRoot()?.elements.root;
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const target: EventTarget | null | undefined = embedded
+      ? root?.current
+      : element.ownerDocument;
+    if (!target) return;
+    return bindChromeZoom(target, {
+      canvas: element,
+      shown: () => shown(element),
+      zoomBy: (factor) => handle.current?.zoomBy(factor),
+    });
   }, [canvas, embedded, handle, root]);
 }
 
@@ -150,45 +194,72 @@ export function CanvasEntryStage({
   // the zoom pill, to which the markers clip.
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<CanvasStageHandle>(null);
-  const zoom = useRef(1);
-  const control = useMemo(() => ({ canvas, handle, zoom }), []);
-  useCanvasKeys(canvas, handle, store.context.embedded ?? false);
+  const control = useMemo(() => ({ canvas, handle }), []);
+  const embedded = store.context.embedded ?? false;
+  useCanvasKeys(canvas, handle, embedded);
+  useChromeZoom(canvas, handle, embedded);
   const refresh = useGeometryRefresh(useOptionalShellFrameRegistry());
+  const shownCanvas = useShownCanvas();
+  const last = shownCanvas?.last;
   const viewChange = useCallback(
-    (view: CanvasView) => {
-      zoom.current = view.zoom;
+    (view: CanvasView, extent: CanvasExtent) => {
+      if (last) last.current = { extent, path, view };
       refresh();
     },
-    [refresh],
+    [last, path, refresh],
   );
-  const show = useShownCanvas()?.show;
+  // Another entry keeps the view that the reader left, such as after a
+  // link in a frame opens it; the same entry's frames fit as they change.
+  const keptView = useCallback(() => {
+    const left = last?.current;
+    return left?.path === path ? undefined : left;
+  }, [last, path]);
+  // Another entry on the same section, such as another variant of a set,
+  // takes over the view. A section that opens with it has read the view
+  // already, because the canvas's effects run first.
+  const shownPath = useRef(path);
+  useLayoutEffect(() => {
+    if (shownPath.current === path) return;
+    shownPath.current = path;
+    if (last?.current) last.current = { ...last.current, path };
+  }, [last, path]);
+  const show = shownCanvas?.show;
   useEffect(() => {
     const shown = handle.current;
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
+  const active = useCanvasActiveFrame(compact, path);
+  const end = active.end;
+  const emptyClick = useCallback(() => {
+    end();
+    onEmptyClick?.();
+  }, [end, onEmptyClick]);
   return (
     <FrameStageContext value={stage}>
       <CanvasControlContext value={control}>
-        <CanvasStage
-          canvasRef={canvas}
-          fitKey={fitKey}
-          onEmptyClick={onEmptyClick}
-          onViewChange={viewChange}
-          ref={handle}
-          routed
-          stageRef={stage}
-          section={{
-            compact,
-            frames,
-            kind,
-            onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
-            path,
-            quietLabel,
-            status: status ? <ChangeStatus status={status} /> : undefined,
-            title,
-          }}
-        />
+        <CanvasActiveFrameContext value={active.context}>
+          <CanvasStage
+            canvasRef={canvas}
+            fitKey={fitKey}
+            keptView={keptView}
+            onEmptyClick={emptyClick}
+            onViewChange={viewChange}
+            ref={handle}
+            routed
+            stageRef={stage}
+            section={{
+              compact,
+              frames,
+              kind,
+              onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
+              path,
+              quietLabel,
+              status: status ? <ChangeStatus status={status} /> : undefined,
+              title,
+            }}
+          />
+        </CanvasActiveFrameContext>
       </CanvasControlContext>
     </FrameStageContext>
   );

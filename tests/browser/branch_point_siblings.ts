@@ -1,8 +1,9 @@
 /**
- * The removed sibling of a branch-point family on each host: a parent, its
- * primary variant, and a variant that the branch removed. The sibling joins
- * its resolved parent's Variants and Changes list, opens in the comparison
- * mode of its siblings, and names its base folders in Inspect's head.
+ * The removed sibling of a branch-point family on the host that runs it: a
+ * parent, its primary variant, and a variant that the branch removed. The
+ * sibling joins its resolved parent's Variants and Changes list, opens in the
+ * comparison mode of its siblings, and names its base folders in Inspect's
+ * head.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -49,19 +50,18 @@ async function selectVariant(page: Page, path: string): Promise<void> {
   await row.click();
 }
 
-/** A removed sibling listed once, inside its resolved parent's list. */
+/**
+ * A removed sibling has no row of its own: Changes shows its resolved
+ * parent's row, and the parent's Variants list names it.
+ */
 async function expectRemovedRow(
   page: Page,
   parent: string,
   removed: string,
 ): Promise<void> {
   const nav = await openChanges(page);
-  await expect(
-    nav.locator(
-      `[data-nav-disclosure="variants:${parent}"] a[data-entry-id="${removed}"]`,
-    ),
-  ).toHaveCount(1);
-  await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(1);
+  await expect(nav.locator(`a[data-entry-id="${parent}"]`)).toHaveCount(1);
+  await expect(nav.locator(`a[data-entry-id="${removed}"]`)).toHaveCount(0);
 }
 
 /**
@@ -109,10 +109,10 @@ export async function removedSibling(
 
 /**
  * A parent that keeps its own Changes row opens itself from the unfiltered
- * list, and also while a search shows only its removed sibling; the search
- * keeps the removed sibling's row in its list, and that row opens the
- * sibling with its base folder titles. The helper clears any earlier search
- * first.
+ * list, and also while a search matches only its removed sibling, which keeps
+ * the parent's row visible. The tree lists no variants, so Inspect's
+ * Variants list opens the sibling with its base folder titles. The helper
+ * clears any earlier search first.
  */
 export async function activation(
   page: Page,
@@ -125,7 +125,9 @@ export async function activation(
   await activateRow(page, parent);
   await expectRouted(page, host, parent);
   await search(page, host, "secondary");
-  await activateRow(page, removed);
+  await activateRow(page, parent);
+  await expectRouted(page, host, parent);
+  await selectVariant(page, removed);
   await expectRouted(page, host, removed);
   await expectHead(page, title, head.crumbs, head.folders);
   // Each activation starts on another route, so each one must navigate.

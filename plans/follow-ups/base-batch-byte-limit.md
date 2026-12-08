@@ -65,6 +65,9 @@
   - [base-batch-fallback-processes.md](./base-batch-fallback-processes.md)
     changes the fallback loops beside these literals. Its wider fix can also
     live in the helper of D.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md)
+    changes the same loop of `extract_sources`. Its option D passes the cache
+    stage to each batch. The two changes do not depend on each other.
 - **Recommendation:** D. One helper owns both batch bounds and the grouping
   rule. The record first recommended C.
 - **Action:** fix after merge, apply D, because the repeated grouping code lies

@@ -18,7 +18,7 @@
   - After the deploy evidence, the release job of `.github/workflows/preview.yml` runs `infra/scripts/preview-seed-job.py`.
   - The script stages `request.json` and the captured catalogue in `pr-N/seed/<run>/` of the preview bucket. It creates the seed Job from the suspended CronJob `preview-seed` and waits up to 25 minutes.
   - The script then prints the Job's log, collects `seed-status.json` and `seed-proof.json`, and deletes the Job. The pull request comment then shows **Sample project**.
-  - `infra/scripts/preview-comment.py` adds **Open preview**, the link that signs in the shared account `preview@mokly.ai`, only when the repository is private. This repository, `mokly-ai/mokly`, is public, so its comment has no **Open preview** link. A reviewer requests a sign-in link for `preview@mokly.ai` on Sign in of the preview app and reads it with `MKC_DOMAIN=mokly.ai python3 infra/scripts/preview-link.py preview-pr-N --email preview@mokly.ai`, or asks an operator to do this. `docs/ops/preview.md`, section "Read A Sign-In Link", gives the steps.
+  - The preview comment carries no sign-in link. A reviewer signs in to the shared account `preview@mokly.ai` by typing the shared preview password in the Password field of the preview app's Sign in, as `docs/protocol/cloud/preview-sign-in.md` defines. When a preview has no password verifier, the reviewer requests a sign-in link for `preview@mokly.ai` and reads it with `MKC_DOMAIN=mokly.ai python3 infra/scripts/preview-link.py preview-pr-N --email preview@mokly.ai`, or asks an operator to do this. `docs/ops/preview.md` gives both ways.
   - The local stack proved the seed command on 2026-10-30.
   - An API image from a branch without the seed command fails at once and writes no status. The release script then reports `The seed wrote no status. If this revision predates the API preview seed, merge main into the pull request and rerun the workflow.`
   - In that case **Preview required** fails, and the comment shows no **Sample project** link.
@@ -31,7 +31,7 @@
   - **Preview required** passes, and the workflow's seed step prints the seed Job's log.
   - The run's artifact `preview-evidence-pr-N` holds `deployment-smoke.json` with passing DNS/TLS, revision, health and isolation results, and the seed status and proof.
   - The sample project has no repository link.
-  - The comment has no **Open preview** link. A sign-in link for `preview@mokly.ai`, read with `infra/scripts/preview-link.py`, signs in the shared account. **Sample project** opens the sample project on the pull request's publication, with Changes against `main`.
+  - The comment has no sign-in link. The preview password, or a sign-in link for `preview@mokly.ai` read with `infra/scripts/preview-link.py`, signs in the shared account. **Sample project** opens the sample project on the pull request's publication, with Changes against `main`.
   - The seed's upload duration, the seed Job's duration, and the capture duration against the 15-minute publish limit on the hosted runner.
   - The capture runs against a derived `main` with complete v9 output, in the 0.14.0 format.
   - A push adds a publication to the history.
@@ -42,6 +42,7 @@
 - **Impact if no action:** A defect in the merged preview workflow stays hidden until a reviewer meets it on a real pull request. An example is a missing permission for `kubectl create job --from`.
 - **Needs:** A same-repository pull request that contains the current `main` and may carry the `preview` label.
 - **Done when:** `docs/ops/preview-verification.md` holds every result above with its run IDs and date. The first run and the rerun both pass, and the sample project opens.
+- **Related:** `plans/follow-ups/runbooks-state-manual-settings-as-live.md`: its option A sends dated checks of manual settings to `docs/ops/preview-verification.md`, the file of this task. This task cannot pass while GitHub blocks every `pull_request_target` run of `Preview`.
 
 The seed and the capture may change before this proof. Prove the workflow that is on `main` at the time.
 

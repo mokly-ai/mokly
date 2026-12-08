@@ -114,25 +114,83 @@ meaning, the preview scheme.
 
 ## Pan, Zoom And Fit
 
-- An entry opens fitted. Fit chooses the largest zoom, up to 100%, at which
-  every shown frame and its label fit the stage, and it centres the section.
+- An entry opens fitted, unless it keeps the view of the entry before it, as
+  below. Fit chooses the largest zoom, up to 100%, at which every shown frame
+  and its label fit the stage, and it centres the section.
 - A drag on the canvas around the frames pans it. The wheel and a two-finger
   trackpad scroll over the canvas pan it too. On a touch screen, one finger
   pans.
-- The wheel and a swipe over a frame scroll that frame's document. They do not
-  pan the canvas, also at either end of the document.
+- Over the [active frame](#active-frame), the wheel and a swipe scroll that
+  frame's document. They do not pan the canvas, also at either end of the
+  document. Over any other frame, the wheel pans the canvas, as it does over
+  the empty canvas, and a touch swipe scrolls the frame's document.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
-  screen zoom the canvas about the pointer or the pinch.
+  screen zoom the canvas about the pointer or the pinch, over every frame.
+- While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
+  the rest of the shell, such as a panel or the top bar, zoom the canvas about
+  the stage's centre. The browser does not zoom the page for this input. An
+  embedded shell takes only the input over its own root. A two-finger pinch
+  on a touch screen over the rest of the shell keeps the page's zoom.
 - The pill's Zoom in and Zoom out, and the keys `+` (or `=`) and `-`, step the
   zoom about the stage's centre. Shift+0 shows 100%. Shift+1 and the pill's
   Fit refit the stage. These keys act while focus is not in a text field, and
   not while ⌘, Ctrl or Alt is held.
-- Opening another entry fits it. Changing the Frames filter refits the stage.
-  While the stage stays fitted, it refits when the stage changes size. After
-  the reader pans or zooms, the stage keeps its zoom and its position until the
-  next Fit.
+- Opening another entry fits it, unless its section has the same layout as
+  the section that the reader panned or zoomed: the same frame sizes in the
+  same rows and columns. That entry keeps the zoom and the position, also
+  when it loads first. This holds for every way that opens an entry, such as
+  a link in a frame, the catalogue, and Back. A component's frames take their
+  sizes from their documents after they load, so another component opens
+  fitted.
+- Changing the Frames filter refits the stage, also when the frames keep
+  their layout. While the stage stays fitted, it refits when the stage changes
+  size. After the reader pans or zooms, the stage keeps its zoom and its
+  position until the next Fit.
 - The zoom scales each frame with its document. A frame's document lays out at
   the frame's nominal size at every zoom.
+
+Decision: the zoom input over the shell's chrome zooms the canvas, not the
+page, because a page zoom only enlarges the chrome and never helps a reader of
+the canvas. The browser's zoom keys still zoom the page.
+
+Decision: an entry of the same layout keeps the view, not Fit, because a
+reader who follows a link between screens of a mockup expects each frame to
+stay in its place. An entry of another layout fits, because the old view
+would not place its frames.
+
+## Active Frame
+
+At most one frame of the canvas is active. Only the active frame scrolls its
+document with the wheel. Every frame still takes clicks, hover and keys.
+
+- A press in a frame's document makes that frame active. The press also
+  reaches the page, so one click on an inactive frame activates the frame and
+  clicks the element under the pointer. A move into a frame's document by Tab
+  also makes it active.
+- In Inspect, selecting an instance or a frame, by a click, the component
+  tree, Variants or a link, also makes that frame active.
+- In Changes, both versions of one comparison frame are active together, in
+  every compare mode.
+- A click on the empty canvas, Escape, a press in another frame, and a change
+  between the compact and the wide layout end the active frame. An Escape that
+  ends Highlight components or a pick keeps it, as it keeps the selection. A
+  move of focus out of the frame, such as into the right panel, keeps it.
+- Every frame of the
+  [compact layout](./mokly-shell-device-chrome.md#compact-layout) is active.
+- The canvas draws no mark for the active frame.
+
+Decision: only the active frame scrolls, not every frame, because a reader who
+scrolls over the canvas to move it should not stop at the first frame under
+the pointer. Decision: a click activates the frame and still reaches the page,
+not a first click that only activates, because the reader then clicks once.
+Decision: a press in the document, not a focus change, activates a frame,
+because a page that cancels `mousedown` keeps focus away, and a document that
+already holds focus reports no new focus. Decision: one active frame in both
+tabs, not only the frame that holds the selection, because Changes selects
+nothing and its frames must still scroll. Decision: every frame of the compact
+layout is active, not a tap before each scroll, because the one frame fills
+the screen there. Decision: no mark, because the active frame shows itself
+when it scrolls.
 
 ## Use Case
 

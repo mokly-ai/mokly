@@ -204,6 +204,10 @@
   - `plans/follow-ups/in-process-resolution-coherence.md`, the same code. B
     and C narrow the directory evidence that detects its two stale-selection
     windows.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): a
+    shared trigger: in one process, the same editor file gives the next Serve
+    edit compile a new salt. Of the options here, only option B would remove
+    that salt case.
 - **Recommendation:** D. It needs no candidate model, and it also warms a
   restart after unreverted edits. C is the smaller candidate option, if
   measured restarts still miss after D.

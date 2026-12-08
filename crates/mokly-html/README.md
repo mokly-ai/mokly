@@ -8,6 +8,7 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 ## Responsibilities
 
 - Parse HTML through a package-owned HTML5 arena and keep owned, thread-safe trees.
+- Read delivered HTML and XML files for document references.
 - Coerce component attributes with the shared prop schemas.
 - Apply substitutions, conditions, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
@@ -70,6 +71,11 @@ browser tree. Split instance, slot, and ignore regions lose their regions.
 A re-owned instance with a colliding identity also loses its region. The
 `html-foster-parented` warning names the component element and parent; shared
 body warnings use the parent entry once across its variants.
+
+`delivered_document::read` selects markup by the file's inferred media type
+and decodes UTF-8 and UTF-16 byte-order marks. It reads HTML and unknown
+types as HTML. For XML types it also visits the XML elements with their
+namespace URIs and local names. It skips files of other known types.
 
 Tree conversion, composition, serialization, metadata repair, cloning,
 structural equality, debugging, and destruction use explicit work stacks.
@@ -149,6 +155,10 @@ consumer renderer wrappers. Only instance and slot markers reach served bytes.
 `markdown::LinkResolver` classifies source-relative links before rendering.
 `links::rewrite` returns logical references for cross-view anchor validation
 by the graph. The crate performs no direct filesystem access or writes.
+The graph rewrites closed asset tokens whose paths are portable. It uses
+document-relative URLs in the final tree. Replacement does not depend on the
+generation's asset membership. Collected style text and attribution records
+receive the same URLs. Comments and tokens with non-portable paths stay unchanged.
 
 Each rendered Markdown document inlines one package-owned stylesheet. It
 starts with one `@font-face` rule for each face that the viewer delivers,
@@ -233,6 +243,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   whether `prepare_root` can prepare an entry. `Composer::record_served`
   passes the root JavaScript request of a store-served view to the fragment
   boundary without composing it. An HTML template entry records nothing.
+- [`src/story_failure.rs`](./src/story_failure.rs) composes a saved story
+  error document with its own style element, an empty root region, and a route warning.
 - [`src/prepared_root.rs`](./src/prepared_root.rs) defines `PreparedRoot`,
   the opaque start state, root request, and single result of one prepared
   root.
@@ -245,8 +257,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   keeps.
 - [`src/fragment.rs`](./src/fragment.rs) defines `FragmentRenderer`, the
   JavaScript fragment boundary, with its `FragmentRequest` and `Fragment`
-  records. `FragmentRenderer::record_served` records a request without a
-  render.
+  records. A failed story fragment carries its export ID, name, and reason.
+  `FragmentRenderer::record_served` records a request without a render.
 - [`src/root_inputs.rs`](./src/root_inputs.rs) and
   [`src/javascript_request.rs`](./src/javascript_request.rs) build the root
   inputs and the `FragmentRequest` once, for a fresh render, a prepared root,
@@ -254,10 +266,17 @@ aligned byte must equal its source byte or be an LF from a CR.
   the saved slots, and it parses no saved slot HTML.
 - [`src/tree.rs`](./src/tree.rs) defines `Node`, `Element`, and `Region`, the
   owned HTML5 tree with explicit composition regions.
+- [`src/embeds.rs`](./src/embeds.rs) names the elements that load another
+  document: `source_attribute` gives the attribute of each one, and
+  `holds_embed_markup` finds any of them, or a `base` element, in a tree. The
+  before document writes of the view pass and the embed scan of static output
+  use the same list.
 - [`src/parse.rs`](./src/parse.rs) provides `html`, which parses authored or
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses
   callback HTML once and returns the tree with the `SourceChecks` of that pass.
+- [`src/delivered_document.rs`](./src/delivered_document.rs) provides `read`,
+  which visits the markup trees of a delivered file for reference scans.
 - [`src/pipeline/runner.rs`](./src/pipeline/runner.rs) runs that driver with
   the tree arena and applies the plaintext repair. It gives an optional token
   observer the original input only, so the repair pass cannot replace the

@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import type { CanvasStageHandle } from "@mokly/ui/canvas-stage";
+import type { CanvasKeptView, CanvasStageHandle } from "@mokly/ui/canvas-stage";
 import type { HostSlotName } from "@mokly/ui/embedded-layout";
 import type { ShellResizing } from "@mokly/ui/shell-layout";
 
@@ -24,6 +24,8 @@ export class ShellElements {
   readonly root = createRef<HTMLDivElement>();
   readonly main = createRef<HTMLElement>();
   readonly navigation = createRef<HTMLElement>();
+  /** Inspect's Variants list, whose links open variants as rows do. */
+  readonly variants = createRef<HTMLElement>();
   readonly tagToggle = createRef<HTMLButtonElement>();
   readonly tagPicker = createRef<HTMLDivElement>();
   readonly markers = createRef<HTMLDivElement>();
@@ -52,12 +54,20 @@ interface ShellRoot {
   setResizing(value: ShellResizing | undefined): void;
 }
 
+/** The latest view of the routed entry's canvas, and the entry it showed. */
+interface ShellCanvasView extends CanvasKeptView {
+  path: string;
+}
+
 /**
  * The canvas that holds the routed entry's section, which the dock's Fit
- * refits, and the registration of a canvas while it shows.
+ * refits, the registration of a canvas while it shows, and the latest view
+ * of the routed entry's canvas. The view outlives the canvas, which leaves
+ * while another entry loads, so the next entry can keep it.
  */
 interface ShownCanvas {
   handle: CanvasStageHandle | undefined;
+  last: { current: ShellCanvasView | undefined };
   show(handle: CanvasStageHandle): () => void;
 }
 
@@ -77,12 +87,13 @@ export function ShellRootProvider({ children }: { children: ReactNode }) {
   );
   const [resizing, setResizing] = useState<ShellResizing>();
   const [handle, setHandle] = useState<CanvasStageHandle>();
+  const [last] = useState<ShownCanvas["last"]>(() => ({ current: undefined }));
   const show = useCallback((shown: CanvasStageHandle) => {
     setHandle(shown);
     return () =>
       setHandle((current) => (current === shown ? undefined : current));
   }, []);
-  const canvas = useMemo(() => ({ handle, show }), [handle, show]);
+  const canvas = useMemo(() => ({ handle, last, show }), [handle, last, show]);
   return (
     <RootContext value={{ elements, element, ref, resizing, setResizing }}>
       <CanvasContext value={canvas}>{children}</CanvasContext>

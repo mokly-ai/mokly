@@ -1,7 +1,13 @@
+import { detailKey } from "../src/catalogue/detail_fences.js";
 import { isComponentVariant } from "../src/catalogue/variants.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import {
+  detailPairs,
+  type DetailFixtures,
+  rawDetailFixtures,
+  shellModelFixture,
+} from "./catalogue_v10_fixture.js";
 
 export function componentWorkspaceFixture() {
   const model = shellModelFixture();
@@ -20,4 +26,22 @@ export function componentWorkspaceFixture() {
   if (sourceVariant?.kind !== "component" || !isComponentVariant(sourceVariant))
     throw new Error("Missing component variant fixture");
   return { model, catalogue, source, sourceVariant };
+}
+
+/** The component workspace index and catalogue after one change to its details. */
+export function editedComponentWorkspace(
+  edit: (fixtures: DetailFixtures) => void,
+) {
+  const fixtures = rawDetailFixtures();
+  edit(fixtures);
+  const model = shellModelFixture(
+    undefined,
+    new Map(
+      detailPairs(undefined, fixtures).map(([request, detail]) => [
+        detailKey(request),
+        detail,
+      ]),
+    ),
+  );
+  return { catalogue: createCatalogue(model), model };
 }

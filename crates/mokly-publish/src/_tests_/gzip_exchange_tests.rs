@@ -4,7 +4,7 @@ use std::io::Read;
 use std::sync::{Arc, Mutex};
 
 use flate2::read::GzDecoder;
-use mokly_model::output::validation::digest;
+use mokly_model::output::validation::{INDEX, digest};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -14,9 +14,11 @@ use crate::error::Error;
 use crate::exchange::Exchange;
 use crate::http::{Encoding, HttpMock, Step};
 use crate::runtime::{CancellationMock, ClockMock, ReporterMock};
+use crate::snapshot::{BlobSourceMock, Prepared};
 
 use super::support::{
-    active, client, digest_for, plan_with_encoding, prepared_with_file, response, settings,
+    active, artifact_with_file, client, digest_for, plan_size, plan_with_encoding, prepare,
+    prepared_with_file, response, settings,
 };
 
 fn clock_with_retry() -> Unimock {
@@ -33,7 +35,8 @@ fn clock_with_retry() -> Unimock {
 
 #[tokio::test]
 async fn gzip_blob_is_smaller_decodes_and_counts_decoded_bytes() {
-    let prepared = prepared_with_file("static/compressible.bin", vec![b'a'; 8192].into());
+    let output = artifact_with_file("static/compressible.bin", vec![b'a'; 8192].into());
+    let prepared = prepare(&output);
     let expected_digest = digest_for(&prepared, "static/compressible.bin");
     let captured = Arc::new(Mutex::new(Vec::new()));
     let observed = Arc::clone(&captured);
@@ -77,19 +80,27 @@ async fn gzip_blob_is_smaller_decodes_and_counts_decoded_bytes() {
         .unwrap();
     assert_eq!(digest(&decoded), expected_digest);
     assert_eq!(result.completion.outcome, Outcome::Published);
-    let expected_size = prepared
-        .plan_files
-        .iter()
-        .map(|file| file.bytes.len() as u64)
-        .sum::<u64>()
-        + 8192;
+    let expected_size = plan_size(&output) + 8192;
     assert_eq!(progress.lock().unwrap()[0].size, expected_size);
 }
 
 #[tokio::test]
 async fn retry_reuses_the_same_gzip_body_and_encoding() {
-    let prepared = prepared_with_file("static/retry.bin", vec![b'b'; 8192].into());
-    let digest = digest_for(&prepared, "static/retry.bin");
+    const PATH: &str = "static/retry.bin";
+    let output = artifact_with_file(PATH, vec![b'b'; 8192].into());
+    let index = &output.files[INDEX];
+    let source = Unimock::new((
+        BlobSourceMock::read
+            .some_call(matching!((entry) if entry.path == INDEX))
+            .returns(Ok(index.to_vec()))
+            .once(),
+        BlobSourceMock::read
+            .some_call(matching!((entry) if entry.path == PATH))
+            .returns(Ok(vec![b'b'; 8192]))
+            .once(),
+    ));
+    let prepared = Prepared::new(output.artifact, Arc::new(source)).unwrap();
+    let digest = digest_for(&prepared, PATH);
     let planned = plan_with_encoding([digest].into(), Some(json!(["gzip"])));
     let captured = Arc::new(Mutex::new(Vec::new()));
     let observed = Arc::clone(&captured);

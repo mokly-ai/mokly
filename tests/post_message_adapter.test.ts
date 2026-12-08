@@ -40,6 +40,27 @@ test("a byte-limited usage map keeps the frame available with inspection disable
   });
 });
 
+test("postMessage mount loads exactly the document of the chosen scheme", async () => {
+  for (const file of ["index.mobile.html", "index.mobile.dark.html"]) {
+    const href = `https://frames.test/static/mokly-generated/screen/${file}?revision=2#section`;
+    const fake = fakeFrame();
+    const mount = postMessageAdapter({
+      frameOrigin: "https://frames.test",
+    }).mount(fake.frame, { ...frameView, url: new URL(href) });
+    fake.load();
+    fake.send({ type: "ready" }, fake.nonce());
+    const mounted = await mount;
+    // The adapter adds only its host origin to the address it loads.
+    const loaded = new URL(fake.replacements[0]!);
+    assert.deepEqual(loaded.searchParams.getAll("mokly-host"), [
+      "https://app.test",
+    ]);
+    loaded.searchParams.delete("mokly-host");
+    assert.equal(loaded.href, href, file);
+    mounted.dispose();
+  }
+});
+
 test("postMessage mount validates origins, sandbox, nonce and history replacement", async () => {
   const fake = await mounted();
   assert.match(fake.sessionNonce, /^[a-f0-9]{32}$/);
@@ -144,13 +165,13 @@ test("subscriptions share one replaceable event installation with idempotent cle
   const events: FrameEvent[] = [];
   const off1 = fake.mounted.subscribe((event) => events.push(event));
   const off2 = fake.mounted.subscribe((event) => events.push(event));
-  assert.equal(fake.posts.length, 2);
+  assert.equal(fake.posts.length, 5);
   fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   fake.send({ type: "geometry" }, fake.sessionNonce);
   assert.equal(events.length, 2);
   off1();
   off1();
-  assert.equal(fake.posts.length, 2);
+  assert.equal(fake.posts.length, 5);
   off2();
   off2();
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, []);
@@ -170,7 +191,7 @@ test("requests are monotonic and limited to 16; timeout disposes all pending wor
     code: "limit",
   });
   assert.deepEqual(
-    fake.posts.slice(1).map((post) => JSON.parse(post.data).requestId),
+    fake.posts.slice(4).map((post) => JSON.parse(post.data).requestId),
     Array.from({ length: 16 }, (_, index) => index + 1),
   );
   fake.expire();
@@ -212,7 +233,7 @@ test("contentBox sends exact requests without ready usage and returns a box or n
     const result = fake.mounted.contentBox!();
     assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
       channel: "mokly-frame-probe",
-      version: 4,
+      version: 5,
       nonce: fake.sessionNonce,
       type: "measure-content",
       requestId,

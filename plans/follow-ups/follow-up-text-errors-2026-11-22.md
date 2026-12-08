@@ -12,7 +12,7 @@
   `plans/follow-ups/serve-watch-candidate-plan-cost.md` (its **Location**),
   `plans/follow-ups/record-release-expect.md` (its option B),
   `plans/follow-ups/prepare-only-describe.md:57`, and
-  `plans/follow-ups/light-sidecar-entry.md:99`.
+  `plans/follow-ups/light-sidecar-entry.md:100`.
 - **Reason:** The text predates the branch that found it, and that branch
   changed other parts of these items.
 
@@ -35,7 +35,7 @@
     of a generation stay in another map, and
     `crates/mokly-sidecar/src/pool_requests.rs:79` inserts them with the three
     values, so option B still leaves one `expect` or one check.
-  - `prepare-only-describe.md:57` and `light-sidecar-entry.md:99` name
+  - `prepare-only-describe.md:57` and `light-sidecar-entry.md:100` name
     "workspace 234" and "workspace 233" in their bodies, numbers that only the
     workspace system explains.
 - **Problem:** Follow-up items hold a definition that disagrees with another
@@ -60,6 +60,10 @@
 - **Wider fix:** None. The rule that an item stands alone and stays current is
   in force.
 - **Previous examples:** None found.
+- **Related:** [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+  a weak link, the same file. Its option B corrects line 10 of
+  `prepare-only-describe.md`, and option A here corrects line 57 of that item.
+  Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

@@ -58,6 +58,28 @@ fn finite_ancestors_credit_cache_and_honor_high_when_current_exceeds_it() {
 }
 
 #[test]
+fn v2_credits_active_and_inactive_file_cache() {
+    let mut data = files();
+    for (name, value) in [
+        ("memory.high", "5000"),
+        ("memory.current", "6000"),
+        (
+            "memory.stat",
+            "file 4500\ninactive_file 2000\nactive_file 1500\n",
+        ),
+    ] {
+        data.insert(format!("/cg/parent/{name}"), value.into());
+    }
+    assert_eq!(estimate(data.clone(), 8000), Some(2500));
+
+    data.insert(
+        "/cg/parent/memory.stat".into(),
+        "file 4500\nactive_file 1500\n".into(),
+    );
+    assert_eq!(estimate(data, 8000), None);
+}
+
+#[test]
 fn explicitly_unlimited_groups_and_absent_controllers_keep_host_headroom() {
     assert_eq!(estimate(files(), 8000), Some(8000));
     let mut data = files();
@@ -98,24 +120,32 @@ fn v1_limits_credit_recursive_cache_and_ignore_nonhierarchical_ancestors() {
             ("/cg/parent/memory.usage_in_bytes", "6000"),
             (
                 "/cg/parent/memory.stat",
-                "total_inactive_file 2000\ninactive_file 50",
+                "total_inactive_file 2000\ntotal_active_file 1500\ninactive_file 50\nactive_file 10",
             ),
             ("/cg/parent/leaf/memory.limit_in_bytes", "9000"),
             ("/cg/parent/leaf/memory.usage_in_bytes", "2000"),
-            ("/cg/parent/leaf/memory.stat", "inactive_file 500"),
+            (
+                "/cg/parent/leaf/memory.stat",
+                "inactive_file 500\nactive_file 250",
+            ),
         ]
         .map(|(path, value)| (path.into(), value.into())),
     );
+    assert_eq!(estimate(data.clone(), 8000), Some(2500));
+    data.insert(
+        "/cg/parent/memory.stat".into(),
+        "total_inactive_file 2000\ninactive_file 50\nactive_file 10".into(),
+    );
     assert_eq!(estimate(data.clone(), 8000), Some(1000));
     data.insert("/cg/parent/memory.use_hierarchy".into(), "0".into());
-    assert_eq!(estimate(data.clone(), 8000), Some(7500));
+    assert_eq!(estimate(data.clone(), 8000), Some(7750));
     data.remove("/cg/parent/memory.use_hierarchy");
     assert_eq!(estimate(data.clone(), 8000), None);
     data.insert(
         "/cg/parent/memory.limit_in_bytes".into(),
         "9223372036854771712".into(),
     );
-    assert_eq!(estimate(data.clone(), 8000), Some(7500));
+    assert_eq!(estimate(data.clone(), 8000), Some(7750));
     data.insert(
         "/cg/parent/leaf/memory.stat".into(),
         "total_inactive_file invalid\ninactive_file 500".into(),

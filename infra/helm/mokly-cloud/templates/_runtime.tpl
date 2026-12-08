@@ -31,6 +31,8 @@ capabilities:
 {{- end -}}
 
 {{- define "mkc.apiEnv" -}}
+- name: MALLOC_ARENA_MAX
+  value: "2"
 - name: MKC_BIND
   value: {{ printf "0.0.0.0:%v" .Values.api.port | quote }}
 - name: MKC_ENV
@@ -94,6 +96,7 @@ capabilities:
       {{- if eq .workload "api" }}
       - secret:
           name: preview-sign-in
+          optional: true
           items:
             - { key: preview-sign-in, path: preview-sign-in }
       {{- end }}

@@ -31,7 +31,7 @@ import {
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 
 /**
@@ -75,8 +75,10 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
+    zoomBy: (factor) => calls.push(["zoomBy", factor]),
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
@@ -86,7 +88,6 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
     control: {
       canvas: { current: null },
       handle: { current: handle },
-      zoom: { current: 1 },
     },
   };
 }

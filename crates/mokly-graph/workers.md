@@ -10,13 +10,18 @@ workers, the completion of a miss, and the shared finish.
 
 `schedule_comparison_tasks` runs a caller's `ComparisonTask` once for every
 index on the generation's render workers. It returns when every index has run.
-The caller sizes each of these calls by `comparison_parallelism`.
+The workers run at most `comparison_parallelism` indexes at once, so one call
+can pass every index. Each task bounds what it keeps for its index.
 
 `schedule_comparison_stream` runs a `ComparisonTask` as one ordered stream. Its
 `ComparisonConsumer` admits each index into a slot that the caller owns. The
-calling thread consumes the finished indexes in index order. At most twice
-`comparison_parallelism().max(1)` indexes are started and not yet consumed. Each
-consumption lets one more index start. A `false` from `admit` ends the stream.
+calling thread consumes the finished indexes in index order. On the render
+workers, at most twice `comparison_parallelism().max(1)` indexes are started
+and not yet consumed. A session from `Session::for_view_pass` with slot reads
+runs the stream of the view pass on its own `ThreadWorkers` instead, with twice
+the worker count of threads, and at most four indexes for each of those
+threads are started and not yet consumed: 32 on four CPUs. Each consumption
+lets one more index start. A `false` from `admit` ends the stream.
 A `false` from `consume`, or a task panic, stops new admission and
 consumption. The call still waits for every admitted task, and a task panic
 then reaches the caller. A stream that starts on a worker of the same pool
@@ -37,16 +42,23 @@ Wrappers forward `comparison_parallelism`, `capture_parallelism`,
 `schedule_comparison_stream` to their inner generation. A capture wrapper and
 a checking wrapper keep these forwards too. `RenderWorkers` wrappers forward
 `comparison_parallelism`, `capture_parallelism`, `capture_window`,
-`prefetch_tasks`, `comparison_tasks`, and `comparison_stream` in the same way.
-Without these forwards, the comparison runs one view at a time. A scheduled
+`capture_observer`, `prefetch_tasks`, `comparison_tasks`, and
+`comparison_stream` in the same way. The `None` default of
+`capture_observer` reports no render count.
+
+Without the scheduling forwards, the comparison runs one view at a time. A scheduled
 task still calls the wrapper's own methods, so the wrapper's checks stay
 active. A wrapper that checks capture inputs wraps the `ComparisonEncoder` of
 `ComparisonCollector::encoder`, so its checks run on the worker before the
-encoding. It forwards `ComparisonCollector::remaining`, so the waiting views
-keep the same byte bound. `RenderKeys::build_with_workers` also runs one key
-job for each exporting module through `comparison_tasks` on the shared render
-workers. Without the `comparison_tasks` forward, the key calculation runs one
-module at a time.
+encoding. It forwards `ComparisonCollector::remaining` and
+`ComparisonCollector::may_keep`, so the waiting views keep the same byte bound
+and a view that the inner collector can never keep still frees its slot.
+
+`RenderKeys::build_with_workers` runs one key job for each exporting module
+that gets its own key, through `comparison_tasks` on the shared render workers.
+`RenderKeys::build_reusing_with_workers` runs a job only for each such module
+whose key it does not copy. Without the `comparison_tasks` forward, the key
+calculation runs one module at a time.
 
 `RenderWorkers` wrappers also forward `background` to their inner workers.
 Without that forward, the trait default runs the lookup of a Serve background

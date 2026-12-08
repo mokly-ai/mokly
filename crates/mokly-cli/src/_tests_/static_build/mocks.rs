@@ -5,7 +5,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_graph::types::RenderGenerationMock;
-use mokly_static::assembly::AssemblerMock;
+use mokly_static::assembly::{AssemblerMock, Assembly};
+use mokly_static::assembly_pass::{PassChanges, ViewOutput};
 use mokly_static::error::Error;
 use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
@@ -15,7 +16,7 @@ use crate::build::{BuildChanges, BuildError, BuildServiceMock, BuildSummary, Pre
 use crate::cancellation::{Cancellation, CancellationMock};
 use crate::static_build::{Builder, DrainMock, PhasesMock, TimestampMock};
 
-use super::support::{Case, artifact, catalogue, config, record, step, warning};
+use super::support::{Case, artifact, catalogue, config, open_stage, record, step, warning};
 
 pub(super) fn mocks(case: Case, events: Arc<Mutex<Vec<&'static str>>>) -> (Builder, Unimock) {
     mocks_with_cancellation(case, events, None)
@@ -29,9 +30,9 @@ pub(super) fn mocks_with_cancellation(
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
     let warned = protects && case.fail != "protect";
-    let assembles = warned;
-    let stages = assembles && case.fail != "assemble";
-    let verifies = stages && case.fail != "stage";
+    let stages = warned;
+    let assembles = stages && case.fail != "stage";
+    let verifies = assembles && case.fail != "assemble";
     let finished = verifies && case.fail != "verify";
     let installs = finished
         && !case.cancelled
@@ -53,12 +54,18 @@ pub(super) fn mocks_with_cancellation(
         let events = events.clone();
         Unimock::new(
             BuildServiceMock::prepare
-                .some_call(matching!(_, _))
-                .answers_arc(Arc::new(move |_, _, _| {
+                .some_call(matching!(_, _, _))
+                .answers_arc(Arc::new(move |_, _, _, stage| {
                     record(&events, "render");
                     if case.fail == "render" {
                         return Err(BuildError::Viewer);
                     }
+                    let views = if case.ready {
+                        let writer = stage.unwrap().open(graph.as_ref())?;
+                        Some(ViewOutput::new(writer, graph.clone(), graph.clone()).unwrap())
+                    } else {
+                        None
+                    };
                     Ok(PreparedBuild {
                         config: config(),
                         generation: graph.clone(),
@@ -76,6 +83,7 @@ pub(super) fn mocks_with_cancellation(
                                 vec![]
                             },
                         },
+                        views,
                     })
                 })),
         )
@@ -84,19 +92,30 @@ pub(super) fn mocks_with_cancellation(
         Unimock::new(())
     } else {
         let events = events.clone();
-        Unimock::new(
-            AssemblerMock::assemble
-                .some_call(matching!(_, _))
-                .answers_arc(Arc::new(move |_, input, _| {
-                    record(&events, "assemble");
-                    step(case, "assemble")?;
-                    assert_eq!(input.changes.ready().is_some(), case.ready);
-                    if let Some(metadata) = input.publication {
-                        assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
-                    }
-                    Ok(artifact())
-                })),
-        )
+        let assemble = move |input: Assembly<'_>, ready| {
+            record(&events, "assemble");
+            step(case, "assemble")?;
+            assert_eq!(ready, case.ready);
+            if let Some(metadata) = input.publication {
+                assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
+            }
+            Ok(artifact())
+        };
+        if case.ready {
+            Unimock::new(
+                AssemblerMock::assemble_pass
+                    .some_call(matching!(_, _, _))
+                    .answers_arc(Arc::new(move |_, input, _, changes| {
+                        assemble(input, matches!(changes, PassChanges::Ready(_)))
+                    })),
+            )
+        } else {
+            Unimock::new(
+                AssemblerMock::assemble
+                    .some_call(matching!(_, _, None))
+                    .answers_arc(Arc::new(move |_, input, _, _| assemble(input, false))),
+            )
+        }
     };
     let capture_events = events.clone();
     let begin = InputTreeMock::begin
@@ -131,19 +150,28 @@ pub(super) fn mocks_with_cancellation(
         ))
     };
     let drain = {
-        let events = events.clone();
-        Unimock::new(
-            DrainMock::stop
-                .some_call(matching!())
-                .answers_arc(Arc::new(move |_| {
-                    record(&events, "stop");
-                    if case.stop_fails {
-                        Err(BuildError::Viewer)
-                    } else {
-                        Ok(())
-                    }
-                })),
-        )
+        let drained = events.clone();
+        let stop = DrainMock::stop
+            .some_call(matching!())
+            .answers_arc(Arc::new(move |_| {
+                record(&drained, "stop");
+                if case.stop_fails {
+                    Err(BuildError::Viewer)
+                } else {
+                    Ok(())
+                }
+            }));
+        if case.ready && assembles {
+            let events = events.clone();
+            Unimock::new((
+                DrainMock::release_idle
+                    .next_call(matching!())
+                    .answers_arc(Arc::new(move |_| record(&events, "release-idle"))),
+                stop,
+            ))
+        } else {
+            Unimock::new(stop)
+        }
     };
     let phases = if !renders {
         Unimock::new(())
@@ -184,7 +212,7 @@ pub(super) fn mocks_with_cancellation(
                 })),
         )))
     });
-    let timestamp = if !case.publication || !assembles {
+    let timestamp = if !case.publication || !stages {
         Unimock::new(())
     } else {
         let events = events.clone();
@@ -228,11 +256,12 @@ pub(super) fn mocks_with_cancellation(
             );
             step(case, "protect")
         }));
-    let stage = TransactionMock::stage
-        .some_call(matching!(_, _))
-        .answers_arc(Arc::new(move |_, _, _| {
+    let stage = TransactionMock::open_stage
+        .some_call(matching!(_))
+        .answers_arc(Arc::new(move |_, cancellation| {
             record(&staged, "stage");
-            step(case, "stage")
+            step(case, "stage")?;
+            open_stage(cancellation)
         }));
     let install = TransactionMock::install
         .some_call(matching!(_))

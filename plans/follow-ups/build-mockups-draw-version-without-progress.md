@@ -1,0 +1,37 @@
+# Build mockups draw a version without progress
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-01, from the second unchecked post-merge task of the plan `plans/build-log-progress.md`, which the branch `calummoore/build-logs-progress-m2em` deletes.
+- **Location:** `docs/mockups/src/fixtures/builds.ts:64`, `:92`, and `:192`.
+- **Reason:** The version to draw is the first release that prints the progress lines, and that release exists only after this change merges.
+- **Category:** Mockup.
+
+- **Terms:**
+  - **Build output mockups:** the drawn Output boxes of the build card in the cloud mockup catalogue, which the fixtures under `docs/mockups/src/fixtures/` write.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
+  - **Runner:** the Mokly Cloud code in `crates/mkc-build-sandbox` that runs each build in a one-shot sandbox, and probes the repository's CLI before it publishes.
+  - **Progress lines:** the lines that plain `mokly build` and `mokly publish` print on stdout while they run, for each phase, comparison step, render count, and upload count.
+- **Background:**
+  - `cliOutput(version)` at `docs/mockups/src/fixtures/build-publish-output.ts:49` draws the probe of the repository's CLI by the runner, and the version that `mokly --version` prints.
+  - `docs/mockups/src/fixtures/builds.ts` passes `"0.18.0"` for the published build at `:64`, the timed-out build at `:92`, and the pull-request build at `:192`. Each of these builds draws progress lines after the version line.
+  - Mokly 0.18.0 prints no progress lines. The newest release on 2026-12-01, 0.23.0, prints none either.
+  - The version build at `:127` draws `0.12.0` on purpose, as a CLI below the 0.18.0 floor. It stays.
+  - The sentence "Update `@mokly/mokly` to 0.18.0 or later to publish." at `docs/mockups/src/fixtures/build-copy.ts:15` names the version floor. It stays.
+  - A design call of 2026-11-30 kept `0.18.0` in the drawings until the release that prints progress exists.
+  - The catalogue draws the three builds at these pages, which `docs/mockups/src/_tests_/build-drawings.ts:79`, `:94`, and `:241` name: `product/viewer/standalone/build/published`, `product/viewer/standalone/build/failed/timed-out`, and `product/viewer/pull-request/publishing`.
+  - `npm run mockups:test` first compares a new build with the output in `mokly-static/`, so `npm run mockups:build` must run before it.
+- **Task:**
+  - After the first `@mokly/mokly` release that prints the progress lines, read its version with `npm view @mokly/mokly version`.
+  - Replace `"0.18.0"` with that version in the three calls of `cliOutput` in `docs/mockups/src/fixtures/builds.ts`.
+  - Run `npm run build`, because the mockup builds use the built workspace packages.
+  - Run the commands of `docs/mockups/README.md:101` to `:106` in this order: `npm run mockups:build`, `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck`, and `npm run lint`.
+  - Run `npm run mockups:serve`, and open the Browse URL that it prints.
+  - Open the three pages above in their desktop and mobile views. Check the version line of each.
+- **Impact if no action:** The drawings show progress lines under a CLI version that prints none. A reader who compares them with a real build can think that 0.18.0 prints progress.
+- **Needs:** The version number of the first `@mokly/mokly` release that prints the progress lines.
+- **Done when:** The three fixture builds draw that version, the five checks pass, and this item is deleted.
+- **Related:**
+  - `plans/follow-ups/cloud-progress-folding-unproven.md`: it waits for the same release.
+  - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: its options change the same fixture, `docs/mockups/src/fixtures/build-publish-output.ts`, and the same published and timed-out pages. Check both pages after either change.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same build log pages. It changes the drawn progress lines of a Changes build. Neither item waits for the other.

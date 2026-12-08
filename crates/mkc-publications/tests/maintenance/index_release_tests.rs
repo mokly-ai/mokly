@@ -1,6 +1,7 @@
 //! A request that closes an upload before its completion reads the stored index
 //! changes that completion's answer to the closed state, never to a failure.
 
+use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -85,9 +86,9 @@ fn complete_after(
             queries.insert_token(&token)?;
             queries.insert_publication(&upload)?;
             queries.insert_publication(&other)?;
-            queries.insert_blob(&stored)?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
-            queries.insert_publication_file(&index)
+            queries.insert_publication_files(slice::from_ref(&index))
         }))
         .unwrap();
     let plain = PublicationIngest {

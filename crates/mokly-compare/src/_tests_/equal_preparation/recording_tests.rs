@@ -17,11 +17,13 @@ use crate::base_reader::BaseReader;
 use crate::base_retention::{BaseReuse, KeptBase};
 use crate::capture_generation::CapturedGeneration;
 use crate::capture_restore::LosslessRestorer;
+use crate::captured_views::CapturedViews;
 use crate::comparison_capture::CapturedView;
 use crate::comparison_consumer::{Consumer, ViewConsumer};
 use crate::comparison_preparation::{Preparation, ViewInput, ViewPreparation};
 use crate::comparison_types::ViewKey;
 use crate::comparison_views::PairViews;
+use crate::identity_interning::IdentityInterner;
 use crate::reuse_budget::Resident;
 use crate::reuse_memo::RecordingMemo;
 use crate::reuse_probes::Probes;
@@ -71,7 +73,7 @@ fn compare(equal: bool) {
                     Some([1; 32])
                 })),
         ))),
-        views: BTreeMap::from([(
+        views: CapturedViews::from_iter([(
             ROUTE.into(),
             CapturedView::encode(&document, closure("base.svg")).unwrap(),
         )]),
@@ -134,9 +136,12 @@ fn compare(equal: bool) {
         before: &before,
         after: &after,
         paths: &paths,
+        transparent: &Default::default(),
         paths_preserved: true,
         probes: Some(&probes),
         recording: Some(&AtomicBool::new(true)),
+        reads: None,
+        view_pass: false,
     };
     let ViewInput::Ready(prepared) = preparation
         .retained(Some(ROUTE), Some(ROUTE), false)
@@ -184,7 +189,9 @@ fn compare(equal: bool) {
         current: None,
         component: None,
         paths: &paths,
+        transparent: &Default::default(),
         memo: &recording,
+        identities: &IdentityInterner::default(),
     };
     let mut result = PairViews::default();
     consumer

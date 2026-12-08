@@ -40,12 +40,13 @@ will need.
 
 This order covers build upload completion, cancellation, scheduling with
 supersession, normal finalization, infrastructure requeue, expired-lease
-recovery, build retention, and project or workspace deletion. A build
-upload completion locks its build through its upload grant before its first
-publication write. It first key-share-locks the project that its branch alias
-can reference, then locks the build, grant and publications. Publication locks
-include the upload and any ready identity winner that consumption can attach.
-Grant consumption repeats only locks that completion already holds.
+recovery, clean-stop requeue, build retention, and project or workspace
+deletion. A build upload completion locks its build through its upload grant
+before its first publication write. It first key-share-locks the project that
+its branch alias can reference, then locks the build, grant and publications.
+Publication locks include the upload and any ready identity winner that
+consumption can attach. Grant consumption repeats only locks that completion
+already holds.
 
 Supersession locks every affected build's unfinished publications before the
 first blob lock. Retention first selects at most 1,000 candidates without row

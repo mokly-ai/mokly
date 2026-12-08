@@ -206,6 +206,7 @@ impl StylesheetWorker for Threads {
             assets: Default::default(),
             resolution_files: Default::default(),
             resolution_roots: Default::default(),
+            css_module_named_exports: Default::default(),
             css_modules: Default::default(),
             inputs: Default::default(),
             imported_by: Default::default(),
@@ -222,6 +223,7 @@ fn root(path: &str) -> StylesheetRoot {
         path: path.into(),
         stylesheets: vec![path.into()],
         excluded: Default::default(),
+        vite_folder: None,
         local_css: true,
     }
 }

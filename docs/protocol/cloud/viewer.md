@@ -136,8 +136,11 @@ the one below; the desktop shell sets the same policy for its pages, with
 `'self'` as the desktop origin:
 
 ```text
-default-src 'self'; frame-src 'self' <app origin> <API origin> https://*.<catalogue domain>; connect-src 'self' <app origin> <API origin> https://*.<catalogue domain>; img-src 'self' data: https://*.<catalogue domain>; font-src 'self' https://*.<catalogue domain>; style-src 'self' 'unsafe-inline' https://*.<catalogue domain>; frame-ancestors 'none'
+default-src 'self'; frame-src 'self' <app origin> <API origin> https://*.<catalogue domain>; connect-src 'self' <app origin> <API origin> wss://<API host> https://*.<catalogue domain>; img-src 'self' data: https://*.<catalogue domain>; font-src 'self' https://*.<catalogue domain>; style-src 'self' 'unsafe-inline' https://*.<catalogue domain>; frame-ancestors 'none'
 ```
+
+The app's `connect-src` permits the API origin with the `wss:` scheme. See
+[Live channel](./live-channel.md#route).
 
 Catalogue responses restrict their own
 `frame-ancestors` to `'self'`, the exact app origin and, when admitted, the
@@ -189,14 +192,8 @@ The viewer is DOM code: a non-web build never mounts the package in a React
 Native tree. The desktop shell of [Desktop application](./desktop-app.md)
 serves the export from its own origin, which the catalogue hosts admit for
 CORS and framing. The cloud chrome, read model, grant exchange and catalogue
-cookie work in the shell. The viewer's `postMessageAdapter` accepts
-only an HTTP or HTTPS host, and the inspector that the CLI embeds in published
-screens also rejects any other host. Screen frames therefore do not mount in
-the shell. Initial script-disabled HTML can be visible while the package
-reports its frame error; the adapter and inspector stay unavailable. The shell
-adds no viewer code or package workaround. A change to the workspace viewer
-and frame probe will enable frames. Publish screens again with a CLI that
-carries the change, so their embedded inspector accepts the desktop host.
+cookie work in the shell. Screen frames mount there as
+[screen frames](./desktop-app.md#screen-frames) says.
 Future iOS and Android surfaces open the web viewer route in a WebView with
 native chrome. The WebView receives the same access-grant cookie exchange as
 the browser and never the app session. No mobile host, bundle or native

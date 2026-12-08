@@ -87,7 +87,6 @@ const HANDBOOK_ROWS: readonly NavNode[] = [
     depth: 2,
     kind: "component",
     label: COMPONENT_NAVIGATION.action.title,
-    variants: "open",
   },
   ...COMPONENT_NAVIGATION.action.variants.map((variant): NavNode => ({
     key: variant.id,
@@ -95,7 +94,6 @@ const HANDBOOK_ROWS: readonly NavNode[] = [
     depth: 3,
     kind: "variant",
     label: variant.title,
-    variantParentKind: "component",
   })),
 ];
 

@@ -7,6 +7,7 @@ use mokly_graph::types::RenderGeneration;
 use serde::Serialize;
 
 use crate::comparison::Engine;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use crate::error::Result;
 use crate::reuse_budget::Resident;
@@ -117,6 +118,13 @@ impl ComparisonReuse for MemoryComparisons {
     }
 }
 impl Comparison for Attempt {
+    fn compare_pass(
+        &self,
+        input: crate::build_comparison::PassInput<'_>,
+    ) -> mokly_graph::error::Result<crate::build_comparison::CompletedPass> {
+        self.engine.compare_pass(input)
+    }
+
     #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty, reused = tracing::field::Empty, compared = tracing::field::Empty, recorded_reads = tracing::field::Empty, retained_bytes = tracing::field::Empty, revalidation_ms = tracing::field::Empty, recording_ms = tracing::field::Empty, recording_identity_reads = tracing::field::Empty, current_usage_ms = tracing::field::Empty, identities_checked = tracing::field::Empty, identity_reads = tracing::field::Empty, peak_bytes = tracing::field::Empty, candidate_views = tracing::field::Empty, candidate_bytes = tracing::field::Empty, accepted_bytes = tracing::field::Empty, overflowed = tracing::field::Empty, validation_fact_bytes = tracing::field::Empty, validation_fact_peak_bytes = tracing::field::Empty, comparison_kept_bytes = tracing::field::Empty, validation_reused = tracing::field::Empty, validation_walks = tracing::field::Empty, validation_documents = tracing::field::Empty))]
     fn compare_prepared(
         &self,
@@ -149,9 +157,13 @@ impl Comparison for Attempt {
         };
         let mut collection = Collection::new(self.shared.resident.clone(), previous, fence);
         collection.work.accepted_bytes = accepted_bytes;
-        let result = self
-            .engine
-            .compare_reusing(request, before, after, Some(&mut collection));
+        let result = self.engine.compare_reusing(
+            request,
+            before,
+            after,
+            Some(&mut collection),
+            UncapturedPreparation::Ordered,
+        );
         collection.work.retained_bytes = self.shared.resident.bytes();
         collection.work.peak_bytes = self.shared.resident.peak();
         collection.work.validation_fact_bytes = self.shared.resident.fact_bytes();

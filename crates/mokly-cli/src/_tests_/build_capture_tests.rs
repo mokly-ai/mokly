@@ -1,7 +1,7 @@
 //! Build preparation keeps a bounded head capture or its source fallback.
 
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mokly_catalogue::config::ConfigLoaderMock;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
@@ -88,7 +88,9 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
         catalogue: builder,
         graphs,
     };
-    let prepared = service.prepare(Path::new("/repo"), &options()).unwrap();
+    let prepared = service
+        .prepare(Path::new("/repo"), &options(), None)
+        .unwrap();
     assert_eq!(prepared.summary.documents, 4);
     assert_eq!(prepared.generation.comparison_capture().unwrap().views, 4);
     assert_eq!(
@@ -98,7 +100,7 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
 }
 
 #[test]
-fn prepare_passes_the_captured_head_to_classify() {
+fn prepare_passes_the_uncaptured_head_to_base_preparation() {
     let loader = Arc::new(Unimock::new(
         ConfigLoaderMock::load
             .next_call(matching!(_, _))
@@ -109,8 +111,7 @@ fn prepare_passes_the_captured_head_to_classify() {
             .next_call(matching!(_, _))
             .returns(Ok(prepared(Vec::new()))),
     ));
-    let source: Arc<dyn RenderGeneration> = Arc::new(Unimock::new(()));
-    let captured = Arc::new(Unimock::new(
+    let source: Arc<dyn RenderGeneration> = Arc::new(Unimock::new(
         RenderGenerationMock::render_all
             .next_call(matching!())
             .returns(Ok(RenderSummary {
@@ -118,18 +119,15 @@ fn prepare_passes_the_captured_head_to_classify() {
                 ..Default::default()
             })),
     ));
-    let captured_generation: Arc<dyn RenderGeneration> = captured.clone();
-    let received_head = Arc::new(Mutex::new(None));
-    let received_head_for_mock = received_head.clone();
-    let changes = Arc::new(Unimock::new((
-        captured_head(captured_generation.clone()),
-        ChangesServiceMock::classify
-            .next_call(matching!(_, _, _, _))
-            .answers_arc(Arc::new(move |_, _, _, head, _| {
-                *received_head_for_mock.lock().unwrap() = Some(head);
+    let expected = source.clone();
+    let changes = Arc::new(Unimock::new(
+        ChangesServiceMock::prepare_build
+            .next_call(matching!(_, _))
+            .answers_arc(Arc::new(move |_, working, _| {
+                assert!(std::ptr::addr_eq(working.head, expected.as_ref()));
                 Err(mokly_compare::error::Error::UnsupportedManager)
             })),
-    )));
+    ));
     let (graphs, _guards) = graph_for(source);
     let service: &dyn BuildService = &CatalogueBuild {
         changes,
@@ -141,14 +139,12 @@ fn prepare_passes_the_captured_head_to_classify() {
     };
     let mut build_options = options();
     build_options.no_changes = false;
-    let result = service.prepare(Path::new("/repo"), &build_options);
+    let result = service.prepare(Path::new("/repo"), &build_options, None);
     assert!(matches!(
         result,
         Err(crate::build::BuildError::Comparison { source, .. })
             if matches!(source.as_ref(), mokly_compare::error::Error::UnsupportedManager)
     ));
-    let received_head = received_head.lock().unwrap().take().unwrap();
-    assert!(Arc::ptr_eq(&received_head, &captured_generation));
 }
 
 #[test]
@@ -191,7 +187,9 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
         catalogue: builder,
         graphs,
     };
-    let prepared = service.prepare(Path::new("/repo"), &options()).unwrap();
+    let prepared = service
+        .prepare(Path::new("/repo"), &options(), None)
+        .unwrap();
     assert!(prepared.generation.comparison_capture().is_none());
     assert_eq!(prepared.summary.documents, 4);
     assert_eq!(prepared.summary.warnings, [warning]);

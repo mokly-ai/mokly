@@ -1,9 +1,9 @@
 /**
  * Folder indexes and related documents on the copied comparison output,
- * under the folder and document contracts. In Changes, an unmodified screen
- * index stays an undotted container and opens its first changed member. A
- * related document in Inspect's head opens its entry, labelled with its
- * title.
+ * under the folder and document contracts. In Changes, a folder whose own
+ * screen is unmodified stays a folder: its own page's row is hidden, and the
+ * folder shows its changed member. A related document in Inspect's head opens
+ * its entry, labelled with its title.
  */
 
 import { expect } from "@playwright/test";
@@ -11,26 +11,22 @@ import { expect } from "@playwright/test";
 import { comparisonPaths, test } from "./comparison_test.js";
 import { changedDot, chooseFilter, navRow } from "./comparison_ui.js";
 import { inspectHead } from "./inspect_head.js";
+import { mainHeading } from "./main_heading.js";
 
-test("an unmodified index row stays an undotted container and opens its first changed member", async ({
+test("an unmodified own page of a folder leaves Changes, and its changed member opens itself", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.folderQuiet}/`);
   await chooseFilter(page, "changed");
-  const index = navRow(page, comparisonPaths.folderIndex);
-  await expect(index).toBeVisible();
-  await expect(index).not.toHaveAttribute("data-changed", "true");
-  await expect(index).not.toHaveAttribute("data-changed-variants", "true");
-  expect((await changedDot(page, comparisonPaths.folderIndex)).content).toBe(
-    "none",
-  );
-  await expect(navRow(page, comparisonPaths.folderChanged)).toBeVisible();
+  await expect(navRow(page, comparisonPaths.folderIndex)).toBeHidden();
+  const changed = navRow(page, comparisonPaths.folderChanged);
+  await expect(changed).toBeVisible();
   expect(
     (await changedDot(page, comparisonPaths.folderChanged)).content,
   ).not.toBe("none");
   await expect(navRow(page, comparisonPaths.folderQuiet)).toBeHidden();
 
-  await index.click();
+  await changed.click();
 
   // The landing's address names the first changed view's Mobile viewport.
   await expect(page).toHaveURL(
@@ -39,11 +35,7 @@ test("an unmodified index row stays an undotted container and opens its first ch
       "u",
     ),
   );
-  await expect(page.locator("#mb-main h2").first()).toHaveText("Security");
-  await expect(navRow(page, comparisonPaths.folderChanged)).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(changed).toHaveAttribute("aria-current", "page");
   await expect(page.locator('button[data-filter="changed"]')).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -68,7 +60,7 @@ test("a related document opens its entry, labelled with its title", async ({
   await expect(page).toHaveURL(
     new RegExp(`/view/${comparisonPaths.currentDocument}/$`, "u"),
   );
-  await expect(page.locator("#mb-main h2").first()).toHaveText("Payment terms");
+  await expect(mainHeading(page, "Payment terms")).toBeVisible();
   await expect(navRow(page, comparisonPaths.currentDocument)).toHaveAttribute(
     "aria-current",
     "page",

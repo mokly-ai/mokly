@@ -81,6 +81,7 @@ mod workspace_patterns;
 #[cfg(windows)]
 mod windows_durability;
 
+mod instance_policy;
 mod matching_tree;
 mod material;
 mod material_nodes;
@@ -96,11 +97,14 @@ mod capture_generation;
 mod capture_restore;
 mod capture_styles;
 mod comparison_capture;
+mod comparison_closing;
 mod comparison_consumer;
 mod comparison_documents;
 mod comparison_error;
 mod comparison_pipeline;
+mod comparison_policy;
 mod comparison_preparation;
+mod comparison_read_limit;
 mod comparison_routes;
 mod comparison_slots;
 
@@ -125,14 +129,22 @@ mod snapshots;
 
 pub mod ancestor_roots;
 mod base_classification;
+mod base_for_build;
 pub mod base_freshness;
 mod base_reader;
 pub mod base_render;
 pub mod base_retention;
 pub mod base_selection;
 pub mod base_sources;
+pub mod base_vite_env;
+pub mod build_comparison;
 pub mod comparison;
+mod ignored_modules;
 pub mod install_inputs;
+mod pass_lead_buffer;
+mod pass_read_limit;
+mod pass_read_state;
+mod pass_slot_reads;
 
 pub mod lookup;
 
@@ -162,6 +174,7 @@ mod resource_comparison;
 pub mod resource_memo;
 mod resource_memo_state;
 
+mod identity_interning;
 mod inline_styles;
 mod instance_proof;
 
@@ -172,6 +185,7 @@ mod use_case_impact;
 pub mod source_failures;
 
 mod git_failures;
+mod git_hint;
 mod git_prefetch;
 
 mod owned_style_chain_source;
@@ -240,6 +254,7 @@ mod manager_arguments_tests;
 mod manager_confinement_tests;
 
 mod capture_weight;
+mod captured_views;
 
 #[cfg(test)]
 #[path = "_tests_/capture_engine/mod.rs"]

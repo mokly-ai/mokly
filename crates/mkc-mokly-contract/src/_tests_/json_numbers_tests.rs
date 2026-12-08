@@ -9,13 +9,19 @@ use crate::manifest::UploadManifest;
 #[test]
 fn integral_json_numbers_accept_decimal_and_exponent_spellings() {
     assert!(Inventory::parse(br#"{"schemaVersion":3.0,"files":[]}"#, Limits::default()).is_ok());
-    let manifest = include_str!("../../fixtures/mokly-upload.json")
-        .replace("\"schemaVersion\": 3", "\"schemaVersion\": 3e0")
-        .replace("\"pullRequest\": null", "\"pullRequest\": 2.0");
+    let manifest = include_str!("../../fixtures/mokly-upload.json");
+    let manifest = edit(manifest, "\"schemaVersion\":3,", "\"schemaVersion\":3e0,");
+    let manifest = edit(&manifest, "\"pullRequest\":null", "\"pullRequest\":2.0");
     assert!(UploadManifest::parse(manifest.as_bytes(), Limits::default()).is_ok());
-    let index = include_str!("../../fixtures/index-v9.json")
-        .replace("\"schemaVersion\": 9", "\"schemaVersion\": 9.0");
+    let index = include_str!("../../fixtures/index-v10.json");
+    let index = edit(index, "\"schemaVersion\":10,", "\"schemaVersion\":10.0,");
     assert!(CatalogueIndex::parse(index.as_bytes(), Limits::default()).is_ok());
+}
+
+/// Replace the one occurrence of `from`, so that a fixture layout change cannot skip the edit.
+fn edit(text: &str, from: &str, to: &str) -> String {
+    assert_eq!(text.matches(from).count(), 1, "{from}");
+    text.replace(from, to)
 }
 
 #[test]
@@ -42,16 +48,24 @@ fn every_artifact_reports_unsupported_versions_as_426() {
 
 #[test]
 fn every_present_wrong_version_keeps_its_artifact_kind() {
-    for value in [
-        "1",
-        "4",
-        "5",
-        "99",
-        "null",
-        "true",
-        "\"current\"",
-        "[]",
-        "{}",
+    for (value, expected_version) in [
+        ("1", Some(1)),
+        ("4", Some(4)),
+        ("5", Some(5)),
+        ("99", Some(99)),
+        ("7.0", Some(7)),
+        ("7e0", Some(7)),
+        ("18446744073709551615", Some(18_446_744_073_709_551_615)),
+        ("9007199254740992.0", None),
+        ("-1", None),
+        ("4.5", None),
+        ("null", None),
+        ("true", None),
+        ("\"current\"", None),
+        ("\"3\"", None),
+        ("[]", None),
+        ("{}", None),
+        (r#"{"$serde_json::private::RawValue":"7"}"#, None),
     ] {
         let bytes = format!("{{\"schemaVersion\":{value},\"futureBody\":null}}");
         for (error, expected) in [
@@ -69,7 +83,11 @@ fn every_present_wrong_version_keeps_its_artifact_kind() {
             ),
         ] {
             assert!(
-                matches!(error, Error::UnsupportedVersion { artifact, .. } if artifact == expected),
+                matches!(
+                    error,
+                    Error::UnsupportedVersion { artifact, version }
+                        if artifact == expected && version == expected_version
+                ),
                 "{value}: {error:?}"
             );
             assert_eq!(error.status_code(), 426);

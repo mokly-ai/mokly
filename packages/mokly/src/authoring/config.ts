@@ -1,11 +1,14 @@
 import type { ColorScheme } from "./types.js";
 
-export interface RootConfig {
-  dir: string;
-  files?: readonly string[];
+type StorybookFolder = string | { config: string; url?: string };
+
+export type RootConfig = {
   path?: string;
   transparent?: readonly string[];
-}
+} & (
+  | { dir: string; files?: readonly string[]; storybook?: StorybookFolder }
+  | { dir?: never; files?: never; storybook: StorybookFolder }
+);
 export type ModuleLoader =
   | "js"
   | "jsx"
@@ -25,6 +28,9 @@ export interface ModuleResolution {
   mainFields?: readonly string[];
   packageRoots?: readonly string[];
   resolveExtensions?: readonly string[];
+  sourcePackages?: Readonly<
+    Record<string, false | Readonly<Record<string, string>>>
+  >;
 }
 export interface MoklyConfig {
   colorSchemes?: readonly ColorScheme[];

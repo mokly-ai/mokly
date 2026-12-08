@@ -1,9 +1,11 @@
 //! Content-addressed catalogue rendering and bounded process caches.
 #![warn(unreachable_pub)]
 
+pub mod allocation;
 pub mod background;
 pub mod cache;
 pub mod cache_export;
+pub mod cache_handle;
 
 mod cache_encoder_pool;
 mod cache_encoding;
@@ -13,7 +15,6 @@ mod cache_transit;
 pub mod capture_window;
 pub mod closure;
 pub mod collection;
-pub mod collection_charge;
 pub mod collection_input;
 pub mod comparison_input;
 pub mod comparison_proof;
@@ -42,18 +43,26 @@ pub mod head_walks;
 pub mod key;
 mod link_index;
 mod link_results;
+pub mod packed_closure;
+mod packed_instance;
+mod packed_records;
+mod packed_usage;
+pub mod packed_view;
+mod packed_wire_props;
 pub mod policy;
 pub mod prefetch;
 pub mod public_denial;
 pub mod public_inputs;
 mod public_locations;
 pub mod reference_index;
+pub mod reference_positions;
 pub mod references;
 mod render_calculation;
 pub mod render_class;
 mod render_closure;
 mod render_exporters;
 pub mod render_inputs;
+mod render_module_records;
 mod render_preparation;
 mod render_reuse;
 pub mod route_inventory;
@@ -64,11 +73,14 @@ pub mod viewer_fonts;
 mod worker_context;
 pub mod workers;
 
+mod asset_base;
+mod asset_tokens;
 mod background_render;
 mod component_keys;
 mod config_key;
 mod evaluation;
 mod head_links;
+mod imported_assets;
 mod markdown_assets;
 mod markdown_links;
 mod markdown_sources;
@@ -81,18 +93,20 @@ pub mod resource_inputs;
 mod resource_keys;
 mod routing_inputs;
 mod routing_records;
-mod session;
+pub mod session;
 mod session_build;
 mod session_head;
 mod session_lookup;
 mod session_proof;
 mod session_render;
 mod session_render_reuse;
-mod styles;
+pub mod styles;
 mod stylesheet_jobs;
 mod stylesheet_keys;
+mod stylesheet_routes;
+pub mod stylesheet_text;
 mod validation;
-mod watch_rules;
+pub mod watch_rules;
 mod weight;
 
 #[cfg(test)]
@@ -141,7 +155,10 @@ mod session_collection;
 mod session_persistence;
 mod session_prefetch;
 pub mod store_memory;
-mod validation_summary;
+pub mod validation_summary;
+mod view_lead;
+mod view_pass;
+pub mod view_validation;
 pub mod write_activity;
 
 #[cfg(test)]
