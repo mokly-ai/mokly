@@ -27,5 +27,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/publish-lacks-pull-request-option.md`: same upload check, `AuthorizedUpload::metadata`, and the same limit that a CLI change reaches cloud builds only through the installed CLI version.
+  - `plans/follow-ups/api-byte-limits-read-as-characters.md`, a weak link: the same rule. Its option B gives the 255-byte limit of the rule a named constant. Neither item waits for the other.
+  - `plans/follow-ups/dot-branch-name-reads-another-github-path.md`: the same rule, `mkc_domain::validation::branch`. Its option C applies the rule to the branch of a build request. With option B here, that build request then also refuses `FETCH_HEAD` and the other names that B adds.
 - **Recommendation:** D. C ends the cloud failure for every installed CLI, and A fixes the cause, the tag case included, with no new rejection.
 - **Action:** fix after merge, apply D, because it changes the Mokly CLI's checkout inspection and the build sandbox outside the change that found it.

@@ -156,12 +156,15 @@ A turn is one message of a session's starter and Claude's work on it.
 - Once the agent branch is on GitHub, the branch line of the Agent tab offers
   **Open pull request**. Each member who can add a session to the branch can
   press it.
-- Open pull request opens the agent branch's pull request into its start
-  branch, as [GitHub App requests](./github-app-requests.md#open-pull-request)
-  says.
+- Open pull request opens the agent branch's pull request into its base, as
+  [GitHub App requests](./github-app-requests.md#open-pull-request) says.
 - The start branch is the base, because the New branch dialog offers no other
   target.
-- The pull request carries only the commits that Claude pushed.
+- When GitHub deleted the start branch after a pull request from it merged,
+  the base is the base of that merged pull request, as
+  [GitHub App requests](./github-app-requests.md#open-pull-request) says.
+- While the start branch is the base, the pull request carries only the
+  commits that Claude pushed.
 - Decision: a control in the branch line, rather than a pull request that
   Claude opens when asked, or a draft pull request after the first push, so
   that a member opens the pull request with one press and no turn.

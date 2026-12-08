@@ -26,14 +26,26 @@ pub(crate) struct PullRequestPlan {
     pub(super) grant: Uuid,
     /// The project's linked repository.
     pub(super) repository_id: RepositoryId,
+    /// The linked repository's GitHub ID.
+    pub(super) github_id: i64,
     /// The linked repository's current `owner/name`.
     pub(super) repository: String,
     /// The agent branch, which holds the changes.
     pub(super) head: String,
-    /// The start branch, which the changes go into.
-    pub(super) base: String,
+    /// The start branch, the base of the first create.
+    pub(super) start_branch: String,
     /// The title of the pull request.
     pub(super) title: String,
+}
+
+/// The answer to a press: the pull request, and whether GitHub opened it at
+/// this press or already had it open.
+pub(crate) enum PullRequestAnswer {
+    /// GitHub opened the pull request at this press.
+    Opened(AgentBranchPullRequestView),
+    /// GitHub already had an open pull request of the agent branch into the
+    /// same base.
+    AlreadyOpen(AgentBranchPullRequestView),
 }
 
 /// Open pull request, in its blocking part and its async part.
@@ -43,8 +55,8 @@ pub(crate) trait AgentPullRequests: Send + Sync {
     /// reader's kept grant, in this order, and read what GitHub needs.
     fn admit(&self, reader: UserId, project: ProjectId, branch: Uuid) -> Result<PullRequestPlan>;
     /// Get a fresh token of the plan's grant, then open the pull request on
-    /// GitHub and store GitHub's answer.
-    async fn open(&self, plan: PullRequestPlan) -> Result<AgentBranchPullRequestView>;
+    /// GitHub, or find the open one, and store GitHub's answer.
+    async fn open(&self, plan: PullRequestPlan) -> Result<PullRequestAnswer>;
 }
 
 /// Open pull request over the store, the token source and GitHub.
@@ -70,7 +82,7 @@ impl AgentPullRequests for AgentPullRequestService {
         )
     }
 
-    async fn open(&self, plan: PullRequestPlan) -> Result<AgentBranchPullRequestView> {
+    async fn open(&self, plan: PullRequestPlan) -> Result<PullRequestAnswer> {
         self.open_with_token(plan).await
     }
 }
@@ -109,9 +121,10 @@ fn admit(
     Ok(PullRequestPlan {
         grant,
         repository_id: access.repository.id,
+        github_id: access.repository.github_id,
         repository: access.repository.full_name,
         head: branch.name,
-        base: branch.start_branch,
+        start_branch: branch.start_branch,
         title,
     })
 }
