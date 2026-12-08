@@ -3011,6 +3011,11 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   cause and the session, never the key or the message. With no key, one
   line at start. Reason: decision 1300 I logs one warning, and a missing key
   must not log once for each session.
+- A failing title key gets no alert of its own. Each fallback after a failed
+  call logs its warning with the cause, such as HTTP 401, and the session
+  still gets its title. Reason: decision 1100 A alerts on the Mokly keys of
+  the login store, and the title key is not one of them; a failing title key
+  lowers only the quality of a title.
 - The Privacy Policy and `site-legal.md` now name Anthropic, which receives
   the first message of each session for its title, and the policy's
   effective date moves to 2026-12-08. Stripe and E2B stay in
