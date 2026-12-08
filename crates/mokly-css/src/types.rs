@@ -35,9 +35,14 @@ pub struct StylesheetRoot {
 pub enum ViteStylesheetFolder {
     /// Use the setup of the graph with this name and the standard route of the root.
     Standard(String),
-    /// Use the setup of the graph with this name and prefix the renderer route with
-    /// the name.
-    PrefixedRenderer(String),
+    /// Use the setup of the graph `graph`, and deliver this renderer copy of a later
+    /// graph at the route that names `setup`.
+    PrefixedRenderer {
+        /// The name of the graph.
+        graph: String,
+        /// The setup of the graph, which the route names.
+        setup: ViteRouteSetup,
+    },
     /// Use the setup of the owner part at this position in the configuration order,
     /// for a stylesheet that no graph imports, and the standard route of the root.
     Part(usize),
@@ -48,18 +53,28 @@ impl ViteStylesheetFolder {
     /// of an owner part.
     pub fn graph(&self) -> Option<&str> {
         match self {
-            Self::Standard(name) | Self::PrefixedRenderer(name) => Some(name),
+            Self::Standard(name) | Self::PrefixedRenderer { graph: name, .. } => Some(name),
             Self::Part(_) => None,
         }
     }
 
-    /// Source Storybook folder for the prefix of a later renderer route.
-    pub fn route_prefix(&self) -> Option<&str> {
+    /// The setup that the route of a later renderer copy names.
+    pub fn route_prefix(&self) -> Option<&ViteRouteSetup> {
         match self {
             Self::Standard(_) | Self::Part(_) => None,
-            Self::PrefixedRenderer(path) => Some(path),
+            Self::PrefixedRenderer { setup, .. } => Some(setup),
         }
     }
+}
+
+/// The setup of a later graph, which the route of its renderer copy names.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ViteRouteSetup {
+    /// Storybook's merged setup of this repository-relative Storybook folder.
+    Storybook(String),
+    /// The app setup of this repository-relative base folder, empty for the
+    /// repository root.
+    App(String),
 }
 
 /// Opaque resource identity; no payload is retained during stylesheet preparation.

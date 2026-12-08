@@ -557,8 +557,9 @@ view after the edit and counts real process starts and hello calls.
   selects is a root of its graph, and a selected copy that did not compile
   fails with `RenderError::Renderer`. Each copy of a renderer module after the
   first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
-  graph: the source path of its Storybook folder, or `./` and the base folder
-  of an app setup. `mokly-css` writes the route that names it.
+  graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
+  the base folder of an app setup, whose name is `./` and that folder.
+  `mokly-css` writes the route that names that setup.
 - [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
   stylesheets. `RendererRoots` holds the renderer roots of a generation and
   the renderers whose closures the other roots leave out: each renderer once

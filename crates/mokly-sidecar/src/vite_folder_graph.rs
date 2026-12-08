@@ -38,13 +38,22 @@ pub struct ViteFolderGraph {
     pub metadata_inputs: BTreeMap<String, Option<String>>,
 }
 
+/// The prefix of the `folder` of an app setup graph.
+const APP_SETUP: &str = "./";
+
 impl ViteFolderGraph {
     /// The `folder` of the graph of the app setup of the repository-relative base
     /// folder `base`: `./` and the base folder, so `./` for the repository root. No
     /// Storybook folder has this form, because a repository-relative path has no
     /// `.` segment.
     pub fn app_setup(base: &str) -> String {
-        format!("./{base}")
+        format!("{APP_SETUP}{base}")
+    }
+
+    /// The repository-relative base folder of the app setup that a graph `folder`
+    /// names, or none for the folder of a Storybook setup.
+    pub fn app_setup_base(folder: &str) -> Option<&str> {
+        folder.strip_prefix(APP_SETUP)
     }
 }
 

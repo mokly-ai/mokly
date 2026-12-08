@@ -100,7 +100,8 @@ impl ViteStylesheets {
 /// owner part of a stylesheet that no graph imports.
 fn owner(folder: Option<&ViteStylesheetFolder>) -> Option<ViteCssOwner> {
     match folder? {
-        ViteStylesheetFolder::Standard(name) | ViteStylesheetFolder::PrefixedRenderer(name) => {
+        ViteStylesheetFolder::Standard(name)
+        | ViteStylesheetFolder::PrefixedRenderer { graph: name, .. } => {
             Some(ViteCssOwner::Graph { name: name.clone() })
         }
         ViteStylesheetFolder::Part(index) => Some(ViteCssOwner::Part { index: *index }),

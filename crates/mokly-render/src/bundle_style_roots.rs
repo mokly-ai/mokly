@@ -4,7 +4,8 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptFolderGraph};
-use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
+use mokly_css::types::{StylesheetRoot, ViteRouteSetup, ViteStylesheetFolder};
+use mokly_sidecar::vite_folder_graph::ViteFolderGraph;
 
 use crate::error::{RenderError, Result};
 use crate::postcss_owners::PostcssOwners;
@@ -181,7 +182,10 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Result<Vec<Style
                 continue;
             }
             root.vite_folder = Some(if is_renderer && earlier.contains(root.path.as_str()) {
-                ViteStylesheetFolder::PrefixedRenderer(graph.folder.clone())
+                ViteStylesheetFolder::PrefixedRenderer {
+                    graph: graph.folder.clone(),
+                    setup: route_setup(&graph.folder),
+                }
             } else {
                 ViteStylesheetFolder::Standard(graph.folder.clone())
             });
@@ -190,6 +194,15 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Result<Vec<Style
         earlier.extend(renderers);
     }
     Ok(roots)
+}
+
+/// The setup that a graph name gives the route of its later renderer copies: the app
+/// setup of a base folder, or else the merged setup of a Storybook folder.
+fn route_setup(graph: &str) -> ViteRouteSetup {
+    match ViteFolderGraph::app_setup_base(graph) {
+        Some(base) => ViteRouteSetup::App(base.to_owned()),
+        None => ViteRouteSetup::Storybook(graph.to_owned()),
+    }
 }
 
 /// The renderer modules whose copies in a folder graph are roots. A selected copy

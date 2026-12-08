@@ -214,10 +214,11 @@ also fails when that exception no longer differs.
   root.
   `ViteStylesheetFolder` names the owner of the Vite setup that transforms a
   root: the folder graph that imports it, or the owner part of a stylesheet
-  that no graph imports. A `PrefixedRenderer` root carries its source
-  Storybook folder. Its route
-  writes that folder before its module path under the folder route rule of
-  the
+  that no graph imports. A `PrefixedRenderer` root, the renderer copy of a
+  later graph, carries the name of its graph and its `ViteRouteSetup`: the
+  Storybook folder of the graph, or the base folder of its app setup. Its
+  route writes that folder before its module path, and `vite-app` after the
+  base folder of an app setup, under the folder route rule of the
   [imported styles contract](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 - The stylesheet asset types and the unsupported-extension list come from
   [`mokly-content-types`](../mokly-content-types/src/lib.rs).
@@ -225,7 +226,8 @@ also fails when that exception no longer differs.
   for stylesheet routes, asset delivery, and document asset tokens.
   `paths::escape_segment` writes a route segment as `x~` and the lowercase
   hexadecimal of its UTF-8 bytes, the escape of a folder segment of a later
-  renderer route that cannot form a route.
+  renderer route that cannot form a route. The repository root, the base
+  folder of an app setup with one empty segment, becomes `x~`.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
 - [`src/resolution.rs`](./src/resolution.rs) defines `Resolution`, the

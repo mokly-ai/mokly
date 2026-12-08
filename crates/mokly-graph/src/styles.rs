@@ -95,7 +95,7 @@ pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<Sty
             .as_ref()
             .and_then(ViteStylesheetFolder::route_prefix);
         roots
-            .entry((root.path.clone(), prefix.map(str::to_owned)))
+            .entry((root.path.clone(), prefix.cloned()))
             .or_insert_with(|| root.clone());
     }
     roots.into_values().collect()

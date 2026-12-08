@@ -691,7 +691,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   several setups, its `folder_graphs` hold one `ViteFolderGraph` of
   [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each setup.
   Its `folder` names the setup: the Storybook folder, or `./` and the base
-  folder of an app setup, which `ViteFolderGraph::app_setup` forms. The graph
+  folder of an app setup, which `ViteFolderGraph::app_setup` forms and
+  `ViteFolderGraph::app_setup_base` reads. The graph
   also holds its entry modules and stories files, the `ViteRendererState` of each
   renderer that it defers, by renderer module, its fetches, its declaring
   exports, its `ViteImportResolution` records, its module graph, its setup

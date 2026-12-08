@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules, StylesheetRule};
-use mokly_css::types::{StylesheetRoot, ViteStylesheetFolder};
+use mokly_css::types::{StylesheetRoot, ViteRouteSetup, ViteStylesheetFolder};
 use mokly_model::axes::ColorScheme;
 
 use super::{LinkInput, links};
@@ -95,7 +95,10 @@ fn folder_documents_link_their_own_part_renderer_first_then_story_preview_in_ord
             "styles/ui/dot-storybook/src/renderer.tsx.css".into(),
             resource(
                 RENDERER,
-                ViteStylesheetFolder::PrefixedRenderer("ui/.storybook".into()),
+                ViteStylesheetFolder::PrefixedRenderer {
+                    graph: "ui/.storybook".into(),
+                    setup: ViteRouteSetup::Storybook("ui/.storybook".into()),
+                },
             ),
         ),
         (
