@@ -1381,6 +1381,11 @@ export interface components {
             overageSpentCents: number | null;
             /** Format: int64 */
             overageLimitCents: number | null;
+            /**
+             * Format: int64
+             * @description Overage price per session minute in thousandths of a USD cent, null on Free.
+             */
+            overageMinuteMillicents: number | null;
             minutesSpent: boolean;
             creditsLow: boolean;
             creditsSpent: boolean;

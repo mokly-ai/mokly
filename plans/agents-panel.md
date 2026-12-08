@@ -2017,6 +2017,18 @@ My calls of 2026-12-05, from the docs of decisions 500 and 501:
   cause to owners (`plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`).
   A design call of 2026-12-05 under decision 181 C.
 
+My calls of 2026-12-08, from Milestones 43, 44 and 20, under decision 181 C.
+Cal can reverse each one.
+
+- The agent pool of the billing read, and the answer of the limit write, carry
+  the overage minute price as `overageMinuteMillicents`: the catalogue amount
+  on every Team pool, also in a trial or while overage is unavailable, and null
+  on Free. The pane formats it in the limit field's helper. Reason: the helper
+  names the price, and the read's contract says that the client never types a
+  price. The work became Milestone 44, and Milestone 20 depends on it, because
+  no work of Milestone 20 had started, so no part of it needed a milestone of
+  its own after the backend work.
+
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
 - The screens call the sandbox minutes of a pool "session minutes".
@@ -3035,14 +3047,34 @@ Depends on: 2, 4, decision 17 for the amounts
 
 Tags: ui
 
-Depends on: 1, 19
+Depends on: 1, 19, 44
 
-- [ ] Add the pool, the overage and its limit to the Billing pane.
+- [ ] Add the pool, the overage and its limit to the Billing pane. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
 - [ ] Once the app's Billing pane draws the pool, remove the agent pool's
       allowances from `docs/mockups/src/_tests_/app-parity-allowances.ts`:
       "Save limit" on eight Billing drawings, and "Saving…" and "Saving the
       overage limit" on `product/settings/billing/limit-saving`. Delete
-      `plans/follow-ups/agent-pool-drawn-before-the-app.md`.
+      `plans/follow-ups/agent-pool-drawn-before-the-app.md`. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+
+## Milestone 44: The overage minute price in the billing read
+
+Depends on: 19
+
+Milestone 20 found, before its work started, that the billing read carries no
+overage minute price. The helper of the Billing pane's limit field names it:
+"Overage costs {price} a minute and the list price of credits." (`billing.md`,
+"Copy"), and the read's OpenAPI description says that the client never types a
+price.
+
+- [x] Add the catalogue's overage minute price to the agent pool of the billing
+      read and of the limit write's answer, as `overageMinuteMillicents`: the
+      catalogue amount on Team, and null on Free. Regenerate the OpenAPI document
+      and the app's client types. Branch:
+      `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`.
+
+The report is in `.context/agents-panel/m43-m20/reports/m44.md`.
 
 ## Milestone 21: Usage sink follow-ups in the agent-runner repository
 

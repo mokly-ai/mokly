@@ -22,6 +22,7 @@ export function emptyAgentPool(
     creditsLeftCents: credits,
     overageSpentCents: team ? 0 : null,
     overageLimitCents: team ? 0 : null,
+    overageMinuteMillicents: team ? 300 : null,
     minutesSpent: false,
     creditsLow: credits === 0,
     creditsSpent: credits === 0,

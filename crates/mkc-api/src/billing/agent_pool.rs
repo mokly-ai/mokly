@@ -42,6 +42,9 @@ pub(crate) struct AgentPool {
     overage_spent_cents: Option<i64>,
     #[schema(required, minimum = 0)]
     overage_limit_cents: Option<i64>,
+    /// Overage price per session minute in thousandths of a USD cent, null on Free.
+    #[schema(required, minimum = 0)]
+    overage_minute_millicents: Option<i64>,
     minutes_spent: bool,
     credits_low: bool,
     credits_spent: bool,
@@ -62,6 +65,7 @@ impl From<agent_usage::AgentPool> for AgentPool {
             credits_left_cents: pool.credits_left_cents,
             overage_spent_cents: pool.overage_spent_cents,
             overage_limit_cents: pool.overage_limit_cents,
+            overage_minute_millicents: pool.overage_minute_millicents,
             minutes_spent: pool.minutes_spent,
             credits_low: pool.credits_low,
             credits_spent: pool.credits_spent,
