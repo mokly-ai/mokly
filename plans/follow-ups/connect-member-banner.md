@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:129-193`, which has no banner, and the section "Ends" at `:195-216`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:105-157`, which writes each line of `connect`, with `Lines::status` at `:153-156`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
+- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:131-195`, which has no banner, and the section "Ends" at `:197-218`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:105-157`, which writes each line of `connect`, with `Lines::status` at `:153-156`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no member reads the terminal of `connect` yet.
 
 - **Terms:**
@@ -21,7 +21,7 @@
     - Ctrl-C ends the session.
   - That design also named an end after 30 minutes with no turn and nobody in the panel, from decision 31 C. Decision 175 C of 2026-12-04 removed that end, so the banner does not name it.
   - Decision 175 C also says that no session ends.
-  - The section "Ends" of `docs/protocol/mokly-connect.md`, at lines 197-203, gives the signals. On `SIGINT`, `SIGTERM` or `SIGHUP`, `connect` sends its goodbye, stops each agent process and serve, and exits with status 0.
+  - The section "Ends" of `docs/protocol/mokly-connect.md`, at lines 199-205, gives the signals. On `SIGINT`, `SIGTERM` or `SIGHUP`, `connect` sends its goodbye, stops each agent process and serve, and exits with status 0.
   - So Ctrl-C stops `connect` and ends its link, not a session. The banner says that.
   - Today `connect` prints plain lines on stdout: the `serve`, `agent`, `branch`, `linked`, `reconnecting` and `ended by the host` lines. It prints warnings on stderr, in the form `! {message}` in plain mode.
   - No line tells the member about the risks of the agent.

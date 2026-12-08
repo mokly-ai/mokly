@@ -1,10 +1,11 @@
 //! Launch serve and consume its readiness report and exit.
 
 use std::fmt::Display;
+use std::io::{PipeReader, PipeWriter, pipe};
 use std::net::SocketAddr;
 use std::path::Path;
-use std::process::Command;
-use std::sync::Arc;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -38,13 +39,16 @@ pub enum LaunchError {
     /// A child output pipe could not be opened.
     #[error("[mokly-cli/connect] could not open child output pipe: {0}")]
     Pipe(#[source] io::Error),
+    /// The serve lifeline pipe could not be opened or shared.
+    #[error("[mokly-cli/connect] could not open the serve lifeline: {0}")]
+    Lifeline(#[source] io::Error),
 }
 
 impl LaunchError {
     pub(super) fn reason(&self) -> &dyn Display {
         match self {
             Self::Configure(source) | Self::Attach(source) => source,
-            Self::Spawn(source) | Self::Pipe(source) => source,
+            Self::Spawn(source) | Self::Pipe(source) | Self::Lifeline(source) => source,
         }
     }
 }
@@ -81,9 +85,39 @@ pub trait ServeLauncher: Send + Sync {
 }
 
 /// Launch serve inside a process tree with the connect credentials removed.
+///
+/// Each serve gets a read end of one lifeline pipe as its stdin, with
+/// `MOKLY_LIFELINE=stdin`. The launcher keeps both ends until it drops, so the
+/// pipe ends when Connect ends, also after a kill that runs no cleanup.
 pub struct SystemLauncher {
-    /// Platform process group adapter.
-    pub groups: Arc<dyn ProcessGroups>,
+    groups: Arc<dyn ProcessGroups>,
+    lifeline: Mutex<Option<(PipeReader, PipeWriter)>>,
+}
+
+impl SystemLauncher {
+    /// Launch through the platform process group adapter. The first start opens the lifeline.
+    pub fn new(groups: Arc<dyn ProcessGroups>) -> Self {
+        Self {
+            groups,
+            lifeline: Mutex::new(None),
+        }
+    }
+
+    /// Open the lifeline at the first start, and give each start its own read end.
+    fn lifeline(&self) -> Result<PipeReader, LaunchError> {
+        let mut lifeline = self.lifeline.lock().unwrap_or_else(PoisonError::into_inner);
+        let (reader, _) = match &mut *lifeline {
+            Some(ends) => ends,
+            empty => match pipe() {
+                Ok(ends) => empty.insert(ends),
+                Err(source) => return Err(LaunchError::Lifeline(source)),
+            },
+        };
+        match reader.try_clone() {
+            Ok(reader) => Ok(reader),
+            Err(source) => Err(LaunchError::Lifeline(source)),
+        }
+    }
 }
 
 impl ServeLauncher for SystemLauncher {
@@ -100,16 +134,19 @@ impl ServeLauncher for SystemLauncher {
                 "the serve configuration has no parent directory",
             ))
         })?;
+        let lifeline = self.lifeline()?;
         let mut command = Command::new(&cli.executable);
         command
             .current_dir(directory)
             .args(["serve", "--config"])
             .arg(config)
             .args(["--port", "0", "--host-origin", host_origin.as_str()])
-            .env("MOKLY_OUTPUT", "json");
+            .env("MOKLY_OUTPUT", "json")
+            .env("MOKLY_LIFELINE", "stdin");
         let (process, stdout) = ChildProcess::start(
             self.groups.clone(),
             command,
+            Stdio::from(lifeline),
             Diagnostics::Redact,
             reporter.clone(),
         )?;

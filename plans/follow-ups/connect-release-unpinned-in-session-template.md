@@ -7,7 +7,7 @@
   - The version of the CLI: `packages/mokly/package.json` and `.release-please-manifest.json`. Both say 0.26.0 at commit `74df4b87a`, a release without `connect`.
   - The release rules: the section "Release Management" of `docs/protocol/npm-release-management.md`, and the glibc floor of the Linux packages in `docs/protocol/npm-release.md:79` and `scripts/release/native_build.mjs:4`.
   - The pin of agent-runner: `Cargo.toml:36-40`.
-  - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:129-141`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:383-395`.
+  - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:131-143`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:383-395`.
   - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
   - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:45` and `:63`.
   - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.

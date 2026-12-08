@@ -3,7 +3,7 @@
 - **Severity:** Low, because the code is right and only the page is wrong. **Effort:** Small. **Confidence:** High, because a read of the page and of `crates/mokly-model/src/host_origin.rs:81-91` on 2026-12-08 shows the difference. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
-- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 56-60 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:158-179`, the `HostOrigin` paragraph, which already states the form of other schemes at `:170-178`.
+- **Location:** `docs/protocol/mokly-serve-host.md`, section "The Option", lines 57-61 (the serialization paragraph). `crates/mokly-model/src/host_origin.rs:81-91` (the form of the serialized host origin). `crates/mokly-model/README.md:158-179`, the `HostOrigin` paragraph, which already states the form of other schemes at `:170-178`.
 - **Reason:** The difference predates the branch that found it, and that branch changes only the status line of the page.
 - **Category:** Docs or spec.
 
@@ -20,7 +20,7 @@
   - The commit names its authority: the agents-panel user decision 181 C of 2026-12-05. `plans/follow-ups/frame-probe-trusts-any-framing-origin.md` describes it. Under it, the working agent settles an edge case inside a recorded decision as a design call. The user still decides a new gate or rejection, a change of a stored format or a frame message, the reversal of a user decision, and a new rule for hosts.
   - The form refuses no value, so it adds no rule for hosts. It only fixes the serialized form of a value that the option accepts.
   - The drift has this cause. Commit `b653d205a` wrote lines 56-60 on 2026-12-07 at 00:05 UTC. Commit `6eea54407` made the design call later the same day, at 12:23 UTC. It stated the form in the code and in `crates/mokly-server/README.md`, but it did not update the paragraph of the page. Since 2026-12-08, `crates/mokly-model/README.md` holds the form.
-  - The page has 212 lines. The protocol doc length cap of the repository gate is 250 lines, and `xtask/protocol-document-caps.json` gives this page no other cap.
+  - The page has 250 lines. The protocol doc length cap of the repository gate is 250 lines, and `xtask/protocol-document-caps.json` gives this page no other cap.
 - **Problem:** For a scheme such as `mokly-app`, the page says that Serve uses the serialized origin of the URL parser, which is `null`. The same section says that `null` is not a host origin. The code keeps `mokly-app://desktop`, so the page contradicts the code, and the code is right.
 - **Impact if no action:** A reader of the page cannot tell which form Serve compares with the `Origin` header of a desktop shell. A later change can follow the page and break the desktop origin.
 - **Root question:** How does the protocol page state the serialized host origin of each admitted scheme?
@@ -29,7 +29,7 @@
     - For `http`, `https`, `ws`, `wss`, and `ftp`, the host origin is the ASCII serialization of the origin that the URL parser gives.
     - For any other scheme, it is `{scheme}://{host}[:{port}]`, built from the parsed scheme, host, and port, with the host in ASCII lower case.
     - Add the decision and its reason in one sentence: the URL parser gives such a scheme an opaque origin, and Chromium and WebKit send such a host in lower case.
-    - A adds about four lines, so the page stays under the cap of 250 lines.
+    - A adds about four lines. The page already has 250 lines, the cap, so A must also move about four lines of other text off the page.
   - **B.** Define the serialized form of a host origin once, in `docs/protocol/mokly-frame-probe-wire.md`, section "Cross-Origin Mount And Handshake". That section already calls a host origin "a serialized origin of any scheme with an authority", and it does not say what that form is for a scheme with an opaque origin. "The Option" then links it. B states the form once for Serve and the frame probe. B adds a requirement to the wire page, which has 235 lines. Effort: Small.
 - **Left out:**
   - Removing the serialization paragraph and leaving the form to `crates/mokly-model/README.md`. It fails the goal, because the form is behaviour at a boundary: Serve compares it with the `Origin` header and writes it into its headers.

@@ -1,6 +1,7 @@
 //! Real environment and terminal composition for the mokly binary.
 
 use std::env;
+use std::ffi::OsString;
 use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use mokly_cli::version::VERSION;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
+use crate::serve_lifeline::{self, Lifeline};
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
 use crate::{entry_connect, entry_publish, entry_serve};
@@ -113,9 +115,33 @@ pub(super) fn main() -> ExitCode {
         Some(Verb::Serve(command)) => (&command.common, &command.options),
         _ => (&cli.common, &cli.serve),
     };
+    let lifeline = serve_lifeline::choose(take_lifeline().as_deref(), serve_lifeline::input());
     let reporter = Arc::new(ServeTerminal::new(terminal, reporter));
-    let status = entry_serve::run(common, options, &style, redactor, reporter.clone());
+    let lifeline = lifeline.unwrap_or_else(|warning| {
+        reporter.stderr(&warning.line(&style, &redactor));
+        Lifeline::Off
+    });
+    let status = entry_serve::run(
+        common,
+        options,
+        &style,
+        redactor,
+        reporter.clone(),
+        lifeline,
+    );
     reporter.finish(status)
+}
+
+/// Read the host's lifeline request and remove it, so that no child of Serve inherits it.
+fn take_lifeline() -> Option<OsString> {
+    let value = env::var_os(serve_lifeline::VARIABLE);
+    // SAFETY: Only the binary's main thread is running here. Serve starts its
+    // threads, builds its Tokio runtime, and starts all child processes after
+    // this call.
+    unsafe {
+        env::remove_var(serve_lifeline::VARIABLE);
+    }
+    value
 }
 
 #[cfg(unix)]

@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Local mode:** the desktop feature that lists the checkouts of a repository folder on the reader's computer, starts Serve in the selected one, and shows its unpublished screens in the cloud viewer.
-  - **Serve host contract:** `mokly serve --host-origin {origin}` with the JSON reporter, as `docs/protocol/mokly-serve-host.md` states it. A host program starts Serve, reads its state, and stops it with a signal.
+  - **Serve host contract:** `mokly serve --host-origin {origin}` with the JSON reporter, as `docs/protocol/mokly-serve-host.md` states it. A host program starts Serve, reads its state, and stops it with a signal. The host can also give Serve a lifeline: the read end of a pipe as standard input, with `MOKLY_LIFELINE=stdin`. Serve then stops when that pipe ends, so it ends when the host ends in any way, as the section "Lifeline" of the same page says. Cal chose the lifeline pipe for Serve under `mokly connect` on 2026-12-08, and every CLI with `--host-origin` holds it. The serve supervisor of the Task would use it.
   - **Local mode plan:** `plans/desktop-local-mode.md`, 383 lines, added in commit `a165f4a4c` of 2026-11-26 on the branch `calummoore/local-mode-desktop-support-3cij`. Its status is Active, and its workspace is stopped.
   - **`live` prop:** a planned optional prop of `MoklyViewer` in `@mokly/viewer`, which a planned `serveLiveSource({ origin })` builds, so that the viewer follows a Serve on another origin. `MoklyViewerProps` in `packages/viewer/src/host/types.ts` has no such prop yet.
 - **Background:**
@@ -46,7 +46,6 @@
 - **Impact if no action:** The desktop shell stays without its main feature. An agent that resumes the stopped plan as written builds the Serve work again, or a second contract.
 - **Needs:** The owner's choice to resume local mode. A `@mokly/mokly` release with `--host-origin` before the supervisor can run the CLI of a checkout. The `live` prop from the agents panel plan, or a new owner for it.
 - **Related:**
-  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: a rule that local mode would follow. Its option C adds a Serve host rule that ends Serve when its host ends.
   - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the proof after the release that screen frames mount in the desktop shell. Local mode frames its screens through the same frame probe rule.
   - `plans/follow-ups/windows-desktop-build-has-no-plan.md`: work that waits. Its recommended option writes the Windows plan after local mode exists. It names the same lines `docs/protocol/cloud/desktop-app.md:3-16`, and it comes from the same deleted plan.
   - `plans/follow-ups/serve-host-page-names-a-null-origin-for-other-schemes.md`: the same contract. It corrects how the section "The Option" of `docs/protocol/mokly-serve-host.md` states that Serve keeps an origin such as `mokly-app://desktop`, which the supervisor of this task passes. The Task compares the plan with that page.

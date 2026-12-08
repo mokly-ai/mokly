@@ -27,7 +27,7 @@
   - The CLI always sends `linkVersion` 1. It sets the field at `crates/mokly-cli/src/connect/run.rs:189` from the constant at `crates/mokly-link/src/limits.rs:6`.
   - `HttpExchange::attempt` at `crates/mokly-cli/src/connect/exchange.rs:154-162` maps 426 to `UnsupportedVersion`. It maps each other refusal status, 400 included, to `Status`. A refusal of either kind ends the command, at `crates/mokly-cli/src/connect/run.rs:206`.
   - For 400, plain output prints `[mokly/connect-refused] The host refused the exchange with status 400.` Rich output adds the hint of `connect-refused` at `crates/mokly-cli/src/codes.rs:69-73`: "Get a new connect code for this checkout and retry."
-  - Only 426 prints the hint "Run `npm install @mokly/mokly@latest`, then retry.", from `crates/mokly-cli/src/codes.rs:74-78`. The section "Failures" of `docs/protocol/mokly-connect.md` requires that hint, at `:238` and `:244-245`.
+  - Only 426 prints the hint "Run `npm install @mokly/mokly@latest`, then retry.", from `crates/mokly-cli/src/codes.rs:74-78`. The section "Failures" of `docs/protocol/mokly-connect.md` requires that hint, at `:240` and `:246-247`.
   - `mokly-link` already has a host parser that reads the version first: `ExchangeRequest::parse` at `crates/mokly-link/src/wire/exchange/request.rs:134-172`. It refuses an unknown field only after the version check, at `:151-157`.
   - The test `reports_unsupported_version_before_version_one_fields` at `crates/mokly-link/src/wire/exchange/_tests_/request_tests.rs:158-171` pins that order. No host calls that parser.
   - The API has its own parser in `crates/mkc-api/src/connect/input.rs` and its own field grammar in `crates/mkc-api/src/connect/grammar.rs`. It does not use `mokly-link` for the exchange request.

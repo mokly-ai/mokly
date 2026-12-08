@@ -1,11 +1,15 @@
-//! Persistent signal handlers turn repeated console signals into one stop request.
+//! Persistent signal handlers and the lifeline turn every stop source into one stop request.
 
 use std::io;
 
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-pub(super) fn install(stop: watch::Sender<bool>) -> io::Result<JoinHandle<()>> {
+use crate::serve_lifeline::{self, Lifeline};
+
+/// Start the watch of the lifeline when Serve has one, and install the console signals.
+pub(super) fn install(stop: watch::Sender<bool>, lifeline: Lifeline) -> io::Result<JoinHandle<()>> {
+    serve_lifeline::start(lifeline, stop.clone())?;
     #[cfg(unix)]
     {
         let mut interrupt =

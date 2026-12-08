@@ -23,6 +23,8 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use super::claude::{self, ClaudeMode};
 use super::host::{CODE, ExchangeReply, TestHost, UpgradeReply};
 use super::http::{full, guarded};
+#[cfg(target_os = "linux")]
+use super::linux_processes::{is_child_of, matching_processes};
 use super::process_fixture::{checkout_with_viewer, start_with_search_paths};
 use super::process_path::{Tool, child_path_entries};
 use super::process_runner::exercise_helpers;
@@ -187,35 +189,4 @@ fn check_serve_child(
                 .any(|value| value.starts_with(key))
         );
     }
-}
-
-#[cfg(target_os = "linux")]
-/// A child that has forked but has yet to execute still has its parent's arguments.
-fn is_child_of(directory: &Path, parent: u32) -> bool {
-    fs::read_to_string(directory.join("status")).is_ok_and(|status| {
-        status.lines().any(|line| {
-            line.strip_prefix("PPid:")
-                .and_then(|pid| pid.trim().parse::<u32>().ok())
-                == Some(parent)
-        })
-    })
-}
-
-#[cfg(target_os = "linux")]
-fn matching_processes(root: &Path) -> Vec<std::path::PathBuf> {
-    let config = root.canonicalize().unwrap().join("mokly.config.json");
-    fs::read_dir("/proc")
-        .unwrap()
-        .flatten()
-        .filter(|entry| entry.file_name().as_bytes().iter().all(u8::is_ascii_digit))
-        .map(|entry| entry.path())
-        .filter(|directory| {
-            fs::read(directory.join("cmdline"))
-                .ok()
-                .is_some_and(|args| {
-                    args.split(|byte| *byte == 0)
-                        .any(|arg| arg == config.as_os_str().as_bytes())
-                })
-        })
-        .collect()
 }

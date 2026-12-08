@@ -122,9 +122,7 @@ pub(super) fn run(
         exchange: &exchange,
         machine: &LinkMachine,
         origin: &LoopbackOrigin,
-        launcher: &SystemLauncher {
-            groups: groups.clone(),
-        },
+        launcher: &SystemLauncher::new(groups.clone()),
         probe: &SystemProbe { groups },
         runner: &ComposedRunner::default(),
         mcp: &SystemMcpFile,
