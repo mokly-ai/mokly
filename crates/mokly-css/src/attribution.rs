@@ -1,6 +1,7 @@
 //! Catalogue-wide own-page membership, nested filtering, and wire evidence.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_model::evidence::RuleEvidence;
 use mokly_model::review_affected::ReviewSide;
@@ -8,14 +9,14 @@ use mokly_model::review_affected::ReviewSide;
 use crate::attribution_membership::Boundary;
 use crate::containment::ContainmentPath;
 use crate::match_tree::{Containment, MatchTree};
-use crate::rule_matching::DocumentMatching;
+use crate::rule_matching::{DocumentMatching, SelectorMatch};
 use crate::{attribution_membership, attribution_records};
 
 /// Path-independent before and after tuples of one changed rule.
 pub type RuleIdentity = (Option<(Vec<String>, String)>, Option<(Vec<String>, String)>);
 
 /// Catalogue-wide proof before any nested-component filtering.
-pub type OwnPageMatches = BTreeMap<RuleIdentity, BTreeSet<String>>;
+pub type OwnPageMatches = BTreeMap<Arc<RuleIdentity>, BTreeSet<String>>;
 
 /// Proof retained after the parsed document is released.
 #[derive(Clone, Debug)]
@@ -54,12 +55,22 @@ pub struct SelectorProof {
 }
 
 /// One changed rule and its stylesheet, before any per-page reduction.
+///
+/// `observe_owned` keeps only the selectors that can give a record: an unresolved
+/// selector, or a selector with a match. It keeps a rule only when the rule keeps a
+/// selector. When one call has changed rules but keeps none, one marker rule stands for
+/// them: the stylesheet, the identity `(None, None)`, and no selector. The marker proves
+/// no match, owner, or own page. It only marks its stylesheet as examined, so the
+/// reduction gives that stylesheet one `excluded` record when no other rule gives it a
+/// record. A whole-sheet failure has the same identity, but it keeps one unresolved
+/// selector with an empty text.
 #[derive(Clone, Debug)]
 pub struct RuleObservation {
-    /// Delivered public stylesheet route.
-    pub stylesheet: String,
-    /// Rule identity shared across bundles and paths.
-    pub identity: RuleIdentity,
+    /// Delivered public stylesheet route. The rules of one observation call share one copy.
+    pub stylesheet: Arc<str>,
+    /// Rule identity shared across bundles and paths. A caller can give equal identities
+    /// one copy.
+    pub identity: Arc<RuleIdentity>,
     /// Detached selector match proof.
     pub selectors: Vec<SelectorProof>,
 }
@@ -99,6 +110,8 @@ pub fn observe(
 }
 
 /// Retain physical proof and the supplier chain needed by declared style owners.
+/// Only the selectors and rules that can give a record stay, as `RuleObservation` states.
+/// A kept selector keeps one match proof for each distinct chain, as `proof` states.
 pub fn observe_owned(
     stylesheet: &str,
     matching: &DocumentMatching,
@@ -106,58 +119,95 @@ pub fn observe_owned(
     after: Option<&MatchTree>,
     owner: Option<&str>,
 ) -> Vec<RuleObservation> {
-    match matching {
-        DocumentMatching::Unresolved(_) => vec![RuleObservation {
-            stylesheet: stylesheet.into(),
-            identity: (None, None),
-            selectors: vec![SelectorProof {
-                selector: String::new(),
-                unresolved: true,
-                matches: Vec::new(),
-            }],
-        }],
-        DocumentMatching::Resolved(rules) => rules
-            .iter()
-            .map(|rule| {
-                let (left, right) = rule.change.identity();
-                RuleObservation {
-                    stylesheet: stylesheet.into(),
-                    identity: (
-                        left.map(|(selectors, declarations)| {
-                            (selectors.to_vec(), declarations.into())
-                        }),
-                        right.map(|(selectors, declarations)| {
-                            (selectors.to_vec(), declarations.into())
-                        }),
-                    ),
-                    selectors: rule
-                        .selectors
-                        .iter()
-                        .map(|selector| SelectorProof {
-                            selector: selector.selector.clone(),
-                            unresolved: selector.unresolved,
-                            matches: selector
-                                .elements
-                                .iter()
-                                .filter_map(|matched| {
-                                    let tree = match matched.side {
-                                        ReviewSide::Before => before,
-                                        ReviewSide::After => after,
-                                    }?;
-                                    let element = tree.elements.get(matched.element)?;
-                                    Some(MatchProof {
-                                        regions: element.regions.clone(),
-                                        inputs: owner.map(|_| element.input_regions.clone()),
-                                        trusted_owner: owner.map(str::to_owned),
-                                    })
-                                })
-                                .collect(),
-                        })
-                        .collect(),
-                }
+    let route: Arc<str> = stylesheet.into();
+    let rules = match matching {
+        DocumentMatching::Unresolved(_) => {
+            return vec![RuleObservation {
+                stylesheet: route,
+                identity: Arc::new((None, None)),
+                selectors: vec![SelectorProof {
+                    selector: String::new(),
+                    unresolved: true,
+                    matches: Vec::new(),
+                }],
+            }];
+        }
+        DocumentMatching::Resolved(rules) => rules,
+    };
+    let mut kept: Vec<_> = rules
+        .iter()
+        .filter_map(|rule| {
+            let selectors: Vec<_> = rule
+                .selectors
+                .iter()
+                .filter_map(|selector| proof(selector, [before, after], owner))
+                .collect();
+            if selectors.is_empty() {
+                return None;
+            }
+            let (left, right) = rule.change.identity();
+            Some(RuleObservation {
+                stylesheet: Arc::clone(&route),
+                identity: Arc::new((
+                    left.map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
+                    right
+                        .map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
+                )),
+                selectors,
             })
-            .collect(),
+        })
+        .collect();
+    if kept.is_empty() && !rules.is_empty() {
+        kept.push(RuleObservation {
+            stylesheet: route,
+            identity: Arc::new((None, None)),
+            selectors: Vec::new(),
+        });
     }
+    kept
+}
+
+/// Detach the matches of one selector. A resolved selector with no match gives no record,
+/// so it gives no proof.
+///
+/// Only the first match of each chain stays, in match order. The chain is the identity of
+/// the element's region link and, in an owned call, of its input link. The match tree
+/// builder gives the elements of one component region one region link. Matches with one
+/// chain give equal proofs. Each reader combines the answers of the proofs with `any` or a
+/// set, so a later equal proof changes no answer. Every proof of one call has the owner of
+/// the call, so the owner is no part of the chain.
+fn proof(
+    selector: &SelectorMatch,
+    [before, after]: [Option<&MatchTree>; 2],
+    owner: Option<&str>,
+) -> Option<SelectorProof> {
+    let mut chains = BTreeSet::new();
+    let matches: Vec<_> = selector
+        .elements
+        .iter()
+        .filter_map(|matched| {
+            let tree = match matched.side {
+                ReviewSide::Before => before,
+                ReviewSide::After => after,
+            }?;
+            let element = tree.elements.get(matched.element)?;
+            let inputs = owner.map(|_| &element.input_regions);
+            let chain = (
+                element.regions.identity(),
+                inputs.map(ContainmentPath::identity),
+            );
+            chains.insert(chain).then(|| MatchProof {
+                regions: element.regions.clone(),
+                inputs: inputs.cloned(),
+                trusted_owner: owner.map(str::to_owned),
+            })
+        })
+        .collect();
+    (selector.unresolved || !matches.is_empty()).then(|| SelectorProof {
+        selector: selector.selector.clone(),
+        unresolved: selector.unresolved,
+        matches,
+    })
 }
 
 /// Read normalized shared observations before attributing any entry's records.
@@ -183,7 +233,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
             }
         }
     }
-    let mut changed: BTreeMap<RuleIdentity, BTreeSet<String>> = BTreeMap::new();
+    let mut changed = OwnPageMatches::new();
     let mut changed_components = BTreeSet::new();
     let mut own_page_sources = BTreeMap::<usize, BTreeSet<String>>::new();
     for (index, page) in pages.iter().enumerate() {
@@ -232,7 +282,7 @@ pub fn attribute<'a>(pages: impl IntoIterator<Item = &'a PageObservation>) -> At
                 own_page_sources
                     .entry(index)
                     .or_default()
-                    .insert(rule.stylesheet.clone());
+                    .insert(str::to_owned(&rule.stylesheet));
             }
         }
     }
