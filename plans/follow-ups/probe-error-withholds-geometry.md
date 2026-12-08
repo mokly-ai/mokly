@@ -9,7 +9,7 @@
 - **Terms:**
   - **Probe tick:** the animation-frame callback in `runtime.ts`. It reads the pointer hit, or measures when a pick or highlight is active, then sends `geometry` when the page changed, then sends the hover.
   - **Geometry event:** a change that the probe watches, such as a scroll, a resize, or a document mutation. It sets `dirty`, and the tick sends `geometry`.
-  - **Box model readout:** the viewer's display of one instance's margins and padding, which moves on `geometry` (`packages/viewer/src/shell/instance_box_model.ts:126`).
+  - **Box model readout:** the viewer's display of one instance's margins and padding, which moves on `geometry` (`packages/viewer/src/shell/instance_box_model.ts:77`).
 - **Background:**
   - A measurement fails with `limit` when one range has more than 64 boxes or one list has more than 8,192 boxes (`packages/frame/src/probe/box_budget.ts:1-11`, called at `packages/frame/src/probe/inspection.ts:41` and `:47-48`). An instance hit also fails with `limit` when the instance under the pointer has more than 64 boxes in all its ranges (`inspection.ts:107`).
   - During an element pick, the pointer read handles a box limit before it reaches the tick's `catch` (`packages/frame/src/probe/runtime_hit.ts:37-42`). When the active measurement throws a box limit in the tick, `fail` ends instance mode and keeps the element pick active (`runtime.ts:52-62` and `:84-88`).

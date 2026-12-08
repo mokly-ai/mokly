@@ -3,17 +3,17 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/frame/src/probe/runtime.ts:83`, `packages/frame/src/probe/runtime.ts:260`, `packages/viewer/src/viewer/host_bridge_events.ts:118-122`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:184-185`
+- **Location:** `packages/frame/src/probe/runtime.ts:83`, `packages/frame/src/probe/runtime.ts:260`, `packages/viewer/src/viewer/host_bridge_events.ts:118-122`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:187-188`
 - **Reason:** A removes the error event that the frame sends on its own today, and B changes the wire protocol rule that a `list` measures again.
 
 - **Terms:**
   - **Probe tick:** the animation-frame callback in `runtime.ts` that runs after a geometry event or a pointer move.
   - **Geometry event:** a change that the probe watches, such as a scroll, a resize, a document mutation, or a font load.
   - **List:** one `list` request, which measures the boxes of every component instance in a page.
-  - **Pick:** the mode where a click selects an instance. The Browse "Highlight components" switch (`docs/protocol/mokly-component-explorer.md:125`) puts the probe in pick mode (`packages/viewer/src/shell/workspace_inspection_runtime.ts:145`). Cal chose on 2026-12-03 that in the Browse tab every highlight only draws and the frames stay in mode `off` (`docs/protocol/mokly-component-explorer.md:173-177`), so the switch then picks only in Inspect and Changes. The shell does not build that rule yet.
+  - **Pick:** the mode where a click selects an instance. The Browse "Highlight components" switch (`docs/protocol/mokly-component-explorer.md:125`) puts the probe in pick mode (`packages/viewer/src/shell/workspace_inspection_runtime.ts:148`). Cal chose on 2026-12-03 that in the Browse tab every highlight only draws and the frames stay in mode `off` (`docs/protocol/mokly-component-explorer.md:173-177`), so the switch then picks only in Inspect and Changes. The shell does not build that rule yet.
 - **Background:**
   - While an instance pick or highlight is active, the tick measures the page after each geometry event to find errors, also while the pointer is still (`runtime.ts:83`). `fail` reports measurement errors and applies the element pick exception for box limits (`runtime.ts:52-62`).
-  - Two viewer paths act on that event. The host bridge ends a host pick with the reason "error" (`host_bridge_events.ts:118-122`). The shell turns the Browse switch off in `receiveWorkspaceFrameEvent` (`packages/viewer/src/shell/workspace_inspection_runtime.ts:184-185`), on a frame `error` or `pick-end` event while the switch is on.
+  - Two viewer paths act on that event. The host bridge ends a host pick with the reason "error" (`host_bridge_events.ts:118-122`). The shell turns the Browse switch off in `receiveWorkspaceFrameEvent` (`packages/viewer/src/shell/workspace_inspection_runtime.ts:187-188`), on a frame `error` or `pick-end` event while the switch is on.
   - The viewer then sends `list` for each frame that a layer needs (`packages/viewer/src/shell/frame_geometry.ts:116-128`), and `list` measures again (`runtime.ts:260`).
 - **Problem:** Each geometry change runs two full measurements. On 2026-12-01, one desktop list of the published Conductive marketing page, with 895 instances, took 171 to 227 ms in headless Chrome.
 - **Impact if no action:** Scrolling with Highlight components on costs twice the measurement time on large pages.

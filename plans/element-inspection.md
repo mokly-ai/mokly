@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 builds the Layers part of item 130 and item 142. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 builds items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event, and Milestone 8 wires the clicks and the hover outline of item 141. Milestone 21 built B of item 125, D of item 126, the Layers part of B of item 130, and B of item 142, with the design calls on the outline of a copy and on copies that render only text, and deleted their six items on 2026-12-08. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -1094,8 +1094,9 @@ of this plan starts a Codex session.
   clicks work at once. The Layers head and the Selection section show that
   element details are loading until the check passes. A click outside every
   component selects its element only after the check passes. Milestones 26
-  and 27 draw and state this pending state, and Milestones 18, 19, and 21
-  build it. Design calls of 2026-12-04 in the section "Browse and Inspect",
+  and 27 draw and state this pending state. Milestone 21 built its state in
+  the Layers model, and Milestones 18 and 19 build the rest. Design calls of
+  2026-12-04 in the section "Browse and Inspect",
   part "The Layers tree", settle its details. They give the line
   `Loading element details…`, its places, its end, and the rows meanwhile.
   The orchestrator of this plan accepted the end that they give on
@@ -1715,7 +1716,7 @@ the five questions that the answers left open with design calls on
     component rows, so component clicks and component rows work at once. The
     rows on the same frame stay as the reader left them, under the design
     call of 2026-12-03 above on the tree's frame. The orchestrator of
-    Milestone 26 made this call. Milestone 27 states it, Milestone 21 builds
+    Milestone 26 made this call. Milestone 27 states it, Milestone 21 built
     it in the Layers model, and Milestone 19 shows it in the tree.
 - Design call (2026-12-04): the pending state is two saved states of the
   Layers page's default screen, in both viewports.
@@ -2482,7 +2483,7 @@ and Inspect", in its parts "Highlight components" and "The Layers tree".
   padding redline. The frame measures the box model of a whole key, and it
   gives none for a key with more than one range. Reason: Cal's answer D
   settles the outline, and the redline of a rare copy does not justify a new
-  frame message. Milestone 27 states the rule, and Milestone 21 builds it.
+  frame message. Milestone 27 states the rule, and Milestone 21 built it.
 
 ### Design calls of Milestone 27
 
@@ -2515,7 +2516,7 @@ in `.context/element-inspection/m27/`.
   load. The section "Chosen Copy" of
   `docs/protocol/mokly-viewer-instance-copies.md` states the rule, the
   section "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` links
-  it, and Milestone 21 builds it.
+  it, and Milestone 21 built it.
 - A selection through a highlight label keeps the copy at whose box the label
   stands. The label's copy is the copy of the range whose box places the
   label. A copy that shows no box places no label, so this can be a later
@@ -2524,7 +2525,7 @@ in `.context/element-inspection/m27/`.
   one label for each copy. Rejected: always the first copy, as a route does.
   The section "Chosen Copy" of
   `docs/protocol/mokly-viewer-instance-copies.md` states the rule, and
-  Milestone 21 builds it.
+  Milestone 21 built it.
   - Note of 2026-12-04: under Cal's answer B of that day to item 142,
     [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md), and the
     call on the copy of a route below, a route no longer takes the first copy
@@ -2591,7 +2592,7 @@ protocol pages state them.
   gives the first copy (E), and events that carry only the boxes of the hit
   range (F). C and F change the version 6 messages. The section "Chosen
   Copy" of `docs/protocol/mokly-viewer-instance-copies.md` states the rule,
-  and Milestone 21 builds it.
+  and Milestone 21 built it.
 - On a variant set, a cleared instance leaves its frame selected. A frame
   replacement and an instance that leaves its frame's ready usage both clear
   the instance. This is option A of
@@ -2619,6 +2620,11 @@ rule adds words with no visible gain. Rejected: a page rule that takes the
 element after the place first, and one that takes the element before it
 first.
 
+Note of 2026-12-08: Milestone 21 chose the numbered child after the recorded
+place first, else the child before it, and tested it. The call on the side of
+"beside" in [Design calls of Milestone 21](#design-calls-of-milestone-21)
+gives the order and the reason.
+
 The orchestrator of Milestone 27 made two more calls on 2026-12-04. Each
 settles a detail of an answer of Cal of that day, and the protocol pages state
 both.
@@ -2642,7 +2648,7 @@ both.
   and a rule for a route only, with no effect of `scrollToInstance`, because
   Cal's answer names a host call too. The section "Chosen Copy" of
   `docs/protocol/mokly-viewer-instance-copies.md` states the rule, and
-  Milestone 21 builds it.
+  Milestone 21 built it.
 - The pan of Cal's answer C of 2026-12-04 to
   `plans/follow-ups/phone-selection-under-open-sheet.md` covers the open
   panel sheet in the Browse tab and in Inspect. Reason: the orchestrator of
@@ -3298,6 +3304,109 @@ The docs implementor of the milestone made these calls on the same day:
   checks that every link opens an existing design entry, so "no check reads
   the Close panel links" would be false.
 
+### Design calls of Milestone 21
+
+The orchestrator of the Milestone 21 workspace made these calls on
+2026-12-08. Each call settles an edge case inside a recorded decision or
+answer, as the section "Process from 2026-12-05" says. The briefs and the
+reports of the implementors are in `.context/element-inspection/m21/`.
+
+- Escape steps up the canvas selection in Inspect for every kind of
+  selection: the element steps of decision 2 and the component steps of
+  decision 17's C. An Escape step reveals the Selection section, as each
+  explicit choice does. Milestone 8 keeps the frame active after a step-up
+  Escape. Reason: one rule of the selection serves every kind, the copy of an
+  Escape from an element needs the element step, and the status lines gave
+  this milestone the Escape from a nested component. Rejected: Escape for
+  instances only, which leaves a second rule for elements to Milestone 8.
+- The chosen copy is the range id `r-n` of the copy. Reason: the range id
+  names a copy in the usage records and in the frame's boundary lists, and a
+  label carries it.
+- A ready usage of the same document that keeps the selected key, but no
+  longer gives it the range of the chosen copy, gives the first copy. Reason:
+  the instance did not leave the usage, so the clear rules keep it, and the
+  first copy is the fallback of every rule without a copy. Rejected: a clear
+  of the instance.
+- A slot row names an entry writer by the entry's title, and an instance
+  writer by the title of its component. Reason: the chip and the count line
+  name a component by its title, and the mockups name the entry writer by its
+  title.
+- The open rows of the Layers tree stay across a new document of the same
+  canvas frame, such as after a prop edit. A row id that names no row is
+  ignored. Reason: the open rows belong to the frame that the reader opened
+  them in, and a prop edit keeps the frame. Rejected: the default depth after
+  each prop edit, which closes the reader's rows at each edit.
+- The idle element state shows the loading line in the Layers head. Reason:
+  the tree shows only in Inspect, where the read of a frame starts at its
+  first show, so the idle state is the moment before that start. Rejected: no
+  line for the idle state, which shows a line only one moment later.
+- A selection opens the rows of its path, its own row included, when its path
+  changes: at a new selection, and when the element rows join the tree. It
+  also opens a row that the reader closed before. These rows then stay as the
+  reader leaves them, also after the selection clears. Reason: the pages say
+  that a selection opens its path and its own row, and that a clear keeps
+  each row as the reader left it. Rejected: a path that stays open while the
+  selection holds, which stops the reader from closing a row on it and closes
+  its rows at a clear.
+- The copy of a route and of the host's `scrollToInstance` comes from one
+  boundary list that the viewer asks of the frame after the selection or the
+  scroll. A list measured before does not count, and a failed request keeps
+  the copy. Reason: the rule names the first list after the selection or the
+  scroll, and the viewer's own request is that list in every tab, whether or
+  not a highlight or a marker measures. Rejected: the next list of the shared
+  geometry scheduler, which measures only while a highlight or a marker asks.
+- The side of "beside", for the scroll to a later copy that holds no element:
+  the numbered child after the recorded place first, else the child before
+  it, else the parent element of the place, else a scroll by key. Reason: a
+  later copy usually lies below the view of the frame, so the scroll goes
+  down. The nearest-view scroll of the frame then puts the element after the
+  copy at the bottom edge, with the text of the copy right above it in view.
+  Rejected: the element before the place first, which on such a scroll leaves
+  the text of the copy just below the view. This is the side that the call of
+  the orchestrator of Milestone 27 of 2026-12-04 left to this milestone.
+- Only the host's `scrollToInstance` moves the chosen copy. The scroll of a
+  row of Inspect's instance list keeps its copy. Reason: Cal's answer B of
+  2026-12-04 to item 142 names the host call, and a row gives its own copy.
+- The count line counts instance records, so an instance with copies counts
+  once. Reason: the head takes the count line of the Components section,
+  which counts records.
+
+The `non-ui implementor` of the milestone made these calls on the same day,
+and the orchestrator accepted them:
+
+- Escape clears when the evidence that it reads is missing: no ready usage
+  that the viewer can inspect, or no checked map for an element step.
+  Reason: it cannot know the level above.
+- Escape acts only on the document that holds the selection. On another
+  document, or on a frame that is not ready, it clears. Reason: a step on a
+  replaced document would read the ranges of another document.
+- Escape from a chosen copy that the usage no longer gives the key steps
+  from the first copy, as the next reconcile of the selection gives.
+- A ready element state whose map does not match the current usage of the
+  frame counts as loading, with component rows alone. Reason: element
+  numbers of another usage revision can point at the wrong rows.
+- A frame whose page failed to load gives the Layers head the unavailable
+  line, as a frame that holds no page does.
+- A map that breaks a rule that only the writer checks still gives a finite
+  tree. Each row stands under a row that comes earlier in page order, else
+  under the element of its place. A region with neither an element nor a
+  place stands at the end. Reason: graceful handling of data that no reader
+  can fully check.
+- A missing instance record or slot record gives an empty name, and a slot
+  without a record names the entry as its writer. Valid usage has no such
+  case.
+- A chosen copy that the usage no longer gives the key marks the row of the
+  first copy, as the reducer gives.
+- A boundary list applies only while its request is the newest one and the
+  selection is the same. When a click, an Escape, a label press, or a
+  reconcile moved the copy in between, the list changes nothing.
+- A list from a replaced document counts as a failed request, so the copy
+  stays. A listed range that is no copy of the key is not used.
+- A selection with a copy that its caller gives keeps that copy only while
+  the ready usage gives it to the key, else the first copy.
+- The scroll to a chosen copy rejects with `missing-instance` when it cannot
+  name the instance for a scroll by key, as `scrollToInstance` does.
+
 ### Size and cost
 
 - On 2026-11-30, the example catalogue had 710 screen and component views,
@@ -3874,8 +3983,11 @@ apply in Inspect only.
 - [ ] Add the clicks of decisions 2 and 7 to the canvas in Inspect: the
       second click, the first click outside every component, Escape, and the
       hover outline of the element that the next click selects. Escape steps
-      up under decision 17's C, with the rule that Milestone 21 adds to the
+      up under decision 17's C, with the rule that Milestone 21 added to the
       canvas selection.
+      Note of 2026-12-08: Milestone 21 wired the Escape rule of decisions 2
+      and 17's C for every kind of selection, so this TODO's Escape part is
+      the active frame of the next TODO.
   - [ ] Apply option A of item 141,
         `plans/follow-ups/second-click-on-instance-text-leaves-it.md`. Wire the
         second click of `packages/viewer/src/shell/use_canvas_selection.ts`
@@ -5121,12 +5233,13 @@ of the orchestrator of Milestone 27 gives a route the copy that shows after
 the selection, with no scroll of the frame's page. "Design calls of Milestone
 27" records the last three calls. Milestone 27 states these rules first.
 
-- [ ] Apply the holding component of decision 16's B and the Escape of
+- [x] Apply the holding component of decision 16's B and the Escape of
       decision 17's C in `packages/viewer/src/shell/canvas_selection.ts`.
       From a nested component, Escape selects the component that holds it,
       and from an outermost component, it clears the selection. The usage
       ranges give the holding component, so the rule needs no map.
-- [ ] Build the Layers model in `packages/viewer/src/shell`. Its rows come
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Build the Layers model in `packages/viewer/src/shell`. Its rows come
       from the map, the region table, and the usage, and they nest as the
       elements nest on the page, under decision 16's B. A slot row names the
       slot and the region that wrote the content. A frame without element
@@ -5142,7 +5255,8 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       The head's states add the empty line of a view without a registered
       component and the unavailable line of a frame that holds no page
       (design calls of 2026-12-03 in "The Layers tree").
-- [ ] Apply option B of item 125,
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Apply option B of item 125,
       [`layers-region-without-elements.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-region-without-elements.md). The row of a region
       that holds no element stands at the place that the map of Milestone 25
       records for it. Such a region is, for example, an instance that renders
@@ -5152,11 +5266,13 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       another region that holds no element stands under that region's row,
       as the section "Rows" of `docs/protocol/mokly-viewer-layers.md` says.
       Delete the item, and fix the links to it.
-- [ ] Apply option D of item 126,
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Apply option D of item 126,
       [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md). When one instance
       renders in several places, the selection keeps the instance key and
       keeps the chosen copy beside it.
-  - [ ] A row gives its copy. A canvas click gives the copy that holds the
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] A row gives its copy. A canvas click gives the copy that holds the
         clicked element. A row and a click on a frame without element details
         take the first copy. A route takes the first copy that shows a box,
         with no scroll, and `scrollToInstance` the copy that its scroll
@@ -5165,10 +5281,12 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         runtime check passes carries no element, so it takes the first copy
         too, and so does a row then (design call of 2026-12-04 in "Design
         calls of Milestone 27").
-  - [ ] The marked row, the opened path, the outlines, the scroll, and
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] The marked row, the opened path, the outlines, the scroll, and
         Escape use that copy. Props, Used by, and the host events keep the
         key. No frame message changes.
-  - [ ] Apply the design call of 2026-12-04 on option D of
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Apply the design call of 2026-12-04 on option D of
         [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md) in "Design calls
         of Milestone 27". When no copy holds the clicked element, a click
         gives the first copy that lies directly in that element: a copy whose
@@ -5181,26 +5299,31 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         place. Choose the side of "beside", and test it, under the call of the
         orchestrator of Milestone 27 of 2026-12-04 in "Design calls of
         Milestone 27". No frame message changes.
-  - [ ] Apply the design call of 2026-12-04 on a highlight label in "Design
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Apply the design call of 2026-12-04 on a highlight label in "Design
         calls of Milestone 27". A highlight label carries the id of the range
         whose box places it, and a label click keeps that copy as the chosen
         copy. A viewer test covers a key whose first range has no box.
-  - [ ] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Apply the design call of 2026-12-04 in "Design calls of 2026-12-04".
         The outline and the size tag of a selected instance use the boxes of
         the chosen copy's range. These boxes come from the boundary list that
         `packages/viewer/src/shell/instance_box_model.ts` reads. A selected
         copy shows no padding redline.
-  - [ ] Add a viewer test for the second case of the orchestrator's call 8
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Add a viewer test for the second case of the orchestrator's call 8
         of 2026-12-04 in "Design calls of Milestone 27": on a variant set, an
         instance that leaves its frame's ready usage clears, and its frame
         stays selected. Today only the first case, a frame replacement on a
         variant set, has a test, at
         `packages/viewer/tests/canvas_selection.test.ts:77-89`.
-  - [ ] Delete the item,
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Delete the item,
         [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md), and
         [`text-only-copies-lack-a-target.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/text-only-copies-lack-a-target.md), and fix the
         links to them.
-- [ ] Apply option A of item 127,
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`. The model gives the
       head's pending state, which says that element details are loading. The
       state starts, ends, and starts again, and the line "Element details
@@ -5213,7 +5336,8 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       selection's path. When the state ends without element details, the rows
       stay (design calls of 2026-12-04 in "The Layers tree"). Milestone 19
       shows it in the head and deletes the item.
-- [ ] Apply option B of item 130,
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Apply option B of item 130,
       [`page-change-after-check-stops-element-clicks.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), in
       the Layers model. Milestone 7 runs the runtime check again after each
       `geometry` event of a frame that shows in Inspect. When that check
@@ -5224,10 +5348,13 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       When a later check passes, the element rows join again. The section
       "Frames Without Element Details" of `docs/protocol/mokly-viewer-layers.md`
       states the rule.
-  - [ ] Add a viewer test of the model with a failed check after a passed
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Add a viewer test of the model with a failed check after a passed
         one, and a later check that passes.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option B of item 142,
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Apply option B of item 142,
       [`route-copy-differs-from-scrolled-range.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/route-copy-differs-from-scrolled-range.md), under the
       call on the copy of a route of the orchestrator of Milestone 27 of
       2026-12-04 in "Design calls of Milestone 27". A route selects its
@@ -5240,7 +5367,8 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
       call that names another instance leaves the selection as it is. No
       frame message changes. The section "Chosen Copy" of
       `docs/protocol/mokly-viewer-instance-copies.md` states the rule.
-  - [ ] Build it for a route, such as the route of a Used by link that
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Build it for a route, such as the route of a Used by link that
         `usageHref` of `packages/viewer/src/shell/workspace_usage.tsx` gives,
         and for `scrollToInstance` of `packages/viewer/src/host/types.ts`.
         Until that boundary list comes, a route keeps the first copy, and
@@ -5249,14 +5377,18 @@ the selection, with no scroll of the frame's page. "Design calls of Milestone
         `packages/viewer/src/shell/canvas_selection_frames.ts` selects it
         today, so the rule adds no scroll. The host's `select` selects no
         instance, because `ViewerSelection` holds none.
-  - [ ] Add viewer tests. A route to a key whose first copy shows no box,
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Add viewer tests. A route to a key whose first copy shows no box,
         while a later copy shows one, keeps that later copy. A
         `scrollToInstance` call on the selected instance, whose first copy
         shows no box after the scroll while a later copy shows one, moves the
         chosen copy to that later copy.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Add viewer tests for the Layers model, for the rules of decisions 16's
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
+- [x] Add viewer tests for the Layers model, for the rules of decisions 16's
       B and 17's C, and for the answers of 2026-12-04 above.
+      Branch: `calummoore/element-inspection-layers-model-m21-ekdl`.
 
 ## Milestone 22: Frame answers of 2026-12-03
 

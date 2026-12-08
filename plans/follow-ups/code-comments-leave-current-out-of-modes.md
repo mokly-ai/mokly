@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
-- **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:57-61`. The term in force: `docs/protocol/mokly-changes-controls.md:150-158`.
+- **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:60-64`. The term in force: `docs/protocol/mokly-changes-controls.md:150-158`.
 - **Reason:** The review that found the comments did not change the code, and the comments sit in two packages.
 
 - **Source:** Review.
@@ -15,7 +15,7 @@
   - A design call of 2026-12-03 of the orchestrator of Milestone 17 defined that condition once. Its reason: Current is a compare mode, and the edit reset and the Highlight components switch use the one condition.
   - The type `CompareMode` of `@mokly/ui` includes `"current"`. Its comment says: "A comparison presentation: Current, or one of the four compare modes." (`compare-modes.tsx:14`).
   - The prop `comparing` of the Props container in `@mokly/viewer` says: "A compare mode shows. Showing one, or leaving it, starts the edits again from the saved props" (`component_controls.tsx:72-75`). It means a mode other than Current.
-  - `inspectionAvailability` of `@mokly/viewer` says: "A shown compare mode gives no reason: Changes shows it, and Inspect, whose Highlight components would say the reason, is hidden while it does." (`workspace_inspection_runtime.ts:57-61`). It means a mode other than Current too.
+  - `inspectionAvailability` of `@mokly/viewer` says: "A shown compare mode gives no reason: Changes shows it, and Inspect, whose Highlight components would say the reason, is hidden while it does." (`workspace_inspection_runtime.ts:60-64`). It means a mode other than Current too.
   - The code writes the condition by hand in several places, such as `packages/viewer/src/shell/workspace.tsx:116`, `packages/viewer/src/shell/comparison_canvas.tsx:135`, `packages/viewer/src/shell/use_comparison.ts:156`, and `packages/viewer/src/viewer/host_bridge_lifecycle.ts:129`.
 - **Problem:** Three comments use "compare mode" for the modes other than Current, where the Changes contract and the type `CompareMode` count Current as a compare mode.
 - **Impact if no action:** A reader of the code can take Current for a state that is not a compare mode. A change that follows the comment of `comparing` can, for example, restart the edits when the reader selects Current.

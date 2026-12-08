@@ -9,8 +9,8 @@
     `selecting` getter, the set gate and the shown tab.
   - `packages/viewer/src/shell/workspace_picks.ts:27-39` and `:64-77`:
     `useWorkspacePicks` takes `selecting` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:198`, the frame click,
-    and `:195-205`, the Escape clear.
+  - `packages/viewer/src/shell/use_canvas_selection.ts:207`, the frame click,
+    and `:224-231`, the Escape step.
   - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
     gate, `comparisonOffered`.
   - `tests/browser/right_panel_tabs.spec.ts:69-97`, the test "in Changes a
@@ -58,8 +58,8 @@
     click on a frame selects.
   - So `selecting` is a getter, `() => boolean`.
     `packages/viewer/src/shell/use_canvas_selection.ts` calls it when a frame
-    click or the Escape key arrives. A click selects, and Escape clears the
-    selection, only while the getter returns true.
+    click or the Escape key arrives. A click selects, and Escape steps the
+    selection up one level, only while the getter returns true.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
     set gate. At line 99 it writes to a ref, `inspecting`, whether Inspect
     shows on an entry that is not removed. The getter reads that ref. A

@@ -113,7 +113,7 @@
     `ComponentWorkspace` on a component route. Move with `history.pushState`
     and a `popstate` event, as
     `packages/viewer/tests/browser_history_state.test.tsx:62-68` does.
-  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
+  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:119`
     does not fit. It passes no initial details. The workspace also reads the
     route and the catalogue of the store, at
     `packages/viewer/src/shell/workspace_context.tsx:47-57`, so a `rerender`

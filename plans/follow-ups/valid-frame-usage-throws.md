@@ -13,7 +13,7 @@
 - **Background:**
   - `validFrameUsage(session)` says whether the session's usage is ready and inside the inspector's bounds. It returns `session.usage.status === "ready" && !frameUsage(session.usage).error`.
   - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` when the ranges do not compact, when the metadata does not read back, or when the keys of the ranges differ from the instance keys (`frame_usage.ts:29`, `:37`, and `:40`).
-  - Twelve other calls in the viewer use `validFrameUsage` as a boolean test, for example `frame_markers.ts:118`, `frame_geometry.ts:193`, `canvas_selection_frames.ts:62`, and `host_bridge_events.ts:129`.
+  - Fifteen other calls in the viewer use `validFrameUsage` as a boolean test, for example `frame_markers.ts:118`, `frame_geometry.ts:193`, `canvas_selection_frames.ts:63`, and `host_bridge_events.ts:129`.
   - `isElementPickRequestError` calls it inside a `catch` block, through `endsPick(rangeError, session)` (`frame_element_pick_errors.ts:36`).
 - **Problem:** For malformed usage, `validFrameUsage` throws instead of returning false. A caller that treats it as a test then stops with an error that it did not expect, and a caller in a `catch` block loses its original error.
 - **Impact if no action:** A catalogue with malformed usage ranges can make an unrelated viewer step throw `invalid-boundary`, for example a marker evaluation or a geometry read, in place of the "not valid" result that the caller handles.

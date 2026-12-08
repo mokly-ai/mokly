@@ -91,8 +91,8 @@
     `plans/element-inspection.md` builds it. The built viewer already
     scrolls a frame's page to an instance that the reader selects in
     Inspect's instance list
-    (`packages/viewer/src/shell/workspace_selection_view.tsx:115-120` and
-    `:152-156`).
+    (`packages/viewer/src/shell/workspace_selection_view.tsx:117-122` and
+    `:154-158`).
   - On a phone, every frame is active, so a swipe over the shown frame
     scrolls its page. One finger pans the canvas only around the frames
     (`docs/protocol/mokly-shell-device-chrome.md`, section "Compact Layout",

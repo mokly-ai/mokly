@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #224, the investigation of CI run 40933916619.
 - **Location:** `packages/viewer/src/viewer/picking.ts:43` and
-  `packages/viewer/src/viewer/host_bridge_handle.ts:105`.
+  `packages/viewer/src/viewer/host_bridge_handle.ts:106`.
 - **Reason:** The picker code is byte-identical on `main`, and PR #224 changed
   only the timing that exposed the problem.
 
@@ -17,7 +17,7 @@
     the preview frame. React installs a new adapter after the host renders
     it.
 - **Background:**
-  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:105`
+  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:106`
     starts a pick through the picking state in
     `packages/viewer/src/viewer/picking.ts`. At line 43, the promise races
     the activation against the cancellation signal.
@@ -58,11 +58,17 @@
   once and reject one handle with one safe error" in
   `tests/browser/viewer_async.spec.ts` covers the related case of a frame
   failure.
-- **Related:** `plans/follow-ups/viewer-pick-rejection-unasserted.md`: the same
-  public promise and the same spec. That item asserts in
-  `tests/browser/viewer_async.spec.ts` that the public `startPick` rejects
-  on a failed mount, and this item makes every `startPick()` promise
-  settle during an adapter swap. Neither answer depends on the other.
+- **Related:**
+  - `plans/follow-ups/viewer-pick-rejection-unasserted.md`: the same public
+    promise and the same spec. That item asserts in
+    `tests/browser/viewer_async.spec.ts` that the public `startPick` rejects
+    on a failed mount, and this item makes every `startPick()` promise
+    settle during an adapter swap. Neither answer depends on the other.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same
+    owner. Both items change `Picking` in
+    `packages/viewer/src/viewer/picking.ts` and the same `startPick` call at
+    `packages/viewer/src/viewer/host_bridge_handle.ts:106`. Option C here and
+    option E of that item each make one owner of the pick lifecycle.
 - **Recommendation:** C. It follows the rule that a frame
   replacement ends host picking, for every order of events.
 - **Action:** fix after merge, apply C, because an unsettled
