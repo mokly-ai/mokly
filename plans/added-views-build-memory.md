@@ -417,23 +417,23 @@ Depends on: 7
 Save every output, manifest, log, and count under
 `.context/added-views-build-memory/proof/`, and name the files here.
 
-- [ ] Build the release cores of `main` and of the branch head, and run both
+- [x] Build the release cores of `main` and of the branch head, and run both
       with one build of the workspace packages, because this change touches
       no package:
   - [x] `main` at `49a233706`.
-  - [ ] The branch head.
+  - [x] The branch head.
 - [x] Run each build below twice with the `main` core first, and compare the
       two runs with the same method. When `main` differs from itself, report
       the difference to the performance orchestrator before the comparison
       with the branch.
-- [ ] Byte proof against `main`, each with an empty `diff -r --no-dereference`
+- [x] Byte proof against `main`, each with an empty `diff -r --no-dereference`
       and an equal manifest of type, mode, size, and SHA-256 for every path:
-  - [ ] #709 at `fa86dd8b1` with `--base 9d94cdcc`.
-  - [ ] #709 with `--base d4af7873d`.
-  - [ ] `examples/basic` with `--no-changes`.
-  - [ ] `examples/basic` with `--base e7631becf`, the commit before #714
+  - [x] #709 at `fa86dd8b1` with `--base 9d94cdcc`.
+  - [x] #709 with `--base d4af7873d`.
+  - [x] `examples/basic` with `--no-changes`.
+  - [x] `examples/basic` with `--base e7631becf`, the commit before #714
         changed it.
-- [ ] For the same four builds, standard error under decision 2:
+- [x] For the same four builds, standard error under decision 2:
   - Remove from both sides only the lines of React's warning "React does
     not recognize the `…` prop on a DOM element". Compare the rest byte for
     byte.
@@ -443,20 +443,28 @@ Save every output, manifest, log, and count under
     the bar, unless the same line also differed between the two `main`
     runs. Then report it to the performance orchestrator with that evidence
     before judging the bar.
-- [ ] For the same four builds, standard output equal after masking
+- [x] For the same four builds, standard output equal after masking
       durations only.
-- [ ] The all-added build of #709 (`--base 641a12f43`) on the branch finishes
+- [x] The all-added build of #709 (`--base 641a12f43`) on the branch finishes
       under the unit limits with four sidecars and no local guard. Record its
       peak, the core RSS at the end of the pass, and the core RSS in the
       closing.
-- [ ] Apply the measurement patch to the branch locally and record the counts
+- [x] Apply the measurement patch to the branch locally and record the counts
       of the all-added build: observations at the last view, rule records,
       affected evidence items, and their bytes.
-- [ ] Send the final source SHA and the proof to the performance orchestrator
-      for O1 and O2.
+- [x] Send the proof of the proven head `04107ac42` to the performance
+      orchestrator. The final source SHA for O1 and O2 follows in Milestone 9.
 
-Evidence of the `main` baselines: `.context/added-views-build-memory/proof/results/`
-and `.context/added-views-build-memory/logs/m8-baselines-2.log`.
+On 2026-12-08 the performance orchestrator chose, for Cal, that the local
+proof runs on the head before the merge of `main`, against `main`
+`49a233706`, and that O1 and O2 cover the merged SHA. The rejected option:
+repeat the byte proofs after the merge against new `main` runs.
+
+Evidence: `.context/added-views-build-memory/proof/m8-summary.md`, with the
+results under `.context/added-views-build-memory/proof/results/`,
+`all-added/`, and `all-added-measure/`, and the logs
+`.context/added-views-build-memory/logs/m8-baselines-2.log` and
+`m8-branch.log`.
 
 ## Milestone 9: Verification, commit, review, and pull request
 
@@ -465,6 +473,12 @@ Depends on: 8
 - [ ] Run `cargo xtask check --suite repository`, then the complete gate
       `cargo xtask check`, or the remote run of
       `docs/protocol/remote-verification.md` when a local tool is missing.
+- [ ] Merge `origin/main` with the `git-merge` skill. Compute
+      `git diff <main>...<head> -- <runtime files> | git patch-id --stable` on
+      the proven head `04107ac42` and on the merged head, with one pathspec
+      that leaves out `_tests_/`, `tests/`, `plans/`, `docs/`, Markdown, and
+      `.test.ts` files. Send both values to the performance orchestrator
+      before the push. When they differ, report it first.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
@@ -474,3 +488,5 @@ Depends on: 8
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+- [ ] Send the final source SHA to the performance orchestrator for O1 and
+      O2, after the review fixes.
