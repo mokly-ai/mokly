@@ -137,10 +137,10 @@ route.
 ## Document codec
 
 `document_codec::EncodedView` is the lossless compact form of one document. The
-compact tier keeps it. The base and head captures of `mokly-compare` encode
-each view with it and keep a packed form of it, as the
-[`mokly-compare` README](../mokly-compare/README.md) says. It encodes trees with
-`postcard` and compresses trees and bytes with zlib through `flate2`.
+compact tier keeps it. The base capture of `mokly-compare` encodes
+each view with it and keeps a packed form of it, as the
+[`mokly-compare` README](../mokly-compare/README.md) says. `EncodedView` encodes
+trees with `postcard` and compresses trees and bytes with zlib through `flate2`.
 `EncodedView::restore` rebuilds the exact bytes, parsed tree, and trusted
 annotations without parsing authored HTML, or returns a
 `document_error::CodecError`.

@@ -10,7 +10,7 @@
   - `crates/mokly-sidecar/src/process_environment.rs:7` and line 9, the doc
     comment and the value of `HEAP_GROWTH_PERCENT`, the percent that each
     sidecar of `build` and `publish` requests.
-  - `crates/mokly-cli/src/render_runtime.rs:107`, the call
+  - `crates/mokly-cli/src/render_runtime.rs:103`, the call
     `.with_heap_growth(one_shot)` in `Services::with_profile`.
   - `packages/mokly/src/sidecar/heap_growth.ts:18`, `configureHeapGrowth`,
     which sets the V8 flag in the sidecar.
@@ -227,14 +227,16 @@
       catalogue, and one total for the whole comparison. Its step lines carry
       no duration (`crates/mokly-cli/src/one_shot/phases.rs:60-75`), and the
       last phase, writing, prints no end line
-      (`crates/mokly-cli/src/static_build.rs:196`,
+      (`crates/mokly-cli/src/static_build.rs:198`,
       `crates/mokly-cli/src/one_shot_summary.rs:14`).
     - Compare the phase times and the render times only in the timed runs,
       because Mokly writes no timing records without `--debug-timings`. The
       runs above timed the head capture, the base capture, the view
       comparison, and the output stage. A build with Changes now runs the
       view pass, so compare its base preparation, its view pass, and its
-      output stage instead.
+      output stage instead. A build without Changes now runs the view pass
+      with no base side and keeps no head capture, so compare its
+      `output.views` span and its output stage.
     - Cost: a probe script outside the product, and template time for two
       arms, two modes, and three runs. Effort: Medium.
 - **Left out:**

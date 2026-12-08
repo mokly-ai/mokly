@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-01, from the branch `conductor/rust-rebuild-59-performance-follow-ups`, which changed the large benchmark harness but not the build's signal handling.
-- **Location:** `crates/mokly-static/src/fingerprint.rs:90-91` and `:139-140`, the two `output.input-read` spans, the read checks of `CancellableTree` at `crates/mokly-cli/src/cancelled_work.rs:90-127`, `CatalogueBuild::checkpoint` at `crates/mokly-cli/src/build.rs:210-216`, and `stopChild` at `scripts/large/lifetime.ts:53-67`.
+- **Location:** `crates/mokly-static/src/fingerprint.rs:90-91` and `:139-140`, the two `output.input-read` spans, the read checks of `CancellableTree` at `crates/mokly-cli/src/cancelled_work.rs:90-127`, `CatalogueBuild::checkpoint` at `crates/mokly-cli/src/build.rs:250-256`, and `stopChild` at `scripts/large/lifetime.ts:53-67`.
 - **Reason:** The delay showed once, with the debug binary, during a harness run. Nobody reproduced it with the release binary.
 
 - **Source:** Implementation.
@@ -39,7 +39,7 @@
     checks at each chunk (`crates/mokly-cli/src/cancelled_stream.rs:21-52`).
     `CancellableTree` has had these checks since commit `d935e6a66` of
     2026-10-25, before the run.
-  - `CatalogueBuild::checkpoint`, at `crates/mokly-cli/src/build.rs:210-216`,
+  - `CatalogueBuild::checkpoint`, at `crates/mokly-cli/src/build.rs:250-256`,
     checks cancellation between the build phases.
   - The first interrupt also starts the shutdown of the sidecar pool, at
     `crates/mokly-cli/src/interrupts.rs:104-116`. The shutdown cancels the
@@ -93,7 +93,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same class, queued build work that continues after a stop signal. It is one possible cause of the late exit here.
-  - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: the same interrupt rule.
   - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same class of cause, build work that continues after a stop signal. There, two passes of graph preparation run on after the first interrupt. Neither item waits for the other.
   - `plans/follow-ups/output-reservation-before-storybook-roots.md`: the same output reservation, in `crates/mokly-static/src/reservation.rs`. That item moves the root check before the build reserves the output. Neither item waits for the other.
 - **Recommendation:** A, then B when the release binary also exits late.

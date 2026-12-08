@@ -31,6 +31,7 @@ pub(super) fn stage(name: &str) -> bool {
             | "build"
             | "publish"
             | "output.write"
+            | "output.views"
             | "output.fingerprint"
             | "output.input-digests"
             | "output.input-read"

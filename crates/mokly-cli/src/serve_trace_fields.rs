@@ -91,6 +91,11 @@ impl Visit for Fields {
             | "admitted_views"
             | "lead_views"
             | "lead_peak_bytes"
+            | "head_documents"
+            | "base_documents"
+            | "shared_renders"
+            | "head_renders"
+            | "base_renders"
             | "recording_identity_reads" => {
                 let name = match field.name() {
                     "input_paths" => "inputPaths",
@@ -107,6 +112,11 @@ impl Visit for Fields {
                     "admitted_views" => "admittedViews",
                     "lead_views" => "leadViews",
                     "lead_peak_bytes" => "leadPeakBytes",
+                    "head_documents" => "headDocuments",
+                    "base_documents" => "baseDocuments",
+                    "shared_renders" => "sharedRenders",
+                    "head_renders" => "headRenders",
+                    "base_renders" => "baseRenders",
                     "recording_identity_reads" => "recordingIdentityReads",
                     name => name,
                 };
@@ -138,6 +148,10 @@ impl Visit for Fields {
             "revalidation_ms" => "revalidationMs",
             "recording_ms" => "recordingMs",
             "current_usage_ms" => "currentUsageMs",
+            "head_read_ms" => "headReadMs",
+            "base_read_ms" => "baseReadMs",
+            "comparison_ms" => "comparisonMs",
+            "write_ms" => "writeMs",
             _ => return,
         };
         self.values.insert(name.into(), json!(value));

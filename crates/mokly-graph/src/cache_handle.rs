@@ -21,6 +21,8 @@ pub(crate) struct RenderRead {
 #[derive(Clone, Copy)]
 pub(crate) enum RenderOrigin {
     Local,
+    /// This read composed the document. The cache retains it as a local read.
+    Composed,
     HeadCache,
     HeadSlot,
 }
@@ -31,6 +33,17 @@ impl RenderRead {
             artifact,
             origin: RenderOrigin::Local,
         }
+    }
+
+    pub(crate) fn composed(artifact: Arc<Artifact>) -> Self {
+        Self {
+            artifact,
+            origin: RenderOrigin::Composed,
+        }
+    }
+
+    pub(crate) fn is_composed(&self) -> bool {
+        matches!(self.origin, RenderOrigin::Composed)
     }
 }
 
@@ -80,7 +93,7 @@ impl RenderCacheHandle {
     }
 
     pub(crate) fn retain(&self, key: &NodeKey, read: &RenderRead) {
-        if matches!(read.origin, RenderOrigin::Local) {
+        if matches!(read.origin, RenderOrigin::Local | RenderOrigin::Composed) {
             self.insert(key.clone(), read.artifact.clone());
         }
     }

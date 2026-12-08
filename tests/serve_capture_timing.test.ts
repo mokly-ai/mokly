@@ -32,12 +32,7 @@ test(
             record.stage === "render.store" && record.event === "state",
         ),
       );
-      const { start, parent } = assertCapture(
-        records,
-        "base",
-        "review.base-tree",
-        6,
-      );
+      const { start, parent } = assertCapture(records, "review.base-tree", 6);
       const classification = records.find(
         (record) => record.event === "start" && record.id === parent.parentId,
       );

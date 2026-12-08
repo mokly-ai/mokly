@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/conductive-captures-keep-more-views-in-fojz`, a problem that its second review round listed outside the scope.
-- **Location:** `crates/mokly-compare/src/capture_weight.rs:41-66`, `summary` and `warnings`. Their callers: `crates/mokly-compare/src/capture_collection.rs:67`, `Collector::summary`, which charges the summary while the capture window runs, and `crates/mokly-compare/src/comparison_capture.rs:117`, which reserves the same charge in the finished capture's budget.
+- **Location:** `crates/mokly-compare/src/capture_weight.rs:38-63`, `summary` and `warnings`. Their callers: `crates/mokly-compare/src/capture_collection.rs:67`, `Collector::summary`, which charges the summary while the capture window runs, and `crates/mokly-compare/src/comparison_capture.rs:89`, which reserves the same charge in the finished capture's budget.
 - **Reason:** The branch that found it changed only the charge of kept views, and `capture_weight.rs` is outside its diff.
 
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Capture:** the bounded in-memory store of one side's rendered views, validation summary, generated stylesheets, and asset digests, 256 MiB for each, as `docs/protocol/mokly-comparison-capture.md` says. Only the head capture of a `build` or `publish` without Changes and the base capture of Serve reach this charge. Since 2026-12-03, a build with Changes captures no side.
+  - **Capture:** the bounded in-memory store of one side's rendered views, validation summary, generated stylesheets, and asset digests, 256 MiB for each, as `docs/protocol/mokly-comparison-capture.md` says. Only the base capture of Serve reaches this charge. `build` and `publish` capture no side, with or without Changes.
   - **Validation summary:** `RenderSummary` in `crates/mokly-graph/src/validation_summary.rs:15-22`: the document count, the sorted warnings (`Vec<Warning>`), and the authored resource closure (`BTreeSet<String>`). The capture keeps it, and it comes before the views in the same bound.
   - **Allocator block:** the block that the allocator holds for one allocation. The `mokly` binary uses mimalloc v3.3.2, which `libmimalloc-sys` 0.1.49 builds. `mokly_graph::allocation::block_bytes` in `crates/mokly-graph/src/allocation.rs` gives the block for one request: requests through 64 bytes round up to 8, 16, 32, 48, or 64 bytes, and larger requests round up by at most 25%. The test `crates/mokly-cli/src/_tests_/allocator_tests.rs` compares it with `mi_usable_size`.
 - **Background:**
@@ -37,7 +37,6 @@
   - `plans/follow-ups/exact-bytes-unused-is-empty.md`: it changes `ExactBytes` in the same `allocation.rs` where B adds its helper.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge in Serve's reuse bound, whose option D derives each charge from the kept types. Neither item waits for the other.
   - `plans/follow-ups/mimalloc-v3-7-upgrade.md`: `block_bytes` mirrors the size classes of mimalloc v3.3.2. Check it again after the upgrade.
-  - `plans/follow-ups/input-changes-from-view-comparison.md`, `sidecar-loaded-state-selection.md`, `capture-own-stylesheet-charge-untested.md`, and `unchanged-uncaptured-views-render-base.md` cite the two bounds at `capture_weight.rs:9` and `:12`. A new import moves those lines, so update their line numbers in the same change.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same file. Its work deletes the head capture and keeps the 256 MiB value of `DEFAULT_HEAD_CAPTURE_BYTES` in `crates/mokly-compare/src/capture_weight.rs` for the lead buffer of the view pass. Cal chose that work on 2026-12-05. Until then, it cites that bound at `capture_weight.rs:12`, so a new import moves that line too. Update its line number in the same change.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`, `sidecar-loaded-state-selection.md`, `capture-own-stylesheet-charge-untested.md`, and `unchanged-uncaptured-views-render-base.md` cite the base capture bound at `capture_weight.rs:9`. A new import moves that line, so update their line numbers in the same change.
 - **Recommendation:** B. It makes the block charge the easy way to charge an owned buffer in every capture charge.
 - **Action:** fix after merge, apply B, because the branch that found the gap does not change `capture_weight.rs`.

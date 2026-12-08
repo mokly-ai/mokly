@@ -79,7 +79,6 @@ impl Session {
             session: self,
             routes: self.state.plans.keys().cloned().collect(),
             encoder: collector.encoder(),
-            observer: self.state.workers.capture_observer(),
             outputs: Default::default(),
         };
         let mut consumer = Consumer {

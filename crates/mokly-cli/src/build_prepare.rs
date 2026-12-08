@@ -1,4 +1,4 @@
-//! Prepare the head graph and capture it for builds that render head-only.
+//! Prepare the head graph and run the head-only view pass of builds without Changes.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -9,10 +9,10 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::error::GraphError;
 use mokly_graph::types::{RenderGeneration, RenderSummary};
 use mokly_model::axes::EntryKind;
-use mokly_static::assembly_pass::ViewOutput;
 
 use crate::build::{
-    BuildChanges, BuildError, BuildSummary, CatalogueBuild, PassStage, PreparedBuild, strict_count,
+    BuildChanges, BuildError, BuildSummary, CatalogueBuild, PassStage, PassViews, PreparedBuild,
+    strict_count,
 };
 use crate::grammar::Build;
 
@@ -87,41 +87,6 @@ impl CatalogueBuild {
         })
     }
 
-    pub(crate) fn capture_head(
-        &self,
-        head: &PreparedHead,
-    ) -> Result<(Arc<dyn RenderGeneration>, RenderSummary), BuildError> {
-        let generation = match self.changes.capture_head(head.generation.clone()) {
-            Ok(generation) => generation,
-            Err(mokly_compare::error::Error::Graph { source }) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(source),
-                    warnings: head.warnings.clone(),
-                });
-            }
-            Err(source) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(mokly_graph::error::GraphError::Internal(
-                        mokly_graph::error::InternalError::Provider {
-                            source: Box::new(source),
-                        },
-                    )),
-                    warnings: head.warnings.clone(),
-                });
-            }
-        };
-        let rendered = match generation.render_all() {
-            Ok(summary) => summary,
-            Err(source) => {
-                return Err(BuildError::Rendering {
-                    source: Box::new(source),
-                    warnings: head.warnings.clone(),
-                });
-            }
-        };
-        Ok((generation, rendered))
-    }
-
     pub(crate) fn attempt(
         &self,
         cwd: &Path,
@@ -130,10 +95,10 @@ impl CatalogueBuild {
     ) -> Result<PreparedBuild, BuildError> {
         let head = self.prepare_head(cwd, options)?;
         let prepared = if options.no_changes {
-            let (generation, rendered) = self.capture_head(&head)?;
+            let (rendered, views) = self.write_head(&head, stage)?;
             self.checkpoint()?;
             tracing::info_span!("changes.classify", status = "ok")
-                .in_scope(|| head.complete(generation, rendered, BuildChanges::Disabled, None))
+                .in_scope(|| head.complete(rendered, BuildChanges::Disabled, views))
         } else {
             self.compare_head(head, options, stage)?
         };
@@ -152,15 +117,14 @@ impl PreparedHead {
 
     pub(crate) fn complete(
         self,
-        generation: Arc<dyn RenderGeneration>,
         mut summary: RenderSummary,
         changes: BuildChanges,
-        views: Option<ViewOutput>,
+        views: Option<PassViews>,
     ) -> PreparedBuild {
         mokly_catalogue::diagnostic::normalize_warnings(&mut summary.warnings);
         PreparedBuild {
             config: self.config,
-            generation,
+            generation: self.generation,
             summary: BuildSummary {
                 changes,
                 documents: summary.documents,

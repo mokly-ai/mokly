@@ -12,8 +12,7 @@ use mokly_catalogue::error::CatalogueError;
 use mokly_catalogue::preparation::{CatalogueBuilderMock, PreparedCatalogue};
 use mokly_compare::base_render::ChangesServiceMock;
 use mokly_graph::types::{
-    GraphFactory, GraphFactoryMock, RenderGeneration, RenderGenerationMock, RenderGraph,
-    RenderGraphMock, RenderSummary,
+    GraphFactory, GraphFactoryMock, RenderGeneration, RenderGraph, RenderGraphMock, RenderSummary,
 };
 use mokly_model::axes::{ColorScheme, EntryKind};
 use mokly_model::catalogue::{
@@ -27,6 +26,9 @@ use unimock::{Clause, MockFn, Unimock, matching};
 use crate::build::{BuildError, BuildService, CatalogueBuild};
 use crate::cancellation::{BuildCancellation, Cancellation};
 use crate::grammar::{Build, Common};
+
+#[path = "build/head_pass_tests.rs"]
+mod head_pass_tests;
 
 pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
@@ -48,10 +50,15 @@ pub(super) fn options() -> Build {
     }
 }
 
-pub(super) fn capture_head() -> impl Clause {
-    ChangesServiceMock::capture_head
-        .next_call(matching!(_))
-        .answers_arc(Arc::new(|_, head| Ok(head)))
+/// The head-only view pass of four documents with these warnings.
+pub(super) fn head_pass(warnings: Vec<Warning>) -> impl Clause {
+    ChangesServiceMock::head_pass
+        .next_call(matching!(_, _))
+        .returns(Ok(RenderSummary {
+            documents: 4,
+            warnings,
+            ..Default::default()
+        }))
 }
 
 pub(super) fn prepared(warnings: Vec<Warning>) -> PreparedCatalogue {
@@ -109,16 +116,8 @@ pub(super) fn prepared(warnings: Vec<Warning>) -> PreparedCatalogue {
     }
 }
 
-pub(super) fn graphs(warnings: Vec<Warning>) -> (Arc<dyn GraphFactory>, Vec<Unimock>) {
-    let generation_mock = Unimock::new(
-        RenderGenerationMock::render_all
-            .next_call(matching!())
-            .returns(Ok(RenderSummary {
-                documents: 4,
-                warnings,
-                ..Default::default()
-            })),
-    );
+pub(super) fn graphs() -> (Arc<dyn GraphFactory>, Vec<Unimock>) {
+    let generation_mock = Unimock::new(());
     let generation: Arc<dyn RenderGeneration> = Arc::new(generation_mock.clone());
     let graph_mock = Unimock::new(
         RenderGraphMock::prepare
@@ -146,9 +145,9 @@ fn build_passes_the_default_output_and_counts_validated_variants() {
     let builder = Arc::new(Unimock::new(CatalogueBuilderMock::prepare
         .next_call(matching!((config, output) if config.file == Path::new("/repo/mokly.config.json") && *output == Some(Path::new("/repo/mokly-static"))))
         .returns(Ok(prepared(Vec::new())))));
-    let (graphs, _guards) = graphs(Vec::new());
+    let (graphs, _guards) = graphs();
     let service: &dyn BuildService = &CatalogueBuild {
-        changes: Arc::new(Unimock::new(capture_head())),
+        changes: Arc::new(Unimock::new(head_pass(Vec::new()))),
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
         config: loader,
@@ -179,9 +178,9 @@ fn strict_build_keeps_warnings_and_resolves_output_from_config() {
             .next_call(matching!((_, output) if *output == Some(Path::new("/repo/preview"))))
             .returns(Ok(prepared(vec![warning.clone()]))),
     ));
-    let (graphs, _guards) = graphs(vec![warning.clone()]);
+    let (graphs, _guards) = graphs();
     let service: &dyn BuildService = &CatalogueBuild {
-        changes: Arc::new(Unimock::new(capture_head())),
+        changes: Arc::new(Unimock::new(head_pass(vec![warning.clone()]))),
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
         config: loader,

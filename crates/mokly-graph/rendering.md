@@ -66,7 +66,7 @@ stage, so a seed never appears as a key calculation.
 
 `collect_comparison` streams complete side validation to an ordered
 `ComparisonCollector`. Each view composes once, including when the artifact
-cache retains nothing. The build head capture and the base capture use this
+cache retains nothing. Serve's base capture uses this
 validation path. It renders the views through
 `RenderGeneration::schedule_capture_window`, in the sliding window of the
 [capture rules](../../docs/protocol/mokly-comparison-capture.md).

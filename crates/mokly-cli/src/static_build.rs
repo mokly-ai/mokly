@@ -17,7 +17,7 @@ use mokly_static::fingerprint::InputTree;
 use mokly_static::stage_writer::StageWriter;
 use mokly_static::transaction::{self, Transaction};
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, PassStage, PassViews};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
@@ -42,7 +42,7 @@ pub enum Phase {
 /// Completed documents and planned documents in one render pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RenderCount {
-    /// Number of documents that completed their capture job.
+    /// Number of documents whose head read completed.
     pub done: usize,
     /// Number of documents in this side's render plans.
     pub total: usize,
@@ -188,10 +188,8 @@ impl Builder {
         let rendered = self
             .render
             .prepare(request.cwd, request.options, Some(&mut stage))?;
-        if rendered.views.is_some() {
+        if rendered.views.as_ref().is_some_and(PassViews::has_base) {
             self.drain.release_idle();
-        } else {
-            stage.protect(rendered.generation.as_ref())?;
         }
         self.phases.warnings(&rendered.summary.warnings);
         if !matches!(rendered.summary.changes, BuildChanges::Disabled) {
@@ -213,25 +211,25 @@ impl Builder {
             viewer: request.viewer.clone(),
             publication,
         };
-        let artifact = static_result(match (rendered.views, &rendered.summary.changes) {
-            (Some(views), BuildChanges::Ready(result)) => {
-                self.assembler
-                    .assemble_pass(assembly, views, PassChanges::Ready(result))
-            }
-            (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
-                .assembler
-                .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
-            (None, BuildChanges::Unavailable { base_ref, .. }) => {
-                self.assembler
-                    .assemble(assembly, stage.writer()?, Some(base_ref))
-            }
-            (None, BuildChanges::Disabled) => {
-                self.assembler.assemble(assembly, stage.writer()?, None)
-            }
-            _ => Err(error::InternalError::IncompleteDocuments.into()),
+        let artifact = static_result(match rendered.views {
+            Some(views) => self.assembler.assemble_pass(
+                assembly,
+                views.output,
+                pass_changes(&rendered.summary.changes),
+            ),
+            None => Err(error::InternalError::IncompleteDocuments.into()),
         })?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
+    }
+}
+
+/// The comparison outcome that closes the stage of a view pass.
+fn pass_changes(changes: &BuildChanges) -> PassChanges<'_> {
+    match changes {
+        BuildChanges::Disabled => PassChanges::Disabled,
+        BuildChanges::Ready(result) => PassChanges::Ready(result),
+        BuildChanges::Unavailable { base_ref, .. } => PassChanges::Unavailable(base_ref),
     }
 }
 
@@ -286,3 +284,7 @@ impl transaction::Cancellation for StaticCancellation {
 #[cfg(test)]
 #[path = "_tests_/static_build/mod.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/stage_support.rs"]
+pub(crate) mod stage_support;

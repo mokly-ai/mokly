@@ -8,9 +8,10 @@ use mokly_catalogue::config_types::{Config, ResolvedConfig};
 use mokly_catalogue::discovery::Inventory;
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
+use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
 use mokly_graph::key::NodeKey;
-use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
+use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{
@@ -21,7 +22,9 @@ use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly::{Assembly, CatalogueAssembler};
+use crate::assembly_pass::ViewOutput;
 use crate::fingerprint::CapturedTree;
+use crate::stage_writer::StageWriter;
 
 pub(crate) fn config() -> ResolvedConfig {
     ResolvedConfig {
@@ -93,7 +96,7 @@ pub(crate) fn plan(entry: usize) -> BTreeMap<String, DocumentPlan> {
 
 pub(crate) fn request<'a>(
     config: &'a ResolvedConfig,
-    generation: &'a dyn mokly_graph::types::RenderGeneration,
+    generation: &'a dyn RenderGeneration,
 ) -> Assembly<'a> {
     Assembly {
         config,
@@ -145,6 +148,29 @@ pub(crate) fn graph_with_public_files(
             .next_call(matching!())
             .returns(public_files),
     ))
+}
+
+/// Write one view through the output, as the head-only view pass does at the view's turn.
+pub(crate) fn write_view(output: &ViewOutput, plan: &DocumentPlan, artifact: &Artifact) {
+    let key = ViewKey {
+        viewport: plan.viewport,
+        color_scheme: plan.color_scheme,
+    };
+    output
+        .view(key, None, Some((&plan.route, artifact)))
+        .unwrap();
+}
+
+/// A head-only output that holds the document of each planned view, written in route order.
+pub(crate) fn head_output(
+    writer: StageWriter,
+    generation: Arc<dyn RenderGeneration>,
+) -> ViewOutput {
+    let output = ViewOutput::head_only(writer, generation.clone());
+    for plan in generation.plans().values() {
+        write_view(&output, plan, &generation.render(&plan.route).unwrap());
+    }
+    output
 }
 
 pub(crate) fn source_tree() -> Unimock {

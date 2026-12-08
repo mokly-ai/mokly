@@ -17,6 +17,8 @@ use crate::stage_writer::StageWriter;
 
 /// The comparison outcome of a build that wrote its views during the pass.
 pub enum PassChanges<'a> {
+    /// A build without Changes, whose head-only pass wrote every view.
+    Disabled,
     /// Both sides completed comparison and wrote provisional output.
     Ready(&'a ComparisonResult),
     /// The pass finished the head and discarded the provisional comparison.
@@ -32,6 +34,16 @@ pub struct ViewOutput {
 }
 
 impl ViewOutput {
+    /// Open a head-only output with no before generation.
+    pub fn head_only(writer: StageWriter, head: Arc<dyn RenderGeneration>) -> Self {
+        Self {
+            writer,
+            head,
+            usage: RefCell::default(),
+            before: RefCell::new(None),
+        }
+    }
+
     /// Open the before generation alongside ordinary head writes in the same stage.
     pub fn new(
         writer: StageWriter,

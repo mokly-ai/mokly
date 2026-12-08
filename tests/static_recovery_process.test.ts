@@ -16,6 +16,7 @@ import {
   builtBytes,
   causes,
   exportCategory,
+  firstStageFile,
   installedBytes,
   normalized,
   recoveryPath,
@@ -115,7 +116,7 @@ for (const verb of ["build", "publish"] as const) {
                 path.join(
                   recovery,
                   fault.startsWith("stage")
-                    ? "stage/index.html"
+                    ? firstStageFile
                     : ".mokly-export-transaction",
                 ),
               ),

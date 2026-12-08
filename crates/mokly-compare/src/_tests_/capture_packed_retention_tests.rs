@@ -16,7 +16,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_producer;
 
-use super::{CaptureSide, capture_with_bound};
+use super::capture_with_bound;
 
 #[test]
 fn packing_keeps_views_with_usage_larger_than_the_capture_bound() {
@@ -90,7 +90,7 @@ fn packing_keeps_views_with_usage_larger_than_the_capture_bound() {
             .n_times(routes.len()),
     )));
 
-    let capture = capture_with_bound(source, BOUND, CaptureSide::Head).unwrap();
+    let capture = capture_with_bound(source, BOUND).unwrap();
     let retained = capture.comparison_capture().unwrap();
     assert_eq!(retained.views, routes.len());
     assert!(retained.retained_bytes <= BOUND);

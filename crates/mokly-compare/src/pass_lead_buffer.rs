@@ -15,6 +15,10 @@ pub(crate) enum LeadInput<T> {
     Available(Option<T>),
 }
 
+/// Byte bound of the packed head reads that wait in the lead buffer of a Changes build pass,
+/// independent of catalogue size.
+pub(crate) const LEAD_BUFFER_BYTES: usize = 256 * 1024 * 1024;
+
 pub(crate) struct LeadBuffer<T> {
     candidates: VecDeque<usize>,
     entries: BTreeMap<usize, Option<ChargedLead<T>>>,

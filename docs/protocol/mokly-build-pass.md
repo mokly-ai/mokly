@@ -1,7 +1,5 @@
 # Build View Pass
 
-Status: A build without Changes does not run the view pass yet. It still renders every head view into a head capture before it writes, and so does a build whose base preparation makes Changes unavailable. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves both into the view pass with no base side.
-
 This page defines the view pass of `mokly build` and `mokly publish`. Several
 views are in the view pass at once, each at its own step. A build with Changes
 is a `mokly build` or a `mokly publish` that includes Changes under the

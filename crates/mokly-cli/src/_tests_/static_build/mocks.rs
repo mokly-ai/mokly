@@ -1,22 +1,21 @@
 //! Each fixture declares only boundaries its scenario can reach.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_graph::types::RenderGenerationMock;
-use mokly_static::assembly::{AssemblerMock, Assembly};
-use mokly_static::assembly_pass::{PassChanges, ViewOutput};
 use mokly_static::error::Error;
 use mokly_static::fingerprint::InputTreeMock;
 use mokly_static::transaction::TransactionMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build::{BuildChanges, BuildError, BuildServiceMock, BuildSummary, PreparedBuild};
+use crate::build::{BuildChanges, BuildError};
 use crate::cancellation::{Cancellation, CancellationMock};
+use crate::static_build::stage_support::open_stage;
 use crate::static_build::{Builder, DrainMock, PhasesMock, TimestampMock};
 
-use super::support::{Case, artifact, catalogue, config, open_stage, record, step, warning};
+use super::pass_mocks;
+use super::support::{Case, catalogue, record, step};
 
 pub(super) fn mocks(case: Case, events: Arc<Mutex<Vec<&'static str>>>) -> (Builder, Unimock) {
     mocks_with_cancellation(case, events, None)
@@ -29,9 +28,9 @@ pub(super) fn mocks_with_cancellation(
 ) -> (Builder, Unimock) {
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
-    let warned = protects && case.fail != "protect";
-    let stages = warned;
-    let assembles = stages && case.fail != "stage";
+    let stages = protects && case.fail != "protect";
+    let warned = stages && case.fail != "stage";
+    let assembles = warned;
     let verifies = assembles && case.fail != "assemble";
     let finished = verifies && case.fail != "verify";
     let installs = finished
@@ -51,71 +50,12 @@ pub(super) fn mocks_with_cancellation(
     let render = if !renders {
         Unimock::new(())
     } else {
-        let events = events.clone();
-        Unimock::new(
-            BuildServiceMock::prepare
-                .some_call(matching!(_, _, _))
-                .answers_arc(Arc::new(move |_, _, _, stage| {
-                    record(&events, "render");
-                    if case.fail == "render" {
-                        return Err(BuildError::Viewer);
-                    }
-                    let views = if case.ready {
-                        let writer = stage.unwrap().open(graph.as_ref())?;
-                        Some(ViewOutput::new(writer, graph.clone(), graph.clone()).unwrap())
-                    } else {
-                        None
-                    };
-                    Ok(PreparedBuild {
-                        config: config(),
-                        generation: graph.clone(),
-                        summary: BuildSummary {
-                            changes: if case.ready {
-                                super::ready_tests::changes()
-                            } else {
-                                BuildChanges::Disabled
-                            },
-                            documents: 1,
-                            counts: BTreeMap::new(),
-                            warnings: if case.warnings {
-                                vec![warning()]
-                            } else {
-                                vec![]
-                            },
-                        },
-                        views,
-                    })
-                })),
-        )
+        pass_mocks::render(case, events.clone(), graph)
     };
     let assembler = if !assembles {
         Unimock::new(())
     } else {
-        let events = events.clone();
-        let assemble = move |input: Assembly<'_>, ready| {
-            record(&events, "assemble");
-            step(case, "assemble")?;
-            assert_eq!(ready, case.ready);
-            if let Some(metadata) = input.publication {
-                assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
-            }
-            Ok(artifact())
-        };
-        if case.ready {
-            Unimock::new(
-                AssemblerMock::assemble_pass
-                    .some_call(matching!(_, _, _))
-                    .answers_arc(Arc::new(move |_, input, _, changes| {
-                        assemble(input, matches!(changes, PassChanges::Ready(_)))
-                    })),
-            )
-        } else {
-            Unimock::new(
-                AssemblerMock::assemble
-                    .some_call(matching!(_, _, None))
-                    .answers_arc(Arc::new(move |_, input, _, _| assemble(input, false))),
-            )
-        }
+        pass_mocks::assembler(case, events.clone())
     };
     let capture_events = events.clone();
     let begin = InputTreeMock::begin
@@ -161,7 +101,7 @@ pub(super) fn mocks_with_cancellation(
                     Ok(())
                 }
             }));
-        if case.ready && assembles {
+        if case.has_base() && assembles {
             let events = events.clone();
             Unimock::new((
                 DrainMock::release_idle
@@ -177,7 +117,9 @@ pub(super) fn mocks_with_cancellation(
         Unimock::new(())
     } else if !warned {
         Unimock::new(PhasesMock::start.each_call(matching!(_)).returns(()))
-    } else if case.ready {
+    } else if case.head_only_pass {
+        pass_mocks::head_only_phases(case, events.clone())
+    } else if case.has_base() {
         let warnings = events.clone();
         let changes = events.clone();
         Unimock::new((
@@ -212,7 +154,7 @@ pub(super) fn mocks_with_cancellation(
                 })),
         )))
     });
-    let timestamp = if !case.publication || !stages {
+    let timestamp = if !case.publication || !assembles {
         Unimock::new(())
     } else {
         let events = events.clone();

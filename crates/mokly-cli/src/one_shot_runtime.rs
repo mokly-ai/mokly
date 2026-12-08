@@ -38,7 +38,6 @@ pub(super) fn one_shot_services(
     output: OneShotOutput,
 ) -> Result<Services> {
     let diagnostics = Arc::new(RenderDiagnostics(output.phases.clone()));
-    let phases = Some(output.phases.clone());
     let reporting = Reporting {
         mode: output.style.mode,
         directory: changes_runtime::reporter(output.phases, output.style, output.redactor),
@@ -52,7 +51,6 @@ pub(super) fn one_shot_services(
         cancellation,
         cache,
         reporting,
-        phases,
         CommandProfile::OneShot,
     )
 }

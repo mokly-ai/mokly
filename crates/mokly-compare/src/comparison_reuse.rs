@@ -125,6 +125,13 @@ impl Comparison for Attempt {
         self.engine.compare_pass(input)
     }
 
+    fn head_pass(
+        &self,
+        input: crate::build_head_pass::HeadPassInput<'_>,
+    ) -> Result<mokly_graph::types::RenderSummary> {
+        self.engine.head_pass(input)
+    }
+
     #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty, reused = tracing::field::Empty, compared = tracing::field::Empty, recorded_reads = tracing::field::Empty, retained_bytes = tracing::field::Empty, revalidation_ms = tracing::field::Empty, recording_ms = tracing::field::Empty, recording_identity_reads = tracing::field::Empty, current_usage_ms = tracing::field::Empty, identities_checked = tracing::field::Empty, identity_reads = tracing::field::Empty, peak_bytes = tracing::field::Empty, candidate_views = tracing::field::Empty, candidate_bytes = tracing::field::Empty, accepted_bytes = tracing::field::Empty, overflowed = tracing::field::Empty, validation_fact_bytes = tracing::field::Empty, validation_fact_peak_bytes = tracing::field::Empty, comparison_kept_bytes = tracing::field::Empty, validation_reused = tracing::field::Empty, validation_walks = tracing::field::Empty, validation_documents = tracing::field::Empty))]
     fn compare_prepared(
         &self,

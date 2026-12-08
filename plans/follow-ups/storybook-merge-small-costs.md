@@ -57,6 +57,12 @@
     of each other sidecar, the budgets of live claims, and 1 GiB of spare
     memory. An exact size skips that check. A request for another source root
     replaces a sidecar, so a build can run more sidecar processes than slots.
+  - The next three bullets describe the read path of the timed build below,
+    at `e7631becf`. Today Serve still reads its base this way. A `build` or
+    `publish` no longer does: since 2026-12-03 a build with Changes, and
+    since the head-only view pass every build, captures no side and starts
+    no early base render. Each view is read and written once in the view
+    pass of `docs/protocol/mokly-build-pass.md`.
   - Read path of each side, under `docs/protocol/mokly-comparison-capture.md`:
     the capture of a side reads each view once, at its turn in route order.
     The view renders unless the render cache holds a document with its key.
@@ -253,11 +259,6 @@
   - `plans/follow-ups/early-base-capture-evicted-results.md`: the same read
     path. It records why the base capture renders a view again after the
     render cache evicted its early result. Neither item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: a weak link, the same
-    read path. It records the second renders of the views that a capture
-    drops, such as the renders after both captures here. Its work removes the
-    head capture, and Cal chose that work on 2026-12-05. Neither item waits
-    for the other.
   - `plans/follow-ups/prepare-only-describe.md`: a weak link, the same code.
     Its options B to E change how `Response::decode_result` treats a
     `Describe` reply, and `decode_result` calls the `decode` that option A

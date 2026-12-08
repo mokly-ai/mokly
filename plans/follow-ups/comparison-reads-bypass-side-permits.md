@@ -4,10 +4,10 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/screen-capture-optimization-dtjg`, review finding 13 of round 3, with the options D, E, and F of its finding check.
 - **Location:**
-  - `crates/mokly-compare/src/build_comparison.rs:119-124`, where `run_view_pass` gives the comparison the original sessions, and `crates/mokly-compare/src/comparison.rs:66-71`, where `plan_comparison` builds the resource memo from them.
+  - `crates/mokly-compare/src/build_comparison.rs:119-124`, where `run_view_pass` gives the comparison the original sessions, and `crates/mokly-compare/src/comparison.rs:71-76`, where `plan_comparison` builds the resource memo from them.
   - `crates/mokly-compare/src/pass_slot_reads.rs:81-119`, the slot reads and the lead reads, the only reads that take side permits, through `PassReadScheduler` in `crates/mokly-compare/src/pass_read_limit.rs` and its state, `PassReadState`, in `crates/mokly-compare/src/pass_read_state.rs`.
   - `crates/mokly-graph/src/view_validation.rs:34-58`, `SlotInput` and `ValidatedSlot`, the slot input that option D extends, and `crates/mokly-compare/src/pass_lead_buffer.rs`, the lead buffer of packed lead reads.
-  - `crates/mokly-compare/src/comparison_pipeline.rs:118`, where the ordered consumer compares a view, and `crates/mokly-compare/src/comparison_consumer.rs:80`, the CSS evidence step of that comparison.
+  - `crates/mokly-compare/src/comparison_pipeline.rs:126`, where the ordered consumer compares a view, and `crates/mokly-compare/src/comparison_consumer.rs:80`, the CSS evidence step of that comparison.
   - `crates/mokly-compare/src/comparison_resources.rs:136-155` (`evidence`), `crates/mokly-compare/src/css_documents.rs:80`, and `crates/mokly-compare/src/resource_memo.rs:133-156` (`Memo::read`).
   - `crates/mokly-graph/src/resource_access.rs:52-55`, the render of a generated embed, and `crates/mokly-graph/src/evaluation.rs:22-41`, the stylesheet rebuild.
   - `crates/mokly-sidecar/src/pool_affinity.rs:91-97` and `crates/mokly-sidecar/src/pool_sources.rs:42-55`, where the pool takes an idle process of the other root and kills it as a root switch.
@@ -24,7 +24,7 @@
   - **Root change:** the pool kills a sidecar and starts a new one in the other source root. On Conductive #709 it cost about 2.6 s of sidecar time on 2026-12-03.
 - **Background:**
   - Since 2026-12-04, the view pass splits the sidecars between the two roots with side permits. Each read of a slot and each lead read holds a permit of its side. At a read capacity of one, one side owns the one read at a time, so the slot reads and the lead reads change the root of a process only when the read passes to the other side. `docs/protocol/mokly-sidecar-root-scheduling.md:42-43` makes this a rule for the view pass as a whole.
-  - The worker of a slot releases its read permits before the ordered consumer compares the view on the calling thread, at `crates/mokly-compare/src/comparison_pipeline.rs:118`.
+  - The worker of a slot releases its read permits before the ordered consumer compares the view on the calling thread, at `crates/mokly-compare/src/comparison_pipeline.rs:126`.
   - The comparison builds the CSS evidence of each view at its turn, at `crates/mokly-compare/src/comparison_consumer.rs:80`. `comparison_resources::evidence` first collects the CSS documents of both sides, at `crates/mokly-compare/src/comparison_resources.rs:142-155`. For each generated iframe target, `css_documents::collect` calls `memo.read`, at `crates/mokly-compare/src/css_documents.rs:80`.
   - `Memo::read` reads the original sessions with no permit, at `crates/mokly-compare/src/resource_memo.rs:153`. For a planned generated document, `read_resource` renders that document, at `crates/mokly-graph/src/resource_access.rs:52-55`.
   - A stylesheet read reaches a sidecar only when the render cache, the stylesheet stores, and the kept stylesheet text of the generation all miss, at `crates/mokly-graph/src/evaluation.rs:30-41`. The kept text holds up to 64 MiB compressed, at `crates/mokly-graph/src/stylesheet_text.rs:14`. The rebuild then sends a PostCSS or Vite request, at `crates/mokly-render/src/postcss.rs:197-199` and `crates/mokly-render/src/vite_stylesheets.rs:165`.

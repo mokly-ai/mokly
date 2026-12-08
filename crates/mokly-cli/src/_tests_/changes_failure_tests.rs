@@ -19,7 +19,7 @@ use crate::codes::Code;
 use crate::output::Mode;
 use crate::serve_errors::changes_reason;
 
-use super::build_tests::{capture_head, config, graphs, options, prepared};
+use super::build_tests::{config, graphs, head_pass, options, prepared};
 
 const HINT: &str = "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`.";
 
@@ -35,7 +35,7 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
         subject: WarningSubject::Entry("base".into()),
         message: "fallback".into(),
     };
-    let (graphs, _guards) = graphs(vec![head.clone()]);
+    let (graphs, _guards) = graphs();
     let service: &dyn BuildService = &CatalogueBuild {
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
@@ -63,7 +63,7 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
                         },
                     }),
                 })),
-            capture_head(),
+            head_pass(vec![head.clone()]),
         ))),
     };
     let mut options = options();

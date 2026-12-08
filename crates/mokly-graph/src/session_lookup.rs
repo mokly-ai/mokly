@@ -79,7 +79,7 @@ impl Session {
                         .unwrap_or_else(|error| error.into_inner())
                         .insert(plan.key.0.clone(), key);
                 }
-                Ok(RenderRead::local(artifact))
+                Ok(RenderRead::composed(artifact))
             }
             Err(source) => Err(GraphError::Document {
                 entry: entry.metadata.path.clone(),

@@ -23,6 +23,46 @@ use crate::changes_output::ChangeDiagnostic;
 use crate::grammar::Build;
 use crate::pre_installation;
 
+/// The side present in a prepared view pass.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PassSide {
+    /// The pass has only the working-tree head.
+    Head,
+    /// The pass has both the historical base and the working-tree head.
+    Base,
+}
+
+/// Provisional view output and the side kind used by the build coordinator.
+pub struct PassViews {
+    /// Output written by the view pass.
+    pub output: mokly_static::assembly_pass::ViewOutput,
+    /// Whether the pass also read the historical base.
+    pub side: PassSide,
+}
+
+impl PassViews {
+    /// Mark output that contains only the head generation.
+    pub fn head(output: mokly_static::assembly_pass::ViewOutput) -> Self {
+        Self {
+            output,
+            side: PassSide::Head,
+        }
+    }
+
+    /// Mark output that contains both comparison sides.
+    pub fn with_base(output: mokly_static::assembly_pass::ViewOutput) -> Self {
+        Self {
+            output,
+            side: PassSide::Base,
+        }
+    }
+
+    /// Return whether the pass has a base side.
+    pub fn has_base(&self) -> bool {
+        self.side == PassSide::Base
+    }
+}
+
 /// Validated catalogue counts and warnings for terminal presentation.
 #[derive(Clone, Debug)]
 pub struct BuildSummary {
@@ -138,7 +178,7 @@ pub struct PreparedBuild {
     /// Validation counts, warnings, and retained Changes for static output.
     pub summary: BuildSummary,
     /// Provisional view files ready for closing assembly.
-    pub views: Option<mokly_static::assembly_pass::ViewOutput>,
+    pub views: Option<PassViews>,
 }
 
 /// Opens a protected stage for the view pass.

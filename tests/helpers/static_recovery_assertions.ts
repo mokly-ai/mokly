@@ -4,6 +4,13 @@ import path from "node:path";
 import { files } from "./static_faults.js";
 import { command } from "./static_publication.js";
 
+/**
+ * The first file that a build of the recovery fixture writes to its stage: the
+ * page of the first view of its view pass, in route order.
+ */
+export const firstStageFile =
+  "stage/static/mokly-generated/home/index.desktop.html";
+
 export function exportCategory(stderr: string) {
   assert.deepEqual(
     stderr.match(/\[mokly\/[^\]]+\]/gu),

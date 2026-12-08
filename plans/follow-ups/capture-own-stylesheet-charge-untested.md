@@ -11,16 +11,16 @@
   which adds the compressed length at line 63), `:102` (the read of a
   stylesheet that has no kept text), and `:156` (the charge),
   `crates/mokly-compare/src/_tests_/capture_styles_tests.rs`, and
-  `docs/protocol/mokly-comparison-capture.md:26-28`.
+  `docs/protocol/mokly-comparison-capture.md:22-24`.
 - **Reason:** The same gap exists on `origin/main`, so it is older than the
   branch that found it.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Comparison capture:** the bounded store of the inputs of one side: the
-    head of a `build` or `publish` without Changes, and the base side of
-    Serve. Since 2026-12-03, a build with Changes captures no side.
+  - **Comparison capture:** the bounded store of the inputs of one side. Only
+    Serve makes one, for its base side. `build` and `publish` capture no side,
+    with or without Changes.
   - **Kept text:** the zlib-compressed CSS and SHA-256 digest of each
     generated stylesheet, which each render generation keeps up to 64 MiB,
     in `crates/mokly-graph/src/stylesheet_text.rs`.
@@ -31,10 +31,10 @@
     keeps each generated stylesheet of a side in the capture bound. The
     protocol requires it: "The side's validation summary, stylesheets, and
     asset digests come before views in the same bound", at
-    `docs/protocol/mokly-comparison-capture.md:26-28`.
-  - Each capture has a fixed bound of 256 MiB, at
-    `crates/mokly-compare/src/capture_weight.rs:9` and `:12`. Serve's base
-    capture runs the same step with the same bound, through
+    `docs/protocol/mokly-comparison-capture.md:22-24`.
+  - The capture has a fixed bound of 256 MiB, at
+    `crates/mokly-compare/src/capture_weight.rs:9`. Serve's base capture runs
+    the step with that bound, through
     `Changes::classify` and `capture_base` at
     `crates/mokly-compare/src/base_classification.rs:161`.
   - Since 2026-12-03 the step first asks the generation for the kept text,
@@ -60,7 +60,7 @@
     stylesheets hold 25 bytes of CSS each, at
     `crates/mokly-compare/src/_tests_/capture_engine/support.rs:29` and
     `:75-83`. Tests with a real generation reach the capture through
-    `capture_base` or `capture_head`, which use the fixed 256 MiB bound.
+    `capture_base`, which uses the fixed 256 MiB bound.
   - Since 2026-12-03 the sharing test of the same file,
     `capture_shares_the_kept_stylesheet_buffer_and_digest_without_a_resource_read`
     at lines 24-63, also checks the charge of a buffer that the generation
@@ -80,8 +80,8 @@
   CSS of a self-compressed stylesheet. A change that charges such a
   stylesheet without its compressed bytes passes every test.
 - **Impact if no action:** A later change can let a capture hold more memory
-  than its 256 MiB bound. That can happen in the head capture of a `build` or
-  `publish` without Changes, and in the base capture of Serve. It needs a catalogue whose compressed CSS passes
+  than its 256 MiB bound. That can happen in the base capture of Serve. It
+  needs a catalogue whose compressed CSS passes
   the 64 MiB bound of the kept text. The excess is the compressed CSS of each
   self-compressed stylesheet.
 - **Root question:** How can a test prove that the capture charges the
@@ -150,11 +150,6 @@
     option B charges the route and digest strings by their blocks, so the
     full charge that A here pins changes. Whichever lands second updates the
     expected value. Neither item waits for the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its
-    work removes the head capture of a `build` or `publish` without Changes,
-    which the impact here names, and it changes `capture_weight.rs`, which
-    this item cites at `:12`. Serve's base capture stays. Cal chose that work
-    on 2026-12-05. Neither item waits for the other.
 - **Recommendation:** A. One small case in the existing test file checks the
   charge of the path that a catalogue past the 64 MiB bound uses.
 - **Action:** fix after merge, apply A, because the gap is the same on

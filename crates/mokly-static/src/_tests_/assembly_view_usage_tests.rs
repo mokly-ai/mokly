@@ -1,24 +1,24 @@
-//! Each written view keeps its own usage when the renders finish out of order.
+//! Each written view keeps its own usage when the views arrive out of order.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::sync::Arc;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::cache::Artifact;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
-use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
+use mokly_graph::workers::ComparisonTask;
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
-use super::assembly_support::{assembler, config, prepared, request};
+use super::assembly_support::{assembler, config, prepared, request, write_view};
 use crate::assembly::Assembler;
-use crate::stage_support::{active, writer};
+use crate::assembly_pass::{PassChanges, ViewOutput};
+use crate::stage_support::{Writes, active, writer};
 
 const VIEWS: [(&str, Viewport, ColorScheme); 4] = [
     (
@@ -109,27 +109,25 @@ fn reversed(task: &dyn ComparisonTask, consumer: &mut dyn ComparisonConsumer) {
     }
 }
 
-type Render = Arc<dyn Fn(&str) -> Arc<Artifact> + Send + Sync>;
 type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + Send + Sync>;
 
-/// The views stream first, then the entry details stream after the public files.
-fn generation(schedule: Schedule, render: Render) -> Unimock {
+/// The catalogue of one entry with four views.
+fn views() -> impl Clause {
     let mut catalogue = prepared();
     catalogue.model.color_schemes = vec![ColorScheme::Light, ColorScheme::Dark];
-    let details = Arc::clone(&schedule);
-    Unimock::new((
+    (
         RenderGenerationMock::catalogue
             .each_call(matching!())
             .returns(catalogue),
         RenderGenerationMock::plans
             .each_call(matching!())
             .returns(plans()),
-        RenderGenerationMock::schedule_comparison_stream
-            .next_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, task, consumer| schedule(task, consumer))),
-        RenderGenerationMock::render
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| Ok(render(route)))),
+    )
+}
+
+/// The closing writes: the entry details stream after the public files.
+fn closing(details: Schedule) -> impl Clause {
+    (
         RenderGenerationMock::resource_routes
             .next_call(matching!())
             .returns(Vec::<String>::new()),
@@ -139,17 +137,11 @@ fn generation(schedule: Schedule, render: Render) -> Unimock {
         RenderGenerationMock::schedule_comparison_stream
             .next_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, task, consumer| details(task, consumer))),
-    ))
+    )
 }
 
-/// Assemble and return each detail view's usage, sorted by its axes.
-fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
-    let assembler: &dyn Assembler = &assembler();
-    let (stage, writes) = writer(active());
-    assembler
-        .assemble(request(&config(), graph), stage, None)
-        .unwrap();
-    let writes = writes.lock().unwrap();
+/// Each detail view's usage, sorted by its axes.
+fn detail_usage(writes: &Writes) -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
     let files = writes.sorted();
     let detail: EntryDetailV4 =
         serde_json::from_slice(files["mokly-viewer/entries/home.json"]).unwrap();
@@ -172,52 +164,20 @@ fn expected_usage() -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
 }
 
 #[test]
-fn each_detail_view_keeps_its_own_usage_when_renders_finish_out_of_order() {
-    let graph = generation(Arc::new(reversed), Arc::new(artifact));
-    assert_eq!(assembled_usage(&graph), expected_usage());
-}
-
-#[derive(Default)]
-struct Events {
-    log: Mutex<Vec<String>>,
-    changed: Condvar,
-}
-
-/// Two real workers read views at the same time: each render waits until a
-/// second render has started, or for at most 10 s, before it returns.
-#[test]
-fn two_workers_read_two_views_at_the_same_time() {
-    let events = Arc::new(Events::default());
-    let recorder = Arc::clone(&events);
-    let render: Render = Arc::new(move |route| {
-        let mut log = recorder.log.lock().unwrap();
-        log.push(format!("start {route}"));
-        recorder.changed.notify_all();
-        let started = |log: &mut Vec<String>| {
-            log.iter()
-                .filter(|event| event.starts_with("start"))
-                .count()
-        };
-        let (mut log, _) = recorder
-            .changed
-            .wait_timeout_while(log, Duration::from_secs(10), |log| started(log) < 2)
-            .unwrap();
-        log.push(format!("end {route}"));
-        drop(log);
-        artifact(route)
-    });
-    let workers = Arc::new(ThreadWorkers::new(2).unwrap());
-    let schedule: Schedule =
-        Arc::new(move |task, consumer| workers.comparison_stream(task, consumer));
-    let graph = generation(schedule, render);
-    assert_eq!(assembled_usage(&graph), expected_usage());
-    let log = events.log.lock().unwrap();
-    let second_start = log
-        .iter()
-        .enumerate()
-        .filter(|(_, event)| event.starts_with("start"))
-        .nth(1)
-        .map(|(position, _)| position);
-    let first_end = log.iter().position(|event| event.starts_with("end"));
-    assert!(second_start < first_end, "{log:?}");
+fn each_detail_view_keeps_its_own_usage_when_views_are_written_out_of_order() {
+    let graph = Arc::new(Unimock::new((views(), closing(Arc::new(reversed)))));
+    let (stage, writes) = writer(active());
+    let output = ViewOutput::head_only(stage, graph.clone());
+    for plan in plans().values().rev() {
+        write_view(&output, plan, &artifact(&plan.route));
+    }
+    let assembler: &dyn Assembler = &assembler();
+    assembler
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            output,
+            PassChanges::Disabled,
+        )
+        .unwrap();
+    assert_eq!(detail_usage(&writes.lock().unwrap()), expected_usage());
 }

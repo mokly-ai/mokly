@@ -10,12 +10,12 @@
   when the view pass of `build` and `publish` started to keep the base usage
   of each changed view.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:49-53`,
-  `crates/mokly-compare/src/comparison_consumer.rs:222-235`,
-  `crates/mokly-compare/src/reuse_usage.rs:28-48`,
+  `crates/mokly-compare/src/comparison_consumer.rs:225-238`,
+  `crates/mokly-compare/src/reuse_usage.rs:29-49`,
   `crates/mokly-compare/src/comparison_types.rs:80-102`,
   `crates/mokly-compare/src/reuse_weight.rs:16-71`,
   `crates/mokly-static/src/comparison_pass_files.rs:61-63`,
-  `crates/mokly-static/src/assembly.rs:241`, and
+  `crates/mokly-static/src/assembly.rs:208`, and
   `crates/mokly-static/src/comparison_output.rs:35-44`.
 - **Reason:** On 2026-12-03 the performance orchestrator split this fix from
   the same-document skip, because on Conductive pull request #709 the skip
@@ -39,20 +39,20 @@
     still holds it, or in Serve the render store, Serve's disk store of
     rendered documents. Since 2026-12-03, only Serve keeps a base capture.
     The capture pass puts each base view that it reads in that cache
-    (`crates/mokly-graph/src/evaluation.rs:85` and `:120-122`), but the cache
+    (`crates/mokly-graph/src/evaluation.rs:87` and `:138`), but the cache
     is bounded, so a large catalogue loses most of them before the
     projection reads them.
   - **Same-document view:** a paired view whose two sides have one route and
     documents with equal bytes. `Consumer::consume` records it as
     `DocumentComparison.same_document`, at
-    `crates/mokly-compare/src/comparison_consumer.rs:184-186`.
+    `crates/mokly-compare/src/comparison_consumer.rs:187-189`.
   - **Counterpart component:** a current component entry that the comparison
     paired with a base component entry
     (`crates/mokly-compare/src/projection_context.rs:34-38`).
   - **View comparison:** the `review.compare-views` step, declared at
-    `crates/mokly-compare/src/comparison.rs:47-48`,
-    `crates/mokly-compare/src/comparison_reuse.rs:128`, and, for the view
-    pass of a build, `crates/mokly-compare/src/build_comparison.rs:102`. It
+    `crates/mokly-compare/src/comparison.rs:52-53`,
+    `crates/mokly-compare/src/comparison_reuse.rs:135`, and, for the view
+    pass of a build, `crates/mokly-compare/src/build_comparison.rs:103`. It
     reads both sides of every paired view.
 - **Background:**
   - Since 2026-12-03, a `mokly build` or `mokly publish` with Changes writes
@@ -60,7 +60,7 @@
     view pass reads, compares, and writes each view once.
     After the pass, it projects the workspace of each entry detail in the
     timing span `output.stage`, which `assemble_pass` opens at
-    `crates/mokly-static/src/assembly.rs:88`.
+    `crates/mokly-static/src/assembly.rs:63`.
   - Current details run as tasks on the render workers, in
     `crates/mokly-static/src/comparison_details.rs`. Removed screens and
     components run in `crates/mokly-static/src/comparison_output.rs:35-44`.
@@ -86,13 +86,13 @@
       `crates/mokly-static/src/comparison_usage.rs` holds that usage.
     - The store keeps up to 8 MiB of serialized usage in memory, and it
       writes the rest to `.before-usage` in the private stage.
-      `docs/protocol/mokly-export.md:144-146` states that bound.
+      `docs/protocol/mokly-export.md:142-143` states that bound.
     - The closing projection reads one view's usage at a time through the
       `BeforeUsage` trait, at
       `crates/mokly-compare/src/projection_workspace.rs:17-20`.
     - Current details read it through
       `WorkspaceProjection::with_before_usage`, at
-      `crates/mokly-static/src/assembly.rs:241`. Removed details read it at
+      `crates/mokly-static/src/assembly.rs:208`. Removed details read it at
       `crates/mokly-static/src/comparison_output.rs:35-44`.
     - Then `BeforeFiles::close` discards the store, at
       `comparison_pass_files.rs:87`.
@@ -115,13 +115,13 @@
     (`crates/mokly-server/src/changes.rs:146-155`,
     `crates/mokly-server/src/snapshot.rs:34`), and no bound charges it.
   - The view comparison holds both usages of each paired view in
-    `Consumer::consume` (`comparison_consumer.rs:222-235`). For a view that
-    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:28-48`).
+    `Consumer::consume` (`comparison_consumer.rs:225-238`). For a view that
+    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:29-49`).
     Both keep only the instance key, the component path, and the owner of
     each instance (`InstanceLink::of`,
-    `crates/mokly-compare/src/comparison_views.rs:57-78`), not the props. The
+    `crates/mokly-compare/src/comparison_views.rs:60-81`), not the props. The
     results of `Consumer::consume` reach `ComparisonResult` through
-    `PairViews` (`comparison_views.rs:109-114`) and
+    `PairViews` (`comparison_views.rs:112-117`) and
     `crates/mokly-compare/src/comparison_closing.rs`. The instance links also
     reach `affected::collect` at `comparison_closing.rs:113`.
   - Conductive is the repository `Firna-AI/conductive`, a large Mokly
@@ -179,7 +179,7 @@
       the usage reads of `reuse_usage::collect`.
     - The counterpart map can come from the pairing, which exists before the
       views compare: `plan_comparison` makes it at
-      `crates/mokly-compare/src/comparison.rs:74-85`, before
+      `crates/mokly-compare/src/comparison.rs:79-90`, before
       `comparison_views::collect` compares the views. `Context::new` builds
       the map from the pairing and the two catalogue models
       (`projection_context.rs:26-39`).
@@ -207,7 +207,7 @@
       the end of `output.stage`. In Serve, the accepted `ComparisonResult`
       keeps them until the next accepted classification, with no charge, so
       measure a Serve Changes publication too.
-    - Since commit `4a2abae9f`, `docs/protocol/mokly-export.md:144-146` lets
+    - Since commit `4a2abae9f`, `docs/protocol/mokly-export.md:142-143` lets
       a build hold at most 8 MiB of base usage in memory. The carried props
       grow with the number of changed instances. So a build needs the byte
       cap below from the start, with the store as the fallback past the cap.
@@ -223,7 +223,7 @@
       `ignoredOnly` (`docs/protocol/mokly-timings.md:64`). The timing layer
       passes only the fields that it lists: the counts at
       `crates/mokly-cli/src/serve_trace_fields.rs:68-74`, and other values,
-      such as `admittedViews`, at lines 76-109. So B adds these
+      such as `admittedViews`, at lines 76-124. So B adds these
       counters. The published
       details show the same `inputChanges` whether a change was carried or
       read through the cap's fallback, so they cannot prove that B carried
@@ -249,7 +249,7 @@
       `Consumer::consume` in the same way. They were `same_document` and
       `before_embed_markup`, first named `before_frames`. Commit `4a2abae9f`
       deleted `before_embed_markup`. `same_document` stays, at
-      `comparison_consumer.rs:184-186`.
+      `comparison_consumer.rs:187-189`.
     - Effort: Large.
   - **C.** Skip the base read when no instance of the head view whose props
     the entry supplies has a counterpart component, because the projection
@@ -307,9 +307,6 @@
     counterpart map that C reads and B needs at the comparison.
   - `plans/follow-ups/changes-detail-revision-copies.md`: it makes Serve's
     projection cheaper, which B also affects.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same cause, a
-    capture that drops views, for the head capture of a build without Changes.
-    Its work removes that capture. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: the same
     cause in Serve, a base capture that drops views, in the view comparison.
     Neither item waits for the other.
@@ -322,10 +319,6 @@
     waits for the other.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
     adapts the same projection code in `comparison_details.rs`.
-  - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: it records
-    that a build reads the kept base usage in place of this read, so the
-    read does not reach its interrupt rule. Neither item waits for the
-    other.
   - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the charge of
     Serve's kept view comparisons sums named fields by hand, so a field with
     heap on `DocumentComparison` would escape it. B keeps its props off those

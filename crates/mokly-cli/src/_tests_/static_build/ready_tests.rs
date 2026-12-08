@@ -88,7 +88,7 @@ fn only_a_completed_view_pass_releases_idle_sidecars_before_assembly() {
             true,
             ["stage", "release-idle", "warnings", "changes", "assemble"].as_slice(),
         ),
-        (false, ["stage", "assemble"].as_slice()),
+        (false, ["stage", "rendered", "assemble"].as_slice()),
     ] {
         let events = Arc::new(Mutex::new(Vec::new()));
         let (builder, mut transaction) = mocks(

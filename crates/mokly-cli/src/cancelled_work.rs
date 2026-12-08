@@ -9,7 +9,6 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorker};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::Closure;
-use mokly_graph::collection::CaptureObserver;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::{GraphError, Result};
 use mokly_graph::workers::{
@@ -149,9 +148,6 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
 }
 
 impl RenderWorkers for CancellableWorkers {
-    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
-        self.inner.capture_observer()
-    }
     fn capture_window(
         &self,
         limit: usize,

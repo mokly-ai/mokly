@@ -158,7 +158,6 @@
     options changes the Generation Affinity rule, so that requested documents
     wait for the process that holds the new generation. Design the two
     together.
-  - [head-only-builds-view-pass.md](./head-only-builds-view-pass.md): the same file. Its work changes `crates/mokly-compare/src/capture_weight.rs`, which this item cites for Serve's base capture bound. Serve keeps that capture. Neither item waits for the other.
   - [capture-summary-charge-skips-block-rounding.md](./capture-summary-charge-skips-block-rounding.md): the same file. Its option B can add an import to `capture_weight.rs`, which moves the line that this item cites. Update that line in the same change.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an

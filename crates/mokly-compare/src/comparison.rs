@@ -5,8 +5,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use mokly_css::parsed_cache::ParsedCssCache;
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::types::{RenderGeneration, RenderSummary};
 
+use crate::build_head_pass::HeadPassInput;
 use crate::comparison_error::CompareResult;
 use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
@@ -42,6 +43,10 @@ impl Comparison for Engine {
         input: crate::build_comparison::PassInput<'_>,
     ) -> mokly_graph::error::Result<crate::build_comparison::CompletedPass> {
         self.run_view_pass(input)
+    }
+
+    fn head_pass(&self, input: HeadPassInput<'_>) -> Result<RenderSummary> {
+        self.run_head_pass(input)
     }
 
     #[tracing::instrument(name = "review.compare-views", skip_all, fields(status = "error", views = tracing::field::Empty, admitted_views = 0u64, unchanged = tracing::field::Empty, changed = tracing::field::Empty, ignored_only = tracing::field::Empty))]
@@ -91,8 +96,8 @@ impl Engine {
         })
     }
 
-    /// Classify after the caller validated and captured the base. The head is a
-    /// build capture, or an original generation that receives complete head validation.
+    /// Classify after the caller validated and captured the base. The head is an
+    /// original generation, which receives complete head validation here.
     pub(crate) fn compare_captured(
         &self,
         request: &ComparisonRequest,

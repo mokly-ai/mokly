@@ -304,8 +304,10 @@ reads `main.*` before discovery loads it through
 the output boundary again against the roots from `main.*` and the authored
 inputs. With Changes, the
 [view pass](../../docs/protocol/mokly-build-pass.md) validates and writes both
-sides in the protected private stage. A head-only build captures the head
-once during the build check under its 256 MiB bound.
+sides in the protected private stage. A build without Changes, and a build
+whose base preparation makes Changes unavailable, run the same view pass with
+no base side. That pass validates and writes each head view at its turn in the
+protected private stage, and it keeps no head capture.
 Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
@@ -387,12 +389,23 @@ changed.
   hold a `mokly_publish::redaction::Secret`, so `Debug` output never shows a
   token.
 - [`src/build_prepare.rs`](./src/build_prepare.rs) prepares the head graph,
-  records the input digests, and captures the head for head-only builds.
+  records the input digests, and sends a `--no-changes` build through the
+  head-only view pass.
+- [`src/build_head.rs`](./src/build_head.rs) defines
+  `CatalogueBuild::write_head`. It opens the protected stage, makes the
+  head-only `ViewOutput`, and runs `ChangesService::head_pass`. An in-memory
+  build passes no stage and writes nothing.
 - [`src/build_changes.rs`](./src/build_changes.rs) prepares the base and runs
-  the comparison pass before strict validation.
+  the comparison pass before strict validation. When the base preparation
+  makes Changes unavailable, it runs `write_head` and settles the unavailable
+  result after that pass.
+- [`src/build.rs`](./src/build.rs) also defines `PassViews`, the written views
+  of a pass with their `PassSide`, which says whether the pass had a base
+  side.
 - [`src/static_build.rs`](./src/static_build.rs) opens the protected stage,
-  releases idle sidecars after a view pass, closes assembly, and checks the
-  inputs before installation.
+  releases idle sidecars only after a view pass with a base side, closes
+  assembly through `assemble_pass` for every build, and checks the inputs
+  before installation.
 - [`src/render_runtime.rs`](./src/render_runtime.rs) creates the render cache
   and composes the shared JavaScript and HTML rendering services of one
   command. It adds the bundle store to the pool and returns the command's
@@ -416,13 +429,12 @@ changed.
   and runs the capture window and Serve's early renders on its capture pool.
   `PoolCaptureCapacity` reads the
   current admission bound of the process pool, which limits each capture
-  window. For `build` and `publish`,
-  `CountedWorkers` wraps them and gives each capture pass an observer, to which
-  the graph's capture jobs report each document that renders.
-- [`src/render_counts.rs`](./src/render_counts.rs) defines `CaptureCounts`
-  and `CountedComparison`, which give each head and base capture its total
-  from the side's render plans and report each count to the one-shot reporter.
-  The fallback head render pass does not count.
+  window.
+- [`src/render_counts.rs`](./src/render_counts.rs) defines
+  `CountedComparison`, which holds the command's `Phases`. It forwards
+  `Comparison::head_pass` with a `PassProgress` that publishes `0 of N` from
+  the head's render plans and then counts each successful head read when the
+  read ends. It forwards the other methods unchanged.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
@@ -431,8 +443,9 @@ changed.
   its `Startup` identity, its warning lines, and the binding of its
   `WriteReadiness` to the current Changes status.
 - [`src/changes_runtime.rs`](./src/changes_runtime.rs) composes the Changes
-  service of `build` and `publish`. Its `reporter` gives the one-shot
-  `OnceReporter` that the bundle store shares.
+  service of `build` and `publish`. It always wraps the comparison engine in
+  `CountedComparison`. Its `reporter` gives the one-shot `OnceReporter` that
+  the bundle store shares.
 - [`src/cache_directory.rs`](./src/cache_directory.rs) defines
   `ServeDirectory`, the cache directory announcement of the bundle cache and
   the render store in Serve. It writes through `Terminal::cache_notice` of
@@ -667,7 +680,7 @@ changed.
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),
   [comparison serving](../../docs/protocol/mokly-comparison-serving.md), and
-  [base and head capture](../../docs/protocol/mokly-comparison-capture.md).
+  [base capture](../../docs/protocol/mokly-comparison-capture.md).
 - [Sidecar memory](../../docs/protocol/mokly-sidecar-memory.md) and
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and

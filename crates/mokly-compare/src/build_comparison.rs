@@ -276,7 +276,8 @@ fn finish_head_pages(after: &Session, output: &Output<'_>) -> Result<()> {
     Ok(())
 }
 
-fn key(plan: &DocumentPlan) -> ViewKey {
+/// The view key of a planned document, for the writes of both view passes.
+pub(crate) fn key(plan: &DocumentPlan) -> ViewKey {
     ViewKey {
         viewport: plan.viewport,
         color_scheme: plan.color_scheme,

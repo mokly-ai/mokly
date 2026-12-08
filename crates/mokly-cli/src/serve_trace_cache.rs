@@ -11,6 +11,7 @@ pub(super) fn phase(stage: &str) -> bool {
             | "changes.classify"
             | "review.capture-side"
             | "review.compare-views"
+            | "output.views"
             | "output.write"
     )
 }

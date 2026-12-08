@@ -16,8 +16,9 @@ pub use crate::base_for_build::{BuildBase, WorkingBase};
 use crate::base_freshness::PreparationInputs;
 use crate::base_retention::{BaseRetentionRequest, BaseReuse, KeptBase};
 use crate::base_selection::{BaseLookup, PinnedBase};
+use crate::build_head_pass::HeadPassInput;
 use crate::comparison_steps::Steps;
-use crate::comparison_types::{Comparison, ComparisonResult};
+use crate::comparison_types::{Comparison, ComparisonResult, ViewSink};
 use crate::error::{Error, Result};
 use crate::extraction_snapshots::Snapshots;
 use crate::git_tree::GitTree;
@@ -180,8 +181,12 @@ pub trait ChangesService: Send + Sync {
         warnings: &mut Vec<Warning>,
     ) -> Result<BuildBase>;
 
-    /// Validate and retain the working-tree head before static output reads it.
-    fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>>;
+    /// Validate and write the working-tree head without a base side.
+    fn head_pass(
+        &self,
+        head: Arc<dyn RenderGeneration>,
+        sink: &dyn ViewSink,
+    ) -> Result<mokly_graph::types::RenderSummary>;
 
     /// Compare with the merge base and retain head import warnings on either outcome.
     fn classify(
@@ -219,8 +224,16 @@ impl ChangesService for Changes {
         self.prepare_for_build(working, warnings)
     }
 
-    fn capture_head(&self, head: Arc<dyn RenderGeneration>) -> Result<Arc<dyn RenderGeneration>> {
-        self.comparison.capture_head(head)
+    fn head_pass(
+        &self,
+        head: Arc<dyn RenderGeneration>,
+        sink: &dyn ViewSink,
+    ) -> Result<mokly_graph::types::RenderSummary> {
+        self.comparison.head_pass(HeadPassInput {
+            head: head.as_ref(),
+            sink,
+            progress: None,
+        })
     }
 
     fn classify(

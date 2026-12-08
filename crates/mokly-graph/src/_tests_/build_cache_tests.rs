@@ -129,6 +129,22 @@ fn a_base_slot_uses_its_held_head_render_when_the_head_entry_leaves_the_cache() 
     assert_eq!(base_renders.load(Ordering::Relaxed), 1);
 }
 
+#[test]
+fn view_validation_counts_only_the_reads_that_composed_their_document() {
+    let cache = RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0)));
+    let (head, renders) = side(&cache, HEAD);
+    let route = head.plans().keys().next().unwrap();
+    let stopped = Arc::new(AtomicBool::new(false));
+    let composing = ViewValidation::new(stopped.clone());
+    let served = ViewValidation::new(stopped);
+
+    assert!(composing.read(&head, route).is_some());
+    assert!(served.read(&head, route).is_some());
+    assert_eq!(renders.load(Ordering::Relaxed), 1);
+    assert_eq!(composing.composed_reads(), 1);
+    assert_eq!(served.composed_reads(), 0);
+}
+
 fn side(cache: &RenderCacheHandle, markup: &'static str) -> (Session, Arc<AtomicUsize>) {
     let renders = Arc::new(AtomicUsize::new(0));
     let calls = renders.clone();

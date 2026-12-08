@@ -11,8 +11,8 @@
   finding 9, "Tests miss stylesheet sharing through Serve": the
   `kept_stylesheet` case.
 - **Location:** `crates/mokly-graph/src/types.rs:184-215`,
-  `crates/mokly-graph/src/workers.rs:112-169`,
-  `crates/mokly-graph/workers.md:38-66`,
+  `crates/mokly-graph/src/workers.rs:107-164`,
+  `crates/mokly-graph/workers.md:39-66`,
   `crates/mokly-graph/src/types.rs:250-253` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and
@@ -43,26 +43,26 @@
     `capture_parallelism`, `prefetch_tasks` for the prefetch tasks,
     `background` for the background lookup, `comparison_tasks`,
     `comparison_stream`, `comparison_parallelism`, `closure`, `document`, and
-    `stylesheets` (`crates/mokly-graph/src/workers.rs:111-169`).
-  - A build reaches the render workers through wrappers. A build without
-    Changes reads through its head capture, `CapturedGeneration` in
-    `crates/mokly-compare`, and a build with Changes reads through no
-    capture. Then come `Session` in `crates/mokly-graph`, and
-    `CancellableWorkers`, `CountedWorkers`, and `CaptureWorkers` in
-    `crates/mokly-cli`, down to `ThreadWorkers`.
-  - `build` and `publish` always add `CountedWorkers`
-    (`crates/mokly-cli/src/capture_workers.rs:98-155`), because they report
-    progress (`crates/mokly-cli/src/render_runtime.rs:155-169`).
+    `stylesheets` (`crates/mokly-graph/src/workers.rs:106-164`).
+  - A build reaches the render workers through wrappers. No build reads
+    through a capture. A build goes through `Session` in `crates/mokly-graph`,
+    and `CancellableWorkers` and `CaptureWorkers` in `crates/mokly-cli`, down
+    to `ThreadWorkers`.
   - Most scheduler methods have a default body that runs the work on the
     calling thread. Two defaults call other methods instead: `prefetch_tasks`
     calls `capture_window` with the limit of `capture_parallelism`
-    (`workers.rs:125-128`), and both `capture_parallelism` defaults return
-    `comparison_parallelism` (`types.rs:189-191`, `workers.rs:121-123`).
+    (`workers.rs:120-123`), and both `capture_parallelism` defaults return
+    `comparison_parallelism` (`types.rs:189-191`, `workers.rs:116-118`).
   - `ThreadWorkers` relies on both. `CaptureWorkers` relies on the
     `prefetch_tasks` default, which runs the early renders of Serve on its
     capture pool through its own `capture_window`. Since 2026-12-03, `build`
     and `publish` start no early renders, and the `early_render_workers`
     method is gone.
+  - `Comparison::head_pass` in `crates/mokly-compare/src/comparison_types.rs`,
+    the view pass of a build with no base side, has no default body, so each
+    decorator of `Comparison`, such as `CountedComparison` in `mokly-cli` and
+    the reuse `Attempt` of Serve, must write its forward, or the build fails
+    to compile.
   - The "Wrapper forwards" section of `crates/mokly-graph/workers.md` lists
     the forwards that each wrapper must write. A wrapper that does not write
     one silently gets the default.
@@ -75,8 +75,8 @@
     `crates/mokly-compare/src/capture_styles.rs:96`. When the call gives
     none, the capture reads, compresses, and hashes the CSS again, and
     nothing fails.
-  - Only Serve and a build without Changes make a capture. Only Serve's base
-    capture reads through a wrapper today. Serve passes its base to the
+  - Only Serve makes a capture, of its base, and that capture reads through a
+    wrapper. Serve passes its base to the
     capture through `FrozenResources`, which forwards the method, at
     `crates/mokly-server/src/comparison_graph.rs:100-102`. Since 2026-12-03,
     `base_preparation_forwards_the_kept_stylesheet_buffer_and_digest` in
@@ -94,7 +94,7 @@
     `crates/mokly-compare/tests/byte_equal_support/complete_generation.rs`,
     and `Generation`. No capture reads through those three wrappers today.
   - A new capture of a `CapturedGeneration` reads its source instead, at
-    `crates/mokly-compare/src/comparison_capture.rs:94-107`. Serve's
+    `crates/mokly-compare/src/comparison_capture.rs:66-79`. Serve's
     classification wraps the captured base in `BaseReader`, and each view in
     `RecordingGeneration`, after the capture, at
     `crates/mokly-compare/src/base_classification.rs:214-218` and
@@ -124,7 +124,7 @@
       `capture_parallelism`, and `CaptureWorkers` for `prefetch_tasks`. They
       take these bodies from the defaults today. `CaptureWorkers` already
       writes its own `capture_parallelism`
-      (`crates/mokly-cli/src/capture_workers.rs:53-58`).
+      (`crates/mokly-cli/src/capture_workers.rs:50-55`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`
@@ -214,12 +214,6 @@
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same class,
     and its option C is the same kind of fix, a default body removed with the
     user's approval.
-  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class.
-    The `None` default of `RenderWorkers::capture_observer`, at
-    `crates/mokly-graph/src/workers.rs:108-110`, hides a dropped forward and
-    drops the render count with no error. B here keeps that default, because
-    the method places no work. Its option D removes the method. Neither item
-    waits for the other.
   - `plans/follow-ups/retained-evidence-decodes-closure-twice.md`: the same
     class. Its option C adds a retained closure read to `RenderGeneration`
     with no default body, so that each wrapper forwards it or declines it in
@@ -267,11 +261,6 @@
     option C adds a usage read to `RenderGeneration` with a default that
     reads `render`, and `BaseReader` must forward it. Neither item waits for
     the other.
-  - `plans/follow-ups/head-only-builds-view-pass.md`: the same class and the
-    same wrappers. Its new pass method of `Comparison` or `RenderGeneration`
-    has no default body, so that every decorator must forward it. Its work
-    also removes the head capture, `CapturedGeneration`, from the reads of a
-    build without Changes. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D
   also fails the build on a dropped forward, but a new wrapper escapes it

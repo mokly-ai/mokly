@@ -66,10 +66,9 @@ fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, 
         graphs: Arc::new(Unimock::new(())),
         changes: Arc::new(Unimock::new(())),
     };
-    let generation = Arc::new(Unimock::new(()));
     let prepared = PreparedHead {
         config: config(),
-        generation: generation.clone(),
+        generation: Arc::new(Unimock::new(())),
         warnings: Vec::new(),
         counts: Default::default(),
     };
@@ -86,7 +85,7 @@ fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, 
         &mut rendered.warnings,
     )?;
     Ok(prepared
-        .complete(generation, rendered, changes, None)
+        .complete(rendered, changes, None)
         .strict(true)?
         .summary)
 }

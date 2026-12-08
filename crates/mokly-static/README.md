@@ -20,13 +20,15 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## What This Crate Does
 
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
-and the matching viewer package bytes. A ready comparison comes with the
-stage written by the view pass. Frame probes omit only logical links that
+and the matching viewer package bytes, with the stage that the view pass
+wrote. Frame probes omit only logical links that
 cannot cross their wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
-and the document route. A head-only build writes its documents in route order
-through the assembly's ordered stream. A build with Changes sends each
-compared view to `ViewOutput`, which stages both sides. Closing assembly
+and the document route. A build with Changes sends each
+compared view to `ViewOutput`, which stages both sides. A build with no base
+side sends each head view to the head-only `ViewOutput` of
+`ViewOutput::head_only`, which stages the head page and keeps the usage of the
+view. `Assembler::assemble_pass` closes the stage of every build. Closing assembly
 uses the staged views' usage to build the canonical index and entry detail files
 with revision zero and no live capability, then writes the static deployment
 file after computing the deployment identity. The
@@ -167,13 +169,17 @@ exercise retained recovery bytes through debug-only fault adapters.
 ### Key Code
 
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
-  `CatalogueAssembler`, which assemble each document and reached resource
-  into the private stage.
-- [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
-  copies their usage into their details. It also runs the stream for head-only builds.
+  `CatalogueAssembler`. `Assembler::assemble_pass` finishes a stage whose
+  views the view pass wrote, and writes the shell, the details, and each
+  reached resource into the private stage.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) writes the document of
+  each head view and copies the usage of each written view into its detail.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
-  writing both documents in each comparison slot and `PassChanges` for
-  closing the stage.
+  the writes of the view pass: `ViewOutput::new` writes both documents of each
+  comparison slot, and `ViewOutput::head_only` writes the head of a pass with
+  no base side. `PassChanges` closes the stage: `Disabled` for a build without
+  Changes, `Ready` for a completed comparison, and `Unavailable` with the base
+  ref.
 - [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
   comparison evidence and projects the workspace of every current detail on
   the render workers.

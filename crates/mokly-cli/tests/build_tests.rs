@@ -91,7 +91,7 @@ fn plain_and_rich_builds_report_only_the_work_performed() {
 }
 
 #[test]
-fn warnings_print_once_and_strict_fails_before_any_write() {
+fn warnings_print_once_and_strict_fails_before_installation() {
     let directory = TempDir::new().unwrap();
     write(directory.path(), "mokly.config.json", "{}");
     write(

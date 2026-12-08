@@ -162,13 +162,13 @@ fn nested_phases_report_their_own_interval_and_the_parent_includes_it() {
     ]);
     let records = capture_cache(Arc::new(cache.clone()), || {
         tracing::info_span!("output.write").in_scope(|| {
-            tracing::info_span!("review.capture-side", side = "head").in_scope(|| {});
+            tracing::info_span!("output.views").in_scope(|| {});
         });
     });
     assert!(queue.lock().unwrap().is_empty());
     let counts = cache_records(&records);
     assert_eq!(counts.len(), 2);
-    assert_eq!(counts[0]["phase"], "review.capture-side");
+    assert_eq!(counts[0]["phase"], "output.views");
     assert_eq!(counts[0]["parentId"], records[1]["id"]);
     assert_eq!(counts[0]["hits"], 7);
     assert_eq!(counts[0]["restores"], 3);
@@ -185,7 +185,7 @@ fn nested_phases_report_their_own_interval_and_the_parent_includes_it() {
     assert_eq!(counts[1]["restoreFailures"], 2);
     assert_eq!(counts[1]["chargedBytes"], 120);
     assert_eq!(counts[1]["entries"], 4);
-    assert!(end_index(&records, "review.capture-side") < end_index(&records, "output.write"));
+    assert!(end_index(&records, "output.views") < end_index(&records, "output.write"));
 }
 
 #[test]

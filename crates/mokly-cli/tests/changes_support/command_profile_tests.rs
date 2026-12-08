@@ -152,7 +152,6 @@ fn serve(root: &Path) -> Services {
                 Arc::new(Redactor::default()),
             ),
         },
-        None,
         CommandProfile::Serve,
     )
     .unwrap()

@@ -1,4 +1,5 @@
-//! Assembly consumes only the injected generation, source closure, and package inventory.
+//! Assembly consumes only the injected generation, source closure, package inventory, and the
+//! views that a head-only pass wrote.
 
 use std::io::Cursor;
 use std::path::Path;
@@ -15,11 +16,12 @@ use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use super::assembly_support::{
-    assembler, config, empty_assembler, graph_with_catalogue, graph_with_public_files, prepared,
-    request,
+    assembler, config, empty_assembler, graph_with_catalogue, graph_with_public_files, head_output,
+    plan, prepared, request,
 };
 use crate::assembly::{Assembler, CatalogueAssembler};
-use crate::error::Error;
+use crate::assembly_pass::{PassChanges, ViewOutput};
+use crate::error::{Error, InternalError};
 use crate::fingerprint::CapturedTree;
 use crate::stage_support::{active, writer, writer_with_stream, writer_without_files};
 
@@ -28,11 +30,15 @@ const ASSET_BYTES: &[u8] = b"<svg>before</svg>";
 
 #[test]
 fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() {
-    let graph = graph_with_catalogue(prepared());
+    let graph = Arc::new(graph_with_catalogue(prepared()));
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage, None)
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            head_output(stage, graph.clone()),
+            PassChanges::Disabled,
+        )
         .unwrap();
     assert_eq!(output.directory, Path::new("/repo/site"));
     let writes = writes.lock().unwrap();
@@ -94,27 +100,56 @@ fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() 
 fn rejects_an_empty_catalogue_before_output() {
     let mut catalogue = prepared();
     catalogue.model.entries.clear();
-    let graph = Unimock::new(
+    let graph = Arc::new(Unimock::new(
         RenderGenerationMock::catalogue
             .each_call(matching!())
             .returns(catalogue),
-    );
+    ));
     let error = empty_assembler()
-        .assemble(
-            request(&config(), &graph),
-            writer_without_files(Unimock::new(())),
-            None,
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            ViewOutput::head_only(writer_without_files(Unimock::new(())), graph.clone()),
+            PassChanges::Disabled,
         )
         .unwrap_err();
     assert!(matches!(error, Error::Empty));
 }
 
 #[test]
+fn a_pass_that_wrote_fewer_views_than_planned_fails_instead_of_writing_a_partial_catalogue() {
+    let graph = Arc::new(Unimock::new((
+        RenderGenerationMock::catalogue
+            .each_call(matching!())
+            .returns(prepared()),
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plan(0)),
+    )));
+    let (stage, writes) = writer(active());
+    let error = empty_assembler()
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            ViewOutput::head_only(stage, graph.clone()),
+            PassChanges::Disabled,
+        )
+        .unwrap_err();
+    assert!(
+        matches!(&error, Error::Internal(InternalError::IncompleteDocuments)),
+        "{error:?}"
+    );
+    assert!(!writes.lock().unwrap().sorted().contains_key(MARKER));
+}
+
+#[test]
 fn rejects_a_current_index_above_the_output_file_limit() {
     let mut catalogue = prepared();
     catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
-    let graph = graph_with_catalogue(catalogue);
-    let result = assembler().assemble(request(&config(), &graph), writer(active()).0, None);
+    let graph = Arc::new(graph_with_catalogue(catalogue));
+    let result = assembler().assemble_pass(
+        request(&config(), graph.as_ref()),
+        head_output(writer(active()).0, graph.clone()),
+        PassChanges::Disabled,
+    );
     assert!(matches!(
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
@@ -124,10 +159,14 @@ fn rejects_a_current_index_above_the_output_file_limit() {
 #[test]
 fn streams_public_file_bytes_into_the_stage_and_records_their_digest() {
     let assembler = public_assembler(ASSET_BYTES);
-    let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
+    let graph = Arc::new(graph_with_public_files(prepared(), [ASSET.into()].into()));
     let (stage, writes) = writer_with_stream(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage, None)
+        .assemble_pass(
+            request(&config(), graph.as_ref()),
+            head_output(stage, graph.clone()),
+            PassChanges::Disabled,
+        )
         .unwrap();
 
     let writes = writes.lock().unwrap();
@@ -149,9 +188,13 @@ fn streams_public_file_bytes_into_the_stage_and_records_their_digest() {
 #[test]
 fn rejects_a_public_file_changed_since_its_first_read() {
     let assembler = public_assembler(b"<svg>edited</svg>");
-    let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
+    let graph = Arc::new(graph_with_public_files(prepared(), [ASSET.into()].into()));
     let (stage, writes) = writer_with_stream(active());
-    let result = assembler.assemble(request(&config(), &graph), stage, None);
+    let result = assembler.assemble_pass(
+        request(&config(), graph.as_ref()),
+        head_output(stage, graph.clone()),
+        PassChanges::Disabled,
+    );
 
     assert!(
         matches!(result, Err(Error::InputsChanged { path }) if path == Path::new("/repo/image.svg"))
