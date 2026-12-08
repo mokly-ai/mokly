@@ -302,19 +302,25 @@ Evidence: `.context/added-views-build-memory/red/milestone-3-before.txt` and
 
 Depends on: 3
 
-- [ ] Red tests in `crates/mokly-css/src/_tests_/attribution_tests.rs`:
-  - [ ] `observe_keeps_only_matched_or_unresolved_selectors`: an added
-        stylesheet with one rule that matches an element and one that matches
-        none keeps one rule observation, with its matched selector only.
-  - [ ] `a_stylesheet_whose_changed_rules_match_nothing_keeps_one_marker`:
+- [x] Red tests in `crates/mokly-css/src/_tests_/attribution_prune_tests.rs`,
+      because `attribution_tests.rs` would pass 300 lines:
+  - [x] `observe_keeps_only_matched_or_unresolved_selectors`: an added
+        stylesheet with a rule that matches an element through one of its two
+        selectors, a rule that matches none, and an unresolved rule keeps two
+        rule observations: the matched selector and the unresolved one.
+  - [x] `a_stylesheet_whose_changed_rules_match_nothing_keeps_one_marker`:
         `observe` keeps one marker rule, and `attribute` gives the page one
         `excluded` record with an empty selector and the entry owner.
-  - [ ] `an_unresolved_whole_sheet_keeps_its_unresolved_record`.
-- [ ] Prune in `observe_owned` and keep the marker rule. Document the marker
+  - [x] `an_unresolved_whole_sheet_keeps_its_unresolved_record`, also when a
+        marker of the same route merges with it.
+- [x] Prune in `observe_owned` and keep the marker rule. Document the marker
       on `RuleObservation`.
-- [ ] Break the prune and then the marker on purpose, see each test fail, and
-      restore them.
-- [ ] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+- [x] Break each condition of the prune and of the marker on purpose, see a
+      test fail each time, and restore them.
+- [x] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render`.
+
+Evidence: `.context/added-views-build-memory/red/milestone-4-before.txt` and
+`.context/added-views-build-memory/red/milestone-4-break.txt`.
 
 ## Milestone 5: One match proof for each distinct chain
 

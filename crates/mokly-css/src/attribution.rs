@@ -8,7 +8,7 @@ use mokly_model::review_affected::ReviewSide;
 use crate::attribution_membership::Boundary;
 use crate::containment::ContainmentPath;
 use crate::match_tree::{Containment, MatchTree};
-use crate::rule_matching::DocumentMatching;
+use crate::rule_matching::{DocumentMatching, SelectorMatch};
 use crate::{attribution_membership, attribution_records};
 
 /// Path-independent before and after tuples of one changed rule.
@@ -54,6 +54,15 @@ pub struct SelectorProof {
 }
 
 /// One changed rule and its stylesheet, before any per-page reduction.
+///
+/// `observe_owned` keeps only the selectors that can give a record: an unresolved
+/// selector, or a selector with a match. It keeps a rule only when the rule keeps a
+/// selector. When one call has changed rules but keeps none, one marker rule stands for
+/// them: the stylesheet, the identity `(None, None)`, and no selector. The marker proves
+/// no match, owner, or own page. It only marks its stylesheet as examined, so the
+/// reduction gives that stylesheet one `excluded` record when no other rule gives it a
+/// record. A whole-sheet failure has the same identity, but it keeps one unresolved
+/// selector with an empty text.
 #[derive(Clone, Debug)]
 pub struct RuleObservation {
     /// Delivered public stylesheet route.
@@ -99,6 +108,7 @@ pub fn observe(
 }
 
 /// Retain physical proof and the supplier chain needed by declared style owners.
+/// Only the selectors and rules that can give a record stay, as `RuleObservation` states.
 pub fn observe_owned(
     stylesheet: &str,
     matching: &DocumentMatching,
@@ -106,58 +116,81 @@ pub fn observe_owned(
     after: Option<&MatchTree>,
     owner: Option<&str>,
 ) -> Vec<RuleObservation> {
-    match matching {
-        DocumentMatching::Unresolved(_) => vec![RuleObservation {
+    let rules = match matching {
+        DocumentMatching::Unresolved(_) => {
+            return vec![RuleObservation {
+                stylesheet: stylesheet.into(),
+                identity: (None, None),
+                selectors: vec![SelectorProof {
+                    selector: String::new(),
+                    unresolved: true,
+                    matches: Vec::new(),
+                }],
+            }];
+        }
+        DocumentMatching::Resolved(rules) => rules,
+    };
+    let mut kept: Vec<_> = rules
+        .iter()
+        .filter_map(|rule| {
+            let selectors: Vec<_> = rule
+                .selectors
+                .iter()
+                .filter_map(|selector| proof(selector, [before, after], owner))
+                .collect();
+            if selectors.is_empty() {
+                return None;
+            }
+            let (left, right) = rule.change.identity();
+            Some(RuleObservation {
+                stylesheet: stylesheet.into(),
+                identity: (
+                    left.map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
+                    right
+                        .map(|(selectors, declarations)| (selectors.to_vec(), declarations.into())),
+                ),
+                selectors,
+            })
+        })
+        .collect();
+    if kept.is_empty() && !rules.is_empty() {
+        kept.push(RuleObservation {
             stylesheet: stylesheet.into(),
             identity: (None, None),
-            selectors: vec![SelectorProof {
-                selector: String::new(),
-                unresolved: true,
-                matches: Vec::new(),
-            }],
-        }],
-        DocumentMatching::Resolved(rules) => rules
-            .iter()
-            .map(|rule| {
-                let (left, right) = rule.change.identity();
-                RuleObservation {
-                    stylesheet: stylesheet.into(),
-                    identity: (
-                        left.map(|(selectors, declarations)| {
-                            (selectors.to_vec(), declarations.into())
-                        }),
-                        right.map(|(selectors, declarations)| {
-                            (selectors.to_vec(), declarations.into())
-                        }),
-                    ),
-                    selectors: rule
-                        .selectors
-                        .iter()
-                        .map(|selector| SelectorProof {
-                            selector: selector.selector.clone(),
-                            unresolved: selector.unresolved,
-                            matches: selector
-                                .elements
-                                .iter()
-                                .filter_map(|matched| {
-                                    let tree = match matched.side {
-                                        ReviewSide::Before => before,
-                                        ReviewSide::After => after,
-                                    }?;
-                                    let element = tree.elements.get(matched.element)?;
-                                    Some(MatchProof {
-                                        regions: element.regions.clone(),
-                                        inputs: owner.map(|_| element.input_regions.clone()),
-                                        trusted_owner: owner.map(str::to_owned),
-                                    })
-                                })
-                                .collect(),
-                        })
-                        .collect(),
-                }
-            })
-            .collect(),
+            selectors: Vec::new(),
+        });
     }
+    kept
+}
+
+/// Detach the matches of one selector. A resolved selector with no match gives no record,
+/// so it gives no proof.
+fn proof(
+    selector: &SelectorMatch,
+    [before, after]: [Option<&MatchTree>; 2],
+    owner: Option<&str>,
+) -> Option<SelectorProof> {
+    let matches: Vec<_> = selector
+        .elements
+        .iter()
+        .filter_map(|matched| {
+            let tree = match matched.side {
+                ReviewSide::Before => before,
+                ReviewSide::After => after,
+            }?;
+            let element = tree.elements.get(matched.element)?;
+            Some(MatchProof {
+                regions: element.regions.clone(),
+                inputs: owner.map(|_| element.input_regions.clone()),
+                trusted_owner: owner.map(str::to_owned),
+            })
+        })
+        .collect();
+    (selector.unresolved || !matches.is_empty()).then(|| SelectorProof {
+        selector: selector.selector.clone(),
+        unresolved: selector.unresolved,
+        matches,
+    })
 }
 
 /// Read normalized shared observations before attributing any entry's records.
