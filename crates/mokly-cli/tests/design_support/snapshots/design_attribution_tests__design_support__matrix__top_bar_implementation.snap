@@ -44,6 +44,8 @@ design/library/chrome/top-bar -> design/canvas/evidence/unchanged/action
 design/library/chrome/top-bar -> design/canvas/flows/tour
 design/library/chrome/top-bar -> design/canvas/flows/tour/changes
 design/library/chrome/top-bar -> design/canvas/flows/tour/dark
+design/library/chrome/top-bar -> design/canvas/flows/tour/failed
+design/library/chrome/top-bar -> design/canvas/flows/tour/loading
 design/library/chrome/top-bar -> design/canvas/flows/tour/mobile
 design/library/chrome/top-bar -> design/canvas/flows/tour/second-step
 design/library/chrome/top-bar -> design/canvas/inspect/frames
@@ -60,6 +62,8 @@ design/library/chrome/top-bar -> design/canvas/loading/changes/preparing
 design/library/chrome/top-bar -> design/canvas/loading/changes/unavailable
 design/library/chrome/top-bar -> design/canvas/loading/changes/without-changes
 design/library/chrome/top-bar -> design/canvas/loading/entry
+design/library/chrome/top-bar -> design/canvas/loading/entry/component
+design/library/chrome/top-bar -> design/canvas/loading/entry/component-failed
 design/library/chrome/top-bar -> design/canvas/loading/entry/failed
 design/library/chrome/top-bar -> design/canvas/loading/missing
 design/library/chrome/top-bar -> design/canvas/outcomes/added
@@ -72,13 +76,19 @@ design/library/chrome/top-bar -> design/canvas/outcomes/moved
 design/library/chrome/top-bar -> design/canvas/outcomes/moved/inspect
 design/library/chrome/top-bar -> design/canvas/outcomes/removed
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-document
+design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/inspect-loading
+design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/inspect-unavailable
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/light-only
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/loading
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/long
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-document/unavailable
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-variant
 design/library/chrome/top-bar -> design/canvas/outcomes/removed-variant/inspect
+design/library/chrome/top-bar -> design/canvas/outcomes/removed-variant/inspect-loading
+design/library/chrome/top-bar -> design/canvas/outcomes/removed-variant/inspect-unavailable
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/inspect
+design/library/chrome/top-bar -> design/canvas/outcomes/removed/inspect-loading
+design/library/chrome/top-bar -> design/canvas/outcomes/removed/inspect-unavailable
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/loading
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/long
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/no-view
@@ -114,7 +124,9 @@ design/library/chrome/top-bar -> design/canvas/stage/component-set/toolbar
 design/library/chrome/top-bar -> design/canvas/stage/component-set/toolbar-primary
 design/library/chrome/top-bar -> design/canvas/stage/component-set/toolbar-secondary
 design/library/chrome/top-bar -> design/canvas/stage/document
+design/library/chrome/top-bar -> design/canvas/stage/document/failed
 design/library/chrome/top-bar -> design/canvas/stage/document/light-only
+design/library/chrome/top-bar -> design/canvas/stage/document/loading
 design/library/chrome/top-bar -> design/canvas/stage/home
 design/library/chrome/top-bar -> design/canvas/stage/zoomed
 design/library/chrome/top-bar -> design/canvas/stories/failed
