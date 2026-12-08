@@ -1,6 +1,6 @@
 //! Deterministic multi-pass move detection over rendered evidence.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::CatalogueModel;
@@ -76,10 +76,31 @@ fn declared(state: &mut Candidates<'_>) {
 
 fn identical(state: &mut Candidates<'_>, evidence: &dyn MoveEvidence) -> Result<()> {
     let paths = state.result.paths(state.before, state.after);
+    let before_kinds: BTreeSet<_> = state
+        .removed
+        .iter()
+        .filter(|index| !state.blocked_before.contains(*index))
+        .map(|index| {
+            let entry = &state.before.entries[*index];
+            (entry.content.kind(), entry.metadata.variant_of.is_some())
+        })
+        .collect();
+    let after_kinds: BTreeSet<_> = state
+        .added
+        .iter()
+        .filter(|index| !state.blocked_after.contains(*index))
+        .map(|index| {
+            let entry = &state.after.entries[*index];
+            (entry.content.kind(), entry.metadata.variant_of.is_some())
+        })
+        .collect();
     let mut before = BTreeMap::new();
     let mut after = BTreeMap::new();
     for index in &state.removed {
-        if !state.blocked_before.contains(index) {
+        let entry = &state.before.entries[*index];
+        if !state.blocked_before.contains(index)
+            && after_kinds.contains(&(entry.content.kind(), entry.metadata.variant_of.is_some()))
+        {
             before.insert(
                 *index,
                 evidence.signature(ReviewSide::Before, *index, &paths)?,
@@ -87,7 +108,10 @@ fn identical(state: &mut Candidates<'_>, evidence: &dyn MoveEvidence) -> Result<
         }
     }
     for index in &state.added {
-        if !state.blocked_after.contains(index) {
+        let entry = &state.after.entries[*index];
+        if !state.blocked_after.contains(index)
+            && before_kinds.contains(&(entry.content.kind(), entry.metadata.variant_of.is_some()))
+        {
             after.insert(
                 *index,
                 evidence.signature(ReviewSide::After, *index, &paths)?,
@@ -213,3 +237,8 @@ fn source_title(state: &mut Candidates<'_>) {
 #[cfg(test)]
 #[path = "_tests_/moves_tests.rs"]
 mod moves_tests;
+
+/// Regression tests for the identical-pass signature guard.
+#[cfg(test)]
+#[path = "_tests_/move_guard_tests.rs"]
+mod move_guard_tests;

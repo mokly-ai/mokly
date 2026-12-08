@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch
   `calummoore/storybook-asset-follow-ups-cibm`, review round 1, finding 2.
-- **Location:** `crates/mokly-compare/src/css_documents.rs:51-62`, and `kind`
+- **Location:** `crates/mokly-compare/src/css_documents.rs:54-65`, and `kind`
   in `crates/mokly-graph/src/reference_positions.rs`.
 - **Reason:** The workspace brief limited the branch to named files, and
   `crates/mokly-compare/src/css_documents.rs` is not one of them.
@@ -33,11 +33,11 @@
   - The stylesheet reader starts at the composed document. It adds each
     embedded document and each linked document, and it reads the
     stylesheets that each one links.
-  - At lines 51-62, for an `<iframe>`, `<object>`, or `<embed>` with a
+  - At lines 54-65, for an `<iframe>`, `<object>`, or `<embed>` with a
     `srcdoc` attribute, the reader parses the `srcdoc` value as an embedded
     document. Then it skips the element with `continue`, so it never reads
     `data` or `src` of that element.
-  - At lines 63-87, it reads `data` on `<object>` and `src` on `<iframe>`
+  - At lines 66-90, it reads `data` on `<object>` and `src` on `<iframe>`
     and `<embed>`. When that URL names an `.html` or `.htm` file, it parses
     the file.
   - HTML defines `srcdoc` only on `<iframe>`. A browser shows the file at
@@ -104,6 +104,10 @@
   - [embedded-document-closures.md](./embedded-document-closures.md): the
     same code. Its background cites this reader. Its option C records each
     embedding edge by element kind, as options B and C here do.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    the discovery loop at `css_documents.rs:54-65` runs inside the
+    `review.css-analysis` span, which that item rescopes. Neither item waits
+    for the other.
 - **Recommendation:** A. It is the fix that the review chose for this file,
   and it takes under an hour. C best protects the codebase, at a Large cost.
 - **Action:** fix after merge, apply A, because the workspace brief limited

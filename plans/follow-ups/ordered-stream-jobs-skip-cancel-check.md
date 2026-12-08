@@ -219,6 +219,7 @@
   the E2B cloud build sandbox measured that commit. So that branch added the
   task without the stop skip, and the skip waits for this item.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same slot jobs. Under the option A of that item, those jobs also run the CSS analysis.
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, capture work that goes on after an interrupt, in the same file, `cancelled_work.rs`.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its broad
     wording becomes true only after C.
