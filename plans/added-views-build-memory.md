@@ -374,7 +374,7 @@ Depends on: 5
       in one interner for each comparison.
 - [x] Break the sharing on purpose, see each test fail, and restore it.
 - [x] Run `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`.
-- [ ] Update the attribution paragraphs of `crates/mokly-css/README.md`: what
+- [x] Update the attribution paragraphs of `crates/mokly-css/README.md`: what
       `observe` keeps, the marker rule, and the shared routes and
       identities. Action: `docs implementor`.
 
