@@ -99,11 +99,17 @@ for (const [name, setup, message] of [
     "linked.ts",
     /compiler\.config: linked\.ts is outside repoRoot/,
   ],
-  ["a missing file", "missing.ts", /compiler\.config: missing\.ts does not exist/],
+  [
+    "a missing file",
+    "missing.ts",
+    /compiler\.config: missing\.ts does not exist/,
+  ],
 ] as const) {
-  test(`the CLI rejects ${name} in vite.config`, async (context) => {
+  test(`the CLI rejects ${name} in compiler.config`, async (context) => {
     const root = await consumer(context, {
-      "repo/mokly.config.json": JSON.stringify({ compiler: { name: "vite", config: setup } }),
+      "repo/mokly.config.json": JSON.stringify({
+        compiler: { name: "vite", config: setup },
+      }),
       "repo/specs/home.screen.html": "---\ntitle: Home\n---\n<p>Home</p>",
       "outside.ts": "export default {};",
     });
