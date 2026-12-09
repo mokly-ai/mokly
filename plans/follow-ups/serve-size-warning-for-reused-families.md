@@ -92,9 +92,19 @@
     family, and `entry "{parent path}"` for every other family. The section
     "Family File Size" of `docs/protocol/mokly-catalogue-serialization.md`
     states that subject and that message, at lines 128-138.
-  - The test `reports_a_detail_size_warning_when_encoding_a_large_screen`, at
+  - The test
+    `reports_the_parent_component_when_a_large_variant_passes_the_limit`, at
     `crates/mokly-server/src/_tests_/detail_encoding_tests.rs:14`, checks the
-    Serve record through `EncodedDetails::encode`.
+    Serve record through `EncodedDetails::encode`. It encodes the component
+    family `components/action` with a 32 MiB description on its variant
+    `components/action/default`. It asserts the warning with the subject
+    `component "components/action"`.
+  - The test
+    `reports_the_parent_component_when_writing_a_family_with_a_large_variant`,
+    at `crates/mokly-static/src/_tests_/detail_files_size_tests.rs:16`, checks
+    the `build` record. It runs `identity::finalize` on the fixture index
+    `docs/protocol/fixtures/catalogue.json` with the same variant, and asserts
+    the same warning.
 - **Problem:** After a successful attempt, an unrelated edit starts a new
   attempt with an empty seen set. That attempt reuses an unchanged family
   above 32 MiB with no encode, so it publishes the same bytes with no
@@ -246,6 +256,17 @@
     Option A of the first moves the test-only `bytes_at` out of that block,
     and the second decides the rule for the `expect` of `RevisionFile::new`
     at lines 21-22. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    the same function. Its option D replaces the own match of
+    `detail_warnings::detail_size` with a shared constructor. C here calls
+    `detail_size`, and the two tests of **Background** assert its subject.
+    The subject stays the same, so the tests keep their assertions. Neither
+    item waits for the other.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md):
+    a weak link, the same code. It cites the Serve encoder,
+    `EncodedDetails::encode` at
+    `crates/mokly-server/src/detail_encoding.rs:24-48`, whose warning
+    callback C here moves out. Neither item waits for the other.
 - **Recommendation:** C. It covers all three reuse places without knowing
   them, while A covers only the rebuild branch and B must replay at each
   place.

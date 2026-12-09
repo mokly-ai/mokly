@@ -155,6 +155,11 @@
     fresh set of used ids of each placement, which the rule here changes.
     Option E there changes the slot marker that `slotRegion` writes, at
     line 87. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md)
+    is a weak link, the same function. Its option D changes the code that picks
+    the subject of `numbered_warning` at `crates/mokly-html/src/instance_names.rs:36-40`,
+    whose message this item cites. No option of either item depends on the
+    other.
 - **Recommendation:** C. With A or B, every `--strict` build of such a screen
   still fails on a warning that the author cannot clear. A `cloneElement` key
   never reaches the id.
