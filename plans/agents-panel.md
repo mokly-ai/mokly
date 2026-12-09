@@ -2466,6 +2466,8 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   agent branch, or of its start branch when the agent branch has none, and the
   pill says Paused. My call of 2026-12-04. Reason: a paused sandbox serves no
   screens, and the branch's own publication is the newest pushed state.
+  Replaced on 2026-12-10 for publication updates by the session screens
+  call for View latest. The pill still says Paused.
 - A workspace runs at most two unpaused branch sandboxes (decision 154 B). A
   start or a resume past the limit pauses the sandbox that has been idle
   longest. When both run a turn, the API refuses with `agent-sandbox-limit`
@@ -4797,8 +4799,8 @@ pages.
   internal screen port. One host for each branch, not for each sandbox or
   link, so the app keeps one origin while the sandbox pauses, resumes or
   starts again.
-- For each request, the catalogue server reads the branch's sandbox that has
-  not ended, its current link and the replica that holds that link from
+- For each request, the catalogue server reads the branch's unpaused sandbox,
+  its current link and the replica that holds that link from
   Postgres, and sends the request to the internal screen route of that
   replica. The new service crate `mkc-session-host` holds the screen access
   service and the client of the internal screen route with its allow-list
@@ -4822,16 +4824,16 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   app starts the exchange. An unknown branch gets 404. A branch whose sandbox
   has no online link gets 503 `unavailable`. Reason: the answers of a private
   catalogue, and a paused sandbox is not a refusal.
-- The session host takes GET and HEAD for every path and POST only for the
-  render route, with a body of at most 64 KiB, serve's own limit. Its own CORS
-  layer answers each preflight with credentials for the admitted origins and
+- The session host takes GET and HEAD except at `/_access`. It takes POST for
+  grant exchange and for the render route, with the latter limited to 64 KiB.
+  Its CORS layer answers each preflight with credentials for admitted origins and
   admits `Content-Type` and `X-Mokly-Render-Token`. No preflight reaches the
   sandbox. Publication hosts keep their exact headers. Reason: the render call
   needs the token field, and a reader's preflight carries no cookie.
 - The session host gives back serve's status, its body and only these fields
   of serve: `Content-Type`, `Content-Encoding`, `Content-Length`, `ETag`,
-  `Last-Modified`, `Retry-After`, and `Location` when it is a path on the same
-  host. It adds the catalogue CSP, `nosniff`, the referrer and permissions
+  `Last-Modified`, `Retry-After`, and same-origin `Location` URLs. It adds
+  the catalogue CSP, `nosniff`, the referrer and permissions
   policies, `Vary` and `Cache-Control: no-store`. Reason: the CLI of the
   checkout can serve, so serve's answer is user content. An allow list keeps
   every cookie, CORS grant and cache rule of serve out of the browser, as the
@@ -4841,13 +4843,42 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   up to 3,600 seconds, as the API's streaming backends do. Reason: serve's event
   stream stays open, and the load balancer's 30 seconds would end it twice a
   minute.
-- Replaced on 2026-12-10, the same day: only the path `/mokly-viewer/events` of
+- Replaced on 2026-12-10, the same day: only the exact path `/mokly-viewer/events` of
   the catalogue domain gets the 3,600 seconds, through a Service of its own in
   the stable environments and an Ingress without buffering in PR previews.
-  Every other path keeps the catalogue's 30 seconds. Reason: a longer limit for
+  Other paths keep 30 seconds in stable environments and the main preview
+  Ingress's 300-second read limit in PR previews. Reason: a longer limit for
   the whole backend changes what every publication host does, and a
   publication answers that path with 404 at once, so the narrow route changes
   nothing that `main` ships.
+- Review round 1, 2600 C. Resolve redirects against the validated session
+  request URL and serialize same-origin results as absolute URLs. This gives
+  the host and browser the same interpretation.
+- Review round 1, 2602 B and 2607 B. Admit session requests before routing and
+  CORS. Refuse service worker scripts because one origin serves all sandboxes
+  and revisions of the branch.
+- Review round 1, 2604 C. Check screen grant expiry with the database clock
+  after the delete acquires the row lock. A connection wait or retry cannot
+  extend a grant.
+- Review round 1, 2609 B. Define the compatible body aliases in
+  `mkc-session-host`. The catalogue server can forward screens without
+  building the link crate.
+  - **Dependency:** Remove the direct `mokly-link` 0.14.0 crate edges from
+    `mkc-session-host` and `mkc-catalogue-server`. Reuse `http-body-util` 0.1.5.
+  - **Need:** Supply the boxed HTTP body type that the replica client and the
+    API's `HostLink::screen` share.
+  - **Candidates:** Keep importing the aliases through `mokly-link`, which
+    brings the full link graph, or add a crate for two aliases. The existing
+    body crate already supplies their types.
+  - **Signals:** Both crates already build the locked `http-body-util`
+    release. There is no new upstream candidate to assess.
+  - **Brings:** No new packages. `cargo tree -e normal` moves the catalogue
+    server from 316 to 268 packages. The API stays at 371. Including build
+    dependencies, the counts are 326 to 277 for the catalogue server, 209 to
+    86 for the session host, and 382 for the API on both sides.
+  - **Artifact needs:** No new native library or tool.
+  - **Licence:** `http-body-util` is MIT and is already in both builds. This change adds no notice.
+  - **Consumers inherit:** No new features, minimum versions or peers.
 - The viewer gains `credentials` and `live`. `credentials` is `"omit"`, the
   default, or `"include"`. An embedded viewer sends every read of its artifact
   origin with it: the index URL, detail URLs, the deployment file, comparisons,
@@ -4879,6 +4910,18 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   else of its start branch, else the card of a branch with nothing published.
   Reason: decision 180 and `viewer-chrome-agent.md`, and Milestone 13 then adds
   its container to the same reads.
+- While the visible stage is off live screens, read both publication
+  candidates every 60 seconds. On a poll, notice, or resync, keep the shown
+  publication and offer View latest at the branch address. Switch as soon as a
+  card gains a ready publication or live screens start or stop. Reason: keep
+  the reader's place as `viewer-address-state.md` says.
+- Keep the last good stage and the notice subscription after a failed
+  background read. Retry on a capped backoff while the tab is visible. Use the
+  error card for a failed first read. Reason: the next successful read can
+  restore updates without losing the reader's place.
+- With neither publication candidate ready, use the agent branch's Viewer
+  builds order. Resolve again on the branch when its build publishes. Reason:
+  an unpublished agent branch shows the same build state as a branch alias.
 - While the live screens show, the app renews the screen cookie every 4
   minutes, and it mounts the viewer again after the viewer reports a
   `catalogue` error. Reason: the cookie lives 5 minutes, and the event stream
