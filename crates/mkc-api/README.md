@@ -88,6 +88,17 @@ start on Free. Existing plans do not change. Team defaults projects to private
 and permits private uploads, without a subscription or a change to seat
 counting. Unconfigured billing still shows “Billing opens soon”.
 
+Every session answer carries `operator`: `true` when the account's normalized
+email is on the `MKC_OPERATOR_EMAILS` list of `Settings.operators`. The flag
+grants nothing. `OperatorGate`, the operator check, admits a session
+credential only when its account is on the list. It answers `not-found` to a
+request without a credential, to an unknown, revoked or expired session and to
+every other account, and it keeps an authentication failure internal.
+`Operator::log_read` writes the one log line of an operator read: the
+operator's user ID, the operation and the target IDs, and no email. No
+operator operation is registered yet, so production code does not call the
+check yet.
+
 `MKC_DESKTOP_CLIENT=true` admits `mokly-app://desktop` beside the public app
 origin for public authentication and authenticated mutations. Both origins
 receive credentialed CORS with an exact echo and `Vary: Origin`. Every other
@@ -416,6 +427,7 @@ defaults:
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
 - `MKC_PREVIEW_SIGN_IN_EMAIL`, `MKC_PREVIEW_SIGN_IN_PLAN=team` and `MKC_PREVIEW_SIGN_IN_VERIFIER`, which the script derives from its local preview password in `.context/preview-password`.
 - `MKC_DESKTOP_CLIENT=true`, which admits the desktop shell's `mokly-app://desktop` origin.
+- `MKC_OPERATOR_EMAILS`, which defaults to the preview account, so that it is the local operator as in a PR preview.
 - Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
 
 [Environments](../../docs/ops/environment.md) owns the complete inventory with
@@ -592,6 +604,7 @@ setting or test detection that selects the fake runner. The
 - [platform/error.rs](./src/platform/error.rs) — the platform policy contract: authorization, lifecycle and validation outcomes, separate from the store's query failures.
 - [platform/service.rs](./src/platform/service.rs) — runs each platform command in one transaction and executes the effects the command recorded, such as the invitation mail, only after the commit.
 - [platform/initial_plan.rs](./src/platform/initial_plan.rs) — preview-account workspace defaults.
+- [operator_access.rs](./src/operator_access.rs) — `OperatorAccess` and `OperatorGate`, the operator check that answers `not-found` to every caller that is not an operator, and `Operator::log_read`, the log line of each operator read; no operator operation calls them yet. [platform/service.rs](./src/platform/service.rs) sets the session's `operator` flag from the same list.
 - [platform/projection.rs](./src/platform/projection.rs) — the pure projections of store rows to the API views; the API and the product say workspace, while the store, the domain identifiers and the database keep the organization persistence name, so this module maps the store's `Organization` row to the `Workspace` view.
 - [platform/policy.rs](./src/platform/policy.rs) — the transactional role authorization shared by every platform command; `src/platform/_tests_/authorization_tests.rs` compares the executed matrix with the Roles table of `platform-model.md`.
 - [platform/members.rs](./src/platform/members.rs) — membership and invitations; `INVITATION_LIFETIME_DAYS` names the seven-day lifetime once for the stored invitation and the email copy, and the invite command records the mail as a transaction effect.
@@ -628,6 +641,7 @@ setting or test detection that selects the fake runner. The
 - [API contract guide](../../docs/api/README.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md), [preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) and [callback landings](../../docs/protocol/cloud/auth-callbacks.md)
+- [Operator section](../../docs/protocol/cloud/operator-section.md)
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md)
 - [Connected machines](../../docs/protocol/cloud/connected-machines.md), the [Mokly connect link](../../docs/protocol/mokly-connect-link.md) and the [connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes)
 - [GitHub App](../../docs/protocol/cloud/github-app.md) and [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)

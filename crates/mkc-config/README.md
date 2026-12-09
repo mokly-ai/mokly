@@ -13,7 +13,8 @@ inventory with each setting's deployment, default and limit.
 Validate deployment origins, the listener, the Postgres URL, the optional
 GitHub, billing, cloud build and preview sign-in settings, the desktop client
 flag, the connect link listener, the explicit mail delivery selection, the
-catalogue origin and storage, trusted proxies and maintenance retention.
+catalogue origin and storage, trusted proxies, the operator list and
+maintenance retention.
 
 ## What This Crate Does
 
@@ -62,6 +63,13 @@ Malformed values, a setting without the email, and forbidden environments
 have distinct typed key-only failures, which never include a value.
 `PreviewSignInSettings.plan` is the initial plan for organizations created by
 the configured normalized email; existing plans do not change.
+`Settings.operators` holds the operator list from `MKC_OPERATOR_EMAILS`, a
+comma-separated list that every mode accepts. Each entry passes the shared
+account email validator. An absent value, or one that is empty after a trim,
+names no operator. A malformed or empty entry stops startup with
+`Error::Invalid("MKC_OPERATOR_EMAILS")`, which never includes a value. The
+process adapter keeps a non-Unicode value present as empty input, so it also
+names no operator.
 `GitHubConfigProvider` enables the App integration only when all six
 `MKC_GITHUB_*` settings are present. Its
 transport origins default to `https://api.github.com` and `https://github.com`.
@@ -148,6 +156,7 @@ check compares the documented and the rendered settings in both directions.
 - [settings.rs](./src/settings.rs) — `Environment` and `ProcessEnvironment`, the environment seam; `EnvironmentConfig` and `ConfigProvider::load`, which return `Settings` with its `Mail` selection; `Error`, whose `Invalid` variant names only the key; and `validate_origin`, the exact-origin rule, which then calls the shared host origin rule of `mokly-model`.
 - [capabilities.rs](./src/capabilities.rs) — the `MKC_ENV` modes and the named capabilities each one grants.
 - [preview.rs](./src/preview.rs) — `PreviewSignInSettings` loads the shared account's email, its optional `mkc-auth` verifier, and its initial workspace plan under the `preview_sign_in` capability.
+- [operators.rs](./src/operators.rs) — the `MKC_OPERATOR_EMAILS` reader that fills `Settings.operators` with the `mkc-domain` operator list.
 - [desktop.rs](./src/desktop.rs) — `DesktopConfig`, the strict `MKC_DESKTOP_CLIENT` flag that both `Settings` and `CatalogueSettings` read.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
@@ -163,6 +172,7 @@ check compares the documented and the rendered settings in both directions.
 - [Environments](../../docs/ops/environment.md) — the variable inventory, defaults and limits.
 - [Authentication and sessions](../../docs/protocol/cloud/auth-sessions.md#tokens-and-email-delivery) — the origin rule of each environment, and the shared host origin rule that each configured origin passes.
 - [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) — the shared account, the verifier and the plan.
+- [Operator section](../../docs/protocol/cloud/operator-section.md#operators) — the operator list and its startup rules.
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md#api-and-catalogue-admission) — the desktop origin that `MKC_DESKTOP_CLIENT` admits.
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Billing](../../docs/protocol/cloud/billing.md)

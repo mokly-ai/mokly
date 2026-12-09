@@ -15,10 +15,22 @@ mod support;
 
 #[test]
 fn running_api_completes_the_platform_lifecycle() {
-    let Some(schema) = ScratchSchema::create("api_smoke") else {
+    run_smoke("api_smoke", "smoke_api.py");
+}
+
+#[test]
+fn running_api_marks_only_listed_accounts_as_operators() {
+    run_smoke("operator_session", "smoke_operator_session.py");
+}
+
+/// Run one Python smoke script against the API binary in its own scratch schema.
+fn run_smoke(schema_prefix: &str, script: &str) {
+    let Some(schema) = ScratchSchema::create(schema_prefix) else {
         return;
     };
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/cloud/smoke_api.py");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../scripts/cloud")
+        .join(script);
     let output = Command::new("python3")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/capture.py"))
         .arg(script)

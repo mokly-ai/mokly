@@ -17,6 +17,7 @@ from namespace_contract import (
     check_preview_sign_in_rollout_marker,
 )
 from network_contract import check_stable_network_without_hooks, check_stable_port_collision
+from operator_contract import check_operator_list
 from runtime_settings import check_runtime_settings
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -92,6 +93,7 @@ def check(update=False):
                     environment, workload, min_ready, grace
                 )
             check_preview_seed(documents, environment)
+            check_operator_list(documents, options, run, environment)
             marker = ROLLOUT_MARKER if environment == "preview-pr" else None
             check_preview_sign_in_rollout_marker(documents, marker)
             builds_disabled = check_builds(rendered, options, run, GOLDEN, environment, update)

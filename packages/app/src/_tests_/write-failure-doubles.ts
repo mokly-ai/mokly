@@ -43,6 +43,7 @@ export const signedIn: Session = {
   },
   csrfToken: "csrf",
   workspaceIds: ["01994f10-0000-7000-8000-000000000044"],
+  operator: false,
 };
 
 /** The session provider, which holds nothing here. */

@@ -6,6 +6,7 @@ use chrono::Duration;
 use mkc_auth::runtime::{Runtime, RuntimeMock};
 use mkc_billing::entitlements::Entitlements;
 use mkc_billing::lifecycle::{BillingLifecycle, BillingLifecycleMock, Cancellation};
+use mkc_domain::operators::OperatorEmails;
 use mkc_domain::values::Role;
 use mkc_email_interface::mail::Mailer;
 use mkc_store_interface::billing_state::SubscriptionStatus;
@@ -97,6 +98,7 @@ fn subscription_appearing_after_preflight_returns_unavailable() {
         billing,
         app_origin: "https://app.example.com".into(),
         preview_workspace: None,
+        operators: OperatorEmails::default(),
     };
     let result = service.execute(
         Some(USER),

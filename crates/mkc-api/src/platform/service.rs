@@ -7,6 +7,7 @@ use mkc_auth::service::Identity;
 use mkc_billing::entitlements::Entitlements;
 use mkc_billing::lifecycle::BillingLifecycle;
 use mkc_domain::ids::UserId;
+use mkc_domain::operators::OperatorEmails;
 use mkc_email_interface::mail::Mailer;
 use mkc_store_interface::integration::IntegrationSubject;
 use mkc_store_interface::store::Store;
@@ -37,6 +38,8 @@ pub(crate) struct PlatformService {
     pub(crate) billing: Arc<dyn BillingLifecycle>,
     pub(crate) app_origin: String,
     pub(crate) preview_workspace: Option<PreviewWorkspacePlan>,
+    /// The environment's operator list, which sets the session's `operator` flag.
+    pub(crate) operators: OperatorEmails,
 }
 
 impl Platform for PlatformService {
@@ -124,6 +127,7 @@ impl Platform for PlatformService {
             user: projection::user(identity.user.clone(), integration),
             csrf_token: identity.session.csrf_token.clone(),
             workspace_ids,
+            operator: self.operators.contains(&identity.user.email),
         })
     }
 }

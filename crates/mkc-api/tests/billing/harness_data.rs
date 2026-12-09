@@ -9,6 +9,7 @@ use mkc_config::billing::BillingSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
 use mkc_domain::ids::UserId;
+use mkc_domain::operators::OperatorEmails;
 use mkc_store_interface::error::Result;
 use mkc_store_interface::store::Queries;
 use mkc_store_interface::user::User;
@@ -67,6 +68,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
         github: None,
         builds: None,
         preview_sign_in: None,
+        operators: OperatorEmails::default(),
         billing: Some(BillingSettings {
             secret_key: SECRET_KEY.into(),
             webhook_secret: WEBHOOK_SECRET.into(),

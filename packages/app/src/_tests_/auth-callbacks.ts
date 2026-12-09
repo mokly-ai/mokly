@@ -44,6 +44,7 @@ export function session(csrfToken = "csrf-original"): Session {
     },
     csrfToken,
     workspaceIds: [workspaceId],
+    operator: false,
   } satisfies Session;
 }
 

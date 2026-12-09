@@ -31,6 +31,7 @@ const session: Session = {
   },
   csrfToken: "csrf",
   workspaceIds: [workspace.id],
+  operator: false,
 };
 
 const installation: Installation = {

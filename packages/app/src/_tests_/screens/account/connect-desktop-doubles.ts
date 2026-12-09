@@ -29,6 +29,7 @@ export const signedIn: Session = {
   },
   csrfToken: "csrf",
   workspaceIds: ["01994f10-0000-7000-8000-000000000044"],
+  operator: false,
 };
 
 /** What the two requests of the screen answer, which a test replaces. */

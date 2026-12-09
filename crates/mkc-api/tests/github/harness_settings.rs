@@ -7,6 +7,7 @@ use mkc_config::builds::BuildSettings;
 use mkc_config::github::GitHubSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
+use mkc_domain::operators::OperatorEmails;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 
 use super::harness::{APP, SECRET};
@@ -39,6 +40,7 @@ pub(super) fn settings_url(
         api_origin: format!("http://{bind}"),
         mail: Mail::Log,
         preview_sign_in: None,
+        operators: OperatorEmails::default(),
         builds: configured.then(|| BuildSettings {
             api_key: "fixture-e2b-secret".into(),
             template: "fixture-template".into(),

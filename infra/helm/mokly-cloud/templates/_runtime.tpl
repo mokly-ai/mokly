@@ -82,6 +82,8 @@ capabilities:
   value: {{ .Values.preview.signInEmail | quote }}
 - name: MKC_PREVIEW_SIGN_IN_PLAN
   value: "team"
+- name: MKC_OPERATOR_EMAILS
+  value: {{ .Values.preview.signInEmail | quote }}
 {{- end }}
 {{- if not (hasPrefix "preview-pr-" (include "mkc.environment" .)) }}
 - name: POSTMARK_FROM

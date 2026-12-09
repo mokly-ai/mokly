@@ -148,6 +148,12 @@ Design calls of 2026-12-09 from the documentation milestone, each mine:
 - The workspace detail lists the 10 newest builds and the 10 newest publications.
 - The docs agent's added requirements stand: a malformed `MKC_OPERATOR_EMAILS` stops startup with an error that names the key, an absent or empty value means no operator, and a change takes effect on restart. An unknown, revoked, or expired session also gets `not-found`. The read log line holds no search text. Only the operator section shows the last-active date. The overview totals are counted when read. The builds history column counts builds that ended that day. PR previews run no daily counts. The last list page shows no **Next page**, and lists show no page number, previous page, or total.
 
+Design calls of 2026-12-09 from Milestone 3, each by its implementor:
+
+- The stable API mounts the `operator-emails` secret only when the chart value `operators.enabled` is true, and it is false by default. A CSI mount of a secret with no version stops the API pod, and the Foundation run of the merge creates the secret ID, so an always-on mount would stop the main-preview deploy of the merge. The flag goes in the reviewed environment file under `infra/helm/mokly-cloud/environments/`, beside `desktopClient`, and it holds no email.
+- A list that is empty after a trim names no operator. Inside a non-empty list, an empty entry is malformed, like an entry that is not an email, as the other comma-separated settings of `mkc-config` already treat an empty entry.
+- The operator check answers an authentication failure other than an unknown, revoked or expired session with 500 `internal`, so that an outage does not look like `not-found`.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -183,10 +189,12 @@ Docs agent reports and check logs are in `.context/operator-section/` and `.cont
 
 Depends on: 2
 
-- [ ] Add `MKC_OPERATOR_EMAILS` to `mkc-config` with typed validation, and set it for previews and local development.
-- [ ] Add the stable operator-list secret: its ID, its mount into the API only, its inventory row in `docs/ops/secrets.md`, and the `docs/ops/environment.md` table row, as the runbooks now describe.
-- [ ] Add the operator policy in `mkc-domain` and `mkc-api`, the session read's `operator` flag, and the read log line.
-- [ ] Regenerate `docs/api/openapi.json` and the app client. Add tests for operators, other users, and signed-out callers.
+- [x] Add `MKC_OPERATOR_EMAILS` to `mkc-config` with typed validation, and set it for previews and local development.
+- [x] Add the stable operator-list secret: its ID, its mount into the API only, its inventory row in `docs/ops/secrets.md`, and the `docs/ops/environment.md` table row, as the runbooks now describe.
+- [x] Add the operator policy in `mkc-domain` and `mkc-api`, the session read's `operator` flag, and the read log line.
+- [x] Regenerate `docs/api/openapi.json` and the app client. Add tests for operators, other users, and signed-out callers.
+
+Check logs, the failing runs of each new test and the 10-run record are in `.context/operator-section/m3/`.
 
 ## Milestone 4: Operator reads
 
@@ -194,6 +202,7 @@ Depends on: 3
 
 - [ ] Add the operator read model to `mkc-store-interface` and `mkc-store-pg`: user list and search, user detail, workspace list and search, workspace detail with the Stripe customer ID, with cursor pagination.
 - [ ] Add the operator read operations to `mkc-api`, regenerate the OpenAPI document and the client, and add the tests.
+  - Give the dispatcher an `OperatorGate` from `operator_access.rs`. Call `admit` before the input of an operator operation is parsed, call `Operator::log_read` once for each read, and remove the `expect(dead_code)` on the module in `lib.rs`.
 
 ## Milestone 5: Counts and history
 
@@ -239,5 +248,5 @@ Depends on: every other milestone
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] Set `MKC_OPERATOR_EMAILS` in main preview and production, and smoke-test the section there.
+- [ ] Add the first version of `mkc-{environment}-operator-emails` in main preview and production, set `operators.enabled: true` in each environment's file under `infra/helm/mokly-cloud/environments/`, and smoke-test the section there.
 - [ ] Ask the user whether and how to notify users of the privacy policy change, because section 12 of the policy promises reasonable steps to notify users of a material change.

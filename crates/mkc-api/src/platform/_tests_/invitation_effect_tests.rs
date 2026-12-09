@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mkc_auth::runtime::RuntimeMock;
+use mkc_domain::operators::OperatorEmails;
 use mkc_domain::values::Role;
 use mkc_email_interface::mail::{Content, Lifetime, MailerMock};
 use mkc_store_interface::store::{Decision, StoreMock, Transaction};
@@ -98,6 +99,7 @@ fn committed_invitation_sends_the_stored_names_after_commit() {
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
         preview_workspace: None,
+        operators: OperatorEmails::default(),
     };
     assert_eq!(
         service
@@ -135,6 +137,7 @@ fn rejected_invitation_rolls_back_without_sending() {
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
         preview_workspace: None,
+        operators: OperatorEmails::default(),
     };
     assert!(matches!(
         service.execute(Some(USER), action("target@example.com"), page()),

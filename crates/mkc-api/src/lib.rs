@@ -41,6 +41,14 @@ pub mod live_clock;
 pub mod maintenance;
 mod operation;
 mod operation_policy;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "No operator operation is registered yet, so nothing calls the operator check."
+    )
+)]
+mod operator_access;
 mod pagination;
 mod payload;
 mod platform;

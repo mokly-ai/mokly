@@ -29,6 +29,8 @@ github:
   appSlug: ""
 billing:
   enabled: false
+operators:
+  enabled: false
 builds:
   enabled: false
   template: ""

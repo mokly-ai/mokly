@@ -8,6 +8,7 @@ use mkc_auth::session_policy::new_session;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
 use mkc_domain::ids::{MemberId, OrganizationId, ProjectId, UserId};
+use mkc_domain::operators::OperatorEmails;
 use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::member::Member;
@@ -102,6 +103,7 @@ pub(super) fn settings(database_url: &str, bind: SocketAddr, files: &Path) -> Se
         api_origin: format!("http://{bind}"),
         mail: Mail::Log,
         preview_sign_in: None,
+        operators: OperatorEmails::default(),
         github: None,
         billing: None,
         builds: None,

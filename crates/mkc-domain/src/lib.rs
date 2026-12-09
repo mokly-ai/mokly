@@ -8,6 +8,7 @@ pub mod blob;
 pub mod client_origins;
 pub mod entry_path;
 pub mod ids;
+pub mod operators;
 pub mod pull_request;
 pub mod repository;
 pub mod slug;

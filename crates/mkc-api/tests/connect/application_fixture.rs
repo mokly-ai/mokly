@@ -14,6 +14,7 @@ use mkc_auth::runtime::RuntimeMock;
 use mkc_config::connect::ConnectSettings;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
+use mkc_domain::operators::OperatorEmails;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::Value;
@@ -176,6 +177,7 @@ pub(super) fn settings(schema: &ScratchSchema, bind: SocketAddr, files: &Path) -
         builds: None,
         billing: None,
         preview_sign_in: None,
+        operators: OperatorEmails::default(),
         publications: PublicationSettings {
             upload_memory_bytes: 536_870_912,
             upload_blob_gzip: false,

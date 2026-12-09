@@ -10,6 +10,7 @@ pub mod connect;
 mod desktop;
 pub mod github;
 pub mod maintenance;
+mod operators;
 pub mod preview;
 pub mod proxy;
 pub mod publications;

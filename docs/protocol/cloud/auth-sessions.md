@@ -1,6 +1,6 @@
 # Authentication And Sessions
 
-Status: The last-active date and the session read's `operator` flag are not built yet. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the date, and [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds the flag.
+Status: The last-active date is not built yet. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds it.
 
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
 links by verified primary email and uses the same session policy. Previews add

@@ -71,6 +71,10 @@ spec:
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-e2b-api-key/versions/latest"
         path: "e2b-api-key"
       {{- end }}
+      {{- if and (eq $name "api") $.Values.operators.enabled }}
+      - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-operator-emails/versions/latest"
+        path: "operator-emails"
+      {{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

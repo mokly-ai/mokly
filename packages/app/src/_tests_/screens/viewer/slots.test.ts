@@ -48,6 +48,7 @@ async function pillTitle(author: string | null): Promise<string> {
       },
       csrfToken: "csrf",
       workspaceIds: [],
+      operator: false,
     },
     project,
     subject: chromeSubject({

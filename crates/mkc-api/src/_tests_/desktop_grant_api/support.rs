@@ -124,6 +124,7 @@ pub(super) fn router(
                         },
                         csrf_token: value.session.csrf_token.clone(),
                         workspace_ids: Vec::new(),
+                        operator: false,
                     })
                 }),
         )

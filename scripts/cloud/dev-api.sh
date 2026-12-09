@@ -26,6 +26,7 @@ MKC_PREVIEW_SIGN_IN_VERIFIER=$(python3 infra/scripts/preview-lifecycle.py previe
 export MKC_PREVIEW_SIGN_IN_VERIFIER
 export MKC_PREVIEW_SIGN_IN_EMAIL=preview@mokly.ai
 export MKC_PREVIEW_SIGN_IN_PLAN=team
+export MKC_OPERATOR_EMAILS="${MKC_OPERATOR_EMAILS-$MKC_PREVIEW_SIGN_IN_EMAIL}"
 export MKC_BIND="${MKC_BIND:-127.0.0.1:8080}"
 export MKC_API_ORIGIN="${MKC_API_ORIGIN:-http://localhost:8080}"
 export MKC_MAILER="${MKC_MAILER:-log}"

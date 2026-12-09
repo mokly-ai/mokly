@@ -380,6 +380,8 @@ spec:
               value: "preview@mokly.ai"
             - name: MKC_PREVIEW_SIGN_IN_PLAN
               value: "team"
+            - name: MKC_OPERATOR_EMAILS
+              value: "preview@mokly.ai"
           readinessProbe:
             httpGet: { path: "/v1/health", port: http }
             timeoutSeconds: 5
@@ -969,6 +971,8 @@ spec:
                   value: "preview@mokly.ai"
                 - name: MKC_PREVIEW_SIGN_IN_PLAN
                   value: "team"
+                - name: MKC_OPERATOR_EMAILS
+                  value: "preview@mokly.ai"
               resources:
                 limits:
                   memory: 1Gi

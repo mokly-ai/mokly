@@ -188,7 +188,9 @@ the public app origin. Reset `.context/blobs` and the development database
 together; keeping one alone leaves the storage durability markers out of step
 with their bytes. `scripts/cloud/dev-api.sh` also
 creates the persistent mode-0600 `.context/preview-password`, the local
-preview password, and runs the API with its verifier. The
+preview password, and runs the API with its verifier. It also names the
+preview account in `MKC_OPERATOR_EMAILS`, unless that setting is already set,
+so that the preview account is the local operator. The
 [API guide](../../crates/mkc-api/README.md) documents the commands and the
 configuration; the [publish smoke guide](../ops/publish-smoke.md)
 exercises the published CLI with real project tokens.

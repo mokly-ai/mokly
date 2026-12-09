@@ -22,6 +22,7 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `github-client-secret`  | API GitHub OAuth / GitHub App owner                   | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
 | `github-webhook-secret` | API webhook verification / GitHub App owner           | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
 | `e2b-api-key`           | API cloud build sandboxes / E2B team owner            | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
+| `operator-emails`       | API operator list `MKC_OPERATOR_EMAILS` / operations  | Add a version with the complete comma-separated list and roll the API; the chart mounts it only when `operators.enabled` is true                                             |
 | `publish-smoke-token`   | Operator publish proof / project owner                | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
 | `stripe-catalogue-key`  | Deploy workflow catalogue sync / Stripe account owner | Create a [restricted key](../protocol/cloud/billing-catalogue-operations.md#key-per-environment), add a version, dry-run sync, disable old version, delete old key in Stripe |
 | `stripe-secret-key`     | API billing provider / Stripe account owner           | Create a replacement restricted key with the [Billing smoke](./billing-smoke.md#keys-and-secrets) permissions, add version, roll API, then delete the old key                |
@@ -47,14 +48,17 @@ authentication; PR Postgres uses its generated namespace password.
 
 Each stable environment also delivers `MKC_OPERATOR_EMAILS`, the
 comma-separated list of its
-[operators](../protocol/cloud/operator-section.md#operators), as a secret
-mounted into the API only, so that no operator email is in this repository or
-in a chart value. The value is personal data, not a credential. Change it by
+[operators](../protocol/cloud/operator-section.md#operators), as the
+`operator-emails` secret mounted into the API only, so that no operator email
+is in this repository or in a chart value. The value is personal data, not a
+credential. The chart mounts it only when `operators.enabled` is true, so an
+environment with the false default has no operator and needs no version. Add
+the first version before you set `operators.enabled: true` in the
+environment's file under `infra/helm/mokly-cloud/environments/`, because the
+API pod cannot start while a mounted secret has no version. Change the list by
 adding a version and rolling the API, because the API reads it at startup. PR
 previews need no such secret, because they name only the public shared preview
-account. The secret is not built yet:
-[Operator identity](../../plans/operator-section.md#milestone-3-operator-identity)
-adds its ID, its mount and its row in the inventory.
+account.
 
 The separate `stripe-catalogue-key` follows the same environment modes but is
 read only by the deploy workflow; no workload can read it, and the API's
@@ -169,7 +173,7 @@ account** annotated on each Kubernetes service account. Foundation passes its
 created account emails to `modules/secrets`, which owns one scoped
 `google_secret_manager_secret_iam_member.workload` binding per workload/secret.
 The API reads its signing key, three GitHub secrets and (for stable environments)
-Postmark token, two Stripe credentials and E2B key. Catalogue reads only its signing
+Postmark token, two Stripe credentials, E2B key and operator list. Catalogue reads only its signing
 key. Neither workload reads `stripe-catalogue-key`.
 Workloads cannot read origin TLS credentials or the operator's publish token. The namespace-specific
 Kubernetes-to-Google Workload Identity binding also serves Cloud SQL and GCS.

@@ -45,6 +45,13 @@ renders use the log mailer and have no site-origin setting.
 enabled mount the Stripe credentials and set `MKC_BILLING=stripe`; the API
 resolves both catalogue prices by lookup key. PR releases keep billing disabled.
 
+`operators` accepts exactly `enabled: <boolean>` and defaults to `false`. A
+stable release with it enabled mounts the `operator-emails` secret into the API
+only, and the entrypoint exports the file as `MKC_OPERATOR_EMAILS`. Add the
+secret's first version before you enable it, as
+[Secrets](../../../docs/ops/secrets.md#inventory) says. Namespace mode renders
+no CSI class, so a PR release ignores the value.
+
 `builds` defaults to `enabled: false`. Stable app-config JSON can enable it
 with `template` and `deploymentId`, plus optional `perProcess` (1–16, default 4) and `deniedDestinations` (up to 32 IPs or CIDRs). An empty list renders no
 deny variable. Enabled builds require GitHub and `scaling.minReplicas >= 2`.
@@ -150,7 +157,8 @@ API's projected read-only secret volume combines the catalogue signing key with
 the API-only optional `preview-sign-in`, which holds the preview password's
 verifier. The entrypoint exports it as `MKC_PREVIEW_SIGN_IN_VERIFIER` when
 it starts with `$scrypt$`. The chart sets
-`MKC_PREVIEW_SIGN_IN_EMAIL=preview@mokly.ai` and `MKC_PREVIEW_SIGN_IN_PLAN=team`.
+`MKC_PREVIEW_SIGN_IN_EMAIL=preview@mokly.ai` and `MKC_PREVIEW_SIGN_IN_PLAN=team`,
+and it sets `MKC_OPERATOR_EMAILS` to the same account, the preview's one operator.
 The chart applies `preview.signInRolloutMarker` to the API pod template so the
 Helm upgrade replaces the pod when the verifier changes. The default `none`
 omits the annotation.
@@ -319,6 +327,7 @@ template change, review every generated diff, then rerun the checks.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/operator_contract.py` — the PR operator list that names the preview account, and the stable API-only `operator-emails` entry that `operators.enabled` adds.
 - `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.
 
 ### Related Docs

@@ -230,6 +230,7 @@ rendered setting cannot go undocumented.
 | `POSTMARK_FROM`                                                    | `env:api@production,main-preview`                                  | Stable Postmark sender                                                                                                                        |
 | `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; configures it alone, and the verifier below is optional                                        |
 | `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires the preview sign-in email and capability                                        |
+| `MKC_OPERATOR_EMAILS`                                              | `env:api@preview-pr`                                               | PR operator list: the preview account `preview@mokly.ai`; stable environments use the secret-backed setting below                             |
 | `MKC_TRUSTED_PROXY_HOPS`, `MKC_TRUSTED_PROXY_CIDRS`                | `env:api@all`                                                      | Stable supplies 3 hops, PR 2; explicit allowlist                                                                                              |
 | `MKC_GITHUB_APP_ID`, `MKC_GITHUB_CLIENT_ID`, `MKC_GITHUB_APP_SLUG` | `env:api@production,main-preview`                                  | Rendered when stable `github.enabled` is true; PR GitHub configuration is disabled                                                            |
 | `MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`                  | `env:api@production,main-preview`                                  | Verified template build reference and exclusive deployment inventory namespace; rendered when `builds.enabled`                                |
@@ -253,11 +254,11 @@ rollout. An absent or empty value means that the environment has no operator,
 and a malformed entry stops startup with an error that names the key. Stable
 environments receive it as a secret-backed setting, as
 [Secrets](./secrets.md#inventory) says, so that no operator email is in this
-repository. A PR preview names its shared preview account,
-`preview@mokly.ai`, which its preview configuration already makes public. The
-setting is not built yet:
-[Operator identity](../../plans/operator-section.md#milestone-3-operator-identity)
-adds it, and its rows then join the tables of this section.
+repository. The chart value `operators.enabled`, false by default, mounts that
+secret. While the value is false, the stable environment has no operator. A PR
+preview names its shared preview account, `preview@mokly.ai`, which its
+preview configuration already makes public. `scripts/cloud/dev-api.sh` also
+names the preview account, unless `MKC_OPERATOR_EMAILS` is already set.
 
 Secret-backed settings use mounted files and are exported by each image
 entrypoint, so they are not Kubernetes environment entries and are outside the
@@ -270,6 +271,7 @@ workload-settings parity matrix.
 | `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                            |
 | `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                             |
 | `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                            |
+| `MKC_OPERATOR_EMAILS`                                                             | Stable API CSI mount of `operator-emails` when `operators.enabled` is true                     |
 | `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL` |
 
 The preview sign-in verifier is the scrypt verifier of the preview password,

@@ -168,6 +168,7 @@ impl ConfiguredApplicationFactory {
                 }
             }),
             app_origin: settings.app_origin.clone(),
+            operators: settings.operators.clone(),
         });
 
         let link_listener = Arc::new(ConnectLinkListener::from_store(

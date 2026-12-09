@@ -1,7 +1,5 @@
 # Preview Sign-In
 
-Status: The shared account is not an operator yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds the operator list that names it.
-
 A [PR preview](./pr-preview-environments.md) signs in one shared account with
 one shared password, the preview password. The same password works in every
 preview, and each preview holds only a verifier of it. Every address, the

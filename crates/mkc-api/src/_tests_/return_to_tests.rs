@@ -118,6 +118,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
                 },
                 csrf_token: identity.session.csrf_token.clone(),
                 workspace_ids: Vec::new(),
+                operator: false,
             })
         },
     ));

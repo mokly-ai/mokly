@@ -29,6 +29,10 @@ Foundation also owns `e2b-api-key` for each stable environment. Only its API
 Google account receives the secret reader grant. Secret versions stay
 operator-owned. Merge or import the ID and grant before enabling builds;
 see [Build template](../../docs/ops/build-template.md).
+Foundation also owns `operator-emails`, the operator list of each stable
+environment. Only its API Google account receives the secret reader grant.
+Add its first version before the environment sets `operators.enabled`; see
+[Secrets](../../docs/ops/secrets.md#inventory).
 Foundation also owns three operator-only desktop release backup IDs. No
 identity receives a reader grant on them; see
 [Desktop release secrets](../../docs/ops/secrets.md#desktop-release-secrets).

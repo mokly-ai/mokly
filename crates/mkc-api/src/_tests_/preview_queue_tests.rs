@@ -197,6 +197,7 @@ fn router(admitted: Arc<AtomicUsize>, issue_session: bool) -> (Router, Arc<Semap
                             },
                             csrf_token: identity.session.csrf_token.clone(),
                             workspace_ids: Vec::new(),
+                            operator: false,
                         })
                     },
                 )),

@@ -44,4 +44,8 @@ if [ -f "$secrets_dir/stripe-webhook-secret" ]; then
   MKC_STRIPE_WEBHOOK_SECRET=$(cat "$secrets_dir/stripe-webhook-secret")
   export MKC_STRIPE_WEBHOOK_SECRET
 fi
+if [ -f "$secrets_dir/operator-emails" ]; then
+  MKC_OPERATOR_EMAILS=$(cat "$secrets_dir/operator-emails")
+  export MKC_OPERATOR_EMAILS
+fi
 exec "${MKC_API_BIN:-/usr/local/bin/mkc-api}" "$@"

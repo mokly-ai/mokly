@@ -8919,7 +8919,8 @@
         "required": [
           "user",
           "csrfToken",
-          "workspaceIds"
+          "workspaceIds",
+          "operator"
         ],
         "properties": {
           "user": {
@@ -8935,6 +8936,10 @@
               "format": "uuid",
               "description": "A workspace identifier."
             }
+          },
+          "operator": {
+            "type": "boolean",
+            "description": "Whether the account is an operator of this environment. The flag grants\nnothing: each operator operation checks the operator list itself."
           }
         },
         "additionalProperties": false

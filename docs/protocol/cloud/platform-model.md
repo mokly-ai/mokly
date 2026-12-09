@@ -1,7 +1,5 @@
 # Platform Model
 
-Status: Operators are not built yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds them.
-
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.

@@ -26,6 +26,9 @@ pub(crate) struct SessionView {
     pub(crate) csrf_token: String,
     #[schema(inline)]
     pub(crate) workspace_ids: Vec<OrganizationId>,
+    /// Whether the account is an operator of this environment. The flag grants
+    /// nothing: each operator operation checks the operator list itself.
+    pub(crate) operator: bool,
 }
 
 #[derive(Clone, Debug, Serialize, ToSchema)]

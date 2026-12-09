@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use mkc_domain::operators::OperatorEmails;
 use mkc_store_interface::store::{Decision, StoreMock, Transaction};
 use unimock::{MockFn, Unimock, matching};
 
@@ -27,6 +28,7 @@ fn policy_rejection_requests_rollback_and_keeps_its_type() {
         billing: Arc::new(Unimock::new(())),
         app_origin: "https://app.example.com".into(),
         preview_workspace: None,
+        operators: OperatorEmails::default(),
     };
     assert!(matches!(
         service.transact(false, &mut |_| Err(Error::LastOwner)),

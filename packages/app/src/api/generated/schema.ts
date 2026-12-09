@@ -2106,6 +2106,11 @@ export interface components {
             user: components["schemas"]["User"];
             csrfToken: string;
             workspaceIds: string[];
+            /**
+             * @description Whether the account is an operator of this environment. The flag grants
+             *     nothing: each operator operation checks the operator list itself.
+             */
+            operator: boolean;
         };
         SessionIssued: {
             session: components["schemas"]["Session"];

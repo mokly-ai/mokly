@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The operator section is not built yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds the operator list, the session read's `operator` flag and the read log line, [Operator reads](../../../plans/operator-section.md#milestone-4-operator-reads) adds the user and workspace reads, [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the last-active date, the daily counts and the overview, [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds `/admin` and the **Operator** item, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
+Status: The operator section is not built yet. [Operator reads](../../../plans/operator-section.md#milestone-4-operator-reads) adds the user and workspace reads, [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the last-active date, the daily counts and the overview, [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds `/admin` and the **Operator** item, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at

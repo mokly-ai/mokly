@@ -10,5 +10,6 @@ export function session(githubConnected: boolean, csrfToken = "csrf"): Session {
     },
     csrfToken,
     workspaceIds: [],
+    operator: false,
   };
 }

@@ -13,8 +13,8 @@ MKC_TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/mkc_test \
 python3 -m unittest discover -s scripts/cloud/_tests_ -p '*_tests.py' -v
 ```
 
-The Rust API tests also run `smoke_preview_plan.py`, `smoke_api.py` and
-`smoke_viewer_reads.py`. Project inputs use repository-relative JSON config
+The Rust API tests also run `smoke_preview_plan.py`, `smoke_api.py`,
+`smoke_operator_session.py` and `smoke_viewer_reads.py`. Project inputs use repository-relative JSON config
 paths. The desktop origin scripts check origin admission without a catalogue
 format dependency.
 
@@ -45,7 +45,11 @@ format dependency.
 - `smoke_viewer_reads.py` checks the viewer API, retained observations and Share.
   `viewer_index_smoke.py` adds moved paths, four view axes, original case
   evidence and the index path limit.
+- `smoke_operator_session.py` starts the API with an operator list and checks
+  that the session read gives `operator: true` to the listed account only.
 - `dev-api.sh` and `dev-catalogue.sh` start local services with shared storage.
+  `dev-api.sh` also names the preview account as the operator list, unless
+  `MKC_OPERATOR_EMAILS` is already set.
 
 ### Related Docs
 

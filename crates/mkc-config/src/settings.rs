@@ -6,6 +6,7 @@ use std::result;
 use std::sync::Arc;
 
 use internal_error::InternalError;
+use mkc_domain::operators::OperatorEmails;
 use mokly_model::host_origin::HostOrigin;
 use thiserror::Error;
 use url::Url;
@@ -16,6 +17,7 @@ use crate::capabilities::DeploymentEnvironment;
 use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
+use crate::operators::OperatorConfig;
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
 use crate::proxy::{ProxyConfig, TrustedProxies};
 use crate::publications::{PublicationConfig, PublicationSettings};
@@ -93,6 +95,8 @@ pub struct Settings {
     pub billing: Option<BillingSettings>,
     /// Optional capability-gated preview sign-in identity.
     pub preview_sign_in: Option<PreviewSignInSettings>,
+    /// The operator list; empty when `MKC_OPERATOR_EMAILS` is absent or empty.
+    pub operators: OperatorEmails,
     /// Separate catalogue origin, storage and private access configuration.
     pub publications: PublicationSettings,
 }
@@ -201,6 +205,7 @@ impl ConfigProvider for EnvironmentConfig {
             }
             .load(capabilities.http_loopback)?,
             preview_sign_in: self.preview_sign_in(capabilities.preview_sign_in)?,
+            operators: self.operators()?,
             publications,
         })
     }
