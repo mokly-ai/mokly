@@ -280,12 +280,12 @@ option B).
 
 Depends on: 2b
 
-- [ ] Make `Warning.message` a `MessageText`, and build each warning of each
+- [x] Make `Warning.message` a `MessageText`, and build each warning of each
       producer from fixed words and input values.
-- [ ] Move the readers: the CLI warning line, `normalize_warnings`, the
+- [x] Move the readers: the CLI warning line, `normalize_warnings`, the
       render store record (unchanged format), the memory weights, the
       identity hashes and the tracing field.
-- [ ] Add the short-secret test of a warning that a producer writes.
+- [x] Add the short-secret test of a warning that a producer writes.
 
 ## Milestone 4: Catalogue issues
 

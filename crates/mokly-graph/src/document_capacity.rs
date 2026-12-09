@@ -29,7 +29,7 @@ pub(crate) fn warnings(values: &Vec<Warning>) -> usize {
         + values
             .iter()
             .map(|warning| {
-                warning.message.capacity()
+                warning.message.heap_bytes()
                     + match &warning.subject {
                         WarningSubject::Route(value)
                         | WarningSubject::Entry(value)

@@ -235,7 +235,7 @@ pub(super) fn failure(error: &Error) -> (Vec<String>, Vec<(String, String, Strin
             (
                 warning.code.into(),
                 warning.printed_subject(),
-                warning.message.clone(),
+                warning.message.joined(),
             )
         })
         .collect();

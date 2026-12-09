@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{Node, SourceTree};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -83,8 +85,22 @@ pub(crate) fn shape(value: &Value) -> Result<()> {
 /// The name of a part field in messages: the field in the flat shape, and
 /// `parts[{part}].{field}` in the parts shape.
 pub(crate) fn part_setting(parts: bool, part: usize, field: &str) -> String {
+    part_setting_text(parts, part, MessageText::new().input(field)).joined()
+}
+
+/// The name of a part field in messages, as [`part_setting`] writes it, with
+/// Mokly's words fixed: the part number is input, and the field keeps its
+/// parts.
+pub(crate) fn part_setting_text(
+    parts: bool,
+    part: usize,
+    field: impl Into<MessageText>,
+) -> MessageText {
     if parts {
-        format!("parts[{part}].{field}")
+        MessageText::from(fixed!("parts["))
+            .input(part)
+            .fixed(fixed!("]."))
+            .append(field.into())
     } else {
         field.into()
     }

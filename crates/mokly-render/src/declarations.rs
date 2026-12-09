@@ -12,6 +12,8 @@ use mokly_css::vite;
 use mokly_graph::delivery_inputs::DeclaredStylesheets;
 use mokly_graph::policy::FilePolicy;
 use mokly_graph::styles::local_roots;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::error::{InternalError, RenderError, Result};
@@ -93,10 +95,9 @@ pub(crate) fn validate(
                 catalogue.warnings.push(Warning {
                     code: "duplicate-component-stylesheet",
                     subject: WarningSubject::Component(entry.metadata.path.clone()),
-                    message: format!(
-                        "duplicate component stylesheet {} is ignored; it is linked once.",
-                        serde_json::Value::String(first.clone())
-                    ),
+                    message: MessageText::from(fixed!("duplicate component stylesheet "))
+                        .input(serde_json::Value::String(first.clone()))
+                        .fixed(fixed!(" is ignored; it is linked once.")),
                 });
             } else {
                 seen.insert(node.identity, path.clone());

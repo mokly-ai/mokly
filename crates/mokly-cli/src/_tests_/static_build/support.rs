@@ -9,6 +9,8 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::discovery::Inventory;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::validation::digest;
@@ -132,7 +134,7 @@ pub(super) fn warning() -> Warning {
     Warning {
         code: "unused",
         subject: WarningSubject::Entry("home".into()),
-        message: "unused prop".into(),
+        message: MessageText::from(fixed!("unused prop")),
     }
 }
 

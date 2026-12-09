@@ -59,7 +59,7 @@ fn failure(result: Result<ComparisonResult, Error>) -> Option<Failure> {
                     (
                         warning.code.into(),
                         warning.printed_subject(),
-                        warning.message.clone(),
+                        warning.message.joined(),
                     )
                 })
                 .collect(),

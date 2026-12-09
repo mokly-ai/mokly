@@ -2,6 +2,7 @@
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::error::SourceError;
 
 use crate::closure::{Closure, Walker};
@@ -104,7 +105,7 @@ fn unavailable(result: &mut Closure, path: &str, target: &str, message: String) 
     result.warnings.push(Warning {
         code: "base-conversion",
         subject: WarningSubject::Route(target.into()),
-        message,
+        message: MessageText::new().input(message),
     });
 }
 

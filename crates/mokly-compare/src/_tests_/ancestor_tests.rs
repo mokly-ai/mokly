@@ -126,7 +126,7 @@ fn installed_tier_requires_only_directories_that_the_head_used() {
             if expected == Tier::Fallback {
                 let warning = resolved.warning.unwrap();
                 assert_eq!(warning.reason, Fallback::MissingDirectory(directory.into()));
-                assert!(warning.message().contains(directory));
+                assert!(warning.message().joined().contains(directory));
             } else {
                 assert!(resolved.warning.is_none());
             }
@@ -165,7 +165,12 @@ fn outside_repository_importer_directories_still_fall_back() {
     assert_eq!(selected.tier, Tier::Fallback);
     let warning = selected.warning.unwrap();
     assert_eq!(warning.code(), "base-dependencies");
-    assert!(warning.message().contains("../outside/node_modules"));
+    assert!(
+        warning
+            .message()
+            .joined()
+            .contains("../outside/node_modules")
+    );
 }
 
 #[test]

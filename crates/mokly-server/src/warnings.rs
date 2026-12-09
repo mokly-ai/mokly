@@ -20,7 +20,7 @@ impl RenderWarnings for TracingWarnings {
             tracing::warn!(
                 code = warning.code,
                 subject = warning.printed_subject(),
-                message = warning.message
+                message = warning.message.joined()
             );
         }
     }

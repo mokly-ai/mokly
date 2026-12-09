@@ -27,7 +27,7 @@ pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> Saf
                 .fixed(style.mode.warning_prefix())
                 .append(subject(&warning.subject))
                 .fixed(fixed!(": "))
-                .input(&warning.message);
+                .text(&warning.message);
             if style.mode == Mode::Plain {
                 return redactor.redact(&line.fixed(fixed!("\n")));
             }

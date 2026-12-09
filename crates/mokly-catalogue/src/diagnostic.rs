@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
 /// A saved Storybook view displays its render failure.
@@ -228,8 +229,9 @@ pub struct Warning {
     pub code: &'static str,
     /// Exactly one route or subject.
     pub subject: WarningSubject,
-    /// Single-line detail without subject prefix.
-    pub message: String,
+    /// Single-line detail without subject prefix: Mokly's fixed words and
+    /// the input values, such as authored names and paths.
+    pub message: MessageText,
 }
 
 impl Warning {
@@ -246,7 +248,7 @@ pub fn normalize_warnings(warnings: &mut Vec<Warning>) {
     warnings.sort_by_cached_key(|warning| {
         (
             warning.printed_subject(),
-            warning.message.clone(),
+            warning.message.joined(),
             warning.code,
             warning.subject.clone(),
         )

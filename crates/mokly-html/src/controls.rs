@@ -2,8 +2,9 @@
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
 
-use crate::control_tiers::{Tier, ancestor, descendant};
+use crate::control_tiers::{Tier, ancestor, descendant, nested_control};
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::tree::{self, Element, Node, element};
@@ -190,20 +191,18 @@ fn check_ancestors(ancestors: &[Tier], route: &str, warnings: &mut Vec<Warning>)
     if let Some(tier) = ancestors.iter().rev().find(|tier| tier.error) {
         return Err(invalid(
             Code::HtmlAttribute,
-            format!(
-                "MockLink child control is inside {}; move the control outside it",
-                tier.feature
-            ),
+            tier.inside()
+                .fixed(fixed!("; move the control outside it"))
+                .joined(),
         ));
     }
     if let Some(tier) = ancestors.last() {
         warnings.push(Warning {
             code: "link-control-ancestor",
             subject: WarningSubject::Route(route.into()),
-            message: format!(
-                "MockLink child control is inside {}; one click or key press has two targets",
-                tier.feature
-            ),
+            message: tier
+                .inside()
+                .fixed(fixed!("; one click or key press has two targets")),
         });
     }
     Ok(())
@@ -213,22 +212,13 @@ fn check_descendants(nodes: &[Node], route: &str, warnings: &mut Vec<Warning>) -
     let mut tiers = Vec::new();
     collect(nodes, &mut tiers);
     if let Some(tier) = tiers.iter().find(|tier| tier.error) {
-        return Err(invalid(
-            Code::HtmlAttribute,
-            format!(
-                "MockLink child control contains {}; {}",
-                tier.feature, tier.reason
-            ),
-        ));
+        return Err(invalid(Code::HtmlAttribute, tier.contained().joined()));
     }
     if let Some(tier) = tiers.first() {
         warnings.push(Warning {
             code: "link-control-descendant",
             subject: WarningSubject::Route(route.into()),
-            message: format!(
-                "MockLink child control contains {}; {}",
-                tier.feature, tier.reason
-            ),
+            message: tier.contained(),
         });
     }
     Ok(())
@@ -238,11 +228,7 @@ fn collect(nodes: &[Node], tiers: &mut Vec<control_tiers::Tier>) {
     for node in tree::walk(nodes) {
         if let Node::Element(element) = node {
             if element.get("to").is_some() {
-                tiers.push(control_tiers::Tier {
-                    error: true,
-                    feature: format!("<{}>", element.name),
-                    reason: "remove the nested interactive element",
-                });
+                tiers.push(nested_control(element));
             } else if let Some(tier) = descendant(element) {
                 tiers.push(tier);
             }

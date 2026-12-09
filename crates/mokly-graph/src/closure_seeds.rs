@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::evidence::EvidenceOwner;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
 use crate::references::ResourceReference;
@@ -29,10 +31,11 @@ pub(crate) fn queue(
         .map(|seed| Warning {
             code: "stylesheet-owner",
             subject: WarningSubject::Route(route.into()),
-            message: format!(
-                "renderer resource {} is a stylesheet and supplies no CSS evidence. Import the CSS or declare it in stylesheets instead.",
-                Value::String(seed.clone())
-            ),
+            message: MessageText::from(fixed!("renderer resource "))
+                .input(Value::String(seed.clone()))
+                .fixed(fixed!(
+                    " is a stylesheet and supplies no CSS evidence. Import the CSS or declare it in stylesheets instead."
+                )),
         })
         .collect();
     let queue = seeds

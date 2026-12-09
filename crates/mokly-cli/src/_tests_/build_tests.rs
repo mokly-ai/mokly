@@ -21,6 +21,7 @@ use mokly_model::catalogue::{
 };
 use mokly_model::data::Props;
 use mokly_model::inference::infer;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::workers::ClockMock;
 use unimock::{Clause, MockFn, Unimock, matching};
 
@@ -167,7 +168,7 @@ fn strict_build_keeps_warnings_and_resolves_output_from_config() {
     let warning = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "prop \"label\" is not read by the body".into(),
+        message: MessageText::new().input("prop \"label\" is not read by the body"),
     };
     let loader = Arc::new(Unimock::new(
         ConfigLoaderMock::load

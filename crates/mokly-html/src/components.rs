@@ -6,6 +6,7 @@ use mokly_catalogue::numeric_warnings;
 use mokly_catalogue::template_types::RegisteredElement;
 use mokly_model::data::Props;
 use mokly_model::diagnostic::AuthoringKind;
+use mokly_model::fixed;
 use mokly_model::material::{instance_key, props_key};
 use mokly_model::paths::is_path_segment;
 use mokly_model::usage::{ComponentInputOwner, ComponentInstanceRecord, ComponentSourceLocation};
@@ -155,7 +156,7 @@ impl Engine<'_> {
                 self.warnings.push(numbered_warning(
                     &record,
                     self.request.entry,
-                    "mokly-instance",
+                    fixed!("mokly-instance"),
                 ));
             }
             self.instances.insert(key.clone(), record);

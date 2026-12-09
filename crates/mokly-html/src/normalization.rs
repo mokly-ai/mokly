@@ -9,6 +9,8 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::{EntryContent, ModelEntry, SourceLocation};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::composition::Composed;
@@ -144,10 +146,11 @@ fn reparse(
                 } else {
                     WarningSubject::Entry(subject)
                 },
-                message: format!(
-                    "component element {name} is moved out of <{}> by HTML parsing",
-                    placement.parent_name
-                ),
+                message: MessageText::from(fixed!("component element "))
+                    .input(name)
+                    .fixed(fixed!(" is moved out of <"))
+                    .input(&placement.parent_name)
+                    .fixed(fixed!("> by HTML parsing")),
             })
         })
         .collect();

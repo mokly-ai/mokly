@@ -10,6 +10,8 @@ use mokly_cli::cancellation::ServeCancellation;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_server::error::ServerError;
 use mokly_watch::event::Batch;
 use tokio::sync::mpsc;
@@ -45,7 +47,7 @@ fn server_failures_keep_the_prepared_warning_scope_and_failure_layout() {
     let warnings = [Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "unused authored prop".into(),
+        message: MessageText::from(fixed!("unused authored prop")),
     }];
     reporter.watched_server_failure(
         &Batch::default(),

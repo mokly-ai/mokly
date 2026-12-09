@@ -80,7 +80,7 @@ fn check_warnings(name: &str, fixture: &Value, warnings: &[Warning]) {
         warnings
             .iter()
             .map(|warning| json!({"code":warning.code,
-        "subject":warning.printed_subject(),"message":warning.message}))
+        "subject":warning.printed_subject(),"message":warning.message.joined()}))
             .collect::<Vec<_>>()
     );
     assert_eq!(

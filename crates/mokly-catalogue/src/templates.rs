@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 
 use crate::diagnostic::{Code, Issue, Warning, json_quoted};
@@ -104,7 +106,9 @@ pub(crate) fn validate(
             checker.result.warnings.push(Warning {
                 code: "html-unused-props",
                 subject: role.warning_subject(),
-                message: format!("prop {} is not read by the body", json_quoted(name)),
+                message: MessageText::from(fixed!("prop "))
+                    .input(json_quoted(name))
+                    .fixed(fixed!(" is not read by the body")),
             });
         }
     }
@@ -213,10 +217,11 @@ impl Checker<'_> {
                 self.result.warnings.push(Warning {
                     code: "html-foster-parented",
                     subject: self.role.warning_subject(),
-                    message: format!(
-                        "component element {name} is moved out of <{}> by HTML parsing",
-                        self.stack.last().map_or("table", String::as_str)
-                    ),
+                    message: MessageText::from(fixed!("component element "))
+                        .input(&name)
+                        .fixed(fixed!(" is moved out of <"))
+                        .input(self.stack.last().map_or("table", String::as_str))
+                        .fixed(fixed!("> by HTML parsing")),
                 });
             }
         }

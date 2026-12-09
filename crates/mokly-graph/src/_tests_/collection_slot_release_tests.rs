@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::message_text::MessageText;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::collection::ComparisonCollector;
@@ -112,7 +113,7 @@ impl ComparisonCollector for Collector {
                     artifact.document.as_mut().unwrap().warnings.push(Warning {
                         code: "capture-slot-test",
                         subject: WarningSubject::Route(route.into()),
-                        message: "x".repeat(warning_kib * KIB),
+                        message: MessageText::new().input("x".repeat(warning_kib * KIB)),
                     });
                     DocumentEncoder.encode(
                         route,

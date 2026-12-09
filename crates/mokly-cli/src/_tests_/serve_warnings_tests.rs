@@ -7,6 +7,7 @@ use mokly_cli::build_output;
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
+use mokly_model::message_text::MessageText;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
@@ -16,7 +17,7 @@ fn warning(message: &str) -> Warning {
     Warning {
         code: "link-control-ancestor",
         subject: WarningSubject::Route("home/index.mobile.html".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }
 

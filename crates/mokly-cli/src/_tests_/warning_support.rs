@@ -17,6 +17,7 @@ use mokly_graph::types::{
     GraphFactoryMock, RenderGeneration, RenderGenerationMock, RenderGraph, RenderGraphMock,
 };
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::message_text::MessageText;
 use mokly_watch::plan::Plan;
 use unimock::{MockFn, Unimock, matching};
 
@@ -28,7 +29,7 @@ pub(crate) fn warning(message: &str) -> Warning {
     Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }
 

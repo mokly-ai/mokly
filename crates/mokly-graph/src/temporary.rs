@@ -36,7 +36,7 @@ pub(crate) fn render(session: &Session, route: &str, props: &Props) -> Result<Te
             source: HtmlError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Render,
-                    message: warning.message.clone(),
+                    message: warning.message.joined(),
                 },
             },
         });

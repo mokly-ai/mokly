@@ -1,6 +1,7 @@
 //! Private JSON records preserve metadata without public catalogue persistence rules.
 
 use mokly_catalogue::diagnostic::{STORY_RENDER_FAILED, Warning, WarningSubject};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{
     CatalogueUsage, ComponentInstanceRecord, ComponentRangeRecord, ComponentSlotRecord,
 };
@@ -106,7 +107,7 @@ impl StoredWarning {
         Some(Self {
             code: warning_code(value.code)?.into(),
             subject,
-            message: value.message.clone(),
+            message: value.message.joined(),
         })
     }
     pub(crate) fn restore(self) -> Option<Warning> {
@@ -120,7 +121,7 @@ impl StoredWarning {
         Some(Warning {
             code: warning_code(&self.code)?,
             subject,
-            message: self.message,
+            message: MessageText::new().input(self.message),
         })
     }
 }

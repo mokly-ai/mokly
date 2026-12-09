@@ -53,7 +53,7 @@ fn warnings(warnings: &Vec<Warning>) -> usize {
         + warnings
             .iter()
             .map(|warning| {
-                warning.message.capacity()
+                warning.message.heap_bytes()
                     + match &warning.subject {
                         WarningSubject::Route(path)
                         | WarningSubject::Entry(path)
