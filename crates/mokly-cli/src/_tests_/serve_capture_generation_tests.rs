@@ -225,6 +225,7 @@ fn root(path: &str) -> StylesheetRoot {
         excluded: Default::default(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     }
 }
 

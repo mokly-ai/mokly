@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_graph::cache::{MemoryCache, RenderCache};
+use mokly_graph::delivery_inputs::DeclaredStylesheets;
 use mokly_graph::types::RenderGeneration;
 use tempfile::TempDir;
 
@@ -88,8 +89,9 @@ fn a_component_pages_own_declared_css_is_a_document_input() {
     );
     write(root.path(), "css/box.css", "div { color: red }");
     let cache = cache();
+    let paths = vec!["css/box.css".into()];
     let inputs = mokly_graph::delivery_inputs::DeliveryInputs {
-        component_stylesheets: [("box".into(), vec!["css/box.css".into()])].into(),
+        component_stylesheets: [("box".into(), DeclaredStylesheets { part: 0, paths })].into(),
         ..Default::default()
     };
     let first = support::prepare_with_cache(root.path(), cache.clone(), 1, inputs.clone())

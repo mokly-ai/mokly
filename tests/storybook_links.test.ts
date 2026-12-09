@@ -22,15 +22,15 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
   const untitled = await fixture("untitled");
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
-      roots: [
+      parts: [
         {
-          dir: "specs",
+          roots: [{ dir: "specs" }],
           storybook: {
             config: ".storybook",
             url: "https://example.com/storybook",
           },
         },
-        { dir: "other" },
+        { roots: [{ dir: "other" }] },
       ],
     }),
     ".storybook/main.ts": `export default { stories: [
@@ -108,7 +108,7 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
 
 test("Changing or removing a Storybook URL keeps document view keys", async (context) => {
   const config = (storybook?: string | { config: string; url?: string }) =>
-    JSON.stringify({ roots: [{ dir: "specs", storybook }] });
+    JSON.stringify({ roots: [{ dir: "specs" }], storybook });
   const root = await consumer(context, {
     ".gitignore": "node_modules/\n.context/\n",
     "mokly.config.json": config(),
@@ -203,7 +203,8 @@ test("Build reads stories for discovery and loads the framework independently", 
     root,
     "mokly.config.json",
     JSON.stringify({
-      roots: [{ storybook: { config: folder, url: "https://example.com/" } }],
+      roots: [{}],
+      storybook: { config: folder, url: "https://example.com/" },
     }),
   );
   await write(

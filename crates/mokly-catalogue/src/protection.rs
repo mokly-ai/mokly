@@ -73,12 +73,16 @@ impl SourcePolicy {
     pub fn new(config: &ResolvedConfig, sources: &[String]) -> Result<Self> {
         let mut roots = Vec::new();
         for (index, root) in config.roots.iter().enumerate() {
+            let configured = root.configured_index(index);
             let globs = match globs::for_root(root) {
                 Ok(globs) => globs,
-                Err(reason) => return Err(invalid(format!("roots[{index}].files: {reason}"))),
+                Err(reason) => {
+                    let root = config.root_setting(configured);
+                    return Err(invalid(format!("{root}.files: {reason}")));
+                }
             };
             roots.push(RootMatch {
-                configured: root.configured_index(index),
+                configured,
                 stories_only: root.from_storybook_main(),
                 lexical: relative(&root.directory, &config.repo_root),
                 physical: relative(&root.identity, &config.repo_root),

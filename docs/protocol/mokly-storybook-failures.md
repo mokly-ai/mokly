@@ -160,9 +160,9 @@ The error document follows the
 document, with these differences:
 
 - Its head links no stylesheet. So it has no entry of the
-  [stylesheet list](./mokly-rendering.md#renderer-stylesheets): no configured
+  [stylesheet list](./mokly-renderer-stylesheets.md#stylesheet-list): no configured
   stylesheet, no stylesheet of the view's colour scheme, no component
-  stylesheet, and no CSS of the renderer module or of the stories file. It
+  stylesheet, and no CSS of any renderer module or of the stories file. It
   also has no CSS of the preview file.
 - Its head holds no collected style element.
 - Its head holds one style element of its own. This element uses only the
@@ -180,7 +180,7 @@ matches its frame. An error document that is always light was rejected,
 because a dark view then shows a light document, and so were the project
 stylesheets of the view, because project CSS, such as a reset, can break it.
 
-The error text holds these parts, in this order:
+The error text holds these items, in this order:
 
 1. The title `The <story name> story couldn’t render`, with the typographic
    apostrophe `’`. The story name is the Storybook name of the story that the

@@ -134,12 +134,18 @@ impl Discovery for Discoverer {
         for (index, root) in config.roots.iter().enumerate() {
             let configured = root.configured_index(index);
             if root.pending_storybook() {
-                let folder = display_folder(root.storybook.as_str());
+                let folder = config.storybook_folder(config.part_index_for_root(index));
+                let folder = display_folder(&folder);
                 return Err(invalid(format!("{folder}/main.* has not been loaded")));
             }
             let globs = match globs::for_root(root) {
                 Ok(globs) => globs,
-                Err(reason) => return Err(invalid(format!("roots[{configured}].files: {reason}"))),
+                Err(reason) => {
+                    return Err(invalid(format!(
+                        "{}.files: {reason}",
+                        config.root_setting(configured)
+                    )));
+                }
             };
             let mut walk = Walk {
                 tree: self.tree.as_ref(),
@@ -180,9 +186,10 @@ impl Discovery for Discoverer {
                     format!("; not searched: {}", not_searched.join(", "))
                 };
                 let directory = if root.from_storybook_main() {
-                    display_folder(root.storybook.as_str())
+                    let folder = config.storybook_folder(config.part_index_for_root(index));
+                    display_folder(&folder).to_owned()
                 } else {
-                    &root.input.dir
+                    root.input.dir.clone()
                 };
                 return Err(invalid(format!(
                     "root matches no file: {directory}{suffix}"

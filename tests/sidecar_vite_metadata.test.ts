@@ -48,7 +48,7 @@ test("Vite shared metadata retains plugin-loaded files beside the per-module inp
       const worker = await viteFixtureWorker(context, fixture.root);
       const params = {
         ...fixture.params,
-        renderer: null,
+        parts: [{}],
         entryFiles: ["src/metadata.mockup.ts"],
       };
       const compile = () => worker.sidecar.call<BundleResult>("bundle", params);

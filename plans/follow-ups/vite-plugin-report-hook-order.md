@@ -31,7 +31,7 @@
   - **Source inventory:** The list of source files that Mokly uses to stop
     their publication through document links.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:33-35`, in the section
+  - `docs/protocol/mokly-vite-adapter-inputs.md:38-40`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     makes each plugin report an input of the compile.
     `docs/protocol/mokly-vite-adapter-styles.md:36-39`, in the section

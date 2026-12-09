@@ -70,6 +70,7 @@ fn plain_forks_defer_real_dependency_reads_on_success_and_partial_failure() {
             excluded: Default::default(),
             vite_folder: None,
             local_css: true,
+            postcss: None,
         };
         let result = deferred.compiler.compile(&root);
         let error = match result {

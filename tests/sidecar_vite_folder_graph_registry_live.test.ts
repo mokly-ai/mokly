@@ -10,6 +10,8 @@ import {
   appStory,
   central,
   folderGraphSidecar,
+  folderParts,
+  uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
 
@@ -48,10 +50,12 @@ test("a story loader can use late modules and late members of evaluated modules,
   const params = {
     ...fixture.params,
     entryFiles: [lazy, member],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [lazy]: central, [member]: central },
-    },
+    ...folderParts([central, app], {
+      [lazy]: central,
+      [member]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   };
   const { generation, compiled, modules } = await fixture.compile(params);
   const exercise = async () => {
@@ -106,16 +110,11 @@ test("query variants keep distinct definitions and the same physical source in o
       ...fixture.params,
       entryFiles: [full, compact, screen],
       storiesFiles: [],
-      storybookFolders: {},
-      viteInputs: {
-        ...fixture.params.viteInputs!,
-        storybookFolders: [...new Set([central, screenFolder])],
-        entryFolders: {
-          [full]: central,
-          [compact]: central,
-          [screen]: screenFolder,
-        },
-      },
+      ...folderParts([...new Set([central, screenFolder])], {
+        [full]: central,
+        [compact]: central,
+        [screen]: screenFolder,
+      }),
     });
     const sidecar = fixture.worker.sidecar;
     await sidecar.call("cssModules", { generation, classMaps: {} });
