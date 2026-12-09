@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { anyDrawnSelection } from "./canvas_selection_actions.js";
+import { openPanelSheet, openPanelTab } from "./panel_actions.js";
 import {
   barBottom,
   dragCanvasDown,
@@ -9,8 +11,6 @@ import {
   expectMarksUnderSheet,
   expectOwnTopAtBar,
   marks,
-  openBrowseSheet,
-  selection,
 } from "./sheet_pan_actions.js";
 import { chooseOwnExample, openVariant } from "./workspace_actions.js";
 
@@ -20,15 +20,19 @@ test("a saved variant's row in the expanded Browse sheet lowers the sheet and ke
   page,
 }) => {
   await page.goto("/view/example/components/action/disabled/");
-  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
-  await openBrowseSheet(page);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Disabled · Light selected, \d+ by \d+$/u,
+  );
+  await openPanelTab(page, "Browse");
   await page.getByRole("button", { name: "Expand panel" }).click();
   await expect(
     page.getByRole("button", { name: "Make panel compact" }),
   ).toBeVisible();
   await openVariant(page, "Secondary");
   await expect(page).toHaveURL(/\/components\/action\/secondary\/$/u);
-  await expect(selection(page)).toHaveAccessibleName(/^Secondary · Light/u);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Secondary · Light selected, \d+ by \d+$/u,
+  );
   await expect(
     page.getByRole("button", { name: "Expand panel" }),
   ).toBeVisible();
@@ -42,8 +46,10 @@ test("the row of the saved variant that shows pans its selected frame above the 
   page,
 }) => {
   await page.goto("/view/example/components/action/disabled/");
-  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
-  await openBrowseSheet(page);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Disabled · Light selected, \d+ by \d+$/u,
+  );
+  await openPanelTab(page, "Browse");
   // Move the frame down under the open sheet, from the strip above it.
   await dragCanvasDown(page, 200);
   await expectMarksUnderSheet(page);
@@ -59,11 +65,15 @@ test("another saved variant's row on a shorter phone pans its frame's label to t
   // with its label and its size tag.
   await page.setViewportSize({ width: 390, height: 560 });
   await page.goto("/view/example/components/action/disabled/");
-  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
-  await openBrowseSheet(page);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Disabled · Light selected, \d+ by \d+$/u,
+  );
+  await openPanelTab(page, "Browse");
   await openVariant(page, "Secondary");
   await expect(page).toHaveURL(/\/components\/action\/secondary\/$/u);
-  await expect(selection(page)).toHaveAccessibleName(/^Secondary · Light/u);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Secondary · Light selected, \d+ by \d+$/u,
+  );
   await expectOwnTopAtBar(page);
   expect((await marks(page)).bottom).toBeGreaterThan(
     await expectCompactSheet(page),
@@ -74,10 +84,14 @@ test("the dock opens the Browse sheet over a selected frame and pans it above th
   page,
 }) => {
   await page.goto("/view/example/components/action/disabled/");
-  await expect(selection(page)).toHaveAccessibleName(/^Disabled · Light/u);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Disabled · Light selected, \d+ by \d+$/u,
+  );
   // Move the frame down, under the place of the sheet.
   await dragCanvasDown(page, 300);
-  await openBrowseSheet(page);
+  // The dock's control names the panel's tab, Browse, and its press opens
+  // the sheet.
+  await openPanelSheet(page);
   await expectMarksAboveSheet(page);
 });
 
@@ -85,9 +99,11 @@ test("the set's own example row in the Browse sheet pans its frame above the she
   page,
 }) => {
   await page.goto("/view/example/components/action/");
-  await openBrowseSheet(page);
+  await openPanelTab(page, "Browse");
   await chooseOwnExample(page, "Action");
-  await expect(selection(page)).toHaveAccessibleName(/^Action · Light/u);
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Action · Light selected, \d+ by \d+$/u,
+  );
   // Move the frame down under the open sheet, and choose it again.
   await dragCanvasDown(page, 200);
   await expectMarksUnderSheet(page);

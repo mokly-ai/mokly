@@ -1,12 +1,13 @@
 /**
  * The actions and the measures of the compact layout's sheet pan specs, at
  * a phone's size: the drawn selection's marks, the entry bar, the panel
- * sheet, and the ways that a reader opens the sheet and moves the canvas.
+ * sheet, and the way that a reader moves the canvas. A spec opens the sheet
+ * on a tab with `openPanelTab` of `panel_actions.ts`.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { openPanelTab } from "./panel_actions.js";
+import { anyDrawnSelection } from "./canvas_selection_actions.js";
 
 /** The gap that the pan leaves between the lowest mark and the sheet. */
 const GAP = 8;
@@ -45,10 +46,6 @@ function panel(page: Page): Locator {
   return page.getByRole("region", { name: "Panel" });
 }
 
-export function selection(page: Page): Locator {
-  return page.getByRole("img", { name: /selected, \d+ by \d+$/u });
-}
-
 /** The boxes of the parts that a locator finds, in page pixels. */
 async function boxes(locator: Locator): Promise<Extent[]> {
   const found: Extent[] = [];
@@ -67,7 +64,7 @@ async function boxes(locator: Locator): Promise<Extent[]> {
  * tag or the frame's label.
  */
 export async function marks(page: Page): Promise<Extent & { own: number }> {
-  const drawn = selection(page);
+  const drawn = anyDrawnSelection(page);
   await expect(drawn).toBeVisible();
   const name = /^(.*) selected, /u.exec(
     (await drawn.getAttribute("aria-label")) ?? "",
@@ -161,15 +158,6 @@ export async function expectOwnTopAtBar(page: Page): Promise<void> {
   expect(past((await marks(page)).own, bar)).toBeGreaterThanOrEqual(-ROUNDING);
 }
 
-/** Open the panel sheet through the dock, on its Inspect tab. */
-export async function openInspectSheet(page: Page): Promise<void> {
-  await page
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: /^(Browse|Inspect)$/u })
-    .click();
-  await openPanelTab(page, "Inspect");
-}
-
 /**
  * Move the canvas down from the empty canvas at its left edge, just below
  * the entry bar, so that a drag of 200px stays above the open sheet.
@@ -183,12 +171,4 @@ export async function dragCanvasDown(
   await page.mouse.down();
   await page.mouse.move(8, start + distance, { steps: 6 });
   await page.mouse.up();
-}
-
-export async function openBrowseSheet(page: Page): Promise<void> {
-  await page
-    .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Browse" })
-    .click();
-  await openPanelTab(page, "Browse");
 }

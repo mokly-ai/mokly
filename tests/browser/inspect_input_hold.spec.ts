@@ -12,6 +12,12 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import {
+  anyDrawnSelection,
+  drawnSelection,
+  openWelcome,
+  sectionY,
+} from "./canvas_selection_actions.js";
 import { untilFrameLoads } from "./frame_load.js";
 import { frameDocument, openProps } from "./live_props.js";
 import { closeServe, serveLiveCatalogue } from "./live_shell_fixture.js";
@@ -37,12 +43,6 @@ const HOME = [
 const MOBILE_RENDER =
   /\/mokly-viewer\/components\/renders\/[^/]+\/static\/mokly-generated\/home\/index\.mobile\.html$/u;
 
-/** The canvas's drawing of a selected instance of `name`. */
-const selected = (page: Page, name: string) =>
-  page.getByRole("img", {
-    name: new RegExp(`^${name} selected, \\d+ by \\d+$`, "u"),
-  });
-
 /**
  * Expect the page in the held frame to take no click and no focus. A press
  * on its text field focuses the field wherever the page takes input without
@@ -66,15 +66,6 @@ async function expectHeld(
   await expect(field).not.toBeFocused();
 }
 
-/** The place of the canvas's section on the page, which a pan moves. */
-async function sectionY(page: Page): Promise<number> {
-  const box = await page
-    .locator("[data-mokly-stage] .mbk-canvas-section")
-    .boundingBox();
-  expect(box).not.toBeNull();
-  return Math.round(box!.y);
-}
-
 /**
  * Expect the page in the held frame to take a click and focus: a click on
  * `text` selects its instance, `name`, and Tab moves into the page. The
@@ -87,7 +78,7 @@ async function expectTakesInput(
   before: Locator,
 ): Promise<void> {
   await page.frameLocator(HELD).getByText(text).click();
-  await expect(selected(page, name)).toBeVisible();
+  await expect(drawnSelection(page, name)).toBeVisible();
   await before.focus();
   await page.keyboard.press("Tab");
   await expect(field).toBeFocused();
@@ -149,13 +140,7 @@ test("in Inspect a frame's page takes no click and no focus until its replacemen
 test("in Inspect a frame whose mount a later load ended passes the wheel to the canvas, keeps the selection, and takes no click and no focus until Back mounts it again", async ({
   page,
 }) => {
-  await page.goto("/view/example/screens/welcome/");
-  await expect(
-    page.locator(
-      'iframe[data-workspace-frame][data-mokly-frame-state="ready"]',
-    ),
-  ).toHaveCount(4);
-  await openPanelTab(page, "Inspect");
+  await openWelcome(page);
   const field = page
     .frameLocator(HELD)
     .getByRole("textbox", { name: "Workspace name" });
@@ -172,9 +157,9 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
   );
   // A selection in the Desktop frame stays through a press on the held one.
   await page.frameLocator(BEFORE).getByText("Workspace actions").click();
-  await expect(selected(page, "Toolbar")).toBeVisible();
+  await expect(drawnSelection(page, "Toolbar")).toBeVisible();
   await expectHeld(page, field, before);
-  await expect(selected(page, "Toolbar")).toBeVisible();
+  await expect(drawnSelection(page, "Toolbar")).toBeVisible();
   // The wheel over the held frame pans the canvas, and the page keeps its
   // place. Welcome's page is as tall as its frame, so a long page takes its
   // place in history first: the frame has no mount, so it stays held, and
@@ -206,7 +191,7 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
   // new one.
   await page.getByRole("tab", { name: "Inspect", exact: true }).focus();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("img", { name: /selected, /u })).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
   await untilFrameLoads(frame, () =>
     frame.evaluate((iframe: HTMLIFrameElement) =>
       iframe.contentWindow!.history.back(),

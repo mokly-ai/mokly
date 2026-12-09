@@ -1,9 +1,11 @@
 /**
- * Shared steps of the canvas selection specs on the example's Welcome screen:
- * its Toolbar's drawing, a selection's drawing by its name, Inspect's
- * Selection section and its rows, the open screen in Inspect, where a click
- * on a frame selects, and the Toolbar's primary Action, whose link a second
- * click selects.
+ * Shared steps of the canvas selection specs, most of them on the example's
+ * Welcome screen: its Toolbar's drawing, a selection's drawing by its name,
+ * the drawing of any selection, Inspect's Selection section and its rows,
+ * the open screen in a tab of the right panel, Inspect by default, where a
+ * click on a frame selects, the Toolbar's primary Action, whose link a
+ * second click selects, a point of the empty canvas, and the place of the
+ * canvas's section, which a pan moves.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -27,6 +29,14 @@ export function drawnSelection(scope: Page | Locator, name: string): Locator {
     name: new RegExp(`^${escaped} selected, \\d+ by \\d+$`, "u"),
   });
 }
+
+/**
+ * The canvas's drawing of any selection, whatever its name and its size:
+ * the one selection whose marks a pan places, or none once a step clears
+ * the selection.
+ */
+export const anyDrawnSelection = (scope: Page | Locator) =>
+  scope.getByRole("img", { name: /selected, /u });
 
 /** Inspect's Selection section. */
 export const selection = (scope: Page | Locator) =>
@@ -54,9 +64,13 @@ export async function expectElementDetails(
 
 /**
  * Open Welcome on the wide canvas, with each frame's document ready, and
- * select Inspect, where a click on a frame selects.
+ * select a tab of the right panel: Inspect, where a click on a frame
+ * selects, unless a spec names the Browse tab, where a link follows.
  */
-export async function openWelcome(page: Page): Promise<void> {
+export async function openWelcome(
+  page: Page,
+  tab: "Browse" | "Inspect" = "Inspect",
+): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(WELCOME);
   await expect(
@@ -64,7 +78,7 @@ export async function openWelcome(page: Page): Promise<void> {
       'iframe[data-workspace-frame][data-mokly-frame-state="ready"]',
     ),
   ).toHaveCount(4);
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, tab);
 }
 
 /**
@@ -94,3 +108,23 @@ export const primaryAction = (page: Page, frame = canvasFrame("mobile")) =>
  * at each zoom from 25%.
  */
 export const LINK_PADDING = { x: 4, y: 4 } as const;
+
+/** A point of the canvas's stage that no frame and no control covers. */
+export async function emptyCanvasPoint(
+  page: Page,
+): Promise<{ x: number; y: number }> {
+  const stage = (await page.locator(".mbk-canvas-stage").boundingBox())!;
+  const section = (await page.locator(".mbk-canvas-section").boundingBox())!;
+  if (section.x - stage.x > 16)
+    return { x: stage.x + 8, y: stage.y + stage.height / 2 };
+  return { x: stage.x + stage.width / 2, y: stage.y + 8 };
+}
+
+/** The place of the canvas's section on the page, which a pan moves. */
+export async function sectionY(page: Page): Promise<number> {
+  const box = await page
+    .locator("[data-mokly-stage] .mbk-canvas-section")
+    .boundingBox();
+  expect(box).not.toBeNull();
+  return Math.round(box!.y);
+}

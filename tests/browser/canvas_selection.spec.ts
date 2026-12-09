@@ -9,11 +9,13 @@
  * layout's pill names the selection.
  */
 
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
+  anyDrawnSelection,
   clickToolbar,
+  emptyCanvasPoint,
   openWelcome,
   selection,
   toolbar,
@@ -28,15 +30,6 @@ import {
   viewportFrame,
   zoomToTags,
 } from "./workspace_actions.js";
-
-/** A point of the canvas's stage that no frame and no control covers. */
-async function emptyCanvasPoint(page: Page) {
-  const stage = (await page.locator(".mbk-canvas-stage").boundingBox())!;
-  const section = (await page.locator(".mbk-canvas-section").boundingBox())!;
-  if (section.x - stage.x > 16)
-    return { x: stage.x + 8, y: stage.y + stage.height / 2 };
-  return { x: stage.x + stage.width / 2, y: stage.y + 8 };
-}
 
 test("a click in Inspect selects the Toolbar, and Escape or the empty canvas clears it", async ({
   page,
@@ -71,7 +64,7 @@ test("a click in Inspect selects the Toolbar, and Escape or the empty canvas cle
   // Escape acts while focus is in the shell.
   await page.getByRole("tab", { name: "Inspect", exact: true }).focus();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
   await expect(selection(page)).toContainText(
     "Click an element on a frame to inspect it.",
   );
@@ -81,7 +74,7 @@ test("a click in Inspect selects the Toolbar, and Escape or the empty canvas cle
   await expect(toolbar(page)).toBeVisible();
   const point = await emptyCanvasPoint(page);
   await page.mouse.click(point.x, point.y);
-  await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
 });
 
 test("Escape pressed inside a frame clears the Toolbar that a click in it selected", async ({
@@ -94,7 +87,7 @@ test("Escape pressed inside a frame clears the Toolbar that a click in it select
   await page.locator(canvasFrame("mobile")).focus();
   await expect(page.locator(canvasFrame("mobile"))).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("img", { name: /selected, / })).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
   await expect(selection(page)).toContainText(
     "Click an element on a frame to inspect it.",
   );

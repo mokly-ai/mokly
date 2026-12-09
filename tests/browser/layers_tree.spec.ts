@@ -23,7 +23,6 @@ import {
   selectionValue,
 } from "./canvas_selection_actions.js";
 import { layer, layersHead, layersTree } from "./layers_actions.js";
-import { openInspectSheet } from "./sheet_pan_actions.js";
 import { canvasFrame, openPanelTab } from "./workspace_actions.js";
 
 /** The separator between the Layers tree and the details. */
@@ -147,7 +146,7 @@ test("the phone's Inspect sheet draws no separator, and its tree takes up to two
   await page.keyboard.press("End");
   await expect.poll(() => share(page)).toBeGreaterThan(80);
   await page.setViewportSize({ width: 390, height: 844 });
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   await expect(layersTree(page)).toBeVisible();
   await expect(separator(page)).toHaveCount(0);
   // The tree is taller than its cap, so the cap sets its height.

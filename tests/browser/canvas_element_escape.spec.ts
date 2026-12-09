@@ -9,27 +9,20 @@
  * canvas again.
  */
 
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
+  anyDrawnSelection,
   drawnSelection,
   expectElementDetails,
   LINK_PADDING,
   openWelcome,
   primaryAction,
+  sectionY,
   toolbar,
 } from "./canvas_selection_actions.js";
 import { canvasFrame } from "./workspace_actions.js";
-
-/** The place of the canvas's section on the page, which a pan moves. */
-async function sectionY(page: Page): Promise<number> {
-  const box = await page
-    .locator("[data-mokly-stage] .mbk-canvas-section")
-    .boundingBox();
-  expect(box).not.toBeNull();
-  return Math.round(box!.y);
-}
 
 test("an Escape that steps the selection up from an element keeps its frame active, and the Escape that clears the selection ends it", async ({
   page,
@@ -62,7 +55,7 @@ test("an Escape that steps the selection up from an element keeps its frame acti
 
   // No component holds the Toolbar, so Escape clears the selection.
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("img", { name: /selected, /u })).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
   await page.mouse.wheel(0, 60);
   await expect.poll(() => sectionY(page)).toBe(start - 60);
 });

@@ -14,6 +14,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import {
+  anyDrawnSelection,
+  drawnSelection,
+  emptyCanvasPoint,
+  openWelcome,
+  selection,
+} from "./canvas_selection_actions.js";
 import { openPanelTab } from "./panel_actions.js";
 import { canvasFrame, chooseViewport, setFrames } from "./workspace_actions.js";
 
@@ -23,32 +30,11 @@ const WELCOME = /\/view\/example\/screens\/welcome\/(?:\?viewport=mobile)?$/u;
 /** The address of the details screen, which Welcome's links open. */
 const DETAILS = /\/view\/example\/screens\/details\//u;
 
-/** The canvas's drawing of a selected instance of a component. */
-const selected = (page: Page, component: string) =>
-  page.getByRole("img", {
-    name: new RegExp(`^${component} selected, \\d+ by \\d+$`, "u"),
-  });
-
-/** Every selection that the canvas draws. */
-const drawnSelections = (page: Page) =>
-  page.getByRole("img", { name: / selected, / });
-
 /** The Action's View details link in Welcome's Mobile · Light frame. */
 const viewDetails = (page: Page) =>
   page
     .frameLocator(canvasFrame("mobile"))
     .getByRole("link", { name: "View details", exact: true });
-
-/** Open Welcome on the wide canvas, with each frame's document ready. */
-async function openWelcome(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/view/example/screens/welcome/");
-  await expect(
-    page.locator(
-      'iframe[data-workspace-frame][data-mokly-frame-state="ready"]',
-    ),
-  ).toHaveCount(4);
-}
 
 /** Turn Highlight components on with its switch in the Browse tab. */
 async function highlightComponents(page: Page): Promise<Locator> {
@@ -62,31 +48,21 @@ async function highlightComponents(page: Page): Promise<Locator> {
   return toggle;
 }
 
-/** A point of the canvas's stage that no frame and no control covers. */
-async function emptyCanvasPoint(page: Page) {
-  const stage = (await page.locator(".mbk-canvas-stage").boundingBox())!;
-  const section = (await page.locator(".mbk-canvas-section").boundingBox())!;
-  if (section.x - stage.x > 16)
-    return { x: stage.x + 8, y: stage.y + stage.height / 2 };
-  return { x: stage.x + stage.width / 2, y: stage.y + 8 };
-}
-
 test("in Inspect a click or Enter on a link selects its component and does not follow it, and in the Browse tab the link follows", async ({
   page,
 }) => {
   await openWelcome(page);
-  await openPanelTab(page, "Inspect");
   await viewDetails(page).click();
-  await expect(selected(page, "Action")).toBeVisible();
+  await expect(drawnSelection(page, "Action")).toBeVisible();
   await expect(page).toHaveURL(WELCOME);
   // Escape clears the selection, and Enter on the focused link selects the
   // Action again, as a click does.
   await page.getByRole("tab", { name: "Inspect", exact: true }).focus();
   await page.keyboard.press("Escape");
-  await expect(drawnSelections(page)).toHaveCount(0);
+  await expect(anyDrawnSelection(page)).toHaveCount(0);
   await viewDetails(page).focus();
   await page.keyboard.press("Enter");
-  await expect(selected(page, "Action")).toBeVisible();
+  await expect(drawnSelection(page, "Action")).toBeVisible();
   await expect(page).toHaveURL(WELCOME);
 
   await openPanelTab(page, "Browse");
@@ -97,7 +73,7 @@ test("in Inspect a click or Enter on a link selects its component and does not f
 test("a modified or a middle click on a marked link opens a new tab and selects nothing, in the Browse tab and in Inspect", async ({
   page,
 }) => {
-  await openWelcome(page);
+  await openWelcome(page, "Browse");
   for (const tab of ["Browse", "Inspect"] as const) {
     await openPanelTab(page, tab);
     await test.step(`a modified click in ${tab}`, async () => {
@@ -111,17 +87,17 @@ test("a modified or a middle click on a marked link opens a new tab and selects 
       await (await opened).close();
     });
     await expect(page).toHaveURL(WELCOME);
-    await expect(drawnSelections(page)).toHaveCount(0);
+    await expect(anyDrawnSelection(page)).toHaveCount(0);
   }
-  await expect(
-    page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("Click an element on a frame to inspect it.");
+  await expect(selection(page)).toContainText(
+    "Click an element on a frame to inspect it.",
+  );
 });
 
 test("in the Browse tab Highlight components only draws, so a link inside a highlighted component follows", async ({
   page,
 }) => {
-  await openWelcome(page);
+  await openWelcome(page, "Browse");
   await highlightComponents(page);
   await viewDetails(page).click();
   await expect(page).toHaveURL(DETAILS);
@@ -130,7 +106,7 @@ test("in the Browse tab Highlight components only draws, so a link inside a high
 test("in the Browse tab a highlight label takes the clicks over it, also over a page link, and selects its component and Inspect, whose name tag takes the label's place, so focus moves to the Inspect tab", async ({
   page,
 }) => {
-  await openWelcome(page);
+  await openWelcome(page, "Browse");
   // Mobile · Light alone fits at a zoom that shows the labels.
   await chooseViewport(page, "mobile");
   await setFrames(page, { dark: false });
@@ -149,7 +125,7 @@ test("in the Browse tab a highlight label takes the clicks over it, also over a 
   await label.click({ position: covered });
   const inspect = page.getByRole("tab", { name: "Inspect", exact: true });
   await expect(inspect).toHaveAttribute("aria-selected", "true");
-  await expect(selected(page, "Toolbar")).toBeVisible();
+  await expect(drawnSelection(page, "Toolbar")).toBeVisible();
   await expect(page).toHaveURL(WELCOME);
   // The Toolbar's name tag takes the place of the pressed label, so focus
   // moves to the tab that the press selected.
@@ -163,7 +139,7 @@ test("in the Browse tab a highlight label takes the clicks over it, also over a 
   await page.keyboard.press("Escape");
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
   await expect(inspect).toBeFocused();
-  await expect(selected(page, "Toolbar")).toBeVisible();
+  await expect(drawnSelection(page, "Toolbar")).toBeVisible();
 });
 
 test("in the Browse tab a frame's label selects its frame, an Escape that ends Highlight components keeps it, and Escape or the empty canvas clears it", async ({

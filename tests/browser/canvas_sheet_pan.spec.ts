@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { anyDrawnSelection } from "./canvas_selection_actions.js";
 import { chooseLayer, expectMarkedRowRoom } from "./layers_actions.js";
 import {
   openInspectFold,
@@ -16,9 +17,6 @@ import {
   highlightLabels,
   marks,
   MEMBERS,
-  openBrowseSheet,
-  openInspectSheet,
-  selection,
 } from "./sheet_pan_actions.js";
 import { awaitViewerWork } from "./viewer_work.js";
 
@@ -28,7 +26,7 @@ test("a Layers row pressed in the expanded Inspect sheet lowers the sheet and pa
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   await page.getByRole("button", { name: "Expand panel" }).click();
   await expect(
     page.getByRole("button", { name: "Make panel compact" }),
@@ -48,7 +46,7 @@ test("an element row pressed in the expanded Inspect sheet lowers the sheet and 
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   await page.getByRole("button", { name: "Expand panel" }).click();
   await chooseLayer(page, "div.member", [
     "Workspace panel · workspace-panel",
@@ -57,8 +55,8 @@ test("an element row pressed in the expanded Inspect sheet lowers the sheet and 
   await expect(
     page.getByRole("button", { name: "Expand panel" }),
   ).toBeVisible();
-  await expect(selection(page)).toHaveAccessibleName(
-    /^div\.member selected, /u,
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^div\.member selected, \d+ by \d+$/u,
   );
   await expectMarksAboveSheet(page);
   await expectMarkedRowRoom(page);
@@ -68,13 +66,13 @@ test("the pill opens the sheet over a tapped selection and pans its marks above 
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   await page.getByRole("button", { name: "Close panel" }).click();
   await page
     .frameLocator('iframe[data-workspace-frame="mobile"]:visible')
     .getByText("Priya Nair")
     .click();
-  await expect(selection(page)).toHaveAccessibleName(
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
     "Workspace member selected, 316 by 68",
   );
   // The tap selects in place: with no sheet open, the canvas stays.
@@ -88,7 +86,7 @@ test("a Layers row of an instance taller than the strip pans until its name tag 
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   await chooseLayer(page, "Workspace panel · workspace-panel");
   await expectOwnTopAtBar(page);
   // Its lower part stays under the sheet.
@@ -101,15 +99,15 @@ test("a tap on the canvas above the open sheet selects in place and does not pan
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   // The Members panel's head stands above the sheet; its marks do not fit
   // the strip, so a pan would bring its name tag to the entry bar.
   await page
     .frameLocator('iframe[data-workspace-frame="mobile"]:visible')
     .getByRole("heading", { name: "Members" })
     .click();
-  await expect(selection(page)).toHaveAccessibleName(
-    /^Workspace panel selected/u,
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Workspace panel selected, \d+ by \d+$/u,
   );
   const tapped = await marks(page);
   expect(tapped.own).toBeGreaterThan((await barBottom(page)) + 100);
@@ -129,7 +127,7 @@ test("a Used by link in the open Inspect sheet pans the instance that its route 
   page,
 }) => {
   await page.goto("/view/example/components/workspace-member/");
-  await openInspectSheet(page);
+  await openPanelTab(page, "Inspect");
   const usage = await openInspectFold(page, "usage");
   await usage
     .getByRole("link", { name: "Team members", exact: true })
@@ -138,8 +136,8 @@ test("a Used by link in the open Inspect sheet pans the instance that its route 
   await expect(page).toHaveURL(
     /\/view\/example\/team\/members\/\?.*instance=/u,
   );
-  await expect(selection(page)).toHaveAccessibleName(
-    /^Workspace member selected, /u,
+  await expect(anyDrawnSelection(page)).toHaveAccessibleName(
+    /^Workspace member selected, \d+ by \d+$/u,
   );
   await expectMarksAboveSheet(page);
 });
@@ -148,7 +146,7 @@ test("with Highlight components on, the highlight labels count as marks of the s
   page,
 }) => {
   await page.goto(MEMBERS);
-  await openBrowseSheet(page);
+  await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {
     name: "Highlight components",
     exact: true,
