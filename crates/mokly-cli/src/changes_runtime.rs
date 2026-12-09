@@ -6,6 +6,8 @@ use std::sync::Arc;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildError;
+use mokly_cli::build_base_reports::BaseReports;
+use mokly_cli::build_early::EarlyBase;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::fixed;
 use mokly_cli::grammar::Build;
@@ -13,7 +15,9 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::render_counts::CountedComparison;
 use mokly_cli::static_build::{Phase, Phases};
-use mokly_compare::base_render::{Changes, ChangesService, GitSourceFactory, selected_base};
+use mokly_compare::base_render::{
+    BuildBase, Changes, ChangesService, GitSourceFactory, LateHead, WorkingBase, selected_base,
+};
 use mokly_compare::base_selection::{BaseLookup, GitBaseLookup, PinnedBase};
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison::Engine;
@@ -45,7 +49,10 @@ pub(super) fn service(
     pinned: Option<Arc<PinnedBase>>,
     phases: Arc<dyn Phases>,
     install_scripts: Option<bool>,
-) -> Arc<dyn ChangesService> {
+    reports: Arc<BaseReports>,
+) -> Arc<PhasedChanges> {
+    let cancellation = reports.cancellation(cancellation);
+    let phases = reports.phases(phases);
     let token: Arc<dyn control::Cancellation> = Arc::new(GitCancellation {
         command: cancellation.clone(),
         token: Token::default(),
@@ -61,7 +68,7 @@ pub(super) fn service(
         }),
         None => engine,
     };
-    let changes = Arc::new(Changes {
+    let changes = Changes {
         lookup: Arc::new(GitBaseLookup {
             repositories: repositories(token.clone()),
         }),
@@ -80,16 +87,17 @@ pub(super) fn service(
             dependencies: Arc::new(NativeDependencies {
                 routing: None,
                 cancellation: token,
-                reporter: services.reporter.clone(),
+                reporter: reports.reporter(services.reporter.clone()),
             }),
         }),
         comparison,
         steps: Arc::new(PhaseSteps(phases.clone())),
-    });
+    };
     Arc::new(PhasedChanges {
         changes,
         phases,
         install_scripts,
+        reports,
     })
 }
 
@@ -131,17 +139,38 @@ fn repositories(token: Arc<dyn control::Cancellation>) -> Arc<dyn Repositories> 
     })
 }
 
-struct PhasedChanges {
-    changes: Arc<dyn ChangesService>,
+pub(super) struct PhasedChanges {
+    changes: Changes,
     phases: Arc<dyn Phases>,
     install_scripts: Option<bool>,
+    reports: Arc<BaseReports>,
 }
+
+impl EarlyBase for PhasedChanges {
+    fn reports(&self) -> &BaseReports {
+        &self.reports
+    }
+
+    fn prepare(
+        &self,
+        config: &ResolvedConfig,
+        base: Option<&str>,
+        head: &dyn LateHead,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<BuildBase> {
+        self.phases
+            .start(Phase::Comparing(selected_base(config, base).into()));
+        self.changes
+            .prepare_for_build_late(config, base, self.install_scripts, head, warnings)
+    }
+}
+
 impl ChangesService for PhasedChanges {
     fn prepare_build(
         &self,
-        mut working: mokly_compare::base_render::WorkingBase<'_>,
+        mut working: WorkingBase<'_>,
         warnings: &mut Vec<Warning>,
-    ) -> Result<mokly_compare::base_render::BuildBase> {
+    ) -> Result<BuildBase> {
         self.phases.start(Phase::Comparing(
             selected_base(working.config, working.base).into(),
         ));

@@ -24,16 +24,23 @@ pub(crate) struct PreparedHead {
 }
 
 impl CatalogueBuild {
-    pub(crate) fn prepare_head(
+    pub(crate) fn load_config(
         &self,
         cwd: &Path,
         options: &Build,
-    ) -> Result<PreparedHead, BuildError> {
+    ) -> Result<ResolvedConfig, BuildError> {
         self.checkpoint()?;
-        let config = match self.config.load(cwd, options.common.config.as_deref()) {
-            Ok(config) => config,
-            Err(source) => return Err(BuildError::Catalogue { source }),
-        };
+        match self.config.load(cwd, options.common.config.as_deref()) {
+            Ok(config) => Ok(config),
+            Err(source) => Err(BuildError::Catalogue { source }),
+        }
+    }
+
+    pub(crate) fn prepare_head(
+        &self,
+        config: ResolvedConfig,
+        options: &Build,
+    ) -> Result<PreparedHead, BuildError> {
         self.checkpoint()?;
         let output = mokly_static::location::output(&config, options.out.as_deref());
         let prepared = match self.catalogue.prepare(&config, Some(&output)) {
@@ -128,14 +135,23 @@ impl CatalogueBuild {
         options: &Build,
         stage: Option<&mut dyn PassStage>,
     ) -> Result<PreparedBuild, BuildError> {
-        let head = self.prepare_head(cwd, options)?;
+        let (head, base) = match (options.no_changes, &self.early) {
+            (false, Some(early)) => {
+                let (head, base) = self.prepare_together(cwd, options, early.as_ref())?;
+                (head, Some(base))
+            }
+            _ => (
+                self.prepare_head(self.load_config(cwd, options)?, options)?,
+                None,
+            ),
+        };
         let prepared = if options.no_changes {
             let (generation, rendered) = self.capture_head(&head)?;
             self.checkpoint()?;
             tracing::info_span!("changes.classify", status = "ok")
                 .in_scope(|| head.complete(generation, rendered, BuildChanges::Disabled, None))
         } else {
-            self.compare_head(head, options, stage)?
+            self.compare_head(head, options, stage, base)?
         };
         self.checkpoint()?;
         prepared.strict(options.strict)

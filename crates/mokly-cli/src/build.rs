@@ -18,6 +18,7 @@ use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_model::axes::EntryKind;
 use thiserror::Error;
 
+use crate::build_early::EarlyBase;
 use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
 use crate::fixed;
@@ -178,6 +179,8 @@ pub trait BuildService: Send + Sync {
 pub struct CatalogueBuild {
     /// Shared base preparation and comparison service.
     pub changes: Arc<dyn ChangesService>,
+    /// Starts static base preparation when the head preparation starts.
+    pub early: Option<Arc<dyn EarlyBase>>,
     /// Static builds capture all explicit inputs before document callbacks run.
     pub inputs: Option<Arc<dyn mokly_static::fingerprint::InputTree>>,
     /// Cancellation state checked at every build phase.

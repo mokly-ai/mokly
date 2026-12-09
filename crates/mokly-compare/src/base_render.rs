@@ -24,6 +24,10 @@ use crate::git_tree::GitTree;
 use crate::source_failures::SourceFailures;
 use crate::sources::{GitSources, Sources};
 
+pub use self::late::{LateBaseRequest, LateHead};
+
+mod late;
+
 /// Both source interfaces pin one immutable index and cancellation generation.
 #[derive(Clone)]
 pub struct HistoricalSources {
@@ -118,7 +122,7 @@ impl BaseSourceFactory for GitSourceFactory {
 /// Base render inputs. A sidecar provider can acquire extraction and dependency leases here.
 pub struct BaseRequest<'a> {
     /// Current generation whose completed inputs govern historical dependency warnings.
-    pub head: &'a dyn RenderGeneration,
+    pub head: Option<&'a dyn RenderGeneration>,
     /// Current configuration locates the same config file in the historical tree.
     pub working_config: &'a ResolvedConfig,
     /// Validated repository, shared with source and dependency preparation.
@@ -153,6 +157,15 @@ pub trait BaseProvider: Send + Sync {
 
     /// Load current-version definitions and render through the common generation interface.
     fn prepare(&self, request: &BaseRequest<'_>) -> BasePreparationResult;
+
+    /// Prepare the base when the working generation may still be in progress.
+    fn prepare_late(&self, request: &LateBaseRequest<'_>) -> BasePreparationResult {
+        let head = request
+            .late
+            .wait()
+            .ok_or_else(|| BasePreparationError::new(false, Error::Cancelled))?;
+        self.prepare(&request.with_head(Some(head.as_ref())))
+    }
 
     /// Keep a successful capture and detach it from the preparing classification.
     /// Return its reader, or None when this provider retains no base.

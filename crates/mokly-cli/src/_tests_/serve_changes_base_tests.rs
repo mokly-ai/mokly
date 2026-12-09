@@ -127,7 +127,7 @@ fn prepare_base(
     };
     let config = config();
     provider.prepare(&BaseRequest {
-        head: &Unimock::new(()),
+        head: Some(&Unimock::new(())),
         working_config: &config,
         repository: Arc::new(Unimock::new(())),
         commit: ObjectId::parse(&"a".repeat(40)).unwrap(),
@@ -167,7 +167,7 @@ fn failed_graph_preparation_retains_only_its_dependency_warning() {
     };
     let config = config();
     let result = provider.prepare(&BaseRequest {
-        head: &Unimock::new(()),
+        head: Some(&Unimock::new(())),
         working_config: &config,
         repository: Arc::new(Unimock::new(())),
         commit: ObjectId::parse(&"a".repeat(40)).unwrap(),

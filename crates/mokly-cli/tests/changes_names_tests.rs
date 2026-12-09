@@ -35,6 +35,8 @@ mod base_render_admission;
 mod bundle_runtime;
 #[path = "../src/changes_base.rs"]
 mod changes_base;
+#[path = "../src/changes_base_late.rs"]
+mod changes_base_late;
 #[path = "../src/changes_base_sources.rs"]
 mod changes_base_sources;
 #[path = "../src/changes_freshness.rs"]
@@ -162,6 +164,7 @@ fn inspect(root: &Path) {
     let config = loader.load(root, common.config.as_deref()).unwrap();
     let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
     let diagnostics = Arc::new(ProbeDiagnostics::default());
+    let reports = Arc::default();
     let services = one_shot_runtime::one_shot_services(
         tree.clone(),
         root,
@@ -178,10 +181,12 @@ fn inspect(root: &Path) {
                 columns: 120,
             },
             redactor: Arc::new(Redactor::default()),
+            base_reports: Arc::clone(&reports),
         },
     )
     .unwrap();
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         inputs: None,
         changes: changes_runtime::service(
             &services,
@@ -204,6 +209,7 @@ fn inspect(root: &Path) {
             .unwrap(),
             diagnostics.clone(),
             None,
+            reports,
         ),
         cancellation,
         config: loader,

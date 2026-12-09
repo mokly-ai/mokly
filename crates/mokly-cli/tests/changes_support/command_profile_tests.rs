@@ -144,6 +144,7 @@ fn one_shot(root: &Path) -> Services {
             phases: Arc::new(ProbeDiagnostics::default()),
             style: style(),
             redactor: Arc::new(Redactor::default()),
+            base_reports: Arc::default(),
         },
     )
     .unwrap()

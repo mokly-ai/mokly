@@ -3,6 +3,8 @@
 #![warn(unreachable_pub)]
 
 pub mod build;
+pub mod build_base_reports;
+pub mod build_early;
 pub mod build_output;
 pub mod cancellation;
 pub mod cancelled_work;

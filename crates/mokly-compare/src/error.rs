@@ -120,6 +120,9 @@ pub enum Error {
 /// Internal adapter source errors.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// HTML base validation needs a completed head.
+    #[error("the head generation is missing during HTML base preparation")]
+    MissingHeadForHtmlBase,
     /// A before-view projection requires usage from an earlier view read.
     #[error("before view usage is missing for {route}")]
     MissingViewUsage {

@@ -148,6 +148,7 @@ fn build_passes_the_default_output_and_counts_validated_variants() {
         .returns(Ok(prepared(Vec::new())))));
     let (graphs, _guards) = graphs(Vec::new());
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(capture_head())),
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
@@ -181,6 +182,7 @@ fn strict_build_keeps_warnings_and_resolves_output_from_config() {
     ));
     let (graphs, _guards) = graphs(vec![warning.clone()]);
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(capture_head())),
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
@@ -211,6 +213,7 @@ fn a_loader_failure_preserves_the_typed_error_without_preparing_a_catalogue() {
             )))),
     ));
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(())),
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
@@ -248,6 +251,7 @@ fn an_interrupt_after_html_preparation_cancels_before_graph_creation() {
             })),
     ));
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(())),
         inputs: None,
         config: loader,

@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
+use mokly_git::identity::ObjectId;
 use mokly_graph::types::RenderGeneration;
 
 use crate::base_for_build::WorkingBase;
 use crate::base_reader::BaseReader;
-use crate::base_render::{BaseRequest, Changes, PreparedBase};
+use crate::base_render::{BasePreparationResult, BaseRequest, Changes, PreparedBase};
 use crate::base_retention::{BaseRetentionRequest, BaseReuse, KeptBase};
 use crate::comparison_steps::{Step, Steps};
 use crate::comparison_types::{ComparisonRequest, ComparisonResult};
@@ -120,7 +121,7 @@ impl Changes {
         };
         let failures = sources.failures.clone();
         let prepared = self.provider.prepare(&BaseRequest {
-            head: request.head,
+            head: Some(request.head),
             working_config: request.working_config,
             repository: request.selected.repository.clone(),
             commit: commit.clone(),
@@ -128,20 +129,7 @@ impl Changes {
             install_scripts: request.install_scripts,
             steps,
         });
-        let scripts_off = prepared
-            .as_ref()
-            .map_or_else(|error| error.scripts_off, |base| base.scripts_off);
-        if let Some(source) = failures.failure() {
-            return Err(base_error(
-                &commit.to_string(),
-                scripts_off,
-                Error::SourceFailure { source },
-            ));
-        }
-        match prepared {
-            Ok(base) => Ok(BasePreparation { base, failures }),
-            Err(error) => Err(base_error(&commit.to_string(), scripts_off, *error.source)),
-        }
+        finish_preparation(commit, prepared, failures)
     }
 
     fn capture_and_keep(
@@ -247,6 +235,27 @@ impl Changes {
             }),
             prepare: false,
         }
+    }
+}
+
+pub(crate) fn finish_preparation(
+    commit: &ObjectId,
+    prepared: BasePreparationResult,
+    failures: Arc<dyn SourceFailures>,
+) -> Result<BasePreparation> {
+    let scripts_off = prepared
+        .as_ref()
+        .map_or_else(|error| error.scripts_off, |base| base.scripts_off);
+    if let Some(source) = failures.failure() {
+        return Err(base_error(
+            &commit.to_string(),
+            scripts_off,
+            Error::SourceFailure { source },
+        ));
+    }
+    match prepared {
+        Ok(base) => Ok(BasePreparation { base, failures }),
+        Err(error) => Err(base_error(&commit.to_string(), scripts_off, *error.source)),
     }
 }
 

@@ -191,7 +191,7 @@ fn native_base_success_keeps_scripts_off_after_a_tier_two_install() {
     };
     let prepared = provider
         .prepare(&BaseRequest {
-            head: &Unimock::new(()),
+            head: Some(&Unimock::new(())),
             working_config: &config,
             repository: Arc::new(Unimock::new(
                 RepositoryMock::checkout_identity

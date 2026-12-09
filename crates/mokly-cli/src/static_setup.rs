@@ -6,6 +6,7 @@ use std::sync::Arc;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::build::BuildError;
+use mokly_cli::build_base_reports::BaseReports;
 use mokly_cli::grammar::Build;
 use mokly_compare::base_selection::PinnedBase;
 use mokly_model::output::artifact::File;
@@ -30,8 +31,13 @@ pub(super) fn setup(
     context: &Context,
     config: &ResolvedConfig,
     tree: Arc<dyn SourceTree>,
+    reports: Arc<BaseReports>,
 ) -> Result<Setup, BuildError> {
-    let pinned = changes_runtime::pin(config, options, context.cancellation.clone())?;
+    let pinned = changes_runtime::pin(
+        config,
+        options,
+        reports.cancellation(context.cancellation.clone()),
+    )?;
     let assets: &dyn ViewerAssets = &PackageAssets {
         tree: Arc::new(WorkingTree),
     };
@@ -60,6 +66,7 @@ pub(super) fn setup(
             phases: context.phases.clone(),
             style: context.style.clone(),
             redactor: context.redactor.clone(),
+            base_reports: reports,
         },
     ) {
         Ok(services) => services,

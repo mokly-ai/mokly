@@ -43,6 +43,7 @@ fn strict_reports_head_and_base_preparation_warnings_after_classification() {
     };
     let (graphs, _guards) = graphs(vec![head.clone()]);
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
         config: Arc::new(Unimock::new(

@@ -9,8 +9,8 @@ use mokly_graph::session::Session;
 use mokly_graph::types::{RenderGeneration, RenderSummary};
 use mokly_model::material::catalogue_key;
 
-use crate::base_classification::{BasePreparation, base_error};
-use crate::base_render::{Changes, selected_base};
+use crate::base_classification::{BasePreparation, base_error, finish_preparation};
+use crate::base_render::{Changes, LateBaseRequest, LateHead, selected_base};
 use crate::base_retention::BaseRetentionRequest;
 use crate::base_selection::PinnedBase;
 use crate::build_comparison::{CompletedPass, PassFailure, PassInput, PassSink};
@@ -37,16 +37,7 @@ impl WorkingBase<'_> {
             selected,
             working_config: self.config,
             head: self.head,
-            install_scripts: self
-                .install_scripts
-                .or_else(|| {
-                    self.config
-                        .input
-                        .review
-                        .as_ref()
-                        .and_then(|review| review.base_install_scripts)
-                })
-                .unwrap_or(false),
+            install_scripts: install_base_scripts(self.config, self.install_scripts),
         }
     }
 
@@ -57,6 +48,18 @@ impl WorkingBase<'_> {
             catalogue_identity: catalogue_key(&relative(&self.config.file, &self.config.repo_root)),
         }
     }
+}
+
+fn install_base_scripts(config: &ResolvedConfig, install_scripts: Option<bool>) -> bool {
+    install_scripts
+        .or_else(|| {
+            config
+                .input
+                .review
+                .as_ref()
+                .and_then(|review| review.base_install_scripts)
+        })
+        .unwrap_or(false)
 }
 
 /// A pinned base ready for the static stream to validate its views.
@@ -119,14 +122,7 @@ impl Changes {
         working: &WorkingBase<'_>,
         warnings: &mut Vec<Warning>,
     ) -> Result<Arc<PinnedBase>> {
-        self.steps.step(Step::Reading);
-        let selected = match &self.pinned {
-            Some(pinned) => pinned.clone(),
-            None => self.lookup.pin(
-                &working.config.repo_root,
-                selected_base(working.config, working.base),
-            )?,
-        };
+        let selected = self.pin_for_preparation(working.config, working.base)?;
         warnings.extend(ignored_modules::warnings(
             selected.repository.as_ref(),
             working.config,
@@ -148,12 +144,85 @@ impl Changes {
             Arc::new(PreparationSteps(self.steps.clone())),
         )?;
         span.record("status", "ok");
-        Ok(BuildBase {
-            request: working.comparison(&selected),
+        Ok(self.build_base(working.comparison(&selected), prepared))
+    }
+
+    /// Prepare the base for a static view pass beside the working preparation.
+    pub fn prepare_for_build_late(
+        &self,
+        config: &ResolvedConfig,
+        base: Option<&str>,
+        install_scripts: Option<bool>,
+        late: &dyn LateHead,
+        warnings: &mut Vec<Warning>,
+    ) -> Result<BuildBase> {
+        let selected = self.pin_for_preparation(config, base)?;
+        let prepared = self.prepare_selected_late(config, &selected, install_scripts, late);
+        let head = late.wait().ok_or(Error::Cancelled)?;
+        warnings.extend(ignored_modules::warnings(
+            selected.repository.as_ref(),
+            config,
+            head.as_ref(),
+        )?);
+        let working = WorkingBase {
+            config,
+            base,
+            head: head.as_ref(),
+            install_scripts,
+        };
+        Ok(self.build_base(working.comparison(&selected), prepared?))
+    }
+
+    fn prepare_selected_late(
+        &self,
+        config: &ResolvedConfig,
+        selected: &PinnedBase,
+        install_scripts: Option<bool>,
+        late: &dyn LateHead,
+    ) -> Result<BasePreparation> {
+        let span = tracing::info_span!("review.base-tree", action = "prepare", status = "error");
+        let _scope = span.enter();
+        let sources = self.sources.create(
+            selected.repository.clone(),
+            selected.commit.clone(),
+            &config.repo_root,
+        )?;
+        let failures = sources.failures.clone();
+        let prepared = self.provider.prepare_late(&LateBaseRequest {
+            late,
+            working_config: config,
+            repository: selected.repository.clone(),
+            commit: selected.commit.clone(),
+            sources,
+            install_scripts: install_base_scripts(config, install_scripts),
+            steps: Arc::new(PreparationSteps(self.steps.clone())),
+        });
+        let prepared = finish_preparation(&selected.commit, prepared, failures)?;
+        span.record("status", "ok");
+        Ok(prepared)
+    }
+
+    fn pin_for_preparation(
+        &self,
+        config: &ResolvedConfig,
+        base: Option<&str>,
+    ) -> Result<Arc<PinnedBase>> {
+        self.steps.step(Step::Reading);
+        match &self.pinned {
+            Some(pinned) => Ok(pinned.clone()),
+            None => self
+                .lookup
+                .pin(&config.repo_root, selected_base(config, base)),
+        }
+    }
+
+    fn build_base(&self, request: ComparisonRequest, prepared: BasePreparation) -> BuildBase {
+        BuildBase {
+            request,
             prepared,
             comparison: self.comparison.clone(),
             steps: self.steps.clone(),
-        })
+        }
     }
 }
 

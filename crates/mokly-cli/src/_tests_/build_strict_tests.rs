@@ -59,6 +59,7 @@ fn ready(warnings: Vec<Warning>) -> ComparisonResult {
 /// Settle a strict build whose pass has returned head and comparison warnings.
 fn strict_build(head: Vec<Warning>, base: Vec<Warning>) -> Result<BuildSummary, BuildError> {
     let service = CatalogueBuild {
+        early: None,
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
         config: Arc::new(Unimock::new(())),

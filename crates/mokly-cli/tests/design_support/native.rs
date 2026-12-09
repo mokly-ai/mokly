@@ -51,6 +51,7 @@ impl Session {
         let loader = Arc::new(Loader { tree: tree.clone() });
         let config = loader.load(root, common.config.as_deref()).unwrap();
         let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
+        let reports = Arc::default();
         let services = one_shot_runtime::one_shot_services(
             tree.clone(),
             root,
@@ -67,6 +68,7 @@ impl Session {
                     columns: 120,
                 },
                 redactor: Arc::new(Redactor::default()),
+                base_reports: Arc::clone(&reports),
             },
         )
         .unwrap();
@@ -77,6 +79,7 @@ impl Session {
         });
         let graphs: Arc<dyn GraphFactory> = services.runtime.clone();
         let service = CatalogueBuild {
+            early: None,
             inputs: None,
             changes: changes_runtime::service(
                 &services,
@@ -99,6 +102,7 @@ impl Session {
                 .unwrap(),
                 Arc::new(ProbeDiagnostics),
                 common.base_install_scripts_override(),
+                reports,
             ),
             cancellation,
             config: loader.clone(),

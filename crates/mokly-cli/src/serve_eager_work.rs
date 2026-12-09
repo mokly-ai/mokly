@@ -122,7 +122,7 @@ impl PreparationWork for NativePreparation {
         });
         let result = context.services.provider.validate_sources(
             &BaseRequest {
-                head: head.as_ref(),
+                head: Some(head.as_ref()),
                 working_config: &self.config,
                 repository: context.selected.repository.clone(),
                 commit: context.selected.commit.clone(),

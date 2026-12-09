@@ -172,7 +172,7 @@ pub(super) fn prepare(
         authored_inputs: Vec::new(),
     };
     base.prepare(&BaseRequest {
-        head: &Unimock::new(()),
+        head: Some(&Unimock::new(())),
         working_config: &config,
         repository: Arc::new(Unimock::new(
             RepositoryMock::checkout_identity

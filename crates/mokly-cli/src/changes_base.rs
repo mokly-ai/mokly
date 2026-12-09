@@ -10,14 +10,12 @@ use mokly_catalogue::preparation::Builder;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::version::VERSION;
 use mokly_compare::base_freshness::Freshness;
-use mokly_compare::base_render::{
-    BasePreparationError, BasePreparationResult, BaseProvider, BaseRequest, PreparedBase,
-};
+use mokly_compare::base_render::{BasePreparationResult, BaseRequest, PreparedBase};
 use mokly_compare::base_sources::BaseSourcesRequest;
 use mokly_compare::base_vite_env;
 use mokly_compare::comparison_steps::Step;
 use mokly_compare::dependency_types::Tier;
-use mokly_compare::error::{Error, Result};
+use mokly_compare::error::{Error, InternalError, Result};
 use mokly_git::identity::ObjectId;
 use mokly_git::repository::Repository;
 use mokly_git::source_key::CheckoutIdentity;
@@ -44,12 +42,6 @@ pub(super) struct NativeBase {
     pub(super) freshness: Option<Arc<dyn Freshness>>,
 }
 
-impl BaseProvider for NativeBase {
-    fn prepare(&self, request: &BaseRequest<'_>) -> BasePreparationResult {
-        self.admit(self.validate(request)?)
-    }
-}
-
 impl NativePhases for NativeBase {
     fn admit(&self, prepared: PreparedBase) -> BasePreparationResult {
         let mut admitted = self
@@ -60,16 +52,10 @@ impl NativePhases for NativeBase {
     }
 
     fn validate(&self, request: &BaseRequest<'_>) -> BasePreparationResult {
-        let checkout = match self.checkout(request.repository.as_ref(), &request.commit) {
-            Ok(checkout) => checkout,
-            Err(source) => return Err(BasePreparationError::new(false, source)),
-        };
-        let sources = match self.sources(&request.source_request(), checkout, None) {
-            Ok(sources) => sources,
-            Err(source) => return Err(BasePreparationError::new(false, source)),
-        };
+        let sources = self.read_sources(&request.source_request())?;
         self.validate_sources(request, sources)
     }
+
     fn checkout(
         &self,
         repository: &dyn Repository,
@@ -92,20 +78,17 @@ impl NativePhases for NativeBase {
         request: &BaseRequest<'_>,
         sources: NativeSources,
     ) -> BasePreparationResult {
-        let mut scripts_off = false;
-        match self.prepare_generation(request, &mut scripts_off, sources) {
-            Ok(prepared) => Ok(prepared),
-            Err(source) => Err(BasePreparationError::new(scripts_off, source)),
-        }
+        self.validate_with_usage(request, sources, None)
     }
 }
 
 impl NativeBase {
-    fn prepare_generation(
+    pub(super) fn prepare_generation(
         &self,
         request: &BaseRequest<'_>,
         scripts_off: &mut bool,
         sources: NativeSources,
+        unmapped: Option<&[String]>,
     ) -> Result<PreparedBase> {
         if self.cancellation.requested() {
             return Err(Error::Cancelled);
@@ -118,12 +101,21 @@ impl NativeBase {
             dependencies,
         } = sources;
         let (base, selection, warning) = if let Some(dependencies) = dependencies {
+            let directories = self.runtime.dependency_usage.directories();
+            let current;
+            let unmapped = match unmapped {
+                Some(directories) => directories,
+                None => {
+                    current = self.runtime.dependency_usage.unmapped_directories();
+                    &current
+                }
+            };
             let prepared = self.dependencies.prepare(
                 request,
                 &config,
                 &SelectionRequest {
-                    directories: &self.runtime.dependency_usage.directories(),
-                    unmapped: &self.runtime.dependency_usage.unmapped_directories(),
+                    directories: &directories,
+                    unmapped,
                     record: checkout.is_some(),
                 },
                 dependencies,
@@ -135,6 +127,7 @@ impl NativeBase {
                 &config,
                 &request
                     .head
+                    .ok_or(InternalError::MissingHeadForHtmlBase)?
                     .catalogue()
                     .dependency_directories
                     .iter()

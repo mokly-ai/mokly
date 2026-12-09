@@ -15,6 +15,7 @@ use mokly_static::assembly_pass::ViewOutput;
 use mokly_static::error;
 
 use crate::build::{BuildChanges, BuildError, CatalogueBuild, PassStage, PreparedBuild};
+use crate::build_early::BaseSelection;
 use crate::build_prepare::PreparedHead;
 use crate::changes_diagnostics;
 use crate::grammar::Build;
@@ -26,18 +27,25 @@ impl CatalogueBuild {
         head: PreparedHead,
         options: &Build,
         stage: Option<&mut dyn PassStage>,
+        early: Option<BaseSelection>,
     ) -> Result<PreparedBuild, BuildError> {
         self.checkpoint()?;
-        let mut warnings = Vec::new();
-        let selection = self.changes.prepare_build(
-            WorkingBase {
-                config: &head.config,
-                base: options.common.base.as_deref(),
-                head: head.generation.as_ref(),
-                install_scripts: options.common.base_install_scripts_override(),
-            },
-            &mut warnings,
-        );
+        let BaseSelection {
+            result: selection,
+            warnings,
+        } = early.unwrap_or_else(|| {
+            let mut warnings = Vec::new();
+            let result = self.changes.prepare_build(
+                WorkingBase {
+                    config: &head.config,
+                    base: options.common.base.as_deref(),
+                    head: head.generation.as_ref(),
+                    install_scripts: options.common.base_install_scripts_override(),
+                },
+                &mut warnings,
+            );
+            BaseSelection { result, warnings }
+        });
         self.checkpoint()?;
         let (generation, mut rendered, comparison, views) = match selection {
             Ok(base) => {

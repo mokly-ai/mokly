@@ -14,6 +14,7 @@ mod base_render_admission;
 mod bundle_runtime;
 mod cache_directory;
 mod changes_base;
+mod changes_base_late;
 mod changes_base_sources;
 mod changes_freshness;
 mod changes_runtime;

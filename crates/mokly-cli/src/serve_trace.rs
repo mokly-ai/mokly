@@ -166,17 +166,27 @@ where
         }
     }
     fn on_event(&self, event: &Event<'_>, context: Context<'_, S>) {
-        let mut fields = Fields::default();
+        let target = event.metadata().target();
+        let mut fields = Fields {
+            base_speculation: target == "mokly::build_base",
+            ..Fields::default()
+        };
         event.record(&mut fields);
         if let Some(line) = fields.sidecar_timing {
             let line = Message::new().input(line).fixed(fixed!("\n"));
             self.terminal.stderr(&self.redactor.redact(&line));
             return;
         }
-        if event.metadata().target() == "mokly::render_store"
+        let stage = match target {
+            "mokly::render_store" => Some("render.store"),
+            "mokly::build_base" => Some("review.base-speculation"),
+            "mokly::base_install_prefetch" => Some("review.base-install-prefetch"),
+            _ => None,
+        };
+        if let Some(stage) = stage
             && fields.values.get("event").is_some()
         {
-            let mut record = json!({"schemaVersion":1,"session":self.session,"pid":std::process::id(),"role":"core","stage":"render.store","id":self.next.fetch_add(1, Ordering::SeqCst),"elapsedMs":self.elapsed()});
+            let mut record = json!({"schemaVersion":1,"session":self.session,"pid":std::process::id(),"role":"core","stage":stage,"id":self.next.fetch_add(1, Ordering::SeqCst),"elapsedMs":self.elapsed()});
             for (name, value) in fields.values {
                 record[name] = value;
             }

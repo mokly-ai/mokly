@@ -62,6 +62,7 @@ fn an_interrupt_before_or_during_classification_cannot_publish_changes() {
             ))
         };
         let service: &dyn BuildService = &CatalogueBuild {
+            early: None,
             inputs: None,
             cancellation,
             changes,
@@ -90,6 +91,7 @@ fn an_interrupt_before_or_during_classification_cannot_publish_changes() {
 fn a_base_input_rejection_survives_a_later_clean_verification() {
     let path = Path::new("/selected/node_modules/plugin/helper.mjs");
     let service = CatalogueBuild {
+        early: None,
         inputs: Some(Arc::new(Unimock::new(
             InputTreeMock::verify
                 .each_call(matching!())

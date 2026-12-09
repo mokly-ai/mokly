@@ -12,6 +12,7 @@ use mokly_catalogue::discovery::Discoverer;
 use mokly_catalogue::preparation::Builder;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::build::{BuildError, BuildService, CatalogueBuild};
+use mokly_cli::build_base_reports::BaseReports;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::cancelled_work::CancellableTree;
 use mokly_cli::grammar::Build;
@@ -119,8 +120,9 @@ fn prepare(
     transaction: &mut dyn Transaction,
 ) -> Result<Artifact, BuildError> {
     let tree: Arc<dyn SourceTree> = captured.clone();
+    let reports = Arc::new(BaseReports::default());
     let setup = pre_installation::settle(
-        static_setup::setup(cwd, options, context, config, tree.clone()),
+        static_setup::setup(cwd, options, context, config, tree.clone(), reports.clone()),
         context.cancellation.as_ref(),
     );
     let static_setup::Setup {
@@ -152,16 +154,19 @@ fn prepare(
             return abandon(context, transaction, primary);
         }
     };
+    let changes = changes_runtime::service(
+        &services,
+        captured.clone(),
+        context.cancellation.clone(),
+        pinned,
+        context.phases.clone(),
+        options.common.base_install_scripts_override(),
+        reports,
+    );
     let render: Arc<dyn BuildService> = Arc::new(CatalogueBuild {
         inputs: Some(captured.clone()),
-        changes: changes_runtime::service(
-            &services,
-            captured.clone(),
-            context.cancellation.clone(),
-            pinned,
-            context.phases.clone(),
-            options.common.base_install_scripts_override(),
-        ),
+        changes: changes.clone(),
+        early: (!options.no_changes).then_some(changes),
         cancellation: context.cancellation.clone(),
         graphs: services.runtime.clone(),
         config: Arc::new(LoadedConfig(config.clone())),

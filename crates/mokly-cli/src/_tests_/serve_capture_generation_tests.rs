@@ -154,11 +154,11 @@ fn replaced_run_cancels_a_prepared_base_generation_without_cancelling_the_comman
     };
     let generation = provider
         .prepare(&BaseRequest {
-            head: &Unimock::new(
+            head: Some(&Unimock::new(
                 RenderGenerationMock::catalogue
                     .next_call(matching!())
                     .returns(catalogue(vec![])),
-            ),
+            )),
             working_config: &source.config,
             repository: Arc::new(Unimock::new(
                 RepositoryMock::checkout_identity

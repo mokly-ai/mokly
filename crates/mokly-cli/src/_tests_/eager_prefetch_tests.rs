@@ -60,11 +60,11 @@ fn eager_validation_stops_before_the_real_prefetch_admission_boundary() {
     let prepared = provider
         .validate(&BaseRequest {
             working_config: &config(),
-            head: &Unimock::new(
+            head: Some(&Unimock::new(
                 RenderGenerationMock::catalogue
                     .some_call(matching!())
                     .returns(catalogue(Vec::new())),
-            ),
+            )),
             repository: Arc::new(Unimock::new(())),
             commit: ObjectId::parse(&"a".repeat(40)).unwrap(),
             install_scripts: false,

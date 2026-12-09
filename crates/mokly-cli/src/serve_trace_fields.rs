@@ -10,6 +10,7 @@ pub(super) struct Fields {
     pub(super) error: bool,
     pub(super) cache_hit: bool,
     pub(super) sidecar_timing: Option<String>,
+    pub(super) base_speculation: bool,
 }
 impl Visit for Fields {
     fn record_str(&mut self, field: &Field, value: &str) {
@@ -154,6 +155,9 @@ impl Visit for Fields {
     fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
         if matches!(field.name(), "viewport" | "scheme" | "action") {
             self.record_str(field, &format!("{value:?}"));
+        } else if self.base_speculation && matches!(field.name(), "unmapped" | "final_unmapped") {
+            self.values
+                .insert(field.name().into(), json!(format!("{value:?}")));
         }
     }
 }

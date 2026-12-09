@@ -61,6 +61,7 @@ pub(super) struct Caches {
 }
 
 /// Extracted sources and clean identities sampled before dependency selection.
+#[derive(Clone)]
 pub struct DependencySources {
     /// Extraction remains leased through preparation and capture.
     pub(super) sources: Arc<Lease>,

@@ -16,6 +16,8 @@ mod base_dependency_sources;
 mod base_render_admission;
 #[path = "../src/changes_base.rs"]
 mod changes_base;
+#[path = "../src/changes_base_late.rs"]
+mod changes_base_late;
 #[path = "../src/changes_base_sources.rs"]
 mod changes_base_sources;
 #[path = "../src/changes_freshness.rs"]

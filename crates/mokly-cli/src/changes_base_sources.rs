@@ -7,7 +7,9 @@ use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::{Config, ResolvedConfig};
 use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory, SourceKind};
 use mokly_cli::cancelled_work::CancellableTree;
-use mokly_compare::base_render::{BasePreparationResult, BaseProvider, BaseRequest, PreparedBase};
+use mokly_compare::base_render::{
+    BasePreparationError, BasePreparationResult, BaseProvider, BaseRequest, PreparedBase,
+};
 use mokly_compare::base_sources::BaseSourcesRequest;
 use mokly_compare::cache_types::Lease;
 use mokly_compare::error::{Error, Result};
@@ -46,6 +48,7 @@ pub(super) trait NativePhases: BaseProvider {
     ) -> BasePreparationResult;
 }
 
+#[derive(Clone)]
 pub struct NativeSources {
     pub(super) tree: Arc<dyn SourceTree>,
     pub(super) config: ResolvedConfig,
@@ -56,6 +59,32 @@ pub struct NativeSources {
 }
 
 impl NativeBase {
+    pub(super) fn read_sources(
+        &self,
+        request: &BaseSourcesRequest<'_>,
+    ) -> std::result::Result<NativeSources, BasePreparationError> {
+        let result = self
+            .checkout(request.repository.as_ref(), &request.commit)
+            .and_then(|checkout| self.sources(request, checkout, None));
+        match result {
+            Ok(sources) => Ok(sources),
+            Err(source) => Err(BasePreparationError::new(false, source)),
+        }
+    }
+
+    pub(super) fn validate_with_usage(
+        &self,
+        request: &BaseRequest<'_>,
+        sources: NativeSources,
+        unmapped: Option<&[String]>,
+    ) -> BasePreparationResult {
+        let mut scripts_off = false;
+        match self.prepare_generation(request, &mut scripts_off, sources, unmapped) {
+            Ok(prepared) => Ok(prepared),
+            Err(source) => Err(BasePreparationError::new(scripts_off, source)),
+        }
+    }
+
     pub(super) fn checkout_sample(
         &self,
         repository: &dyn Repository,

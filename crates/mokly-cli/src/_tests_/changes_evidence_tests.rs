@@ -182,7 +182,7 @@ fn prepare(evidence: Evidence) -> (BasePreparationResult, Arc<Calls>) {
         freshness,
     };
     let result = provider.prepare(&BaseRequest {
-        head: &head,
+        head: Some(&head),
         working_config: &config(),
         repository: Arc::new(repository),
         commit: ObjectId::parse(&"a".repeat(40)).unwrap(),

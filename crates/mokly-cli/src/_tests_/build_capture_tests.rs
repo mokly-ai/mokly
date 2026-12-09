@@ -80,6 +80,7 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
     )));
     let (graphs, _guards) = graph_for(source);
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(captured_head(
             captured.clone() as Arc<dyn RenderGeneration>
         ))),
@@ -131,6 +132,7 @@ fn prepare_passes_the_uncaptured_head_to_base_preparation() {
     ));
     let (graphs, _guards) = graph_for(source);
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes,
         inputs: None,
         cancellation: Arc::new(BuildCancellation::new(Arc::new(Unimock::new(())))),
@@ -179,6 +181,7 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
     )));
     let (graphs, _guards) = graph_for(source.clone());
     let service: &dyn BuildService = &CatalogueBuild {
+        early: None,
         changes: Arc::new(Unimock::new(captured_head(
             source.clone() as Arc<dyn RenderGeneration>
         ))),
