@@ -93,18 +93,26 @@
     "Family File Size" of `docs/protocol/mokly-catalogue-serialization.md`
     states that subject and that message, at lines 128-138.
   - The test
-    `reports_the_parent_component_when_a_large_variant_passes_the_limit`, at
-    `crates/mokly-server/src/_tests_/detail_encoding_tests.rs:14`, checks the
-    Serve record through `EncodedDetails::encode`. It encodes the component
-    family `components/action` with a 32 MiB description on its variant
-    `components/action/default`. It asserts the warning with the subject
-    `component "components/action"`.
+    `reports_entry_and_component_subjects_for_large_screen_and_component_families`,
+    at `crates/mokly-server/src/_tests_/detail_encoding_tests.rs:14`, checks
+    the Serve record through `EncodedDetails::encode`. It has two cases, which
+    report through one `Documents` mock:
+    - The screen case encodes the fixture screen family `product/browse/home`
+      with a 32 MiB description on its variant `product/browse/home/empty`.
+    - The component case encodes the component family `components/action`
+      with a 32 MiB description on its variant `components/action/default`.
+    - The test asserts both reports in this order. The first has the subject
+      `entry "product/browse/home"`, and the second has the subject
+      `component "components/action"`. Each has the message
+      `DETAIL_SIZE_MESSAGE` and the `failed` flag `false`.
   - The test
     `reports_the_parent_component_when_writing_a_family_with_a_large_variant`,
     at `crates/mokly-static/src/_tests_/detail_files_size_tests.rs:16`, checks
     the `build` record. It runs `identity::finalize` on the fixture index
-    `docs/protocol/fixtures/catalogue.json` with the same variant, and asserts
-    the same warning.
+    `docs/protocol/fixtures/catalogue.json`. It gives the variant
+    `components/action/default` a 32 MiB description. It asserts the warning
+    of the component case of the Serve test, with the subject
+    `component "components/action"`.
 - **Problem:** After a successful attempt, an unrelated edit starts a new
   attempt with an empty seen set. That attempt reuses an unchanged family
   above 32 MiB with no encode, so it publishes the same bytes with no
@@ -160,7 +168,8 @@
       `docs/protocol/mokly-build-warnings.md:84-85`, the Serve README at
       `crates/mokly-server/README.md:99-100`, and the doc comment of
       `Documents::report`. Each then names the producers that it has.
-    - Move the test of the Serve record to the new report. Add a reuse case:
+    - Move the Serve test of **Background**, with its screen case and its
+      component case, to the new report. Add a reuse case:
       an attempt that reuses the large family prints the warning again.
     - Build the record with `detail_warnings::detail_size` from the
       parent's `DetailEntry` of each installed family, as the encoder
