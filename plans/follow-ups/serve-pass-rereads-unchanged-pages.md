@@ -17,10 +17,7 @@
   - `crates/mokly-graph/src/session_render.rs:71` (`Session::finish_artifact`):
     a background read of a route without a viewport keeps no walk record.
 - **Reason:** The code lies outside the diff of the branch that found it, and
-  on 2026-11-22 the performance orchestrator asked to rank it with the other
-  cuts of the pass. Its ranking of that date chose H, W1, and C1 and did not
-  name this cost. So the cost waits for the next ranking of the
-  orchestrator.
+  its measured cost is zero on mokly-cloud, so no option is clearly best.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -128,6 +125,6 @@
 - **Recommendation:** B, if a ranking of the performance orchestrator chooses
   this cost. It removes the reads and keeps the printed warnings. On the data
   of 2026-11-22 the cost ranks last, because it is zero on mokly-cloud.
-- **Action:** ask the user, because the work waits for a ranking of the
-  performance orchestrator, and its ranking of 2026-11-22 did not name this
-  cost.
+- **Action:** decide after merge, because no option is clearly best: A costs
+  nothing and the measured cost is zero on mokly-cloud, and B removes the
+  rereads at a Medium effort.

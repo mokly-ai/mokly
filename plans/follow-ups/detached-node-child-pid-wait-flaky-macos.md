@@ -68,4 +68,4 @@
   - `plans/follow-ups/yarn-mirror-flake.md`: the same code. Its base install also runs through the command runner, at `crates/mokly-cli/src/base_dependencies.rs:200`, which keeps only the exit status of a failed manager. Option E here records the exit code in the way that its probe does.
   - `plans/follow-ups/macos-plain-group-test-timeout.md`: the same approach. It records another 10 s `Timeout` on the `macos-26` runner of the same day, in a stop test of `crates/mokly-platform`. Its option E also asks for a temporary CI job there, so one job can run both repeat runs.
 - **Recommendation:** E. The source is unknown, and each fix fits only some of the candidate sources. F best protects the codebase, because it ends every named-pipe wait on a failed script with its cause.
-- **Action:** ask the user, because no fix is clearly best before a measurement names the source, and the `testing` skill gives an unknown source that outcome.
+- **Action:** decide after merge, because the source of the flake is unknown, so no fix is clearly best before a measurement names it.

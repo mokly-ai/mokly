@@ -257,6 +257,6 @@
   build. B, C, and D cost less, but they misread UTF-16 files and fail the
   build on directory and padded addresses that hosts serve, and B also
   leaves `.shtml` and `.xhtml` files unwalked.
-- **Action:** ask the user, because every option that walks these files
-  makes a broken reference in them fail the build, which is new validation
-  that only the user can add.
+- **Action:** decide after merge, because every option that walks these files
+  makes a broken reference in them fail the build, a new validation that only
+  the user adds.

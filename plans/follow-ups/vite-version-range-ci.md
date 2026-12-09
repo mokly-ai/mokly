@@ -286,9 +286,9 @@
   and a declared floor that cannot drift from the tested floor. Only E or F
   runs a release that is newer than the lockfile. E stops a release that
   breaks, and F reports a break soon after a publish and blocks nothing.
-- **Action:** ask the user, because no option for the newest end is clearly
-  best: E makes the release check stricter, and F adds a scheduled job. The
-  same answer applies to the Storybook range.
+- **Action:** decide after merge, because no option for the newest end of each
+  range is clearly best: E makes the release check stricter, and F adds a
+  scheduled job.
 - **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
   H applies it. The Vite part of D is built with the floor 8.1.6 that the
   user chose on 2026-12-01. The newest end of each range still waits for the

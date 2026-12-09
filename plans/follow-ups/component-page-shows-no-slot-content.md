@@ -8,7 +8,7 @@
   "They render the component's own views.") and `:187-204`
   ([Rendering, Documents, And Read Model](../../docs/protocol/mokly-components.md#rendering-documents-and-read-model):
   "From a React screen, the wrapper renders ...").
-- **Reason:** A fix changes the component authoring contract, which the user decides.
+- **Reason:** A keeps the contract and needs no code change, so no work waits for the answer.
 
 - **Source:** Design.
 - **Category:** Docs or spec.
@@ -27,4 +27,4 @@
 - **Wider fix:** B. Every component page could then show content.
 - **Previous examples:** None found.
 - **Recommendation:** A. The variant form already shows slot content, and B costs much for one empty frame.
-- **Action:** ask the user, because B and C change the component authoring contract of `docs/protocol/mokly-components.md`.
+- **Action:** decide after merge, because the recommendation picks among options that an earlier branch left to the user, and B and C change the component authoring contract of `docs/protocol/mokly-components.md`.

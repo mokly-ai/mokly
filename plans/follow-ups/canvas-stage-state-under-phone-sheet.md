@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the options check of its decision 11, "Removed entries show Retry and Try again".
 - **Location:** `packages/ui/src/shell-layout/shell-layout.css:108-113` and `:126-131`, `packages/ui/src/empty-state/empty-state.css:3-13`, `packages/ui/src/canvas-state/canvas-state.css:12-26`, `packages/ui/src/floating-panel/floating-panel.css:105-134` and `examples/basic/design-canvas-loading.css:5-21`.
-- **Reason:** The mismatch came with #488, and the branch that found it changes no shipped layout. Its new mockups follow the rule that the existing mockups already draw.
+- **Reason:** The mismatch came with #488, and the branch that found it changes no shipped layout.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -35,4 +35,4 @@
   - `plans/follow-ups/ui-state-mockup-coverage.md`: it covers the mockups of the same shipped states.
   - [routed-stage-state-has-no-card.md](./routed-stage-state-has-no-card.md): the same stage states and the same mockup CSS. It decides whether the routed stage's state stands in a card, as the mockups draw it, and this item decides where the state stands under an open sheet. With option A of that item, only the `CanvasState` rule places the routed stage's state, so A here then has one rule less to change. Neither item waits for the other, but one branch can apply both answers.
 - **Recommendation:** A. The sheet leaves a strip of the canvas visible on purpose, as the device chrome page says, and the card fits in it while the sheet has its compact height.
-- **Action:** ask the user, because A decides that the mockup side of a mismatch between the mockups and the shell is right.
+- **Action:** decide after merge, because A decides that the mockup side of a mismatch between the mockups and the shell is right, and only the user decides that.

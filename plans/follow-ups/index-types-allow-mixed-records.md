@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix C of review finding 109. The item letters are the letters of finding 109.
 - **Location:** `crates/mokly-model/src/public_visual.rs:38-67` and `:136-165`, the generated `CatalogueScreen.ts`, `CatalogueScreenParent.ts`, `CatalogueScreenVariant.ts`, `CatalogueComponent.ts`, `CatalogueComponentParent.ts` and `CatalogueComponentVariant.ts` under `packages/model/src/generated/catalogue/`, `crates/mokly-model/src/projection.rs:126-162`, `crates/mokly-model/src/public_decode/records.rs:71-104`, `packages/viewer/src/catalogue/scoped_types.ts:71-79` and `:108-109`, and `packages/viewer/tests/tree_fixture.ts:25-75`.
-- **Reason:** Option C makes valid reads fail to compile in projects without `exactOptionalPropertyTypes`, and a new build error needs the user.
+- **Reason:** The parent and variant types are new in this branch, so C breaks no host only before the release.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -106,4 +106,4 @@
   - [index-carries-unused-order-fields.md](./index-carries-unused-order-fields.md): the same code. Its option C changes `projection::index` at `crates/mokly-model/src/projection.rs:95-99`, beside the constructors at lines 126-162 that C here changes, and both change the generated index types. The branch that lands second adapts and runs `cargo xtask generate-types` again. Neither item waits for the other.
   - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md): a weak link, the same generated types. Its option B expands the generated unions `CatalogueScreen` and `CatalogueComponent` to their members, and the markers of C here add an always-absent field to each member. A marker such as `detailId?: never` on a variant keeps the name of a field that the variant lost, so that check must not count a marker as a field. Neither item waits for the other.
 - **Recommendation:** C. It closes the gap for each caller of the published current types with one Rust change. The main packages of the repository keep their narrowing reads, because their compiler options set `exactOptionalPropertyTypes`.
-- **Action:** ask the user, because C makes valid reads fail to compile where `exactOptionalPropertyTypes` is off, and a new build error needs the user.
+- **Action:** ask the user, because C must change the new `@mokly/model` types before a release publishes them, and C adds a build error for valid reads.

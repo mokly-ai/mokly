@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
 - **Location:** `packages/viewer/src/data/material_key.ts`, `tests/authoring_helpers.test.ts:20` and `:187-195`, and `tests/component_props.test.ts:13` and `:61`.
-- **Reason:** A test of the live authoring API reads the module, so the `git-commit` skill counts it as functionality, and its deletion needs the user's approval.
+- **Reason:** The module and both tests that read it are on `origin/main`, and the smaller catalogue JSON change leaves them as they are, so no work of that change waits for the answer.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -33,4 +33,4 @@
   - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class for Rust, a product item that only tests use. Neither item waits for the other.
   - [test-helper-unused-exports.md](./test-helper-unused-exports.md): a neighbouring class. That item checks unused exports of test helper trees. B here would add a module to such a tree. Neither item waits for the other.
 - **Recommendation:** A. It removes the unused copy and moves the cross-check onto `propsKey`, the key that the viewer uses, at Small effort.
-- **Action:** ask the user, because a test of the live authoring API reads the module, so the `git-commit` skill counts it as functionality, and only the user can approve its deletion.
+- **Action:** decide after merge, because A deletes `packages/viewer/src/data/material_key.ts`, which a test of the live authoring API reads, so the `git-commit` skill counts it as functionality on `origin/main`, and only the user can approve that deletion.

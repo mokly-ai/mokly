@@ -120,6 +120,6 @@
     `BeforeFiles::write` at other lines. Neither item waits for the other.
 - **Recommendation:** B. It removes copies that no reader loads, and it
   gives `holds_embed_markup` and the scan one list.
-- **Action:** ask the user, because B narrows the before side rule of
-  `docs/protocol/mokly-comparison-serving.md`, and no recorded user decision
-  covers that change.
+- **Action:** decide after merge, because B narrows the before side rule of
+  `docs/protocol/mokly-comparison-serving.md`, a requirement on `origin/main`,
+  and no recorded user decision covers that change.

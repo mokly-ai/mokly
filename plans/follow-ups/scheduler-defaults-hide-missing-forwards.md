@@ -285,5 +285,5 @@
   also fails the build on a dropped forward, but a new wrapper escapes it
   without a second rule, and each wrapper must write every default method,
   not only its forwards.
-- **Action:** ask the user, because B adds a build error, which only the user
-  can approve.
+- **Action:** decide after merge, because B adds a build error, which only the
+  user can approve.

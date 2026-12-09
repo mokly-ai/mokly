@@ -61,4 +61,4 @@
   - [failed-read-serializes-recovery-reads.md](./failed-read-serializes-recovery-reads.md): a weak link. It cites other tests of `crates/mokly-cli/tests/changes_pass_tests.rs`.
   - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md): a weak link. It cites other tests and helpers of `crates/mokly-cli/tests/changes_pass_tests.rs`.
 - **Recommendation:** B. It changes one test helper at Medium effort, and the next hang then names the build and the processes that hold it. C best protects the codebase, but it is Large, and the report of B decides whether every `mokly` test needs it. So C waits for that report.
-- **Action:** ask the user, because the source of the hang is unknown and no run reproduced it, so no option is clearly best until a report names the build that hangs.
+- **Action:** decide after merge, because the source of the hang is unknown and no run reproduced it, so no option is clearly best until a report names the build that hangs.

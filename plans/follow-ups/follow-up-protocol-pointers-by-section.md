@@ -503,7 +503,5 @@
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more
   than a day.
-- **Action:** ask the user, because D changes the shared skills of every
-  repository that uses them, B needs the template rule of D, and no recorded
-  user decision covers that change. Cal's answer of 2026-12-05 covers copies
-  of protocol rules only, as **Background** says.
+- **Action:** decide after merge, because the recommended E changes the shared
+  skills of every repository, and no recorded user decision covers that change.

@@ -126,5 +126,5 @@
 - **Recommendation:** C. One package component then draws the rows in the
   viewer and in every design head, and A fixes the shell design page in the
   same change.
-- **Action:** ask the user, because each option decides which side of the
-  mismatch is right, and B and C change mockups on `origin/main`.
+- **Action:** decide after merge, because each option decides which side of a
+  mismatch between the mockups, the viewer and the shell design page is right.

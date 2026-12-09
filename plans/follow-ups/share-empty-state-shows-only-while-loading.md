@@ -29,4 +29,4 @@
   - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`, same panel. It draws the Share panel's failed screen list after this answer, or with it.
   - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: a weak link, the same `packages/app/src/viewer/selection.ts`. Its option B uses `viewerHref` for the entry links of the embedded viewer, beside the `readViewerState` correction of option B here.
 - **Recommendation:** A. It keeps the shipped route correction and its tests, and it changes one paragraph.
-- **Action:** ask the user, because condition 1 holds: option A changes the Share requirement in `viewer-chrome.md`, and option C removes product code.
+- **Action:** decide after merge, because A changes the Share requirement of `docs/protocol/cloud/viewer-chrome.md:104-108`, and C removes product code.

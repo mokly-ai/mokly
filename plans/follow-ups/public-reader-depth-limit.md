@@ -106,6 +106,6 @@
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds
   the work, and the decoder stops deeper input first.
-- **Action:** ask the user, because D deletes the 128-level depth check of the
-  privacy walk, which `origin/main` has. Only the user can approve that
-  deletion.
+- **Action:** decide after merge, because D deletes the 128-level depth check of
+  the privacy walk, functionality on `origin/main` that only the user can
+  approve deleting.

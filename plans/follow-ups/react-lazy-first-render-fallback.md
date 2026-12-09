@@ -88,6 +88,6 @@
 - **Recommendation:** A. It makes the output independent of render order, and
   it keeps the current render path and style collection. Choose B if the user
   also wants other Suspense content to render.
-- **Action:** ask the user, because no requirement says whether a render
-  waits for a lazy component, and each option changes the output of the
-  views that use one.
+- **Action:** decide after merge, because no requirement says whether a render
+  waits for a lazy component, and each option changes the output of the views
+  that use one.

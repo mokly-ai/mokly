@@ -211,7 +211,7 @@
   and D stay alternatives for that change. C is smaller, but the restart
   stays cold. D shares the request-to-target record of plan reuse, but it
   needs a new stability proof.
-- **Action:** ask the user, because B and D change the rules of a bundle
-  entry, C changes a seeding decision of the compiled recipe rules, and no
-  measurement yet decides the quiet period, the cost of an edit that arrives
-  during a pause compile, or the gain of C.
+- **Action:** decide after merge, because B and D change the rules of a bundle
+  entry, C changes a seeding decision of
+  `docs/protocol/mokly-sidecar-recipes.md`, and no measurement decides between
+  them yet.

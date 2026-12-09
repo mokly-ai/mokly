@@ -36,4 +36,4 @@
   - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak link, the same gate. Its option A raised the catalogue index number that the cloud gate in `crates/mkc-mokly-contract/src/index.rs` reads, so a released CLI gets the 426 answer. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): a weak link, the same gate. Its step 6 keeps the 426 version gate of `docs/protocol/mokly-upload-validation.md:11-18` before the content check. Neither item waits for the other.
 - **Recommendation:** B. It gives correct advice in both directions without a change at the wire. C protects the codebase best, but only for CLIs that ship after it.
-- **Action:** ask the user, because B changes the 426 message that `docs/protocol/mokly-upload-validation.md:16-18` and `docs/protocol/mokly-viewer-namespace.md:108-110` state.
+- **Action:** decide after merge, because B changes the 426 message that `docs/protocol/mokly-upload-validation.md:16-18` and `docs/protocol/mokly-viewer-namespace.md:108-110` state.

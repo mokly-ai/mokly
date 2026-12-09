@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-6-usage-rows-ateo`: the finding check of finding 1 listed the two problems below outside the scope.
 - **Location:** `packages/viewer/src/shell/workspace_panel.tsx:123-129`, `docs/protocol/mokly-component-inspector-design.md:79-81`, `examples/basic/specs/design/canvas/components/parts/inspect_states.tsx:95-97`, `examples/basic/specs/design/canvas/components/parts/inspect_default.tsx:133-141` and `packages/viewer/tests/embedded_viewer_entry_views.test.tsx:113-186`.
-- **Reason:** The recommended option decides which side of a mismatch between the design mockups and the product is right, and no protocol page states the rule.
+- **Reason:** The product count and the mockups disagree on `main` too, and no work of the smaller catalogue JSON change waits for the rule.
 
 - **Terms:**
   - **Usage heading:** the head of the folded Usage section in the Inspect panel of a component. It shows the word Usage and a count.
@@ -37,4 +37,4 @@
   - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file. That item changes the usage rows in `packages/ui/src/usage-list/usage-list.tsx` and their test in `packages/ui/tests/usage-list.test.tsx`, where option C here adds a Usage fold and a test.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md): the same code. Its option B rewrites the delivery mapping of `WorkspaceUsage` at `packages/viewer/src/shell/workspace_usage.tsx:51-61`, whose readiness checks `usageCount` repeats. Neither item waits for the other.
 - **Recommendation:** A. The Usage section holds both lists under one head, so its count names everything that the reader can open, and the product already shows it.
-- **Action:** ask the user, because A decides which side of the mismatch between the mockups and the product is right, and no protocol page states the rule.
+- **Action:** decide after merge, because A decides which side of the mismatch between the mockups and the product is right, and no protocol page states the rule.

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found in the sentence now at `docs/protocol/mokly-shell-fences.md:70`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
 - **Location:** `docs/protocol/mokly-shell-fences.md:58-59` and `:70`, in Fetch And Fences, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:50-84` and `:108-110`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
-- **Reason:** The page and the code already disagree on `main`, and no work of the branch that found it depends on the held-file rule.
+- **Reason:** The fence page and `withIndex` disagree in the same way on `main`, so the merge makes nothing worse.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -72,4 +72,4 @@
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option C changes the decoder `decodeMembers` at `packages/viewer/src/catalogue/detail_members.ts:27-52`, beside lines 54-62 here. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** D. `withIndex` then follows the fence, so the held-file rule cannot drift from the fence again, and D needs no new field. C costs less, but it keeps a second, smaller copy of the fence, and the comparison condition shows that such a copy drifts.
-- **Action:** ask the user, because A changes a protocol rule with no recorded decision, and B, C and D change tested behaviour that `main` has.
+- **Action:** decide after merge, because each option changes a protocol rule or tested behaviour of `main`, and no recorded user decision covers that change.

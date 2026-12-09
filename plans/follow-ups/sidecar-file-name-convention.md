@@ -196,6 +196,5 @@
     The branch that lands second keeps the sentence and the length.
 - **Recommendation:** C. It makes the rule match the convention that 227 of
   the 229 names already use, and the lint catches the next mismatch.
-- **Action:** ask the user, because C changes a repository rule in force and
-  widens a lint, and the place of its rule waits for
-  `agent-rules-pass-their-length-target.md`.
+- **Action:** decide after merge, because C changes the file-name rule of
+  `AGENTS.md` and widens a lint, which only the user can approve.

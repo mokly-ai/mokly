@@ -90,8 +90,8 @@
     the same part. That item makes the whole usage row the link in the
     shipped `UsageList`, which the new artboards here draw.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
-- **Action:** ask the user, because B lists components under Affected in the
-  design, while `docs/protocol/mokly-component-design.md:77-84` lists only
-  screens there, and no user decision settles that mismatch.
+- **Action:** decide after merge, because B decides a mockup and product
+  mismatch: it lists components under Affected, while
+  `docs/protocol/mokly-component-design.md:77-84` lists only screens.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5918).

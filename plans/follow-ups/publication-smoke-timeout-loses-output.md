@@ -58,4 +58,4 @@
   - `plans/follow-ups/smoke-helper-expects-code-status.md`: a weak link, the same file. It cites `send` of `scripts/cloud/publication_exchange.py` as the request helper of the upload smokes, and its options change only `Api.call` of `scripts/cloud/smoke_support.py`. Neither item waits for the other.
   - `plans/follow-ups/empty-generation-publish-unchecked.md`: the same publication smoke, `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`. Its options D and E add work to the run whose 600 s timeout this item names. Neither item waits for the other.
 - **Recommendation:** A. It names the step that hangs at the next failure, and it ends the script and its servers before the hang guard. E best protects the codebase, because it gives every child process of the integration tests one bounded runner that keeps the output.
-- **Action:** ask the user, because the hanging step is unknown, so no fix is clearly best, and the `testing` skill gives an unknown source that outcome.
+- **Action:** decide after merge, because the step that hangs is unknown, so no fix is clearly best before a measurement names it.

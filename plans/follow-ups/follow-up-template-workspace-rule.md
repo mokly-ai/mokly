@@ -100,5 +100,5 @@
     placeholder. One pull request to the skills repository can carry both.
     Neither item waits for the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
-- **Action:** ask the user, because B changes the shared skills of every
-  repository that uses them.
+- **Action:** decide after merge, because B changes the template of the shared
+  `plans` skill, the user's rules for every repository.

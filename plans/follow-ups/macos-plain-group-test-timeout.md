@@ -82,4 +82,4 @@
   - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same approach. It records another 10 s `Timeout` on the `macos-26` runner of the same day, and its option E also asks for a temporary CI job there. One temporary job can run both repeat runs.
   - `plans/follow-ups/flaky-windows-strict-build-hang.md`: a weak link, a shared fix. A Windows test timed out at 300 s with an unknown source. Its option B prints the live processes of the tree at a deadline, as option A here does. One of its candidates is the Windows form of this failure: a process that keeps the test's pipe open.
 - **Recommendation:** E. The source is unknown, and each fix fits only some of the candidate sources. F best protects the codebase, because it fixes the stop of every owned process tree.
-- **Action:** ask the user, because no option is clearly best until a reproduction names the source, and the repeat run of E needs CI time on a macOS runner.
+- **Action:** decide after merge, because the source is unknown, so no option is clearly best until a reproduction names it.

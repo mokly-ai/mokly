@@ -102,7 +102,6 @@
     reads that item lists. Neither item waits for the other.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
-- **Action:** ask the user, because B removes a failure path for inputs that
-  change between the two walks, and no requirement says whether a closure
-  read must report that change. The question belongs to a later branch. This
-  item makes no change to the reuse pull request.
+- **Action:** decide after merge, because B removes a failure path on
+  `origin/main` for inputs that change between the two walks, and no requirement
+  says whether a closure read must report that change.

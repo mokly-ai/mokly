@@ -37,4 +37,4 @@
   - `plans/follow-ups/member-row-role-on-phones.md`: the same row and its phone grid. A change of the row's control changes that grid too, so do both in one change.
   - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same `product-ui` rule, on a Mokly usage row.
 - **Recommendation:** A. It follows the rule, and the pane keeps its inline management.
-- **Action:** ask the user, because the decision of 2026-11-26 names only the navigation lists, and A removes a drawn and shipped control on `origin/main`.
+- **Action:** decide after merge, because A removes a drawn and shipped control on `origin/main`, and the decision of 2026-11-26 names only the navigation lists.

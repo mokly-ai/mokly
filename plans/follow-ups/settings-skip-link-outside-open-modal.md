@@ -39,4 +39,4 @@
   - `plans/follow-ups/settings-policy-skips-inert-layers.md`: its option E waits for this answer, because E fails on every desktop settings page while this link sits outside the dialog.
   - `plans/follow-ups/row-link-press-sweep.md`: its options B and C extend the same link loop of the responsive sweep, `responsive.spec.ts:61-76`, that option A here changes.
 - **Recommendation:** A. It keeps focus inside the open modal, as the live app and the viewer overlay screens do, and it extends an exemption that the sweep already makes for the same reason. C matches the live app on desktop too.
-- **Action:** ask the user, because A loosens the link check of the responsive sweep and adds a mockup rule. The screen rule of `docs/protocol/cloud/product-navigation.md:219-220` keeps a skip link on every product screen, and only the viewer overlay screens have a written exception.
+- **Action:** decide after merge, because A loosens the link check of the responsive sweep and changes the skip link rule of `docs/protocol/cloud/product-navigation.md:219-220`.

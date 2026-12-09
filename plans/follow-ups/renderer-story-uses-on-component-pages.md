@@ -123,6 +123,6 @@
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.
-- **Action:** ask the user, because E changes the protocol rule that the uses
-  of the configured renderer record, and no recorded user decision covers
-  that change.
+- **Action:** decide after merge, because E changes the rule of the section
+  "Root Output Boundary" for the uses of a configured renderer, and no recorded
+  user decision covers that change.

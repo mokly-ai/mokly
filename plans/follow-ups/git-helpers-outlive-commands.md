@@ -137,5 +137,5 @@
 - **Recommendation:** A. It makes the Git page true at Small effort, in the
   form that the runtime page already uses. C best protects the codebase,
   because one statement then covers every owned tree.
-- **Action:** ask the user, because A narrows a requirement of the Git page,
-  and no user decision covers that change.
+- **Action:** decide after merge, because A narrows a requirement of
+  `docs/protocol/mokly-git.md`, and no user decision covers that change.

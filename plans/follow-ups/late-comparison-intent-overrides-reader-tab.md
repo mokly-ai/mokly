@@ -169,8 +169,9 @@
     `comparison` key that usage links add at `workspace_usage.tsx:36-37`.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
-- **Action:** ask the user, because each option adds a tab precedence that the
-  tab rule does not state, and no recorded user decision chooses one.
+- **Action:** decide after merge, because B adds a tab precedence that the tab
+  rule of `docs/protocol/mokly-component-inspector-design.md` does not state,
+  and no recorded user decision chooses one.
 
 History: [PR #378](https://github.com/mokly-ai/mokly/pull/378),
 [CI run 44596520325](https://github.com/mokly-ai/mokly/actions/runs/44596520325)

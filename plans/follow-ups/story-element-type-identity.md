@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 89, its wider fix: option E, with option C as the fallback.
 - **Location:** `packages/mokly/src/sidecar/story-element-props.ts:52-80`, the `typeName` function, `packages/mokly/src/sidecar/story-components.ts:62-66`, the `declaredName` method, `docs/protocol/mokly-story-component-recorded-props.md`, sections "Value Forms" and "Element Type Names", which state design call I18 of track I, and `docs/protocol/mokly-story-component-changes.md`, sections "Inputs Of A Use" and "Transparent Regions".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the canonical form of a supplied element, the type name rule of the recorded props page, and design call I18, and no recorded user decision covers that change.
+- **Reason:** The recommended option changes the canonical form of a supplied element, the type name rule of the recorded props page, and design call I18, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -173,7 +173,6 @@
   which C alone does not cover. Option C of the implementation proof item
   protects the codebase best, because it covers every caller input that Mokly
   does not record.
-- **Action:** ask the user, because E changes the canonical form of the
-  sections "Value Forms" and "Element Type Names", which hold design call I18.
-  No recorded user decision covers that change. C changes the section
-  "Transparent Regions".
+- **Action:** decide after merge, because E changes the canonical form of the
+  sections "Value Forms" and "Element Type Names", and no recorded user decision
+  covers that change.

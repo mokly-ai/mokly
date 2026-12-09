@@ -139,5 +139,5 @@
     answers. Neither item waits for the other.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
-- **Action:** ask the user, because A changes the shared `testing` skill, a
-  rule in force, and no recorded user decision covers that change.
+- **Action:** decide after merge, because A changes the shared `testing` skill,
+  a rule in force, and its owner approves that change.

@@ -181,7 +181,5 @@
   values of `typeof window` and `process.browser`, which every other compile
   path of Mokly already gives. C best protects the codebase, but it waits
   for a release of another project, so a Mokly branch cannot apply it alone.
-- **Action:** ask the user, because A compiles the project's modules
-  differently from their own Storybook, against the user's choice of
-  2026-11-06 that stories compile as in their own Storybook, and no user
-  decision covers that change.
+- **Action:** decide after merge, because A compiles the project's modules
+  differently from their own Storybook, against the user's choice of 2026-11-06.

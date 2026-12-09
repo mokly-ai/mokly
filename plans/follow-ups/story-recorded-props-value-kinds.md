@@ -211,9 +211,9 @@
   shape, reader, generated type, cloud contract, or format number. C best
   protects the codebase. Prefer H to E if the user takes option E of
   `story-element-type-identity.md`, so that the element form changes once.
-- **Action:** ask the user, because E changes the value forms of
-  `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded
-  user decision covers that change.
+- **Action:** decide after merge, because E changes the value forms of
+  `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user
+  decision covers that change.
 - **Done when:** Each pair of inputs above gives two props keys, and a test
   shows it. The status line of
   `docs/protocol/mokly-story-component-recorded-props.md` then no longer

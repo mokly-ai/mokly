@@ -32,4 +32,4 @@
     the same class: the Canvas component heads copy the viewer's Details rows,
     and they draw them wrong.
 - **Recommendation:** B. One rule then drives the shell and its drawings.
-- **Action:** ask the user, because B adds a public export to a Mokly package, which no requirement covers.
+- **Action:** decide after merge, because B adds a public export to a Mokly package, which no requirement covers.
