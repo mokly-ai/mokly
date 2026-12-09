@@ -138,3 +138,4 @@ def check_builds(rendered, options, run, golden, environment_name, update):
         container = prune["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
         assert environment(container)["MKC_BUILD_RETENTION_SECONDS"] == {"value": str(seconds)}
     print(f"PASS Helm {environment_name} builds: enabled/disabled goldens, API isolation and runtime bounds")
+    return disabled

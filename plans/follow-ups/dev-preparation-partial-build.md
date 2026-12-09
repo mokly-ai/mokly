@@ -106,6 +106,9 @@
     the same file, `crates/mokly-server/src/assets.rs`, whose `content_type`
     at line 138 that item can move to a shared function. There is no shared
     cause or fix, so neither item waits for the other.
+  - `plans/follow-ups/dev-cloud-build-replaces-running-serve-binary.md`: its
+    option B removes the `Text file busy` limit that this item's options and
+    **Left out** depend on, so decide the two items together.
 - **Recommendation:** B. It detects incomplete runtime output under the existing
   dev-preparation requirement. Its wider package-build work affects effort, not
   approval. The record first recommended D.

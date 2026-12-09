@@ -10,9 +10,9 @@
     `picksElements` at lines 146-148, and `watchPick` at lines 151-165, which
     sets the pick and calls no listener. The controller's `publish` is at
     lines 243-245.
-  - `packages/viewer/src/viewer/host_bridge_element_pick.ts:37-122`,
-    `ViewerElementPick.activate`: the claim at line 49, the release at lines
-    62-68, and the returned function at lines 111-121 that calls
+  - `packages/viewer/src/viewer/host_bridge_element_pick.ts:66-164`,
+    `ViewerElementPick.activate`: the claim at line 80, the release at lines
+    93-98, and the returned function at lines 153-163 that calls
     `watchPick`.
   - `packages/viewer/src/viewer/picking.ts:61-66`, in `Picking.start`, which
     calls that function at line 64, just before `onPickStart` at line 65.
@@ -102,13 +102,13 @@
     the frames pick. With A, the outline would then show before the frames
     pick. So the second fix to land must keep `picksElements` false, or not
     publish, until `onPickStart`. Neither item waits for the other.
-  - `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`: the same
-    code. Cal, the maintainer who answers the decisions of
-    `plans/element-inspection.md`, chose its option B on 2026-12-08, and
-    Milestone 33 of that plan builds it. B starts a frame's pick again after
-    a ready usage update, in the code beside `watchPick`. A fix here must keep
-    the outline right after that restart too. Neither item waits for the
-    other.
+  - `packages/viewer/src/viewer/host_bridge_element_restart.ts`: the same
+    pick. Cal, the maintainer who answers the decisions of
+    `plans/element-inspection.md`, chose option B of item 185 on 2026-12-08,
+    and Milestone 33 of that plan built it on the same day. `restartFramePick`
+    starts a frame's element pick again after a ready usage update, and the
+    watch that `watchPick` set keeps that frame. A fix here must keep the
+    outline right after that restart too.
   - `plans/follow-ups/hover-reader-repeats-box-core.md`: the same reader. Its
     options C and D move the listeners of the hover reader
     (`canvas_hover_reader.ts:66-84`) into `FrameBoxReader`, so the start

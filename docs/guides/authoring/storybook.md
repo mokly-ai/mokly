@@ -12,7 +12,7 @@ A root can match `*.stories.ts`, `*.stories.tsx`, `*.stories.js`, or
 
 Mokly first tries to resolve `@storybook/react` from the configuration
 directory. If that fails, Mokly looks for it through the framework package
-named in `main.*` in the root's Storybook folder. For example, Mokly can use
+named in `main.*` in the Storybook folder of the story's part. For example, Mokly can use
 the copy of `@storybook/react` that `@storybook/react-vite` provides. If you
 install a direct copy later, it takes precedence. Storybook's loader resolves
 imports in `main.*` as Node does. Mokly's `moduleResolution` aliases,
@@ -71,18 +71,32 @@ Storybook's start case of the export name. For example, `LargeButton` shows as
 
 ## Choose a Storybook folder
 
-Set `storybook` on a root to select its Storybook folder. Give a folder path
-or an object such as `{ "config": "packages/ui/.storybook" }`. Mokly resolves
-the path from the directory that contains the configuration file. The default
-folder is `.storybook` in the repository root.
+Each [part](/docs/authoring/config/#parts) of the catalogue has at most one
+Storybook folder. Set `storybook` to select it. In a flat configuration, set it
+at the top level. In a configuration with `parts`, set it in the part. Give a
+folder path or an object such as `{ "config": ".storybook" }`. Mokly resolves
+the path from the part's base folder.
 
-This monorepo example selects the UI package's Storybook folder.
+Without `storybook`, a part uses `.storybook` in its base folder when that
+folder exists. In a flat configuration, that is `.storybook` beside
+`mokly.config.json`. Mokly does not look for `.storybook` in parent folders.
+
+In a monorepo, give each package with its own Storybook its own part. Each
+part's stories then get the preview of their own package. This example has an
+app without a Storybook folder and a UI package with `packages/ui/.storybook`,
+the default folder of its part.
 
 ```json
 {
-  "roots": [{ "dir": "packages/ui/src", "storybook": "packages/ui/.storybook" }]
+  "parts": [
+    { "dir": "apps/site", "roots": [{ "dir": "src/mockups" }] },
+    { "dir": "packages/ui", "roots": [{ "dir": "src", "path": "components" }] }
+  ]
 }
 ```
+
+Two parts can name the same folder. They then share its preview and its
+`main.*`. A part without a Storybook folder gives its stories no preview.
 
 Mokly selects the first `preview.*` file in the folder using Storybook's
 extension order. It checks `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.mts`,
@@ -104,15 +118,16 @@ hook in `main.*` if you set one. Use a Storybook framework that builds with
 Vite, such as `@storybook/react-vite`. Mokly's tests use one Storybook 10.6 release.
 See [Enable the adapter](/docs/authoring/vite/#enable-the-adapter).
 
-With one Storybook folder, this setup compiles every JavaScript entry in the
-catalogue. The default `.storybook` folder counts. If Mokly cannot load a
+A part with a Storybook folder compiles its mockups, stories, and renderer
+with this setup. The default `.storybook` folder counts. If Mokly cannot load a
 folder's setup, the build fails and names the folder. To use the app's Vite
 setup, return `app()` from the [optional setup file](/docs/authoring/vite/#choose-a-setup-file).
 
-With several Storybook folders, each folder compiles its stories and their
+With several setups, each setup compiles the entries of its parts and their
 imports with its own aliases, plugins, environment values, and preview mocks.
-A root without a folder uses the setup and mocks of the first root with a
-folder, in `roots` order.
+A part without a Storybook folder compiles with the Vite config of its base
+folder, and no preview mocks apply to it. See
+[Use the project setup](/docs/authoring/vite/#use-the-project-setup).
 
 Set `STORYBOOK_*` values in `.env` files in the folder's parent directory.
 For example, `packages/ui/.storybook` uses `packages/ui/.env`.
@@ -127,32 +142,30 @@ Mokly bundles this CSS and links it only in documents for that folder's stories.
 After any configured and component-declared stylesheets, a successful story
 document links the available bundles in this order.
 
-1. The Mokly renderer's stylesheet, except with several Storybook folders
-   under the Vite adapter.
+1. The stylesheet of the renderer of the story's part.
 2. The selected preview's stylesheet.
 3. The stories file's stylesheet.
 
-The preview bundle leaves out files that the renderer already delivers.
-The stories file's bundle also leaves out files that its preview already
-delivers. Vite applies this rule only to stylesheets that JavaScript imports.
+So the CSS that a part's renderer imports, such as fonts and tokens, reaches
+every story of the part, as it reaches the part's screens and components. A
+renderer has a stylesheet only when it imports CSS.
+
+The preview bundle leaves out files that the renderers of the parts with its
+folder already deliver. The stories file's bundle leaves out files that the
+renderer of its part delivers, and files that its preview already delivers.
+Vite applies this rule only to stylesheets that JavaScript imports.
 A CSS Module counts as delivered only when the earlier bundle scopes it under
 the same path.
 See [Imported styles in Vite](/docs/authoring/vite/#imported-styles).
 
-With several Storybook folders under the Vite adapter, a story links no
-renderer stylesheet, as in its own Storybook. So its preview and stories file
-bundles keep the renderer files that they import. A folder has a renderer
-stylesheet only when its renderer imports CSS. A screen or component links
-the renderer stylesheet of each folder whose setup renders its React content:
-the folder of its own module, when that module is React, and the folder of
-each React component that its HTML uses as a custom element. A component that
-you import in React code renders with the setup of the importing folder, so it
-adds no link. The links follow the order of the folders
-in your configuration, so the global rules of a later folder win. A screen or
-component with no React content, such as an HTML screen that uses only HTML
-components, links the renderer stylesheet of the first folder that renders a
-React screen or component. When that folder has no renderer stylesheet, such a
-screen or component links none, also when a later folder has one.
+With several setups under the Vite adapter, Mokly compiles the renderer
+stylesheet of each part with the setup of that part. A story links the copy
+from its own part's setup. This holds also for a part whose setup renders only
+stories or HTML entries. A screen or component with no React content, such as
+an HTML screen that uses only HTML components, links the renderer stylesheet
+of its own part, from the setup of its part. The
+[styles guide](/docs/authoring/styles/#import-css) gives the links of a screen
+that uses the components of another part.
 
 ### Next.js fonts
 
@@ -177,42 +190,39 @@ fallback font in place of a Google font.
 
 ## Link to your published Storybook
 
-Add `url` to the root's `storybook` object to link to your published
-Storybook. Keep the `config` path in the object.
+Add `url` to the part's `storybook` object to link to your published
+Storybook. Keep the `config` path in the object. In a flat configuration, the
+object sits at the top level.
 
 ```json
 {
-  "roots": [
-    {
-      "dir": "specs",
-      "storybook": {
-        "config": ".storybook",
-        "url": "https://storybook.example.com/ui"
-      }
-    }
-  ]
+  "storybook": {
+    "config": ".storybook",
+    "url": "https://storybook.example.com/ui"
+  }
 }
 ```
 
 Use an absolute `http:` or `https:` URL without a query, a fragment, or user
 info. Mokly reports an invalid URL as `config-invalid` and names
-`roots[<index>].storybook.url`.
+`storybook.url`, or `parts[<index>].storybook.url` in a configuration with
+`parts`.
 
 The **Story** row in Details shows the story name on the parent page and
 each variant. The parent page shows the first included story, such as
 `Default` in the button example. Search by story name to find the page,
 even if you leave `url` out.
 
-When the root has a `url` and the story has a Storybook ID, the **Storybook**
-row follows. Select **Open in Storybook** to open the same story in a new tab.
+When the story's part has a `url` and the story has a Storybook ID, the
+**Storybook** row follows. Select **Open in Storybook** to open the same story in a new tab.
 Mokly adds a trailing slash to the URL if needed, then appends `?path=/story/`
 and the ID. With no title prefix, the `Disabled button` story above opens at
 `https://storybook.example.com/ui/?path=/story/controls-button--disabled`.
 
 Mokly follows Storybook's ID rules. It uses the first available value from
 the meta `id`, the meta `title`, and Storybook's auto title. The first
-matching `stories` item in the root's `main.*` gives the auto title from the
-file path and adds any `titlePrefix` to either title. If the file has no
+matching `stories` item in the `main.*` of the part's folder gives the auto
+title from the file path and adds any `titlePrefix` to either title. If the file has no
 meta `id`, no meta `title`, and no matching `stories` item, Mokly leaves out
 the link without a warning.
 
@@ -466,10 +476,11 @@ them for that view.
 
 ## Decorators and themes
 
-Mokly uses Storybook's portable story composition. It applies each root's
-preview annotations to its CSF 2 and CSF 3 stories. Storybook decorators wrap
-the story. The configured Mokly renderer wraps React mockup screens and
-components. Stories use their Storybook providers.
+Mokly uses Storybook's portable story composition. It applies the preview
+annotations of each part's Storybook folder to the part's CSF 2 and CSF 3
+stories. Storybook decorators wrap the story. The renderer of each part wraps
+the part's React mockup screens and components. Stories use their Storybook
+providers.
 
 A decorator can read the globals `moklyViewport` and `moklyColorScheme` to
 select a layout or product theme. Mokly creates a view of each included story

@@ -10,14 +10,14 @@ A CLI release publishes its package and five native packages from one reviewed
 commit. It publishes the UI package, the model package, the frame package, and
 the viewer with the CLI, using one shared version:
 
-| Package                  | Content                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `@mokly/native-<target>` | one `mokly` binary per target: `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64`, `win32-x64-msvc`  |
-| `@mokly/ui`              | the shared UI package: the presentational shell components and their stylesheets                                   |
-| `@mokly/model`           | the model package: the catalogue rules and the generated types that the frame package and the viewer share         |
-| `@mokly/frame`           | the frame package: the frame adapter interface, the built-in adapters, and the frame probe script                  |
-| `@mokly/viewer`          | the Browse shell: shell assets, the index and detail readers, adapters, React mounting, and the browser entry      |
-| `@mokly/mokly`           | the Node shim behind the `mokly` bin, the sidecar entry, the authoring API, the guides, and the protocol documents |
+| Package                  | Content                                                                                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@mokly/native-<target>` | one `mokly` binary per target: `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64`, `win32-x64-msvc`, with `THIRD-PARTY-NOTICES` on Linux and macOS |
+| `@mokly/ui`              | the shared UI package: the presentational shell components and their stylesheets                                                                                 |
+| `@mokly/model`           | the model package: the catalogue rules and the generated types that the frame package and the viewer share                                                       |
+| `@mokly/frame`           | the frame package: the frame adapter interface, the built-in adapters, and the frame probe script                                                                |
+| `@mokly/viewer`          | the Browse shell: shell assets, the index and detail readers, adapters, React mounting, and the browser entry                                                    |
+| `@mokly/mokly`           | the Node shim behind the `mokly` bin, the sidecar entry, the authoring API, the guides, and the protocol documents                                               |
 
 `packages/mokly/package.json` describes the public ESM package `@mokly/mokly`:
 managed version, MIT license, Mokly authorship, exact repository metadata, the
@@ -36,6 +36,12 @@ topology.
 
 Each platform package carries `os`, `cpu`, and on Linux `libc` fields, so npm
 installs exactly one, and its version equals the CLI version in every release.
+Only the Linux and macOS binaries embed the agent runner and libgit2. Their
+packages hold `THIRD-PARTY-NOTICES` beside the binary: the license notices of
+the agent runner and of libgit2 with its bundled code, and the location of the
+source of the bundled LGPL code. `LICENSE` stays the MIT text, and the
+`license` field stays `MIT`. Decision: a separate notices file, not the notices
+in `LICENSE`, so that license scanners keep reading the packages as MIT.
 The viewer is an MIT ESM package with no Node-only entry; the
 [shell delivery contract](./mokly-shell-delivery.md) owns its runtime boundary.
 It lists `@mokly/ui`, `@mokly/model`, and `@mokly/frame` as exact dependencies
@@ -105,8 +111,9 @@ three times the job's typical duration, including setup and builds.
 
 Read-only preparation downloads the five archives, verifies that each archive's
 version equals the CLI version and that its inventory holds exactly the binary
-for its target, prepares the UI, model, and frame packages and the viewer and
-then packs the CLI from the release checkout,
+for its target, `package.json`, `LICENSE`, `README.md`, and on Linux and macOS
+`THIRD-PARTY-NOTICES`, prepares the UI, model, and frame packages and the
+viewer and then packs the CLI from the release checkout,
 validates every packed manifest and inventory plus the runtime license closure,
 and smoke-tests clean consumers from those exact archives: the CLI with its
 host platform package runs `mokly --version`, `mokly build` of a minimal

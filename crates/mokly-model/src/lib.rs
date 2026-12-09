@@ -24,6 +24,7 @@ mod element_map_validation;
 mod element_map_wire;
 pub mod error;
 pub mod evidence;
+pub mod host_origin;
 pub mod inference;
 pub mod limits;
 pub mod material;

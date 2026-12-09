@@ -1,0 +1,63 @@
+# The audit tool lock pins vulnerable crates
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the orchestrator of the Mokly connect plan found it.
+- **Location:**
+  - The tool lock: `pin-project-lite` 0.2.17 at `.cargo/audit-tool/Cargo.lock:2397-2399`, `serde_json` 1.0.154 at `:2932-2934`, `tokio` 1.54.0 at `:3248-3250`, and `url` 2.5.8 at `:3528-3530`.
+  - The build of the tool: `RUST_AUDIT_TOOL_LOCK` at `scripts/verification/rust-audit-tool.mjs:14`, the pin of `cargo-audit` 0.22.2 at `:16-19`, and the locked build at `:56-70`.
+  - The audit: `scripts/verification/rust-audit.mjs:46-51`, which audits only the workspace `Cargo.lock`, and the check of the settings of `.cargo/audit.toml` at `:55-73`.
+  - The steps of a tool update: `scripts/verification/README.md:129-134`.
+  - The requirement: the section "Rust Advisory Audit" of `docs/protocol/dependency-security.md:42-65`.
+- **Reason:** The tool lock lies outside the work of the branch that found the problem, and the scope freeze of agents-panel decision 181 C, Cal, 2026-12-05, sends such a problem to a follow-up item.
+
+- **Source:** Implementation.
+- **Category:** Security.
+- **Terms:**
+  - **Rust audit:** `npm run dependencies:check:rust`, which audits the crates of the workspace `Cargo.lock` against the RustSec advisory database.
+  - **Audit tool:** the `cargo-audit` binary that the Rust audit builds from pinned source and then runs.
+  - **Tool lock:** `.cargo/audit-tool/Cargo.lock`, the reviewed lock with which the Rust audit builds the audit tool.
+  - **Advisory:** an entry of the RustSec advisory database that names a crate, its affected versions and its patched versions.
+- **Background:**
+  - `ensureRustAuditTool` in `scripts/verification/rust-audit-tool.mjs` downloads `cargo-audit` 0.22.2, checks its SHA-256, writes the tool lock into the source, and builds it with `cargo install --locked`.
+  - `runRustAudit` then runs the tool as `audit --json --file Cargo.lock` in the repository root, at `scripts/verification/rust-audit.mjs:46-51`. So the Rust audit checks the workspace `Cargo.lock` only, and never the tool lock.
+  - `docs/protocol/dependency-security.md:44-48` says the same: the command "audits every crate in the committed `Cargo.lock`", and it builds the tool "with the committed tool lock and locked resolution, so no update silently changes the tool".
+  - The repository suite, the daily dependency audit and the release verification run the Rust audit, by `docs/protocol/dependency-security.md:59-62`. The daily and the release audits run with read-only permissions and no publication credentials. The workflows are `.github/workflows/dependency-audit.yml:86` and `.github/workflows/release-prepare.yml:76`.
+  - `scripts/verification/README.md:129-134` asks for a manual audit of the tool lock, `cargo audit --file .cargo/audit-tool/Cargo.lock`, only when someone updates the tool dependencies.
+  - The tool lock holds `serde_json` 1.0.154, `url` 2.5.8 and `tokio` 1.54.0.
+  - The advisories come from the RustSec advisory database that `cargo-audit` keeps in `~/.cargo/advisory-db`, read on 2026-12-07 at its commit `3fb8d8a3c`:
+    - RUSTSEC-2026-0649, `serde_json`, 2026-12-06: "Deserializing RawValue from Map skips JSON validation". A `RawValue` that code deserializes from a `Map` of untrusted data can hold content that is not one valid JSON value. Patched in 1.0.157 and later. Versions before 1.0.131 are not affected.
+    - RUSTSEC-2026-0650, `serde_json`, 2026-12-06, denial of service: "Parsing Value from untrusted input can overflow stack". An input with the key `$serde_json::private::RawValue` passes the nesting limit of 128. Patched in 1.0.157 and later.
+    - RUSTSEC-2026-0592, `url`, 2026-11-20, denial of service: "Stack overflow in `Url::origin()` on nested `blob:` URLs". The affected functions are `url::Url::origin` and `url::quirks::origin` in 2.5.8 and earlier. Patched in 2.5.9 and later.
+    - RUSTSEC-2026-0384, `tokio`, 2026-10-21: "Race condition in `tokio::time::Interval` on Tokio v1.54.0". It affects `Interval` on the multi-threaded runtime only. Patched in 1.54.1 and later, and Tokio yanked 1.54.0.
+  - On 2026-12-07, the built tool ran `audit --no-fetch --json --file .cargo/audit-tool/Cargo.lock` with that database. It found these four advisories. It also gave ten warnings for unsound code, nine for `heapless` 0.8.0 and one for `rustix` 1.1.5, and two for yanked releases, `pin-project-lite` 0.2.17 and `tokio` 1.54.0.
+  - The tool reaches none of the affected code:
+    - In `serde_json` 1.0.154, each path of `RawValue` is behind the feature `raw_value`, for example at `src/lib.rs:440-441` and `src/de.rs:1726-1728`. No crate of the tool graph turns it on: `cargo-audit` 0.22.2, `tame-index` 0.26.3, `auditable-info` 0.10.1 and `auditable-serde` 0.9.0 depend on `serde_json` with no feature. The build records under `target/rust-audit-tool` show only the features `default` and `std`.
+    - The crates of the tool graph that use `url` are `cargo-lock` 11.1.0, `reqwest` 0.13.5, `rustsec` 0.33.0 and `tower-http` 0.6.11. None of them calls `Url::origin()` or `url::quirks::origin()`.
+    - The one use of `tokio::time::interval` in the tool graph is in the module `metrics` of `tower-http` 0.6.11. The tool build leaves that feature off.
+  - The tool reads the workspace `Cargo.lock` and the configuration `.cargo/audit.toml` of the checkout, the RustSec advisory database, and the crates.io index for yanked releases. A branch can change both files of the checkout. On 2026-12-07, a run of the built tool from the repository root reported `settings.ignore` as `["RUSTSEC-2026-0235"]`, from that configuration. `scripts/verification/rust-audit.mjs:55-73` checks these settings. Input from a branch still reaches none of the affected code, because no crate of the tool graph calls `Url::origin()` or turns on `raw_value`.
+  - Since commit `45632e917` of pull request #751, which updated it on `main` on 2026-12-07, the workspace `Cargo.lock` holds `serde_json` 1.0.157, the patched release of both `serde_json` advisories. That commit did not change the tool lock. So the work of this item is in the tool lock only: the Rust audit checks the workspace lock, and it never checks the `serde_json` 1.0.154 of the tool lock.
+  - The crates.io index, read on 2026-12-07, gives `serde_json` 1.0.157, `url` 2.5.9, `tokio` 1.54.1, `pin-project-lite` 0.2.19 and `cargo-audit` 0.23.0 as the newest releases. It marks `pin-project-lite` 0.2.17 as yanked, and 0.2.19 is not yanked.
+  - `plans/follow-ups/rust-audit-tool-yanked-lock.md` updates only the yanked `tokio`. So no other item updates the yanked `pin-project-lite` of the tool lock.
+- **Problem:** The tool lock holds three crates with four advisories, two for `serde_json` 1.0.154 and one each for `url` 2.5.8 and `tokio` 1.54.0, and the Rust audit never checks that lock. The tool reaches none of the affected code today, by the read of the sources above.
+- **Impact if no action:** The audit tool keeps crates with known advisories. A later advisory in code that the tool runs stays unseen until someone updates the tool by hand.
+- **Root question:** How does the lock of the audit tool stay free of crates with known advisories?
+- **Options:**
+  - **A.** Change nothing. The tool reaches none of the affected code, and the manual audit of `scripts/verification/README.md:129-134` stays the check at each tool update. Cost: the four advisories stay, and the next one in the tool lock stays unseen. Effort: Small.
+  - **B.** Update the tool lock in one reviewed change: `serde_json` to 1.0.157, `url` to 2.5.9, `tokio` to 1.54.1, and the yanked `pin-project-lite` 0.2.17 to 0.2.19. Follow the steps of `scripts/verification/README.md:129-134`. Check that the audit of the new lock reports none of the four advisories and no yanked release. A new lock also changes the identity of the tool, so CI builds it once again. Cost: the next advisory of a crate in the tool lock still stays unseen until someone audits the lock by hand at a tool update. Effort: Small.
+  - **C.** Move the tool to `cargo-audit` 0.23.0, with its checksum and a new reviewed lock. Cost: a new release can change the JSON report or the checks that `scripts/verification/rust-audit.mjs` reads, and nobody checked 0.23.0. Effort: Medium.
+  - **D.** B, and the Rust audit also audits the tool lock and fails on an advisory there. Cost: it adds a failure to the gate and changes the section "Rust Advisory Audit" of `docs/protocol/dependency-security.md`, which needs the user. Each new advisory of a crate of the tool then stops each branch until someone updates the tool lock. Effort: Small.
+- **Left out:**
+  - A build of the tool with no committed lock: it breaks a requirement that stays, the build "with the committed tool lock and locked resolution, so no update silently changes the tool".
+  - A prebuilt `cargo-audit` binary: it fails the goal, because its dependencies are then the choice of its release, which no audit of the repository sees.
+  - A report of the advisories of the tool lock as a warning only: it fails the goal, because a warning in the output of an audit that passes does not keep the lock free of them.
+- **Wider fix:** D. Each later advisory of a crate in the tool lock then shows in the Rust audit. It adds a failure to the gate, so it waits for the user. It is blocked, so it gets its own item when B is applied, as the Action says.
+- **Previous examples:**
+  - `plans/follow-ups/rust-audit-tool-yanked-lock.md` has recorded the yanked `tokio` 1.54.0 of the same lock since 2026-10-29.
+  - Commit `45632e917` of pull request #751 updated `serde_json` in the workspace lock for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+- **Related:**
+  - `plans/follow-ups/rust-audit-tool-yanked-lock.md`: the same lock and a shared fix. That item updates the yanked `tokio` 1.54.0, which RUSTSEC-2026-0384 here also covers, so one reviewed lock change can settle both. The open pull request #435, "build(deps): update audit-tool Tokio to 1.54.1", changes two lines of the tool lock and deletes that item. It does not update `serde_json`, `url` or `pin-project-lite`.
+  - `plans/follow-ups/items-quote-moved-crate-versions.md`: the same lock update of #751. That item corrects the items that still name an old release of the workspace lock. Line 39 here was one of them until the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b` rewrote it on 2026-12-08. The `serde_json` 1.0.154 of the tool lock here is correct, and that item does not change it.
+  - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: the same yanked `pin-project-lite` 0.2.17 in the workspace lock. One reviewed change can update both locks.
+- **Recommendation:** B. One reviewed lock change removes the four advisories and both yanked releases with no new gate, and the tool reaches none of the affected code, so nothing more is urgent. D best protects the codebase, because each later advisory in the tool lock then fails the audit, but it adds a failure to the gate.
+- **Action:** fix after merge, apply B, because the tool lock lies outside the work of the branch that found it, and the tool reaches none of the affected code. The branch that applies B also adds a follow-up item for the blocked wider fix D, with the kind Needs decision. D adds a failure to the gate, so it waits for the user.

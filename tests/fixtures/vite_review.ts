@@ -50,7 +50,7 @@ export async function reviewFixture(
   const params = {
     ...fixture.params,
     sourceRoot: root,
-    renderer: null,
+    parts: [{}],
     entryFiles: ["src/review.mockup.ts"],
     repositoryRoots: [fixture.root],
     moduleResolution: {

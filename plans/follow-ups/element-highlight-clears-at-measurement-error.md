@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a new problem inside the scope that the check of finding 46 of review round 1 found.
-- **Location:** `packages/viewer/src/viewer/inspection_element_highlight.tsx:74-87` (the error path of `ViewerElementHighlight`, with `onError` at line 83). `packages/viewer/src/viewer/host_bridge.tsx:157-170` (`clearElementHighlight` and `reportFrameError`). `packages/viewer/src/viewer/inspection_layer.tsx:146-179` (the error path and the masks of the instance highlight). `docs/protocol/mokly-viewer-element-host-features.md:142-143`.
+- **Location:** `packages/viewer/src/viewer/inspection_element_highlight.tsx:74-87` (the error path of `ViewerElementHighlight`, with `onError` at line 83). `packages/viewer/src/viewer/host_bridge.tsx:161-174` (`clearElementHighlight` and `reportFrameError`). `packages/viewer/src/viewer/inspection_layer.tsx:146-179` (the error path and the masks of the instance highlight). `docs/protocol/mokly-viewer-element-host-features.md:149-150`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, which the check found beside the finding that the fix round deferred.
 
 - **Source:** Review.
@@ -13,9 +13,9 @@
   - **Instance highlight:** the masks and labels that a host draws over referenced component instances with `highlightInstances`.
   - **Measurement error:** a rejected boundary list of a frame, such as `limit` when an element has more than 64 boxes. A cross-origin `timeout` is not one, because it ends the whole session (`docs/protocol/mokly-frame-probe-wire.md:45-47`).
 - **Background:**
-  - The element host features page says: "Element highlights, element markers, and an element pick follow the lifecycle of their instance forms." (`docs/protocol/mokly-viewer-element-host-features.md:142-143`).
+  - The element host features page says: "Element highlights, element markers, and an element pick follow the lifecycle of their instance forms." (`docs/protocol/mokly-viewer-element-host-features.md:149-150`).
   - The instance highlight reports each measurement error once for each measurement cycle, keeps its presentation, and draws its masks again after the next good read (`inspection_layer.tsx:146-179`).
-  - `ViewerElementHighlight` calls `onError` at the first frame whose result is an error (`inspection_element_highlight.tsx:79-86`). The bridge passes it to `reportFrameError`, which calls `clearElementHighlight` and then reports one `frame` error (`host_bridge.tsx:157-170`). `clearElementHighlight` clears the presentation when it is an element highlight.
+  - `ViewerElementHighlight` calls `onError` at the first frame whose result is an error (`inspection_element_highlight.tsx:79-86`). The bridge passes it to `reportFrameError`, which calls `clearElementHighlight` and then reports one `frame` error (`host_bridge.tsx:161-174`). `clearElementHighlight` clears the presentation when it is an element highlight.
 - **Problem:** An element highlight clears itself at its frame's first measurement error, while its instance form keeps its presentation and draws again after the next good read. This differs from the lifecycle rule of the page.
 - **Screenshot:** None was saved. A picture would show the embedded viewer with an element highlight that disappears after one failed measurement, while an instance highlight of the same frame would stay.
 - **Impact if no action:** One failed measurement removes a host's element highlight, and the host must call `highlightElements` again to restore it.
@@ -34,5 +34,6 @@
   - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same error path. An element highlight reads its boundaries a second time after its call resolved, and a failure of that read clears the highlight through this path. After A here, that failure keeps the highlight, and only the duplicate cost stays in that item.
   - [element-highlight-returns-after-pending-call.md](./element-highlight-returns-after-pending-call.md): the same clear path, `clearElementHighlight` and `reportFrameError`. That item clears a shown highlight at a failed runtime check while another call is pending. Do both in one change, or keep its pending rule in the fix here.
   - `plans/follow-ups/frame-mode-clears-lack-one-owner.md`: the same owner. The Wider fix here, one lifecycle owner for both highlight forms, overlaps option B there, one owner of the frame modes of every inspection operation. If both are chosen, build them as one owner.
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same lifecycle rule. Case 3 of its option D tests the clear of a shown element highlight at lost evidence, which the wider fix here covers. Neither answer depends on the other.
 - **Recommendation:** A. It keeps the element highlight on the rule of its instance form with a small change. C best protects the codebase, at Large effort.
 - **Action:** fix after merge, apply A, because the fix rule defers a product bug with the severity Medium and the likelihood Rare.

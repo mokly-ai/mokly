@@ -14,6 +14,8 @@ import type {
   PickEnd,
 } from "../host/types.js";
 import { scrollToFrameElement } from "../shell/frame_element_inspection.js";
+import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -23,6 +25,7 @@ import type { useShellStore } from "../shell/store_context.js";
 
 import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import { activateViewerPick } from "./host_bridge_pick.js";
+import type { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
 import type { Picking } from "./picking.js";
@@ -36,7 +39,9 @@ interface HostHandleInput {
   highlightElements: MoklyViewerHandle["highlightElements"];
   highlightInstances: MoklyViewerHandle["highlightInstances"];
   latestStore: MutableRefObject<ReturnType<typeof useShellStore>>;
+  operation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  pickClaim: ViewerPickClaim;
   picking: Picking;
   pickSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
   publish(presentation: ViewerInspectionPresentation | undefined): void;
@@ -56,7 +61,9 @@ export function useViewerHostHandle({
   highlightElements,
   highlightInstances,
   latestStore,
+  operation,
   pendingSessions,
+  pickClaim,
   picking,
   pickSessions,
   publish,
@@ -105,7 +112,19 @@ export function useViewerHostHandle({
       },
       startPick: (target = "instance") =>
         picking.start(async (current) => {
+          // A new pick supersedes the pending public operations, as its
+          // claim replaces theirs, so their late failures leave it alone.
           cancellation.current?.abort();
+          operation.current += 1;
+          // Both targets share one claim rule: another owner's claim ends
+          // the pick once with cancelled, at that owner's call.
+          const watchClaim = (
+            controller: ShellInspectionController,
+            claim: ShellInspectionClaim,
+          ) =>
+            pickClaim.watch(controller, claim, () => {
+              if (current()) picking.end({ reason: "cancelled" });
+            });
           if (target === "instance") {
             return activateViewerPick({
               current,
@@ -116,6 +135,7 @@ export function useViewerHostHandle({
               publish,
               registry,
               root,
+              watchClaim,
             });
           }
           if (!registry) throw new FrameError("unavailable");
@@ -138,6 +158,7 @@ export function useViewerHostHandle({
             setSessions(sessions) {
               pickSessions.current = sessions;
             },
+            watchClaim,
           });
         }, target),
       cancelPick: () => {
@@ -154,7 +175,9 @@ export function useViewerHostHandle({
       highlightInstances,
       inspection,
       latestStore,
+      operation,
       pendingSessions,
+      pickClaim,
       picking,
       pickSessions,
       publish,

@@ -8,7 +8,7 @@ product code.
 
 ## What the example holds
 
-| Part                 | Source                                                | Catalogue paths                                                |
+| Area                 | Source                                                | Catalogue paths                                                |
 | -------------------- | ----------------------------------------------------- | -------------------------------------------------------------- |
 | Team area            | `specs/example/team/`                                 | `example/team/**`                                              |
 | Workspace components | `src/components/workspace-*.component.html`           | `example/components/workspace-*`                               |

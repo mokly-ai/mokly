@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-03, from the branch `calummoore/rust-viewer-checks-plan`: the two post-merge tasks of the plan that moved the read-model checks out of the viewer.
-- **Location:** The cloud receiver: `crates/mkc-mokly-contract/Cargo.toml`, the index parser `crates/mkc-mokly-contract/src/index.rs:28-43`, `crates/mkc-mokly-contract/src/index_validation.rs`, `crates/mkc-mokly-contract/README.md`, `crates/mkc-api/src/upload_complete.rs`, and `crates/mkc-publications/src/ingest.rs`. The answer of a failed check: `crates/mkc-publications/src/error.rs:25` (`Error::InvalidBundle`), `crates/mkc-mokly-contract/src/error.rs:43` (`Rejection`), `crates/mkc-api/src/upload_error.rs:137` (`ApiError::publication`), `crates/mkc-api/src/response.rs:24` (the HTTP 426 of `UnsupportedVersion`), `crates/mkc-api/tests/github/build_upload/completion_tests.rs`, `docs/protocol/cloud/rest-api.md:104-105`, and `docs/protocol/cloud/publication-upload.md:82`. The cloud contract: `docs/protocol/cloud/publication-review.md`, sections "Content Check" and "Reader Conformance And Cloud Checks", `docs/protocol/cloud/mokly-artifact-compatibility.md`, sections "Version Boundary" and "Frame Boundary", `docs/protocol/cloud/publication-upload-validation.md`, section "Comparison Validation", `docs/protocol/cloud/publication-upload-exchange.md`, section "Completion", and `docs/protocol/cloud/viewer-catalogue.md`, section "Fetch And Version Gate". Each of these five cloud pages has a status line that links this item. The Mokly readers and rules: `crates/mokly-model/src/readers.rs`, `crates/mokly-model/src/detail_context.rs`, `crates/mokly-model/README.md`, `docs/protocol/mokly-upload-validation.md`, and `docs/protocol/mokly-catalogue-serialization.md`.
+- **Location:** The cloud receiver: `crates/mkc-mokly-contract/Cargo.toml`, the index parser `crates/mkc-mokly-contract/src/index.rs:28-43`, `crates/mkc-mokly-contract/src/index_validation.rs`, `crates/mkc-mokly-contract/README.md`, `crates/mkc-api/src/upload_complete.rs`, and `crates/mkc-publications/src/ingest.rs`. The answer of a failed check: `crates/mkc-publications/src/error.rs:25` (`Error::InvalidBundle`), `crates/mkc-mokly-contract/src/error.rs:43` (`Rejection`), `crates/mkc-api/src/upload_error.rs:137` (`ApiError::publication`), `crates/mkc-api/src/response.rs:21-23` (the HTTP 426 of `upload-unsupported-version` in `reason_status`), `crates/mkc-api/tests/github/build_upload/completion_tests.rs`, `docs/protocol/cloud/rest-api.md:138-139`, and `docs/protocol/cloud/publication-upload.md:82`. The cloud contract: `docs/protocol/cloud/publication-review.md`, sections "Content Check" and "Reader Conformance And Cloud Checks", `docs/protocol/cloud/mokly-artifact-compatibility.md`, sections "Version Boundary" and "Frame Boundary", `docs/protocol/cloud/publication-upload-validation.md`, section "Comparison Validation", `docs/protocol/cloud/publication-upload-exchange.md`, section "Completion", and `docs/protocol/cloud/viewer-catalogue.md`, section "Fetch And Version Gate". Each of these five cloud pages has a status line that links this item. The Mokly readers and rules: `crates/mokly-model/src/readers.rs`, `crates/mokly-model/src/detail_context.rs`, `crates/mokly-model/README.md`, `docs/protocol/mokly-upload-validation.md`, and `docs/protocol/mokly-catalogue-serialization.md`.
 - **Reason:** The change that moved Mokly Cloud into this repository moves code without a change of behaviour, and this check changes which uploads the cloud API accepts.
 
 - **Terms:**
@@ -107,12 +107,13 @@
       and `docs/protocol/cloud/publication-upload-exchange.md:146-149`). The
       reason catalogue gives `upload-invalid-bundle` HTTP 400, and it keeps
       HTTP 426 for an unsupported envelope, ownership marker, or index
-      version (`docs/protocol/cloud/rest-api.md:104-105`).
+      version (`docs/protocol/cloud/rest-api.md:138-139`).
     - In the code, `UploadError` (`crates/mkc-api/src/upload_error.rs:18-34`)
       gives `upload-unsupported-version` the code `failed-precondition`, and
       `upload-invalid-bundle` the code `bad-request`. `failure` in
-      `crates/mkc-api/src/response.rs:24` answers `UnsupportedVersion` with
-      HTTP 426. Every other reason keeps the status of its code, so
+      `crates/mkc-api/src/response.rs` takes its status from `reason_status`,
+      which answers `upload-unsupported-version` with HTTP 426 at lines
+      21-23. `upload-invalid-bundle` keeps the status of its code, so
       `bad-request` answers HTTP 400.
     - HTTP 426 is wrong for a content check. On 426 the CLI stops and
       prints "The catalogue service does not support this Mokly version.

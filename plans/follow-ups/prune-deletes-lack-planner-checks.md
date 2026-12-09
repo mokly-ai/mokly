@@ -1,0 +1,56 @@
+# Most bounded prune deletes lack a planner check
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the branch `calummoore/mokly-connect-181-c-settlements-pqsm`: decision 205 of the Mokly connect plan, which came from review item 276 of the Milestone 7 prune review of that plan.
+- **Location:** `crates/mkc-store-pg/tests/maintenance/plans_tests.rs`. `crates/mkc-store-pg/src/session_retention.sql` and the other `crates/mkc-store-pg/src/*_retention.sql` files. The store functions of the authentication and connect deletes run them after `configure_batch` at `crates/mkc-store-pg/src/auth_prune.rs:9-16` sets the statement timeout, for example `prune_sessions` at `crates/mkc-store-pg/src/session.rs:53-66`. The two GitHub deletes run at `crates/mkc-store-pg/src/github_retention.rs:12-26` with no statement timeout. The build candidate query at `crates/mkc-store-pg/src/build/maintenance.rs:20-24`. The session indexes at `crates/mkc-db/migrations/202609171200_retention_indexes/up.sql:11-12`.
+- **Reason:** The session delete is on `main`, outside the Mokly connect plan, and option A adds a test for a defect class, which needs the user.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Bounded prune delete:** one statement of `mkc-api prune` or `mkc-api prune-github` that deletes at most one batch of eligible rows, oldest first, with `ORDER BY` and `LIMIT`.
+  - **Planner check:** a test in `crates/mkc-store-pg/tests/maintenance/plans_tests.rs` that runs `EXPLAIN` on the production SQL against Postgres and asserts the plan.
+  - **`Index Cond`:** the line of an `EXPLAIN` plan that shows a condition that an index scan checks inside the index.
+- **Background:**
+  - The section "Authentication Retention" of `docs/protocol/cloud/persistence-transactions.md` requires bounded deletes. Each delete statement removes at most 1,000 rows of one kind and commits in its own transaction. Each authentication delete gets a statement timeout of at most five seconds. A statement timeout fails the command. The connect step follows the same batch rules, and `mkc-api prune-github` deletes in bounded batches too.
+  - `mkc-api prune` runs the authentication step, then the build step, then the connect step, at `crates/mkc-api/src/cli_maintenance.rs:62`, `:76-78` and `:89`. A failed statement of the authentication step ends the command, so the build and connect steps of that run do not start.
+  - `crates/mkc-store-pg/src/github_retention.rs:12-26` runs the two GitHub deletes without `configure_batch`, so they get no statement timeout. It only clamps the limit to 1 to 1,000. The build candidate query gets no statement timeout either. So a slow GitHub delete runs until it ends, and the command does not fail on it. Only the ten-minute deadline of its CronJob, `activeDeadlineSeconds: 600` at `infra/helm/mokly-cloud/templates/maintenance.yaml:23`, stops it.
+  - When no single index serves both the filter and the order of a delete, each batch reads and sorts every eligible row.
+  - The bounded prune statements at the branch head, with their indexes and planner checks. The migrations are under `crates/mkc-db/migrations/`.
+    - Magic links, `magic_link_retention.sql`: `expires_at <= $1`, ordered by `expires_at, token_hash`. Index `magic_links_expiry` on `expires_at`, at `202609161100_platform/up.sql:92`. No planner check.
+    - Desktop grants, `desktop_grant_retention.sql`: `expires_at <= $1`, ordered by `expires_at, token_hash`. Index `desktop_grants_expiry` on `expires_at`, at `202611061200_desktop_grants/up.sql:11`. No planner check.
+    - Sessions, `session_retention.sql`: `expires_at <= $1 OR last_seen_at <= $2`, ordered by `expires_at, token_hash`. Indexes `sessions_expiry` on `expires_at` and `sessions_idle_expiry` on `last_seen_at`, at `202609171200_retention_indexes/up.sql:11-12`. No planner check.
+    - Rate-limit counters, `rate_limit_retention.sql`: `resets_at <= $1`, ordered by `resets_at, key`. Index `auth_rate_limits_expiry` on `resets_at`, at `202609171200_retention_indexes/up.sql:13`. No planner check.
+    - Finished builds, the candidate query of `build/maintenance.rs`: `finished_at <= $1` and a state filter, ordered by `finished_at, id`. Partial index `builds_retention` on `(finished_at, id)`, at `202610100900_cloud_builds/up.sql:51`. No planner check.
+    - Connect codes, `connect_code_retention.sql`: `expires_at <= $1`, ordered by `expires_at, code_hash`. Index `connect_codes_expiry_idx` on `expires_at`, at `202612041200_connect_links/up.sql:64`. No planner check.
+    - Connect links, `connect_link_retention.sql`: `LEAST(replaced_at, ended_at) <= $1`, ordered by that expression and `id`. Partial index `connect_links_retention_idx` on that expression and `id`, at `202612041200_connect_links/up.sql:65-66`. The planner check `connect_link_retention_uses_an_ordered_cutoff_index_scan` asserts the index name, an `Index Cond` line with `LEAST(` and a `<=` comparison, and no `Sort` anywhere in the plan.
+    - Connect replicas, `connect_replica_retention.sql`: `heartbeat_at <= $1` and no link that names the replica, ordered by `heartbeat_at, id`. No index on `heartbeat_at`. No planner check.
+    - GitHub OAuth flows, `github_oauth_retention.sql`: `expires_at <= $1`, ordered by `expires_at, state_hash`. Index `github_flows_expiry` on `expires_at`, at `202609161530_github_app/up.sql:72`. The planner check `github_retention_filters_by_cutoff_before_each_limit` asserts only the index name and `Index Cond:`.
+    - GitHub deliveries, `github_delivery_retention.sql`: `received_at <= $1` and a terminal status, ordered by `received_at, id`. Partial index `github_delivery_retention` on `(received_at, id)`, at `202611041201_github_retention/up.sql:1-3`. The same planner check as the OAuth flows.
+  - The session cutoff `$2` is `$1` minus the seven-day `IDLE_LIFETIME`, at `crates/mkc-auth/src/prune.rs:76-79`. So the session filter equals `LEAST(expires_at, last_seen_at + interval '7 days') <= $1`, the shape of the link fix. Postgres does not accept that expression in an index, because `timestamptz + interval` is not immutable, so a fix needs another index expression or another query shape.
+  - The test `production_candidate_queries_use_partial_cutoff_indexes` also checks the candidate queries of publication maintenance, `retention_candidates.sql` and `garbage_candidates.sql`. They belong to `mkc-api maintain-publications`, not to a prune command, and they already have planner checks, so this item leaves them out.
+  - Five statements order by a time and a key, but their index holds only the time: magic links, desktop grants, rate-limit counters, connect codes and OAuth flows. Their plans can need an `Incremental Sort` of the rows with the same time.
+  - Each planner check runs with `SET enable_seqscan = off`, mostly on empty tables.
+  - Postgres has the `Incremental Sort` node since version 13. Production uses Cloud SQL `POSTGRES_16`, at `infra/terraform/modules/sql/main.tf:24`, and CI and the preview environments use Postgres 16 too.
+  - The session delete came to `main` with commit `be8a41a9c`, "fix(auth): bound prune deletes by batch and deadline (#389)". The connect deletes come with the Mokly connect plan and are not on `main` yet.
+- **Problem:** No test makes sure that every bounded prune delete reads an index in its batch order. Seven of the ten bounded prune statements have no planner check, and only the link check rejects a sort. The session delete has the shape that the link delete had: its filter spans two single-column indexes, and its order matches neither in full.
+- **Impact if no action:** A large backlog of sessions can time out in every run. The command then fails before its build and connect steps, and the rows stay after their retention window.
+- **Root question:** How does the test suite show that every bounded prune delete reads an index in its batch order?
+- **Options:**
+  - **A.** Extend `plans_tests.rs` so that each bounded prune delete must show an index scan with an `Index Cond` and no full `Sort` node, and fix each delete that fails, the session delete first. An `Incremental Sort` on the presorted time passes, because it sorts only the rows with the same time, so the five statements above need no new index for their tie-break key. A fix that needs a new index on a merged table needs a new migration, because a merged migration does not change. The test lists every `*_retention.sql` file under `crates/mkc-store-pg/src/` and fails when a file has no case, so a new delete joins the test. The build candidate query moves from its inline SQL at `crates/mkc-store-pg/src/build/maintenance.rs:20-24` into such a file, because a search of the files misses inline SQL. Effort: Medium.
+  - **B.** Fix only the session delete in a later branch, with its own planner check. The six other statements without a planner check stay unchecked, and a new delete gets no check. Effort: Small.
+- **Left out:**
+  - A shared builder for prune deletes, because it cannot prove that an index serves its key.
+  - A longer statement timeout, because the persistence rules set five seconds.
+  - Change nothing, because a backlog of sessions can time out in every run.
+- **Wider fix:** A. Its file listing makes each new bounded prune statement fail the test until its author adds a case.
+- **Previous examples:** The connect link delete had the same shape. Its filter `replaced_at <= $1 OR ended_at <= $1` spanned two single-column partial indexes. A review found it on 2026-12-04, and commit `2e0166643` replaced both indexes with `connect_links_retention_idx` and added its planner check.
+- **Related:**
+  - `plans/follow-ups/retention-plan-test-uses-empty-table.md`: the same test file. Its planner checks run on an empty table with `enable_seqscan = off`, so they show that the planner can use an index, not the plan on real data. The checks of option A here have the same limit, so one branch can settle both.
+  - `plans/follow-ups/github-prune-tests-miss-row-identities.md`: the same GitHub planner check, which asserts only the index name and `Index Cond:`. Option A here adds a sort check to it, and that item adds survivor checks to the GitHub prune test. One branch can change both.
+  - `plans/follow-ups/retention-index-superseded-not-dropped.md`: the same migration file, `202609171200_retention_indexes/up.sql`, and the same kind of fix: a forward index migration that `EXPLAIN` checks. One branch can carry both migrations.
+  - `plans/follow-ups/retention-protocol-restores-test-mechanics.md`: the same kind of requirement. Its option C states, for publication retention, that the cost of a selection does not grow with history, which planner checks of the kind of option A here protect.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same connect link delete and its planner test. Its design call of 2026-12-07 keeps the retention query and its index for the link records of members.
+- **Recommendation:** A. The class has two cases already, the link delete and the session delete.
+- **Action:** ask the user, because option A adds a test for a defect class, which the `testing` skill reserves for the user.

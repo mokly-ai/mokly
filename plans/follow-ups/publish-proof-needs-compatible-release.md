@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 4 of the review of Milestone 6, outside the scope.
-- **Location:** `docs/ops/deploy.md:728-788` (section "Publish Proof", with `@mokly/mokly@latest` at lines 737-738 and 756), step 3 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md`, `docs/protocol/cloud/mokly-artifact-compatibility.md:117-133` (the receiver's version gates)
+- **Location:** `docs/ops/deploy.md:736-796` (section "Publish Proof", with `@mokly/mokly@latest` at lines 745-746 and 764), step 3 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md`, `docs/protocol/cloud/mokly-artifact-compatibility.md:117-133` (the receiver's version gates)
 - **Reason:** The proof text is older than the branch that found the problem, and the branch does not change the proof.
 
 - **Terms:**
@@ -13,7 +13,7 @@
 - **Background:**
   - Mokly Cloud uses the workspace Mokly packages, so the Deploy run of each `main` commit deploys a format change at its merge, with no package release (`docs/ops/mokly-release-cutover.md`, first paragraph). The next npm release that writes the new format comes later.
   - The receiver accepts only upload envelope 3, export marker 3, and catalogue index 10. Releases 0.18 to 0.24 write index 9 (`docs/protocol/cloud/mokly-artifact-compatibility.md:117-128`).
-  - Step 3 of the proof installs `@mokly/mokly@latest` in a separate installation prefix and publishes with it (`deploy.md:737-738`, `:756-759`). The runbook says that the proof resolves the newest npm release when it runs (`:765-766`).
+  - Step 3 of the proof installs `@mokly/mokly@latest` in a separate installation prefix and publishes with it (`deploy.md:745-746`, `:764-767`). The runbook says that the proof resolves the newest npm release when it runs (`:773-774`).
   - Step 3 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md` run the proof directly after the deploy. Step 2 of "Frame Upgrade" republishes the hosted catalogues with the workspace CLI of the deployed commit, so it already publishes to the deployed receiver.
   - Customers publish with released CLIs, so a receiver that refuses the earlier format refuses them too, until the next release. The section "Mokly Changes" of `mokly-artifact-compatibility.md` keeps the version gates for this reason (`:231-234`).
   - The same sentence says that "a protocol addition that the cloud requires in an upload must already exist in a published release". The index 10 gate has required index 10 since commit `a52bb078a`, before any npm release wrote it. The first sentence of the same section says that a Mokly change reaches the cloud in the same commit, without a release (`:226`).

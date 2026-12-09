@@ -5,7 +5,7 @@
 - **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review, finding 5, with the check of that finding.
 - **Location:**
   - `crates/mokly-cli/src/static_build.rs:193-200`, where `publish` builds its `PublicationInput`, with `config_path: relative(&request.config.file, request.repository)` at line 198.
-  - `crates/mokly-catalogue/src/config.rs:261-270` (`relative`).
+  - `crates/mokly-catalogue/src/config.rs:199-208` (`relative`).
   - `crates/mokly-model/src/output/upload.rs:20-29` (`BuildInventory`), lines 74-95 (`Publication::metadata`), and line 115 (the check of `configPath`).
   - `crates/mokly-model/src/output/validation.rs:39-53` (`portable_path`).
   - `crates/mokly-static/src/changes.rs:29-43` (`PublicationInput::metadata`) and `crates/mokly-static/src/assembly.rs:162-166`, where the assembly builds the metadata.
@@ -58,6 +58,6 @@
   - `plans/follow-ups/backslash-conversions-split-file-names.md`: the same function. Since 2026-12-04, `relative` keeps a `\` in a name on Linux and macOS, which gives the backslash case here. Option B of that item puts the rule of `relative` in a shared helper, which keeps the `\` too, so the backslash case here stays until C. No option of either item depends on the other.
   - `plans/follow-ups/branch-name-error-names-wrong-input.md`: the same metadata. Two more metadata fields fail with a message that does not name them: the branch name and the base ref. Its option B checks them with the pattern of C here. No option of either item depends on the other.
   - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same input. The page of the cloud project rule for a config path leaves out two rules that the cloud code applies. No option of either item depends on the other.
-  - `plans/follow-ups/output-reservation-before-storybook-roots.md`: the same code. Its option B moves the check of the roots from `main.*` before the output reservation of the admission step (`crates/mokly-cli/src/static_admission.rs:50-64`, called at `crates/mokly-cli/src/static_runtime.rs:91`). C here puts its check in the same place, and it changes `open` too. The branch that applies the second fix keeps the check of the first before the reservation. No option of either item depends on the other.
+  - `plans/follow-ups/output-reservation-before-storybook-roots.md`: the same code. Its option B moves the check of the roots from `main.*` before the output reservation of the admission step (`crates/mokly-cli/src/static_admission.rs:50-64`, called at `crates/mokly-cli/src/static_runtime.rs:92`). C here puts its check in the same place, and it changes `open` too. The branch that applies the second fix keeps the check of the first before the reservation. No option of either item depends on the other.
 - **Recommendation:** C. It rejects the path before the render, names the path and the reason, and the type stops a later caller from building the metadata from an unchecked path.
 - **Action:** fix after merge, apply C, because the bug is Medium and Rare, and C reaches the admission step and the upload metadata outside the diff.

@@ -44,7 +44,7 @@ fn explicit_dir_roots_do_not_start_node_for_discovery() {
     write(
         directory.path(),
         "mokly.config.json",
-        r#"{"roots":[{"dir":"specs","storybook":".storybook"}]}"#,
+        r#"{"roots":[{"dir":"specs"}],"storybook":".storybook"}"#,
     );
     write(
         directory.path(),

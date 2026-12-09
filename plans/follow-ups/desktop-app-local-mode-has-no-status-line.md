@@ -1,0 +1,39 @@
+# Desktop page states local mode without status
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, a new problem of the check of finding 542, outside the scope of that review.
+- **Location:** `docs/protocol/cloud/desktop-app.md`: its title at `:1`, its second paragraph at `:10-16`, and its section "Local Mode" at `:237-250`. The **Done when** of `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`.
+- **Reason:** The section came to this repository with PR #350 of 2026-11-20, which combined Mokly Cloud into it, and the reviewed diff does not change the page.
+
+- **Terms:**
+  - **Status line:** one line directly below the title of a page that says which behaviour of the page is not built yet, and links the plan milestone or follow-up item that builds it.
+  - **Local mode:** the desktop feature that serves a checkout on the reader's computer and shows its unpublished screens in the cloud viewer. `plans/follow-ups/desktop-local-mode-needs-serve-contract.md` records it.
+- **Background:**
+  - `docs/protocol/cloud/desktop-app.md` is the protocol page of the Electron desktop shell under `packages/desktop`. Its opening paragraph is `:3-8`.
+  - Its second paragraph, `:10-16`, ends with the sentence "Local mode lands in a later plan after Mokly gains a serve contract for a host program." The section "Local Mode" says the same at `:239-241`.
+  - That section states behaviour that no code has: the shell starts the Mokly CLI for a chosen checkout, hands the page the local address through one bridge method, and adds the loopback origin to its page policy. The viewer host accepts a local source without a session, the branch switcher gains a Local entry, and Changes compares the local source with the published branch.
+  - One part of the section is built. At `:248-249` it says that the local server must admit the desktop origin as a frame ancestor and for cross-origin reads. `mokly serve --host-origin {origin}` does that, as `docs/protocol/mokly-serve-host.md` states. The Mokly connect change built it.
+  - The page has no status line. Its first line is the title, and its third line starts the opening paragraph.
+  - The `documentation` skill says that every protocol doc that states pending behaviour starts with a status line. The line names only the behaviour that is not built. It links the follow-up item that owns the behaviour, and that item names the page in its **Done when**. `AGENTS.md` says the same for this repository.
+  - The page has 250 lines, and the gate caps a changed protocol page at 250 lines. A status line and its blank line add two lines.
+  - The local mode plan, on the unmerged branch `calummoore/local-mode-desktop-support-3cij`, rewrites the section in its documentation milestone. Cal's answer of 2026-11-26 there, its decision 3 A, makes local Changes compare with the Git merge base. A design call of the same day there, "Bridge", gives the shell a wider bridge than one method.
+- **Problem:** The page says in prose that local mode lands later, but it has no status line. So it does not say which parts are not built, and it does not link the item that builds them.
+- **Impact if no action:** A reader cannot tell from the page that the Serve side is built and the shell side is not, and cannot find the owner of the work. The rule that each page with pending behaviour starts with a status line keeps an exception.
+- **Root question:** How does the desktop page tell its reader which local mode behaviour is not built, and who builds it?
+- **Options:**
+  - **A.** Add a status line below the title. It names the pending parts: the start of the CLI by the shell, the bridge, the loopback page policy, the local source without a session, the Local entry and local Changes. It links `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`. Add the page to the **Done when** of that item. Shorten the second paragraph by two lines, for example by removing its sentence on the later plan, which the status line then states. Effort: Small.
+  - **B.** Do A, and also rewrite the section "Local Mode" with the local mode plan's answer and design call of 2026-11-26: local Changes against the Git merge base, and the bridge of that plan. Cost: it does the documentation milestone of the local mode plan from another branch, and the page must still stay within 250 lines. Effort: Medium.
+  - **C.** Remove the section "Local Mode" until the local mode plan writes it. Cost: it removes stated requirements from a protocol page, which needs the user. Effort: Small.
+- **Left out:**
+  - Change nothing. It fails the goal, because the `documentation` skill requires the status line.
+  - A status line that links the milestone "Documentation and protocol" of the local mode plan. It fails the goal, because that plan is on an unmerged branch, so `tests/markdown_links.test.ts` fails on the link.
+- **Wider fix:** None. The `documentation` skill already requires the status line. A check that audits each page for pending behaviour would need a reader of prose, so no gate can hold this class.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: the owner of the pending behaviour. A links it, and that item names this page in its **Done when** after A. Its Task also rewrites the section with the plan.
+  - `plans/follow-ups/windows-desktop-build-has-no-plan.md`: a weak link, the same lines `:3-16`.
+  - `plans/follow-ups/docs-added-after-audit-keep-code-names.md`: a weak link. Its fix moves text off this page, which is at its cap, and so makes room for the status line.
+  - `plans/follow-ups/dated-decisions-in-protocol-pages.md`: a weak link. It changes `desktop-app.md:70` on the same page.
+- **Recommendation:** A. It meets the rule in the smallest change, and it leaves the rewrite to the plan that owns the decisions.
+- **Action:** fix after merge, apply A, because the page is outside the reviewed diff and the fix stays Small.

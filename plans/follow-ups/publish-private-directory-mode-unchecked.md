@@ -20,7 +20,7 @@
     reason.
   - `docs/protocol/mokly-upload.md:59-61`: the contract sentences on the mode
     of the private directory.
-  - `docs/protocol/mokly-terminal-errors.md:188-193`: the rule for the
+  - `docs/protocol/mokly-terminal-errors.md:193-198`: the rule for the
     allocation failure.
   - `docs/guides/cli/publish.md`: the publish guide.
 - **Reason:** Each option except F adds a refusal, a warning, a switch, or a
@@ -183,6 +183,10 @@
     `create_in_root` and the same paragraph of
     `docs/protocol/mokly-upload.md`. Its option A checks `/tmp` before
     `/var/tmp`, which changes the order that the Background here gives.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. It
+    changes the hint of `connect-unsupported-platform` in the same table of
+    `crates/mokly-cli/src/codes.rs` and
+    `docs/protocol/mokly-terminal-errors.md`.
 - **Recommendation:** G. It tells the user when the volume leaves the
   directory open, and it keeps each `publish` that works today. C best
   protects the codebase: it puts the same check in one allocator that the

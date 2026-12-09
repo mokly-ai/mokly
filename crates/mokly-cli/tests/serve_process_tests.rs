@@ -3,7 +3,6 @@
 #![cfg(unix)]
 
 use std::path::Path;
-use std::process::Stdio;
 use std::time::Duration;
 
 use tempfile::TempDir;
@@ -12,8 +11,14 @@ use tokio::process::{Child, ChildStderr, Command};
 
 #[path = "process_support/cache.rs"]
 mod cache;
+#[path = "serve_process/fixture.rs"]
+mod fixture;
 #[path = "process_support/html.rs"]
 mod html;
+#[path = "serve_process/json_tests.rs"]
+mod json_tests;
+#[path = "serve_process/lifeline_tests.rs"]
+mod lifeline_tests;
 
 use cache::Cache;
 use html::{close, write};
@@ -27,60 +32,13 @@ struct Running {
     prefix: String,
 }
 
-async fn start(extra: &[&str]) -> Running {
+async fn start(output: &str, extra: &[&str]) -> Running {
     let root = TempDir::new().unwrap();
-    write(
-        root.path(),
-        "mokly.config.json",
-        r#"{"stylesheets":[{"match":"**","stylesheets":["styles.css","theme.css"]}]}"#,
-    );
-    write(root.path(), "styles.css", "button { color: blue; }");
-    write(root.path(), "theme.css", "h1 { margin: 0; }");
-    write(
-        root.path(),
-        "specs/button.component.html",
-        "---\ntitle: Button\nelement: ui-button\npropSchema: {type: object, additionalProperties: false, properties: {label: {type: string}}, required: [label]}\nprops: {label: Saved}\n---\n<button>{{label}}</button>",
-    );
-    write(
-        root.path(),
-        "specs/home.screen.html",
-        "---\ntitle: Home\n---\n<h1>Home</h1><ui-button label=\"Home\"></ui-button>",
-    );
-    write(
-        root.path(),
-        "viewer/browser.manifest.json",
-        r#"{"schemaVersion":1,"modules":["shell.js","frame-probe.js"]}"#,
-    );
-    for path in [
-        "viewer/browser/shell.js",
-        "viewer/browser/frame-probe.js",
-        "viewer/shell.css",
-        "viewer/assets/fonts/Geist-Variable.woff2",
-        "viewer/assets/fonts/GeistMono-Variable.woff2",
-        "viewer/assets/brand.svg",
-    ] {
-        write(root.path(), path, "");
-    }
     let cache = Cache::new();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_mokly"))
-        .args(["serve", "--no-watch", "--port", "0"])
-        .args(extra)
-        .current_dir(root.path())
-        .envs(cache.environment())
-        .env("MOKLY_OUTPUT", "plain")
-        .env("PATH", "")
-        .env(
-            "MOKLY_PACKAGE_ROOT",
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/mokly"),
-        )
-        .env_remove("MOKLY_NODE_EXECUTABLE")
-        .env("MOKLY_VIEWER_DIST", root.path().join("viewer"))
-        .env_remove("MOKLY_SIDECARS")
-        .env_remove("CI")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
+    fixture::prepare(root.path());
+    let mut arguments = vec!["serve", "--no-watch", "--port", "0"];
+    arguments.extend_from_slice(extra);
+    let mut child = fixture::command(root.path(), &cache, output, &arguments)
         .spawn()
         .unwrap();
     let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
@@ -95,6 +53,7 @@ async fn start(extra: &[&str]) -> Running {
             String::from_utf8_lossy(&output.stderr)
         );
     };
+    assert!(line.starts_with("Mokly listening at "), "{line}");
     let url = line.strip_prefix("Mokly listening at ").unwrap().to_owned();
     assert!(url.starts_with("http://127.0.0.1:"));
     assert!(!url.ends_with(":0"));
@@ -125,7 +84,7 @@ async fn start(extra: &[&str]) -> Running {
 #[tokio::test]
 async fn repeated_sigint_and_sigterm_exit_zero_and_release_the_port() {
     for signal in ["-INT", "-TERM"] {
-        let running = start(&[]).await;
+        let running = start("plain", &[]).await;
         let (url, stderr) = close(running, signal).await;
         assert_eq!(stderr.lines().count(), 1, "{stderr}");
         assert!(stderr.contains("[mokly/git-failed]"), "{stderr}");
@@ -135,7 +94,7 @@ async fn repeated_sigint_and_sigterm_exit_zero_and_release_the_port() {
 
 #[tokio::test]
 async fn debug_timings_keep_plain_stdout_and_emit_safe_json() {
-    let running = start(&["--debug-timings"]).await;
+    let running = start("json", &["--debug-timings"]).await;
     let (_, stderr) = close(running, "-TERM").await;
     assert_eq!(
         stderr

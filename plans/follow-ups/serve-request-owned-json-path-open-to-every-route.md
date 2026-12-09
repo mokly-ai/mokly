@@ -3,14 +3,14 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, the wider fix that it split off review item 23.
-- **Location:** `crates/mokly-server/src/json_delivery.rs:79-125`, lines 148-175, and lines 177-190, `crates/mokly-server/src/comparison_routes.rs:79`, `crates/mokly-server/src/preview_route.rs:23`, `crates/mokly-server/src/authored_assets.rs:118`, `crates/mokly-server/src/generated_routes.rs:68-99`, `crates/mokly-server/delivery.md`.
+- **Location:** `crates/mokly-server/src/json_delivery.rs:79-125`, lines 148-175, and lines 177-190, `crates/mokly-server/src/comparison_routes.rs:79`, `crates/mokly-server/src/preview_route.rs:24`, `crates/mokly-server/src/authored_assets.rs:118`, `crates/mokly-server/src/generated_routes.rs:68-99`, `crates/mokly-server/delivery.md`.
 - **Reason:** The fix narrows crate-wide encoding helpers that the comparison, preview, and authored asset routes share, which goes past the purpose of the branch that found the class.
 
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
   - **Publication gzip cache:** `GzipFiles` in `json_delivery.rs:148-175`. Serve compresses each current JSON file at most once for each publication, on the first request that accepts gzip, and later requests share that encoding. On 2026-11-22 the user chose this rule, verbatim: "compress at most once for each publication, off the publication path (on the first request that accepts gzip, then reuse the bytes until the publication is replaced), at a fast level; treat `gzip;q=0` as not accepted; free the compressed bytes with their publication." `crates/mokly-server/delivery.md` states the rule.
-  - **Request-owned path:** `JsonBody::temporary_response` (`json_delivery.rs:86`). It compresses the body for one request and keeps no encoding. The comparison generation routes (`comparison_routes.rs:79`) and the control preview route (`preview_route.rs:23`) use it, because their stores own their bytes.
+  - **Request-owned path:** `JsonBody::temporary_response` (`json_delivery.rs:86`). It compresses the body for one request and keeps no encoding. The comparison generation routes (`comparison_routes.rs:79`) and the control preview route (`preview_route.rs:24`) use it, because their stores own their bytes.
 - **Background:** The element map route of Serve first used the request-owned path, so each gzip request of one map compressed it again. The branch that found this moved the map route (`generated_routes.rs:68-99`) to the publication gzip cache, as the index and the details use, and gave the request-owned helper back its name `temporary_response`.
 - **Problem:** `JsonBody::temporary_response`, `JsonBody::response` (`json_delivery.rs:97`), `JsonBody::compress` (line 122), and `Gzip::get` (lines 177-190) are all `pub(crate)`, so any route of the crate can compress a current JSON file for each request, as the map route did, and no type or test stops it. `authored_assets.rs:118` already calls `Gzip::default()` for each authored request, which its own store needs.
 - **Impact if no action:** A later current JSON route can repeat the compression of identical bytes for every request.

@@ -1,7 +1,5 @@
 # @mokly/ui
 
-Status: `CanvasView` still carries `fitted` and the optional `movedBy`. [Milestone 33 of the element inspection plan](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) replaces them with `placedBy`.
-
 `@mokly/ui` holds every element and every stylesheet of the Mokly Browse
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes

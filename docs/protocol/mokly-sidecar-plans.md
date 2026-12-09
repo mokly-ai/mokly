@@ -80,8 +80,9 @@ restoration. Plan copies installed in workers were rejected, because they add
 installed-state bookkeeping.
 
 The resolution settings of a request are its bundle settings without the
-entry files, the stories files and their Storybook folders, the renderer, and
-the evaluation digest. The core keeps the last record of each set of
+entry files, the stories files, the [parts](./mokly-sidecar.md#methods) with
+their renderers, Storybook folders, and base folders, the part of each file,
+and the evaluation digest. The core keeps the last record of each set of
 resolution settings. Compiled reuse and the bundle cache keep their own
 comparison of bundle settings.
 Decision: the core keeps a record by its resolution settings, because the

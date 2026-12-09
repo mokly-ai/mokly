@@ -129,16 +129,29 @@ retention disabled.
   document to the render store after validation succeeds.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
-  generation and the stores that related generations share. With several Vite
-  folder graphs, its `RendererFolders` gives the folders in configuration order
-  and the folder of each React screen and component module. `ImportedAsset`
-  holds metadata for one opaque asset import.
+  generation and the stores that related generations share. Its
+  `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
+  documents of each part link, with the folder of its graph under several Vite
+  folder graphs, and the part of each React screen and component module. Its
+  `component_stylesheets` holds the `DeclaredStylesheets` of each component:
+  repository paths and the part of the component. `ImportedAsset` holds
+  metadata for one opaque asset import.
+- [`src/styles.rs`](./src/styles.rs) collects the configured and declared
+  stylesheet roots of every part with `local_roots`. Each root carries the
+  PostCSS module of the owner part of the parts that link it, and under the
+  Vite adapter that owner part, whose setup transforms the root. `Matchers`
+  compiles the `match` globs of each part. In
+  [`src/stylesheet_links.rs`](./src/stylesheet_links.rs), `links` orders the
+  stylesheet links of a document from the first matching rule of its entry's
+  part only. A configured path resolves from the base folder of that part, and
+  a declared path from the base folder of its own component's part.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
 - [`src/config_key.rs`](./src/config_key.rs) and
   [`src/session_proof.rs`](./src/session_proof.rs) use the resolved render
   settings for the configuration key and comparison policy identity.
-  The configuration key uses the resolved Storybook root directories and globs.
+  The configuration key includes every authored part and the resolved
+  Storybook root directories and globs.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
   tiers. `RenderCache::contains` checks every tier without a restore.

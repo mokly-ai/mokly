@@ -26,6 +26,8 @@ use uuid::Uuid;
 
 #[path = "postgres/build_notices.rs"]
 mod build_notices;
+#[path = "postgres/connect_link_notices.rs"]
+mod connect_link_notices;
 
 const TEST_KIND: &str = "test-event";
 

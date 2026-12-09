@@ -39,8 +39,9 @@ with no JavaScript fallback.
   names another JSON file.
 - Point `$schema` at the shipped `config.schema.json` for editor checks.
 - Write filesystem paths, such as root directories and the renderer, relative
-  to the configuration file. Write root `files` globs relative to their root,
-  and `watch.rules` paths relative to the repository root.
+  to the configuration file, or to the part's base folder in a configuration
+  with `parts`. Write root `files` globs relative to their root, and
+  `watch.rules` paths relative to the repository root.
 - Replace the `componentStylesheets` export with the `$componentStylesheets`
   token in the `stylesheets` list.
 - Replace extglob stylesheet matches such as `@(a|b)` with brace alternatives
@@ -49,6 +50,20 @@ with no JavaScript fallback.
   `product/**/index.html`.
 - Remove `.css: "text"` loader overrides. Import CSS normally, so that Mokly
   delivers the stylesheet and the assets that it references.
+- Move the `storybook` field of each root to its part. A root `storybook`
+  field fails with `unknown configuration field: storybook`. In a flat
+  configuration, set `storybook` once at the top level. If roots named
+  different Storybook folders, list one part for each folder under `parts`,
+  each with its own `dir`, its roots, and its `storybook`. See
+  [Parts](/docs/authoring/config/#parts).
+- Check the default Storybook folder. A part without `storybook` uses
+  `.storybook` in its base folder, not in the repository root. When
+  `mokly.config.json` is not in the repository root, name the folder in
+  `storybook`.
+- Replace `vite` with `compiler`. Replace `"vite": true` and `"vite": {}` with
+  `"compiler": "vite"`. Replace `"vite": { "config": "{file}" }` with
+  `"compiler": { "name": "vite", "config": "{file}" }`. Remove
+  `"vite": false`.
 
 ## Stop committing generated output
 
@@ -176,6 +191,31 @@ subpaths and exports:
 Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
+
+## Update host picks and canvas views
+
+A host highlight now ends an active pick, and `CanvasView` of
+`@mokly/ui/canvas-stage` names who placed the view in one field.
+
+- Expect `onPickEnd({ reason: "cancelled" })` when you highlight during an
+  active instance pick. Before, an instance pick stayed active under a host
+  highlight. Each call of `highlightInstance`, `highlightInstances`, or
+  `highlightElements` ends an active pick of either target once, also a call
+  that clears with `null` or an empty list.
+- Expect the same end when the reader turns on the Highlight components switch
+  of the Frames filter.
+- Do not wait for the highlight promise to see the end. The end comes during
+  the highlight call, before its promise settles. A highlight call that rejects
+  before it takes over, such as one whose reference matches no mounted frame,
+  keeps the pick.
+- Replace each read of `view.fitted` with `view.placedBy === "fit"`.
+  `CanvasView`, which `onViewChange` of `CanvasStage` gives and
+  `CanvasKeptView` holds, no longer has `fitted`.
+- Write the required field `placedBy` in each `CanvasView` that you create. It
+  is `"fit"` when Fit placed the view, and `"reader"` after a pan or a zoom of
+  the reader. It is `"host"` after your own move, such as
+  `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
+- Keep `placedBy` when you keep a view and give it back.
 
 ## Upgrade to frame wire version 6
 

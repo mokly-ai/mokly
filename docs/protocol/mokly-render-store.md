@@ -41,18 +41,18 @@ The build identity covers:
 - the platform: the operating system and the architecture;
 - the build of the native core, so two builds at one Mokly version never share
   a document;
-- for a document with a sidecar render, the
+- for a document with a sidecar render, its sidecar inputs: the
   [toolchain identity](./mokly-sidecar-recipes.md#reuse-and-identity) of its
   generation and the compilation inputs that the document key does not cover,
   such as `jsconfig.json` candidates, `extends` targets, peer manifests, and
   the `tsconfig.json` and `package.json` candidates above the source root.
 
-A document without a sidecar render has no sidecar part. JavaScript source
-bytes are not part of the build identity, because the document key covers
-them, so an edit misses only the documents whose keys moved. The sidecar part
-is unknown when the compilation lacks the complete and stable reuse evidence
+A document without a sidecar render has no sidecar inputs. JavaScript source
+bytes are not in the build identity, because the document key covers them,
+so an edit misses only the documents whose keys moved. The sidecar inputs
+are unknown when the compilation lacks the complete and stable reuse evidence
 that the [bundle cache](./mokly-base-cache.md#stable-capture) needs. Serve then
-neither reads nor writes the documents that need that part. When Serve cannot
+neither reads nor writes the documents that need them. When Serve cannot
 read the native build identity, the store is off for the process, as after a
 store fault. The sides share stored documents one way, from the head to the
 base, under the

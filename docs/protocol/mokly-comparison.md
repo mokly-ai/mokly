@@ -169,9 +169,13 @@ head side renders from the working tree. The base side renders from the base
 commit's Git tree through the same render graph, with checkout-converted sources;
 HTML screens, components, and documents need no checkout. Both sides render
 with the current Mokly version, so a Mokly upgrade alone lists no change.
+Each side loads its own configuration, in either
+[shape](./mokly-configuration-parts.md#shapes), and renders its entries with
+the parts of that configuration. Changes pairs the entries of the two sides by
+path, never by part.
 
-React and Storybook components, React screens, the consumer renderer module,
-and consumer PostCSS at the base need the base's JavaScript on disk. The base
+React and Storybook components, React screens, the renderer modules of the
+parts, and consumer PostCSS at the base need the base's JavaScript on disk. The base
 commit's sources are extracted on demand into the
 [base preparation cache](./mokly-base-cache.md), outside the repository. The
 sidecar bundles the base side from those extracted sources.

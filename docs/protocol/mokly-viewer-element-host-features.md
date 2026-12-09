@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: An active element pick still ends with `evidence` at each usage update of its frames, and an active instance pick does not end yet when another inspection owner takes over. [Milestone 33](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) starts the element pick again after a ready usage update, and ends the instance pick with `cancelled`.
+Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the [instance pick restore item](../../plans/follow-ups/instance-pick-takes-clicks-while-restoring.md) holds the click.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.
@@ -85,13 +85,20 @@ pick under the
 
 A usage update of a frame of an active element pick ends the frame's own pick
 without an event, under the frame's
-[pick rules](./mokly-frame-elements.md#element-pick). The viewer then waits
-for the new runtime check of that frame. When the new usage is ready and valid
-and the check passes, the viewer starts the element pick of the frame again,
-and the host gets no end event. When the new usage is not ready or not valid,
-or the new check fails, the pick ends once with `reason: "evidence"`. A click
-in that frame between the update and the restart picks nothing, as for an
-instance pick.
+[pick rules](./mokly-frame-elements.md#element-pick). When the new usage is
+not ready or not valid, the pick ends once with `reason: "evidence"` at once.
+Otherwise the viewer waits for the map and the new runtime check of that
+frame, as before a pick starts. When the check passes, the viewer starts the
+element pick of the frame again, and the host gets no end event. When the frame
+has no element details for its new usage, such as after a failed check, a map
+that does not match the new usage, or a usage update that the frame rejected,
+the pick ends once with `reason: "evidence"`. When the frame rejects a request
+of that restart, the pick ends once with `reason: "error"` and one viewer
+error. A click in that frame between the update and the restart picks nothing,
+as for an instance pick, and a click in another frame of the pick still picks.
+Decision: a frame without element details for its new usage ends the pick, not
+a pick that goes on without that frame, because the host would not learn that
+the frame dropped out.
 
 Decision by Cal on 2026-12-04: during a pick, the viewer checks each frame
 again after each `geometry` event, and a failed check ends the pick with

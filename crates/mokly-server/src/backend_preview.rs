@@ -1,11 +1,8 @@
 //! Temporary previews copy a rendered document and its reached resources into one bundle.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
-use axum::body::Bytes;
 use mokly_content_types::delivered_content_type;
-use mokly_graph::cache::Artifact;
 use mokly_graph::types::TemporaryDocument;
 use mokly_model::namespace::{GENERATED_DIRECTORY, generated};
 use mokly_model::usage::CatalogueUsage;
@@ -26,10 +23,7 @@ impl GraphDocuments {
         let document = generated(route);
         files.insert(
             document.clone(),
-            File {
-                bytes: Bytes::from_owner(ArtifactBytes(rendered.artifact.clone())),
-                content_type: rendered.artifact.content_type.clone(),
-            },
+            self.document_file(route, rendered.artifact.clone())?,
         );
         let mut remaining = MAX_BYTES
             .checked_sub(files.values().map(|file| file.bytes.len()).sum())
@@ -93,14 +87,5 @@ impl GraphDocuments {
             usage,
             elements: rendered.artifact.elements.clone(),
         })
-    }
-}
-
-/// Shares an artifact's bytes with a response body without copying them.
-pub(crate) struct ArtifactBytes(pub(crate) Arc<Artifact>);
-
-impl AsRef<[u8]> for ArtifactBytes {
-    fn as_ref(&self) -> &[u8] {
-        &self.0.bytes
     }
 }

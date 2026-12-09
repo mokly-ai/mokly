@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and since Milestone 19 the press of a Layers row calls it. Milestone 21 also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138. Milestones 18 and 19 built item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 drew item 148, and Milestones 18 and 19 built it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-09 Milestone 19 built the Layers tree at the top of Inspect, deleted Inspect's Components section and the instance tree under decision 15's C, and built the highlight's nested focus. It built the answers to items 123 (C), 127 (A), 144 (C), 145 (B), and 148 (A), and deleted their five items: `nested-highlight-tags-overlap.md`, `inspect-first-click-before-map.md`, `phone-selection-under-open-sheet.md`, `highlight-label-clamp-has-no-rule.md`, and `selection-taller-than-sheet-strip.md`. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C), and Milestone 33 builds them. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and since Milestone 19 the press of a Layers row calls it. Milestone 21 also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138. Milestones 18 and 19 built item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 drew item 148, and Milestones 18 and 19 built it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-09 Milestone 19 built the Layers tree at the top of Inspect, deleted Inspect's Components section and the instance tree under decision 15's C, and built the highlight's nested focus. It built the answers to items 123 (C), 127 (A), 144 (C), 145 (B), and 148 (A), and deleted their five items: `nested-highlight-tags-overlap.md`, `inspect-first-click-before-map.md`, `phone-selection-under-open-sheet.md`, `highlight-label-clamp-has-no-rule.md`, and `selection-taller-than-sheet-strip.md`. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C). Milestone 33 built them on the same day and deleted their three items. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -89,7 +89,7 @@ Replaced ways:
     `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx`,
     and their tests `docs/mockups/src/_tests_/folio.test.ts` and
     `docs/mockups/src/_tests_/viewer-recovery.spec.ts`;
-  - the overlay rule of `docs/protocol/cloud/viewer.md:49-55`.
+  - the overlay rule of `docs/protocol/cloud/viewer.md:47-53`.
 - The tag checksum that hashes the full tag of each row → a checksum of one
   fixed-width digest for each distinct tag. Cal chose this on 2026-12-04, as
   option C of [the item `tag-checksum-work-bypasses-budget.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/tag-checksum-work-bypasses-budget.md).
@@ -127,10 +127,10 @@ Replaced ways:
     that pairs the regions
 - Inspect's Components section and the instance tree of
   `@mokly/ui/instance-tree` → the Layers tree of `@mokly/ui/layers-tree` at
-  the top of Inspect. Cal chose this on 2026-12-03, as option C of decision
-  15. Milestone 16 moved the mockups, and Milestone 17 moved the protocol
-  pages. Milestone 19 moved every other consumer on 2026-12-09, deleted the
-  old way, and keeps no converter. Consumers:
+  the top of Inspect. Cal chose this on 2026-12-03, as option C of
+  decision 15. Milestone 16 moved the mockups, and Milestone 17 moved the
+  protocol pages. Milestone 19 moved every other consumer on 2026-12-09,
+  deleted the old way, and keeps no converter. Consumers:
   - the package: `packages/ui/src/instance-tree/` with `InstanceTree`,
     `InstanceNode`, `InstanceViewport`, and `InstanceTreeUsage`, its
     `./instance-tree` export in `packages/ui/package.json`, its import in
@@ -909,7 +909,7 @@ rules.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:132-133` (the element highlight rule, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll)), and the design section "Browse and Inspect" of this plan.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:162-166` (`presentWorkspaceInspection`, which puts each frame in mode `pick`), `packages/viewer/src/shell/frame_inspection_controller.ts:166` (the `highlight` call of the instance highlight), the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, [`docs/protocol/mokly-viewer-selection.md:108-112` at commit `94d54e9`](https://github.com/mokly-ai/mokly/blob/94d54e94d550863d02b9ddd43c5a1571d0bfd960/docs/protocol/mokly-viewer-selection.md?plain=1#L108-L112) (the hover and click rule that this decision changed), `docs/protocol/mokly-viewer-element-host-features.md:139-140` (the element highlight rule, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll)), and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
 - **Background:**
@@ -928,7 +928,7 @@ rules.
   - The calls as written, where a host highlight keeps its mode in Browse, because links inside it then stop following, against decision 8.
   - Every highlight keeps its mode in Browse, because links inside Highlight components then also stop following, against decision 8.
 - **Wider fix:** A. One rule for every highlight in Browse, the rule that element highlights already follow, also covers a future kind of highlight.
-- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:132-133`, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll). Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
+- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-host-features.md:139-140`, in [Markers, Highlights, And Scroll](../docs/protocol/mokly-viewer-element-host-features.md#markers-highlights-and-scroll). Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
 - **Related:** Decision 20 adds the frame's Inspect state, and B adds another frame mode. Decision 18 sets the first mode, which decides how often C hides a host highlight.
 - **Recommendation:** A. It keeps decision 8's rule for Browse with no frame change, and it gives instance highlights the rule that element highlights already have.
 - **Action:** ask the user, because A changes the contract rule that a highlight limits hover and click to its components. B adds a frame mode at the public adapter, and C hides a host highlight.
@@ -2238,7 +2238,7 @@ the five questions that the answers left open with design calls on
   holds the later fix.
 - Private catalogues read their maps, comparisons, and previous versions
   through the host transport, so the private artifact limit of
-  `docs/protocol/cloud/viewer.md:29-55` narrows to the web fonts of
+  `docs/protocol/cloud/viewer.md:27-53` narrows to the web fonts of
   comparison documents.
 - Four follow-up items name that limit or its cause. The milestone that
   edits their protocol section updates each one, as the `plans` skill
@@ -3448,7 +3448,9 @@ reports, the counts, and the failure proofs are in
   and it must not carry to the next entry (review finding 151). Rejected: a
   rename of `fitted` to `placed`, because `@mokly/ui` 0.26.0 ships `fitted`
   to hosts and its removal needs Cal's approval; and a record in the viewer
-  alone, which must guess which view change the move made.
+  alone, which must guess which view change the move made. On 2026-12-08
+  Milestone 33 replaced `fitted` and `movedBy` with one field `placedBy`, under
+  Cal's answer C to item 186, and the rule of the section stays.
 - `movedBy` of `CanvasView` holds only `"host"`, so each placer of a view has
   one spelling: Fit is `fitted: true`, the reader is an unfitted view with no
   `movedBy`, and the host is `movedBy: "host"`. Reason: the field is not
@@ -3456,9 +3458,9 @@ reports, the counts, and the failure proofs are in
   finding 254). Rejected: a union on `fitted`, which rejects host code that
   compiled against 0.26.0, such as a spread of a view with `fitted: true`;
   and one field `placedBy` in place of `fitted` and `movedBy`, which removes
-  the released `fitted`. Both need Cal's approval, and
-  `plans/follow-ups/canvas-view-placer-two-fields.md` asks him. On 2026-12-08
-  Cal chose the field `placedBy`, and Milestone 33 builds it.
+  the released `fitted`. Both needed Cal's approval. On 2026-12-08 Cal chose
+  the field `placedBy`, and Milestone 33 built it on the same day, as the
+  section "Design calls of Milestone 33" says.
 - `panBy` of the canvas stage's handle keeps its two-argument form, and its
   optional third argument names who moves, `"reader"` by default. Reason: a
   host's call keeps its behaviour, and a required argument would be a new
@@ -4037,6 +4039,176 @@ orchestrator accepted each one.
   title, and a chevron follows the title, so a wrap there would push the
   chevron to its own line. Rejected: the wrap on every head, and a new class
   on the head, which needs a markup change.
+
+### Design calls of Milestone 33
+
+The orchestrator of the Milestone 33 workspace made these calls on
+2026-12-08. Each settles an edge case inside Cal's answers of 2026-12-08 to
+items 184 (B), 185 (B), and 186 (C), as the section "Process from
+2026-12-05" says. The briefs, the reports, the logs, and the failure proofs
+are in `.context/element-inspection/m33/`.
+
+- A host call that clears, `highlightInstances([])`, `highlightInstance(null)`,
+  or `highlightElements([])`, also ends an active pick of either target once
+  with `cancelled`. Reason: the clear takes the inspection claim from the
+  pick, removes the pick's masks and labels, and sets each frame to mode
+  `off`, so a kept pick is a pick that the reader cannot see, and the element
+  pick already ended there. Rejected: a pick that survives a clear. The
+  section "Selection, Events And Imperative Use" of
+  `docs/protocol/mokly-viewer-selection.md` and the section "Multi-Instance
+  Highlight" of `docs/protocol/mokly-viewer-markers.md` state it.
+- The end comes when the other owner takes the claim, during its call and
+  before its promise settles, also when that call later rejects. A call that
+  rejects before it takes the claim keeps the pick, such as
+  `highlightInstances` with a reference that matches no frame, or
+  `highlightElements` whose measurement of its references fails. Reason: the
+  rule names the moment that another owner takes over, and a call that never
+  takes over changes nothing. Rejected: an end at the settled promise, which
+  lets the host see a highlight while its pick is still active. The section
+  "Selection, Events And Imperative Use" states it, with this decision.
+- The evidence restore of an instance pick keeps the pick and follows the new
+  claim of kind `pick` that it takes. A restore that fails still ends the pick
+  once with `evidence`. Reason: Cal's answer B names the restore as not
+  another owner. The section "Selection, Events And Imperative Use" states
+  it.
+- Another owner that comes while a pick activates cancels the activation: the
+  `startPick` promise rejects with `disposed`, and no event fires. Reason: the
+  selection contract says that only an activated pick emits an end event.
+  Both targets did this before. The section "Selection, Events And Imperative
+  Use" states it.
+- The end at another owner runs `onPickEnd` at once, inside that owner's
+  call, as the element pick did before. Reason: one timing for both targets.
+  The delivery of every pick event after the viewer's work stays with
+  `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`, whose
+  option E covers these paths. Rejected: a deferred end for the new path
+  alone.
+- The end at another owner leaves the new owner's work alone: it ends the
+  pick through the pick lifecycle, not through the clear of the whole
+  inspection, which would cancel the new owner's operation.
+- New usage of a frame of an active element pick that is not ready or not
+  valid ends the pick once with `evidence` at once, in the same run of the
+  registry change that adopts the usage. Reason: Cal's answer B ends the pick
+  for such usage, and an end at once keeps the rule that a pick runs only on
+  valid usage, so the clause that
+  `plans/follow-ups/element-pick-conditions-change-nothing.md` names stays
+  unreachable. Rejected: an end after a wait, which lets a pick run on
+  invalid usage. The section "Element Pick" of
+  `docs/protocol/mokly-viewer-element-host-features.md` states it.
+- For ready and valid new usage, the viewer waits for the map read and the
+  runtime check of the new usage revision, as at the start of a pick, and
+  then starts the frame's pick again. Every other result of the wait ends the
+  pick once with `evidence`: a failed check, a map that does not match the
+  new usage, and an update that the frame rejected. A wait whose frame a
+  removal or a newer update took over ends nothing. Reason: each of these
+  leaves the frame without element details for its new usage, and `evidence`
+  is the reason of an evidence invalidation. Rejected: a pick that goes on
+  without that frame, which drops a frame and tells the host nothing. The
+  section "Element Pick" of the element host features page states it, with
+  this decision.
+- The restart sets the frame's instance mode `off` and then calls
+  `pickElements(true)`, as the start of a pick does, for that frame only. A
+  rejected call of the restart ends the pick once with `error` and one
+  `frame` error, as an element request error during a pick does. Reason: the
+  section "Element Pick" of `docs/protocol/mokly-frame-elements.md` says that
+  the viewer sets mode `off` before it starts an element pick, and errors end
+  a pick with `error`. The section "Element Pick" of the element host
+  features page states the `error` end.
+- A click in the frame picks nothing from the usage update until the
+  restart's `pickElements(true)` settles, also after the new check passed.
+  Clicks in the other frames of the pick still pick, and the frame's `error`
+  and `pick-end` events keep their routes. Reason: the element host features
+  page says that a click between the update and the restart picks nothing,
+  and the frame stops no link click before its pick starts again. The section
+  "Element Pick" of that page states it.
+- A usage update of a frame of an element pick that still activates cancels
+  the activation with `disposed` and no event, as before, under the section
+  "Viewer Coordination" of `docs/protocol/mokly-frame-usage.md`.
+- `placedBy` replaces `viewPlacer`, which goes. Fit gives `"fit"`, a zoom
+  gives `"reader"`, a pan of the reader gives `"reader"`, and a pan of the
+  host gives `"host"` for a view that Fit or the host placed and keeps
+  `"reader"` for the reader's view. `CanvasMover` stays the type of the third
+  argument of `panBy`. Reason: one field gives each placer one spelling,
+  under Cal's answer C. The rules of the section "Pan, Zoom And Fit" of
+  `docs/protocol/mokly-shell-canvas-stage.md` do not change, and the
+  paragraph of `CanvasStage` in `packages/ui/README.md` states the field.
+- The upgrade guide lists only the removed `fitted`, because no release
+  shipped `movedBy`. It names no `disposed` rejection of `startPick` at
+  another owner, because `main` already rejected a cancelled activation with
+  `disposed`, so that rule is no change for a host. The viewer API docs state
+  it. The guide leaves out the restart of the element pick, because no
+  release has the element pick yet.
+- The usage update tests of
+  `packages/viewer/tests/element_pick_usage_update.test.tsx` use a new small
+  Node harness, `packages/viewer/tests/usage_update_harness.tsx`, because no
+  Node test could drive a usage update under the host bridge, and
+  `MoklyViewer` remounts at a new `index` or `detail`. The other cases of
+  option D of `plans/follow-ups/element-features-lack-usage-update-tests.md`
+  stay with that item, which can reuse the harness.
+- The case "An evidence restore keeps an active pick, with no `onPickEnd`" of
+  the TODO of viewer tests for item 184 is the existing browser spec "same-origin
+  ready evidence restores active pick on retained frames" of
+  `tests/browser/viewer_evidence.spec.ts`. It asserts the restore with no end
+  event, and it failed when the restore took its own claim as another owner's.
+  Reason: the `testing` skill tests each requirement once, at the level of the
+  test that exists. Rejected: a Node copy of the same case.
+- A usage update of a frame whose mount has no `updateUsage`, during an
+  element pick, gets the restart too, and the end reason then depends on
+  timing. `plans/follow-ups/element-pick-end-at-mount-replacement.md` records
+  it for after the merge, because only a custom adapter without
+  `updateUsage` meets it.
+
+The `non-ui implementor` of the milestone made these calls on the same day,
+and the orchestrator accepted them:
+
+- The claim watch ends a pick only when another owner's claim becomes active,
+  and a host clear ends the pick in its own call. Reason: the controller
+  releases the claim of a pick whose own start fails, and that release
+  publishes a state with no active claim. A watch that ends at every loss of
+  the claim reads it as another owner: a failed restore then ends with
+  `cancelled`, not `evidence`, and a failed `startPick()` rejects with
+  `disposed` without its `frame` error. Four browser specs failed with such a
+  watch. Rejected: a watch that ends at every loss; a watch that starts after
+  `startPick` resolves, because a host highlight in that window then ends
+  nothing; a controller whose failed `startPick` keeps its claim, which
+  changes the controller's contract; and a check of the empty state in a
+  microtask, which breaks the end at once.
+- A new pick activation raises the fence of the public operations, so a late
+  failure of an earlier highlight leaves the new pick alone. Reason: under B,
+  a highlight that ended the pick stays the newest public operation, and its
+  catch cleared the inspection when a later pick took the claim, which
+  cancelled the new pick's activation with `disposed`. Two rows of
+  `tests/browser/viewer_inspection_ownership.spec.ts` failed without the
+  fence. The selection page already says that late work cannot affect a
+  replacement. Rejected: a check of the active claim in the highlight's
+  catch, which leaves the same path in the catch of the restore.
+- The instance pick reads its claim from the controller's state when
+  `startPick` returns. Rejected: a `startPick` that returns its claim, which
+  changes the controller API for one caller.
+- The click hold is a set of its own for each pick, so the routes of the
+  frame's `error` and `pick-end` events, which follow the frames of the pick,
+  stay. A late wait cannot change the set of a newer pick. Rejected: a
+  smaller set of the frames of the pick, which changes those routes.
+- The restart ends the pick through the element pick's own end, as the other
+  asynchronous ends of the element pick do, so a pending host operation keeps
+  its work. It waits with `preparePick`, the call of the pick start, which
+  reads the map, runs the first check, and runs one more check after a
+  `geometry` event. A rejection of the wait itself ends the pick with `error`
+  and one `frame` error, as a rejected frame call does; that wait does not
+  reject today. The restart calls the end outside its catch, so an exception
+  of the host's `onPickEnd` stays the host's own and surfaces as an unhandled
+  rejection. `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`
+  records how each end of the element pick delivers a host exception.
+- The clear ends the pick after the controller's clear published its state,
+  so the pick's own cancel finds no claim and sends no second `off`. The clear
+  stays handled when `onPickEnd` throws.
+- A ready update adds no frame that was not in the pick: only the frames of
+  the pick start again.
+- The `labels` rows of `tests/browser/viewer_inspection_ownership.spec.ts`
+  also call `highlightInstance` during the active pick, so their expected end
+  is `cancelled` too, as for the `highlight` rows. Reason: Cal's answer B
+  gives this end, and each row keeps its check that the replacement pick
+  survives the late work. Rejected: `navigation` for the `labels` frame row,
+  which contradicts answer B.
 
 ### Design calls of Milestone 19
 
@@ -7443,34 +7615,40 @@ pick starts again after a ready usage update, and `CanvasView` names who
 placed a view in one field. Cal approved the change of the instance pick on
 `main` and the removal of the released `fitted`.
 
-- [ ] Apply option B of item 184, `plans/follow-ups/pick-end-at-another-claim.md`.
+- [x] Apply option B of item 184, `plans/follow-ups/pick-end-at-another-claim.md`.
       Every host pick, of an instance or of an element, ends once with
       `onPickEnd({ reason: "cancelled" })` when another owner takes the
       inspection claim, such as `highlightInstances`, `highlightElements`, or
       Highlight components. So the instance pick also ends at a host
       highlight. The evidence restore of a pick updates the watched claim and
       does not end the pick.
-  - [ ] Change the host bridge under `packages/viewer/src/viewer` and the
+      Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Change the host bridge under `packages/viewer/src/viewer` and the
         inspection controller in
         `packages/viewer/src/shell/frame_inspection_controller.ts`. Today only
         the element pick watches its claim, in
         `packages/viewer/src/viewer/host_bridge_element_pick.ts`.
-  - [ ] Add viewer tests. An instance pick ends once with `cancelled` at
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Add viewer tests. An instance pick ends once with `cancelled` at
         `highlightInstances`. An element pick ends once with `cancelled` at
         `highlightInstances`. An instance pick ends once with `cancelled` at
         `highlightElements`. An evidence restore keeps an active pick, with no
         `onPickEnd`.
-  - [ ] Check the `highlight` cases of
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Check the `highlight` cases of
         `tests/browser/viewer_inspection_ownership.spec.ts`. They call
         `highlightInstance` during an active instance pick and expect a later
         end of that pick. Under B, the highlight ends the pick with
         `cancelled` first, so change the expected events to B.
-  - [ ] Check `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Check `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`
         and `plans/follow-ups/failed-restore-ends-pick-without-event.md`.
         Delete each item whose case B removes, or narrow it to the case that
         stays.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option B of item 185,
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+- [x] Apply option B of item 185,
       `plans/follow-ups/element-pick-ends-at-ready-usage-update.md`. After a
       usage update of a frame of an active element pick, the viewer waits for
       the new runtime check of that frame. When the new usage is ready and
@@ -7481,7 +7659,8 @@ placed a view in one field. Cal approved the change of the instance pick on
       the instance pick. The frame rule of
       `docs/protocol/mokly-frame-elements.md`, that a usage update ends the
       frame's element pick without an event, does not change.
-  - [ ] Change `packages/viewer/src/viewer/host_bridge_evidence.ts`, whose
+      Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Change `packages/viewer/src/viewer/host_bridge_evidence.ts`, whose
         evidence callback ends an element pick with `evidence` at each usage
         update of its frames today, and the element pick in
         `packages/viewer/src/viewer/host_bridge_element_pick.ts`. End the pick
@@ -7489,43 +7668,74 @@ placed a view in one field. Cal approved the change of the instance pick on
         the end waits, check the clause that
         `plans/follow-ups/element-pick-conditions-change-nothing.md` calls dead
         again, and update that item.
-  - [ ] Add viewer tests. A ready update keeps the pick and sends
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Add viewer tests. A ready update keeps the pick and sends
         `pickElements(true)` again after the new check passes. An update whose
         new usage is not ready ends the pick once with `evidence`. An update
         whose new check fails ends the pick once with `evidence`.
-  - [ ] Add a case for the element pick to
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Add a case for the element pick to
         `tests/browser/viewer_evidence.spec.ts`, beside the instance pick case
         "same-origin ready evidence restores active pick on retained frames".
-  - [ ] Write the case of a ready update during an element pick that
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Write the case of a ready update during an element pick that
         `plans/follow-ups/element-features-lack-usage-update-tests.md` waited
         for, and update that item. Name in that item the files and the titles
         of the tests of this TODO, so that its option D can check its own
         cases against them.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 186,
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+- [x] Apply option C of item 186,
       `plans/follow-ups/canvas-view-placer-two-fields.md`. `CanvasView` of
       `@mokly/ui` replaces `fitted` and the optional `movedBy` with one
       required field `placedBy: "fit" | "reader" | "host"`. Cal approved the
       break of each host that reads or writes `fitted`.
-  - [ ] Change `packages/ui/src/canvas-stage/canvas-view.ts`,
+      Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Change `packages/ui/src/canvas-stage/canvas-view.ts`,
         `packages/ui/src/canvas-stage/use-canvas-view.ts`, and every consumer,
         such as `packages/viewer/src/shell/use_sheet_pan.ts`. Change the
         package tests, such as `packages/ui/tests/canvas-view.test.ts`,
         `canvas-stage.test.tsx`, `canvas-stage-kept.test.tsx`, and
         `canvas-point-zoom.test.tsx`, and the viewer tests.
-  - [ ] With the `external docs implementor`, add a section to the shipped
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] With the `external docs implementor`, add a section to the shipped
         guide `docs/guides/start/upgrade.md`. It lists the removed `fitted` of
         `CanvasView` and its replacement `placedBy`. It also says that a host
         highlight now ends an active instance pick with `cancelled`.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] With the `external docs implementor`, update the external host docs that
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+- [x] With the `external docs implementor`, update the external host docs that
       state the ends of a pick and the element pick, such as
       `packages/viewer/docs/api/README.md`.
-- [ ] Remove or narrow each status line that links this milestone, in
+      Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+- [x] Remove or narrow each status line that links this milestone, in
       `docs/protocol/mokly-viewer-selection.md`,
       `docs/protocol/mokly-viewer-element-host-features.md`,
       `docs/protocol/mokly-viewer-markers.md`,
       `docs/protocol/mokly-frame-usage.md`, and `packages/ui/README.md`.
+      Branch: `calummoore/element-inspection-answers-of-2026-12-08-pzhv`.
+
+Evidence: `.context/element-inspection/m33/` holds the ledger `ledger.md`, the
+briefs under `prompts/`, the reports of the implementors and of the items
+check under `reports/`, and the logs, the 10-run counts, and the failure
+proofs under `logs/`.
+
+Review round 1 of 2026-12-08, of pull request #787 at `fb2744c98`: eight Low
+findings. Fixed: four tests of the restart rules, the plan's claim about the
+other pick ends, and five item and pointer corrections. Deferred to follow-up
+items: the click of an instance pick while it restores,
+`plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`, which a
+status line of `docs/protocol/mokly-viewer-element-host-features.md` links,
+and the three end paths at another owner,
+`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`. Review round
+2 of 2026-12-09, at `35784797c`, found five Low findings: four fixed, the tests
+of the restart's later checks, the status lines of three items, the revision of
+the Node harness's builder, and two item facts, and one, the claim watch's id
+check, removed by its check; the branch merged Milestone 8 at `c618e9335` in
+the same round. The findings file is in the review folder of the branch under
+`.context/reviews/`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

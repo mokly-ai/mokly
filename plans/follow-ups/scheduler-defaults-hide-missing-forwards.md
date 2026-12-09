@@ -168,7 +168,7 @@
     the detail ids and files with the serial code of `ddb4bd310` and 2.53 s
     with the stream.
   - The render-key jobs of `RenderKeys::build_with_workers`
-    (`crates/mokly-graph/src/render_inputs.rs:81-87`) also run through
+    (`crates/mokly-graph/src/render_inputs.rs:82-88`) also run through
     `comparison_tasks` and the `CancellableWorkers`, `CountedWorkers`, and
     `CaptureWorkers` forwards, also in builds without Changes.
   - Tests already cover some links of the stream and the tasks.
@@ -262,7 +262,7 @@
       `crates/mokly-graph/src/_tests_/collection_support.rs` and a
       `RenderWorkersMock::comparison_tasks` or `comparison_stream` clause on
       its workers, as
-      `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:133` sets a
+      `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:139` sets a
       `comparison_tasks` clause. `probe` builds its workers with fixed
       clauses (`collection_support.rs:116-142`), so extend it, or replace
       `state.workers` as
@@ -354,7 +354,7 @@
       lists:
       - `RenderWorkers`: `ThreadWorkers`
         (`crates/mokly-graph/src/workers.rs:193`), `Serial`
-        (`crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs:93`),
+        (`crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs:94`),
         `SharedSlots`
         (`crates/mokly-compare/tests/build_pass_tests/support.rs:57`),
         `DeferredWorkers` (`crates/mokly-cli/src/serve_eager_workers.rs:47`),

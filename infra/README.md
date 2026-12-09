@@ -211,8 +211,9 @@ infrastructure, ingress address and secrets are ready. A push or accepted
 manual dispatch on `main` authorizes the infrastructure apply and rollout; CI
 does not wait for a second production review.
 Until then, the deployment check requires main-preview rollout and smoke success
-and reports production promotion as disabled. Image builds
-run in CI and locally when standalone BuildKit and crane are available.
+and a passed main-preview connect probe, and reports production promotion as
+disabled. Image builds run in CI and locally when standalone BuildKit and crane
+are available.
 
 The [preview contracts](../docs/protocol/cloud/pr-preview-environments.md) describe
 the platform. Foundation owns the regional address, shared preview bucket, two
@@ -274,7 +275,8 @@ the PR comment, evidence, costs and cleanup.
 - `scripts/terraform-environment.sh`, `scripts/terraform-foundation.sh` and `scripts/terraform-root.sh` — the stable-environment and foundation plan, check and apply wrappers, and the shared body that both source.
 - `scripts/terraform-plan-policy.py`, `scripts/terraform_plan_roots.py` and `scripts/terraform_approval_format.py` — the destructive-action policy whose `approval` command generates the committed document, the Terraform roots and foundation trust set that it checks, and the module that formats the generated approval JSON for the repository's Prettier check.
 - `scripts/foundation-gate.py` — the Deploy wait for the Foundation run of the same commit.
-- `scripts/smoke.py` — the post-rollout HTTP checks and their redacted JSON report.
+- `scripts/smoke.py` and `scripts/smoke_connect.py` — the post-rollout HTTP checks and their redacted JSON report, and the connect route checks.
+- `scripts/connect-probe.py` — the main-preview probe of the internal connect route of each API pod from a catalogue pod and an app pod.
 - `scripts/check-image.sh`, `scripts/build-release.sh`, `scripts/push-images.sh` and `scripts/smoke-images.py` — the local image gate, the release image builds, the push that writes the image references, and the chroot image smoke.
 - `scripts/start-buildkit.sh` and `scripts/report-buildkit-capacity.sh` — the standalone BuildKit launcher and its capacity diagnostics.
 - `scripts/deploy-origin-router.sh` — reads the Worker token from Secret Manager into a private file and runs Wrangler.

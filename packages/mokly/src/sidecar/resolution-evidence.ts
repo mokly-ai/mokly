@@ -16,6 +16,7 @@ import {
   packageMapTargets,
   packageTarget,
 } from "./package-map.js";
+import { rendererFiles } from "./part-renderers.js";
 import { PhysicalInputs } from "./physical-inputs.js";
 import { PlanCandidates } from "./plan-candidates.js";
 import { PnpInputs } from "./pnp-inputs.js";
@@ -72,7 +73,7 @@ export class ResolutionEvidence {
     for (const file of [
       ...this.params.entryFiles,
       ...this.params.storiesFiles,
-      ...(this.params.renderer ? [this.params.renderer] : []),
+      ...rendererFiles(this.params),
     ])
       this.candidate(path.resolve(this.params.sourceRoot, file));
     for (const [, file] of previewModules(previews.selections))

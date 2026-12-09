@@ -29,15 +29,16 @@ not equal the listening port, so forwarded local ports work. Serve binds only
 nothing and never repair `Host`, `Origin`, or authorization.
 
 On a render POST, `Origin` must equal `http://` plus the accepted `Host`
-exactly, including its explicit port, and `X-Mokly-Render-Token` must equal the
+exactly, including its explicit port, or the
+[host origin](./mokly-serve-host.md#render-calls), and `X-Mokly-Render-Token` must equal the
 render token. No case folding, default-port removal, trailing slash, or scheme
 substitution is allowed. Preview GET and HEAD require `Host` validation and the
 authenticated render id, without `Origin` or the token. The token is a random
 value chosen once per server process, delivered only in the render capability of
 the live descriptor v3 as `render: { url: "/mokly-viewer/components/render",
 token }`, and never present in the index, a detail, a document, or consumer
-frames; a new server process means a new token. There is no permissive
-cross-origin access: Serve sends no CORS header on any route, so a foreign page
+frames; a new server process means a new token. Without a
+[host origin](./mokly-serve-host.md), Serve sends no CORS header on any route, so a foreign page
 cannot read the descriptor or call the route, and missing or invalid
 authorization returns 403. Loading a foreign web page cannot cause consumer
 render code to execute through this route.

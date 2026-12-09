@@ -5,41 +5,53 @@ use std::path::PathBuf;
 
 use mokly_model::axes::ColorScheme;
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
+use crate::config_compiler::{CompilerConfig, selects_mokly};
+use crate::config_parts::PartConfig;
 pub use crate::config_source_packages::{SourcePackage, SourcePackages};
-use crate::discovery::{SourceFile, SourceKind};
 use crate::storybook_roots::ResolvedStorybook;
 
-/// Storybook folder used by roots without an explicit setting.
-pub const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
+/// Storybook folder of a part without a `storybook` field, relative to the base
+/// folder of the part. It counts only when it exists.
+pub(crate) const DEFAULT_STORYBOOK_FOLDER: &str = ".storybook";
 
 /// Data-only JSON configuration, validated before resolution.
-#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename = "MoklyConfig", optional_fields)]
 pub struct Config {
     /// Editor schema reference; never fetched or executed.
     #[serde(rename = "$schema")]
     pub schema: Option<String>,
-    /// Root definitions in configured order.
+    /// Root definitions of the flat shape, in configured order.
     pub roots: Option<Vec<RootConfig>>,
+    /// Parts of the parts shape, in configuration order. Without it, the flat
+    /// shape forms one part.
+    pub parts: Option<Vec<PartConfig>>,
     /// Config-relative repository root.
     pub repo_root: Option<String>,
     /// Light-first effective scheme set.
+    #[ts(type = "Array<\"light\" | \"dark\">", optional)]
     pub color_schemes: Option<Vec<ColorScheme>>,
     /// Ordered prop names that can name a story component use after its key.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instance_name_props: Option<Vec<String>>,
-    /// Optional consumer React provider module.
+    /// Optional React provider module of the flat shape.
     pub renderer: Option<String>,
-    /// Optional consumer PostCSS module.
+    /// Optional PostCSS module of the flat shape.
     pub postcss: Option<String>,
-    /// Use the project's Vite setup for JavaScript compilation.
-    #[serde(skip_serializing_if = "vite_disabled")]
-    pub vite: Option<ViteConfig>,
+    /// Compiler of the catalogue; Mokly's own compiler by default.
+    #[serde(skip_serializing_if = "selects_mokly")]
+    pub compiler: Option<CompilerConfig>,
     /// Consumer bundler resolution settings.
     pub module_resolution: Option<ModuleResolution>,
-    /// Ordered route-to-stylesheet rules.
+    /// Ordered route-to-stylesheet rules of the flat shape.
     pub stylesheets: Option<Vec<StylesheetRule>>,
+    /// Storybook folder of the flat shape, with the address of its published
+    /// Storybook.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub storybook: Option<StorybookConfig>,
     /// Comparison settings.
     pub review: Option<ReviewConfig>,
     /// Additional watch settings.
@@ -47,11 +59,14 @@ pub struct Config {
 }
 
 /// One root's authored selection and identity rules.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct RootConfig {
-    /// Config-relative existing directory, empty when Storybook supplies it.
+    /// Existing directory relative to the base folder of the part, empty when
+    /// the Storybook folder of the part supplies the directories.
     #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(as = "Option<String>", optional)]
     pub dir: String,
     /// Safe relative POSIX globs, or the default entry globs.
     pub files: Option<Vec<String>>,
@@ -59,23 +74,21 @@ pub struct RootConfig {
     pub path: Option<String>,
     /// Directory names omitted from derived paths.
     pub transparent: Option<Vec<String>>,
-    /// Config-relative existing Storybook folder, or the repository default.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub storybook: Option<StorybookConfig>,
 }
 
 /// Authored forms of a Storybook folder.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum StorybookConfig {
-    /// Folder path relative to the configuration file.
+    /// Folder path relative to the base folder of the part.
     Folder(String),
     /// Object form of the folder setting.
     Options {
-        /// Folder path relative to the configuration file.
+        /// Folder path relative to the base folder of the part.
         config: String,
         /// Published Storybook base URL.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         url: Option<String>,
     },
 }
@@ -88,32 +101,10 @@ impl StorybookConfig {
     }
 }
 
-/// The opt-in Vite adapter switch or its options.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(untagged)]
-pub enum ViteConfig {
-    /// Explicitly enable or disable the adapter.
-    Flag(bool),
-    /// Enable the adapter with an optional setup file.
-    Options(ViteOptions),
-}
-
-/// Options for the enabled Vite adapter.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ViteOptions {
-    /// Configuration-relative path to the optional Vite setup file.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub config: Option<String>,
-}
-
-fn vite_disabled(value: &Option<ViteConfig>) -> bool {
-    matches!(value, None | Some(ViteConfig::Flag(false)))
-}
-
 /// Consumer module resolution options.
-#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Default, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct ModuleResolution {
     /// Bare package aliases.
     pub aliases: Option<BTreeMap<String, String>>,
@@ -133,7 +124,7 @@ pub struct ModuleResolution {
 }
 
 /// Supported sidecar loaders. CSS is owned by the core.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ModuleLoader {
     /// Base64 string.
@@ -161,8 +152,9 @@ pub enum ModuleLoader {
 }
 
 /// Route-to-stylesheet rule, in authored order.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct StylesheetRule {
     /// Catalogue route matcher.
     pub r#match: String,
@@ -175,8 +167,9 @@ pub struct StylesheetRule {
 }
 
 /// Comparison configuration.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct ReviewConfig {
     /// Git base ref, default origin/main.
     pub base: Option<String>,
@@ -186,8 +179,9 @@ pub struct ReviewConfig {
 }
 
 /// Additional watched authored inputs.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct WatchConfig {
     /// Nonnegative debounce interval, default 75.
     pub debounce_ms: Option<f64>,
@@ -196,7 +190,7 @@ pub struct WatchConfig {
 }
 
 /// One additional watch classification.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct WatchRule {
     /// Desired classification, below package-owned classifications.
@@ -206,7 +200,7 @@ pub struct WatchRule {
 }
 
 /// Authored additional watch action.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum WatchAction {
     /// Ignore unrelated matching files.
@@ -235,25 +229,6 @@ pub struct ResolvedConfig {
 }
 
 impl ResolvedConfig {
-    /// Whether this side compiles JavaScript through its project's Vite setup.
-    pub fn vite(&self) -> bool {
-        !vite_disabled(&self.input.vite)
-    }
-
-    /// Give each compiled stories file the Storybook folder of its discovered root.
-    pub fn storybook_folders(&self, files: &[SourceFile]) -> BTreeMap<String, String> {
-        files
-            .iter()
-            .filter(|file| file.kind == SourceKind::Stories)
-            .map(|file| {
-                (
-                    file.path.clone(),
-                    self.roots[file.root_index].storybook.as_str().to_owned(),
-                )
-            })
-            .collect()
-    }
-
     /// Normalized source overrides authored by this side.
     pub fn source_packages(&self) -> Option<&SourcePackages> {
         self.input
@@ -267,13 +242,15 @@ impl ResolvedConfig {
 /// Configured module identities and retained source resolution settings.
 #[derive(Clone, Debug, PartialEq, Default, Serialize)]
 pub struct ResolvedModules {
-    /// Renderer module's repository-relative POSIX identity.
-    pub renderer: Option<String>,
-    /// PostCSS module's repository-relative POSIX identity.
-    pub postcss: Option<String>,
-    /// Optional Vite setup file's repository-relative POSIX identity.
+    /// The renderer module identity of each part, in configuration order, and
+    /// none for a part without a renderer.
+    pub renderers: Vec<Option<String>>,
+    /// The PostCSS module identity of each part, in configuration order, and
+    /// none for a part without a PostCSS module or under the Vite adapter.
+    pub postcss_modules: Vec<Option<String>>,
+    /// Optional compiler setup file's repository-relative POSIX identity.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub vite_config: Option<String>,
+    pub compiler_config: Option<String>,
     /// Working override map attached when the base configuration loads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_source_packages: Option<SourcePackages>,
@@ -288,10 +265,7 @@ pub struct ResolvedRoot {
     pub directory: PathBuf,
     /// Canonical root identity.
     pub identity: PathBuf,
-    /// Storybook folder and the origin of roots selected by its main file.
+    /// The provenance of the root when the main file of the Storybook folder of
+    /// its part reads or selects it.
     pub storybook: ResolvedStorybook,
 }
-
-#[cfg(test)]
-#[path = "_tests_/config_vite_tests.rs"]
-mod config_vite_tests;

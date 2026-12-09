@@ -19,7 +19,7 @@ fn graph(name: &str, root: &str, leaf: &str) -> JavaScriptFolderGraph {
     JavaScriptFolderGraph {
         folder: name.into(),
         roots: [root.to_owned()].into(),
-        renderer: false,
+        renderers: BTreeMap::new(),
         modules: [
             (SCREEN.into(), Vec::new()),
             (STORY.into(), vec![leaf.into()]),
@@ -55,7 +55,7 @@ fn keys(generation: &JavaScriptGeneration) -> RenderKeys {
         &RenderInputs {
             generation,
             bindings: &bindings,
-            renderer: None,
+            renderers: &BTreeMap::new(),
             entries: &BTreeMap::new(),
             storybook_folders: &BTreeMap::new(),
             declarations: &BTreeMap::new(),

@@ -13,8 +13,8 @@
     `Error::Directory`.
   - `crates/mokly-cli/src/publish_errors.rs:118-126`: the code that prints the
     headline, the temporary root, and the hint.
-  - `docs/protocol/mokly-terminal-errors.md:188-193`: the rule for the
-    allocation failure, with the hint at line 190.
+  - `docs/protocol/mokly-terminal-errors.md:193-198`: the rule for the
+    allocation failure, with the hint at line 195.
   - The tests that assert the hint: `crates/mokly-cli/tests/publish_tests.rs`,
     `crates/mokly-cli/src/_tests_/publish_errors_tests.rs`, and line 7 of the
     snapshot
@@ -38,7 +38,7 @@
     TMPDIR, or TMP on Windows, to a writable directory outside the checkout."
     Rich output gives the same headline, the temporary-root detail, and the
     same hint once.
-  - `docs/protocol/mokly-terminal-errors.md`, at line 190, requires that the
+  - `docs/protocol/mokly-terminal-errors.md`, at line 195, requires that the
     line "says to set `TMPDIR`, or `TMP` on Windows, to a writable directory
     outside the checkout". The same text is on `origin/main`.
   - On Windows, `std::env::temp_dir()` of Rust 1.98.1 uses `GetTempPath2W`,
@@ -134,6 +134,11 @@
     `publish` error that names the wrong cause. A branch name that breaks
     the text rule of the upload metadata fails with a hint to set
     `--repository`, which does not help. Neither item waits for the other.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. It
+    changes the hint of `connect-unsupported-platform` in the same table of
+    `crates/mokly-cli/src/codes.rs` and
+    `docs/protocol/mokly-terminal-errors.md`, and it ends that plain line with
+    the hint, as the plain line here ends with its recovery.
 - **Recommendation:** D. Each user reads only the settings of the platform,
   the Unix hint gets shorter, and the Windows hint names `SystemTemp` without
   an order to set it.

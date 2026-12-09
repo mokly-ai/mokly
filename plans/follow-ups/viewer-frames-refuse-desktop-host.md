@@ -3,7 +3,7 @@
 - **Severity:** High (estimate: without the proof, a broken release leaves every desktop user without previews). **Effort:** Small (estimate: one macOS hand smoke test and one desktop release merge, then two manual checks in the installed shell). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Narrowed on 2026-12-01, on the branch `calummoore/preview-could-not-be-loaded-baib`, which made the code change.
-- **Location:** `packages/frame/src/probe/values.ts:131` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/values.ts:131-132` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** The proof needs the cloud's version 6 probe and a desktop release with a version 6 adapter, which both follow the element inspection merge.
 
 - **Terms:**
@@ -36,3 +36,5 @@
   - [frame-probe-answers-previous-wire-version.md](./frame-probe-answers-previous-wire-version.md): the same cause, an installed adapter that does not speak the wire version of the cloud's probe. Its option C, a probe that also answers the previous version, would let desktop 0.5.0 show cloud frames again. The proof here would then need no new desktop release.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md): the same code. The desktop viewer proof makes its project private at `packages/desktop/src/_tests_/viewer.ts:15`, so its frames in the shell also need the catalogue cookie of that item. When the shell refuses that cookie, each frame of a private catalogue shows the frame error too.
   - [desktop-update-path-not-proven.md](./desktop-update-path-not-proven.md): a weak link, the same install step. Both tasks install or update the shell from a new desktop release. When that release has a version 6 adapter, the frame checks here can run in the shell that its update walk installs. Neither item waits for the other.
+  - [frame-probe-host-check-admits-invalid-origins.md](./frame-probe-host-check-admits-invalid-origins.md): a weak link. The same function, `hostOrigin` in `packages/frame/src/probe/values.ts:131-132`. That item corrects its comment, or makes it refuse more values. The desktop origin `mokly-app://desktop` must still pass it, and the check here shows that in an installed shell.
+  - [desktop-local-mode-needs-serve-contract.md](./desktop-local-mode-needs-serve-contract.md): work that waits. Local mode frames its screens in the desktop shell through the same frame probe rule, so this proof covers its frames too.

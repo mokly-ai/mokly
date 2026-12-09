@@ -27,7 +27,7 @@
   - `detail-view-match-copies.md:11` and `:101`.
   - `pass-holds-head-usage-until-closing.md:46`.
   - `validation-identity-holds-input-lock.md:20`, `:71`, and `:135`.
-  - `follow-up-text-errors-2026-12-03.md:204`.
+  - `follow-up-text-errors-2026-12-03.md:202`.
   - `coalesce-document-composition.md:28`.
   - `sidecar-limit-named-core-count.md:7` and `:47`.
   - `compare-readme-copies-lead-read-rules.md`: its pointer to the section
@@ -62,7 +62,10 @@
     read each fact of the changed items at the code. They found the facts
     below. Most are in text that the pass did not correct. Two lines that the
     pass rewrote, lines 6 and 63 of the head-only item, keep stale pointers
-    too. Each fact holds at commit `703e6e87c`.
+    too. Each fact holds at commit `703e6e87c`, except the facts of
+    `rebuild-rehashes-unchanged-resources.md` and the line of
+    `follow-up-text-errors-2026-12-03.md`, which hold at the merge commit
+    `ecf0499a2` of 2026-12-09.
   - Build behaviour that a branch from `main` must re-read, and that most
     facts below depend on:
     - A build that has Changes runs the view pass. A build whose base
@@ -152,19 +155,19 @@
       mode is at line 166, not 162, also in **Left out** at line 266.
       `resource_digest` is at lines 228-241, and `closure` is at lines
       245-251. The **Location** range is now `:228-251`.
-    - `crates/mokly-graph/src/graph.rs:145` is now line 136, and the
-      `ResourcePlan` literal is at line 149. The **Location** range `:145-164`
-      is now `:136-156`. The loop is at lines 123-202, not 130-204.
+    - `crates/mokly-graph/src/graph.rs:145` is now line 137, and the
+      `ResourcePlan` literal is at line 150. The **Location** range `:145-164`
+      is now `:137-157`. The loop is at lines 124-205, not 130-204.
     - `crates/mokly-graph/src/stylesheet_jobs.rs:48-58` and `:50` do not
       exist, and **Reason** at line 34 names that file too. The file has 36
       lines and builds no `ResourcePlan`. The plan of an imported asset is
-      built at `crates/mokly-graph/src/imported_assets.rs:98`.
+      built at `crates/mokly-graph/src/imported_assets.rs:99`.
     - `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:185` does not
       exist, because the file has 103 lines. `stylesheet_session` is now at
       `crates/mokly-graph/src/_tests_/stylesheet_cache_tests.rs:71`, with its
       literal at line 100.
     - The tests build a `ResourcePlan` in more than "one place".
-      `crates/mokly-graph/src/_tests_/stylesheet_links_tests.rs:18` builds one
+      `crates/mokly-graph/src/_tests_/stylesheet_links_tests.rs:20` builds one
       too.
     - Option G names the wrong files. G changes `graph.rs` and
       `imported_assets.rs` of `crates/mokly-graph/src`, and two test files, not
@@ -172,7 +175,7 @@
       `generated-asset-media-types.md` has the same error.
     - Option F says "the Bundling section", which names no page. It is the
       section "Bundling" of `docs/protocol/mokly-imported-styles.md`, at line
-      203, with the sentence that starts at line 220.
+      198, with the sentence that starts at line 216.
   - `threaded-test-waits-without-exit.md`:
     - The eight render writer waits are one line lower than cited. They are at
       `crates/mokly-compare/src/_tests_/render_writer_tests.rs:89`, the startup
@@ -209,8 +212,8 @@
     - `validation-identity-holds-input-lock.md:20` and `:71` cite
       `comparison_graph.rs:162`, now line 166. Its line 135 cites `:224-237`,
       now lines 228-241.
-    - Option B of `follow-up-text-errors-2026-12-03.md`, at line 204, cites
-      `comparison_graph.rs:224-237`, now lines 228-241.
+    - The **Background** of `follow-up-text-errors-2026-12-03.md`, at line 202,
+      cites `comparison_graph.rs:224-237`, now lines 228-241.
     - `coalesce-document-composition.md:28` cites `graph.rs:130-204`. The loop
       is at lines 123-202.
     - `sidecar-limit-named-core-count.md:7` and `:47` cite

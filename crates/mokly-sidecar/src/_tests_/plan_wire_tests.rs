@@ -13,7 +13,7 @@ fn a_bundle_result_rejects_import_indices_outside_its_path_table() {
         "id": 1,
         "method": "bundle",
         "params": {
-            "entryFiles": [], "renderer": null, "storiesFiles": [],
+            "entryFiles": [], "storiesFiles": [],
             "moduleResolution": {}, "sourceRoot": "/repo",
             "configurationDirectory": ".", "repositoryRoots": []
         }
@@ -48,7 +48,7 @@ fn a_bundle_result_rejects_import_indices_outside_its_path_table() {
 fn a_bundle_result_rejects_invalid_directory_selectors() {
     let request: Request = serde_json::from_value(json!({
         "id": 1, "method": "bundle", "params": {
-            "entryFiles": [], "renderer": null, "storiesFiles": [],
+            "entryFiles": [], "storiesFiles": [],
             "moduleResolution": {}, "sourceRoot": "/repo",
             "configurationDirectory": ".", "repositoryRoots": []
         }

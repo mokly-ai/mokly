@@ -1,0 +1,63 @@
+# Smoke helper expects the code's standard status
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from the review of branch `calummoore/mokly-connect-201-d-connect-routes-o7bs`, round 1, outside the scope.
+- **Location:** `scripts/cloud/smoke_support.py:67-106` (`Api.call`), with the code map at `:101-103` and its assertion at `:104`, `:20-52` (`Api.__init__`) and `:173-183` (`Api.registered_routes`), and a new test file under `scripts/cloud/_tests_/`.
+- **Reason:** The helper is older than the branch that found it, and no smoke script checks a reason with its own status through it yet.
+- **Category:** Test.
+
+- **Terms:**
+  - **Smoke script:** a Python script under `scripts/cloud/` that starts a real API process with Postgres and calls it over HTTP.
+  - **`Api.call`:** the method of the `Api` class in `scripts/cloud/smoke_support.py` that sends one request to the API of a smoke script and checks the answer.
+  - **Reason:** the stable kebab-case `reason` of the API's error envelope, such as `upload-expired`.
+  - **Standard status:** the HTTP status that the pinned `rpc-error` library gives each error code, for example 400 for `failed-precondition`.
+  - **Reason catalogue:** the table under "Reason Catalogue" in `docs/protocol/cloud/rest-api.md`, which gives each reason its code and its HTTP status.
+- **Background:**
+  - Rust tests run the smoke scripts. For example, the `mkc-api` tests run `smoke_api.py`, `smoke_preview_plan.py` and `smoke_viewer_reads.py`, as `scripts/cloud/README.md` says.
+  - `Api.call` first asserts the status that the caller expects, at `smoke_support.py:89`. For each answer with a status of 400 or more, it then checks the error envelope.
+  - At `:101-104`, it looks up the code of the answer in its own map of ten codes. It asserts that the answer has the status of that code.
+  - Four reasons carry their own status in place of the standard status of their code:
+    - `connect-unsupported-version` and `upload-unsupported-version`, code `failed-precondition`: 426.
+    - `upload-expired`, code `failed-precondition`: 410.
+    - `upload-timeout`, code `deadline-exceeded`: 408.
+  - The HTTP column of the reason catalogue gives these statuses. In the API, `reason_status` at `crates/mkc-api/src/response.rs:19-29` gives them.
+  - The map also has no entry for two codes that the API uses: `deadline-exceeded`, and `aborted`, the code of `upload-incomplete`, which answers 409.
+  - The catalogue test, `every_reason_is_unique_and_matches_the_rest_catalogue` at `crates/mkc-api/src/_tests_/error_tests.rs:26-58`, parses the data rows of the reason catalogue. It checks the code and the status of each reason against the API. The `cloud-openapi-lint` suite of the gate also parses those rows, at `xtask/src/policy/openapi_reasons.rs:18`.
+  - A rule of `AGENTS.md` says: "No test asserts the words of a protocol page. Tests check the code against its own behaviour. Guide tests compare parsed guide tables with the code." The reason catalogue is on a protocol page, not in a guide.
+  - The `testing` skill asks for literal expected values that come from the spec. It also says: "Never compute an expected value with the code under test."
+  - No smoke script calls `Api.call` for such an answer today. The upload smokes use their own request helpers in `scripts/cloud/publication_exchange.py`. `send` at `:58-74` asserts the `Cache-Control` and `X-Request-ID` fields of each answer, at `:70-71`. `expect` at `:77-80` asserts the expected status. Neither checks the status against the code or the reason of the answer. For example:
+    - `scripts/cloud/publication_smoke_exchange.py:60` checks the 409 of `upload-incomplete`.
+    - `scripts/cloud/publication_smoke_exchange.py:86-87` checks the 410 of `upload-expired`.
+    - `scripts/cloud/publication_smoke_uploads.py:74-75` checks the 426 of `upload-unsupported-version`.
+  - One smoke script calls the connect routes, and not through `Api.call`. `scripts/cloud/smoke_connect_routes.py`, called from `smoke()` of `scripts/cloud/smoke_api.py`, sends the connect exchange and the link upgrade of the deployment smoke to the real API through `HttpClient` of `infra/scripts/smoke.py`. Their answers, 400 `connect-code-invalid` and 401 `connect-token-invalid`, have the standard status of their codes.
+  - The Python tests under `scripts/cloud/_tests_/` run in the gate through `smoke_prerequisites_are_actionable_and_worktree_independent` at `crates/mkc-catalogue-server/tests/publish_tests.rs:247-262`. No test of `smoke_support.py` exists yet.
+  - `Api.__init__` at `smoke_support.py:20` starts a real API process with a Postgres database, and it waits for the address of that process. So a test against a stub server must build `Api` without `__init__`, for example with `Api.__new__(Api)`, and set `url`. Today `Api.call` reads no other field of the instance.
+  - The `testing` skill says that the internals of the test harness get no test of their own. A helper is tested through the tests that use it. Options A, B, D and E still add `scripts/cloud/_tests_/smoke_support_tests.py`, a test of the helper `Api.call`, for these reasons:
+    - No smoke sends such an answer through `Api.call` today, so no test that uses the helper can show the fix.
+    - A smoke cannot produce the 408 of `upload-timeout` in a practical time. It needs a body that stalls for the fixed 120-second reception limit, at `crates/mkc-api/src/upload_blob.rs:27` and `crates/mkc-api/src/upload_plan.rs:146`.
+    - `scripts/cloud/_tests_/publication_exchange_tests.py` is the precedent. It tests the harness helper `send` of `scripts/cloud/publication_exchange.py` against a stub server on loopback. It covers early refusals and socket errors that a smoke cannot produce on demand.
+  - The map came into this repository with the combine commit `5cba4dc4b` of 2026-11-20.
+- **Problem:** `Api.call` fails a valid error answer whose status is not the standard status of its code, or whose code is not in its map. The review of the branch met this when it sent an unsupported link version to the API through `Api.call`. On 2026-12-05, a stub server on loopback sent each such answer to `Api.call`, with these results:
+  - 426 `connect-unsupported-version` and 410 `upload-expired`: a bare `AssertionError` at `:104`.
+  - 408 `upload-timeout`: `KeyError: 'deadline-exceeded'`.
+  - 409 `upload-incomplete`: `KeyError: 'aborted'`.
+- **Impact if no action:** The first smoke that checks such an answer through `Api.call` fails on a correct answer, for example a smoke of the connect exchange. Its author must then change the helper or write a second request helper, as the upload smokes did.
+- **Root question:** How does the smoke helper accept each valid error answer and still catch an answer with a wrong status?
+- **Options:**
+  - **A.** Add a table keyed by reason to `Api.call` for the four reasons with their own status. Look up the reason first, then the code. Add `deadline-exceeded` with 504 and `aborted` with 409 to the code map. Add a new `scripts/cloud/_tests_/smoke_support_tests.py` that calls `Api.call` against a stub server for a 426, a 410, a 408 and a 409 answer. A keeps the rule of `AGENTS.md`, and its statuses are literal values from the reason catalogue. Cost: a third hand copy of the statuses, beside the reason catalogue and `reason_status`. A new reason with its own status makes the copy wrong. Then the first smoke that checks that reason through `Api.call` fails on a correct answer. Effort: Small.
+  - **B.** Read the code and the HTTP status of each reason from the reason catalogue, as the catalogue test does. `Api.call` then asserts that the code and the status of the answer are those of its reason. A reason that the catalogue lacks fails the call, as an unknown code fails it today. Add the test of A. Cost: B compares the API with a parsed table of a protocol page, and the rule of `AGENTS.md` names parsed tables only for guide tests. Its one reason is an existing case. The catalogue test already compares the code with the parsed reason table of `rest-api.md`, and that page calls the table the authoritative machine-readable catalogue. The rule does not state that case as an exception, so B needs the user. Effort: Small.
+  - **C.** Remove the code check at `:101-104`. Keep the check of the expected status at `:89` and the checks of the envelope. Cost: no smoke then checks that a real answer has the status of its reason. It weakens a test, so it needs the user. Effort: Small.
+  - **D.** Generate the status of each reason into the OpenAPI document from `reason_status`, beside the `x-reasons` list that `Error::schema()` writes at `crates/mkc-api/src/contract/error.rs:40-55`. `Api.call` then reads the statuses from the OpenAPI document of the binary under test. It can get that document as `Api.registered_routes` at `smoke_support.py:173-183` does, through the `openapi` command of the API executable. `cargo xtask openapi --check`, the `cloud-openapi` suite, keeps the committed `docs/api/openapi.json` equal to the code. Add the test of A. Cost: it adds a field to the published API document, so it needs the user. It also takes the expected statuses from the code under test, so a smoke cannot catch a wrong entry of `reason_status`. Only the catalogue test then checks those entries. Effort: Medium.
+  - **E.** Generate a file of reason statuses from `reason_status` for the helper alone, under `scripts/cloud/`. Add a drift check that keeps the file equal to the code. `Api.call` reads that file. Add the test of A. Cost: a new generator and a new drift check, which is a new gate, so it needs the user. It also takes the expected statuses from the code under test, as D does. Effort: Medium.
+- **Left out:**
+  - Change nothing: it fails the goal, because the next smoke that checks such an answer through `Api.call` fails on a correct answer.
+  - A request helper of its own in each smoke script, as the upload smokes have: it fails the goal, because `Api.call` stays wrong. It also copies the envelope checks into each script.
+  - A route that gives the status of a reason at run time: D is better on every point. D gives the same statuses with no new API behaviour.
+- **Wider fix:** B. It reads each status from the one catalogue that the catalogue test keeps equal to `reason_status`. So a new reason with its own status needs no change of the helper. B needs the user, because of the rule of `AGENTS.md`. D and E also give one source, but each needs the user, and each takes the expected statuses from the code under test.
+- **Previous examples:** Two Rust tests and the error descriptions of the OpenAPI document kept their own copies of the three upload statuses. On 2026-12-04, the Connect plan chose one function for the status of each reason. Commit `5f00a7aa4` added that function, `reason_status`, and removed the copied lists of statuses. Operation descriptions still name their own statuses, for example the 409 and 410 of the completion operation at `crates/mkc-api/src/contract/uploads.rs:103`. [The closed follow-up item](https://github.com/mokly-ai/mokly/blob/218468b1e5ddebe420a6b21bc3f15081825d6f87/plans/follow-ups/api-status-overrides-copied-by-hand.md) recorded the copies.
+- **Related:**
+  - `plans/follow-ups/error-log-status-differs-from-answer.md`: the same cause. The loggers of `rpc-error` also take the status of an error answer from its code, not from the answer. The two fixes are separate and do not conflict.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same code. Both items cite the wait for the `address` line in `Api.__init__` of `scripts/cloud/smoke_support.py`. That item changes the wait. The test of this item builds `Api` without `__init__`, so it skips that wait either way.
+- **Recommendation:** A. It is the option that keeps the rule of `AGENTS.md`. It gives `Api.call` literal expected statuses from the reason catalogue, as the `testing` skill asks. A wrong or missing entry makes a smoke fail on a correct answer, so the copy shows its own drift. B is the better fix if the user accepts the helper as a second reader of the reason catalogue. B was the first recommendation.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the branch that found it, and no smoke script meets it yet.

@@ -9,6 +9,7 @@ mod blob_reservation_fixtures;
 mod blob_reservation_order_tests;
 mod blob_reservation_tests;
 mod candidates_tests;
+mod connect_retention_tests;
 mod file_release_tests;
 mod fixtures;
 mod github_prune_tests;

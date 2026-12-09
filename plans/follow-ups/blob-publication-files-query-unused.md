@@ -28,7 +28,7 @@
     test reaches it through the trait object, not through a Postgres
     connection.
   - `crates/mkc-publications/Cargo.toml:37` has a `test-support` feature,
-    which `crates/mkc-api/Cargo.toml:71` turns on for its tests.
+    which `crates/mkc-api/Cargo.toml:70` turns on for its tests.
     `crates/mkc-store-pg/Cargo.toml` has no `[features]` section yet.
 - **Problem:** No product code calls `Blobs::publication_files`. A search of
   `crates/` and `xtask/` for `.publication_files(` finds 13 calls, all in

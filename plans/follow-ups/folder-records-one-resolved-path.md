@@ -11,7 +11,7 @@
   strips the root again. `crates/mokly-catalogue/src/identity.rs:16`, the
   `folder_path` function. `crates/mokly-catalogue/src/discovery_walk.rs:47-50`
   and `:76-79`, the copies of the suffix rule in the walk, and `:186-198`,
-  where the walk projects each matched file and records it. `docs/protocol/mokly-root-discovery.md:185-193`,
+  where the walk projects each matched file and records it. `docs/protocol/mokly-root-discovery.md:196-204` ([Roots From `main.*`](../../docs/protocol/mokly-root-discovery.md#roots-from-main): "A file that two `stories` entries of ..."),
   the folder record rules of the section "Roots From `main.*`".
 - **Reason:** The fix of the alias case works, and option B changes the
   record of each discovered file and another path builder, which the branch
@@ -33,10 +33,12 @@
   - The walk projects each matched file with `project_file`, at
     `crates/mokly-catalogue/src/discovery_walk.rs:186-187`, and records its
     identity in a `SourceFile`, at lines 191-198. The overlap check uses that
-    identity, at line 154.
+    identity, at line 153.
   - Folder records use resolved locations to apply their exclusions and to
     pick the entry that owns a record, under
-    `docs/protocol/mokly-root-discovery.md:185-193`: "Folder records compare
+    `docs/protocol/mokly-root-discovery.md:196-204`
+    ([Roots From `main.*`](../../docs/protocol/mokly-root-discovery.md#roots-from-main):
+    "A file that two `stories` entries of ..."): "Folder records compare
     directories by resolved location, as the overlap check does." A record
     keeps the written spelling of its chosen entry in its catalogue path.
   - Commit `37a03cd99`, `fix(catalogue): resolve folder record directories (review 351)`,
@@ -48,7 +50,7 @@
     record by its resolved directory, at `discovery_folders.rs:152`.
   - `SourceFile.identity` holds the identity as a repository-relative string.
     Its one production reader is the source inventory, at
-    `crates/mokly-catalogue/src/discovery.rs:216`. Six places in the tests
+    `crates/mokly-catalogue/src/discovery.rs:223`. Six places in the tests
     construct it, in two tests and three helper functions, and B changes each
     of them:
     `crates/mokly-catalogue/src/_tests_/reference_tests.rs:33` and `:43`,
@@ -104,7 +106,7 @@
     with no file system call.
   - Rebuild a native path from the `SourceFile.identity` string: it can lose
     file name information, because `relative` at
-    `crates/mokly-catalogue/src/config.rs:263-270` uses `to_string_lossy`,
+    `crates/mokly-catalogue/src/config.rs:201-208` uses `to_string_lossy`,
     which replaces each part of a name that is not valid Unicode.
 - **Wider fix:** B. The folder decisions then share the one resolved path of
   each file with the walk. After B, the walk still lists directories by the

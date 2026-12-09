@@ -43,7 +43,7 @@ impl Walk<'_> {
         if paths.is_empty() {
             return Ok(());
         }
-        let matchers = git_matchers(globs, self.configured)?;
+        let matchers = git_matchers(globs, &self.config.root_setting(self.configured))?;
         let lexical_root = relative(&self.root.directory, &self.config.repo_root);
         let identity_root = relative(&self.root.identity, &self.config.repo_root);
         paths.sort_by(|a, b| compare_utf16(a, b));
@@ -97,7 +97,7 @@ fn join_git_path(root: &str, path: &str) -> String {
 }
 
 /// Use globset's byte regex settings without its path separator conversion.
-fn git_matchers(globs: &[Glob], configured: usize) -> Result<Vec<Regex>> {
+fn git_matchers(globs: &[Glob], root: &str) -> Result<Vec<Regex>> {
     let mut builder = Regex::builder();
     builder
         .syntax(syntax::Config::new().utf8(false).dot_matches_new_line(true))
@@ -111,9 +111,7 @@ fn git_matchers(globs: &[Glob], configured: usize) -> Result<Vec<Regex>> {
         .iter()
         .map(|glob| match builder.build(glob.regex()) {
             Ok(matcher) => Ok(matcher),
-            Err(error) => Err(invalid(format!(
-                "roots[{configured}].files: invalid globs: {error}"
-            ))),
+            Err(error) => Err(invalid(format!("{root}.files: invalid globs: {error}"))),
         })
         .collect()
 }

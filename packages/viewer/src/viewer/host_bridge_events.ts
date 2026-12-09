@@ -19,12 +19,14 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 
+import type { ViewerElementPick } from "./host_bridge_element_pick.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { Picking } from "./picking.js";
 
 interface HostBridgeEventInput {
   callbacks: MutableRefObject<MoklyViewerProps>;
   clearInspection(reason?: PickEnd): void;
+  elementPick: ViewerElementPick;
   geometry: ViewerInspectionGeometryOwnership;
   inspection: ShellInspectionController | undefined;
   picking: Picking;
@@ -38,6 +40,7 @@ interface HostBridgeEventInput {
 export function useHostBridgeEvents({
   callbacks,
   clearInspection,
+  elementPick,
   geometry,
   inspection,
   picking,
@@ -87,10 +90,13 @@ export function useHostBridgeEvents({
       const owned = pickSessions.current;
       const target = picking.target;
       if (instance) callbacks.current.onInstanceClick?.(detail);
+      // A frame whose element pick starts again after a usage update picks
+      // nothing until that start settles.
       if (
         !picking.active ||
         owned !== pickSessions.current ||
-        !owned?.has(session)
+        !owned?.has(session) ||
+        elementPick.holds(session)
       )
         return;
       if (target === "element" && detail.element)
@@ -101,6 +107,7 @@ export function useHostBridgeEvents({
     [
       callbacks,
       clearInspection,
+      elementPick,
       picking,
       pickSessions,
       registry,

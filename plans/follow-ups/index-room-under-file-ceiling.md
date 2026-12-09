@@ -5,7 +5,7 @@
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, which raised the upload limits.
 - **Location:**
   - The 64 MiB layers: `crates/mokly-model/src/output/validation.rs:9`, `crates/mkc-mokly-contract/src/limits.rs:15` and `:40`, `crates/mkc-file-store-interface/src/store.rs:12`, `crates/mkc-db/migrations/202609162000_publications/up.sql:90` and `crates/mkc-api/src/upload_blob.rs:25`.
-  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:164`, in the section "Assembly And Installation", `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
+  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:170`, in the section "Assembly And Installation", `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
   - The index format: `crates/mokly-model/src/projection_records.rs:47`, `crates/mokly-model/src/usage_schemas.rs:24-36`, `crates/mokly-model/src/detail_context.rs:24`, `crates/mkc-mokly-contract/src/index.rs:28-43`, `packages/viewer/src/catalogue/index_reader.ts:11`, `docs/protocol/mokly-catalogue-serialization.md:24-25`, `docs/protocol/mokly-format-versions.md:7` and `docs/protocol/mokly-catalogue-delivery.md:42-43`.
 - **Reason:** Each option that keeps a large catalogue publishing changes a protocol requirement, either the index format or the 64 MiB file limit, and the user has not chosen one.
 
@@ -24,7 +24,7 @@
     - The database, with the CHECK on `blobs.size` in `crates/mkc-db/migrations/202609162000_publications/up.sql:90`.
     - The blob request, with `BLOB_LIMIT` in `crates/mkc-api/src/upload_blob.rs:25`.
   - On 2026-11-28 the user approved higher upload limits, and the receiver quota for the index rose from 8 MiB to the 64 MiB ceiling. The section "Plan Archive And Limits" of `docs/protocol/cloud/publication-upload-validation.md` records the decision: a higher quota was rejected, because every layer caps a file at 64 MiB.
-  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:164`, in the section [Assembly And Installation](../../docs/protocol/mokly-export.md#assembly-and-installation).
+  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:170`, in the section [Assembly And Installation](../../docs/protocol/mokly-export.md#assembly-and-installation).
   - The ownership marker format allows a `size` from 0 to 67108864 only, in `docs/protocol/mokly-export-ownership.md:65`.
   - `docs/protocol/mokly-catalogue-serialization.md:24-32` requires compact JSON for the index and every entry detail.
   - `visual` at `crates/mokly-model/src/projection_records.rs:47` writes `propSchema`, `props` and `controls` into each screen, component and variant record of the index. `docs/protocol/mokly-catalogue-delivery.md:42-43` requires these fields on component parents.
@@ -62,6 +62,7 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: that task publishes a newer conductive commit, which this ceiling can stop.
   - `plans/follow-ups/canonical-json-builds-a-value-tree.md`: the same shape. Each canonical encode of the index builds a full `serde_json::Value` tree many times the size of its bytes. That item bounds the memory of the encode, and option C here makes the index smaller.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: options that conflict, because option B here grows the two stored-index reads by more than the about 140 MiB that the API memory leaves for the agents panel under option E there.
   - `plans/follow-ups/view-pass-cloud-build-time.md`: a task that publishes a newer Conductive commit, which this ceiling can stop.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

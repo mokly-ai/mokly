@@ -65,13 +65,9 @@ export function storyProject(
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      roots: [
-        {
-          dir: path.posix.dirname(story),
-          ...(!defaultFolder && { storybook: folder }),
-        },
-      ],
+      compiler: "vite",
+      roots: [{ dir: path.posix.dirname(story) }],
+      ...(!defaultFolder && { storybook: folder }),
       review: { base: "fixture-base" },
     }),
     [story]: storySource(),
@@ -91,9 +87,8 @@ export async function storySidecar(
     sourceRoot: root,
     vite: true,
     entryFiles: [],
-    renderer: null,
+    parts: [{ storybook: defaultFolder ? ".storybook" : folder }],
     storiesFiles: [story],
-    ...(!defaultFolder && { storybookFolders: { [story]: folder } }),
   });
   return {
     root,

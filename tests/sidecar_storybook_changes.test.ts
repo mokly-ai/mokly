@@ -14,7 +14,8 @@ import {
 test("Changes renders a story with the Storybook folder of each checkout", async (context) => {
   const config = (storybook: string) =>
     JSON.stringify({
-      roots: [{ dir: "packages/ui/src", storybook }],
+      roots: [{ dir: "packages/ui/src" }],
+      storybook,
       review: { base: "fixture-base" },
     });
   const root = await consumer(context, {

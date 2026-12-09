@@ -121,9 +121,12 @@ impl Fixture {
             &RenderInputs {
                 generation: &generation,
                 bindings: &self.bindings,
-                renderer: Some("renderer.tsx"),
+                renderers: &[S, C, P, T, U, STORIES]
+                    .into_iter()
+                    .map(|module| (module.into(), "renderer.tsx".into()))
+                    .collect(),
                 entries: &entries,
-                storybook_folders: &BTreeMap::new(),
+                storybook_folders: &BTreeMap::from([(STORIES.into(), ".storybook".into())]),
                 declarations: &BTreeMap::new(),
             },
             fallback(),

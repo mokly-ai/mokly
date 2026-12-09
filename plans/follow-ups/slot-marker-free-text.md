@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 254, its option E, which the fix round split off, with the new problem of its check. Narrowed on 2026-12-01 by Milestone 38 review round 2 of the same plan: finding 556, its option B, limits the title, the test case of option E, and **Done when** to the characters that the core's attribute parse rejects.
-- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-39`, where `add` matches the marker and calls `markerAttributes` at `packages/mokly/src/sidecar/marker-attributes.ts:25-27`. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:233-245`, the published slot marker, the slot arm of `marker`. `docs/protocol/mokly-sidecar-render-records.md:130-133`, the marker form, and `docs/protocol/mokly-comparison.md:15-18` and `:31`, the marker table.
+- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-39`, where `add` matches the marker and calls `markerAttributes` at `packages/mokly/src/sidecar/marker-attributes.ts:25-27`. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:233-245`, the published slot marker, the slot arm of `marker`. `docs/protocol/mokly-sidecar-render-records.md:131-134` ([Slot Drafts And Inputs](../../docs/protocol/mokly-sidecar-render-records.md#slot-drafts-and-inputs): "Each slot placement has its own region ..."), the marker form, and `docs/protocol/mokly-comparison.md:15-18` and `:31`, the marker table.
 - **Reason:** The recommended option E changes the documented form of the sidecar's slot marker, which no recorded user decision covers, and on 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`.
 
 - **Source:** Review.
@@ -91,7 +91,9 @@
       core needs no rule for an old marker form, because the sidecar version
       must equal the CLI version, and the render store keeps no fragments.
     - The published marker keeps its name.
-    - Update the marker form at `mokly-sidecar-render-records.md:130-133`.
+    - Update the marker form at `mokly-sidecar-render-records.md:131-134`
+      ([Slot Drafts And Inputs](../../docs/protocol/mokly-sidecar-render-records.md#slot-drafts-and-inputs):
+      "Each slot placement has its own region ...").
       Update the marker table of `docs/protocol/mokly-comparison.md`, whose
       text at lines 13-16 says that a sidecar fragment carries these markers,
       and whose slot row at line 29 holds `name="children"`. Update each

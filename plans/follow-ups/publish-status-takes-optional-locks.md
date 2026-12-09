@@ -23,6 +23,8 @@
 - **Left out:** None.
 - **Wider fix:** C, because every Git process then follows the contract, also a new call.
 - **Previous examples:** The shared repository command already adds the option, in `crates/mokly-git/src/repository_command.rs:52`.
-- **Related:** `plans/follow-ups/changes-diff-refreshes-index.md`: the same protocol sentence. Git's quiet index refresh of the Changes `git diff` ignores `GIT_OPTIONAL_LOCKS=0`, so option C does not cover that command.
+- **Related:**
+  - `plans/follow-ups/changes-diff-refreshes-index.md`: the same protocol sentence. Git's quiet index refresh of the Changes `git diff` ignores `GIT_OPTIONAL_LOCKS=0`, so option C does not cover that command.
+  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak link, the same function `git_command`. Its option G starts `git` through an absolute-only lookup, and option C here adds a variable. The two changes do not conflict.
 - **Recommendation:** C. One default covers every current and future Git call.
 - **Action:** fix after merge, apply C, because the defect is outside the scope of the change that found it.

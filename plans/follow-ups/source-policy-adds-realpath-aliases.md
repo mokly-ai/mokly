@@ -39,7 +39,7 @@
     listed source.
   - So each producer must list the realpath alias of each source itself.
     The configured inputs do this: `ProjectedInput::sources` at
-    `crates/mokly-catalogue/src/config_inputs.rs:34` returns the written path
+    `crates/mokly-catalogue/src/config_inputs.rs:35-37` returns the written path
     and the projected identity.
   - On 2026-11-28 a review found a producer that did not. The files that the
     load of a Storybook `main.*` reads entered the inventory under their

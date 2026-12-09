@@ -220,6 +220,7 @@ fn shared_css_keeps_each_delivery_roots_relative_asset_urls() {
                 excluded: Default::default(),
                 vite_folder: None,
                 local_css: false,
+                postcss: None,
             })
             .collect(),
         ..Default::default()
