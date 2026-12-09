@@ -193,6 +193,18 @@ pub(crate) enum Operation {
     OpenBillingPortal,
     #[serde(rename = "receiveBillingWebhook")]
     ReceiveBillingWebhook,
+    /// List every account for an operator.
+    #[serde(rename = "listOperatorUsers")]
+    ListOperatorUsers,
+    /// Read one account for an operator.
+    #[serde(rename = "getOperatorUser")]
+    GetOperatorUser,
+    /// List every workspace for an operator.
+    #[serde(rename = "listOperatorWorkspaces")]
+    ListOperatorWorkspaces,
+    /// Read one workspace for an operator.
+    #[serde(rename = "getOperatorWorkspace")]
+    GetOperatorWorkspace,
 }
 
 impl Operation {

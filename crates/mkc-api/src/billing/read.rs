@@ -60,13 +60,7 @@ impl DatabaseBillingService {
                         .map(|price| price.catalogue.unit_amount_cents),
                 },
             ],
-            subscription: subscription.map(|value| Subscription {
-                status: value.status.into(),
-                trial_end: value.trial_end,
-                current_period_end: value.current_period_end,
-                cancel_at_period_end: value.cancel_at_period_end,
-                payment_failed_at: value.payment_failed_at,
-            }),
+            subscription: subscription.map(Subscription::from),
             manageable: role == Role::Owner,
             checkout_available,
         })

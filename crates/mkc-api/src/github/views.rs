@@ -3,6 +3,7 @@
 use std::fmt;
 
 use mkc_domain::ids::{InstallationId, OrganizationId, RepositoryId};
+use mkc_store_interface::github_state;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -57,6 +58,15 @@ pub(crate) struct Repository {
 pub(crate) enum AccountKind {
     User,
     Organization,
+}
+
+impl From<github_state::AccountKind> for AccountKind {
+    fn from(value: github_state::AccountKind) -> Self {
+        match value {
+            github_state::AccountKind::User => Self::User,
+            github_state::AccountKind::Organization => Self::Organization,
+        }
+    }
 }
 
 /// A locally connected installation's current provider availability.

@@ -139,6 +139,9 @@ Design calls of 2026-12-09 from the mockups, each mine:
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
 
+- A request with the wrong method on an operator path keeps the API's usual 400 `method-not-allowed`. The paths are already public in the OpenAPI document of this public repository, so `not-found` there would hide nothing. Added 2026-12-09 from Milestone 3.
+  - The orchestrator's call of 2026-12-09, from item 2 of the Milestone 4 report: the router's body checks also stay before the operator check, for the same reason. A body over its limit gets 413 `payload-too-large`, and a body without the JSON content type gets 400 `validation-failed`. The operator section protocol doc states this order.
+
 - The addresses are paths: `/admin`, `/admin/users`, `/admin/users/:userId`, `/admin/workspaces`, and `/admin/workspaces/:workspaceId`. On desktop the dialog sits over the blank stage, and Close opens `/dashboard`. This replaces the call "over the current page" above, because a path address can be shared and reloaded, and a query form over any page would add a second address for each screen.
 - A signed-out reader of an `/admin` address signs in and returns to it, as on other app routes. A signed-in reader who is not an operator sees the app's not-found page, so the section does not reveal that it exists.
 - Search matches a case-insensitive substring of the email, or of the workspace slug or name.
@@ -153,6 +156,21 @@ Design calls of 2026-12-09 from Milestone 3, each by its implementor:
 - The stable API mounts the `operator-emails` secret only when the chart value `operators.enabled` is true, and it is false by default. A CSI mount of a secret with no version stops the API pod, and the Foundation run of the merge creates the secret ID, so an always-on mount would stop the main-preview deploy of the merge. The flag goes in the reviewed environment file under `infra/helm/mokly-cloud/environments/`, beside `desktopClient`, and it holds no email.
 - A list that is empty after a trim names no operator. Inside a non-empty list, an empty entry is malformed, like an entry that is not an email, as the other comma-separated settings of `mkc-config` already treat an empty entry.
 - The operator check answers an authentication failure other than an unknown, revoked or expired session with 500 `internal`, so that an outage does not look like `not-found`.
+
+Design calls of 2026-12-09 from Milestone 4, each by its implementor:
+
+- The operator lists take `search`, `cursor` and `limit`, each once, and nothing else. A search has 1 to 254 characters, the length of the longest account email, and no control character, so an empty `search` is refused like an empty viewer `branch`. A cursor is valid only for its list and its search, as the viewer cursors bind their filters. The two detail reads take no query key, because unknown parameters return 400.
+- The orchestrator's call of 2026-12-09, from item 1 of the Milestone 4 report, replaces the search limits of the call above: the operator lists accept a search of any length and content, and an empty or blank `search` means no search. The cursor stays bound to its own list and search, like the viewer cursors, and `%`, `_` and `\` stay literal. The always-on rules prefer graceful handling and forbid a new rejection without the user. A search that holds a NUL character matches no row, because no stored text holds one, so it returns an empty page and not an error. The operator section protocol doc states the search rule.
+- The router's transport checks still run before the operator check, as the wrong method does: an oversized body gets 413 `payload-too-large`, and a body that is not JSON gets 400 `validation-failed`. The paths are already public in the OpenAPI document, so `not-found` there would hide nothing.
+- An admitted read writes its log line after its input parses and before the store read, so a read of an unknown ID also leaves a line with that target ID.
+- The members of a workspace detail and the counts of both lists take accepted memberships only, because a pending invitation has no account to open.
+- The GitHub accounts of a workspace are its connected installations, active or suspended, each with its state, as the product's own installation list shows them.
+- The last publication of a project is its newest ready publication, by admission time.
+- The 10 newest publications include every state, an upload attempt included, with a null reference and commit before the envelope is accepted, so that an operator sees a failed or stuck upload.
+- The workspace detail carries the editor and collaborator seats in use for every workspace, and the subscription in the billing `Subscription` schema, null without one.
+- `lastActiveOn` is a nullable date in both user reads, so the shape stays when Milestone 5 stores the date. Until then it is null.
+- No search index: a substring search cannot use a B-tree index, and the tables are small. A trigram index can serve the same `ILIKE` predicates when they grow.
+- The operator lists reuse the opaque cursor of the viewer and the build history, with their own scopes, so the API keeps one cursor format.
 
 ## Milestone 1: Mockups
 
@@ -200,9 +218,11 @@ Check logs, the failing runs of each new test and the 10-run record are in `.con
 
 Depends on: 3
 
-- [ ] Add the operator read model to `mkc-store-interface` and `mkc-store-pg`: user list and search, user detail, workspace list and search, workspace detail with the Stripe customer ID, with cursor pagination.
-- [ ] Add the operator read operations to `mkc-api`, regenerate the OpenAPI document and the client, and add the tests.
+- [x] Add the operator read model to `mkc-store-interface` and `mkc-store-pg`: user list and search, user detail, workspace list and search, workspace detail with the Stripe customer ID, with cursor pagination.
+- [x] Add the operator read operations to `mkc-api`, regenerate the OpenAPI document and the client, and add the tests.
   - Give the dispatcher an `OperatorGate` from `operator_access.rs`. Call `admit` before the input of an operator operation is parsed, call `Operator::log_read` once for each read, and remove the `expect(dead_code)` on the module in `lib.rs`.
+
+The design note, check logs, the deliberate-break runs of each new test and the 10-run record are in `.context/operator-section/m4/` and `.context/operator-section/m4-design.md`.
 
 ## Milestone 5: Counts and history
 

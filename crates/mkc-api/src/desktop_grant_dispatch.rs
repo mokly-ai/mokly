@@ -1,11 +1,12 @@
 //! Desktop grant authentication, browser binding and body validation precedence.
 
 use crate::desktop_grant_input::{DesktopGrantCallback, DesktopGrantRequest};
-use crate::dispatch::{ApiDispatcher, Request, cookie};
+use crate::dispatch::{ApiDispatcher, Request};
 use crate::endpoints::body;
 use crate::error::{ApiError, Result};
 use crate::operation::Operation;
 use crate::payload::{Payload, Reply};
+use crate::session_cookie::cookie;
 use crate::views::account::{DesktopGrantView, SessionIssuedView};
 
 impl ApiDispatcher {

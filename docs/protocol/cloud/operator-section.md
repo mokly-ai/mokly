@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The operator section is not built yet. [Operator reads](../../../plans/operator-section.md#milestone-4-operator-reads) adds the user and workspace reads, [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the last-active date, the daily counts and the overview, [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds `/admin` and the **Operator** item, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
+Status: Only the operator list, the session read's `operator` flag and the user and workspace reads are built. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the last-active date, the daily counts and the overview, [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds `/admin` and the **Operator** item, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at
@@ -51,6 +51,10 @@ Every operator operation is under `/v1/operator/`. Each operation checks on
 the server that the caller's session belongs to an operator. Every other
 caller receives 404 `not-found`: a signed-out caller, a caller whose session
 is unknown, revoked or expired, and every account that is not an operator.
+The transport checks of a request still come first for every caller: a wrong
+method gets 400 `method-not-allowed`, a body over its limit gets 413
+`payload-too-large`, and a body without the JSON content type gets 400
+`validation-failed`.
 Decision: `not-found` hides the operations, as inaccessible reads already do.
 `unauthenticated` and `permission-denied` were rejected, because each tells
 the caller that the operation exists.
@@ -62,10 +66,12 @@ The operations are reads, and none changes a record:
 - The workspace list, with a search by slug or name, and one workspace by ID.
 
 A search matches a case-insensitive substring of the email, or of the
-workspace slug or name. A list returns `items` and a nullable `nextCursor`, as
-[REST transport](./rest-transport.md) defines, newest first by creation. An
-unknown or deleted user or workspace ID returns `not-found`. Every operator
-response sends `Cache-Control: no-store`.
+workspace slug or name. An empty or blank search means no search, any other
+search is used as given at any length, and a cursor is valid only with the
+list and the search that gave it. A list returns `items` and a nullable
+`nextCursor`, as [REST transport](./rest-transport.md) defines, newest first
+by creation. An unknown or deleted user or workspace ID returns `not-found`.
+Every operator response sends `Cache-Control: no-store`.
 
 `GET /v1/session` carries `operator`: `true` when the session's account is an
 operator and `false` otherwise. The flag only lets the app show the

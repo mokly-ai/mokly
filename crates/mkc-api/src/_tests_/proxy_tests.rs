@@ -45,6 +45,8 @@ async fn rate_limit_boundary_receives_only_the_verified_client() {
             dispatcher: Arc::new(ApiDispatcher {
                 preview_hash_slots: Default::default(),
                 connect: Arc::new(Unimock::new(())),
+                operator_gate: Arc::new(Unimock::new(())),
+                operator: Arc::new(Unimock::new(())),
                 builds: Arc::new(Unimock::new(())),
                 auth: Arc::new(auth),
                 platform: Arc::new(Unimock::new(())),

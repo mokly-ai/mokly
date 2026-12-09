@@ -22,6 +22,7 @@ mod live;
 mod members;
 mod metadata;
 pub(crate) mod operations;
+mod operator;
 pub(crate) mod pages;
 mod parameter_schemas;
 mod parameters;

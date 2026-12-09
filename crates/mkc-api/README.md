@@ -16,9 +16,9 @@ in a test. It serves no app pages and no publication HTML;
 
 Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
-publication uploads, viewer reads, cloud builds and the connect links of
-branch sandboxes; deliver Changes checks; and derive the OpenAPI document from
-the Rust boundary types.
+publication uploads, viewer reads, cloud builds, the connect links of branch
+sandboxes and the operator reads; deliver Changes checks; and derive the
+OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
 
@@ -90,14 +90,25 @@ counting. Unconfigured billing still shows “Billing opens soon”.
 
 Every session answer carries `operator`: `true` when the account's normalized
 email is on the `MKC_OPERATOR_EMAILS` list of `Settings.operators`. The flag
-grants nothing. `OperatorGate`, the operator check, admits a session
-credential only when its account is on the list. It answers `not-found` to a
-request without a credential, to an unknown, revoked or expired session and to
-every other account, and it keeps an authentication failure internal.
-`Operator::log_read` writes the one log line of an operator read: the
-operator's user ID, the operation and the target IDs, and no email. No
-operator operation is registered yet, so production code does not call the
-check yet.
+grants nothing. Four reads under `/v1/operator/` list and open every account
+and every workspace for the
+[operator section](../../docs/protocol/cloud/operator-section.md). The
+dispatcher sends each one through `OperatorGate`, the operator check, before it
+reads the path ID or the query. The check admits a session credential only
+when its account is on the list. It answers `not-found` to a request without a
+credential, to an unknown, revoked or expired session and to every other
+account, whatever the path ID or the query, and it keeps an authentication
+failure internal. The router's method and body checks still answer first, as on
+every route. Each admitted read then writes one log line through
+`Operator::log_read`: the operator's user ID, the operation and the target IDs,
+with no email and no search text. The two lists take `search`, `cursor` and
+`limit` and run newest first by creation. An empty or blank search means no
+search, any other search is used as given, and a cursor is valid only for its
+list and its search. The two detail reads take no query. Every account's
+`lastActiveOn` is `null`, because the API stores no last-active date yet. The
+workspace detail holds records only: its members, GitHub accounts and projects,
+and its 10 newest builds and 10 newest publications, with no publication
+content.
 
 `MKC_DESKTOP_CLIENT=true` admits `mokly-app://desktop` beside the public app
 origin for public authentication and authenticated mutations. Both origins
@@ -471,8 +482,8 @@ Router tests exercise every documented method and path, wrong-method and
 unknown-path envelopes, and typed construction errors for malformed contracts.
 Command tests prove that every implemented operation dispatches to a typed
 command and every platform command reaches an implemented handler. The upload
-routes, the live channel and the two connect routes are outside that check,
-because each has its own handler.
+routes, the live channel, the two connect routes and the operator reads are
+outside that check, because each has its own handler.
 
 The GitHub suite starts [`mkc-github-double`](../mkc-github-double/README.md)
 in-process and points the configured GitHub origins at it, so the production
@@ -573,7 +584,7 @@ setting or test detection that selects the fake runner. The
 - [route_contract.rs](./src/route_contract.rs) — validates operation IDs, methods, duplicate routes and anonymous-read capabilities before registration.
 - [operation.rs](./src/operation.rs) — `Operation`, the typed operation identifiers shared by the OpenAPI contract and dispatch.
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
-- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app. It answers `exchangeConnectCode` with `exchange_connect_code` in [connect/dispatch.rs](./src/connect/dispatch.rs), before any session, Origin or CSRF check.
+- [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. It answers `exchangeConnectCode` with `exchange_connect_code` in [connect/dispatch.rs](./src/connect/dispatch.rs), before any session, Origin or CSRF check, and each operator read with `dispatch_operator` in [operator_dispatch.rs](./src/operator_dispatch.rs), before any input is read. [session_cookie.rs](./src/session_cookie.rs) writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
 - [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.
@@ -604,7 +615,9 @@ setting or test detection that selects the fake runner. The
 - [platform/error.rs](./src/platform/error.rs) — the platform policy contract: authorization, lifecycle and validation outcomes, separate from the store's query failures.
 - [platform/service.rs](./src/platform/service.rs) — runs each platform command in one transaction and executes the effects the command recorded, such as the invitation mail, only after the commit.
 - [platform/initial_plan.rs](./src/platform/initial_plan.rs) — preview-account workspace defaults.
-- [operator_access.rs](./src/operator_access.rs) — `OperatorAccess` and `OperatorGate`, the operator check that answers `not-found` to every caller that is not an operator, and `Operator::log_read`, the log line of each operator read; no operator operation calls them yet. [platform/service.rs](./src/platform/service.rs) sets the session's `operator` flag from the same list.
+- [operator_access.rs](./src/operator_access.rs) — `OperatorAccess` and `OperatorGate`, the operator check that answers `not-found` to every caller that is not an operator, and `Operator::log_read`, the log line of each operator read. [platform/service.rs](./src/platform/service.rs) sets the session's `operator` flag from the same list.
+- [operator_dispatch.rs](./src/operator_dispatch.rs) — `dispatch_operator`: the operator check, then the input in [operator/input.rs](./src/operator/input.rs), one log line and the read. Its router tests in [_tests_/operator_dispatch/](./src/_tests_/operator_dispatch/mod.rs) check the `not-found` answer before the input, the documented shapes and the one log line.
+- [operator/service.rs](./src/operator/service.rs) — `OperatorApi` and `OperatorService`, the four operator reads, each in one read-only store transaction. [operator/projection.rs](./src/operator/projection.rs) maps the store rows to the views of [operator/user_views.rs](./src/operator/user_views.rs) and [operator/workspace_views.rs](./src/operator/workspace_views.rs), and [contract/operator.rs](./src/contract/operator.rs) holds the four operation contracts.
 - [platform/projection.rs](./src/platform/projection.rs) — the pure projections of store rows to the API views; the API and the product say workspace, while the store, the domain identifiers and the database keep the organization persistence name, so this module maps the store's `Organization` row to the `Workspace` view.
 - [platform/policy.rs](./src/platform/policy.rs) — the transactional role authorization shared by every platform command; `src/platform/_tests_/authorization_tests.rs` compares the executed matrix with the Roles table of `platform-model.md`.
 - [platform/members.rs](./src/platform/members.rs) — membership and invitations; `INVITATION_LIFETIME_DAYS` names the seven-day lifetime once for the stored invitation and the email copy, and the invite command records the mail as a transaction effect.
@@ -615,7 +628,7 @@ setting or test detection that selects the fake runner. The
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
-- [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.
+- [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque cursor of the viewer, the build history and the operator lists, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication, history filters and operator search to the last row's complete ordering key and is rejected on any mismatch.
 - [viewer/input.rs](./src/viewer/input.rs) — strict per-operation query parsing: single keys only, the 2048-byte `branch` filter, `limit`, `cursor` and the `catalogueScreen`, `viewport` and `scheme` share selection as an `EntryPath` and two enums.
 - [viewer/share_validation.rs](./src/viewer/share_validation.rs) — validates a share selection against the stored screen/view selections through the indexed existence query, without opening an artifact.
 - [viewer/projection.rs](./src/viewer/projection.rs) — the pure projections of rows and index screens to the API views, including `failureCode`, the Changes state and the `catalogueScreen`, `viewport`, `scheme` key order of a share URL.

@@ -19,11 +19,14 @@ use crate::error::{ApiError, Result};
 use crate::github::service::GitHubIntegration;
 use crate::health::HealthCheck;
 use crate::operation::Operation;
+use crate::operator::service::OperatorApi;
+use crate::operator_access::OperatorAccess;
 use crate::pagination::Pagination;
 use crate::payload::{Payload, Reply};
 use crate::platform::service::Platform;
 use crate::preview_dispatch::{AdmittedPreview, PreviewHashSlots};
 use crate::publication_views::AccessGrantView;
+use crate::session_cookie::cookie;
 use crate::viewer::input::Query;
 use crate::viewer::service::Viewer;
 use crate::views::account::{MagicLinkView, SessionIssuedView};
@@ -91,6 +94,10 @@ pub(crate) struct ApiDispatcher {
     pub(crate) preview_hash_slots: PreviewHashSlots,
     /// Exchanges a sandbox's code for a link without session authentication.
     pub(crate) connect: Arc<dyn ConnectApi>,
+    /// Admits only the operators of the environment to the operator reads.
+    pub(crate) operator_gate: Arc<dyn OperatorAccess>,
+    /// The operator reads, called only after the operator gate admits the caller.
+    pub(crate) operator: Arc<dyn OperatorApi>,
 }
 
 impl Dispatcher for ApiDispatcher {
@@ -101,6 +108,9 @@ impl Dispatcher for ApiDispatcher {
         if request.operation == Operation::ExchangeConnectCode {
             let reply = self.exchange_connect_code(&request)?;
             return Ok(DispatchOutcome::Reply(reply));
+        }
+        if request.operation.operator() {
+            return self.dispatch_operator(&request).map(DispatchOutcome::Reply);
         }
         if request.operation.desktop_grant() {
             return self
@@ -283,16 +293,6 @@ impl ApiDispatcher {
             | Endpoint::Billing => Err(ApiError::OperationUnavailable),
         }
     }
-}
-
-pub(crate) fn cookie(credential: &str, max_age: i64, client: ClientOrigin) -> String {
-    let same_site = match client {
-        ClientOrigin::App => "Lax",
-        ClientOrigin::Desktop => "None",
-    };
-    format!(
-        "mkc_session={credential}; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age={max_age}"
-    )
 }
 
 #[cfg(test)]

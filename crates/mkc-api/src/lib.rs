@@ -41,14 +41,9 @@ pub mod live_clock;
 pub mod maintenance;
 mod operation;
 mod operation_policy;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "No operator operation is registered yet, so nothing calls the operator check."
-    )
-)]
+mod operator;
 mod operator_access;
+mod operator_dispatch;
 mod pagination;
 mod payload;
 mod platform;
@@ -59,6 +54,7 @@ mod request_headers;
 mod response;
 mod route_contract;
 mod router;
+mod session_cookie;
 pub mod sign_in_error;
 mod store_work;
 mod viewer;
@@ -99,3 +95,7 @@ mod severity_tests;
 #[cfg(test)]
 #[path = "_tests_/cookie_tests.rs"]
 mod cookie_tests;
+
+#[cfg(test)]
+#[path = "_tests_/log_capture.rs"]
+mod log_capture;

@@ -14,7 +14,7 @@ python3 -m unittest discover -s scripts/cloud/_tests_ -p '*_tests.py' -v
 ```
 
 The Rust API tests also run `smoke_preview_plan.py`, `smoke_api.py`,
-`smoke_operator_session.py` and `smoke_viewer_reads.py`. Project inputs use repository-relative JSON config
+`smoke_operators.py` and `smoke_viewer_reads.py`. Project inputs use repository-relative JSON config
 paths. The desktop origin scripts check origin admission without a catalogue
 format dependency.
 
@@ -45,8 +45,10 @@ format dependency.
 - `smoke_viewer_reads.py` checks the viewer API, retained observations and Share.
   `viewer_index_smoke.py` adds moved paths, four view axes, original case
   evidence and the index path limit.
-- `smoke_operator_session.py` starts the API with an operator list and checks
-  that the session read gives `operator: true` to the listed account only.
+- `smoke_operators.py` starts the API with an operator list. It checks that
+  the session read gives `operator: true` to the listed account only, that
+  only that account reads the operator users and workspaces, and that each
+  operator read writes one log line with IDs and no email or search text.
 - `dev-api.sh` and `dev-catalogue.sh` start local services with shared storage.
   `dev-api.sh` also names the preview account as the operator list, unless
   `MKC_OPERATOR_EMAILS` is already set.

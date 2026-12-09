@@ -107,6 +107,17 @@ backoff and permanent budget rules without another version increment. A dead
 process's claim becomes due again after five minutes; operator requeue also
 fences stale outcomes.
 
+The operator modules read across tenants for the operator section. Each
+account and workspace page is one statement, newest first by creation, with the
+creation time and the ID as its keyset. A search compares with `ILIKE` against a
+pattern whose `\`, `%` and `_` are escaped, so they match literally. Postgres
+text holds no NUL character, so a search that holds one returns an empty page
+without a statement. No index serves a substring, so a page reads the whole
+table; the tables are small. The counts take accepted memberships only, and the
+last publication of a project is its newest ready one. The newest publications
+of a workspace come from the per-project history index through one lateral
+probe for each project.
+
 The viewer modules page in SQL with complete ordering keys: one statement per
 list returns the branch union or the pull requests with each reference's
 newest attempt, newest build, and latest ready publication, history includes
@@ -240,7 +251,9 @@ and provider calls stay in the service.
 - [connect_socket.rs](./src/connect_socket.rs), [connect_replica.rs](./src/connect_replica.rs) and [connect_sandbox.rs](./src/connect_sandbox.rs) — the token lookup, the check read, the screen route read, the claim that refreshes the heartbeat and the address in the same statement, the versioned release and the status writes; the heartbeat upsert with the address, the stale sweep and the end step; and `sandbox_ended`, the one SQL predicate for the end of a sandbox.
 - [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
 - [listener_tests.rs](./tests/connect/listener_tests.rs), [release_tests.rs](./tests/connect/release_tests.rs), [heartbeat_tests.rs](./tests/connect/heartbeat_tests.rs), [route_tests.rs](./tests/connect/route_tests.rs) and [sweep_tests.rs](./tests/connect/sweep_tests.rs), modules of `connect_tests.rs` that share its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release and its final status values, the status writes, the lifecycle flags of the token lookup and the check, the address that each claim and heartbeat writes, the filters of the screen route read, the heartbeat boundary of the sweep and the replica rows that it locks, the heartbeat that recreates a deleted replica row, and the end step.
-- [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
+- [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`, and `active_sessions`, the count before the caller's cutoffs.
+- [operator/](./src/operator/mod.rs) — the operator statements, each in a `.sql` file beside its module: [lists.rs](./src/operator/lists.rs) pages the accounts and workspaces and builds the search pattern, [accounts.rs](./src/operator/accounts.rs) reads the workspaces and grants of one account, and [activity.rs](./src/operator/activity.rs) reads the projects, builds and publications of one workspace.
+- [operator_tests.rs](./tests/operator_tests.rs) — Postgres checks of the page order and keyset, the search with case, wildcards and a NUL character, the counts, the workspaces and grants of one account, the last ready publication, the newest builds and publications across projects and the active-session cutoffs.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
 - [connect_retention.rs](./src/connect_retention.rs), [connect_code_retention.sql](./src/connect_code_retention.sql), [connect_link_retention.sql](./src/connect_link_retention.sql) and [connect_replica_retention.sql](./src/connect_replica_retention.sql) — the bounded `ConnectRetention` deletes, each after `configure_batch`, of expired codes, replaced or ended links and stale replicas that no link names.
 - [connect_retention_tests.rs](./tests/maintenance/connect_retention_tests.rs) — Postgres checks of the inclusive cutoff, used and unused codes, replaced and ended links, the replica that a link names and oldest-first batches.

@@ -1,6 +1,6 @@
 # REST API
 
-Status: The operator operations are not built yet. [Operator reads](../../../plans/operator-section.md#milestone-4-operator-reads) adds the user and workspace reads, and [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the overview.
+Status: The operator overview is not built yet. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds it.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this

@@ -7,11 +7,12 @@ use mkc_domain::client_origins::ClientOrigin;
 use mkc_domain::validation;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
-use crate::dispatch::{ApiDispatcher, Request, cookie};
+use crate::dispatch::{ApiDispatcher, Request};
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::input::PreviewCredential;
 use crate::payload::{Payload, Reply};
 use crate::platform::service::Platform;
+use crate::session_cookie::cookie;
 use crate::views::account::SessionIssuedView;
 
 const PREVIEW_HASH_SLOTS: usize = 2;

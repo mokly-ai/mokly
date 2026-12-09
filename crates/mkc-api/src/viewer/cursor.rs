@@ -2,11 +2,13 @@
 //!
 //! A cursor is JSON encoded as lowercase hexadecimal bytes. Decoding rejects a
 //! malformed value, another version, another operation or project, and a
-//! history filter that differs from the request's.
+//! history filter or operator search that differs from the request's. The viewer,
+//! the build history and the operator lists share it.
 
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{ProjectId, PublicationId};
 use mkc_store_interface::build_history::HistoryKey;
+use mkc_store_interface::operator::CreationKey;
 use mkc_store_interface::viewer::{BranchKey, HistoryFilter, PublicationKey, PullRequestKey};
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +23,10 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    /// The operator user list with its optional search.
+    OperatorUsers(Option<String>),
+    /// The operator workspace list with its optional search.
+    OperatorWorkspaces(Option<String>),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -31,6 +37,8 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    /// The creation key of an operator list row.
+    Operator(CreationKey),
 }
 
 #[derive(Deserialize, Serialize)]
@@ -69,6 +77,10 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (
+                    Scope::OperatorUsers(_) | Scope::OperatorWorkspaces(_),
+                    Key::Operator(_)
+                )
         )
     {
         return Err(Error::InvalidInput);

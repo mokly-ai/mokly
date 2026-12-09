@@ -37,6 +37,14 @@ pub trait Sessions {
     /// statement rechecks the threshold itself, so concurrent touches are
     /// harmless and the call needs no transaction.
     fn touch(&mut self, hash: &str, now: DateTime<Utc>, before: DateTime<Utc>) -> Result<()>;
+    /// Count the sessions of an account whose absolute deadline is after `now` and whose
+    /// last activity is after `seen_after`. The caller owns the idle window.
+    fn active_sessions(
+        &mut self,
+        user: UserId,
+        now: DateTime<Utc>,
+        seen_after: DateTime<Utc>,
+    ) -> Result<i64>;
     /// Execute the session query.
     fn session(&mut self, token_hash: &str) -> Result<Option<Session>>;
     /// Execute the insert session query.

@@ -1,12 +1,11 @@
 //! Workspace-scoped installation and repository product projections.
 
 use mkc_domain::ids::{InstallationId, OrganizationId, UserId};
-use mkc_store_interface::github_state;
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 
 use super::service::GitHubService;
-use super::views::{AccountKind, Installation, InstallationState, Repository};
+use super::views::{Installation, InstallationState, Repository};
 
 impl GitHubService {
     pub(super) fn list_installations(
@@ -37,12 +36,7 @@ impl GitHubService {
                         items.push(Installation {
                             id: installation.id,
                             workspace_id,
-                            account_kind: match installation.account_kind {
-                                github_state::AccountKind::User => AccountKind::User,
-                                github_state::AccountKind::Organization => {
-                                    AccountKind::Organization
-                                }
-                            },
+                            account_kind: installation.account_kind.into(),
                             state: if installation.active {
                                 InstallationState::Connected
                             } else {

@@ -5560,6 +5560,224 @@
         },
         "x-deferred": true
       }
+    },
+    "/v1/operator/users": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "List every account, newest first.",
+        "description": "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read.",
+        "operationId": "listOperatorUsers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Keeps the accounts whose email contains this text, ignoring case. An empty or blank search keeps every account.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first page of accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OperatorUser"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/operator/users/{userId}": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Read one account.",
+        "description": "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the ID is read. An unknown or deleted account is `not-found` too.",
+        "operationId": "getOperatorUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorUserDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/operator/workspaces": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "List every workspace, newest first.",
+        "description": "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read.",
+        "operationId": "listOperatorWorkspaces",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Keeps the workspaces whose slug or name contains this text, ignoring case. An empty or blank search keeps every workspace.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first page of workspaces.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OperatorWorkspace"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/operator/workspaces/{workspaceId}": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Read one workspace with its members, projects and recent activity.",
+        "description": "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the ID is read. An unknown or deleted workspace is `not-found` too. The answer holds records only, never publication content.",
+        "operationId": "getOperatorWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWorkspaceDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
     }
   },
   "components": {
@@ -7585,6 +7803,586 @@
           }
         }
       },
+      "OperatorBuild": {
+        "type": "object",
+        "description": "A build of the workspace: what it built and how it ended.",
+        "required": [
+          "id",
+          "projectId",
+          "branch",
+          "pullRequest",
+          "headSha",
+          "state",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A cloud build identifier."
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The pull request number; null for a branch build.",
+            "minimum": 1
+          },
+          "headSha": {
+            "type": "string",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BuildState"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server scheduling time."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorGitHubAccount": {
+        "type": "object",
+        "description": "A GitHub account connected to the workspace.",
+        "required": [
+          "id",
+          "account",
+          "accountKind",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A cloud GitHub installation identifier."
+          },
+          "account": {
+            "type": "string"
+          },
+          "accountKind": {
+            "type": "string",
+            "description": "GitHub account category, independent of the product workspace.",
+            "enum": [
+              "user",
+              "organization"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "description": "A locally connected installation's current provider availability.",
+            "enum": [
+              "connected",
+              "suspended"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorGrant": {
+        "type": "object",
+        "description": "A direct project grant of the account, with the workspace that owns the project.",
+        "required": [
+          "id",
+          "projectId",
+          "projectName",
+          "workspace",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A direct project grant identifier."
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/OperatorWorkspaceRef"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member",
+              "reviewer"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorMember": {
+        "type": "object",
+        "description": "An active member of the workspace.",
+        "required": [
+          "userId",
+          "email",
+          "role"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account identifier."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "description": "Ordered privilege levels; direct access can only increase inherited access.",
+            "enum": [
+              "owner",
+              "admin",
+              "member",
+              "reviewer"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorMembership": {
+        "type": "object",
+        "description": "A workspace that the account is an active member of, with its role there.",
+        "required": [
+          "workspace",
+          "role"
+        ],
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/OperatorWorkspaceRef"
+          },
+          "role": {
+            "type": "string",
+            "description": "Ordered privilege levels; direct access can only increase inherited access.",
+            "enum": [
+              "owner",
+              "admin",
+              "member",
+              "reviewer"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorProject": {
+        "type": "object",
+        "description": "A project of the workspace.",
+        "required": [
+          "id",
+          "name",
+          "repository",
+          "visibility",
+          "lastPublishedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Whether anonymous reads are permitted.",
+            "enum": [
+              "private",
+              "public"
+            ]
+          },
+          "lastPublishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Admission time of the project's newest ready publication; null without one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorPublication": {
+        "type": "object",
+        "description": "A publication or upload attempt of the workspace: its reference and its state.",
+        "required": [
+          "id",
+          "projectId",
+          "branch",
+          "pullRequest",
+          "headSha",
+          "state",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An immutable publication or upload attempt identifier."
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The producer's branch; null until the upload's envelope is accepted."
+          },
+          "pullRequest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The producer's pull request number; null without one.",
+            "minimum": 1
+          },
+          "headSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The published commit; null until the upload's envelope is accepted.",
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "uploading",
+              "validating",
+              "ready",
+              "failed",
+              "expired"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server admission time."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorUser": {
+        "type": "object",
+        "description": "One account of the operator user list.",
+        "required": [
+          "id",
+          "email",
+          "githubLogin",
+          "createdAt",
+          "lastActiveOn",
+          "workspaceCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account identifier."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "githubLogin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The login of the account's connected GitHub account; null without one."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActiveOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last UTC day on which the account was active; null when none is recorded."
+          },
+          "workspaceCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of workspaces that the account is an active member of.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorUserDetail": {
+        "type": "object",
+        "description": "One account, as the operator user detail reads it.",
+        "required": [
+          "id",
+          "email",
+          "githubLogin",
+          "createdAt",
+          "lastActiveOn",
+          "activeSessions",
+          "workspaces",
+          "grants"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An account identifier."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "githubLogin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The login of the account's connected GitHub account; null without one."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActiveOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last UTC day on which the account was active; null when none is recorded."
+          },
+          "activeSessions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The account's sessions that have reached neither their absolute nor their idle\ndeadline.",
+            "minimum": 0
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorMembership"
+            },
+            "description": "The workspaces that the account is an active member of, oldest first."
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorGrant"
+            },
+            "description": "The account's direct project grants, oldest first."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorWorkspace": {
+        "type": "object",
+        "description": "One workspace of the operator workspace list.",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "plan",
+          "memberCount",
+          "projectCount",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A workspace identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/WorkspaceSlug"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "memberCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of active members; pending invitations do not count.",
+            "minimum": 0
+          },
+          "projectCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorWorkspaceDetail": {
+        "type": "object",
+        "description": "One workspace, as the operator workspace detail reads it.",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "plan",
+          "createdAt",
+          "stripeCustomerId",
+          "subscription",
+          "editorSeats",
+          "collaboratorSeats",
+          "members",
+          "githubAccounts",
+          "projects",
+          "builds",
+          "publications"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A workspace identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/WorkspaceSlug"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stripeCustomerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The workspace's customer ID in Stripe; null before the workspace has one."
+          },
+          "subscription": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Subscription",
+                "description": "The latest Stripe subscription facts; null without a subscription."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editorSeats": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Distinct active users whose strongest role takes an Editor seat.",
+            "minimum": 0
+          },
+          "collaboratorSeats": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Distinct active users whose strongest role takes a Collaborator seat.",
+            "minimum": 0
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorMember"
+            },
+            "description": "The active members, oldest membership first; pending invitations are not members."
+          },
+          "githubAccounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorGitHubAccount"
+            },
+            "description": "The GitHub accounts connected to the workspace."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorProject"
+            },
+            "description": "The projects, oldest first. A project opens nothing."
+          },
+          "builds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorBuild"
+            },
+            "description": "The 10 newest builds across the projects, newest first.",
+            "maxItems": 10
+          },
+          "publications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorPublication"
+            },
+            "description": "The 10 newest publications in any state across the projects, newest first.",
+            "maxItems": 10
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorWorkspaceRef": {
+        "type": "object",
+        "description": "The identity of a workspace that an operator record names.",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "plan"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A workspace identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/WorkspaceSlug"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          }
+        },
+        "additionalProperties": false
+      },
       "Page_AuditEvent": {
         "type": "object",
         "required": [
@@ -7684,6 +8482,50 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Member"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_OperatorUser": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorUser"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Page_OperatorWorkspace": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorWorkspace"
             }
           },
           "nextCursor": {
@@ -9699,6 +10541,10 @@
     {
       "name": "Review",
       "description": "Screen threads and publication approvals."
+    },
+    {
+      "name": "Operator",
+      "description": "Cross-tenant reads for the operators of the environment."
     }
   ]
 }

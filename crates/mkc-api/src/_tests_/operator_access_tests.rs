@@ -3,9 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::io;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use chrono::{DateTime, Duration, Utc};
 use mkc_auth::error;
@@ -14,13 +13,11 @@ use mkc_auth::service::{AuthenticatorMock, Identity};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::session::Session;
 use mkc_store_interface::user::User;
-use tracing::field::{Field, Visit};
-use tracing::{Event, Subscriber};
-use tracing_subscriber::layer::{Context, Layer, SubscriberExt};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::log_capture::{Fields, capture};
 use crate::operation::Operation;
 
 use super::{Operator, OperatorAccess, OperatorGate, OperatorTargets};
@@ -107,34 +104,8 @@ fn an_authentication_failure_stays_internal() {
     ));
 }
 
-/// The fields of each captured event, by name, as debug text.
-#[derive(Clone, Default)]
-struct Logs(Arc<Mutex<Vec<BTreeMap<&'static str, String>>>>);
-
-impl<S: Subscriber> Layer<S> for Logs {
-    fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
-        let mut fields = Fields::default();
-        event.record(&mut fields);
-        self.0.lock().unwrap().push(fields.0);
-    }
-}
-
-#[derive(Default)]
-struct Fields(BTreeMap<&'static str, String>);
-
-impl Visit for Fields {
-    fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
-        self.0.insert(field.name(), format!("{value:?}"));
-    }
-}
-
-fn logged(targets: OperatorTargets) -> Vec<BTreeMap<&'static str, String>> {
-    let logs = Logs::default();
-    let subscriber = tracing_subscriber::registry().with(logs.clone());
-    tracing::subscriber::with_default(subscriber, || {
-        Operator { user: OPERATOR }.log_read(Operation::GetWorkspace, targets);
-    });
-    logs.0.lock().unwrap().clone()
+fn logged(targets: OperatorTargets) -> Vec<Fields> {
+    capture(|| Operator { user: OPERATOR }.log_read(Operation::GetWorkspace, targets))
 }
 
 #[test]

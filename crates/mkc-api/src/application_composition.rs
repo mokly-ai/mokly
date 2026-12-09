@@ -33,6 +33,8 @@ use crate::github_composition::{GitHubComposer, GitHubComposition};
 use crate::health::{DatabaseHealth, HealthCheck, SystemHealthClock};
 use crate::live::access::DatabaseSocketAccess;
 use crate::live::handler::LiveComposition;
+use crate::operator::service::OperatorService;
+use crate::operator_access::OperatorGate;
 use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
@@ -195,6 +197,10 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
             api_origin: settings.api_origin.clone(),
         });
+        let operator_gate = Arc::new(OperatorGate {
+            auth: auth.clone(),
+            operators: settings.operators.clone(),
+        });
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -210,6 +216,11 @@ impl ConfiguredApplicationFactory {
                 viewer: publishing.viewer,
                 preview_hash_slots: Default::default(),
                 connect,
+                operator_gate,
+                operator: Arc::new(OperatorService {
+                    store: store.clone(),
+                    runtime: runtime.clone(),
+                }),
             }),
             github_worker: integration.worker,
             check_worker: integration.checks,

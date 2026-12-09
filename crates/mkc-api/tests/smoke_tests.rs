@@ -19,8 +19,8 @@ fn running_api_completes_the_platform_lifecycle() {
 }
 
 #[test]
-fn running_api_marks_only_listed_accounts_as_operators() {
-    run_smoke("operator_session", "smoke_operator_session.py");
+fn running_api_serves_operator_reads_only_to_listed_accounts() {
+    run_smoke("operators", "smoke_operators.py");
 }
 
 /// Run one Python smoke script against the API binary in its own scratch schema.

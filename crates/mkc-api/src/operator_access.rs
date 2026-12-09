@@ -12,6 +12,7 @@ use crate::error::{ApiError, Result};
 use crate::operation::Operation;
 
 /// The operator check that every operator operation makes before it reads its input.
+#[unimock::unimock(api = [OperatorAdmitMock])]
 pub(crate) trait OperatorAccess: Send + Sync {
     /// Admit the account of this session credential when it is an operator.
     ///

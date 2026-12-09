@@ -7,7 +7,8 @@ use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
     account, approvals, billing, builds, catalogue_access, comments, configuration, connect,
-    github, grants, health, live, members, projects, publications, tokens, uploads, workspaces,
+    github, grants, health, live, members, operator, projects, publications, tokens, uploads,
+    workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -22,6 +23,7 @@ use super::{
         (name = "Connect", description = "Code exchange for mokly connect."),
         (name = "Workspace", description = "Workspaces, projects, settings, billing and publications."),
         (name = "Review", description = "Screen threads and publication approvals."),
+        (name = "Operator", description = "Cross-tenant reads for the operators of the environment."),
     ),
     security(("session" = [])),
     components(responses(ErrorResponse)),
@@ -54,6 +56,7 @@ impl OpenApi for ApiDoc {
             billing::Doc::openapi(),
             comments::Doc::openapi(),
             approvals::Doc::openapi(),
+            operator::Doc::openapi(),
         ] {
             document.merge(area);
         }

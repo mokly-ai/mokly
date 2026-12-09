@@ -14,6 +14,8 @@ use crate::connect::views::LinkGrant;
 use crate::contract::pages::page_items;
 use crate::github::views;
 use crate::health::HealthView;
+use crate::operator::user_views::{UserDetail, UserRow};
+use crate::operator::workspace_views::{WorkspaceDetail, WorkspaceRow};
 use crate::publication_views::AccessGrantView;
 use crate::viewer::views::{Branch, Publication, PullRequest, Screen, ShareLink};
 use crate::views::account::{
@@ -77,6 +79,14 @@ pub(crate) enum Payload {
     SessionIssued(SessionIssuedView),
     MagicLink(MagicLinkView),
     DesktopGrant(DesktopGrantView),
+    /// A page of accounts for an operator.
+    OperatorUsers(Page<UserRow>),
+    /// One account for an operator.
+    OperatorUser(UserDetail),
+    /// A page of workspaces for an operator.
+    OperatorWorkspaces(Page<WorkspaceRow>),
+    /// One workspace for an operator.
+    OperatorWorkspace(WorkspaceDetail),
     Empty,
 }
 

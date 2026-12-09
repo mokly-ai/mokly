@@ -53,6 +53,17 @@ impl Operation {
         self == Self::OpenConnectLink
     }
 
+    /// An operator read, which admits the operator before it reads any input.
+    pub(crate) fn operator(self) -> bool {
+        matches!(
+            self,
+            Self::ListOperatorUsers
+                | Self::GetOperatorUser
+                | Self::ListOperatorWorkspaces
+                | Self::GetOperatorWorkspace
+        )
+    }
+
     pub(crate) fn anonymous_read(self) -> bool {
         matches!(
             self,
@@ -74,6 +85,7 @@ impl Operation {
 
     pub(crate) fn implemented(self) -> bool {
         self.optional_configuration().is_some()
+            || self.operator()
             || matches!(
                 self,
                 Self::GetHealth

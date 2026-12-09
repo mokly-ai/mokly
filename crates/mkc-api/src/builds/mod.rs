@@ -7,7 +7,7 @@ mod provider_reference;
 pub(crate) mod reads;
 mod scheduling;
 pub(crate) mod service;
-mod state;
+pub(crate) mod state;
 mod step;
 mod transaction;
 pub(crate) mod views;

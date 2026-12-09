@@ -34,6 +34,8 @@ pub(super) fn dispatcher(
         access: Arc::new(Unimock::new(())),
         preview_hash_slots: Default::default(),
         connect: Arc::new(Unimock::new(())),
+        operator_gate: Arc::new(Unimock::new(())),
+        operator: Arc::new(Unimock::new(())),
     }
 }
 

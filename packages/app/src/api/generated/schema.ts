@@ -1100,6 +1100,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/operator/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every account, newest first.
+         * @description Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read.
+         */
+        get: operations["listOperatorUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/operator/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one account.
+         * @description Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the ID is read. An unknown or deleted account is `not-found` too.
+         */
+        get: operations["getOperatorUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/operator/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every workspace, newest first.
+         * @description Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read.
+         */
+        get: operations["listOperatorWorkspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/operator/workspaces/{workspaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one workspace with its members, projects and recent activity.
+         * @description Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the ID is read. An unknown or deleted workspace is `not-found` too. The answer holds records only, never publication content.
+         */
+        get: operations["getOperatorWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1702,6 +1782,261 @@ export interface components {
              */
             sequence: number;
         };
+        /** @description A build of the workspace: what it built and how it ended. */
+        OperatorBuild: {
+            /**
+             * Format: uuid
+             * @description A cloud build identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            branch: string;
+            /**
+             * Format: int64
+             * @description The pull request number; null for a branch build.
+             */
+            pullRequest: number | null;
+            headSha: string;
+            state: components["schemas"]["BuildState"];
+            /**
+             * Format: date-time
+             * @description Server scheduling time.
+             */
+            createdAt: string;
+        };
+        /** @description A GitHub account connected to the workspace. */
+        OperatorGitHubAccount: {
+            /**
+             * Format: uuid
+             * @description A cloud GitHub installation identifier.
+             */
+            id: string;
+            account: string;
+            /**
+             * @description GitHub account category, independent of the product workspace.
+             * @enum {string}
+             */
+            accountKind: "user" | "organization";
+            /**
+             * @description A locally connected installation's current provider availability.
+             * @enum {string}
+             */
+            state: "connected" | "suspended";
+        };
+        /** @description A direct project grant of the account, with the workspace that owns the project. */
+        OperatorGrant: {
+            /**
+             * Format: uuid
+             * @description A direct project grant identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            projectName: string;
+            workspace: components["schemas"]["OperatorWorkspaceRef"];
+            /** @enum {string} */
+            role: "admin" | "member" | "reviewer";
+        };
+        /** @description An active member of the workspace. */
+        OperatorMember: {
+            /**
+             * Format: uuid
+             * @description An account identifier.
+             */
+            userId: string;
+            /** Format: email */
+            email: string;
+            /**
+             * @description Ordered privilege levels; direct access can only increase inherited access.
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "member" | "reviewer";
+        };
+        /** @description A workspace that the account is an active member of, with its role there. */
+        OperatorMembership: {
+            workspace: components["schemas"]["OperatorWorkspaceRef"];
+            /**
+             * @description Ordered privilege levels; direct access can only increase inherited access.
+             * @enum {string}
+             */
+            role: "owner" | "admin" | "member" | "reviewer";
+        };
+        /** @description A project of the workspace. */
+        OperatorProject: {
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            id: string;
+            name: string;
+            repository: string;
+            /**
+             * @description Whether anonymous reads are permitted.
+             * @enum {string}
+             */
+            visibility: "private" | "public";
+            /**
+             * Format: date-time
+             * @description Admission time of the project's newest ready publication; null without one.
+             */
+            lastPublishedAt: string | null;
+        };
+        /** @description A publication or upload attempt of the workspace: its reference and its state. */
+        OperatorPublication: {
+            /**
+             * Format: uuid
+             * @description An immutable publication or upload attempt identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            /** @description The producer's branch; null until the upload's envelope is accepted. */
+            branch: string | null;
+            /**
+             * Format: int64
+             * @description The producer's pull request number; null without one.
+             */
+            pullRequest: number | null;
+            /** @description The published commit; null until the upload's envelope is accepted. */
+            headSha: string | null;
+            /** @enum {string} */
+            state: "uploading" | "validating" | "ready" | "failed" | "expired";
+            /**
+             * Format: date-time
+             * @description Server admission time.
+             */
+            createdAt: string;
+        };
+        /** @description One account of the operator user list. */
+        OperatorUser: {
+            /**
+             * Format: uuid
+             * @description An account identifier.
+             */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** @description The login of the account's connected GitHub account; null without one. */
+            githubLogin: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description The last UTC day on which the account was active; null when none is recorded.
+             */
+            lastActiveOn: string | null;
+            /**
+             * Format: int64
+             * @description The number of workspaces that the account is an active member of.
+             */
+            workspaceCount: number;
+        };
+        /** @description One account, as the operator user detail reads it. */
+        OperatorUserDetail: {
+            /**
+             * Format: uuid
+             * @description An account identifier.
+             */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** @description The login of the account's connected GitHub account; null without one. */
+            githubLogin: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description The last UTC day on which the account was active; null when none is recorded.
+             */
+            lastActiveOn: string | null;
+            /**
+             * Format: int64
+             * @description The account's sessions that have reached neither their absolute nor their idle
+             *     deadline.
+             */
+            activeSessions: number;
+            /** @description The workspaces that the account is an active member of, oldest first. */
+            workspaces: components["schemas"]["OperatorMembership"][];
+            /** @description The account's direct project grants, oldest first. */
+            grants: components["schemas"]["OperatorGrant"][];
+        };
+        /** @description One workspace of the operator workspace list. */
+        OperatorWorkspace: {
+            /**
+             * Format: uuid
+             * @description A workspace identifier.
+             */
+            id: string;
+            name: string;
+            slug: components["schemas"]["WorkspaceSlug"];
+            plan: components["schemas"]["Plan"];
+            /**
+             * Format: int64
+             * @description The number of active members; pending invitations do not count.
+             */
+            memberCount: number;
+            /** Format: int64 */
+            projectCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description One workspace, as the operator workspace detail reads it. */
+        OperatorWorkspaceDetail: {
+            /**
+             * Format: uuid
+             * @description A workspace identifier.
+             */
+            id: string;
+            name: string;
+            slug: components["schemas"]["WorkspaceSlug"];
+            plan: components["schemas"]["Plan"];
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The workspace's customer ID in Stripe; null before the workspace has one. */
+            stripeCustomerId: string | null;
+            subscription: components["schemas"]["Subscription"] | null;
+            /**
+             * Format: int64
+             * @description Distinct active users whose strongest role takes an Editor seat.
+             */
+            editorSeats: number;
+            /**
+             * Format: int64
+             * @description Distinct active users whose strongest role takes a Collaborator seat.
+             */
+            collaboratorSeats: number;
+            /** @description The active members, oldest membership first; pending invitations are not members. */
+            members: components["schemas"]["OperatorMember"][];
+            /** @description The GitHub accounts connected to the workspace. */
+            githubAccounts: components["schemas"]["OperatorGitHubAccount"][];
+            /** @description The projects, oldest first. A project opens nothing. */
+            projects: components["schemas"]["OperatorProject"][];
+            /** @description The 10 newest builds across the projects, newest first. */
+            builds: components["schemas"]["OperatorBuild"][];
+            /** @description The 10 newest publications in any state across the projects, newest first. */
+            publications: components["schemas"]["OperatorPublication"][];
+        };
+        /** @description The identity of a workspace that an operator record names. */
+        OperatorWorkspaceRef: {
+            /**
+             * Format: uuid
+             * @description A workspace identifier.
+             */
+            id: string;
+            name: string;
+            slug: components["schemas"]["WorkspaceSlug"];
+            plan: components["schemas"]["Plan"];
+        };
         Page_AuditEvent: {
             items: components["schemas"]["AuditEvent"][];
             nextCursor: string | null;
@@ -1720,6 +2055,14 @@ export interface components {
         };
         Page_Member: {
             items: components["schemas"]["Member"][];
+            nextCursor: string | null;
+        };
+        Page_OperatorUser: {
+            items: components["schemas"]["OperatorUser"][];
+            nextCursor: string | null;
+        };
+        Page_OperatorWorkspace: {
+            items: components["schemas"]["OperatorWorkspace"][];
             nextCursor: string | null;
         };
         Page_Project: {
@@ -4898,6 +5241,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEvent"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listOperatorUsers: {
+        parameters: {
+            query?: {
+                /** @description Keeps the accounts whose email contains this text, ignoring case. An empty or blank search keeps every account. */
+                search?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest-first page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OperatorUser"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getOperatorUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorUserDetail"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listOperatorWorkspaces: {
+        parameters: {
+            query?: {
+                /** @description Keeps the workspaces whose slug or name contains this text, ignoring case. An empty or blank search keeps every workspace. */
+                search?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest-first page of workspaces. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OperatorWorkspace"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getOperatorWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorWorkspaceDetail"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

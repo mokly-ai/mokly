@@ -23,6 +23,7 @@ impl Route {
         !operation.upload()
             && !operation.live()
             && !operation.connect_link()
+            && !operation.operator()
             && operation != Operation::ExchangeConnectCode
     }
 }

@@ -7,7 +7,7 @@ use mkc_domain::ids::InstallationId;
 use mkc_store_interface::github_state::FlowPurpose;
 use serde::de::DeserializeOwned;
 
-use crate::dispatch::{ApiDispatcher, Request, cookie};
+use crate::dispatch::{ApiDispatcher, Request};
 use crate::error::{ApiError, Result};
 use crate::github::input::{IncomingDelivery, Install, Start};
 use crate::github::listing_input::InstallationsQuery;
@@ -15,6 +15,7 @@ use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
 use crate::pagination::Pagination;
 use crate::payload::{Payload, Reply};
+use crate::session_cookie::cookie;
 use crate::views::account::SessionIssuedView;
 
 impl ApiDispatcher {

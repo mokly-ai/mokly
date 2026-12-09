@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use mkc_domain::values::{Plan, SeatKind};
 use mkc_store_interface::billing_state::SubscriptionStatus;
+use mkc_store_interface::billing_subscription::BillingSubscription;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -38,7 +39,7 @@ pub(super) struct SeatUsage {
 
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Subscription {
+pub(crate) struct Subscription {
     #[schema(inline)]
     pub(super) status: Status,
     #[schema(required, format = DateTime)]
@@ -65,6 +66,18 @@ pub(super) enum Status {
     Incomplete,
     IncompleteExpired,
     Paused,
+}
+
+impl From<BillingSubscription> for Subscription {
+    fn from(value: BillingSubscription) -> Self {
+        Self {
+            status: value.status.into(),
+            trial_end: value.trial_end,
+            current_period_end: value.current_period_end,
+            cancel_at_period_end: value.cancel_at_period_end,
+            payment_failed_at: value.payment_failed_at,
+        }
+    }
 }
 
 impl From<SubscriptionStatus> for Status {

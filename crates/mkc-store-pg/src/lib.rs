@@ -39,6 +39,7 @@ mod grant;
 mod integration;
 mod magic_link;
 mod member;
+mod operator;
 mod organization;
 mod parent_locks;
 mod project;

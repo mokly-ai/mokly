@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Timestamptz};
 use mkc_db::schema::authentication::sessions;
+use mkc_domain::ids::UserId;
 use mkc_store_interface::auth_prune::PruneBatch;
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::session::{Session, Sessions};
@@ -101,5 +102,20 @@ impl Sessions for PgQueries<'_> {
         .execute(self.connection)
         .context("touch session activity")?;
         Ok(())
+    }
+
+    fn active_sessions(
+        &mut self,
+        user: UserId,
+        now: DateTime<Utc>,
+        seen_after: DateTime<Utc>,
+    ) -> Result<i64> {
+        sessions::table
+            .filter(sessions::user_id.eq(user.0))
+            .filter(sessions::expires_at.gt(now))
+            .filter(sessions::last_seen_at.gt(seen_after))
+            .count()
+            .get_result(self.connection)
+            .context("count active sessions")
     }
 }
