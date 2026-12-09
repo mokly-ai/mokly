@@ -232,6 +232,23 @@ three follow-up decisions that the review raised:
   `main`, so their follow-up items record the answers, and a separate branch
   applies them.
 
+Cal answered five more items on 2026-12-09:
+
+- The widened compact Billing route, **B**: when the window widens, the dialog
+  opens over the opening record's page. This branch applies it in Milestone 9,
+  because it changes the opening record that this branch adds.
+- A page with no known title, **A**: the way back keeps **Settings**, and
+  `settings-dialog.md` says so in one sentence. Milestone 9 adds it.
+- The test of a Checkout from the compact settings index, **A**: a third
+  review fix round makes the existing test start an older Checkout first.
+  Milestone 9 applies it.
+- A later account can see a private project's name, **B**: a follow-up item
+  records the direct fix for after the merge. Cal chose the follow-up over a
+  third-round fix, so the third round holds the test and not this fix.
+- A delayed Checkout can offer Upgrade again, **E**: Billing keeps
+  `checkout=success` until a Team read on both widths, and Close removes it. A
+  follow-up branch applies it after the direct fix of the private name.
+
 ### 1. The upgrade loses the step's answers
 
 - **Severity:** Medium. **Effort:** Medium.
@@ -551,7 +568,7 @@ Depends on: every other milestone
   Helm tests of `cloud-infrastructure`, need Terraform and Helm, which this
   machine lacks. CI runs them on the pull request. The logs are in
   `.context/project-visibility-on-create/`.
-- The pull request waits for Milestones 6 to 8.
+- The pull request waits for Milestone 9.
 
 ## Milestone 6: Mockups of the compact way back
 
@@ -608,3 +625,21 @@ Depends on: 6, 7
       and `plans/follow-ups/checkout-landing-recreates-or-loses-its-page.md`,
       and update each item that links them.
 - [x] Smoke-test the step on a phone width and a desktop width.
+
+## Milestone 9: The widened route, the untitled page, and the index test
+
+Depends on: 8
+
+Cal's answers of 2026-12-09. The third review fix round holds the test.
+
+- [ ] State in `docs/protocol/cloud/settings-dialog.md` that a widened
+      compact Billing route opens the dialog over the opening record's page,
+      and that a visit with no known page title keeps **Settings**.
+- [ ] Open the wide dialog over the opening record's page when a compact
+      Billing route that came from a page widens, with a browser test.
+- [ ] Make the test of a Checkout from the compact settings index start an
+      older Checkout from the setup form first, and see it fail once with the
+      record write broken.
+- [ ] Delete `plans/follow-ups/widened-billing-route-loses-its-page.md`, and
+      update each item that links it.
+- [ ] Review the fix once with the `implementation-review` skill.

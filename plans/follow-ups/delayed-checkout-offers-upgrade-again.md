@@ -1,7 +1,7 @@
 # Delayed Checkout can offer Upgrade again
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from finding 24 of the round 3 review of `calummoore/public-private-choice-95pl` and its finding check. The check added options D and E, and it changed the recommendation and the wider fix from B to E. It also found the wide removal and the Close problem, which are on `origin/main` too.
 - **Location:** `clearLanding` in `packages/app/src/settings/panes/billing-pane.tsx:94-99`, which the confirmation effect calls after a failed read and after the bounded wait, at `:119-135`. The dialog's Close in `packages/app/src/settings/dialog-host.tsx:150-154`, which goes to `pageBeneath` in `packages/app/src/settings/routes.ts:111-115`, whose `settingsKeys` at `:10` holds only `settings`. The compact host's `landingCleared` in `packages/app/src/settings/layer-screen.tsx:229-233`. The landing that `useBillingVisit` reads once, in `packages/app/src/settings/billing-visit.ts:95-109`. The wide step that opens the dialog over the recorded page, and `useCompactReturn`, in `packages/app/src/settings/layer-address.ts:76-79` and `:120-138`. The rules are `docs/protocol/cloud/web-app.md:115-118`, `docs/protocol/cloud/settings-dialog.md:190-202` and `docs/protocol/cloud/billing-subscriptions.md:124-136`.
 - **Reason:** The recommended option changes the wide delayed state of `origin/main`, which no user decision covers, so the work waits for Cal, the maintainer of Mokly.
@@ -69,5 +69,6 @@
   - `plans/follow-ups/settings-project-key-read-from-router.md`, the same Close. That item says that closing removes only `settings`, and E makes Close remove `checkout` too. E removes neither `settingsProject` nor `workspaceId`, so it does not start the router lag of that item.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, the same file. Its fix replaces `openStripe` in `upgrade` of `billing-pane.tsx`, and this fix changes the confirmation and `clearLanding` beside it. The fixes do not conflict.
 - **Recommendation:** E. It gives each new mount of Billing the success state until a Team read, on both widths and for a return with no page. It also fixes the two problems on `origin/main`. The review first recommended B, which covers only the compact return to a recorded page.
-- **Action:** ask the user, because E overrides the wide removal of `checkout=success` after a Free or failed read on `origin/main`, and no user decision covers that.
+- **Answer:** E, chosen by Cal on 2026-12-09.
+- **Action:** fix after merge, apply E. Cal chose it on 2026-12-09. Build it after the direct fix in `plans/follow-ups/billing-shows-a-private-name-before-authorization.md`, because this fix makes more mounts of Billing a return, and each return must pass that item's access check.
   - B, the direct fix, needs no answer. So if Cal declines E, a later branch applies B.

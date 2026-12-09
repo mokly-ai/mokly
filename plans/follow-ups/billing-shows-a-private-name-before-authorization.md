@@ -1,0 +1,32 @@
+# Billing shows a private name before authorization
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from review finding 23 of the branch `calummoore/public-private-choice-95pl`, its check, and Cal's answer B of 2026-12-09, which deferred the fix after the merge.
+- **Location:** `packages/app/src/settings/billing-visit.ts`, the visit of the Billing route (`useBillingVisit`, `landingWorkspace` at about line 55, and the arrival that reads both records once). `packages/app/src/settings/layer-screen.tsx`, the compact layer's wait at about lines 149-193, which draws the bar's way back while the session and the scope load. The records are `packages/app/src/settings/billing-return.ts` and `packages/app/src/settings/checkout-record.ts`. The wait drawings are `docs/mockups/src/screens/product/settings/billing-waits.tsx`.
+- **Reason:** Cal chose on 2026-12-09 to fix this after the merge, because the branch had used both review fix rounds and the leak needs a later account in the same browser tab.
+- **Category:** Security.
+
+- **Terms:**
+  - **Billing pane:** the Billing page of the settings dialog. On a wide screen it is a modal over the page. On a compact screen it is a full-screen route, `/{workspace}/-/settings/billing`, that replaces the page.
+  - **Opening record:** the page beneath the Billing pane that the browser tab saves in session storage when the pane opens over a product page: its path, its query, the dialog's keys, the page's title, the history entry, and an hour of life.
+  - **Checkout record:** the page that one Stripe Checkout returns to, saved in session storage when Checkout starts, with the workspace's id and slug.
+  - **Way back:** the first control of the compact Billing route's bar. It returns to the recorded page and names it by the page's title, such as a setup form's title or a project's name. Otherwise it shows **Settings**.
+  - **Settings scope:** the workspace and the role that the app reads for the signed-in account before it draws a settings pane.
+- **Background:** Since 2026-12-08, the compact Billing route goes back to the page that the Billing pane was opened over, named by its title (decision 4 B of `plans/project-visibility-on-create.md`, chosen by Cal, the maintainer of Mokly). The route reads both records once, when it opens. A visit matches the opening record by its history entry and path. A Checkout landing finds its Checkout record by the workspace slug in its address until the scope is read, then by the workspace id. Every reader whom the scope gives Billing for a workspace can read all of that workspace's projects (`docs/protocol/cloud/platform-model.md`, the project rules).
+- **Problem:** While the session and the settings scope load, and after a failed scope read, the compact layer draws the way back from the saved records with no access check. Suppose an owner opens Billing from a private project's viewer in a shared tab, the session ends, and another account signs in in the same tab and reloads the Billing route. The bar then shows the first account's private project name and links to its address. Lapsed records are skipped but never removed (`billing-return.ts:143-146`, `checkout-record.ts:87-90`), and sign-out removes neither record (`packages/app/src/session/read-owner.ts:55-64`), so the name stays in the tab's storage until the tab closes. The tab's own history already names the viewer entry by the same project name (`packages/app/src/layout/document-title.ts:6`), and the API still protects the project's contents.
+- **Screenshot:** None taken. The reviewer described this picture: on a compact Billing reload in a shared tab, with the session read held, the way back names the previous account's private project.
+- **Impact if no action:** A later account in the same browser tab can see a private project's name and address for a short time, or for longer after a failed scope read.
+- **Root question:** How does Billing show a saved return destination only to a reader who may see it?
+- **Options:**
+  - **A.** Keep **Settings** in the bar while the session and the scope load. Show the saved name and link after the current account's workspace and Billing access match the record. The automatic returns keep their existing workspace check. Effort: Small.
+  - **B.** Resolve one authorized Billing visit after the session and the settings scope are ready. Match both saved records against the workspace id and Billing access there. Give the way back, the Checkout start and the automatic return only the result of that check. Until then the bar shows **Settings**, as the Billing wait drawings already draw. Remove a lapsed record when a read skips it. Add a browser test that holds the session read on a compact reload and expects **Settings**, then the page after the scope is ready. Effort: Medium.
+  - **C.** Save the destination's address without its display name. Read the destination and its current title under the active account before the way back appears. This adds a project read for a viewer page. Effort: Medium.
+- **Left out:** A match on the workspace slug alone, because a slug is never authorization. Removing both records at sign-out alone, because a sign-out in another tab or an expired session never runs this tab's code.
+- **Wider fix:** None in this item. The class, a tab record that one account made and another account reads, is the subject of `plans/follow-ups/tab-records-serve-another-account.md`, which asks Cal.
+- **Previous examples:** Finding 13 of the same branch tied the setup draft's key to the account. Commit `49a233706` requires a fresh project read before it reopens the live channel after a refusal.
+- **Related:**
+  - `plans/follow-ups/tab-records-serve-another-account.md`, the wider fix of the same class. Its options name the account in each record. Build this item first, or build both in one branch.
+  - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same code. That fix makes more mounts of Billing a return, so it comes after this one, and each return must pass this item's check.
+- **Recommendation:** B. One access decision controls each use of a saved destination, and the wait already has a drawing with **Settings**.
+- **Action:** fix after merge, apply B. Cal chose on 2026-12-09 to defer the fix after the merge.

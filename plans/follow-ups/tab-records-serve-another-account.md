@@ -62,6 +62,7 @@
   - The device key `mokly.last-project` names no account either, and sign-out keeps it, as `plans/follow-ups/workspace-step-back-can-loop.md` records. Commit `7a13a47f4`, pull request 663 on 2026-12-02, removes `mokly.signed-in` at sign-out.
   - Commit `49a233706`, pull request 719 on 2026-12-07, reopens the live channel after a refusal only after a fresh project read. So a saved state does not outlive the reader's access.
 - **Related:**
+  - `plans/follow-ups/billing-shows-a-private-name-before-authorization.md`, the direct fix of the same class for the Billing records. Build it first, or build both in one branch.
   - `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same code: `useBillingVisit` and the Checkout record. Its option D adds a mark to the Checkout record, so the later branch adapts to the earlier one.
   - `plans/follow-ups/widened-billing-route-loses-its-page.md`, the same wide step of `useLayerAddress`. Its option B opens the dialog over the opening record's page through `visit.openedOver()`, which both options here give only to the session's account. The later branch adapts to the earlier one.
   - `plans/follow-ups/checkout-cleanup-rewrites-the-query.md`, the same `clearLanding`, which ends a wide return through `endCheckoutReturn`, and the same file, `billing-return.ts`. Its option B changes `recordedPage`, and both options here change how the records are read and written. The fixes do not conflict.
