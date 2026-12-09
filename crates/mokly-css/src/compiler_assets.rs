@@ -1,6 +1,8 @@
 //! Confined CSS assets and physical alias inventory.
 
 use mokly_content_types::{stylesheet_content_type, stylesheet_extensions};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::routes;
 use mokly_source_interface::tree::{FileKind, Node};
 
@@ -90,9 +92,11 @@ impl Preparation<'_> {
         if url.starts_with('/') {
             return Err(CssError::Asset {
                 kind: AssetFailure::Absolute,
-                message: format!(
-                    "root-absolute CSS url() is not portable in {stylesheet}: {url}; use a path relative to the stylesheet"
-                ),
+                message: MessageText::from(fixed!("root-absolute CSS url() is not portable in "))
+                    .input(stylesheet)
+                    .fixed(fixed!(": "))
+                    .input(url)
+                    .fixed(fixed!("; use a path relative to the stylesheet")),
             });
         }
         let (path, suffix) = url
@@ -101,27 +105,37 @@ impl Preparation<'_> {
         let target = paths::resolve(stylesheet, path);
         let failure = || CssError::Asset {
             kind: AssetFailure::File,
-            message: format!(
-                "CSS asset is not a regular file inside repoRoot in {stylesheet}: {url}; move it inside the repository or fix the relative path"
-            ),
+            message: MessageText::from(fixed!(
+                "CSS asset is not a regular file inside repoRoot in "
+            ))
+            .input(stylesheet)
+            .fixed(fixed!(": "))
+            .input(url)
+            .fixed(fixed!(
+                "; move it inside the repository or fix the relative path"
+            )),
         };
         let target = target.ok_or_else(failure)?;
         if stylesheet_content_type(&target).is_none() {
-            let extensions = stylesheet_extensions();
             return Err(CssError::Asset {
                 kind: AssetFailure::Extension,
-                message: format!(
-                    "unsupported CSS asset extension in {stylesheet}: {url}; use {extensions}"
-                ),
+                message: MessageText::from(fixed!("unsupported CSS asset extension in "))
+                    .input(stylesheet)
+                    .fixed(fixed!(": "))
+                    .input(url)
+                    .fixed(fixed!("; use "))
+                    .input(stylesheet_extensions()),
             });
         }
         let asset_route = paths::route("assets", &target);
         if !paths::portable(&asset_route, true) {
             return Err(CssError::Asset {
                 kind: AssetFailure::Route,
-                message: format!(
-                    "CSS asset route is not portable: {target}; rename every path segment to be URL-safe (letters, digits, dot, underscore, tilde or hyphen; @scope only after node_modules; no spaces or device names)"
-                ),
+                message: MessageText::from(fixed!("CSS asset route is not portable: "))
+                    .input(&target)
+                    .fixed(fixed!(
+                        "; rename every path segment to be URL-safe (letters, digits, dot, underscore, tilde or hyphen; @scope only after node_modules; no spaces or device names)"
+                    )),
             });
         }
         if !self.result.assets.contains_key(&target) {

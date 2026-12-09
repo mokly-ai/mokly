@@ -163,7 +163,9 @@ fn record_bytes(record: &WalkRecord) -> usize {
             .warnings
             .iter()
             .map(|warning| {
-                mem::size_of_val(warning) + warning.message.len() + warning.printed_subject().len()
+                mem::size_of_val(warning)
+                    + warning.message.heap_bytes()
+                    + warning.printed_subject().len()
             })
             .sum::<usize>()
 }

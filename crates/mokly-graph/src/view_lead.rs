@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::cache::Artifact;
 use crate::collection_input::{EncodedComparisonDocument, graph_codec};
-use crate::error::{Result, invalid};
+use crate::error::{Result, absent_route};
 use crate::key::NodeKey;
 use crate::packed_view::PackedView;
 use crate::session::Session;
@@ -31,7 +31,7 @@ pub(crate) fn artifact(
         .state
         .plans
         .get(route)
-        .ok_or_else(|| invalid(route, "document route is absent from this generation"))?;
+        .ok_or_else(|| absent_route(route))?;
     if let Some(cached) = session.state.cache.get(&plan.key) {
         return Ok(cached);
     }

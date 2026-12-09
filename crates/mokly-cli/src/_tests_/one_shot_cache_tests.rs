@@ -2,11 +2,11 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
+use mokly_model::fixed;
 use mokly_sidecar::workers::{Clock, ClockMock};
 use unimock::{MockFn, Unimock, matching};
 

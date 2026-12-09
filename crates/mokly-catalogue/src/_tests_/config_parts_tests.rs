@@ -41,7 +41,7 @@ fn parts_shape_rejects_a_flat_part_field_before_schema_validation() {
         };
         assert_eq!(issue.code, Code::ConfigInvalid, "{text}");
         assert_eq!(
-            issue.message,
+            issue.message.joined(),
             format!(
                 "{first}: a configuration with parts sets this field in a part, not at the top level"
             ),

@@ -5,6 +5,7 @@ use std::fmt;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::CatalogueModel;
+use mokly_model::message_text::MessageText;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::error::Result;
@@ -38,8 +39,10 @@ pub struct Pairing {
     pub entries: Vec<EntryPair>,
     /// Accepted moves of all kinds, sorted by current path.
     pub moves: Vec<MovePair>,
-    /// Exact diagnostics in production order.
-    pub diagnostics: Vec<String>,
+    /// Exact diagnostics in production order: Mokly's words and the entry
+    /// kind as fixed parts, and each entry path and declared `movedFrom` as
+    /// input.
+    pub diagnostics: Vec<MessageText>,
 }
 
 impl Pairing {

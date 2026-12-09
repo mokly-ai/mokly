@@ -5,6 +5,8 @@
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_evidence::Evidence;
@@ -41,9 +43,12 @@ fn one_file_under_two_modules_keeps_a_result_for_each_module() {
             .returns(()),
     )));
     let mut postcss = processor(pool, Arc::new(Unimock::new(())));
-    postcss
-        .modules
-        .insert("ui/postcss.mjs".into(), "parts[1].postcss".into());
+    postcss.modules.insert(
+        "ui/postcss.mjs".into(),
+        MessageText::from(fixed!("parts["))
+            .input(1)
+            .fixed(fixed!("].postcss")),
+    );
     let shared = Arc::new(postcss);
     let root =
         |module: &str| shared.for_root(module, shared.tree.clone(), Arc::new(Unimock::new(())));

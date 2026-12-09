@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::relative;
@@ -34,10 +36,11 @@ pub(crate) fn collect(
         .map(|rule| Warning {
             code: "stylesheet-extglob",
             subject: subject.clone(),
-            message: format!(
-                "stylesheet match {} uses unsupported extglob syntax. Use brace alternatives such as \"{{a,b}}\" instead.",
-                json_quoted(&rule.r#match)
-            ),
+            message: MessageText::from(fixed!("stylesheet match "))
+                .input(json_quoted(&rule.r#match))
+                .fixed(fixed!(
+                    " uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead."
+                )),
         })
         .collect();
     match (config.compiler(), scan) {
@@ -79,10 +82,11 @@ fn collect_storybook_mocks(
             warnings.push(Warning {
                 code: "storybook-mock-without-vite",
                 subject: subject.clone(),
-                message: format!(
-                    "preview file {} calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls.",
-                    json_quoted(&relative(&preview, &config.repo_root))
-                ),
+                message: MessageText::from(fixed!("preview file "))
+                    .input(json_quoted(&relative(&preview, &config.repo_root)))
+                    .fixed(fixed!(
+                        " calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls."
+                    )),
             });
         }
     }
@@ -118,52 +122,62 @@ fn collect_vite_replaced_settings(
         .into_iter()
         .enumerate()
         .filter(|(_, part)| part.postcss.is_some())
-        .map(|(index, _)| part_setting(named, index, "postcss"));
+        .map(|(index, _)| part_setting(named, index, fixed!("postcss")));
     for field in fields {
-        warnings.push(warning(format!(
-            "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
-        )));
+        warnings.push(warning(replaced_setting(field)));
     }
     for (field, present) in [
         (
-            "moduleResolution.aliases",
+            fixed!("moduleResolution.aliases"),
             resolution.is_some_and(|module| module.aliases.is_some()),
         ),
         (
-            "moduleResolution.conditions",
+            fixed!("moduleResolution.conditions"),
             resolution.is_some_and(|module| module.conditions.is_some()),
         ),
         (
-            "moduleResolution.mainFields",
+            fixed!("moduleResolution.mainFields"),
             resolution.is_some_and(|module| module.main_fields.is_some()),
         ),
         (
-            "moduleResolution.resolveExtensions",
+            fixed!("moduleResolution.resolveExtensions"),
             resolution.is_some_and(|module| module.resolve_extensions.is_some()),
         ),
     ] {
         if present {
-            warnings.push(warning(format!(
-                "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
-            )));
+            warnings.push(warning(replaced_setting(field)));
         }
     }
 
     let Some(loaders) = resolution.and_then(|module| module.loaders.as_ref()) else {
         return;
     };
-    let keys = loaders
+    let keys: Vec<_> = loaders
         .keys()
-        .map(String::as_str)
-        .filter(|key| !matches!(*key, ".css" | ".module.css"))
-        .map(json_quoted)
-        .collect::<Vec<_>>()
-        .join(", ");
-    if !keys.is_empty() {
-        warnings.push(warning(format!(
-            "setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys {keys}, because the Vite setup replaces them. Remove those keys, or move them to the Vite setup."
-        )));
+        .filter(|key| !matches!(key.as_str(), ".css" | ".module.css"))
+        .collect();
+    let Some((first, rest)) = keys.split_first() else {
+        return;
+    };
+    let mut message = MessageText::from(fixed!(
+        "setting \"moduleResolution.loaders\" has no effect under the Vite adapter for keys "
+    ))
+    .input(json_quoted(first));
+    for key in rest {
+        message = message.fixed(fixed!(", ")).input(json_quoted(key));
     }
+    warnings.push(warning(message.fixed(fixed!(
+        ", because the Vite setup replaces them. Remove those keys, or move them to the Vite setup."
+    ))));
+}
+
+/// The warning text of one setting that the Vite setup replaces.
+fn replaced_setting(setting: impl Into<MessageText>) -> MessageText {
+    MessageText::from(fixed!("setting \""))
+        .append(setting.into())
+        .fixed(fixed!(
+            "\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
+        ))
 }
 
 fn has_extglob(pattern: &str) -> bool {

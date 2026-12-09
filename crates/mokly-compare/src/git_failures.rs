@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use mokly_git::error;
 use mokly_git::identity::RepoPath;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::error::SourceError;
 
 use crate::error::Error;
@@ -65,7 +66,7 @@ impl SourceFailures for GitTree {
                 subject: mokly_catalogue::diagnostic::WarningSubject::Route(format!(
                     "static/{path}"
                 )),
-                message,
+                message: MessageText::new().input(message),
             })
             .collect()
     }

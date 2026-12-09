@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::{EntryContent, EntryMetadata, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::is_entry_path;
 
 use crate::diagnostic::{Code, Issue};
@@ -82,17 +84,15 @@ pub(crate) fn validate(entries: &mut [ModelEntry], failed: &BTreeSet<String>) ->
                 *path = target.metadata.path.clone();
             } else {
                 invalid_entries.insert(entry.metadata.path.clone());
+                let message = location(&entry.metadata.source)
+                    .fixed(fixed!(": "))
+                    .input(&entry.metadata.path)
+                    .fixed(fixed!(" target "))
+                    .input(&*path)
+                    .fixed(fixed!(" does not name a current "))
+                    .fixed(kind.as_fixed());
                 issues.push(
-                    Issue::new(
-                        Code::InvalidMetadata,
-                        format!(
-                            "{}: {} target {path} does not name a current {}",
-                            location(&entry.metadata.source),
-                            entry.metadata.path,
-                            kind.as_str()
-                        ),
-                    )
-                    .at(entry.metadata.source.clone()),
+                    Issue::new(Code::InvalidMetadata, message).at(entry.metadata.source.clone()),
                 );
             }
         }
@@ -129,11 +129,12 @@ pub(crate) fn validate(entries: &mut [ModelEntry], failed: &BTreeSet<String>) ->
                 continue;
             }
             if flows.get(flow).is_some_and(|steps| !steps.contains(screen)) {
-                let reason = "but its steps do not name the screen";
-                issues.push(Issue::new(
-                    Code::InvalidMetadata,
-                    format!("screen {screen} lists use case {flow}, {reason}"),
-                ));
+                let message = MessageText::from(fixed!("screen "))
+                    .input(screen)
+                    .fixed(fixed!(" lists use case "))
+                    .input(flow)
+                    .fixed(fixed!(", but its steps do not name the screen"));
+                issues.push(Issue::new(Code::InvalidMetadata, message));
             }
         }
     }
@@ -146,11 +147,12 @@ pub(crate) fn validate(entries: &mut [ModelEntry], failed: &BTreeSet<String>) ->
                 .get(screen)
                 .is_some_and(|paths| !paths.contains(flow))
             {
-                let reason = "but the screen does not list the use case";
-                issues.push(Issue::new(
-                    Code::InvalidMetadata,
-                    format!("use case {flow} steps through screen {screen}, {reason}"),
-                ));
+                let message = MessageText::from(fixed!("use case "))
+                    .input(flow)
+                    .fixed(fixed!(" steps through screen "))
+                    .input(screen)
+                    .fixed(fixed!(", but the screen does not list the use case"));
+                issues.push(Issue::new(Code::InvalidMetadata, message));
             }
         }
     }
@@ -175,18 +177,16 @@ pub(crate) fn link(target: &str, source: &EntryMetadata, entries: &[ModelEntry])
     });
     Some(
         if let Some(moved) = moved {
-            Issue::new(
-                Code::MovedLinkTarget,
-                format!(
-                    "link target {resolved} does not exist; it moved to {}",
-                    moved.metadata.path
-                ),
-            )
+            let message = MessageText::from(fixed!("link target "))
+                .input(resolved)
+                .fixed(fixed!(" does not exist; it moved to "))
+                .input(&moved.metadata.path);
+            Issue::new(Code::MovedLinkTarget, message)
         } else {
-            Issue::new(
-                Code::UnknownLinkTarget,
-                format!("link target {resolved} does not exist"),
-            )
+            let message = MessageText::from(fixed!("link target "))
+                .input(resolved)
+                .fixed(fixed!(" does not exist"));
+            Issue::new(Code::UnknownLinkTarget, message)
         }
         .at(source.source.clone()),
     )

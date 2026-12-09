@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use crate::build::{BuildChanges, BuildSummary};
 use crate::computed_values::ServeUrl;
-use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::serve_output::{
     ReadyPanel, accept_failure, accept_recovery, catalogue, changes_ready, changes_unavailable,
     ready, shortcuts,

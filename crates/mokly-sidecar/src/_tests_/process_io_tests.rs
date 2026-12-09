@@ -28,10 +28,10 @@ fn only_enabled_complete_sidecar_records_bypass_diagnostic_formatting() {
         ));
         let rest = (
             DiagnosticsMock::emit
-                .next_call(matching!("ordinary"))
+                .next_call(matching!((text) if *text == "ordinary"))
                 .returns(()),
             DiagnosticsMock::emit
-                .next_call(matching!("[mokly:timing] invalid"))
+                .next_call(matching!((text) if *text == "[mokly:timing] invalid"))
                 .returns(()),
         );
         let diagnostics = if enabled {
@@ -76,6 +76,7 @@ fn postcss_phase_lines_are_captured_without_becoming_diagnostics() {
         phases
             .summary()
             .unwrap()
+            .joined()
             .contains("stylesheet-run=running at 12ms")
     );
 }
@@ -102,9 +103,11 @@ fn a_newline_after_the_chunk_limit_cannot_emit_an_oversized_piece() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 65_536))
+            .next_call(matching!((text) if text.joined().len() == 65_536))
             .returns(()),
-        DiagnosticsMock::emit.next_call(matching!("x")).returns(()),
+        DiagnosticsMock::emit
+            .next_call(matching!((text) if *text == "x"))
+            .returns(()),
     ));
     forward_diagnostics(&mut reader, &diagnostics, false, &PhaseState::default());
 }
@@ -132,13 +135,13 @@ fn diagnostic_lines_preserve_split_utf8_and_flush_the_eof_tail() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!("first"))
+            .next_call(matching!((text) if *text == "first"))
             .returns(()),
         DiagnosticsMock::emit
-            .next_call(matching!("€uro"))
+            .next_call(matching!((text) if *text == "€uro"))
             .returns(()),
         DiagnosticsMock::emit
-            .next_call(matching!("last"))
+            .next_call(matching!((text) if *text == "last"))
             .returns(()),
     ));
     forward_diagnostics(&mut reader, &diagnostics, false, &PhaseState::default());
@@ -160,10 +163,10 @@ fn long_lines_keep_a_bounded_carry_without_losing_bytes() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 65_536 && text.bytes().all(|b| b == b'x')))
+            .next_call(matching!((text) if text.joined().len() == 65_536 && text.joined().bytes().all(|b| b == b'x')))
             .returns(()),
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 4096 && text.bytes().all(|b| b == b'x')))
+            .next_call(matching!((text) if text.joined().len() == 4096 && text.joined().bytes().all(|b| b == b'x')))
             .returns(()),
     ));
     forward_diagnostics(&mut reader, &diagnostics, false, &PhaseState::default());
@@ -185,10 +188,10 @@ fn invalid_utf8_cannot_underflow_the_bounded_buffer_split() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.chars().count() == 65_536))
+            .next_call(matching!((text) if text.joined().chars().count() == 65_536))
             .returns(()),
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.chars().count() == 4096))
+            .next_call(matching!((text) if text.joined().chars().count() == 4096))
             .returns(()),
     ));
     forward_diagnostics(&mut reader, &diagnostics, false, &PhaseState::default());
@@ -224,7 +227,7 @@ fn every_utf8_width_and_crossing_position_stays_whole_at_the_chunk_bound() {
                 DiagnosticsMock::emit
                     .each_call(matching!(_))
                     .answers_arc(Arc::new(move |_, text| {
-                        captured.lock().unwrap().push(text.to_owned())
+                        captured.lock().unwrap().push(text.joined())
                     })),
             );
             forward_diagnostics(&mut input, &diagnostics, false, &PhaseState::default());

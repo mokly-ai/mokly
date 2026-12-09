@@ -4,9 +4,9 @@ use std::fmt;
 use std::time::Duration;
 
 use mokly_cli::computed_values::PhaseDuration;
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
+use mokly_model::fixed;
 use mokly_publish::accounting::Receipt;
 use mokly_publish::completion::{Completion, Outcome};
 

@@ -36,7 +36,13 @@ fn a_failed_base_filter_warns_and_keeps_independent_changes() {
     fixture.edit("good.png", "after");
     let result = fixture.compare().unwrap();
     assert_eq!(result.snapshot.changed_entries, ["home"]);
-    assert!(result.warnings.iter().any(|warning| warning.code == "base-conversion" && warning.message.contains("bad.png")));
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|warning| warning.code == "base-conversion"
+                && warning.message.joined().contains("bad.png"))
+    );
 }
 
 #[test]

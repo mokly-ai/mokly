@@ -6,6 +6,8 @@ use mokly_model::catalogue::SourceLocation;
 use mokly_model::controls::{ComponentControl, ControlInput};
 use mokly_model::data::{DataValue, Props, round_unsafe_integer};
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, Primitive, PropSchema, Types};
 use mokly_model::validation::{PropValidator, accepts};
 use serde_json::Number;
@@ -92,11 +94,10 @@ fn validate(
 ) -> Result<(), Issue> {
     for (key, control) in controls {
         let failure = || {
-            Issue::new(
-                Code::ComponentControls,
-                format!("control {key} is incompatible with its prop schema"),
-            )
-            .at(source.clone())
+            let message = MessageText::from(fixed!("control "))
+                .input(key)
+                .fixed(fixed!(" is incompatible with its prop schema"));
+            Issue::new(Code::ComponentControls, message).at(source.clone())
         };
         let property = schema
             .properties

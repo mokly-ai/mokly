@@ -27,6 +27,7 @@ mod draft_props;
 mod draft_props_values;
 pub mod durable_recipe;
 pub mod error;
+mod error_text;
 pub mod host_memory;
 mod method_results;
 pub mod methods;

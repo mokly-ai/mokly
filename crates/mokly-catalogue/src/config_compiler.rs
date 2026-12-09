@@ -1,5 +1,7 @@
 //! The `compiler` field: the authored compiler choice and the compiler of a side.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -78,13 +80,15 @@ pub(crate) fn shape(value: &Value) -> Result<()> {
         .keys()
         .find(|field| !matches!(field.as_str(), "name" | "config"))
     {
-        return Err(invalid(format!("unknown configuration field: {field}")));
+        return Err(invalid(
+            MessageText::from(fixed!("unknown configuration field: ")).input(field),
+        ));
     }
     if object.get("name").and_then(Value::as_str) == Some("mokly") && object.contains_key("config")
     {
-        return Err(invalid(
-            "compiler.config: the mokly compiler does not accept config",
-        ));
+        return Err(invalid(fixed!(
+            "compiler.config: the mokly compiler does not accept config"
+        )));
     }
     Ok(())
 }

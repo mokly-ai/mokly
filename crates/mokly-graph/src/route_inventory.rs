@@ -2,6 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::error;
 use crate::error::{Result, invalid};
 
@@ -39,13 +42,19 @@ impl RouteInventory {
     }
 }
 
+/// Two routes that differ only in case: each route is input.
 fn collision(route: &str, first: &str) -> error::GraphError {
     let message = if route.starts_with("styles/") {
-        format!(
-            "stylesheet route collision: {route}; rename one of the files whose stylesheets share this route"
-        )
+        MessageText::from(fixed!("stylesheet route collision: "))
+            .input(route)
+            .fixed(fixed!(
+                "; rename one of the files whose stylesheets share this route"
+            ))
     } else {
-        format!("output route collision: {route} conflicts with {first}")
+        MessageText::from(fixed!("output route collision: "))
+            .input(route)
+            .fixed(fixed!(" conflicts with "))
+            .input(first)
     };
     invalid(route, message)
 }

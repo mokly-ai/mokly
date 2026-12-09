@@ -4,6 +4,8 @@ use std::sync::Arc;
 
 use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGenerationMock;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -45,7 +47,7 @@ fn failed_or_cancelled_retries_discard_staging_and_keep_the_previous_complete_sl
                         GraphError::Runtime {
                             source: RuntimeDiagnostic {
                                 code: RuntimeCode::Cancelled,
-                                message: "cancelled".into(),
+                                message: MessageText::from(fixed!("cancelled")),
                             },
                         }
                     } else {

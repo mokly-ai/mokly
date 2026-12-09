@@ -1,0 +1,36 @@
+# Warning weights build the printed subject
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/mokly-connect-580-a-structured-7nau`, review round 1, a new problem outside the scope of the check of finding 653.
+- **Location:**
+  - The four charges that build the printed subject: `crates/mokly-graph/src/head_walks.rs:168`, `crates/mokly-graph/src/weight.rs:38` and `:105`, and `crates/mokly-compare/src/validation_facts.rs:113`.
+  - `Warning::printed_subject` at `crates/mokly-catalogue/src/diagnostic.rs:236-241`, and `WarningSubject::text` at `:207-221`.
+  - The five charges that read the path through their own `match` over the five `WarningSubject` variants: `warnings` at `crates/mokly-compare/src/capture_weight.rs:51-66`, `warnings` at `crates/mokly-graph/src/document_weight.rs:42-57`, `warnings` at `crates/mokly-graph/src/document_capacity.rs:27-42`, and `warning_bytes` at `crates/mokly-graph/src/packed_records.rs:38-60`, which charge `capacity()`, and the reuse charge at `crates/mokly-compare/src/reuse_weight.rs:58-70`, which charges `len()`.
+- **Reason:** The four sites took the length of the printed subject on `origin/main` too, and the branch that found them changed only their message charge.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Memory weight:** an estimate of the heap bytes that one cached record holds. The caches and budgets of `mokly-graph` and `mokly-compare` add these weights to stay within their bounds.
+  - **Printed subject:** the subject of a warning as the terminal prints it: a kind word, such as `entry `, then the path as a JSON string. A route has no kind word.
+- **Background:**
+  - A `Warning` holds a code, a `WarningSubject` with one `String` path, and a `MessageText` message. Its heap is the path and the message.
+  - Each of the four weights charges the message with `MessageText::heap_bytes`: the capacity of its part list and of each input value.
+  - Each of the four weights charges the subject with `warning.printed_subject().len()`, times two at the two sites of `weight.rs`. No comment at `weight.rs:38` or `:105` gives a reason for the factor two. `printed_subject` calls `WarningSubject::text`, which builds a `MessageText`: a part list, a copy of the path, and its JSON text. Then it joins the parts into a new `String`. The weight keeps only the length and drops each allocation.
+  - On `origin/main`, `printed_subject` built the same text with `format!`, also only for its length at these sites.
+  - Five other charges read the path itself. Each has its own `match` over the five variants of `WarningSubject`, which each hold the path. Four charge `path.capacity()`. The reuse charge charges `value.len()`.
+- **Problem:** Each of the four weights builds about four short-lived allocations for each warning, only to take a length. The length is that of the printed text, with the kind word, the quotes and the JSON escapes, not the heap that the subject holds. So one warning gets three kinds of subject charge: the printed length, the path capacity and the path length.
+- **Impact if no action:** Each weight of a record with many warnings spends allocations that it does not need. The subject charges of the caches stay unlike each other, so a reader cannot compare their budgets, and each new charge copies one of the three forms.
+- **Root question:** How does each memory weight charge the heap of a warning subject without building its printed text?
+- **Options:**
+  - **A.** Add `WarningSubject::heap_bytes(&self) -> usize` in `mokly-catalogue`, which gives the capacity of the path. Use it at the four sites in place of `printed_subject().len()`, keeping the factor two of `weight.rs`, and at the five other charges in place of their `match`. Cost: each charge changes by a few bytes for each warning: the four lose the kind word, the quotes and the escapes, and the reuse charge counts capacity, not length. No test pins one of these values. Effort: Small.
+  - **B.** Add `WarningSubject::printed_len`, which computes the length of the printed subject without allocation, and use it at the four sites. Each weight keeps its value. Cost: a second copy of the JSON quoting rule of `WarningSubject::text`, which must follow each change of that rule, and the five other charges keep their `match`. Effort: Small.
+- **Left out:** Change nothing: the allocations and the unlike charges stay. Cache the printed subject in `Warning`: it adds a field to each warning to serve an estimate. A derived heap-size trait for the kept types: `plans/follow-ups/kept-view-charge-misses-new-fields.md` holds that choice.
+- **Wider fix:** A. One accessor of the subject heap gives each warning charge one source for its subject.
+- **Previous examples:** On the branch above, commit `e8f317df9` moved the message charges of `weight.rs`, `document_weight.rs` and `capture_weight.rs` from the text length or capacity of a `String` to `MessageText::heap_bytes`. Its review fix round, commit `ce61a31c0`, moved the head walk, validation and reuse charges the same way, and removed `MessageText::len`, so that a weight counts heap, not text.
+- **Related:**
+  - `plans/follow-ups/capture-summary-charge-skips-block-rounding.md`: the same subject charge in `capture_weight::warnings`. Its options round each charge to the allocator block. A here gives it the accessor to round. Neither item waits for the other.
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the same code. Its Location holds the reuse charge of `reuse_weight.rs`, whose subject charge A here changes. Its option D derives each charge from the kept types, which would replace A here. Neither item waits for the other.
+- **Recommendation:** A. It charges the heap that the subject holds, as the message charge does, removes the allocations, and gives the nine charges one form.
+- **Action:** fix after merge, apply A, because the four sites are older than the branch that found them, and the fix costs the same later.

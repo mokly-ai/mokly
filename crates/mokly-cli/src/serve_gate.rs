@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Condvar, Mutex};
 
-use mokly_cli::fixed;
 use mokly_cli::redaction::Message;
 use mokly_graph::render_class::RenderClass;
 use mokly_graph::write_activity::{WriteActivity, WriteLease};
+use mokly_model::fixed;
 use mokly_server::changes::ChangeCancellation;
 use mokly_server::changes_signal::ChangeSignal;
 use mokly_server::foreground::ForegroundLease;
@@ -213,12 +213,12 @@ impl ReturnAdmission for Gate {
             .clone();
         if let Some(diagnostics) = diagnostics {
             if let Error::HeadReturnDisabled { source } = error {
-                diagnostics.emit(&source.to_string());
+                diagnostics.emit(&source.text());
                 diagnostics.line(&Message::from(fixed!(
                     "[mokly/warning] Background sidecar preparation is disabled. Restart Serve."
                 )));
             } else {
-                diagnostics.emit(&error.to_string());
+                diagnostics.emit(&error.text());
             }
         }
     }

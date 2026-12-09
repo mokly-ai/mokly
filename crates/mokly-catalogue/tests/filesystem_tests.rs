@@ -44,7 +44,7 @@ fn local_paths_resolve_from_the_config_and_package_roots_need_a_manifest() {
     let CatalogueError::Config(issue) = error else {
         panic!()
     };
-    assert!(issue.message.contains("packageRoots[0]"));
+    assert!(issue.message.joined().contains("packageRoots[0]"));
 }
 
 #[test]
@@ -103,7 +103,8 @@ fn root_aliases_inside_the_repository_are_sources_but_outside_aliases_fail() {
     else {
         panic!()
     };
-    assert!(issue.message.contains("roots[0].dir") && issue.message.contains("outside repoRoot"));
+    let message = issue.message.joined();
+    assert!(message.contains("roots[0].dir") && message.contains("outside repoRoot"));
 }
 
 #[cfg(unix)]
@@ -167,7 +168,8 @@ fn root_physical_aliases_have_one_owner_and_local_stylesheets_cannot_escape() {
     else {
         panic!()
     };
-    assert!(issue.message.contains("stylesheets[0]") && issue.message.contains("outside repoRoot"));
+    let message = issue.message.joined();
+    assert!(message.contains("stylesheets[0]") && message.contains("outside repoRoot"));
 }
 
 #[cfg(unix)]

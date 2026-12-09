@@ -7,17 +7,17 @@
   It is the wider fix that the agent split off. Option B here is option D of
   its finding check.
 - **Location:**
-  - `crates/mokly-graph/src/document_store_metadata.rs:77-93`: `warning_code`,
-    the list of the warning codes that the render store can keep. `:96-123`:
+  - `crates/mokly-graph/src/document_store_metadata.rs:78-96`: `warning_code`,
+    the list of the warning codes that the render store can keep. `:98-127`:
     `StoredWarning::encode` and `StoredWarning::restore`, which pass each code
-    through that list. `:172-193`: `StoredMetadata::new`, which gives no
+    through that list. `:175-196`: `StoredMetadata::new`, which gives no
     stored record for a document with a code outside the list.
   - `crates/mokly-catalogue/src/diagnostic.rs`: `Warning`, whose `code` field
     is a `&'static str`, and `STORY_RENDER_FAILED`.
   - The warning producers in `crates/mokly-catalogue`, `crates/mokly-html`,
     `crates/mokly-render`, `crates/mokly-graph`, `crates/mokly-compare`, and
     `crates/mokly-cli`.
-  - The code comparisons, such as `crates/mokly-cli/src/build.rs:128`, which
+  - The code comparisons, such as `crates/mokly-cli/src/build.rs:138`, which
     leaves `base-dependencies` out of `--strict`.
   - `crates/mokly-graph/src/_tests_/document_persistence_tests.rs`: the disk
     round-trip test of stored document records.
@@ -43,7 +43,7 @@
     code as a string literal. Only `story-render-failed` has a constant,
     `STORY_RENDER_FAILED`.
   - The store writes each code as text. The store list turns the text back
-    into a `&'static str`. The list holds 12 codes, and each new code needs
+    into a `&'static str`. The list holds 14 codes, and each new code needs
     its own entry.
   - When a document carries a code outside the store list, the store keeps
     no record of the document. Serve then renders the document again after
@@ -97,6 +97,19 @@
   - Commit `104123bb7`, "perf(serve): reuse rendered documents after a
     restart (#394)", added the render store and its round-trip test of
     document records.
+- **Related:**
+  - `plans/follow-ups/restored-warnings-lose-fixed-words.md`: the same code,
+    the `StoredWarning` record and `warning_code`. Its option D, a typed
+    warning kind with one variant for each code, includes option C here. If
+    the user chooses D there, that change also closes this item. Neither
+    item waits for the other.
+  - `plans/follow-ups/compact-tier-packed-facts.md`: the same code. Its
+    option B changes `StoredMetadata::new` to read packed metadata, and the
+    options here change how that function keeps the warning codes. Whichever
+    lands second adapts to the first. Neither item waits for the other.
+  - `plans/follow-ups/producer-sentences-keep-second-copies.md`: a weak
+    link, the same class for diagnostic codes and producer sentences, which
+    keep literals in more than one place. Neither item waits for the other.
 - **Recommendation:** C. One type removes the second list, and the compiler
   rejects a misspelt code. B also removes the list, but each code stays free
   text. A misspelt code then passes the compiler, the store, and the code

@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::bundle_store::{BundleStoreMock, ReadMiss, ReadOutcome, WriteOutcome};
 use mokly_sidecar::error::Result;
@@ -27,8 +28,8 @@ use super::support::{CapturedPool, package_version, workspace};
 pub(super) struct Counts(pub(super) AtomicUsize);
 
 impl Diagnostics for Counts {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
     fn operation(&self, operation: Operation, _: u32) {
         if operation == Operation::Esbuild {

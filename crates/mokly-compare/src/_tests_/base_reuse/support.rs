@@ -7,6 +7,8 @@ use mokly_catalogue::config_types::{Config, ResolvedConfig};
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{RenderGeneration, RenderGenerationMock};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use unimock::{MockFn, Unimock, matching};
@@ -31,7 +33,7 @@ pub(super) fn warning() -> Warning {
     Warning {
         code: "base-dependencies",
         subject: WarningSubject::Configuration("mokly.config.json".into()),
-        message: "base dependency diagnostic".into(),
+        message: MessageText::from(fixed!("base dependency diagnostic")),
     }
 }
 

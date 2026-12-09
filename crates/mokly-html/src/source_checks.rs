@@ -5,6 +5,8 @@ use std::cell::RefCell;
 use mokly_catalogue::html_driver::TokenObserver;
 use mokly_catalogue::html_input::{DeliveredHtml, HtmlInput};
 use mokly_catalogue::html_tokens::{self, Error, Token, reserved_navigation_attribute};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
@@ -83,7 +85,9 @@ impl<'a> SourceChecks<'a> {
         {
             return Err(invalid(
                 Code::HtmlElement,
-                "page must start with <!doctype html> and contain one html, head and body element",
+                fixed!(
+                    "page must start with <!doctype html> and contain one html, head and body element"
+                ),
             ));
         }
         Ok(())
@@ -97,15 +101,17 @@ impl<'a> SourceChecks<'a> {
         match self.evidence.into_inner().violation {
             Some(Violation::ReservedNavigation) => Err(invalid(
                 Code::BuildInvalid,
-                "reserved navigation metadata in consumer output",
+                fixed!("reserved navigation metadata in consumer output"),
             )),
             Some(Violation::DuplicateNavigation(name)) => Err(invalid(
                 Code::BuildInvalid,
-                format!("duplicate navigation attribute {name}"),
+                MessageText::from(fixed!("duplicate navigation attribute ")).input(name),
             )),
             Some(Violation::DuplicateAttribute(name)) => Err(invalid(
                 Code::BuildInvalid,
-                format!("duplicate attribute {name} in consumer output"),
+                MessageText::from(fixed!("duplicate attribute "))
+                    .input(name)
+                    .fixed(fixed!(" in consumer output")),
             )),
             None => Ok(()),
         }

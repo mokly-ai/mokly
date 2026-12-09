@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use mokly_model::fixed;
+
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::fragment::Fragment;
@@ -19,7 +21,7 @@ pub(crate) fn close(
     let kind = match start.kind.as_str() {
         "output" => output_root.map(|path| RegionKind::Root { path: path.into() }),
         "instance" => {
-            let key = required(&start, "instance")?;
+            let key = required(&start, fixed!("instance"))?;
             let instance = fragment
                 .instances
                 .iter()
@@ -27,13 +29,16 @@ pub(crate) fn close(
                 .ok_or_else(|| {
                     invalid(
                         Code::BuildInvalid,
-                        "instance marker has no authenticated input record",
+                        fixed!("instance marker has no authenticated input record"),
                     )
                 })?;
-            if required(&start, "path")? != instance.component_id
-                || required(&start, "props")? != instance.props_key
+            if required(&start, fixed!("path"))? != instance.component_id
+                || required(&start, fixed!("props"))? != instance.props_key
             {
-                return Err(invalid(Code::BuildInvalid, "forged instance marker"));
+                return Err(invalid(
+                    Code::BuildInvalid,
+                    fixed!("forged instance marker"),
+                ));
             }
             Some(RegionKind::Instance {
                 path: instance.component_id.clone(),
@@ -53,7 +58,7 @@ pub(crate) fn close(
         }
         "ignore" => {
             if !ignore_ids.insert(start.id.clone()) {
-                return Err(invalid(Code::BuildInvalid, "duplicate ignore id"));
+                return Err(invalid(Code::BuildInvalid, fixed!("duplicate ignore id")));
             }
             Some(RegionKind::Ignore {
                 id: start.id.clone(),
@@ -61,7 +66,7 @@ pub(crate) fn close(
             })
         }
         "link" => {
-            let target = required(&start, "to")?;
+            let target = required(&start, fixed!("to"))?;
             let target = target.strip_prefix("mock:").unwrap_or(target);
             let (target, fragment) = target
                 .split_once('#')
@@ -71,7 +76,12 @@ pub(crate) fn close(
             control_roots::mark(&mut children, target, fragment)?;
             None
         }
-        _ => return Err(invalid(Code::BuildInvalid, "unknown fragment marker")),
+        _ => {
+            return Err(invalid(
+                Code::BuildInvalid,
+                fixed!("unknown fragment marker"),
+            ));
+        }
     };
     Ok(if let Some(kind) = kind {
         vec![Node::Region {

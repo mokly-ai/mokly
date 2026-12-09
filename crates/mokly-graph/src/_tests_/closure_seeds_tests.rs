@@ -59,7 +59,12 @@ fn a_stylesheet_seed_warns_once_for_the_view() {
 fn a_query_does_not_hide_a_stylesheet_seed() {
     let (_, warnings) = queue(ROUTE, &seeds(&["styles/theme.css?v=2"]));
     assert_eq!(warnings.len(), 1);
-    assert!(warnings[0].message.contains("\"styles/theme.css?v=2\""));
+    assert!(
+        warnings[0]
+            .message
+            .joined()
+            .contains("\"styles/theme.css?v=2\"")
+    );
 }
 
 #[test]

@@ -30,6 +30,7 @@ use mokly_graph::workers::ThreadWorkers;
 use mokly_html::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
 use mokly_html::error::{self, HtmlError};
 use mokly_html::fragment::DeferredFragments;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_source_interface::tree::SourceTree;
 use unimock::Unimock;
@@ -53,7 +54,7 @@ impl Composer for Renderer {
             return Err(HtmlError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Render,
-                    message: "Broken threw while rendering".into(),
+                    message: MessageText::new().input("Broken threw while rendering"),
                 },
             });
         }
@@ -235,7 +236,7 @@ pub(super) fn failure(error: &Error) -> (Vec<String>, Vec<(String, String, Strin
             (
                 warning.code.into(),
                 warning.printed_subject(),
-                warning.message.clone(),
+                warning.message.joined(),
             )
         })
         .collect();

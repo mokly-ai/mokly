@@ -4,10 +4,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use mokly_catalogue::config::relative;
-use mokly_cli::fixed;
 use mokly_cli::publication::command::BuildReporter;
 use mokly_cli::recovery_output;
 use mokly_cli::redaction::{Message, SafeText};
+use mokly_model::fixed;
 use mokly_model::output::artifact::Artifact;
 use mokly_publish::accounting::Receipt;
 

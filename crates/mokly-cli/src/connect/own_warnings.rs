@@ -11,11 +11,12 @@
 use std::fmt::Display;
 use std::io;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use runner_core::Error;
 
-use crate::fixed;
 use crate::output::{Style, warning_line};
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 
 use super::runner::mcp::McpFileError;
 

@@ -4,9 +4,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use mokly_cli::computed_values::ServeUrl;
-use mokly_cli::fixed;
 use mokly_cli::output::Reporter;
 use mokly_cli::redaction::SafeText;
+use mokly_model::fixed;
 
 use crate::terminal::Terminal;
 

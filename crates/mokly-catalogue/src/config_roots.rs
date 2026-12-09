@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{Node, SourceTree};
 
 use crate::config::{normalize, project, relative};
@@ -18,7 +20,7 @@ use crate::error::Result;
 /// One configured root before its existence check.
 struct Projected {
     /// The name of the root in messages, such as `parts[1].roots[0]`.
-    name: String,
+    name: MessageText,
     /// The index of the part of the root.
     part: usize,
     /// The authored root.
@@ -54,19 +56,23 @@ pub(crate) fn resolve(
     for ((part, config), base) in parts.iter().enumerate().zip(bases) {
         let roots = config.roots.clone().unwrap_or_else(|| vec![default_root()]);
         for (position, root) in roots.into_iter().enumerate() {
-            let name = part_setting(named, part, &format!("roots[{position}]"));
+            let field = MessageText::from(fixed!("roots["))
+                .input(position)
+                .fixed(fixed!("]"));
+            let name = part_setting(named, part, field);
             let directory = if root.dir.is_empty() {
                 None
             } else {
                 let path = normalize(&base.join(&root.dir));
                 directory_setting(&name, &root).lexical(&path, repo_root)?;
                 if !directories.insert(path.clone()) {
-                    return Err(invalid(format!(
-                        "{name}.dir: duplicate directory {}",
-                        root.dir
-                    )));
+                    return Err(invalid(
+                        name.fixed(fixed!(".dir: duplicate directory "))
+                            .input(&root.dir),
+                    ));
                 }
-                let node = project(tree, &path, &relative(&path, repo_root), identities)?;
+                let display = MessageText::new().input(relative(&path, repo_root));
+                let node = project(tree, &path, &display, identities)?;
                 Some((path, node))
             };
             projected.push(Projected {
@@ -84,7 +90,7 @@ pub(crate) fn resolve(
     let mut checked = checked.into_iter().peekable();
     let mut resolved = Vec::new();
     for ((part, config), base) in parts.iter().enumerate().zip(bases) {
-        let name = part_setting(named, part, "storybook");
+        let name = part_setting(named, part, fixed!("storybook"));
         let folder = storybook(tree, base, repo_root, name, config.storybook.as_ref())?;
         while let Some(root) = checked.next_if(|root| root.part == part) {
             resolved.push(root.resolved(&folder, repo_root));
@@ -138,7 +144,7 @@ fn storybook(
     tree: &dyn SourceTree,
     base: &Path,
     repo_root: &Path,
-    name: String,
+    name: MessageText,
     value: Option<&StorybookConfig>,
 ) -> Result<String> {
     match value {
@@ -150,9 +156,9 @@ fn storybook(
     }
 }
 
-fn directory_setting<'a>(name: &str, root: &'a RootConfig) -> DirectorySetting<'a> {
+fn directory_setting<'a>(name: &MessageText, root: &'a RootConfig) -> DirectorySetting<'a> {
     DirectorySetting {
-        name: format!("{name}.dir"),
+        name: name.clone().fixed(fixed!(".dir")),
         value: &root.dir,
         kind: DirectoryKind::Root,
     }

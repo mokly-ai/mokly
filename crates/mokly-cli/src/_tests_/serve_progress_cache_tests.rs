@@ -5,10 +5,11 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::{Fixed, Redactor, SafeText};
+use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_compare::cache_types::Reporter;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_server::changes::ChangeToken;
 use tokio::sync::Notify;
 use unimock::{MockFn, Unimock, matching};

@@ -74,7 +74,7 @@ async fn the_window_releases_each_outcome_once_every_earlier_render_ends() {
     let text = |outcome: &Result<Vec<Warning>>| match outcome {
         Ok(warnings) => warnings
             .iter()
-            .map(|warning| warning.message.clone())
+            .map(|warning| warning.message.joined())
             .collect(),
         Err(error) => error.to_string(),
     };
@@ -105,7 +105,7 @@ async fn the_window_releases_each_outcome_once_every_earlier_render_ends() {
                 .into_iter()
                 .filter(|held| (0..=*held).all(|earlier| ended.contains(&earlier)))
                 .map(|held| match held {
-                    1 => warning(&route(1)).message,
+                    1 => warning(&route(1)).message.joined(),
                     _ => failure(&route(held)).to_string(),
                 })
                 .collect();
@@ -143,10 +143,10 @@ async fn warnings_and_failures_report_once_per_view_in_catalogue_order() {
     assert_eq!(
         *events.lock().unwrap(),
         [
-            format!("{}, failed false", warning(&route(0)).message),
-            format!("{}, failed true", warning(&route(1)).message),
+            format!("{}, failed false", warning(&route(0)).message.joined()),
+            format!("{}, failed true", warning(&route(1)).message.joined()),
             format!("failed {render_failure}"),
-            format!("{}, failed false", warning(&route(2)).message),
+            format!("{}, failed false", warning(&route(2)).message.joined()),
         ]
     );
     assert_eq!(script.published.lock().unwrap().len(), 1);

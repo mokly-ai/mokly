@@ -1,7 +1,12 @@
 //! Bounded JSON traversal and exact JSON Pointer construction.
 
+use std::fmt;
+
 use serde_json::Value;
 use thiserror::Error;
+
+use crate::fixed;
+use crate::message_text::MessageText;
 
 /// Maximum nesting depth for schemas and props.
 pub const MAX_DEPTH: usize = 64;
@@ -12,14 +17,34 @@ pub const MAX_NODES: usize = 10_000;
 #[derive(Clone, Debug, Eq, PartialEq, Error)]
 pub enum DataViolation {
     /// Nested data exceeds the profile's depth.
-    #[error("exceeds {MAX_DEPTH} nesting levels")]
     Depth,
     /// Data exceeds the profile's traversal budget.
-    #[error("exceeds {MAX_NODES} visited nodes")]
     Nodes,
     /// An object declares a forbidden property name.
-    #[error("reserved property name")]
     ReservedKey,
+}
+
+impl DataViolation {
+    /// The text of the violation, as `Display` writes it: Mokly's words are
+    /// fixed, and each limit is input.
+    pub fn text(&self) -> MessageText {
+        match self {
+            Self::Depth => MessageText::from(fixed!("exceeds "))
+                .input(MAX_DEPTH)
+                .fixed(fixed!(" nesting levels")),
+            Self::Nodes => MessageText::from(fixed!("exceeds "))
+                .input(MAX_NODES)
+                .fixed(fixed!(" visited nodes")),
+            Self::ReservedKey => MessageText::from(fixed!("reserved property name")),
+        }
+    }
+}
+
+/// Writes [`DataViolation::text`].
+impl fmt::Display for DataViolation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.text().joined())
+    }
 }
 
 /// Append an escaped JSON Pointer segment.

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mokly_model::fixed;
 use mokly_sidecar::methods::ModuleResolution;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::postcss_evidence::Evidence;
@@ -56,7 +57,7 @@ pub(super) fn processor(pool: Arc<dyn SidecarPool>, tree: Arc<dyn SourceTree>) -
             context: "context".into(),
             dependency_roots: Vec::new(),
         },
-        modules: BTreeMap::from([("postcss.mjs".into(), "postcss".into())]),
+        modules: BTreeMap::from([("postcss.mjs".into(), fixed!("postcss").into())]),
         cache: Arc::new(Mutex::new(CssCache::default())),
         turns: Default::default(),
         module_digests: Default::default(),

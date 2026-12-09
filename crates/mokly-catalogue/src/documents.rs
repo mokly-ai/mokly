@@ -1,5 +1,8 @@
 //! Markdown metadata and title extraction; document rendering belongs to composition.
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::title_from_slug;
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use serde_json::{Map, Value};
@@ -20,10 +23,10 @@ pub(crate) fn parse(text: String, path: &str) -> Result<ParsedEntry, Issue> {
         let mut offset = header_offset;
         for (index, line) in header.lines().enumerate() {
             let location = at(path, &text, offset);
-            let failure = |reason: String| {
+            let failure = |reason: MessageText| {
                 Issue::new(
                     Code::DocumentFrontMatter,
-                    format!("{path}: front matter {reason}"),
+                    front_matter_message(path, reason),
                 )
                 .at(location.clone())
             };
@@ -31,19 +34,34 @@ pub(crate) fn parse(text: String, path: &str) -> Result<ParsedEntry, Issue> {
                 .split_once(':')
                 .filter(|(key, _)| !key.is_empty() && !key.chars().any(char::is_whitespace))
             else {
-                return Err(failure(format!("line {} is not \"key: value\"", index + 2)));
+                return Err(failure(
+                    MessageText::from(fixed!("line "))
+                        .input(index + 2)
+                        .fixed(fixed!(" is not \"key: value\"")),
+                ));
             };
-            if !matches!(key, "title" | "description" | "tags" | "path" | "movedFrom") {
-                return Err(failure(format!("unknown field {key}")));
-            }
+            let field = match key {
+                "title" => fixed!("title"),
+                "description" => fixed!("description"),
+                "tags" => fixed!("tags"),
+                "path" => fixed!("path"),
+                "movedFrom" => fixed!("movedFrom"),
+                _ => {
+                    return Err(failure(
+                        MessageText::from(fixed!("unknown field ")).input(key),
+                    ));
+                }
+            };
             if object.contains_key(key) {
-                return Err(failure(format!("repeated field {key}")));
+                return Err(failure(
+                    MessageText::from(fixed!("repeated field ")).fixed(field),
+                ));
             }
             let raw = raw.trim();
             let value = if raw.starts_with(['"', '[', '{']) {
                 match serde_json::from_str::<Value>(raw) {
                     Ok(value) => value,
-                    Err(_) => return Err(failure(type_reason(key))),
+                    Err(_) => return Err(failure(type_reason(field))),
                 }
             } else {
                 Value::String(raw.into())
@@ -54,7 +72,7 @@ pub(crate) fn parse(text: String, path: &str) -> Result<ParsedEntry, Issue> {
                     .is_some_and(|values| values.iter().all(Value::is_string)))
                 || (key != "tags" && !value.is_string())
             {
-                return Err(failure(type_reason(key)));
+                return Err(failure(type_reason(field)));
             }
             object.insert(key.into(), value);
             positions.insert(&format!("/{key}"), location);
@@ -83,11 +101,8 @@ pub(crate) fn parse(text: String, path: &str) -> Result<ParsedEntry, Issue> {
     let input: EntryInput = match serde_json::from_value(value.clone()) {
         Ok(input) => input,
         Err(error) => {
-            return Err(Issue::new(
-                Code::DocumentFrontMatter,
-                format!("{path}: front matter {error}"),
-            )
-            .at(at(path, &text, 0)));
+            let message = front_matter_message(path, MessageText::new().input(error));
+            return Err(Issue::new(Code::DocumentFrontMatter, message).at(at(path, &text, 0)));
         }
     };
     Ok(ParsedEntry {
@@ -100,15 +115,21 @@ pub(crate) fn parse(text: String, path: &str) -> Result<ParsedEntry, Issue> {
     })
 }
 
-fn type_reason(key: &str) -> String {
-    format!(
-        "{key} must be {}",
-        if key == "tags" {
-            "an array of strings"
-        } else {
-            "a string"
-        }
-    )
+/// The message of a front matter failure of a Markdown document: the path,
+/// then the reason.
+pub(crate) fn front_matter_message(path: &str, reason: MessageText) -> MessageText {
+    MessageText::new()
+        .input(path)
+        .fixed(fixed!(": front matter "))
+        .append(reason)
+}
+
+fn type_reason(field: Fixed) -> MessageText {
+    MessageText::from(field).fixed(if field.as_str() == "tags" {
+        fixed!(" must be an array of strings")
+    } else {
+        fixed!(" must be a string")
+    })
 }
 
 fn heading(body: &str) -> Option<String> {

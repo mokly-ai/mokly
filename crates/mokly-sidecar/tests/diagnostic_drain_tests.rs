@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError};
 use std::sync::{Arc, Mutex};
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::error::Result;
 use mokly_sidecar::pool_options::Launch;
@@ -20,12 +21,13 @@ struct Reporter {
 }
 
 impl Diagnostics for Reporter {
-    fn emit(&self, message: &str) {
+    fn emit(&self, message: &MessageText) {
+        let message = message.joined();
         if message == "é-tail" {
             self.tail.send(()).unwrap();
             self.resume.lock().unwrap().recv().unwrap();
         }
-        self.pieces.lock().unwrap().push(message.to_owned());
+        self.pieces.lock().unwrap().push(message);
     }
 }
 

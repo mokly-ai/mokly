@@ -2,6 +2,8 @@
 
 use mokly_catalogue::html_tokens::reserved_navigation_attribute;
 use mokly_catalogue::template_types::ignore_attribute_allowed;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
@@ -63,7 +65,9 @@ pub(crate) fn id(value: &str) -> Result<()> {
     {
         return Err(invalid(
             Code::HtmlElement,
-            format!("invalid ignore id {value:?}; use lowercase kebab-case"),
+            MessageText::from(fixed!("invalid ignore id "))
+                .input(format!("{value:?}"))
+                .fixed(fixed!("; use lowercase kebab-case")),
         ));
     }
     Ok(())

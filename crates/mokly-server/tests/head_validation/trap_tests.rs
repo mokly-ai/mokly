@@ -40,7 +40,7 @@ fn ignored_unavailable_target_appearance_revalidates_its_warning_and_membership(
                 .unwrap()
                 .warnings
                 .iter()
-                .map(|warning| warning.message.as_str())
+                .map(|warning| warning.message.joined())
                 .collect::<Vec<_>>(),
             ["icon checkout unavailable"]
         );

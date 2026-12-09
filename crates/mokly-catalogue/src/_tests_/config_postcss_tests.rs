@@ -37,7 +37,7 @@ fn assert_message(error: CatalogueError, expected: String) {
         panic!("{error}")
     };
     assert_eq!(issue.code, Code::ConfigInvalid);
-    assert_eq!(issue.message, expected);
+    assert_eq!(issue.message.joined(), expected);
 }
 
 #[test]

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 use std::sync::Arc;
 
+use mokly_model::fixed::Fixed;
 use mokly_model::prop_schema::Primitive;
 use serde_json::Number;
 
@@ -180,8 +181,8 @@ pub struct ExcludedProp {
 pub struct IgnoredStoryParameter {
     /// Dotted parameter path.
     pub path: String,
-    /// Warning reason text for this value.
-    pub reason: &'static str,
+    /// Warning reason text for this value, Mokly's words.
+    pub reason: Fixed,
 }
 
 /// A path reference or an imported definition handle.

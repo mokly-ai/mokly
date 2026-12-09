@@ -9,6 +9,8 @@ use std::sync::{Arc, Mutex};
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::error::Error;
 use mokly_sidecar::methods::{Call, ProcessCss};
 use mokly_sidecar::pool::SidecarPool;
@@ -33,7 +35,7 @@ pub(crate) struct PostCss {
     pub(crate) root: PathBuf,
     pub(crate) side: SideInputs,
     /// Each PostCSS module of the parts, with the name of its `postcss` setting in messages.
-    pub(crate) modules: BTreeMap<String, String>,
+    pub(crate) modules: BTreeMap<String, MessageText>,
     pub(crate) cache: Arc<Mutex<CssCache>>,
     /// One sidecar request of this context at a time, held outside the shared cache lock.
     pub(crate) turns: Turns,
@@ -230,16 +232,16 @@ impl PostCss {
     #[tracing::instrument(name = "css.postcss", skip_all, err)]
     fn process_css(&self, request: ProcessCss) -> Result<Css> {
         self.lease.begin_use();
-        let setting = self
-            .modules
-            .get(&request.postcss)
-            .map_or("postcss", String::as_str);
+        let setting = self.modules.get(&request.postcss);
         let result = match self.pool.request(Call::ProcessCss(request)) {
             Ok(result) => result.into_css(),
             Err(Error::Postcss { source }) => {
+                let setting = setting
+                    .cloned()
+                    .unwrap_or_else(|| MessageText::from(fixed!("postcss")));
                 return Err(RenderError::Css {
                     source: CssError::Runtime {
-                        source: source.diagnostic_for(setting),
+                        source: source.diagnostic_for(&setting),
                     },
                 });
             }

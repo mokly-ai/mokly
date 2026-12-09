@@ -1,8 +1,9 @@
 //! Reporter precedence, redaction, glyph and width behaviour.
 
+use mokly_model::fixed;
+
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::fixed;
 use crate::output::{Mode, Reporter, Style, select};
 use crate::parsing::{ParseError, parse};
 use crate::redaction::{Message, Redactor};

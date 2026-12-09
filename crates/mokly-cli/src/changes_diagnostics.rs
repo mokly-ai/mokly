@@ -5,14 +5,16 @@ use mokly_catalogue::error::CatalogueError;
 use mokly_compare::error::Error;
 use mokly_git::error;
 use mokly_graph::error::GraphError;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BUILD_CANCELLED, BuildChanges};
+use crate::build::BuildChanges;
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Fixed, LineFeeds, Message, Redactor, SafeText};
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors::{self, issue_text};
 
 const SCRIPTS_HINT: Fixed = fixed!(
@@ -55,7 +57,7 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             .collect(),
         _ => vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
-            message: Message::new().input(error),
+            message: Message::new().text(&error.text()),
         }],
     };
     append_scripts_hint(error, &mut diagnostics);
@@ -187,10 +189,10 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         Error::SourceFailure { source } => failure_detail(source, mode),
         Error::Catalogue {
             source: CatalogueError::Runtime { source },
-        } => Message::new().input(&source.message),
+        } => Message::new().text(&source.message),
         Error::Graph { source } => graph_detail(source),
         Error::Cancelled => Message::from(BUILD_CANCELLED),
-        _ => Message::new().input(error),
+        _ => Message::new().text(&error.text()),
     };
     if mode == Mode::Plain {
         with_scripts_hint(error, detail)
@@ -250,3 +252,7 @@ fn with_scripts_hint(error: &Error, detail: Message) -> Message {
 #[cfg(test)]
 #[path = "_tests_/scripts_hint_tests.rs"]
 mod scripts_hint_tests;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_text_tests.rs"]
+mod comparison_text_tests;

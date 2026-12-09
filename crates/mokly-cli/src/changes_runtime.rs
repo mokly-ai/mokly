@@ -7,7 +7,6 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildError;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::fixed;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
@@ -30,6 +29,7 @@ use mokly_git::repository::{GitRepositories, Repositories};
 use mokly_git::system::SystemRunner;
 use mokly_git::tree::Limits;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_static::fingerprint::InputTree;
 

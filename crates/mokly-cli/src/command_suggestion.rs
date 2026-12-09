@@ -1,7 +1,7 @@
 //! Suggest the public command closest to an unknown command.
 
-use crate::fixed;
-use crate::redaction::Fixed;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 /// Return the public command closest to `candidate` when it is at most three
 /// single-character edits away and no other command is as close.

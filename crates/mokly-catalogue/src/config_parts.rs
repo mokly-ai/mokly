@@ -4,6 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{Node, SourceTree};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +19,13 @@ use crate::config_validation::invalid;
 use crate::error::Result;
 
 /// The part fields, in the order in which the shape check names them.
-const PART_FIELDS: [&str; 5] = ["roots", "renderer", "postcss", "stylesheets", "storybook"];
+const PART_FIELDS: [Fixed; 5] = [
+    fixed!("roots"),
+    fixed!("renderer"),
+    fixed!("postcss"),
+    fixed!("stylesheets"),
+    fixed!("storybook"),
+];
 
 /// One product of a catalogue: its base folder and its own setup.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
@@ -71,20 +80,24 @@ pub(crate) fn shape(value: &Value) -> Result<()> {
     }
     match PART_FIELDS
         .into_iter()
-        .find(|field| value.get(field).is_some())
+        .find(|field| value.get(field.as_str()).is_some())
     {
-        Some(field) => Err(invalid(format!(
-            "{field}: a configuration with parts sets this field in a part, not at the top level"
-        ))),
+        Some(field) => Err(invalid(MessageText::from(field).fixed(fixed!(
+            ": a configuration with parts sets this field in a part, not at the top level"
+        )))),
         None => Ok(()),
     }
 }
 
 /// The name of a part field in messages: the field in the flat shape, and
-/// `parts[{part}].{field}` in the parts shape.
-pub(crate) fn part_setting(parts: bool, part: usize, field: &str) -> String {
+/// `parts[{part}].{field}` in the parts shape. Mokly's words are fixed: the
+/// part number is input, and the field keeps its parts.
+pub(crate) fn part_setting(parts: bool, part: usize, field: impl Into<MessageText>) -> MessageText {
     if parts {
-        format!("parts[{part}].{field}")
+        MessageText::from(fixed!("parts["))
+            .input(part)
+            .fixed(fixed!("]."))
+            .append(field.into())
     } else {
         field.into()
     }
@@ -109,7 +122,9 @@ pub(crate) fn bases(
             continue;
         };
         let setting = DirectorySetting {
-            name: format!("parts[{index}].dir"),
+            name: MessageText::from(fixed!("parts["))
+                .input(index)
+                .fixed(fixed!("].dir")),
             value,
             kind: DirectoryKind::Part,
         };
@@ -158,13 +173,16 @@ impl ResolvedConfig {
 
     /// The name of a configured root in messages, such as `roots[0]` in the
     /// flat shape or `parts[1].roots[0]` in the parts shape.
-    pub(crate) fn root_setting(&self, configured: usize) -> String {
+    pub(crate) fn root_setting(&self, configured: usize) -> MessageText {
         let (part, position) = self.configured_root(configured);
-        self.part_setting(part, &format!("roots[{position}]"))
+        let field = MessageText::from(fixed!("roots["))
+            .input(position)
+            .fixed(fixed!("]"));
+        self.part_setting(part, field)
     }
 
     /// The name of a field of a part in messages.
-    pub(crate) fn part_setting(&self, part: usize, field: &str) -> String {
+    pub(crate) fn part_setting(&self, part: usize, field: impl Into<MessageText>) -> MessageText {
         part_setting(self.input.parts.is_some(), part, field)
     }
 

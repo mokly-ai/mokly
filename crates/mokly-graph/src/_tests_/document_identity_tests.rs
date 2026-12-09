@@ -3,6 +3,7 @@
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::parse;
 use mokly_html::tree::Node;
+use mokly_model::fixed;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::cache::Artifact;
@@ -37,7 +38,7 @@ fn compound_identities_cover_each_retained_metadata_group_and_private_tree_annot
                 "resources" => document.resources.push("second.svg".into()),
                 "components" => document.components.push("second".into()),
                 "links" => document.links[0].fragment = None,
-                "warnings" => document.warnings[0].message.push_str(" changed"),
+                "warnings" => document.warnings[0].message.push_fixed(fixed!(" changed")),
                 "style owners" => {
                     let Node::Element(element) = &mut document.tree[0] else {
                         panic!("paragraph")

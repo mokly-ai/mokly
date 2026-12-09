@@ -58,7 +58,7 @@ pub(crate) fn owned(view: &ImmutableView, warnings: &[Warning]) -> usize {
         + warnings
             .iter()
             .map(|warning| {
-                warning.message.len()
+                warning.message.heap_bytes()
                     + match &warning.subject {
                         WarningSubject::Route(value)
                         | WarningSubject::Entry(value)

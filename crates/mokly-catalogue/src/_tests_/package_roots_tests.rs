@@ -59,7 +59,7 @@ fn message(tree: &Unimock, roots: &[&str]) -> String {
     let CatalogueError::Config(issue) = validate_inputs(tree, &config(roots)).unwrap_err() else {
         panic!()
     };
-    issue.message
+    issue.message.joined()
 }
 
 #[test]

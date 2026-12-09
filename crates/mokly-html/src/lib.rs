@@ -39,6 +39,7 @@ mod control_roots;
 mod control_tiers;
 mod document_style;
 mod elements;
+mod error_text;
 mod expansion;
 mod forwarded_slots;
 mod fragment_rebase;

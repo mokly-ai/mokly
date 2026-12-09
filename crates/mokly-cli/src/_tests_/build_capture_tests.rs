@@ -12,6 +12,8 @@ use mokly_graph::types::{
     ComparisonCapture, GraphFactory, GraphFactoryMock, RenderGeneration, RenderGenerationMock,
     RenderGraph, RenderGraphMock, RenderSummary,
 };
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::build::{BuildService, CatalogueBuild};
@@ -152,7 +154,7 @@ fn prepare_keeps_source_rendering_when_head_capture_falls_back() {
     let warning = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "unused".into(),
+        message: MessageText::from(fixed!("unused")),
     };
     let loader = Arc::new(Unimock::new(
         ConfigLoaderMock::load

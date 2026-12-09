@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use mokly_html::composition::Composed;
 use mokly_html::serialize;
 use mokly_html::tree::{self, Node};
+use mokly_model::fixed;
 use mokly_model::usage::{CatalogueUsage, ComponentRangeTarget};
 use serde::Serialize;
 
@@ -125,8 +126,11 @@ fn links(
     while let Some(node) = pending.pop() {
         match node {
             Node::Element(element) => {
-                for attribute in ["data-mokly-frame-probe", "data-mokly-frame-probe-link"] {
-                    if element.get(attribute).is_some() {
+                for attribute in [
+                    fixed!("data-mokly-frame-probe"),
+                    fixed!("data-mokly-frame-probe-link"),
+                ] {
+                    if element.get(attribute.as_str()).is_some() {
                         return Err(Error::FrameProbe {
                             route: route.into(),
                             reason: FrameProbeFailure::Reserved { attribute },

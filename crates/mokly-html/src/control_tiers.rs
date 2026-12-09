@@ -1,11 +1,44 @@
 //! Accessible placement tiers for catalogue controls.
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::tree::Element;
 
 pub(crate) struct Tier {
     pub(crate) error: bool,
-    pub(crate) feature: String,
-    pub(crate) reason: &'static str,
+    /// The element and the attribute that make the tier, such as
+    /// `<div role="button">`: the names and the value are authored, and the
+    /// attribute name is Mokly's word unless it is an event handler.
+    pub(crate) feature: MessageText,
+    pub(crate) reason: Fixed,
+}
+
+/// What the feature of a tier shows besides the element name.
+enum Shown<'a> {
+    /// The element alone.
+    Element,
+    /// An authored inline event handler attribute, without its value.
+    Handler(&'a str),
+    /// An attribute that Mokly checks, with its value.
+    Attribute(Fixed),
+}
+
+impl Tier {
+    /// The words for a control inside this tier, such as
+    /// `MockLink child control is inside <label>`.
+    pub(crate) fn inside(&self) -> MessageText {
+        MessageText::from(fixed!("MockLink child control is inside ")).append(self.feature.clone())
+    }
+
+    /// The words for this tier inside a control, with its reason.
+    pub(crate) fn contained(&self) -> MessageText {
+        MessageText::from(fixed!("MockLink child control contains "))
+            .append(self.feature.clone())
+            .fixed(fixed!("; "))
+            .fixed(self.reason)
+    }
 }
 
 const INTERACTIVE_ROLES: &[&str] = &[
@@ -39,22 +72,37 @@ const STRUCTURAL_ROLES: &[&str] = &[
 
 pub(crate) fn ancestor(element: &Element) -> Option<Tier> {
     if matches!(element.name.as_str(), "a" | "area") {
-        return Some(tier(element, true, None, ""));
+        return Some(tier(element, true, Shown::Element, fixed!("")));
     }
     if editable(element) {
-        return Some(tier(element, true, Some("contenteditable"), ""));
+        return Some(tier(
+            element,
+            true,
+            Shown::Attribute(fixed!("contenteditable")),
+            fixed!(""),
+        ));
     }
     if matches!(
         element.name.as_str(),
         "button" | "label" | "summary" | "object"
     ) {
-        return Some(tier(element, false, None, ""));
+        return Some(tier(element, false, Shown::Element, fixed!("")));
     }
     if media(element) {
-        return Some(tier(element, false, Some("controls"), ""));
+        return Some(tier(
+            element,
+            false,
+            Shown::Attribute(fixed!("controls")),
+            fixed!(""),
+        ));
     }
     if role(element, INTERACTIVE_ROLES) {
-        return Some(tier(element, false, Some("role"), ""));
+        return Some(tier(
+            element,
+            false,
+            Shown::Attribute(fixed!("role")),
+            fixed!(""),
+        ));
     }
     None
 }
@@ -74,62 +122,68 @@ pub(crate) fn descendant(element: &Element) -> Option<Tier> {
             | "object"
             | "embed"
     ) {
-        return Some(tier(
-            element,
-            true,
-            None,
-            "remove the nested interactive element",
-        ));
+        return Some(nested_control(element));
     }
     if editable(element) {
         return Some(tier(
             element,
             true,
-            Some("contenteditable"),
-            "remove the nested interactive element",
+            Shown::Attribute(fixed!("contenteditable")),
+            fixed!("remove the nested interactive element"),
         ));
     }
     if media(element) {
         return Some(tier(
             element,
             true,
-            Some("controls"),
-            "remove the nested interactive element",
+            Shown::Attribute(fixed!("controls")),
+            fixed!("remove the nested interactive element"),
         ));
     }
     if role(element, INTERACTIVE_ROLES) {
         return Some(tier(
             element,
             true,
-            Some("role"),
-            "remove the nested interactive element",
+            Shown::Attribute(fixed!("role")),
+            fixed!("remove the nested interactive element"),
         ));
     }
     if let Some(attribute) = element.attributes.iter().find(|a| a.name.starts_with("on")) {
         return Some(tier(
             element,
             true,
-            Some(&attribute.name),
-            "remove the inline event handler",
+            Shown::Handler(&attribute.name),
+            fixed!("remove the inline event handler"),
         ));
     }
     if role(element, STRUCTURAL_ROLES) {
         return Some(tier(
             element,
             false,
-            Some("role"),
-            "the role does not belong inside a link",
+            Shown::Attribute(fixed!("role")),
+            fixed!("the role does not belong inside a link"),
         ));
     }
     if element.get("tabindex").is_some() {
         return Some(tier(
             element,
             false,
-            Some("tabindex"),
-            "the link has an extra focus stop",
+            Shown::Attribute(fixed!("tabindex")),
+            fixed!("the link has an extra focus stop"),
         ));
     }
     None
+}
+
+/// The tier of an interactive element, or of another control, inside a
+/// control.
+pub(crate) fn nested_control(element: &Element) -> Tier {
+    tier(
+        element,
+        true,
+        Shown::Element,
+        fixed!("remove the nested interactive element"),
+    )
 }
 
 fn editable(element: &Element) -> bool {
@@ -148,13 +202,14 @@ fn role(element: &Element, roles: &[&str]) -> bool {
     })
 }
 
-fn tier(element: &Element, error: bool, attribute: Option<&str>, reason: &'static str) -> Tier {
-    let feature = match attribute {
-        None => format!("<{}>", element.name),
-        Some(name) if name.starts_with("on") => format!("<{} {name}>", element.name),
-        Some(name) => {
+fn tier(element: &Element, error: bool, shown: Shown<'_>, reason: Fixed) -> Tier {
+    let feature = MessageText::from(fixed!("<")).input(&element.name);
+    let feature = match shown {
+        Shown::Element => feature.fixed(fixed!(">")),
+        Shown::Handler(name) => feature.fixed(fixed!(" ")).input(name).fixed(fixed!(">")),
+        Shown::Attribute(name) => {
             let value = element
-                .get(name)
+                .get(name.as_str())
                 .unwrap_or("")
                 .split_whitespace()
                 .collect::<Vec<_>>()
@@ -171,7 +226,12 @@ fn tier(element: &Element, error: bool, attribute: Option<&str>, reason: &'stati
                     }
                 })
                 .collect();
-            format!("<{} {name}=\"{value}\">", element.name)
+            feature
+                .fixed(fixed!(" "))
+                .fixed(name)
+                .fixed(fixed!("=\""))
+                .input(value)
+                .fixed(fixed!("\">"))
         }
     };
     Tier {

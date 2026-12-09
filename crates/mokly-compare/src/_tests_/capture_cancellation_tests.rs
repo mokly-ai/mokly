@@ -10,6 +10,8 @@ use mokly_graph::error::GraphError;
 use mokly_graph::key::{NodeKind, key};
 use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock, RenderSummary};
 use mokly_model::axes::ColorScheme;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -32,7 +34,7 @@ fn a_retained_capture_forwards_cancellation_to_its_source() {
                 .returns(Err(GraphError::Runtime {
                     source: RuntimeDiagnostic {
                         code: RuntimeCode::Cancelled,
-                        message: "source cancelled".into(),
+                        message: MessageText::from(fixed!("source cancelled")),
                     },
                 })),
             RenderGenerationMock::prepare_render_reuse
@@ -96,7 +98,7 @@ fn cancellation_between_views_returns_the_error_without_encoding_a_later_view() 
                         Err(GraphError::Runtime {
                             source: RuntimeDiagnostic {
                                 code: RuntimeCode::Cancelled,
-                                message: "capture cancelled".into(),
+                                message: MessageText::from(fixed!("capture cancelled")),
                             },
                         })
                     } else {

@@ -4,6 +4,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 use serde_json::Value;
 
@@ -19,13 +21,19 @@ use crate::error::{CatalogueError, Result};
 /// check, so that the path message of its setting wins over the schema's.
 pub(crate) fn shape(value: &Value) -> Result<()> {
     let parts = value.get("parts").and_then(Value::as_array);
-    let values = std::iter::once(("postcss".to_owned(), value.get("postcss"))).chain(
-        parts
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .map(|(index, part)| (format!("parts[{index}].postcss"), part.get("postcss"))),
-    );
+    let values = std::iter::once((MessageText::from(fixed!("postcss")), value.get("postcss")))
+        .chain(
+            parts
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(index, part)| {
+                    let setting = MessageText::from(fixed!("parts["))
+                        .input(index)
+                        .fixed(fixed!("].postcss"));
+                    (setting, part.get("postcss"))
+                }),
+        );
     for (setting, value) in values {
         let Some(value) = value else {
             continue;
@@ -48,7 +56,7 @@ pub(crate) fn validate_part(
     part: usize,
     value: &str,
 ) -> Result<Option<ProjectedInput>> {
-    let setting = config.part_setting(part, "postcss");
+    let setting = config.part_setting(part, fixed!("postcss"));
     if value.is_empty()
         || invalid_path_text(value)
         || value.contains(':')
@@ -96,25 +104,39 @@ impl ResolvedConfig {
 
     /// The name in messages of the `postcss` setting that names a resolved PostCSS
     /// module: the setting of the first part, in configuration order, with that
-    /// module, such as `parts[1].postcss` in the parts shape.
-    pub fn postcss_setting(&self, module: &str) -> String {
+    /// module, such as `parts[1].postcss` in the parts shape. The words of the
+    /// setting are fixed, and the part index is input.
+    pub fn postcss_setting(&self, module: &str) -> MessageText {
         let part = (0..self.part_count())
             .find(|part| self.part_postcss(*part) == Some(module))
             .unwrap_or_default();
-        self.part_setting(part, "postcss")
+        self.part_setting(part, fixed!("postcss"))
     }
 }
 
-fn path_error(setting: &str, value: &str) -> CatalogueError {
-    invalid(format!(
-        "{setting} must name a base-folder-relative module inside repoRoot: {value}; choose an existing .ts, .mts, .js, .mjs or .cjs file"
-    ))
+fn path_error(setting: &MessageText, value: &str) -> CatalogueError {
+    invalid(
+        setting
+            .clone()
+            .fixed(fixed!(
+                " must name a base-folder-relative module inside repoRoot: "
+            ))
+            .input(value)
+            .fixed(fixed!(
+                "; choose an existing .ts, .mts, .js, .mjs or .cjs file"
+            )),
+    )
 }
 
-fn file_error(setting: &str, value: &str) -> CatalogueError {
-    invalid(format!(
-        "{setting} module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: {value}"
-    ))
+fn file_error(setting: &MessageText, value: &str) -> CatalogueError {
+    invalid(
+        setting
+            .clone()
+            .fixed(fixed!(
+                " module must be an existing regular .ts, .mts, .js, .mjs or .cjs file inside repoRoot: "
+            ))
+            .input(value),
+    )
 }
 
 #[cfg(test)]

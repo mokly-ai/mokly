@@ -762,6 +762,10 @@ dependencies, and no test uses the internet.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed failure of base
   preparation and its IO boundaries, and `Error::Base` records whether a
   tier-two install with lifecycle scripts off came before the failure.
+  [`src/error_text.rs`](./src/error_text.rs) gives `Error::text` and the text
+  of its internal error as a `MessageText` of `mokly-model`: the crate tag
+  and Mokly's words are fixed parts, and each value is an input part. Their
+  `Display` prints the joined text.
 
 ### Related Docs
 

@@ -4,6 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use mokly_model::fixed;
+
 use crate::composition::Engine;
 use crate::context::Context;
 use crate::diagnostic_code::Code;
@@ -23,14 +25,14 @@ impl Engine<'_> {
         {
             let name = element
                 .get("name")
-                .ok_or_else(|| invalid(Code::HtmlSlot, "slot placeholder has no name"))?
+                .ok_or_else(|| invalid(Code::HtmlSlot, fixed!("slot placeholder has no name")))?
                 .to_owned();
             if element.get("token") != placeholders.borrow().tokens.get(&name).map(String::as_str)
                 || !element.children.is_empty()
             {
                 return Err(invalid(
                     Code::HtmlSlot,
-                    "unknown or forged slot placeholder",
+                    fixed!("unknown or forged slot placeholder"),
                 ));
             }
             let mut nested = context.as_ref().clone();
@@ -40,7 +42,7 @@ impl Engine<'_> {
                 _ => {
                     return Err(invalid(
                         Code::HtmlSlot,
-                        "slot placeholder has an invalid ignore scope",
+                        fixed!("slot placeholder has an invalid ignore scope"),
                     ));
                 }
             };

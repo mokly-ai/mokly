@@ -7,6 +7,8 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use mokly_model::fixed;
+
 use crate::error::{Error, IoResult, Result};
 use crate::file_read;
 
@@ -68,7 +70,7 @@ impl Files for SystemFiles {
         let metadata = match fs::symlink_metadata(path) {
             Ok(value) => value,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-            result => result.at("stat", path)?,
+            result => result.at(fixed!("stat"), path)?,
         };
         Ok(Some(if metadata.file_type().is_symlink() {
             Entry::Unsafe
@@ -103,14 +105,14 @@ impl Files for SystemFiles {
                         return Err(Error::Destination { path: path.into() });
                     }
                 }
-                result => return result.at("resolve", path),
+                result => return result.at(fixed!("resolve"), path),
             }
         }
     }
     fn children(&self, path: &Path) -> Result<Vec<PathBuf>> {
         let mut children = Vec::new();
-        for child in fs::read_dir(path).at("list", path)? {
-            children.push(child.at("list child", path)?.path());
+        for child in fs::read_dir(path).at(fixed!("list"), path)? {
+            children.push(child.at(fixed!("list child"), path)?.path());
         }
         children.sort();
         Ok(children)
@@ -123,7 +125,7 @@ impl Files for SystemFiles {
         file_read::open(path)?
             .take(limit as u64 + 1)
             .read_to_end(&mut bytes)
-            .at("read", path)?;
+            .at(fixed!("read"), path)?;
         if bytes.len() > limit {
             return Err(Error::Unexpected { path: path.into() });
         }
@@ -133,27 +135,31 @@ impl Files for SystemFiles {
         file_read::hash(path)
     }
     fn link(&self, path: &Path) -> Result<PathBuf> {
-        fs::read_link(path).at("read symlink", path)
+        fs::read_link(path).at(fixed!("read symlink"), path)
     }
     fn mkdir(&self, path: &Path) -> Result<()> {
-        fs::create_dir(path).at("create directory", path)
+        fs::create_dir(path).at(fixed!("create directory"), path)
     }
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<()> {
-        create_file(path)?.write_all(bytes).at("write", path)
+        create_file(path)?
+            .write_all(bytes)
+            .at(fixed!("write"), path)
     }
     fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
         Ok(Box::new(create_file(path)?))
     }
     fn unlink(&self, path: &Path) -> Result<()> {
-        fs::remove_file(path).at("unlink", path)
+        fs::remove_file(path).at(fixed!("unlink"), path)
     }
     fn rmdir(&self, path: &Path) -> Result<()> {
-        fs::remove_dir(path).at("remove directory", path)
+        fs::remove_dir(path).at(fixed!("remove directory"), path)
     }
     fn remove_stage(&self, path: &Path) -> Result<()> {
         match self.entry(path)? {
             None => Ok(()),
-            Some(Entry::Directory(_)) => fs::remove_dir_all(path).at("remove private stage", path),
+            Some(Entry::Directory(_)) => {
+                fs::remove_dir_all(path).at(fixed!("remove private stage"), path)
+            }
             Some(_) => Err(Error::Unexpected { path: path.into() }),
         }
     }
@@ -164,7 +170,7 @@ fn create_file(path: &Path) -> Result<fs::File> {
         .write(true)
         .create_new(true)
         .open(path)
-        .at("create file", path)
+        .at(fixed!("create file"), path)
 }
 
 #[cfg(unix)]

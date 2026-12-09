@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the blocked wider fix of finding 20.
-- **Location:** `Cargo.toml:73-75`, the `[workspace.lints.rust]` table, which 31 of the 49 crates under `crates/` take through `[lints] workspace = true`. `xtask/Cargo.toml`, which does not take the workspace lints. `xtask/src/check/commands.rs:124-157`, the steps of the repository suite in `repository_checks`, where a new tool step would go beside `repository-ratchets.mjs` at `:154`. `docs/protocol/verification-ratchets.md`, where the requirement of a new check belongs.
+- **Location:** `Cargo.toml:81-83`, the `[workspace.lints.rust]` table, which 31 of the 49 crates under `crates/` take through `[lints] workspace = true`. `xtask/Cargo.toml`, which does not take the workspace lints. `xtask/src/check/commands.rs:124-157`, the steps of the repository suite in `repository_checks`, where a new tool step would go beside `repository-ratchets.mjs` at `:154`. `docs/protocol/verification-ratchets.md`, where the requirement of a new check belongs.
 - **Reason:** Each fix adds a lint or a gate step, and only the user can approve a new gate.
 
 - **Source:** Review.
@@ -29,6 +29,7 @@
 - **Previous examples:** `ts-rs` in `xtask/Cargo.toml`, added by commit `a0fa66d45` and removed by commit `d1ccdd987`.
 - **Related:**
   - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class, dead Rust code that no check finds, for public items. Both add a Rust check to the repository suite, so one answer of the user can settle both. Neither item waits for the other.
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): the same workspace lint table. Its option D opts the Mokly crates into the Clippy rules of that table, as option C here gives the crates without `[lints] workspace = true` one setting. One answer of the user can settle both. Neither item waits for the other.
   - [rust-audit-tool-yanked-lock.md](./rust-audit-tool-yanked-lock.md): a weak link. It concerns the reviewed lock of the pinned `cargo-audit` tool, the setup that option B copies for its own tool. Neither item waits for the other.
 - **Recommendation:** C. It needs no new tool and covers every crate, while B adds a tool with its own false results.
 - **Action:** ask the user, because C and B add a new gate check, and only the user can add one.

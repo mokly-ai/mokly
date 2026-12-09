@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{ComponentRangeRecord, ComponentRangeTarget};
 
 use crate::diagnostic_code::Code;
@@ -23,7 +25,7 @@ fn ignores(nodes: &[Node], active: bool, ids: &mut BTreeSet<String>) -> Result<(
                 {
                     return Err(invalid(
                         Code::HtmlElement,
-                        format!("duplicate ignore id {id}"),
+                        MessageText::from(fixed!("duplicate ignore id ")).input(id),
                     ));
                 }
                 if active
@@ -34,7 +36,7 @@ fn ignores(nodes: &[Node], active: bool, ids: &mut BTreeSet<String>) -> Result<(
                 {
                     return Err(invalid(
                         Code::HtmlElement,
-                        "an ignore region cannot enclose an instance or slot boundary",
+                        fixed!("an ignore region cannot enclose an instance or slot boundary"),
                     ));
                 }
                 pending.extend(children.iter().rev().map(|node| (node, active || ignored)));

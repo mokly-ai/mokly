@@ -1,4 +1,8 @@
 //! Typed failures of base preparation and its IO boundaries.
+//!
+//! The text of each error is `Error::text` in `error_text.rs`: the crate tag
+//! and Mokly's words as fixed parts, and the values as input parts.
+//! `Display` writes the same text, so each sentence has one copy.
 
 use std::io;
 use std::path::PathBuf;
@@ -14,7 +18,6 @@ pub type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Error)]
 pub enum Error {
     /// A bounded source operation cannot classify this path.
-    #[error("[mokly-compare/limit] {path}: {source}")]
     Limit {
         /// Requested source path or root.
         path: String,
@@ -22,13 +25,11 @@ pub enum Error {
         source: error::Error,
     },
     /// Original Git IO failure retained while the authoring layer emits its diagnostics.
-    #[error("[mokly-compare/source] {source}")]
     SourceFailure {
         /// Typed original adapter error.
         source: Arc<Error>,
     },
     /// Historical source validation failed at a named immutable base.
-    #[error("[mokly-compare/base] base {commit}: {source}")]
     Base {
         /// Pinned historical commit.
         commit: String,
@@ -38,82 +39,65 @@ pub enum Error {
         source: Box<Error>,
     },
     /// Catalogue configuration or historical sources failed current validation.
-    #[error("[mokly-compare/catalogue] {source}")]
     Catalogue {
         /// Original validation diagnostics.
         source: mokly_catalogue::error::CatalogueError,
     },
     /// A rendered document or resource failed validation.
-    #[error("[mokly-compare/render] {source}")]
     Graph {
         /// Original graph diagnostics.
         source: mokly_graph::error::GraphError,
     },
     /// The static output could not write or read a provisional view record.
-    #[error("[mokly-compare/output] {source}")]
     ViewOutput {
         /// The sink's original output error.
         source: Box<dyn std::error::Error + Send + Sync>,
     },
     /// The selected package manager executable could not be started.
-    #[error("[mokly-compare/install] package manager is unavailable")]
     CommandUnavailable,
     /// A local package path leaves the repository source root.
-    #[error("[mokly-compare/dependencies] local package is outside the repository: {path:?}")]
     LocalOutside {
         /// Rejected authored specification.
         path: String,
     },
     /// A package-manager pipe exceeded its capture budget.
-    #[error("[mokly-compare/install] command output exceeds 1 MiB per stream")]
     CommandOutputLimit,
     /// Git source data could not be read.
-    #[error("[mokly-compare/git] {source}")]
     Git {
         /// Original typed Git failure.
         source: error::Error,
     },
     /// Preparation was cancelled by its generation owner.
-    #[error("[mokly-compare/base] preparation cancelled")]
     Cancelled,
     /// The cache cannot hold this entry alongside active leases.
-    #[error("[mokly-compare/cache] cache exceeds its {limit}-byte bound")]
     CacheLimit {
         /// Maximum retained bytes.
         limit: u64,
     },
     /// Cache path or metadata is unsafe.
-    #[error("[mokly-compare/cache] unsafe cache path {path:?}")]
     UnsafeCache {
         /// Rejected filesystem path.
         path: PathBuf,
     },
     /// Package-manager command is unavailable or failed.
-    #[error("[mokly-compare/install] package manager exited with status {status:?}")]
     InstallFailed {
         /// Exit status, absent if the manager could not start.
         status: Option<i32>,
     },
     /// The dependency install reached its deadline.
-    #[error("[mokly-compare/install] dependency install reached its time limit")]
     InstallTimeout,
     /// No supported manager or lockfile is available.
-    #[error("[mokly-compare/install] unsupported package manager or lockfile")]
     UnsupportedManager,
     /// The available executable cannot use the requested manager dialect or pin.
-    #[error("[mokly-compare/install] package manager version unsupported")]
     UnsupportedVersion,
     /// The sidecar has no Yarn Plug'n'Play resolver.
-    #[error("[mokly-compare/install] Yarn Plug'n'Play is unsupported")]
     YarnPnp,
     /// A requested dependency input was not a regular confined source.
-    #[error("[mokly-compare/dependencies] invalid dependency input {path:?}")]
     InvalidInput {
         /// Repository-relative input.
         path: String,
     },
     /// Adapter failure with a preserved source type.
-    #[error("[mokly-compare/internal] {0}")]
     Internal(#[from] InternalError),
 }
 
@@ -121,37 +105,31 @@ pub enum Error {
 #[derive(Debug, Error)]
 pub enum InternalError {
     /// A before-view projection requires usage from an earlier view read.
-    #[error("before view usage is missing for {route}")]
     MissingViewUsage {
         /// Planned before view route.
         route: String,
     },
     /// The operating system could not supply a fresh publication identity.
-    #[error("publication randomness failed: {source}")]
     Entropy {
         /// Original random-source failure.
         source: getrandom::Error,
     },
     /// JSON decoding failed.
-    #[error("JSON encoding failed: {source}")]
     Json {
         /// Original serialization failure.
         source: serde_json::Error,
     },
     /// Filesystem or process operation failed.
-    #[error("I/O failed: {source}")]
     Io {
         /// Original IO failure.
         source: io::Error,
     },
     /// Platform ownership failed.
-    #[error("platform operation failed: {source}")]
     Platform {
         /// Original platform failure.
         source: mokly_platform::error::Error,
     },
     /// Worker thread failed to settle.
-    #[error("pipe worker failed")]
     Worker,
 }
 

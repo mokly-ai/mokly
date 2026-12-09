@@ -155,7 +155,7 @@ pub(super) fn output(result: &ComparisonResult) -> Value {
     json!({
         "review": result.review, "snapshot": result.snapshot,
         "counts": [result.counts.changes, result.counts.moved, result.counts.ignored_only],
-        "warnings": result.warnings.iter().map(|warning| (warning.code, warning.printed_subject(), &warning.message)).collect::<Vec<_>>(),
+        "warnings": result.warnings.iter().map(|warning| (warning.code, warning.printed_subject(), warning.message.joined())).collect::<Vec<_>>(),
         "entries": result.entries.iter().map(|entry| json!({"kind": entry.kind, "path": entry.path, "previous": entry.previous_path, "state": entry.state, "included": entry.included, "reasons": entry.reasons, "views": entry.documents.iter().map(|view| json!({"before":view.before_route,"after":view.after_route,"state":view.state,"evidence":view.evidence,"ignored":view.ignored_ids})).collect::<Vec<_>>() })).collect::<Vec<_>>()
     })
 }

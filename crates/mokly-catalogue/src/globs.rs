@@ -1,8 +1,11 @@
 //! Safe relative POSIX glob validation and matching.
 
 use std::collections::BTreeSet;
+use std::fmt;
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::config_types::ResolvedRoot;
 
@@ -35,25 +38,18 @@ pub enum GlobSyntax {
 #[derive(Debug, thiserror::Error)]
 pub enum GlobError {
     /// The list names the same pattern twice.
-    #[error("duplicate glob {0:?}")]
     Duplicate(String),
     /// A pattern or alternative is an unsafe relative path.
-    #[error("not a safe relative POSIX glob: {0:?}")]
     Unsafe(String),
     /// A brace group is missing its closing brace.
-    #[error("unclosed brace in glob {0:?}")]
     UnclosedBrace(String),
     /// Storybook uses an extglob operator outside Mokly's subset.
-    #[error("unsupported extglob {0}(...)")]
     UnsupportedExtglob(char),
     /// A Storybook group is missing its closing parenthesis.
-    #[error("unclosed extglob")]
     UnclosedExtglob,
     /// A Storybook group cannot be expressed with glob alternatives.
-    #[error("unsupported Storybook group in glob {0:?}")]
     UnsupportedGroup(String),
     /// Globset rejected the pattern.
-    #[error("invalid glob {pattern:?}: {source}")]
     Pattern {
         /// The authored pattern.
         pattern: String,
@@ -61,8 +57,45 @@ pub enum GlobError {
         source: globset::Error,
     },
     /// Globset could not build the set of patterns.
-    #[error("invalid globs: {0}")]
     Set(#[from] globset::Error),
+}
+
+impl GlobError {
+    /// The text of the error, as `Display` writes it: Mokly's words are
+    /// fixed, and each authored pattern, Debug-quoted, each authored
+    /// character, and the text of `globset` are input.
+    pub fn text(&self) -> MessageText {
+        match self {
+            Self::Duplicate(pattern) => {
+                MessageText::from(fixed!("duplicate glob ")).input(format!("{pattern:?}"))
+            }
+            Self::Unsafe(pattern) => MessageText::from(fixed!("not a safe relative POSIX glob: "))
+                .input(format!("{pattern:?}")),
+            Self::UnclosedBrace(pattern) => {
+                MessageText::from(fixed!("unclosed brace in glob ")).input(format!("{pattern:?}"))
+            }
+            Self::UnsupportedExtglob(operator) => MessageText::from(fixed!("unsupported extglob "))
+                .input(operator)
+                .fixed(fixed!("(...)")),
+            Self::UnclosedExtglob => MessageText::from(fixed!("unclosed extglob")),
+            Self::UnsupportedGroup(pattern) => {
+                MessageText::from(fixed!("unsupported Storybook group in glob "))
+                    .input(format!("{pattern:?}"))
+            }
+            Self::Pattern { pattern, source } => MessageText::from(fixed!("invalid glob "))
+                .input(format!("{pattern:?}"))
+                .fixed(fixed!(": "))
+                .input(source),
+            Self::Set(source) => MessageText::from(fixed!("invalid globs: ")).input(source),
+        }
+    }
+}
+
+/// Writes [`GlobError::text`].
+impl fmt::Display for GlobError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.text().joined())
+    }
 }
 
 /// Compile grouped globs and check relative path alternatives without expansion.

@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use lightningcss::stylesheet::{ParserOptions, StyleSheet};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::error::{AssetFailure, CssError, Result, TransformFailure};
@@ -142,10 +144,13 @@ impl Preparation<'_> {
             if reference.late {
                 return Err(CssError::Transform {
                     kind: TransformFailure::LateImport,
-                    message: format!(
-                        "CSS @import must come before style rules in {path}: {}; move the import before other rules",
-                        reference.value
-                    ),
+                    message: MessageText::from(fixed!(
+                        "CSS @import must come before style rules in "
+                    ))
+                    .input(path)
+                    .fixed(fixed!(": "))
+                    .input(&reference.value)
+                    .fixed(fixed!("; move the import before other rules")),
                 });
             }
             let target = self.compiler.resolver.resolve(path, &reference.value)?;
@@ -174,10 +179,13 @@ impl Preparation<'_> {
             if reference.image_set_string && !paths::external(&reference.value) {
                 return Err(CssError::Asset {
                     kind: AssetFailure::ImageSet,
-                    message: format!(
-                        "image-set() string URL is unsupported in {path}: {}; wrap the URL in url() so Mokly can validate and deliver the asset",
-                        reference.value
-                    ),
+                    message: MessageText::from(fixed!("image-set() string URL is unsupported in "))
+                        .input(path)
+                        .fixed(fixed!(": "))
+                        .input(&reference.value)
+                        .fixed(fixed!(
+                            "; wrap the URL in url() so Mokly can validate and deliver the asset"
+                        )),
                 });
             }
             if paths::external(&reference.value) {
@@ -225,10 +233,11 @@ impl Preparation<'_> {
             ) {
                 return Err(CssError::Transform {
                     kind: TransformFailure::Syntax,
-                    message: format!(
-                        "could not transform CSS {path}: {}; fix the stylesheet and rebuild",
-                        error.kind
-                    ),
+                    message: MessageText::from(fixed!("could not transform CSS "))
+                        .input(path)
+                        .fixed(fixed!(": "))
+                        .input(&error.kind)
+                        .fixed(fixed!("; fix the stylesheet and rebuild")),
                 });
             }
             transformed

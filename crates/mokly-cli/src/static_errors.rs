@@ -2,13 +2,13 @@
 
 use std::path::Path;
 
+use mokly_model::fixed;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
-use crate::build::BUILD_CANCELLED;
 use crate::codes::Code;
-use crate::fixed;
-use crate::redaction::{Fixed, LineFeeds, Message};
+use crate::redaction::{LineFeeds, Message};
+use crate::tag_prefixes;
 
 /// Static ownership and recovery failures retain export-invalid; author metadata is build-invalid.
 pub fn code(error: &Error) -> Code {
@@ -28,43 +28,33 @@ pub fn code(error: &Error) -> Code {
 
 /// Render each cause once without Rust crate prefixes or Debug-quoted display paths.
 ///
-/// Mokly's words are fixed. Paths, entry names, and the text of other crates
-/// are input. `feeds` gives the layout: a block keeps the line feeds between
-/// causes and in the text of other crates, and one line escapes them.
+/// A cause prints the producer's text without its tags: Mokly's words are
+/// fixed, and paths, entry names, and the text of other crates are input. The
+/// one exception is an output format failure: the words of `FormatError` of
+/// `mokly-model` reach the producer's text as input. A
+/// cause whose path the CLI always printed escaped keeps it escaped and keeps
+/// each tag in it. The CLI keeps its own sentences where they differ from the
+/// producer's: a reserved output without its path, a failed recovery without
+/// its retained path, the entry lists, the viewer hint, and a failed rename.
+/// `feeds` gives the layout: a block keeps the line feeds between causes and
+/// in the text of other crates, and one line escapes them.
 pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
-    let outside = |text: String| Message::new().input_with(text, feeds);
+    let producer =
+        || Message::new().text_with(&tag_prefixes::without_prefixes(&error.text()), feeds);
     match error {
         Error::ModuleSyntax { .. }
         | Error::ModuleReference { .. }
-        | Error::ModuleEncoding { .. } => outside(without_prefixes(&error.to_string())).fixed(
-            fixed!(" Build or reinstall the matching @mokly/viewer package and retry."),
-        ),
-        Error::Destination { path } => {
-            sentence(fixed!("Unsafe output directory: "), path, fixed!("."))
-        }
-        Error::Ownership { path } => sentence(
-            fixed!("Invalid export ownership inventory: "),
-            path,
-            fixed!("."),
-        ),
-        Error::Unexpected { path } => sentence(
-            fixed!("Unexpected or unsafe output entry at "),
-            path,
-            fixed!("."),
-        ),
+        | Error::ModuleEncoding { .. } => producer().fixed(fixed!(
+            " Build or reinstall the matching @mokly/viewer package and retry."
+        )),
+        Error::Destination { .. }
+        | Error::Ownership { .. }
+        | Error::Unexpected { .. }
+        | Error::Replaced { .. }
+        | Error::InputsChanged { .. } => escaped(error),
         Error::Reserved { .. } => Message::from(fixed!(
             "Output is reserved. Confirm no writer is active and inspect its backup before recovery."
         )),
-        Error::Replaced { path } => sentence(
-            fixed!("Output changed during the build: "),
-            path,
-            fixed!(". Retry after checking the directory."),
-        ),
-        Error::InputsChanged { path } => sentence(
-            fixed!("Inputs changed during the build: "),
-            path,
-            fixed!(". Build again."),
-        ),
         Error::Recovery {
             primary, cleanup, ..
         } => detail(primary, feeds)
@@ -75,34 +65,26 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
             Message::from(fixed!("The new site is installed. Cleanup failed: "))
                 .append(detail(source, feeds))
         }
-        Error::Unowned { path, entries } => {
-            sentence(fixed!("Output is not owned by Mokly: "), path, fixed!("."))
-                .append(listed(entries, feeds))
+        Error::Unowned { entries, .. } | Error::UnexpectedEntries { entries, .. } => {
+            escaped(error).append(listed(entries, feeds))
         }
-        Error::UnexpectedEntries { path, entries } => {
-            sentence(fixed!("Unexpected output entries in "), path, fixed!("."))
-                .append(listed(entries, feeds))
-        }
-        Error::FrameProbe { route, reason } => outside(route.clone())
+        Error::FrameProbe { route, reason } => Message::new()
+            .input_with(route, feeds)
             .fixed(fixed!(": "))
-            .append(outside(without_prefixes(&reason.to_string()))),
-        Error::Cancelled => Message::from(BUILD_CANCELLED),
-        Error::Empty => Message::from(fixed!("The catalogue is empty.")),
+            .text_with(&tag_prefixes::without_prefixes(&reason.text()), feeds),
         Error::Internal(InternalError::Rename { source }) => {
             Message::from(fixed!("Exclusive rename failed: "))
-                .append(outside(without_prefixes(&source.to_string())))
+                .input_with(without_prefixes(&source.to_string()), feeds)
         }
-        _ => outside(without_prefixes(&error.to_string())),
+        _ => producer(),
     }
 }
 
-/// A sentence of fixed words around one displayed path, whose controls
-/// [`display_path`] already escaped.
-fn sentence(before: Fixed, path: &Path, after: Fixed) -> Message {
-    Message::new()
-        .fixed(before)
-        .input(display_path(path))
-        .fixed(after)
+/// The producer's sentence of a cause whose path the CLI always printed
+/// escaped, without its crate tag. It prints on one line in each layout, so a
+/// line feed in the path prints as `\u000a`, and a tag in the path stays.
+fn escaped(error: &Error) -> Message {
+    Message::new().text(&tag_prefixes::without_leading_tag(&error.text()))
 }
 
 fn listed(entries: &[String], feeds: LineFeeds) -> Message {
@@ -126,20 +108,13 @@ fn listed(entries: &[String], feeds: LineFeeds) -> Message {
     text
 }
 
-/// Remove implementation tags for display only; classification uses enum variants.
+/// Remove implementation tags for display only; classification uses enum
+/// variants. The module `tag_prefixes` holds the rule.
 pub fn without_prefixes(text: &str) -> String {
-    let mut result = String::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("[mokly-") {
-        result.push_str(&rest[..start]);
-        let Some(end) = rest[start..].find("] ") else {
-            result.push_str(&rest[start..]);
-            return result;
-        };
-        rest = &rest[start + end + 2..];
-    }
-    result.push_str(rest);
-    result
+    tag_prefixes::kept(text)
+        .into_iter()
+        .map(|range| &text[range])
+        .collect()
 }
 
 /// Display a path with its native separators and escaped control characters.

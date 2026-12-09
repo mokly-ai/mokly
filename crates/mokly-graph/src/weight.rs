@@ -34,7 +34,7 @@ pub(crate) fn document(document: &Composed) -> usize {
             .iter()
             .map(|warning| {
                 mem::size_of_val(warning)
-                    + warning.message.capacity()
+                    + warning.message.heap_bytes()
                     + warning.printed_subject().len() * 2
             })
             .sum::<usize>()
@@ -102,7 +102,7 @@ pub(crate) fn fragment(fragment: &Fragment) -> usize {
         + fragment
             .warnings
             .iter()
-            .map(|warning| warning.message.capacity() + warning.printed_subject().len() * 2 + 128)
+            .map(|warning| warning.message.heap_bytes() + warning.printed_subject().len() * 2 + 128)
             .sum::<usize>()
 }
 

@@ -2,6 +2,9 @@
 
 use std::collections::BTreeSet;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::closure::Walker;
 use crate::error::{Result, invalid};
 use crate::references::ResourceReference;
@@ -47,7 +50,7 @@ pub(crate) fn urls(walker: &Walker, source: &str, urls: &[String]) -> Result<()>
         Ok(()) => Ok(()),
         Err(error) => Err(invalid(
             source,
-            format!("resource prefetch failed: {error}"),
+            MessageText::from(fixed!("resource prefetch failed: ")).input(error),
         )),
     }
 }

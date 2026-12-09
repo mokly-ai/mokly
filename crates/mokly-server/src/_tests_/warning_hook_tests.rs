@@ -11,6 +11,8 @@ use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock, TemporaryDocument};
 use mokly_html::composition::Composed;
 use mokly_model::axes::ColorScheme;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
@@ -25,7 +27,7 @@ fn warning() -> Warning {
     Warning {
         code: "marker-in-raw-text",
         subject: WarningSubject::Route(ROUTE.into()),
-        message: "a marker in raw text is ignored".into(),
+        message: MessageText::from(fixed!("a marker in raw text is ignored")),
     }
 }
 

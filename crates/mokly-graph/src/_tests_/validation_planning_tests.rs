@@ -130,7 +130,7 @@ fn planned_screen_document_page_and_use_case_targets_keep_anchor_checks_and_rout
         };
         assert_eq!(route, "caller/index.desktop.html");
         assert_eq!(
-            message,
+            message.joined(),
             format!(
                 "caller/index.desktop.html: logical fragment \"absent\" is missing from {first_route}"
             )

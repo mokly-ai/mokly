@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::error::Result;
 use mokly_sidecar::methods::{Call, ModuleResolution, ProcessCss};
@@ -44,8 +45,8 @@ impl ResidentMemory for Sample {
 }
 struct Reporter;
 impl Diagnostics for Reporter {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
 }
 fn pid(result: MethodResult) -> u32 {

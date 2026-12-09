@@ -10,6 +10,7 @@ use mokly_catalogue::render_sources::{
 };
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::{SourceLocation, UseCaseStep};
+use mokly_model::fixed;
 use mokly_sidecar::controls::StoryHints;
 use mokly_sidecar::definition_metadata;
 use mokly_sidecar::definitions::{Definition, IgnoredParameter, IgnoredParameterReason};
@@ -168,11 +169,11 @@ fn ignored_parameters(parameters: &[IgnoredParameter]) -> Vec<IgnoredStoryParame
         .map(|parameter| IgnoredStoryParameter {
             path: parameter.path.clone(),
             reason: match parameter.reason {
-                IgnoredParameterReason::NotAnObject => "not an object",
-                IgnoredParameterReason::NotABoolean => "not a boolean",
-                IgnoredParameterReason::UnknownField => "unknown field",
-                IgnoredParameterReason::UnknownColorScheme => "unknown colour scheme",
-                IgnoredParameterReason::UnknownViewport => "unknown viewport",
+                IgnoredParameterReason::NotAnObject => fixed!("not an object"),
+                IgnoredParameterReason::NotABoolean => fixed!("not a boolean"),
+                IgnoredParameterReason::UnknownField => fixed!("unknown field"),
+                IgnoredParameterReason::UnknownColorScheme => fixed!("unknown colour scheme"),
+                IgnoredParameterReason::UnknownViewport => fixed!("unknown viewport"),
             },
         })
         .collect()

@@ -7,6 +7,8 @@ use mokly_graph::packed_view::PackedView;
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
 use mokly_html::tree::{Node, Region, RegionKind};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{
     CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord, ComponentRangeRecord,
     ComponentRangeTarget, ComponentSlotRecord, ComponentSourceLocation,
@@ -91,7 +93,7 @@ fn artifact(usage: Option<CatalogueUsage>) -> Artifact {
             warnings: vec![Warning {
                 code: "capture-test",
                 subject: WarningSubject::Entry("home".into()),
-                message: "retained diagnostic".into(),
+                message: MessageText::from(fixed!("retained diagnostic")),
             }],
             resources: vec!["logo.svg".into(), "main.css".into()],
             components: vec!["card".into(), "badge".into()],

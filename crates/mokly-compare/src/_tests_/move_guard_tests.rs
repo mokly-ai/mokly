@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{EntryContent, ModelEntry, VisualEntry};
+use mokly_model::message_text::MessageText;
 use mokly_model::review_affected::ReviewSide;
 use unimock::{Clause, MockFn, Unimock, matching};
 
@@ -24,7 +25,7 @@ fn an_added_entry_with_no_removed_candidate_renders_no_signature() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert_eq!(result.moves.len(), 0);
-    assert_eq!(result.diagnostics, Vec::<String>::new());
+    assert_eq!(texts(&result.diagnostics), Vec::<String>::new());
 }
 
 #[test]
@@ -47,7 +48,7 @@ fn entries_of_different_kinds_render_no_signature() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert_eq!(result.moves.len(), 0);
-    assert_eq!(result.diagnostics, Vec::<String>::new());
+    assert_eq!(texts(&result.diagnostics), Vec::<String>::new());
 }
 
 #[test]
@@ -85,7 +86,7 @@ fn a_component_parent_with_only_removed_variants_renders_no_signature() {
 
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert_eq!(result.moves.len(), 0);
-    assert_eq!(result.diagnostics, Vec::<String>::new());
+    assert_eq!(texts(&result.diagnostics), Vec::<String>::new());
 }
 
 #[test]
@@ -142,6 +143,11 @@ fn counted_signatures(
                 ignores: Vec::new(),
             })
         }))
+}
+
+/// The joined text of each pairing diagnostic, in order.
+fn texts(diagnostics: &[MessageText]) -> Vec<String> {
+    diagnostics.iter().map(MessageText::joined).collect()
 }
 
 fn entry(path: &str, content: EntryContent, variant_of: Option<&str>) -> ModelEntry {

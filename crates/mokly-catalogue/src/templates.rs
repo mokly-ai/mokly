@@ -3,6 +3,8 @@
 use std::collections::BTreeSet;
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::PropSchema;
 
 use crate::diagnostic::{Code, Issue, Warning, json_quoted};
@@ -90,7 +92,9 @@ pub(crate) fn validate(
     {
         checker.fail(
             Code::HtmlElement,
-            "page must start with <!doctype html> and contain one html, head and body element",
+            fixed!(
+                "page must start with <!doctype html> and contain one html, head and body element"
+            ),
             0,
         );
     }
@@ -104,7 +108,9 @@ pub(crate) fn validate(
             checker.result.warnings.push(Warning {
                 code: "html-unused-props",
                 subject: role.warning_subject(),
-                message: format!("prop {} is not read by the body", json_quoted(name)),
+                message: MessageText::from(fixed!("prop "))
+                    .input(json_quoted(name))
+                    .fixed(fixed!(" is not read by the body")),
             });
         }
     }
@@ -126,7 +132,7 @@ impl Checker<'_> {
     fn location(&self, offset: usize) -> SourceLocation {
         self.role.location(self.template, offset)
     }
-    fn fail(&mut self, code: Code, message: impl Into<String>, offset: usize) {
+    fn fail(&mut self, code: Code, message: impl Into<MessageText>, offset: usize) {
         self.result
             .issues
             .push(Issue::new(code, message).at(self.location(offset)));
@@ -148,11 +154,11 @@ impl Checker<'_> {
             && !self.failed.contains(&parent.path)
             && !parent.slots.iter().any(|slot| slot == name)
         {
-            self.fail(
-                Code::HtmlSlot,
-                format!("component {} does not declare slot {name}", parent.path),
-                offset,
-            );
+            let message = MessageText::from(fixed!("component "))
+                .input(&parent.path)
+                .fixed(fixed!(" does not declare slot "))
+                .input(name);
+            self.fail(Code::HtmlSlot, message, offset);
         }
     }
     fn start(&mut self, tag: StartTag) {
@@ -166,7 +172,7 @@ impl Checker<'_> {
         {
             self.fail(
                 Code::HtmlElement,
-                format!("forbidden element {name}"),
+                MessageText::from(fixed!("forbidden element ")).input(&name),
                 tag.span.start,
             );
         } else if self.role.check_elements()
@@ -176,7 +182,7 @@ impl Checker<'_> {
         {
             self.fail(
                 Code::HtmlElement,
-                format!("unknown element {name}"),
+                MessageText::from(fixed!("unknown element ")).input(&name),
                 tag.span.start,
             );
         }
@@ -197,7 +203,7 @@ impl Checker<'_> {
             if !self.role.slots().is_some_and(|slots| slots.contains(&slot)) {
                 self.fail(
                     Code::HtmlSlot,
-                    format!("undeclared slot placeholder {slot}"),
+                    MessageText::from(fixed!("undeclared slot placeholder ")).input(slot),
                     tag.span.start,
                 );
             }
@@ -213,10 +219,11 @@ impl Checker<'_> {
                 self.result.warnings.push(Warning {
                     code: "html-foster-parented",
                     subject: self.role.warning_subject(),
-                    message: format!(
-                        "component element {name} is moved out of <{}> by HTML parsing",
-                        self.stack.last().map_or("table", String::as_str)
-                    ),
+                    message: MessageText::from(fixed!("component element "))
+                        .input(&name)
+                        .fixed(fixed!(" is moved out of <"))
+                        .input(self.stack.last().map_or("table", String::as_str))
+                        .fixed(fixed!("> by HTML parsing")),
                 });
             }
         }
@@ -235,7 +242,9 @@ impl Checker<'_> {
                     }
                     _ => self.fail(
                         Code::HtmlProps,
-                        format!("mokly-if {text:?} must name a declared boolean prop"),
+                        MessageText::from(fixed!("mokly-if "))
+                            .input(format!("{text:?}"))
+                            .fixed(fixed!(" must name a declared boolean prop")),
                         value.span.start,
                     ),
                 }
@@ -244,7 +253,7 @@ impl Checker<'_> {
             {
                 self.fail(
                     Code::HtmlAttribute,
-                    "mokly-viewport must be mobile or desktop",
+                    fixed!("mokly-viewport must be mobile or desktop"),
                     value.span.start,
                 );
             } else if component.is_some()

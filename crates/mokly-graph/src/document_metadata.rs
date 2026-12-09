@@ -92,7 +92,7 @@ pub(crate) fn warnings<S: Serializer>(
             WarningSubject::Folder(path) => (3, path),
             WarningSubject::Configuration(path) => (4, path),
         };
-        sequence.serialize_element(&(code, subject, message))?;
+        sequence.serialize_element(&(code, subject, message.joined()))?;
     }
     sequence.end()
 }

@@ -3,6 +3,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::fixed;
+use crate::fixed::Fixed;
+
 /// Path-unique catalogue entry kind.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, Serialize, TS)]
 #[serde(rename_all = "kebab-case")]
@@ -22,12 +25,17 @@ pub enum EntryKind {
 impl EntryKind {
     /// Stable wire name.
     pub fn as_str(self) -> &'static str {
+        self.as_fixed().as_str()
+    }
+
+    /// Stable wire name, as fixed text of a message.
+    pub fn as_fixed(self) -> Fixed {
         match self {
-            Self::Component => "component",
-            Self::Document => "document",
-            Self::Page => "page",
-            Self::Screen => "screen",
-            Self::UseCase => "use-case",
+            Self::Component => fixed!("component"),
+            Self::Document => fixed!("document"),
+            Self::Page => fixed!("page"),
+            Self::Screen => fixed!("screen"),
+            Self::UseCase => fixed!("use-case"),
         }
     }
 }

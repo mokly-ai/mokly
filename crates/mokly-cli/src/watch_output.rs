@@ -4,12 +4,13 @@ use std::path::Path;
 use std::time::Duration;
 
 use mokly_catalogue::config::relative;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_watch::event::{Action, Batch};
 
 use crate::computed_values::ClockTime;
-use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::serve_output::{columns, duration};
 
 /// The indent of the diagnostics under a failed watch line.

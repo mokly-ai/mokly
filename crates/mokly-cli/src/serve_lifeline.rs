@@ -10,9 +10,9 @@ use std::io;
 #[cfg(unix)]
 use std::thread;
 
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::SafeText;
+use mokly_model::fixed;
 #[cfg(unix)]
 use rustix::fs::{FileType, fstat};
 #[cfg(unix)]

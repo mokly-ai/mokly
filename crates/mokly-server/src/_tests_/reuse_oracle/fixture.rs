@@ -15,6 +15,7 @@ use mokly_html::{parse, tree};
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
+use mokly_model::message_text::MessageText;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
 use serde_json::json;
@@ -259,6 +260,6 @@ fn warning(code: &'static str, message: &str) -> Warning {
     Warning {
         code,
         subject: WarningSubject::Route("base input".into()),
-        message: message.into(),
+        message: MessageText::new().input(message),
     }
 }

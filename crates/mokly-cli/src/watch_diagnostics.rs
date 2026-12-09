@@ -2,11 +2,10 @@
 
 use mokly_catalogue::diagnostic::Issue;
 use mokly_catalogue::error::CatalogueError;
+use mokly_model::fixed;
 
 use crate::build::BuildError;
 use crate::build_output;
-use crate::computed_labels::CatalogueCode;
-use crate::fixed;
 use crate::output::Style;
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors;
@@ -25,7 +24,8 @@ pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> 
 }
 
 /// One issue in the watched layout: its location and entry path, then its
-/// own code and message on the same line.
+/// own code and message on the same line. The fixed words of the message stay
+/// fixed, and its values are input.
 fn issue_line(issue: &Issue) -> Message {
     let mut prefix = Message::new();
     if !issue.message_has_location {
@@ -44,9 +44,9 @@ fn issue_line(issue: &Issue) -> Message {
     }
     prefix
         .fixed(fixed!("[mokly/"))
-        .computed(CatalogueCode(issue.code))
+        .fixed(issue.code.as_fixed())
         .fixed(fixed!("] "))
-        .input(&issue.message)
+        .text(&issue.message)
 }
 
 #[cfg(test)]

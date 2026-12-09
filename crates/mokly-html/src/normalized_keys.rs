@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use mokly_model::fixed;
 use mokly_model::material::{instance_key, slot_key};
 use mokly_model::usage::{ComponentInputOwner, ComponentInstanceRecord, ComponentSlotRecord};
 
@@ -84,7 +85,7 @@ impl<'a> Keys<'a> {
                     if !self.visiting.insert(old.clone()) {
                         return Err(invalid(
                             Code::BuildInvalid,
-                            "cyclic instance identity after HTML repair",
+                            fixed!("cyclic instance identity after HTML repair"),
                         ));
                     }
                     pending.push(Work::Owner(old));
@@ -130,7 +131,7 @@ impl<'a> Keys<'a> {
         let Resolution::Ready(owner) = self.owner_state(&record.owner)? else {
             return Err(invalid(
                 Code::BuildInvalid,
-                "cyclic instance identity after HTML repair",
+                fixed!("cyclic instance identity after HTML repair"),
             ));
         };
         let slot = record
@@ -168,7 +169,7 @@ impl<'a> Keys<'a> {
             if !seen.insert(instance_key) {
                 return Err(invalid(
                     Code::BuildInvalid,
-                    "cyclic instance owner after HTML repair",
+                    fixed!("cyclic instance owner after HTML repair"),
                 ));
             }
             let Some(record) = self.instances.get(instance_key) else {

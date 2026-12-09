@@ -1,5 +1,7 @@
 //! Attribute metadata field failures before deserializing recoverable definitions.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::{Value, json};
 
 use crate::diagnostic::{Code, Issue};
@@ -20,7 +22,7 @@ pub(crate) fn validate(
             path,
             "",
             Code::HtmlFrontMatter,
-            "front matter must be an object",
+            fixed!("front matter must be an object"),
         ));
     };
     for key in object.keys() {
@@ -46,27 +48,30 @@ pub(crate) fn validate(
                 path,
                 key,
                 Code::HtmlFrontMatter,
-                format!("unknown field {key}"),
+                MessageText::from(fixed!("unknown field ")).input(key),
             ));
         }
     }
     let mut issues = Vec::new();
     for key in [
-        "title",
-        "description",
-        "path",
-        "movedFrom",
-        "rationale",
-        "address",
-        "element",
+        fixed!("title"),
+        fixed!("description"),
+        fixed!("path"),
+        fixed!("movedFrom"),
+        fixed!("rationale"),
+        fixed!("address"),
+        fixed!("element"),
     ] {
-        if object.get(key).is_some_and(|value| !value.is_string()) {
+        if object
+            .get(key.as_str())
+            .is_some_and(|value| !value.is_string())
+        {
             return Err(issue(
                 document,
                 path,
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be a string"),
+                MessageText::from(key).fixed(fixed!(" must be a string")),
             ));
         }
     }
@@ -76,17 +81,17 @@ pub(crate) fn validate(
             path,
             "title",
             Code::HtmlFrontMatter,
-            "title is required",
+            fixed!("title is required"),
         ));
     }
     for key in [
-        "tags",
-        "relatedDocs",
-        "useCasePaths",
-        "colorSchemes",
-        "slots",
+        fixed!("tags"),
+        fixed!("relatedDocs"),
+        fixed!("useCasePaths"),
+        fixed!("colorSchemes"),
+        fixed!("slots"),
     ] {
-        if object.get(key).is_some_and(|value| {
+        if object.get(key.as_str()).is_some_and(|value| {
             !value
                 .as_array()
                 .is_some_and(|list| list.iter().all(Value::is_string))
@@ -94,52 +99,58 @@ pub(crate) fn validate(
             issues.push(issue(
                 document,
                 path,
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be an array of strings"),
+                MessageText::from(key).fixed(fixed!(" must be an array of strings")),
             ));
-            if let Some(previous) = object.insert(key.into(), json!([])) {
+            if let Some(previous) = object.insert(key.as_str().into(), json!([])) {
                 discard(previous);
             }
         }
     }
-    for key in ["props", "propSchema"] {
-        if object.get(key).is_some_and(|value| !value.is_object()) {
+    for key in [fixed!("props"), fixed!("propSchema")] {
+        if object
+            .get(key.as_str())
+            .is_some_and(|value| !value.is_object())
+        {
             issues.push(issue(
                 document,
                 path,
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be an object"),
+                MessageText::from(key).fixed(fixed!(" must be an object")),
             ));
-            if let Some(previous) = object.remove(key) {
+            if let Some(previous) = object.remove(key.as_str()) {
                 discard(previous);
             }
         }
     }
-    for key in ["variants", "steps"] {
-        if object.get(key).is_some_and(|value| !value.is_array()) {
+    for key in [fixed!("variants"), fixed!("steps")] {
+        if object
+            .get(key.as_str())
+            .is_some_and(|value| !value.is_array())
+        {
             issues.push(issue(
                 document,
                 path,
-                key,
+                key.as_str(),
                 Code::HtmlFrontMatter,
-                format!("{key} must be an array"),
+                MessageText::from(key).fixed(fixed!(" must be an array")),
             ));
-            if let Some(previous) = object.insert(key.into(), json!([])) {
+            if let Some(previous) = object.insert(key.as_str().into(), json!([])) {
                 discard(previous);
             }
         }
     }
     if kind == SourceKind::Component {
-        for required in ["element", "propSchema"] {
-            if document.value.get(required).is_none() {
+        for required in [fixed!("element"), fixed!("propSchema")] {
+            if document.value.get(required.as_str()).is_none() {
                 issues.push(issue(
                     document,
                     path,
-                    required,
+                    required.as_str(),
                     Code::HtmlFrontMatter,
-                    format!("{required} is required"),
+                    MessageText::from(required).fixed(fixed!(" is required")),
                 ));
             }
         }
@@ -158,7 +169,7 @@ pub(crate) fn validate(
             path,
             "colorSchemes",
             Code::HtmlFrontMatter,
-            "colorSchemes must contain only light or dark",
+            fixed!("colorSchemes must contain only light or dark"),
         ));
         if let Some(previous) = object.remove("colorSchemes") {
             discard(previous);
@@ -168,14 +179,15 @@ pub(crate) fn validate(
         let mut valid = Vec::new();
         for (index, step) in steps.iter().enumerate() {
             let prefix = format!("steps/{index}");
-            let failure = |field: &str, code, message| {
+            let failure = |field: &str, code, message: MessageText| {
                 issue(document, path, &format!("{prefix}/{field}"), code, message)
             };
+            let step_number = MessageText::from(fixed!("step #")).input(index + 1);
             let Some(fields) = step.as_object() else {
                 issues.push(failure(
                     "",
                     Code::HtmlFrontMatter,
-                    format!("step #{} must be an object", index + 1),
+                    step_number.fixed(fixed!(" must be an object")),
                 ));
                 continue;
             };
@@ -185,24 +197,31 @@ pub(crate) fn validate(
                     issues.push(failure(
                         field,
                         Code::InvalidField,
-                        format!("step #{}: unknown field {field}", index + 1),
+                        step_number
+                            .clone()
+                            .fixed(fixed!(": unknown field "))
+                            .input(field),
                     ));
                 }
             }
-            for field in ["screenPath", "title", "description"] {
+            for field in [fixed!("screenPath"), fixed!("title"), fixed!("description")] {
                 if fields
-                    .get(field)
-                    .map_or(field == "screenPath", |value| !value.is_string())
+                    .get(field.as_str())
+                    .map_or(field.as_str() == "screenPath", |value| !value.is_string())
                 {
-                    let location_field = if fields.contains_key(field) {
-                        field
+                    let location_field = if fields.contains_key(field.as_str()) {
+                        field.as_str()
                     } else {
                         fields.keys().next().map_or("", String::as_str)
                     };
                     issues.push(failure(
                         location_field,
                         Code::HtmlFrontMatter,
-                        format!("step #{}: {field} must be a string", index + 1),
+                        step_number
+                            .clone()
+                            .fixed(fixed!(": "))
+                            .fixed(field)
+                            .fixed(fixed!(" must be a string")),
                     ));
                 }
             }

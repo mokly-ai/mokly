@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::message_text::MessageText;
 use tokio::sync::mpsc;
 use unimock::{MockFn, Unimock, matching};
 
@@ -103,7 +104,7 @@ impl Renders {
                         Ok(vec![Warning {
                             code: "marker-in-raw-text",
                             subject: WarningSubject::Route(path.into()),
-                            message: path.into(),
+                            message: MessageText::new().input(path),
                         }])
                     }
                 }))),
@@ -115,7 +116,7 @@ impl Renders {
                         reports
                             .lock()
                             .unwrap()
-                            .extend(warnings.iter().map(|warning| warning.message.clone()))
+                            .extend(warnings.iter().map(|warning| warning.message.joined()))
                     }
                 })),
             DocumentsMock::generated

@@ -68,7 +68,7 @@ fn reserved_authored_markers_and_missing_head_fail() {
         ),
     ] {
         assert!(
-            matches!(inject(&document(html), "home/index.html"), Err(Error::FrameProbe { route, reason: FrameProbeFailure::Reserved { attribute } }) if route == "home/index.html" && attribute == expected)
+            matches!(inject(&document(html), "home/index.html"), Err(Error::FrameProbe { route, reason: FrameProbeFailure::Reserved { attribute } }) if route == "home/index.html" && attribute.as_str() == expected)
         );
     }
     let mut document = document("<p>Body</p>");

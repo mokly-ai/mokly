@@ -2,12 +2,13 @@
 
 use std::path::Path;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_server::error::{InternalError, ServerError};
 
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Fixed, LineFeeds, Message, Redactor, SafeText};
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::{build_output, changes_diagnostics, static_errors};
 
 const METADATA_TOO_LARGE: Fixed = fixed!("Comparison data exceeds the 64 MiB limit.");

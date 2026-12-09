@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mokly_compare::bundle_store::CachedBundles;
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::methods::{Bundle, BundleCapture, BundleRequest, Call};
 use mokly_sidecar::operations::Operation;
@@ -28,8 +29,8 @@ pub(super) struct Counts(
     pub(super) AtomicUsize,
 );
 impl Diagnostics for Counts {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
     fn operation(&self, operation: Operation, _: u32) {
         if operation == Operation::Esbuild {

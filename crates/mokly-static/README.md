@@ -228,6 +228,12 @@ exercise retained recovery bytes through debug-only fault adapters.
   `storybook-mock-without-vite` warning.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed static-output
   failure with its retained recovery paths.
+  [`src/error_text.rs`](./src/error_text.rs) gives `Error::text` and the text
+  of its internal error as a `MessageText` of `mokly-model`: the crate tag
+  and Mokly's words are fixed parts, and each value is an input part. Their
+  `Display` prints the joined text. One nested Mokly text is an input part:
+  the text of an output format failure, `FormatError` of `mokly-model`,
+  which gives no parts.
 
 ### Related Docs
 

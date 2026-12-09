@@ -150,7 +150,7 @@ fn each_install_failure_uses_a_typed_reason_and_the_lockfile_warning() {
         let warning = resolved.warning.unwrap();
         assert_eq!(warning.reason, reason);
         assert_eq!(
-            warning.message(),
+            warning.message().joined(),
             format!(
                 "base dependencies at \"package-lock.json\" could not be installed ({}); using working-tree dependencies",
                 match reason {

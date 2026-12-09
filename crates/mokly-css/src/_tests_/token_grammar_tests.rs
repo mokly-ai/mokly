@@ -133,7 +133,7 @@ fn nest_scopes_nested_selectors_and_reports_empty_wrapper() {
     let CssError::Transform { kind, message } = error else {
         panic!("expected a transform failure: {error}");
     };
-    assert_eq!(kind, TransformFailure::Modules, "{message}");
+    assert_eq!(kind, TransformFailure::Modules, "{}", message.joined());
     assert_eq!(
         message,
         "CSS Modules :local() has no selector in ui/nest.module.css:1:12; add a selector inside it or remove it"

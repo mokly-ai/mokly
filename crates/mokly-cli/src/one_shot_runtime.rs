@@ -10,6 +10,7 @@ use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::static_build::Phases;
 use mokly_graph::cache::RenderCache;
 use mokly_graph::error::Result;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
 
@@ -58,13 +59,13 @@ pub(super) fn one_shot_services(
     )
 }
 
-/// One-shot diagnostics through the phase owner. Sidecar text is one input
-/// part.
+/// One-shot diagnostics through the phase owner. The fixed words of a sidecar
+/// diagnostic stay fixed, and the text of the sidecar child process is input.
 struct RenderDiagnostics(Arc<dyn Phases>);
 
 impl Diagnostics for RenderDiagnostics {
-    fn emit(&self, message: &str) {
-        self.0.diagnostic(&Message::new().input(message));
+    fn emit(&self, message: &MessageText) {
+        self.0.diagnostic(&Message::new().text(message));
     }
 }
 

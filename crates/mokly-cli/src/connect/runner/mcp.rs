@@ -5,11 +5,11 @@ use std::io;
 use std::net::SocketAddr;
 use std::path::Path;
 
+use mokly_model::fixed;
 use serde_json::json;
 use tempfile::NamedTempFile;
 use thiserror::Error;
 
-use crate::fixed;
 use crate::redaction::Message;
 
 /// Entry name read by the agent runner.

@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::FileKind;
 
 use crate::config::{relative, traversal};
@@ -49,7 +51,7 @@ impl Builder {
                 if traversal(&source) || Path::new(&source).has_root() {
                     issues.push(Issue::new(
                         Code::ConfigInvalid,
-                        format!("invalid inventoried source {source}"),
+                        MessageText::from(fixed!("invalid inventoried source ")).input(source),
                     ));
                     continue;
                 }
@@ -66,9 +68,9 @@ impl Builder {
                     }
                     _ => issues.push(Issue::new(
                         Code::ConfigInvalid,
-                        format!(
-                            "inventoried source {source} must be a regular file inside repoRoot"
-                        ),
+                        MessageText::from(fixed!("inventoried source "))
+                            .input(source)
+                            .fixed(fixed!(" must be a regular file inside repoRoot")),
                     )),
                 }
             }
@@ -79,14 +81,14 @@ impl Builder {
                 else {
                     issues.push(Issue::new(
                         Code::InvalidMetadata,
-                        "definition is not exported by a resolved entry module",
+                        fixed!("definition is not exported by a resolved entry module"),
                     ));
                     continue;
                 };
                 if !prepared.model.sources.contains(&definition.source.path) {
                     issues.push(Issue::new(
                         Code::InvalidMetadata,
-                        "definition source is not inventoried",
+                        fixed!("definition source is not inventoried"),
                     ));
                     continue;
                 }

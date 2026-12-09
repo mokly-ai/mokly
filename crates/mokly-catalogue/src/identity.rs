@@ -5,6 +5,9 @@ use std::path::Path;
 
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::{EntryContent, ModelEntry, SourceLocation};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::paths::{is_entry_path, is_path_segment};
 use serde_json::Value;
 
@@ -65,21 +68,21 @@ pub(crate) fn derive(
         leaf == "index"
     };
     if let Some(slug) = &input.slug {
-        segment(slug, "slug", source)?;
+        segment(slug, fixed!("slug"), source)?;
     }
     if let Some(path) = &input.path {
         if !is_entry_path(path) {
-            return Err(invalid_path(path, "path", source));
+            return Err(invalid_path(path, fixed!("path"), source));
         }
         return Ok((path.clone(), is_index));
     }
     if !is_index {
-        segment(&leaf, "file name", source)?;
+        segment(&leaf, fixed!("file name"), source)?;
     }
     let directory = file.absolute.parent().unwrap_or(&root.directory);
     let path = folder_path(root, directory);
     for segment_name in path.split('/').filter(|name| !name.is_empty()) {
-        segment(segment_name, "directory name", source)?;
+        segment(segment_name, fixed!("directory name"), source)?;
     }
     let path = if is_index {
         path
@@ -89,54 +92,52 @@ pub(crate) fn derive(
         format!("{path}/{leaf}")
     };
     if path.is_empty() {
-        return Err(Issue::new(
-            Code::RootIndex,
-            format!(
-                "{} has no folder to be the index of; give it a path",
-                location(source)
-            ),
-        )
-        .at(source.clone()));
+        let message =
+            location(source).fixed(fixed!(" has no folder to be the index of; give it a path"));
+        return Err(Issue::new(Code::RootIndex, message).at(source.clone()));
     }
     if !is_entry_path(&path) {
-        return Err(invalid_path(&path, "path", source));
+        return Err(invalid_path(&path, fixed!("path"), source));
     }
     Ok((path, is_index))
 }
 
-pub(crate) fn segment(value: &str, field: &str, source: &SourceLocation) -> Result<(), Issue> {
+/// Check one path segment. `field` names its source, such as `slug`.
+pub(crate) fn segment(value: &str, field: Fixed, source: &SourceLocation) -> Result<(), Issue> {
     if is_path_segment(value) {
         Ok(())
     } else {
-        let rule = "is not a valid path segment; use letters, digits, hyphens and underscores";
-        Err(Issue::new(
-            Code::InvalidSegment,
-            format!(
-                "{}: {field} {} {rule}",
-                location(source),
-                Value::String(value.into())
-            ),
-        )
-        .at(source.clone()))
+        let message = field_value(source, field, value).fixed(fixed!(
+            " is not a valid path segment; use letters, digits, hyphens and underscores"
+        ));
+        Err(Issue::new(Code::InvalidSegment, message).at(source.clone()))
     }
 }
 
-pub(crate) fn invalid_path(value: &str, field: &str, source: &SourceLocation) -> Issue {
-    Issue::new(
-        Code::InvalidPath,
-        format!(
-            "{}: {field} {} is not a valid path",
-            location(source),
-            Value::String(value.into())
-        ),
-    )
-    .at(source.clone())
+/// The issue of an invalid entry path. `field` names its source, such as
+/// `movedFrom`.
+pub(crate) fn invalid_path(value: &str, field: Fixed, source: &SourceLocation) -> Issue {
+    let message = field_value(source, field, value).fixed(fixed!(" is not a valid path"));
+    Issue::new(Code::InvalidPath, message).at(source.clone())
 }
 
-pub(crate) fn location(source: &SourceLocation) -> String {
+/// The start of a message about an authored path value: its location, the
+/// field, and the value as a JSON string.
+fn field_value(source: &SourceLocation, field: Fixed, value: &str) -> MessageText {
+    location(source)
+        .fixed(fixed!(": "))
+        .fixed(field)
+        .fixed(fixed!(" "))
+        .input(Value::String(value.into()))
+}
+
+/// The source of an entry in messages: its path, and the name of its export
+/// when a module gives it. Both are input.
+pub(crate) fn location(source: &SourceLocation) -> MessageText {
+    let path = MessageText::new().input(&source.path);
     match &source.export {
-        Some(name) => format!("{} export {name}", source.path),
-        None => source.path.clone(),
+        Some(name) => path.fixed(fixed!(" export ")).input(name),
+        None => path,
     }
 }
 
@@ -164,15 +165,9 @@ pub(crate) fn collisions(entries: &[ModelEntry]) -> Vec<Issue> {
         let (code, message) = match second {
             Some(second) => (
                 Code::CaseCollision,
-                format!(
-                    "paths {first} and {} differ only by letter case:",
-                    second.metadata.path
-                ),
+                differ_by_case(first, &second.metadata.path),
             ),
-            None => (
-                Code::DuplicatePath,
-                format!("path {first} is defined twice:"),
-            ),
+            None => (Code::DuplicatePath, defined_twice(first)),
         };
         issues.push(list(
             code,
@@ -197,7 +192,7 @@ pub(crate) fn collisions(entries: &[ModelEntry]) -> Vec<Issue> {
                 if *spelling != parent && reported.insert(lower.clone()) {
                     issues.push(list(
                         Code::CaseCollision,
-                        format!("paths {spelling} and {parent} differ only by letter case:"),
+                        differ_by_case(spelling, parent),
                         vec![
                             location(&earlier.metadata.source),
                             location(&entry.metadata.source),
@@ -215,15 +210,9 @@ pub(crate) fn collisions(entries: &[ModelEntry]) -> Vec<Issue> {
                     && reported.insert(lower)
                 {
                     let (code, heading) = if case_collision {
-                        (
-                            Code::CaseCollision,
-                            format!("paths {spelling} and {parent} differ only by letter case:"),
-                        )
+                        (Code::CaseCollision, differ_by_case(spelling, parent))
                     } else {
-                        (
-                            Code::DuplicatePath,
-                            format!("path {parent} is defined twice:"),
-                        )
+                        (Code::DuplicatePath, defined_twice(parent))
                     };
                     issues.push(list(
                         code,
@@ -241,17 +230,29 @@ pub(crate) fn collisions(entries: &[ModelEntry]) -> Vec<Issue> {
     issues
 }
 
-pub(crate) fn list(code: Code, heading: String, mut locations: Vec<String>) -> Issue {
-    locations.sort_by(|a, b| compare_utf16(a, b));
-    Issue::new(
-        code,
-        format!(
-            "{heading}\n{}",
-            locations
-                .into_iter()
-                .map(|location| format!("  {location}"))
-                .collect::<Vec<_>>()
-                .join("\n")
-        ),
-    )
+/// The heading of two entry paths that differ only by letter case.
+fn differ_by_case(first: &str, second: &str) -> MessageText {
+    MessageText::from(fixed!("paths "))
+        .input(first)
+        .fixed(fixed!(" and "))
+        .input(second)
+        .fixed(fixed!(" differ only by letter case:"))
+}
+
+/// The heading of an entry path that two sources define.
+fn defined_twice(path: &str) -> MessageText {
+    MessageText::from(fixed!("path "))
+        .input(path)
+        .fixed(fixed!(" is defined twice:"))
+}
+
+/// A list issue: the heading, then each location on its own line, indented by
+/// two spaces and sorted by UTF-16 code units. Each line break and indent is
+/// fixed, and each location keeps its parts.
+pub(crate) fn list(code: Code, heading: MessageText, mut locations: Vec<MessageText>) -> Issue {
+    locations.sort_by(|a, b| compare_utf16(&a.joined(), &b.joined()));
+    let message = locations.into_iter().fold(heading, |message, location| {
+        message.fixed(fixed!("\n  ")).append(location)
+    });
+    Issue::new(code, message)
 }

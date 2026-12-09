@@ -2,7 +2,8 @@
 //! fixed and computed text. Large diagnostic chunks retain exact redaction,
 //! Unicode, and control escaping.
 
-use crate::fixed;
+use mokly_model::fixed;
+
 use crate::redaction::Message;
 
 use super::Redactor;

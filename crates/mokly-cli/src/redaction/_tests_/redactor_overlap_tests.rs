@@ -4,8 +4,10 @@
 
 use std::ops::Range;
 
-use crate::fixed;
-use crate::redaction::{Fixed, Message};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+
+use crate::redaction::Message;
 
 use super::Redactor;
 

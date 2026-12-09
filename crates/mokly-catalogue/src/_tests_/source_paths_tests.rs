@@ -53,7 +53,7 @@ fn rooted_provider_sources_fail_before_projection() {
         };
         assert!(issues.iter().any(|issue| {
             issue.code.as_str() == "config-invalid"
-                && issue.message == format!("invalid inventoried source {source}")
+                && issue.message.joined() == format!("invalid inventoried source {source}")
         }));
     }
 }

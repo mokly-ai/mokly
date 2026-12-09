@@ -12,6 +12,8 @@ use std::str::Chars;
 
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::data::round_unsafe_integer;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::{Number, Value};
 use yaml_rust2::Yaml;
 use yaml_rust2::parser::{Event, Parser, Tag};
@@ -66,9 +68,9 @@ impl<'a> Reader<'a> {
         reader.aliased = match yaml_aliases::scan(text, MAX_ALIAS_NODES) {
             Ok(aliased) => aliased,
             Err(marker) => {
-                let message = format!(
-                    "YAML aliases exceed {MAX_ALIAS_NODES} expanded nodes; use fewer aliases"
-                );
+                let message = MessageText::from(fixed!("YAML aliases exceed "))
+                    .input(MAX_ALIAS_NODES)
+                    .fixed(fixed!(" expanded nodes; use fewer aliases"));
                 return Err(reader.error(marker, message));
             }
         };
@@ -86,7 +88,7 @@ impl<'a> Reader<'a> {
                     match event {
                         Event::StreamEnd => return Ok(document),
                         Event::DocumentEnd => {}
-                        _ => return Err(self.error(marker, "expected one YAML document")),
+                        _ => return Err(self.error(marker, fixed!("expected one YAML document"))),
                     }
                 }
             }
@@ -96,7 +98,7 @@ impl<'a> Reader<'a> {
     fn next(&mut self) -> Result<(Event, Marker), Issue> {
         match self.parser.next_token() {
             Ok(event) => Ok(event),
-            Err(error) => Err(self.error(*error.marker(), error.info())),
+            Err(error) => Err(self.error(*error.marker(), MessageText::new().input(error.info()))),
         }
     }
     fn location(&self, marker: Marker) -> SourceLocation {
@@ -107,14 +109,15 @@ impl<'a> Reader<'a> {
             export: None,
         }
     }
-    fn error(&self, marker: Marker, message: impl Into<String>) -> Issue {
+    fn error(&self, marker: Marker, message: impl Into<MessageText>) -> Issue {
         Issue::new(Code::HtmlFrontMatter, message).at(self.location(marker))
     }
     /// Fail when a value would sit more than [`MAX_DEPTH`] levels below the root.
     fn within(&self, depth: usize, marker: Marker) -> Result<(), Issue> {
         if depth > MAX_DEPTH {
-            let message =
-                format!("YAML value exceeds {MAX_DEPTH} nesting levels; reduce its nesting");
+            let message = MessageText::from(fixed!("YAML value exceeds "))
+                .input(MAX_DEPTH)
+                .fixed(fixed!(" nesting levels; reduce its nesting"));
             return Err(self.error(marker, message));
         }
         Ok(())
@@ -124,7 +127,7 @@ impl<'a> Reader<'a> {
             .as_ref()
             .is_some_and(|tag| tag.handle != "tag:yaml.org,2002:" && tag.handle != "!!")
         {
-            return Err(self.error(marker, "custom YAML tags are not allowed"));
+            return Err(self.error(marker, fixed!("custom YAML tags are not allowed")));
         }
         Ok(())
     }
@@ -145,7 +148,7 @@ impl<'a> Reader<'a> {
                         Value::String(text)
                     } else {
                         scalar(&text).ok_or_else(|| {
-                            self.error(marker, "YAML value is not finite JSON data")
+                            self.error(marker, fixed!("YAML value is not finite JSON data"))
                         })?
                     };
                     let start = self.location(marker);
@@ -159,7 +162,7 @@ impl<'a> Reader<'a> {
                 Event::Alias(anchor) => {
                     self.within(frames.len(), marker)?;
                     let Some(node) = self.anchors.get(&anchor) else {
-                        return Err(self.error(marker, "unknown or recursive YAML alias"));
+                        return Err(self.error(marker, fixed!("unknown or recursive YAML alias")));
                     };
                     self.within(frames.len() + node.height, marker)?;
                     let node = &node.document;
@@ -186,13 +189,13 @@ impl<'a> Reader<'a> {
                     if frames.last().is_some_and(|frame| frame.closes(&event)) =>
                 {
                     let Some(mut frame) = frames.pop() else {
-                        return Err(self.error(marker, "expected a YAML value"));
+                        return Err(self.error(marker, fixed!("expected a YAML value")));
                     };
                     let value = frame.take();
                     self.anchor(frame.anchor, &value, &positions, frame.slot, &frame.start);
                     (value, frame.start.clone())
                 }
-                _ => return Err(self.error(marker, "expected a YAML value")),
+                _ => return Err(self.error(marker, fixed!("expected a YAML value"))),
             };
             let Some(frame) = frames.last_mut() else {
                 return Ok(Document { value, positions });
@@ -201,11 +204,11 @@ impl<'a> Reader<'a> {
                 return Err(match *rejected {
                     Rejected::NotString(value, start) => {
                         discard(value);
-                        let message = "YAML object keys must be strings";
+                        let message = fixed!("YAML object keys must be strings");
                         Issue::new(Code::HtmlFrontMatter, message).at(start)
                     }
                     Rejected::Duplicate(key, start) => {
-                        let message = format!("duplicate key {key}");
+                        let message = MessageText::from(fixed!("duplicate key ")).input(key);
                         Issue::new(Code::HtmlFrontMatter, message).at(start)
                     }
                 });

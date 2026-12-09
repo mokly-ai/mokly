@@ -6,6 +6,7 @@ use mokly_model::axes::{ColorScheme, EntryKind};
 use mokly_model::catalogue::{SourceLocation, VisualEntry};
 use mokly_model::controls;
 use mokly_model::data::{Props, round_unsafe_integer};
+use mokly_model::fixed;
 use mokly_model::inference::infer;
 use mokly_model::validation::PropValidator;
 use serde_json::Value;
@@ -57,7 +58,7 @@ pub(crate) fn prepare(
         {
             return Err(Issue::new(
                 Code::ComponentSchema,
-                "propSchema is required for a component",
+                fixed!("propSchema is required for a component"),
             )
             .at(source.clone()));
         }

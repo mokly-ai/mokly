@@ -7,7 +7,6 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use mokly_cli::codes::Code;
-use mokly_cli::fixed;
 use mokly_cli::grammar;
 use mokly_cli::output::Style;
 use mokly_cli::publication::build::{SystemDirectories, configure_temporary_files};
@@ -19,6 +18,7 @@ use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
 use mokly_git::system::SystemRunner;
+use mokly_model::fixed;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_publish::accounting::Receipt;
 use mokly_publish::checkout::GitCheckout;
@@ -62,7 +62,7 @@ pub(super) fn run(
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
-            let message = Message::new().input(error);
+            let message = Message::new().text(&error.text());
             terminal.stderr(&style.error(Code::UploadFailed, message, &redactor));
             return ExitCode::FAILURE;
         }

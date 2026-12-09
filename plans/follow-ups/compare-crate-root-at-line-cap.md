@@ -1,0 +1,42 @@
+# Compare crate root is at the line cap
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/mokly-connect-580-a-structured-7nau`, which added `mod error_text;` to the file.
+- **Location:** `crates/mokly-compare/src/lib.rs:1-300`. The audit: `MAX_LINES` at `xtask/src/rust_file_length.rs:8` and `line_violation` at `:58-69`. The rule: `AGENTS.md:156-158` and `xtask/README.md:47`.
+- **Reason:** The file reached its cap through one line that the branch needed, and a split of the module tree of `mokly-compare` is outside the purpose of that branch. Harder later is Yes, because each module that a branch adds before the split is one more declaration and file for the split to move.
+
+- **Source:** Implementation.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Rust length audit:** `cargo xtask rust-file-length-lint`, in `xtask/src/rust_file_length.rs`. It fails on each Rust file under `xtask/` and `crates/` with more than 300 lines. Every run reads every such file, and it has no override.
+  - **Crate root:** `src/lib.rs` of a crate, which declares each module of the crate.
+- **Background:**
+  - `AGENTS.md:156-158` says that `cargo xtask rust-file-length-lint` caps Rust files under `xtask/` and `crates/` at 300 lines, audits every Rust file there on every run, and has no override.
+  - The audit counts the lines of each file and reports `{path}: {lines} lines` for each file with more than 300.
+  - `crates/mokly-compare/src/lib.rs` has 300 lines:
+    - 210 module declarations: 49 `pub mod` and 161 private `mod` lines. 18 of them are test modules.
+    - One crate doc comment line and `#![warn(unreachable_pub)]`.
+    - 18 `#[cfg(test)]` and 18 `#[path]` lines of the test modules.
+    - One `#[cfg(windows)]` at line 82.
+    - 51 blank lines.
+  - The file had 299 lines before commit `02551dfea` of 2026-12-09 added `mod error_text;`.
+  - The modules form groups by prefix, for example 15 `manager_` modules, 18 `comparison_` modules, 18 `render_` modules, 13 `bundle_` modules, 10 `reuse_` modules and 10 `capture_` modules.
+  - Other crates hold such groups in a folder, such as `crates/mokly-cli/src/connect/` and `crates/mokly-link/src/wire/`.
+  - Other crates use 44 of the 49 public modules of `mokly-compare` by path, as `mokly_compare::{module}`. With the integration tests under `crates/mokly-compare/tests`, 46 public modules have a user outside `src`. `move_similarity`, `render_identity` and `resource_memo` have none.
+- **Problem:** The next module that any branch adds to `mokly-compare` makes `lib.rs` 301 lines, and the Rust length audit fails the gate. The failure lands on a branch whose purpose is another change.
+- **Impact if no action:** A later branch must split the crate root first, whatever its purpose, or it cannot pass the gate.
+- **Root question:** How does the module list of `mokly-compare` stay within the 300-line cap as the crate grows?
+- **Options:**
+  - **A.** Change nothing. The next branch that adds a module splits the root then. Cost: that branch takes the split, and the audit fails until it does. Effort: Small.
+  - **B.** Move the private modules of each prefix group into a folder module, for example `src/reuse.rs` or `src/reuse/mod.rs` with its children, so that `lib.rs` declares one module for each group. Keep each public module path, or re-export it, so that the 46 public paths that other crates and the integration tests use stay. Cost: each `crate::{module}` path inside the crate changes, and the files move. Effort: Medium.
+  - **C.** Split a large group into its own crate, for example the render store modules, with its own `Cargo.toml` and README. Cost: a new crate boundary, its public API, and the imports of each user change. Effort: Large.
+- **Left out:**
+  - Join several declarations on one line, or remove blank lines. The always-on rules say "Do not remove blank lines or compact code to stay under a limit", and `cargo fmt` puts each declaration on its own line.
+  - Exempt the crate root from the audit. `AGENTS.md:156-158` says that the audit has no override, and a new exception changes a gate, which only the user decides.
+  - Move the test module declarations out of `lib.rs`. They are only 18 modules with 54 lines and their blank lines, so the root still grows with each new module.
+- **Wider fix:** None. The Rust length audit already detects each file past the cap, and B removes the cause for this file.
+- **Previous examples:** Commit `056591b0b` of 2026-12-09 moved `resolve_path` from `crates/mokly-html/src/links.rs` to `crates/mokly-html/src/link_destination.rs` to keep `links.rs` under 300 lines. `plans/follow-ups/ratchet-test-passes-the-file-cap.md` records a TypeScript test file past the same 300-line cap.
+- **Related:** `plans/follow-ups/ratchet-test-passes-the-file-cap.md`: the same class, a file at or past its length cap. Neither item waits for the other.
+- **Recommendation:** B. It keeps each public path and makes room for many more modules, and a folder for each group already exists in other crates.
+- **Action:** fix after merge, apply B, because the file passes no cap yet, and the split reaches many files outside the diff of the branch that found it.

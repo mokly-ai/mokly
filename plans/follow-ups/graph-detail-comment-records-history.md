@@ -1,0 +1,31 @@
+# Graph detail comment records history
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/mokly-connect-580-a-structured-7nau`, review round 1, the list "Outside the scope" of the review.
+- **Location:** The doc comment of `graph_detail` at `crates/mokly-cli/src/changes_diagnostics.rs:204-206`.
+- **Reason:** PR #790 wrote the comment, and the branch that found it did not change these lines.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Build with Changes:** a `mokly build` that compares the catalogue with a base ref and reports the changed entries. A graph failure of that build prints through `crates/mokly-cli/src/changes_diagnostics.rs`.
+  - **Redactor:** `Redactor::redact` in `crates/mokly-cli/src/redaction/redactor.rs`. It hides each secret in the input parts of a terminal line and escapes the control characters of input, such as a line feed, which then prints as `\u000a`.
+- **Background:**
+  - `graph_detail` builds the detail of a graph failure in a build with Changes. It joins the render diagnostics of the failure on one line, with `Message::line_feed(LineFeeds::Escape)` between them, so each line feed between two diagnostics prints as `\u000a`.
+  - Its doc comment reads: "The render diagnostics of a graph failure on one line. The line feed between them prints escaped, as on `origin/main`, where the redactor escaped the joined text."
+  - The shared `documentation` skill says that a code comment holds a current fact about the code, not history. History belongs in commits and pull request descriptions.
+  - No other doc comment under `crates/`, `xtask/` or `packages/` names `origin/main` as history.
+- **Problem:** The second sentence describes the code of an earlier `origin/main` ("as on `origin/main`, where the redactor escaped the joined text"). Once the change that wrote it merged, `origin/main` holds this code, so the clause points to nothing.
+- **Impact if no action:** A reader looks for an older redactor behaviour that no longer exists. The comment can be copied as a pattern.
+- **Root question:** How does the doc comment of `graph_detail` state only what the code does?
+- **Options:**
+  - **A.** Keep the first sentence, and replace the second with a current fact: "The line feed between two diagnostics prints escaped." Cost: none beyond the edit; the sentence no longer says why the line feed is escaped, which the commit history of #790 holds. Effort: Small.
+  - **B.** Delete the doc comment. Cost: the function loses the reason for its escaped line feeds, which the code shows only through `LineFeeds::Escape`. Effort: Small.
+- **Left out:** Change nothing: the comment stays false to a new reader. Only two approaches are real, because a comment is either corrected or removed.
+- **Wider fix:** None. The `documentation` skill already forbids history in a code comment, and a check for it would be a new lint, which needs the user.
+- **Previous examples:** `plans/follow-ups/harness-comment-names-wrong-literal.md`: a comment at `packages/app/src/_tests_/harness.ts:18` that records a past review event.
+- **Related:**
+  - `plans/follow-ups/harness-comment-names-wrong-literal.md`: a weak link, the same class, a code comment that records history. Neither item waits for the other.
+- **Recommendation:** A. It keeps the useful fact and drops the history.
+- **Action:** fix after merge, apply A, because the comment is older than the branch that found it, and the fix costs the same later.

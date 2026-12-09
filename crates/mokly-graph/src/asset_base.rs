@@ -1,6 +1,9 @@
 //! Check rewritten asset destinations against each document's effective base.
 
 use mokly_html::tree::Node;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::{namespace, routes};
 use url::Url;
@@ -89,7 +92,13 @@ fn validate_at(address: Url, documents: &[DocumentAssets], route: &str) -> Resul
                     reference,
                     destination.as_ref(),
                 );
-                return Err(invalid(route, format!("{route}: {reason}")));
+                return Err(invalid(
+                    route,
+                    MessageText::new()
+                        .input(route)
+                        .fixed(fixed!(": "))
+                        .fixed(reason),
+                ));
             }
         }
         bases.push(base);
@@ -97,22 +106,25 @@ fn validate_at(address: Url, documents: &[DocumentAssets], route: &str) -> Resul
     Ok(())
 }
 
-/// Attribute the redirect to the nearest base that changed this URL's destination.
+/// Attribute the redirect to the nearest base that changed this URL's
+/// destination, as one of Mokly's sentences.
 fn redirect_reason(
     documents: &[DocumentAssets],
     bases: &[Url],
     mut parent: Option<usize>,
     reference: &str,
     destination: Option<&Url>,
-) -> &'static str {
+) -> Fixed {
     while let Some(index) = parent {
         let inherited = bases[index].join(reference).ok();
         if !same_destination(inherited.as_ref(), destination) {
-            return "<base href> in an <iframe srcdoc> document redirects its imported asset URLs; remove <base href>";
+            return fixed!(
+                "<base href> in an <iframe srcdoc> document redirects its imported asset URLs; remove <base href>"
+            );
         }
         parent = documents[index].parent;
     }
-    "<base href> redirects the imported asset URLs of this document; remove <base href>"
+    fixed!("<base href> redirects the imported asset URLs of this document; remove <base href>")
 }
 
 fn same_destination(left: Option<&Url>, right: Option<&Url>) -> bool {

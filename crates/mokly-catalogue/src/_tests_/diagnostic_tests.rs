@@ -1,5 +1,8 @@
 //! Warning subjects use JSON strings, including control and quote escaping.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::diagnostic::{Warning, WarningSubject, normalize_warnings};
 
 #[test]
@@ -14,7 +17,7 @@ fn all_named_warning_subjects_use_json_quoting() {
         let warning = Warning {
             code: "test",
             subject,
-            message: String::new(),
+            message: MessageText::new(),
         };
         assert_eq!(
             warning.printed_subject(),
@@ -28,7 +31,7 @@ fn build_warning_equal_printed_locations_keep_distinct_identities_and_stable_ord
     let subject = Warning {
         code: "html-unused-props",
         subject: WarningSubject::Entry("home".into()),
-        message: "unused".into(),
+        message: MessageText::from(fixed!("unused")),
     };
     let route = Warning {
         subject: WarningSubject::Route(subject.printed_subject()),

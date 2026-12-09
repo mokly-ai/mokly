@@ -1,10 +1,14 @@
 //! Pipe tasks bound retained buffers and keep all consumer output off stdout.
+//! Each piece of the standard error of the child process reaches the
+//! diagnostics as one input part.
 
 use std::io::{Read, Write};
 use std::process::{ChildStderr, ChildStdin, ChildStdout};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender};
+
+use mokly_model::message_text::MessageText;
 
 use crate::codec::Decoder;
 use crate::error::{Error, InternalError, Result};
@@ -197,7 +201,7 @@ fn forward_piece(text: &str, diagnostics: &dyn Diagnostics, timings: bool, phase
     {
         diagnostics.timing(text);
     } else {
-        diagnostics.emit(text);
+        diagnostics.emit(&MessageText::new().input(text));
     }
 }
 
