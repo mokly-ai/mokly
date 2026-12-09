@@ -36,6 +36,16 @@ variants:
     `[mokly/warning] entry "account/inbox": ${message}`,
     `[mokly/warning] entry "account/inbox/empty": ${message}`,
   ]);
+  const strict = await command(
+    root,
+    "build",
+    ["--no-changes", "--sidecars=1", "--strict"],
+    "plain",
+    {},
+    context.signal,
+  ).result;
+  assert.equal(strict.code, 1, strict.stderr);
+  assert.match(strict.stderr, /2 build warnings with --strict/u);
 });
 
 test("JavaScript definitions and screen variants warn without reading the removed value", async (context) => {

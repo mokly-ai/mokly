@@ -104,8 +104,10 @@ operating system's cache directory.
 - Keep fixture data in your own source tree. Do not import fixture files from
   the installed package.
 - Move each useful reason from the removed `rationale` field into the
-  description, and delete the field. Mokly ignores a remaining `rationale` and
-  gives a `removed-field` warning for each entry or variant that declares it.
+  description, and delete the field. On an entry or a screen variant, Mokly
+  ignores a remaining `rationale` and gives a `removed-field` warning, so
+  `mokly build --strict` fails until you delete it. On a component variant,
+  the build fails with `unknown field rationale`.
 - Remove each backslash (`\`) and each colon (`:`) from the repository paths
   of your sources. Rename the file or the directory that has one. The build
   fails with `invalid-source-path` for each file that a root matches, also a
