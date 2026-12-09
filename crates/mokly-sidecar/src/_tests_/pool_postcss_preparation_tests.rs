@@ -31,15 +31,15 @@ fn prepared(context: &str) -> Call {
     Call::Bundle(BundleRequest {
         preparation: Some(PostcssPreparation {
             context: context.into(),
-            postcss: "postcss.mjs".into(),
+            modules: vec!["postcss.mjs".into()],
         }),
         params: Bundle {
             evaluation: None,
             entry_files: vec![],
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             source_root: "/repo".into(),
             configuration_directory: ".".into(),
             repository_roots: vec![],

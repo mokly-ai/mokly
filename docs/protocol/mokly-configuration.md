@@ -3,7 +3,9 @@
 Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
 
 This page defines the fields, path resolution, and validation of the
-[package contract](./mokly-package.md).
+[package contract](./mokly-package.md). The
+[configuration parts contract](./mokly-configuration-parts.md) defines the two
+shapes of a configuration and the fields of a part.
 
 ## Configuration Discovery
 
@@ -18,23 +20,34 @@ Repository-matching globs operate on repo-relative POSIX paths. The core validat
 the file against the JSON Schema that the package ships as
 `@mokly/mokly/config.schema.json`; a `$schema` property that names it gives
 editors completion and inline validation. The schema and the core accept the
-following contract:
+following contract. The part fields sit at the top level of the flat shape, or
+in each part of `parts`:
 
 - `roots`: the directories Mokly scans for HTML screens, components, pages,
   use cases, Markdown documents, entry modules, and stories files, each with
-  optional file globs, a path prefix, transparent directory names, and a
-  [Storybook folder](./mokly-storybook.md#storybook-folders) with the optional
-  URL of its published Storybook, defaulting to one `specs` root;
+  optional file globs, a path prefix, and transparent directory names,
+  defaulting to one `specs` root in the base folder of the part;
+- `renderer`: the optional module that wraps the React screen and component
+  renders of the part's entries with the product's providers;
+- `postcss`: the optional PostCSS module of the part;
+- `stylesheets`: declarative route-to-stylesheet rules for the documents of
+  the part's entries;
+- `storybook`: the [Storybook folder](./mokly-storybook.md#storybook-folders)
+  of the part, with the optional URL of its published Storybook.
+
+The top level holds `parts` and the catalogue-wide fields:
+
+- `parts`: the parts of the catalogue in the parts shape, each with its base
+  folder `dir` and the part fields;
 - `repoRoot`: the repository root, defaulting to the config file's directory;
 - `colorSchemes`: a light-only or light-and-dark rendering set;
-- `renderer`: the optional module that wraps React screen and component
-  renders with the product's providers;
-- `stylesheets`: declarative route-to-stylesheet rules;
-- `postcss` and `moduleResolution`: the consumer's PostCSS module and the
-  package roots, aliases, conditions, fields, extensions, loaders, and
-  workspace package layouts that the [sidecar](./mokly-sidecar.md) bundles with;
-- `vite`: `true`, `false`, or an object with an optional `config` path,
-  which controls the [Vite adapter](./mokly-vite-adapter.md), off by default;
+- `moduleResolution`: the package roots, aliases, conditions, fields,
+  extensions, loaders, and workspace package layouts that the
+  [sidecar](./mokly-sidecar.md) bundles with;
+- `compiler`: the [compiler](./mokly-configuration-compiler.md) of the
+  catalogue, as a name or as an object with `name` and the options of that
+  compiler: `"mokly"`, Mokly's own compiler, by default, or `"vite"`, the
+  [Vite adapter](./mokly-vite-adapter.md), with an optional `config` path;
 - `instanceNameProps`: the [naming props](./mokly-instance-ids.md#naming-props);
 - `review.base`: the Git ref whose merge base with `HEAD` is the comparison
   base, defaulting to `origin/main`;
@@ -44,9 +57,9 @@ following contract:
   and the watch debounce `watch.debounceMs` in milliseconds, defaulting to 75.
 
 The resolved config has one repository root, one sorted resolved source-file
-set across every root, and normalized repo-relative POSIX paths. No field names
-an output directory, because no command writes into the repository: `build`
-takes its output directory from `--out` under the
+set across every root of every part, and normalized repo-relative POSIX paths.
+No field names an output directory, because no command writes into the
+repository: `build` takes its output directory from `--out` under the
 [static build contract](./mokly-export.md), `mokly-static/` at the repository
 root by default, which Git must ignore, and `publish` builds into its own
 directory outside the repository. The render cache is process memory, and the
@@ -64,9 +77,11 @@ The shipped [configuration schema](../../packages/mokly/config.schema.json)
 defines the normative shape: every field, its type, and its accepted values.
 The rules below define how Mokly resolves and applies the fields.
 
-Filesystem fields resolve from the configuration directory in both trees.
-They include `repoRoot`, `roots[].dir`, `roots[].storybook`, `renderer`,
-`postcss`, `vite.config`, package roots, and local stylesheet paths.
+Filesystem fields resolve in both trees. `repoRoot`, `parts[].dir`,
+`compiler.config`, and package roots resolve from the configuration directory.
+`roots[].dir`, `storybook`, `renderer`, `postcss`, and local stylesheet paths
+resolve from the base folder of their part, under the
+[path bases of parts](./mokly-configuration-parts.md#paths).
 Mokly removes `.`, `..`, and empty segments before resolving symbolic links,
 so `link/../ui` names `ui`.
 Equivalent spellings behave the same in every command. A validation message
@@ -79,8 +94,9 @@ repository-relative file, including in messages. Resolving symbolic links
 matches the paths of modules and their stylesheets in the sidecar graph.
 
 `roots[].files` globs are relative to their root. `watch.rules[].paths` are
-repository-relative POSIX globs. A stylesheet `match` applies to catalogue
-entry routes of the form `path/index.html`. For the origin of
+repository-relative POSIX globs. A stylesheet `match` applies to the catalogue
+entry routes of its part's own entries, of the form `path/index.html`. For the
+origin of
 `moduleResolution.sourcePackages` folders, see [Source Packages](./mokly-configuration-module-resolution.md#source-packages).
 
 Globs are case-sensitive POSIX globs:
@@ -95,14 +111,15 @@ stylesheet match <JSON-quoted-pattern> uses unsupported extglob syntax. Use brac
 ```
 
 The warning leaves matching unchanged. Normal [strict warning handling](./mokly-build-warnings.md#strict-mode) applies.
-The first matching stylesheet rule applies.
+The first matching stylesheet rule of the entry's part applies.
 HTTP(S) stylesheet URLs are allowed. `colorSchemes` is a non-empty,
 duplicate-free subset of `"light" | "dark"` that must include `"light"`; it
 defaults to `["light"]` and normalizes to light-first order.
 
-Shared `stylesheets` apply to every screen and component view of a matching
-route, with a matching `lightStylesheets` or `darkStylesheets` list appended
-in declaration order; pages link their own CSS. The shared list may contain
+Shared `stylesheets` of a part apply to every screen and component view of the
+part's entries on a matching route, with a matching `lightStylesheets` or
+`darkStylesheets` list appended in declaration order; pages link their own
+CSS. The shared list may contain
 the `$componentStylesheets` token once; scheme-specific lists cannot contain
 it. A `$`-prefixed string in a stylesheet list is a token, and this is the
 only token. It places validated component-declared CSS links at that point; by
@@ -120,16 +137,22 @@ Configuration accepts only the declared fields. An undeclared field fails with
 has a warning or a migration. Validation also rejects, with `config-invalid`
 naming the setting and the path:
 
-- path traversal in `dir`, `storybook`, `renderer`, `postcss`, `vite.config`,
-  package roots, or local stylesheets. Both lexical and real paths must stay
-  inside the real `repoRoot`, including paths with `..` segments. Under Vite,
-  `postcss` needs only the lexical check.
-- a named Storybook folder that is not an existing directory, naming
-  `roots[<index>].storybook`, as for `dir`;
+- path traversal in `dir`, `storybook`, `renderer`, `postcss`,
+  `compiler.config`, package roots, or local stylesheets. Both lexical and
+  real paths must stay inside the real `repoRoot`, including paths with `..`
+  segments. Under Vite, `postcss` needs only the lexical check.
+- a named Storybook folder or a part `dir` that is not an existing directory,
+  naming the setting, as for `roots[].dir`;
+- an empty `parts`, under the
+  [parts checks](./mokly-configuration-parts.md#checks-and-messages);
 - a `storybook.url` that is not an absolute `http:` or `https:` URL without
   a query, a fragment, or user info;
-- a `renderer` or `vite.config` path that is not an existing regular file;
-- duplicate stylesheet `match` values and duplicate watch paths;
+- a `renderer` or `compiler.config` path that is not an existing regular file;
+- a `compiler` value outside the
+  [compiler rules](./mokly-configuration-compiler.md#the-compiler-field);
+- a configuration with `parts` and a top-level part field, under the
+  [shape check](./mokly-configuration-parts.md#checks-and-messages);
+- duplicate stylesheet `match` values in one part, and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;
 - a watch path that cannot be classified safely;
@@ -138,6 +161,10 @@ naming the setting and the path:
   including an invalid
   [source package](./mokly-configuration-module-resolution.md#source-packages)
   entry.
+
+In the parts shape, a message names a setting of a part with its part, such as
+`parts[1].storybook`, under the
+[setting names](./mokly-configuration-parts.md#checks-and-messages).
 
 Path traversal uses one limit for every field. A second limit at the lexical
 path of `repoRoot` was rejected, because a directory could then pass for one
@@ -182,18 +209,30 @@ the same catalogue paths under the [path contract](./mokly-paths.md). The
 globs select; the file kinds are those of the
 [HTML screens contract](./mokly-html-screens.md#file-kinds-without-javascript).
 
+A catalogue of several products, each with its own renderer, PostCSS module,
+stylesheet rules, or Storybook folder, lists one part for each product in
+`parts`, under the [configuration parts contract](./mokly-configuration-parts.md).
+
 ## Roots
 
 The [root field contract](./mokly-root-discovery.md#root-fields) defines
-`dir`, `files`, `path`, `transparent`, `storybook`, and their defaults.
-A root needs `dir` unless it names a Storybook folder and takes its
-[directories from `main.*`](./mokly-root-discovery.md#roots-from-main).
-Under the Vite adapter, the Storybook folder of a root selects the [setup of its files](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
-which the [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) can change for each folder.
+`dir`, `files`, `path`, `transparent`, and their defaults.
+Each part has at most one Storybook folder. A part names it with its
+`storybook` field: a folder path, or an object whose `config` field holds that
+path and whose optional `url` gives the
+[published Storybook](./mokly-storybook-links.md#the-storybook-url). A root
+needs `dir` unless its part names a Storybook folder. Such a root takes its
+[directories from `main.*`](./mokly-root-discovery.md#roots-from-main) of that
+folder. Two parts can name one folder. They then share its preview, its read
+of `main.*`, and, under the Vite adapter, its setup and its graph. The stories
+of a part get the story URLs of that part's `url`.
+Under the Vite adapter, the Storybook folder of a part selects the [setup of its files](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+which the [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) can change for each setup.
 The [root discovery contract](./mokly-root-discovery.md#traversal-and-ownership)
 defines traversal, folder-record ownership, filesystem races, and the source inventory.
 
-Every matched file belongs to exactly one root. The
+Every matched file belongs to exactly one root, and to the
+[part](./mokly-configuration-parts.md#membership-and-order) of that root. The
 [root discovery contract](./mokly-root-discovery.md) defines overlap
 diagnostics, including physical aliases. Overlapping directories are valid
 when their file sets are disjoint. The

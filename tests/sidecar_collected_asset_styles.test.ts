@@ -43,7 +43,7 @@ export default defineScreen({
     bundleParams({
       sourceRoot: root,
       entryFiles: ["background.mockup.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       moduleResolution: {
         ...bundleParams().moduleResolution,

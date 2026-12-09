@@ -3,9 +3,9 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the 117 C port review.
-- **Location:** `scripts/release/package_reports.mjs:61`,
+- **Location:** `scripts/release/package_reports.mjs:62`,
   `packages/mokly/src/sidecar/parent-input.ts:12`, and
-  `tests/release_native.test.ts:94`.
+  `tests/release_native.test.ts:108`.
 - **Reason:** The PostCSS loader-path port review found this gap in release
   code outside its change, so a separate branch fixes it.
 

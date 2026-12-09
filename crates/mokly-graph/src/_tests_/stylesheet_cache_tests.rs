@@ -107,6 +107,7 @@ fn stylesheet_session(
                         stylesheets: vec!["a.css".into()],
                         excluded: Default::default(),
                         local_css: true,
+                        postcss: None,
                     },
                     asset: None,
                 },
@@ -200,6 +201,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
                 stylesheets: vec!["a.css".into()],
                 excluded: Default::default(),
                 local_css: false,
+                postcss: None,
             }],
             ..Default::default()
         },

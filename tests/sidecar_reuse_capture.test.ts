@@ -32,7 +32,7 @@ async function source(context: TestContext) {
   const params = bundleParams({
     sourceRoot: root,
     entryFiles: ["entry.ts"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });

@@ -26,6 +26,9 @@ unimock = "0.6.8"
 [dependencies.mokly-model]
 workspace = true
 
+[dependencies.mokly-catalogue]
+workspace = true
+
 [dependencies.mokly-sidecar]
 workspace = true
 

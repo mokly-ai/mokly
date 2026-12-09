@@ -5,15 +5,15 @@ use std::path::Path;
 use std::sync::Arc;
 
 use mokly_source_interface::error::SourceError;
-use mokly_source_interface::tree::{Child, FileKind, Node, SourceTree, SourceTreeMock};
+use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
 use unimock::{Clause, MockFn, Unimock, matching};
 
+use crate::config_parts::PartConfig;
 use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
-use crate::discovery::{Discoverer, Discovery};
+use crate::discovery::{Discoverer, Discovery, Inventory};
 use crate::error::CatalogueError;
-use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
-fn config() -> ResolvedConfig {
+pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         modules: Default::default(),
         authored_inputs: Vec::new(),
@@ -26,16 +26,15 @@ fn config() -> ResolvedConfig {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
         }],
     }
 }
 
-fn error(message: &str, result: crate::error::Result<crate::discovery::Inventory>) {
+pub(super) fn error(message: &str, result: crate::error::Result<crate::discovery::Inventory>) {
     let actual = result.unwrap_err();
     let CatalogueError::Config(issue) = actual else {
         panic!("expected configuration error {message:?}, got {actual:?}")
@@ -43,26 +42,26 @@ fn error(message: &str, result: crate::error::Result<crate::discovery::Inventory
     assert_eq!(issue.message, message);
 }
 
-fn child(name: &str, kind: FileKind) -> Child {
+pub(super) fn child(name: &str, kind: FileKind) -> Child {
     Child {
         name: name.into(),
         kind,
     }
 }
 
-fn specs_children(children: Vec<Child>) -> impl Clause {
+pub(super) fn specs_children(children: Vec<Child>) -> impl Clause {
     SourceTreeMock::children
         .next_call(matching!((path) if *path == Path::new("/repo/specs")))
         .returns(Ok(children))
 }
 
-fn omitted_paths(paths: &[&str]) -> impl Clause {
+pub(super) fn omitted_paths(paths: &[&str]) -> impl Clause {
     SourceTreeMock::non_native_paths
         .some_call(matching!((path) if *path == Path::new("/repo/specs")))
         .returns(Ok(paths.iter().map(|path| (*path).into()).collect()))
 }
 
-fn directory_projection(path: &'static str) -> impl Clause {
+pub(super) fn directory_projection(path: &'static str) -> impl Clause {
     SourceTreeMock::project
         .each_call(matching!((candidate) if *candidate == Path::new(path)))
         .answers(&|_, path| {
@@ -194,69 +193,7 @@ fn physical_aliases_cannot_escape_the_repository() {
     );
 }
 
-fn storybook_config(tree: &dyn SourceTree, patterns: &[&str]) -> ResolvedConfig {
-    let reader = Unimock::new(
-        StorybookReaderMock::read
-            .some_call(matching!(_))
-            .returns(Ok(StorybookStories {
-                main: ".storybook/main.ts".into(),
-                entries: patterns
-                    .iter()
-                    .map(|&files| StorybookEntry {
-                        directory: "specs".into(),
-                        files: files.into(),
-                        ..Default::default()
-                    })
-                    .collect(),
-                inputs: Default::default(),
-                dependency_directories: Vec::new(),
-            })),
-    );
-    let mut config = config();
-    config.roots[0].input.dir.clear();
-    storybook_roots::expand(&mut config, tree, &reader).unwrap();
-    config
-}
-
-#[test]
-fn an_escaping_story_names_the_configured_root_and_stories_entry() {
-    let tree = Arc::new(Unimock::new((
-        directory_projection("/repo/specs"),
-        SourceTreeMock::children
-            .each_call(matching!((path) if path.ends_with("specs")))
-            .answers(&|_, _| Ok(vec![child("home.stories.tsx", FileKind::File)])),
-        SourceTreeMock::project
-            .some_call(matching!((path) if path.ends_with("home.stories.tsx")))
-            .returns(Ok(Some(Node {
-                identity: "/outside/home.stories.tsx".into(),
-                kind: FileKind::File,
-                lexical_kind: FileKind::File,
-            }))),
-        omitted_paths(&[]),
-    )));
-    let config = storybook_config(tree.as_ref(), &["other.stories.tsx", "home.stories.tsx"]);
-    error(
-        "file specs/home.stories.tsx resolves outside repoRoot; matched roots[0].storybook (.storybook/main.ts stories[1])",
-        Discoverer { tree }.discover(&config, None),
-    );
-}
-
-#[test]
-fn omitted_non_stories_are_skipped_by_storybook_roots() {
-    let tree = Arc::new(Unimock::new((
-        directory_projection("/repo/specs"),
-        specs_children(Vec::new()),
-        omitted_paths(&[r"old\x.md"]),
-    )));
-    let config = storybook_config(tree.as_ref(), &["*.md"]);
-    error(
-        "root matches no file: .storybook",
-        Discoverer { tree }.discover(&config, None),
-    );
-}
-
-#[test]
-fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
+fn overlapping_discovery(config: &ResolvedConfig) -> crate::error::Result<Inventory> {
     let children = || {
         vec![
             Child {
@@ -288,11 +225,31 @@ fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
             .returns(Ok(children())),
         omitted_paths(&[]),
     )));
+    let discovery: &dyn Discovery = &Discoverer { tree: mock };
+    discovery.discover(config, None)
+}
+
+#[test]
+fn overlapping_roots_validate_accepted_and_vanished_candidates_once_per_pass() {
     let mut config = config();
     config.roots.push(config.roots[0].clone());
-    let discovery: &dyn Discovery = &Discoverer { tree: mock };
     error(
         "file specs/home.md is matched by roots[0] and roots[1]",
-        discovery.discover(&config, None),
+        overlapping_discovery(&config),
+    );
+}
+
+#[test]
+fn overlapping_roots_of_two_parts_name_each_part() {
+    let mut config = config();
+    config.roots.push(config.roots[0].clone());
+    let part = PartConfig {
+        roots: Some(vec![config.roots[0].input.clone()]),
+        ..PartConfig::from_flat(&Config::default())
+    };
+    config.input.parts = Some(vec![part.clone(), part]);
+    error(
+        "file specs/home.md is matched by parts[0].roots[0] and parts[1].roots[0]",
+        overlapping_discovery(&config),
     );
 }

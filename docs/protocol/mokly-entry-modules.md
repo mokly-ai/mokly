@@ -20,8 +20,8 @@ helper returns an array, because a variant is a props set under the
 own. A module that contributes no definition fails `empty-module`.
 
 The export name enters the definition's handle, the file path, `#`, and the
-export name, which render requests use under the sidecar contract. It plays
-no other part: it never affects the path, `mockups` is an ordinary name, and
+export name, which render requests use under the sidecar contract. It has no
+other effect: it never affects the path, `mockups` is an ordinary name, and
 a default export is collected like a named one, with the handle `#default`.
 
 A stories file matched by a root is not an entry module. It gives its entry
@@ -183,7 +183,8 @@ definitions name the title and the defining module. Under the Vite adapter, a
 [split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
-to the end of the `unknown-link-definition` text.
+to the end of the `unknown-link-definition` text. The split rules name the
+graph of a part without a Storybook folder by the base folder of that part.
 
 `invalid-definition` is reported only for an export whose value carries a
 Mokly brand but fails validation; unbranded exports are ignored silently. Slug

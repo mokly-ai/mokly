@@ -69,7 +69,7 @@ async fn vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry
         fs::create_dir_all(&installed).unwrap();
         write(
             &root.join("mokly.config.json"),
-            r#"{"vite":true,"moduleResolution":{"packageRoots":["installed"]}}"#,
+            r#"{"compiler":"vite","moduleResolution":{"packageRoots":["installed"]}}"#,
         );
         write(
             &root.join("installed/package.json"),
@@ -99,7 +99,7 @@ async fn vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry
     );
     serve.key(b"r");
     let first_revision = first["revision"].as_u64().unwrap();
-    let second = serve.ready(first_revision, "</h1>").await;
+    let second = serve.ready(first_revision, ">After</h1>").await;
     let html = serve.html().await;
     serve.stop().await;
     assert!(second["revision"].as_u64().unwrap() > first_revision);

@@ -18,7 +18,7 @@ async function prepareStory(context: TestContext, exportName: string) {
   const file = "story-arg-types.stories.tsx";
   const { generation } = await sidecar.call<BundleResult>(
     "bundle",
-    bundleParams({ entryFiles: [], renderer: null, storiesFiles: [file] }),
+    bundleParams({ entryFiles: [], parts: [{}], storiesFiles: [file] }),
   );
   await sidecar.call("cssModules", { generation, classMaps: {} });
   const definitions = await sidecar.call<Definitions>("describe", {

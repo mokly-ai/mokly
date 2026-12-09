@@ -45,6 +45,26 @@ fn unchanged_and_isolated_edits_avoid_unaffected_exporter_jobs() {
 }
 
 #[test]
+fn an_edit_of_one_part_renderer_recomputes_only_the_keys_of_that_part() {
+    let mut fixture = Fixture::new();
+    fixture.renderers.insert(B.into(), "lib/other.ts".into());
+    let first = fixture.check(None, "two renderers");
+    fixture.digest("runtime/theme.ts", "theme@2");
+    let edited = fixture.check(Some(&first), "content of the first renderer");
+    assert_eq!(
+        fixture.jobs(),
+        2,
+        "only A and C render with the first renderer"
+    );
+    assert_ne!(edited.module(A), first.module(A));
+    assert_eq!(edited.module(B), first.module(B));
+    fixture.digest("lib/other.ts", "other@2");
+    let other = fixture.check(Some(&edited), "content of the second renderer");
+    assert_eq!(fixture.jobs(), 1, "only B renders with the second renderer");
+    assert_ne!(other.module(B), edited.module(B));
+}
+
+#[test]
 fn changing_module_records_and_missing_imports_keep_full_reference_keys() {
     let mut fixture = Fixture::new();
     let mut previous = fixture.check(None, "initial");
@@ -172,16 +192,16 @@ fn common_roots_modes_shared_inputs_and_fallbacks_keep_full_reference_keys() {
         .storybook_previews
         .insert(".storybook".into(), Some(".storybook/preview.ts".into()));
     previous = fixture.check(Some(&previous), "selected preview switches to old member");
-    fixture.renderer = Some("runtime/theme.ts".into());
+    fixture.set_renderer("runtime/theme.ts");
     previous = fixture.check(Some(&previous), "renderer root switches to old member");
     fixture.digest("preview/setup.ts", "preview@2");
     previous = fixture.check(Some(&previous), "preview content");
     fixture.entries.get_mut("story").unwrap().method =
         mokly_catalogue::render_sources::RenderMethod::Screen;
     previous = fixture.check(Some(&previous), "story changes mode");
-    fixture.renderer = Some("absent-renderer.tsx".into());
+    fixture.set_renderer("absent-renderer.tsx");
     previous = fixture.check(Some(&previous), "renderer fallback");
-    fixture.renderer = Some(RENDERER.into());
+    fixture.set_renderer(RENDERER);
     previous = fixture.check(Some(&previous), "renderer returns");
     fixture.entries.get_mut("story").unwrap().method =
         mokly_catalogue::render_sources::RenderMethod::Story;

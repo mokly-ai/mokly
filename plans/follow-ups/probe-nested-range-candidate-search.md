@@ -52,6 +52,7 @@
   - `plans/follow-ups/probe-error-withholds-geometry.md`: its option A also changes the probe size under the same budget rule.
   - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): its option C also adds probe bytes under the same budget rule.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its two full measurements of each geometry change double the list cost that this item cuts.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: a weak link. Its option C also adds probe bytes under the same budget rule.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): an example. That item names this item in its **Background** as a question to the user before a byte count. Its option B puts each measurement before the question, as the **Recommendation** here puts the timing of B before D.
   - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): its boundary test will measure up to 8,193 boxes across two keys. The current one-key test already measures 8,193 boxes that do not overlap (`packages/frame/tests/probe_element_pick.test.ts:84-92`). It took 0.37 s in the Milestone 14 item check. Keep both cases fast when D changes the candidate search.
   - [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md): the same code. Its option A adds a paint test to `covers`, and D here keeps the result of each candidate in its entry. The paint test can join that entry.

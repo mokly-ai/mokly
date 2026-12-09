@@ -73,6 +73,7 @@
 - **Previous examples:** The combine branch `calummoore/combine-mokly-cloud-into-repo-704s` split every app test file of the same class to 300 lines or fewer, and deleted their follow-up item. Commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04, fixed a case of the same class in `docs/mockups/composition.md` and `apps/mockups/README.md`. It removed repeated mechanics from those guides and kept each fact in its home, mostly a code doc comment.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix. It names this item as a current case of its class.
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`, a weak link, the same class. `crates/mokly-cli/tests/README.md` copies the steps of tests, whose home is the tests. Neither item waits for the other.
   - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`, the same cause. Under Prettier's default `proseWrap: "preserve"`, one-line prose there keeps 15 protocol pages under their cap.
 - **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 215 lines against about 245 for B. The recommendation was B before the options check of 2026-11-03.
 - **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.

@@ -30,7 +30,7 @@ fn story_registration_edits_move_related_render_keys_on_both_compilers() {
             consumer.replace(
                 "mokly.config.json",
                 "\"roots\":",
-                "\"vite\": true,\n  \"roots\":",
+                "\"compiler\": \"vite\",\n  \"roots\":",
             );
             consumer.write(
                 "vite.config.ts",

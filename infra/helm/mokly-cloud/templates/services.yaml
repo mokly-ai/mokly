@@ -1,11 +1,11 @@
 {{- $cloudsql := eq .Values.database.mode "cloudsql" }}
 {{- $services := list "api" "app" "catalogue" }}
 {{- if $cloudsql }}
-{{- $services = append $services "api-live" }}
+{{- $services = concat $services (list "api-live" "api-connect") }}
 {{- end }}
 {{- range $name := $services }}
-{{- $live := eq $name "api-live" }}
-{{- $workloadName := ternary "api" $name $live }}
+{{- $streaming := has $name (list "api-live" "api-connect") }}
+{{- $workloadName := ternary "api" $name $streaming }}
 {{- $workload := index $.Values $workloadName }}
 {{- if $workload.enabled }}
 ---
@@ -32,7 +32,7 @@ metadata:
 spec:
   securityPolicy:
     name: {{ printf "mkc-%s" (include "mkc.environment" $) | quote }}
-  timeoutSec: {{ ternary 3600 30 $live }}
+  timeoutSec: {{ ternary 3600 30 $streaming }}
   connectionDraining: { drainingTimeoutSec: 30 }
   healthCheck:
     type: HTTP

@@ -3,15 +3,21 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:127-130`.
-- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
+- **Location:** `crates/mokly-cli/src/static_runtime.rs:86-92`, where the build opens the output admission, `:111-155`, where `prepare` runs the setup and then `expand`, `:207-236`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
 - **Reason:** Only an output path inside a source directory that Storybook's `main.*` selects meets the bug, and the build still refuses to install there.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Root from `main.*`:** a root that names a Storybook folder and has no
-    `dir`. Its source directories come from the `stories` field of that
-    folder's `main.*`, which Mokly runs in Node.
+  - **Part:** one product of a catalogue, with its own base folder, roots,
+    and Storybook folder. A flat configuration is one part. The user chose
+    parts on 2026-12-03, option E, "parts as the unit of setup", and moved the
+    `storybook` field from each root to the part.
+  - **Root from `main.*`:** a root without `dir` in a part that sets
+    `storybook`. Its source directories come from the `stories` field of the
+    `main.*` of the part's Storybook folder, which Mokly runs in Node. The
+    section "Roots From `main.*`" of `docs/protocol/mokly-root-discovery.md`
+    states the rule.
   - **Output boundary:** the root directories and the protected inputs that
     the output must not contain and must not be inside.
   - **Output reservation:** the lock directory
@@ -33,16 +39,17 @@
     output boundary and the ownership marker, and reserves the output,
     before it resolves Git or renders.
   - The user chose on 2026-11-20 that a sidecar runs `main.*` before
-    discovery, only for a root that names a Storybook folder and has no
-    `dir`. So only that Node run gives the directories of such a root.
+    discovery, only for a root without `dir`. Since option E of 2026-12-03,
+    such a root takes the Storybook folder of its part. So only that Node run
+    gives the directories of such a root.
   - `Boundary::catalogue` keeps such a root out of the boundary roots, at
     `location.rs:43-48`, because its directories are not known yet.
-  - The admission opens the output transaction at `static_runtime.rs:91`.
+  - The admission opens the output transaction at `static_runtime.rs:92`.
     `reservation::acquire` creates the missing parent directories, the
     namespace with `.owner`, and `locks/`, at `reservation.rs:35-49`.
   - The setup then pins the base through Git, at `static_setup.rs:34`, and
     starts the sidecar. Only after that, `expand` reads `main.*` and adds its
-    roots to the boundary with `protect_roots`, at `static_runtime.rs:209-239`.
+    roots to the boundary with `protect_roots`, at `static_runtime.rs:207-236`.
   - On a refusal, `reservation::cleanup` removes only the lock directory.
     The namespace and the parent directories stay.
 - **Problem:**
@@ -79,9 +86,9 @@
       double at `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`.
     - Add a regression case with an output inside a root from `main.*`,
       which checks that the build leaves no new directory.
-    - Split `crates/mokly-cli/src/static_runtime.rs` into modules, because it
-      has 299 lines and `cargo xtask rust-file-length-lint` caps Rust files
-      at 300.
+    - Split `crates/mokly-cli/src/static_runtime.rs` into modules when the
+      change takes it past 300 lines. It has 269 lines, and
+      `cargo xtask rust-file-length-lint` caps Rust files at 300.
     - Effort: Medium.
 - **Left out:**
   - Clean up after a refusal. It still writes into a protected root for a

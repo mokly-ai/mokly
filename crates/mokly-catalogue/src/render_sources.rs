@@ -72,15 +72,19 @@ pub struct StoryRegistration {
     pub modules: BTreeMap<String, Vec<String>>,
 }
 
-/// Private render inputs of the Vite folder that owns a set of entries.
+/// Private render inputs of the graph of the Vite setup that compiles a set of
+/// entries, when the parts of a side have two or more setups.
 #[derive(Clone, Debug)]
 pub struct JavaScriptFolderGraph {
-    /// Repository-relative Storybook folder.
+    /// The setup of the graph, which names the graph: the repository-relative
+    /// Storybook folder of a Storybook setup, or `./` and the repository-relative
+    /// base folder of an app setup.
     pub folder: String,
     /// Discovered JavaScript entry and stories modules of this graph.
     pub roots: BTreeSet<String>,
-    /// A renderer is available to this graph's React entries.
-    pub renderer: bool,
+    /// Each renderer module that this graph defers, with the outcome of its compile
+    /// in this graph.
+    pub renderers: BTreeMap<String, FolderRenderer>,
     /// Logical modules and their ordered imports in this graph.
     pub modules: BTreeMap<String, Vec<String>>,
     /// Consumed bytes of those modules.
@@ -93,6 +97,18 @@ pub struct JavaScriptFolderGraph {
     pub preview_stylesheet_digests: BTreeMap<String, String>,
     /// Digest of the Vite setup of this graph.
     pub setup_digest: String,
+}
+
+/// The outcome of the compile of one renderer module in a folder graph.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FolderRenderer {
+    /// The graph holds the renderer and its imports.
+    Ready,
+    /// The renderer did not compile in the graph.
+    Failed {
+        /// The compile diagnostic.
+        message: String,
+    },
 }
 
 /// A JavaScript definition's rendering operation.

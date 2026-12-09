@@ -13,9 +13,9 @@ The catalogue reads HTML screens, components, pages, use case files, Markdown
 documents, folder records, entry modules, and stories from the configured roots.
 It also reads the configuration file, the
 [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs),
-the renderer module, and configured stylesheets. Mokly rebuilds the model in
-memory at startup and after each watched change. The public model consists of
-the [catalogue index v10](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
+and the renderer modules and configured stylesheets of the parts. Mokly
+rebuilds the model in memory at startup and after each watched change. The
+public model consists of the [catalogue index v10](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
 
 ## Discovery And Validation
 
@@ -25,7 +25,7 @@ under [root discovery](./mokly-root-discovery.md). A file's suffix gives its
 kind under the [HTML screens contract](./mokly-html-screens.md) and the
 [entry module contract](./mokly-entry-modules.md); its place gives its path
 under the [path contract](./mokly-paths.md). JavaScript definitions come from
-the [sidecar](./mokly-sidecar.md) `describe` call. A configured renderer also
+the [sidecar](./mokly-sidecar.md) `describe` call. The renderer of a part also
 requires a bundle inventory when no JavaScript entry is present. Its imports
 are private sources in both Serve and build. The catalogue model holds the
 paths, folders, variants, props and prop schemas under the
@@ -193,9 +193,9 @@ writes one complete comparison generation. There is no standalone comparison com
 
 ## Shutdown
 
-Serve installs its `SIGINT`, `SIGTERM`, and `SIGHUP` handling before it
-reports the listening URL. An interrupt at any later moment closes it cleanly.
-Shutdown runs in this order:
+Serve installs its `SIGINT`, `SIGTERM`, and `SIGHUP` handling and watches its
+[lifeline](./mokly-serve-host.md#lifeline) before it reports the listening URL.
+A later signal or lifeline end closes it cleanly. Shutdown runs in this order:
 
 1. Stop accepting connections, end every event stream, and close every
    remaining client connection, including incomplete requests.

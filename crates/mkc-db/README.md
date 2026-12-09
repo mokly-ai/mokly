@@ -39,6 +39,11 @@ notice in its write transaction. Postgres delivers the notice after commit.
 Build triggers call it on build and log chunk inserts. A build update calls
 it when a field of the build view or the stored log completion flag changes.
 See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
+Link triggers call `mkc_live_notice` on each link insert and on each update
+that raises `connect_links.notice_sequence`. They own that sequence: an insert
+sets 0, an update that changes a
+[link notice](../../docs/protocol/cloud/connected-machines.md#notices) value
+adds one, and a direct write has no effect.
 
 ## Quick Start
 
@@ -67,6 +72,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test scripts/cloud/db-sc
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs \
+  --only-tables connect_codes connect_links connect_replicas \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
 cargo xtask migration-immutability
 ```
 
@@ -103,6 +112,10 @@ the existing rows are preserved.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
 - Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
+- Adds `connect_links.notice_sequence`, the link notice triggers and their rollback. [Link notices migration](./migrations/202612041300_connect_link_notices/)
+- Adds the nullable `connect_replicas.address`, the address of the internal screen route of each replica, and its rollback. [Replica addresses migration](./migrations/202612041400_connect_replica_addresses/)
+- [connect schema](./src/schema/connect.rs) — the independent `connect_codes`, `connect_links` and `connect_replicas` group, generated with its separate `diesel print-schema` command above.
+- [migrations/202612041200_connect_links](./migrations/202612041200_connect_links/) — `connect_codes`, the SHA-256 digest of each one-use connect code with its opaque sandbox ID, project, branch, expiry and use time; `connect_links`, one row for each successful exchange with its token digest, machine description, replacement time and online state columns, and a partial unique index that keeps one current link for each sandbox; and `connect_replicas`, one heartbeat row for each API replica. Codes and links cascade with their project. `connect_codes_expiry_idx` and the partial `connect_links_retention_idx` serve the connect step of `mkc-api prune`. The link listener in `mkc-api` updates the online state, serve state, checkout branch, goodbye time and end time of links and upserts replica heartbeats. After the retention window, `mkc-api prune` deletes expired codes, replaced or ended links, and stale replica rows that no link references.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
@@ -126,6 +139,7 @@ the existing rows are preserved.
 - [Repository Rust workspace](../../docs/protocol/cloud/repository-rust-workspace.md#dependencies-and-migrations) — the migration lock.
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) — the connect codes, the links and the replica heartbeats that the connect tables hold.
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.

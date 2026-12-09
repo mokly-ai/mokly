@@ -5,8 +5,8 @@
 - **Added:** 2026-11-25, from round 2 of the implementation review of the
   branch `calummoore/storybook-track-d-finish-nkpi`: a new problem that the
   finding checks of findings 110 and 132 found.
-- **Location:** `packages/mokly/src/sidecar/vite-graph.ts:60`,
-  `packages/mokly/src/sidecar/vite-graph.ts:78`,
+- **Location:** `packages/mokly/src/sidecar/vite-graph.ts:131`,
+  `packages/mokly/src/sidecar/vite-graph.ts:166`,
   `packages/mokly/src/sidecar/vite-fetch.ts:109`, and the section "Module
   Graph" of `docs/protocol/mokly-vite-adapter.md`.
 - **Reason:** It needs a rare graph shape, and
@@ -25,7 +25,9 @@
 - **Background:**
   - Under the adapter, each module of the graph lists its static imports and
     re-exports first, then its dynamic imports, under
-    `docs/protocol/mokly-vite-adapter.md:146`. An orchestrator design call of
+    `docs/protocol/mokly-vite-adapter.md:123`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "It
+    has the digest of its consumed ..."). An orchestrator design call of
     2026-11-19 chose this order, because a module evaluates its static
     imports first. The stylesheet walk follows these lists, so the order
     decides the CSS order.
@@ -35,7 +37,7 @@
     kind.
   - `viteGraph` puts the file imports of a virtual module at the position of
     that module in its importer's list, at
-    `packages/mokly/src/sidecar/vite-graph.ts:60` to line 72.
+    `packages/mokly/src/sidecar/vite-graph.ts:131` to line 144.
   - When two records name one file, such as a query variant, `viteGraph`
     appends the imports of the second record after the imports of the first,
     at line 78.

@@ -41,7 +41,7 @@ fn rooted_provider_sources_fail_before_projection() {
             file: "/repo/mokly.config.json".into(),
             repo_root: "/repo".into(),
             modules: ResolvedModules {
-                renderer: Some("renderer.tsx".into()),
+                renderers: vec![Some("renderer.tsx".into())],
                 ..Default::default()
             },
             authored_inputs: Vec::new(),
@@ -135,11 +135,10 @@ fn invalid_defining_modules_report_one_issue_each_in_utf16_order() {
                 files: None,
                 path: None,
                 transparent: None,
-                storybook: None,
             },
             directory: "/repo/specs".into(),
             identity: "/repo/specs".into(),
-            storybook: ".storybook".into(),
+            storybook: Default::default(),
         }],
     };
     let builder: &dyn CatalogueBuilder = &Builder {

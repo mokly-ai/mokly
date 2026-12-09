@@ -1,0 +1,83 @@
+# Connect links are not tied to members
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** The table `connect_links` at `crates/mkc-db/src/schema/connect.rs:57-202`, with the required `sandbox_id` at `:69` and no member column. The replacement and the insert of a link at `crates/mkc-api/src/connect/exchange.rs:85-112`. `verdict` at `crates/mkc-api/src/connect/link/check.rs:14-33`, with the close reasons `project deleted` and `sandbox ended`. `sandbox_ended` at `crates/mkc-store-pg/src/connect_sandbox.rs:3-10`, and `end_sandbox_connect_links` at `crates/mkc-store-pg/src/connect_replica.rs:74-84`. The retention query at `crates/mkc-store-pg/src/connect_link_retention.sql:1-5`, its index `connect_links_retention_idx` at `crates/mkc-db/migrations/202612041200_connect_links/up.sql:65-66`, and the planner test `connect_link_retention_uses_an_ordered_cutoff_index_scan` at `crates/mkc-store-pg/tests/maintenance/plans_tests.rs:122`. The role check of the live channel, `DatabaseSocketAccess::check` at `crates/mkc-api/src/live/access.rs:62`, with `member_role` at `:79`. The sections "Link Tokens", "The Link's Own Check" and "Retention" of `docs/protocol/cloud/connected-machines.md`, at `:71-80`, `:99-105` and `:206-220`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to sandboxes, so each link belongs to a sandbox, and the command of members waits for the open item `plans/follow-ups/connect-start-loads-work-tree-code.md`.
+
+- **Source:** Design.
+- **Category:** Security.
+- **Terms:**
+  - **Link token:** the bearer token from the exchange of a connect code, which `mokly connect` keeps only in memory to open each socket of the link.
+  - **Turn:** one run of an agent program for a request of the host, in which the agent runs commands as the machine's user without approval prompts.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch and starts `mokly connect`.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+  - **Agents panel:** the panel beside the viewer of Mokly Cloud for the agent sessions of a branch, not yet in this repository.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - In v1 a link token belongs to one sandbox record: its project, its branch and the record. It works until that record ends, or until a newer exchange replaces its link.
+  - `docs/protocol/cloud/connected-machines.md` gives the reason: "the token belongs to the sandbox, not to a member, because no member runs the command in a Mokly sandbox."
+  - The same page gives the check of the sender to the agents panel: "The agents panel checks the sender of each message."
+  - At the pin `c853e2f` of agent-runner, no message of the runner protocol names the member who sends it. The `user_id` of its `AccountClaims` names a Codex account, not a member.
+  - Every 30 seconds, the replica that holds a socket checks that the sandbox record still runs and that the project still exists. Otherwise it closes the link with code 4403 and the reason `sandbox ended` or `project deleted`.
+  - Today only the end of a sandbox ends a link record, in `end_sandbox_connect_links`. A goodbye only records its time.
+  - The section "Retention" deletes a link record the retention window after its replacement or after the end of its sandbox record, whichever comes first.
+  - The retention query reads only the columns `replaced_at` and `ended_at` of the link. It sorts by `LEAST(replaced_at, ended_at)`, through the partial index `connect_links_retention_idx`, which the planner test asserts.
+  - Design call D9 of the Mokly connect plan, 2026-12-02: only the member who ran `connect` can send turns. The link token is tied to that member, the project, and the checkout.
+  - The design of 2026-12-02 adds a role check. The host checks the role of that member every 30 seconds, as the live channel does. A lost role ends the link, and `connect` exits with the reason.
+  - The section "Access Checks" of `docs/protocol/cloud/live-channel.md` gives the check of the live channel. Every 30 seconds, it closes a socket with code 4403 when the reader no longer has member access to the project.
+  - The design of 2026-12-02: an exchange for a checkout that still has a link ends that link first. So a crash of `connect`, which sends no goodbye, never leaves two links for one checkout.
+  - `docs/protocol/mokly-connect-link.md` allows this: "A host can allow one link for each checkout, or for each slot that it defines." The replaced link closes with code 4409.
+  - Design call D17, 2026-12-02: the session ends when `connect` stops. Decision 175 C of 2026-12-04 says that no session ends, so here the link ends.
+  - Design call D3, 2026-12-02: members run `npx @mokly/mokly@latest connect` in the checkout. It starts the checkout's own `mokly serve`, so serve keeps the pinned version of the checkout.
+  - `connect` already runs the serve of the CLI of the checkout when that CLI accepts `--host-origin`.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md` found that this command can start the copy of `@mokly/mokly` that the checkout installs. Its open decision can change the command and its start folder.
+  - Under `npx` in the checkout, npm puts the absolute `node_modules/.bin` folders of the start folder and of each parent first in `PATH`, by `setPATH` in `@npmcli/run-script/lib/set-path.js:27-37` of npm 11.21.0.
+  - Before any thread starts, `connect` keeps the absolute entries of `PATH`, so each child of `connect` then searches those folders of the checkout first. The member's command decides that start.
+  - The machine ID lives in the state folder of the user, as the section "Checkout" of `docs/protocol/mokly-connect.md` says at lines 87-97. `checkoutId` hashes the machine ID, the real path of the work tree root, and the configuration path.
+  - So on a computer where several members use one user account, each member gets the same machine ID, and the same `checkoutId` for one checkout.
+  - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
+  - Three questions of this work fail the decision test, so they are design calls of 2026-12-07, made when a fresh check of the new follow-up items found them:
+    - The agents panel checks that the sender of each turn on a member's link is the member of that link. Reason: the page already gives the check of the sender to the agents panel, and only the panel knows the member who sends a message.
+    - A member's link record becomes eligible for deletion the retention window after its replacement or its end, whichever comes first. The query and its index stay. Reason: the section "Retention" already deletes a link record the window after it stops being current, and the end that this item builds sets `ended_at`.
+    - The replacement of a link keys on the checkout alone, not on the member and the checkout. So the exchange of a member replaces the earlier link of the same checkout also when another member holds it, as on a shared user account. Reason: the design of 2026-12-02 ends the earlier link of a checkout, and a second link of one work tree would run a second serve and a second agent on the same files.
+- **Problem:** Each code, link token and link record of the API belongs to a sandbox. A member's machine can hold no link that only its member can use and that ends when the member loses access.
+- **Impact if no action:** No member's machine can hold a link. A member path without this binding would let other members send turns that run commands on that machine.
+- **Root question:** How does a member's machine hold a link that only its member can use, for as long as the member keeps access to the project?
+- **Options:** Design call D9 fixes the binding of the link, so one approach remains.
+  - **A.** Build the design of 2026-12-02 with the three design calls of 2026-12-07: the link token belongs to the member, the project and the checkout, and only that member sends turns. The role check runs every 30 seconds, the record ends on the goodbye and on a lost role, and each checkout has one link, whichever member holds it. Effort: Large.
+- **Left out:**
+  - A link of the project, like a link of a sandbox, to which every member sends turns: it breaks design call D9, and other members could run commands on the machine.
+  - A check of the role at the exchange only: a member who loses access keeps the link until it ends, which breaks the role check of the design of 2026-12-02.
+- **Wider fix:** None. The work builds one recorded design, not a fix of a class of defects.
+- **Previous examples:** The live channel closes a socket within 30 seconds after its reader loses member access, in `DatabaseSocketAccess::check`.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: work that waits for the answer. Its open decision can change the member's command of design call D3 and its start folder.
+  - `plans/follow-ups/connect-a-machine.md`: the exchange of a member's code creates this link. Both items change `Exchange::run` and the connect records, in one change.
+  - `plans/follow-ups/connect-account-session-cap.md`: the cap counts the links of a member, and it needs the end that this item builds. It waits for this item.
+  - `plans/follow-ups/connect-machine-states-in-panel.md`: the panel shows the states of the member's links, and their end.
+  - `plans/follow-ups/connect-machine-logins.md`: only a member's link may turn on the machine login.
+  - `plans/follow-ups/connect-cannot-tell-member-machine.md`: its option B lets the host mark a member's link in the exchange answer.
+  - `plans/follow-ups/connect-member-banner.md`: the banner prints before this link opens. It tells the member that project members can read the session.
+  - `plans/follow-ups/connect-members-guide.md`: the guide gives the member's command.
+  - `plans/follow-ups/socket-rechecks-load-every-membership-row.md`: a weak link. It fixes the cost of the role read `member_role` that the live channel runs every 30 seconds. The role check here can reuse that read.
+  - `plans/follow-ups/prune-deletes-lack-planner-checks.md`: a weak link, the same retention query and planner test. A later change of the retention rule here must keep the index scan that the planner test asserts.
+  - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: a weak link, the same check. Its options D and E change when the link's own check in `crates/mkc-api/src/connect/link/check.rs` runs, and this item adds the role check to it.
+  - `plans/follow-ups/connect-shared-machine-subscription.md`: a weak link, the same shared user account. Its members share one machine ID, so the replacement of the design call of 2026-12-07 here closes the link of one such member when another connects the same checkout.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the same link token. Where Yama `ptrace_scope` is 0, or the kernel has no Yama, another process of the user can read that token in the memory of `connect`. On a member's machine, each program of the member runs as that user, and this item ties the token to the member.
+- **Recommendation:** A. It builds the design that Cal approved with the plan on 2026-12-04, and the open item decides only the command that starts it.
+- **Action:** ask the user, because the work depends on the open item `plans/follow-ups/connect-start-loads-work-tree-code.md`, whose answer sets the command and the start folder of members.
+- **Task:**
+  - Tie each link of a member's code to that member, the project and the checkout. Add the migration.
+  - Let only that member send turns on the link. The agents panel checks the sender, by the design call of 2026-12-07.
+  - Check the role of that member every 30 seconds. Close the link with code 4403 and a reason when the member loses access.
+  - End the link record of a member's machine on its goodbye and on a lost role.
+  - Keep the retention rule, the query and its index for the records of members, by the design call of 2026-12-07, and add a retention test for such a record.
+  - At each exchange, replace the earlier link of the same checkout, whichever member holds it, with close code 4409, by the design call of 2026-12-07.
+  - Make `npx @mokly/mokly@latest connect` the command of members, in the form that the answer to `plans/follow-ups/connect-start-loads-work-tree-code.md` gives.
+  - State the member's link in `docs/protocol/cloud/connected-machines.md`. Move text off the page before you add to it.
+- **Needs:** The answer to `plans/follow-ups/connect-start-loads-work-tree-code.md`. Build this item in one change with `plans/follow-ups/connect-a-machine.md`, because a member's code opens a member's link.
+- **Done when:** A member's link accepts turns only from its member. It ends within 30 seconds after the member loses access, and on its goodbye. `docs/protocol/cloud/connected-machines.md` states these rules and the retention of these records.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design call D3](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L914-L915), [design calls D9 and D10](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L928-L931), [design call D17](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L945-L947), [the link token of v1](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1022-L1029) and [the link's own check of v1](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1174-L1178), and the design before v1 at commit `6000e269b`: [the replacement of a link](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L323-L325) and [the role check](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L412-L414).

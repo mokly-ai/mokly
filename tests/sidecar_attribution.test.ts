@@ -35,7 +35,7 @@ test("installed packages use an unattributed facade with intact definition ident
     bundleParams({
       sourceRoot: root,
       entryFiles: ["entry.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -61,7 +61,7 @@ test("shared factories keep their module and aliases keep the first source expor
   ]) {
     const bundled = await sidecar.call<BundleResult>(
       "bundle",
-      bundleParams({ entryFiles, renderer: null, storiesFiles: [] }),
+      bundleParams({ entryFiles, parts: [{}], storiesFiles: [] }),
     );
     await sidecar.call("cssModules", {
       generation: bundled.generation,

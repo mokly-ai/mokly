@@ -32,7 +32,9 @@
     `hotUpdate` hook
     (`node_modules/vite/dist/node/chunks/node.js:27699` to line 27753).
   - The adapter runs Vite with no hot module replacement, under
-    `docs/protocol/mokly-vite-adapter.md:102`. Vite skips `hotUpdate` hooks
+    `docs/protocol/mokly-vite-adapter.md:73`
+    ([The Vite Server](../../docs/protocol/mokly-vite-adapter.md#the-vite-server):
+    "Vite runs with no HTTP server, no ..."). Vite skips `hotUpdate` hooks
     when `hmr` is off, at `node.js:24968`. Mokly passes each watched change to
     the `watchChange` hooks and the watcher listeners of the setup's plugins
     instead, at `packages/mokly/src/sidecar/vite-watch-events.ts:47`.

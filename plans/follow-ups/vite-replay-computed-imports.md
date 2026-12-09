@@ -5,7 +5,7 @@
 - **Added:** 2026-11-25, from round 1 of the implementation review of the
   branch `calummoore/storybook-track-d-finish-nkpi`, finding 37.
 - **Location:** `packages/mokly/src/sidecar/vite-fetch.ts:132`,
-  `packages/mokly/src/sidecar/vite-graph.ts:34`,
+  `packages/mokly/src/sidecar/vite-graph.ts:86`,
   `packages/mokly/src/sidecar/vite-evaluate.ts:114`,
   `tests/sidecar_vite_recipe.test.ts:13`, and the sections "Evaluation And One
   React Runtime" and "Recipes And Reuse" of
@@ -36,12 +36,15 @@
     replays a recipe in another process without a read of a current source
     file and without a transform.
     `docs/protocol/mokly-sidecar-recipes.md:22` and
-    `docs/protocol/mokly-sidecar-modules.md:191` state the same rules. So an
+    `docs/protocol/mokly-sidecar-modules.md:194`
+    ([Authoring And Evaluation](../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation):
+    "Replays never compile the current filesystem for ...") state the same
+    rules. So an
     old generation never renders the bytes of a later edit.
   - The adapter records only the imports that Vite reports during the
     compile. `packages/mokly/src/sidecar/vite-fetch.ts:132` builds the import
     list of each module from `deps` and `dynamicDeps`. The recipe walk at
-    `packages/mokly/src/sidecar/vite-graph.ts:34` follows that list.
+    `packages/mokly/src/sidecar/vite-graph.ts:86` follows that list.
   - Vite's SSR transform records a dynamic import only when its argument is
     a string literal, at `node_modules/vite/dist/node/chunks/node.js:16628`.
   - In serve mode, Vite turns a template literal with a `./` or `../` prefix
@@ -53,7 +56,9 @@
     `node_modules/vite/dist/node/module-runner.js:1199`, so it replays. A
     computed `node:` import misses, because replay answers `getBuiltins` with
     an empty list, at `packages/mokly/src/sidecar/vite-evaluate.ts:102`.
-  - `docs/protocol/mokly-sidecar-modules.md:199-200` says that a resolution
+  - `docs/protocol/mokly-sidecar-modules.md:202-203`
+    ([Authoring And Evaluation](../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation):
+    "The sidecar performs no file writes.") says that a resolution
     diagnostic names the logical module and the authored importer location.
     `docs/protocol/mokly-vite-adapter.md:161` says the same for the logical
     module. The replay miss names only the importer module. So a message that

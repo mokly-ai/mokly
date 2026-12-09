@@ -315,6 +315,10 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
     holds the decision of 2026-11-22 that brings H back only after an
     allocator change removes the retained RSS that this item measures.
+  - [connect-start-loads-work-tree-code.md](./connect-start-loads-work-tree-code.md):
+    a weak link, the same object, because its option C filters the
+    environment that `packages/mokly/src/runtime.mjs:43-56` gives the core,
+    through which option A here can set the delay.
 - **Recommendation:** B. Its split names the largest source of the gap that
   stays, so that F, C, or D runs only when its source is large. Until
   2026-11-22 the recommendation was A, with B in the same sessions.

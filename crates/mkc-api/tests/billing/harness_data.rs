@@ -56,6 +56,7 @@ pub(super) fn seed_principal(
 
 pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> Settings {
     Settings {
+        connect: Default::default(),
         trusted_proxies: Default::default(),
         database_url,
         bind,

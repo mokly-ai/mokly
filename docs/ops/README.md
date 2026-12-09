@@ -2,6 +2,7 @@
 
 - [Publication smoke](./publish-smoke.md) — real CLI, isolated hosting and retention verification.
 - [Deployment](./deploy.md) — automated stable apply, three-image release and publish proof.
+- [Connect checks](./connect-checks.md) — the connect smoke requests after each rollout, the main-preview probe of the internal connect route, and their failures.
 - [Mokly release cutover](./mokly-release-cutover.md) — the ordered cutover after a Mokly format change, with the frame upgrade and the earlier format cutover, for stable and preview environments.
 - [Repository cutover](./repository-cutover.md) — move cloud delivery from `mokly-ai/mokly-cloud` to this repository: trust, secrets, variables, environments, Apps, Conductor and the cutover switch.
 - [Repository retirement](./repository-retirement.md) — retire `mokly-ai/mokly-cloud` after production runs here: old workflows, leftover previews, the old trust and the archive.

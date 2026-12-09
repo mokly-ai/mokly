@@ -148,7 +148,7 @@ Callbacks, React nodes in nested data objects and arbitrary style objects are
 not data props. A registered boundary takes content slots, never a render
 function.
 
-Components render through the catalogue's renderer and providers. Component
+Components render through the renderer and the providers of their part. Component
 pages get a minimal consumer-owned preview host supplying design tokens and
 any required layout context; it lives outside the registered implementation
 and is not recorded as another component. No sample embeds a complete shell

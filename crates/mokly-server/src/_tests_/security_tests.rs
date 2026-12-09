@@ -20,10 +20,10 @@ fn hosts_need_exact_loopback_names_and_explicit_decimal_ports() {
         );
         headers.insert("x-mokly-render-token", HeaderValue::from_static("secret"));
         assert_eq!(host(&headers), Some(accepted));
-        assert!(authorized(&headers, "secret"));
-        assert!(!authorized(&headers, "other"));
+        assert!(authorized(&headers, "secret", None));
+        assert!(!authorized(&headers, "other", None));
         headers.insert("origin", HeaderValue::from_static("https://localhost:4173"));
-        assert!(!authorized(&headers, "secret"));
+        assert!(!authorized(&headers, "secret", None));
     }
     for rejected in [
         "localhost",

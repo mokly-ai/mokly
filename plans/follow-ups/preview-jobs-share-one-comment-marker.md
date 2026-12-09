@@ -25,5 +25,6 @@
 - **Related:**
   - `plans/follow-ups/shared-preview-comment-publisher.md`, the same steps.
   - [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md), which #705 resolved on 2026-12-04, the same jobs. Its options D and E would have moved the `release` job to another event or workflow. Cal set an Actions event policy instead, so the same three jobs still write the shared comment.
+  - `plans/follow-ups/preview-runs-cancel-privileged-deploy.md` gives the Pages run its own concurrency group, so the two runs then write this comment at the same time. Fix both items in one change.
 - **Recommendation:** A. It separates the two previews with the smallest change.
 - **Action:** fix after merge, apply A, because the branch that found it changed only the retry of these steps.

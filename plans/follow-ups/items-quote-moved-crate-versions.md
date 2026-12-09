@@ -1,0 +1,73 @@
+# Items quote crate versions that the lock moved
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the finding check of review finding 481 found it outside the scope of that branch. A fresh item check on the same day widened it from two `serde_json` lines to each moved lock fact.
+- **Location:**
+  - `plans/follow-ups/index-parse-copies-titles.md:25`: "The locked serde_json 1.0.154 copies an escaped string into a scratch buffer before the owned `String`".
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md:14`: "The locked serde_json 1.0.154 decodes a struct from a JSON array as well as from an object."
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md:15`: "The locked serde_derive 1.0.229 gives every struct without `#[serde(flatten)]` a `visit_seq`". This release is still correct.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md:17`: "the default of the locked Tokio 1.53.3".
+  - `plans/follow-ups/stored-index-blocking-adapter.md:26`: "`Cargo.lock` holds Tokio 1.53.3, and no `futures-executor` or `pollster`."
+  - `plans/follow-ups/stored-index-blocking-adapter.md:33`: its option B says "It adds a dependency, because `Cargo.lock` has neither crate".
+  - `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md:14`: "Tokio 1.53.3 first marks the blocking pool as shut down".
+  - `plans/follow-ups/integration-tests-need-gnu-timeout.md:23`: its option B adds "`rustix` 1.1.4 with its `process` feature" and says "`Cargo.lock` already holds that version."
+  - The workspace lock at the branch head: `futures-executor` 0.3.34 at `Cargo.lock:1596-1597`, `rustix` 1.1.6 at `:5446-5447`, `serde_derive` 1.0.229 at `:5764-5765`, `serde_json` 1.0.157 at `:5775-5776`, and `tokio` 1.54.1 at `:6361-6362`.
+  - Option D only: the section "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the shared skills repository `Firna-AI/skills`, at `:160-174` of its commit `435da4b`.
+  - Option E only: `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the same repository.
+- **Reason:** The branch that found the problem changes each item of **Location** only to add a **Related** line that links this item, and a problem outside the scope of a branch goes to a separate change.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Workspace lock:** the file `Cargo.lock` at the root of the repository, which pins the release of each Rust crate that the workspace builds.
+  - **Tool lock:** the file `.cargo/audit-tool/Cargo.lock`, from which `npm run dependencies:check:rust` builds the `cargo-audit` binary. It is separate from the workspace lock.
+  - **Lock fact:** a sentence of an item that names the release of a crate in the workspace lock, or says that the workspace lock holds or lacks a crate.
+- **Background:**
+  - "Writing an item" of the shared `plans` skill makes an item copy each fact that its work needs, so that the item stands alone. The six items of **Location** copy lock facts.
+  - On 2026-12-04, commit `f1036e3d3`, "feat(cli): run the embedded agent runner in mokly connect", changed the workspace lock of the Mokly Connect branches. It moved `tokio` from 1.53.3 to 1.54.1 and `rustix` from 1.1.5 to 1.1.6.
+  - The same commit added `futures-executor` 0.3.34. The crate `futures` 0.3.34 needs it, and the git crate `runner-transport` 0.1.0 needs `futures`.
+  - On 2026-12-07, commit `45632e917` of pull request #751 moved `serde_json` in the workspace lock from 1.0.154 to 1.0.157, for the advisories RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The lock held 1.0.154 from commit `d935e6a66` of 2026-10-25 until that commit.
+  - The **Added** lines of the two `serde_json` items give 2026-11-25 for `request-bodies-accept-json-arrays.md` and 2026-11-28 for `index-parse-copies-titles.md`. The lock held 1.0.154 on both dates.
+  - The three Tokio items were added on 2026-11-25, 2026-11-28 and 2026-12-02, before commit `f1036e3d3`.
+  - `integration-tests-need-gnu-timeout.md` came from the Mokly Cloud repository, whose lock this repository does not hold. It came into this repository with commit `5cba4dc4b` of #350 on 2026-11-20. The workspace lock then held `rustix` 1.1.5, so its 1.1.4 was wrong before commit `f1036e3d3`.
+  - On 2026-12-08, the `origin/main` ref of the checkout holds `tokio` 1.53.3, `rustix` 1.1.5, `serde_json` 1.0.157 and no `futures-executor`. So the Tokio and `futures-executor` facts turn wrong on `main` when the Mokly Connect branch merges.
+  - Commit `204a1b0f2`, the branch head, had an eighth lock fact. `rust-audit-tool-lock-pins-vulnerable-crates.md:39` said that the workspace lock "holds `serde_json` 1.0.154 too, at line 5777". The working tree of the same branch rewrote that line on 2026-12-08, so it is not part of this work.
+  - On 2026-12-08, a read of the crate sources under `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/` checked these facts:
+    - `serde_json`, escaped strings: in 1.0.157, `SliceRead::parse_str_bytes` at `src/read.rs:521` copies the bytes before each backslash escape into `scratch`, at line 554. It returns `Reference::Copied` at line 550. The file is the same in 1.0.154 up to line 711, and 1.0.157 only adds a `raw_value` function after it. So the fact of `index-parse-copies-titles.md:25` holds in 1.0.157.
+    - `serde_json`, structs from arrays: in 1.0.157, `deserialize_struct` at `src/de.rs:1938-1984` calls `visit_seq` when the value starts with `[`, at lines 1955-1958. The function is the same in 1.0.154, at `src/de.rs:1820`. So the fact of `request-bodies-accept-json-arrays.md:14` holds in 1.0.157.
+    - Tokio: in 1.54.1, the runtime builder sets `max_blocking_threads: 512` at `src/runtime/builder.rs:324`. `BlockingPool::shutdown` at `src/runtime/blocking/pool.rs:314-340` first begins the shutdown, and then waits up to the timeout for the running blocking tasks. A spawn after the start of the shutdown gets `SpawnError::ShuttingDown`, at `pool.rs:614-621`. So the Tokio facts of `api-operations-share-one-blocking-pool.md:17` and `build-shutdown-loses-stop-work-at-exit.md:14` hold in 1.54.1. Tokio 1.53.3 is not on disk, so nobody compared the two releases.
+    - `rustix`: nobody checked that the runner of the closed branch, which option B of `integration-tests-need-gnu-timeout.md` brings back, builds with `rustix` 1.1.6 and its `process` feature.
+    - `serde_derive`: the workspace lock still holds 1.0.229, the release that the item named on 2026-11-25. Nobody checked the fact again, because the release did not change.
+- **Problem:** At the branch head, seven lines in six items state lock facts that the workspace lock does not hold. Two lines name `serde_json` 1.0.154, three name Tokio 1.53.3, one names `rustix` 1.1.4, and two say that the lock lacks `futures-executor`. `request-bodies-accept-json-arrays.md:15` is correct, but it has the same form.
+- **Impact if no action:** A reader checks a fact against a release that the lock no longer holds, or thinks that the item is older than the lock. A reader of `stored-index-blocking-adapter.md` weighs its option B with a wrong cost, because `futures_executor::block_on` adds no new crate to the lock. Each fact of behaviour that the checks above read still holds, so the harm is small.
+- **Root question:** How does an item state a lock fact so that a later lock update does not make it wrong?
+- **Options:**
+  - **A.** Change nothing. Cost: seven lines stay wrong, and the Tokio and `futures-executor` facts also turn wrong on `main` when the Mokly Connect branch merges. Effort: Small.
+  - **B.** In each line, write the release that the workspace lock holds at the time of the work. First check each fact in that release. Cost: the next lock update makes each number wrong again, with no visible sign. The task of `plans/follow-ups/dependency-and-rust-updates.md` makes such updates. Effort: Small.
+  - **C.** Rewrite each line as a fact about a named release, and name the commit at which the workspace lock held that release. For example: "In `serde_json` 1.0.157, which the workspace `Cargo.lock` holds at commit `45632e917`, `deserialize_struct` calls `visit_seq` when the value starts with `[`." First check each fact in the release that the lock holds at the time of the work. The checks above cover `serde_json` 1.0.157 and Tokio 1.54.1. Give `request-bodies-accept-json-arrays.md:15` the same form, because the next lock update can move it too. Write the two `futures-executor` facts of `stored-index-blocking-adapter.md` in the same form, and correct the cost reason of its option B. The branch that deletes this item also removes the **Related** line that names this item from each item under **Related**. Cost: a lock update leaves each sentence true, but the reader must check again when the lock holds a different release. Effort: Small.
+  - **D.** Add a rule to "Keeping an item current" in the shared `plans` skill. A change that updates a lock file searches `plans/follow-ups/` for the name of each crate that it moves, adds or removes, and corrects each item that it finds. Also apply B or C to the seven lines. Cost: the rule changes the shared skills of every repository, so it waits for the user. Each lock update gets a search. The rule keeps the form that goes stale, so each lock update repeats the edits. Effort: Small.
+  - **E.** Add a report-only mode to `skills/plans/scripts/follow-ups.sh`. It lists each item that names a crate with a release that the workspace lock does not hold. Also apply B or C to the seven lines. Cost: it changes the shared skills, so it waits for the user, and it needs a test in `tests/follow_ups_test.sh`. It reports a correct release of another lock, such as `serde_json` 1.0.154 of the tool lock in `rust-audit-tool-lock-pins-vulnerable-crates.md`. It does not find a sentence that says that the lock lacks a crate. Effort: Medium.
+- **Left out:**
+  - Name no release, as in "the locked `serde_json`". C is better on every point. Without a release, a reader cannot tell which release a check read, and a later lock update can make the sentence false with no visible sign.
+  - A link to the lock entry in place of the copy, the form that Cal chose on 2026-12-05 for protocol rules. It fails the goal. A lock entry has no section anchor, a line link moves at each lock update that adds or removes a crate, and the link drops the release that the check read.
+  - A test or a lint that fails when an item names a release that the lock does not hold. It is blocked, because a new check needs the user. Also, the `testing` skill gives plans only a link check and a drift check of generated files.
+- **Wider fix:** None in this item. Option C of `plans/follow-ups/follow-up-checks-miss-claim-conditions.md` holds the wider fix for this class. Its rule in "Writing an item" says that a dated state names its source event, and a locked release is a dated state. Its extended item check then compares the state with its source. That item waits for the user, so this item needs no new item for a wider fix. Option C here applies the same form to these lines only. D and E are narrower forms of the same fix, so they wait for the same answer. Cal's answer of 2026-12-05 in `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`, "should always just use the latest rules on main", sets the same idea for copied protocol rules only.
+- **Previous examples:**
+  - `rust-audit-tool-lock-pins-vulnerable-crates.md:39` at commit `204a1b0f2`, which commit `45632e917` made wrong, as **Background** says.
+  - `integration-tests-need-gnu-timeout.md:23`, which named `rustix` 1.1.4 when it came into this repository on 2026-11-20, while the workspace lock held 1.1.5.
+  - The wider class, copied facts that a later change made wrong, has more examples under **Previous examples** of `follow-up-checks-miss-claim-conditions.md` and `follow-up-copies-of-changed-protocol-sections.md`.
+- **Related:**
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same lock update. Its line 25 is a place of this work.
+  - `plans/follow-ups/request-bodies-accept-json-arrays.md`: the same lock update. Its lines 14 and 15 are places of this work.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same lock update. Its line 17 is a place of this work.
+  - `plans/follow-ups/stored-index-blocking-adapter.md`: the same lock update. Its lines 26 and 33 are places of this work, and the correction changes the cost reason of its option B.
+  - `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`: the same lock update. Its line 14 is a place of this work.
+  - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same cause. Its line 23 is a place of this work.
+  - `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`: the same lock update of #751. That item covers the tool lock, which correctly holds `serde_json` 1.0.154, and this work does not change it. Its line 39 is a previous example.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same class. Its option C holds the wider fix, and it waits for the user. This work does not wait for that answer.
+  - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: the same class for copied protocol rules. Cal's answer there of 2026-12-05 replaces a copy with a link, which a lock entry cannot take. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for pointers into protocol rules. Its option D, a section link, is an open decision. Neither item waits for the other.
+  - `plans/follow-ups/dependency-and-rust-updates.md`: a weak link, the same file `Cargo.lock`. Its updates move the locked releases again. Under C, the rewritten lines stay true. Under B, they turn wrong again.
+- **Recommendation:** C. It corrects each line once, in a form that a later lock update cannot make false, and it shows the reader which release each check read. Option C of `follow-up-checks-miss-claim-conditions.md` best protects the codebase, because its rule gives each new item this form.
+- **Action:** fix after merge, apply C, because the branch that found the problem changes these items only in their **Related** slots, and the Tokio and `futures-executor` facts turn wrong on `main` only when that branch merges.

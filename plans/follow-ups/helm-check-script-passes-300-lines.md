@@ -1,0 +1,47 @@
+# The Helm check script passes 300 lines
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, finding 533.
+- **Location:**
+  - `infra/helm/tests/check.py`: 393 lines, with the function `check()` at `:36-389`. It had 367 lines on `origin/main` before the Mokly connect plan.
+  - The contract modules beside it: `build_contract.py`, `connect_contract.py`, `maintenance_contract.py`, `namespace_contract.py`, `network_contract.py` and `runtime_settings.py` under `infra/helm/tests/`, and the YAML helper `parse_yaml` at `infra/helm/tests/chart_support.py:12-22`.
+  - The suite command: `VerificationSuite::CloudHelm` at `xtask/src/check/cloud_commands.rs:48-50`, which runs `python3 infra/helm/tests/check.py`.
+  - The two READMEs that F changes: `infra/README.md`, with the update command at `:120` and the file entry at `:296`, and `infra/helm/mokly-cloud/README.md`, with the update command at `:290-292` and the file entry at `:320`.
+- **Reason:** The split is Medium effort and adds files, and no end user meets the problem before a later branch can fix it.
+
+- **Terms:**
+  - **Helm check:** `infra/helm/tests/check.py`, which renders the chart for each environment, compares each render with its golden file under `infra/helm/tests/golden/`, and runs the rejected inputs and the contract checks. The `cloud-helm` suite of the gate runs it.
+  - **Contract module:** one of the Python modules beside `check.py`, such as `connect_contract.py`, that holds the checks of one topic.
+- **Background:**
+  - The always-on rules target about 200 lines for a file and split a file that passes 300 lines.
+  - The changed-file length audit of the gate caps changed TypeScript and JavaScript files at 300 lines and protocol Markdown at 250. It does not read Python.
+  - The Mokly connect plan added 26 lines to `check.py`, almost all of them to `check()`. Most of them call the contract modules or list a case.
+  - Each topic gets its renders at another place of `check()`, so the connect checks touched nine places of it: for example the calls at `:82`, `:161`, `:286` and `:377`.
+- **Problem:** `check.py` has 393 lines, and its one function `check()` has about 354. Each chart change makes it longer, and no gate stops it.
+- **Impact if no action:** `check()` keeps growing, because each chart change adds a call. A reviewer of the next chart change must read one function of about 350 lines.
+- **Root question:** How does the Helm check stay in modules that a reader can take in at once?
+- **Options:**
+  - **A.** Move the new calls behind one function of `connect_contract.py`, so that the next connect check adds no line to `check.py`. The file stays above 300 lines. Effort: Small.
+  - **B.** Split `check()` into one module for each topic, such as renders, rejected inputs and tuning. Keep `check.py` as the entry point. Effort: Medium.
+  - **C.** Add Python files to the changed-file length audit of the gate. It must know the file type, so it is a direct detection fix. It is a new gate, so it waits for the user. `plans/follow-ups/changed-files-have-no-length-check.md` holds its wider form, E below, as its option C. Effort: Medium.
+  - **D.** B, and give each topic module one entry that takes one render context for each environment. The context holds the options, the run function, the render, its parsed documents, the hosts and the render without builds. It also renders a variant on request. `check.py` keeps the environment loop, the golden compare and one list of topics. A chart change then edits or adds a topic module and at most one list entry. Cost: the existing contract modules get a common entry. Effort: Medium.
+  - **E.** Extend the changed-file length audit to every changed hand-written file, with a reviewed list of generated and data paths that it skips. It covers Python, and also CSS, shell scripts, templates and docs outside `docs/protocol/`. Nine tracked Python files pass 300 lines today, so a cap table holds them or a change splits them first. It is a new gate, so it waits for the user. `plans/follow-ups/changed-files-have-no-length-check.md` records it as its option C. Effort: Medium.
+  - **F.** Port the Helm check and its contract modules to Node tests in TypeScript. They parse YAML in the process with the locked `yaml` package. Today `chart_support.parse_yaml` starts one Node process with that package for each parse. The length audit in force then caps each file at 300 lines, so the class needs no new gate. Cost: about 1,200 lines move to a second language, the other infrastructure tests stay in Python, and the suite command and two READMEs change. Effort: Large.
+- **Left out:**
+  - Change nothing. It fails the goal, because the always-on rules say to split the file.
+  - Compact the code or remove blank lines. The always-on rules forbid it.
+  - A helper for the repeated container lookups alone. It removes about 20 lines of real repeats, but `check.py` stays above 300 lines, so it fails the goal alone. B, D and F can use it.
+  - A `unittest` suite with discovery, as `infra/tests` uses. It is D with the standard runner, so it is a detail of D.
+  - A Rust port under `xtask`. It is F in another language and adds a YAML crate, so F is better on every point.
+- **Wider fix:** D. It keeps `check.py` from growing, whatever the next chart topic is. E is the detection fix for every file type, and it waits for the user in the class item.
+- **Previous examples:** `docs/mockups/styles/components.css`, a stylesheet past 300 lines that the audit does not read, which `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md` records. The Mokly connect plan moved the rejected renders of the connect port, from the user's decision of 2026-12-06 that a bad connect port fails the chart render, into `connect_contract.py`, because `check.py` already had 392 lines. `plans/follow-ups/changed-files-have-no-length-check.md` records the same gap for Markdown outside `docs/protocol/`.
+- **Related:**
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: the shared wider fix. Its option C, which is E here, is the length audit for every hand-written file. It covers this file and C here.
+  - `plans/follow-ups/connect-port-change-cuts-old-replicas.md` and `plans/follow-ups/public-port-change-drops-old-pods.md`: the same file. They cite `check.py:150` and `check.py:211-227`. B, D and F move those lines, so the split re-anchors both pointers in the same change.
+  - `plans/follow-ups/cloud-gzip-listing-rollout.md`: the same file. Its step 3 tells the operator to change the `api_env["MKC_UPLOAD_BLOB_GZIP"]` assertion of `check.py`, now at `:122`, with the disabled case at `:137`. B, D and F move these lines, so the split updates its step 3 in the same change.
+  - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: the same cause and the same wider fix. The audit reads neither CSS nor Python, and E here covers both.
+  - `plans/follow-ups/smoke-api-script-passes-300-lines.md`: the same class. `scripts/cloud/smoke_api.py` is another Python file past 300 lines that no gate reads, with one long function, and it shares the wider fix E here.
+  - `plans/follow-ups/helm-check-assertions-cannot-fail.md`: the same file. A split that moves each check into a topic module makes its search for assertions that cannot fail shorter.
+- **Recommendation:** D. It brings `check.py` under the rule as B does, and its render context removes the reason that the connect checks touched nine places of `check()`. E best protects the whole class, and it waits for the user in the class item.
+- **Action:** fix after merge, apply D, because D is Medium, it adds files, and no end user meets the problem before a later branch can fix it.

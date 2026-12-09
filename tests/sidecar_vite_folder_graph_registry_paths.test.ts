@@ -6,8 +6,11 @@ import type { RenderResult } from "../packages/mokly/src/generated/sidecar/Rende
 
 import {
   app,
+  appStory,
   central,
   folderGraphSidecar,
+  folderParts,
+  uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
 
@@ -42,10 +45,13 @@ test("a wrapper and link match through a declaring path shared by both Storybook
   const { generation } = await fixture.compile({
     ...fixture.params,
     entryFiles: [screen, component, page],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: app, [component]: central, [page]: central },
-    },
+    ...folderParts([central, app], {
+      [screen]: app,
+      [component]: central,
+      [page]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   });
   const sidecar = fixture.worker.sidecar;
   await sidecar.call("cssModules", { generation, classMaps: {} });
@@ -93,10 +99,12 @@ test("unrelated relative imports do not add a split to a missing registration", 
   const { generation } = await fixture.compile({
     ...fixture.params,
     entryFiles: [screen, entry],
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: app, [entry]: central },
-    },
+    ...folderParts([central, app], {
+      [screen]: app,
+      [entry]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
   });
   const sidecar = fixture.worker.sidecar;
   await sidecar.call("cssModules", { generation, classMaps: {} });

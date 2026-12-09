@@ -17,7 +17,7 @@ fn folder(folder: &str, root: &str, target: &str, css: &str) -> JavaScriptFolder
     JavaScriptFolderGraph {
         folder: folder.into(),
         roots: [root.to_owned()].into(),
-        renderer: false,
+        renderers: BTreeMap::new(),
         modules: [
             (root.into(), vec!["shared.ts".into()]),
             (
@@ -58,7 +58,7 @@ fn keys(generation: &JavaScriptGeneration) -> RenderKeys {
         &RenderInputs {
             generation,
             bindings: &bindings,
-            renderer: None,
+            renderers: &BTreeMap::new(),
             entries: &BTreeMap::new(),
             storybook_folders: &BTreeMap::new(),
             declarations: &BTreeMap::new(),
