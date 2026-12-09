@@ -14,6 +14,7 @@ use mkc_auth::runtime::RuntimeMock;
 use mkc_config::connect::ConnectSettings;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
+use mkc_config::secret_keys::SecretKey;
 use mkc_config::settings::{Mail, Settings};
 use mkc_config::title_key::TitleKey;
 use mkc_test_pg::scratch_schema::ScratchSchema;
@@ -44,11 +45,21 @@ pub(super) struct HttpApi {
 impl HttpApi {
     /// Start the configured application with a known clock and unique credentials.
     pub(super) async fn start(database: &Harness, capacity: usize) -> Self {
+        Self::start_with_secret_keys(database, capacity, Vec::new()).await
+    }
+
+    /// Start the configured application with the given command keys.
+    pub(super) async fn start_with_secret_keys(
+        database: &Harness,
+        capacity: usize,
+        secret_keys: Vec<SecretKey>,
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let files = tempfile::tempdir().unwrap();
         let mut settings = settings(database.schema(), address, files.path());
         settings.connect.links_per_process = capacity;
+        settings.secret_keys = secret_keys;
         let origin = settings.api_origin.clone();
         let app_origin = settings.app_origin.clone();
 

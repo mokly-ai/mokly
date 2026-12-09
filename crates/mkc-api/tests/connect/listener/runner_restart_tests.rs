@@ -9,9 +9,8 @@ use runner_protocol::commands::BuiltinCommand;
 use runner_protocol::events::BuiltinEvent;
 use runner_protocol::ids::CommandId;
 use runner_protocol::turn_events::{TurnContext, TurnEndState};
-use runner_protocol::turns::{TurnCommand, TurnControl};
+use runner_protocol::turns::TurnControl;
 use runner_receiver::{StoredEvent, StoredReceipt};
-use serde_json::json;
 use uuid::Uuid;
 
 use crate::fixture::Harness;
@@ -21,6 +20,7 @@ use crate::record_fixture::branch_of;
 use super::fixture::{OTHER_REPLICA, REPLICA};
 use super::runner_fixture::Runner;
 use super::runner_replica_fixture::RunnerReplica;
+use super::runner_turns::turn_command;
 
 #[tokio::test]
 async fn turn_keeps_each_event_once_and_one_end_across_a_replica_restart() {
@@ -88,6 +88,14 @@ async fn turn_keeps_each_event_once_and_one_end_across_a_replica_restart() {
     .await;
     let mut channel = runner.open(&mut peer).await;
     runner
+        .wait_for_commands(
+            &mut channel,
+            2,
+            "replica B to replay the turn and send the queued Stop",
+        )
+        .await;
+    runner.finish_stopped_turn(&channel, &turn.turn_id).await;
+    runner
         .wait_for_confirmation(
             &mut channel,
             7,
@@ -95,10 +103,20 @@ async fn turn_keeps_each_event_once_and_one_end_across_a_replica_restart() {
         )
         .await;
 
-    assert_eq!(
-        channel.commands,
-        [BuiltinCommand::Turn(start), BuiltinCommand::Stop(stop)]
+    let received = &channel.commands;
+    let expected_turn = BuiltinCommand::Turn(start);
+    let expected_stop = BuiltinCommand::Stop(stop.clone());
+    assert!(
+        *received == [expected_turn.clone(), expected_stop.clone()]
+            || *received == [expected_stop, expected_turn],
+        "expected the replayed turn and Stop on replica B: {received:?}"
     );
+    let admitted: Vec<_> = channel
+        .stop_cancels
+        .iter()
+        .map(|cancel| &cancel.stop)
+        .collect();
+    assert_eq!(admitted, [&stop], "replica B must use Stop admission");
     assert_receipts(&database, &runner, &turn);
     let waiting = database.transaction(|queries| queries.waiting_agent_runner_commands(sandbox));
     let waiting_ids: Vec<_> = waiting
@@ -112,22 +130,6 @@ async fn turn_keeps_each_event_once_and_one_end_across_a_replica_restart() {
     );
 
     second.shut_down(peer).await;
-}
-
-fn turn_command() -> TurnCommand {
-    serde_json::from_value(json!({
-        "commandId": "start-turn",
-        "threadId": "restart-thread",
-        "turnId": "restart-turn",
-        "choice": {"agent": "claude", "model": "fixture", "effort": "low", "fast": false},
-        "message": {"id": "user-message", "text": "Preview the edit"},
-        "credential": {
-            "gatewayUrl": "https://gateway.example/",
-            "token": "fixture-turn-token",
-            "loginKind": "api-key"
-        }
-    }))
-    .unwrap()
 }
 
 fn assert_receipts(database: &Harness, runner: &Runner, turn: &TurnContext) {

@@ -4726,6 +4726,41 @@ is on `origin/main`. Cal can reverse each one.
   database, with a runner on the machine's side that keeps the outbox rules of
   the runner protocol. Reason: the requirement is the API's side of the
   outbox, and the real runner with Claude would test outside code.
+- The dependency record of the new direct use, after review finding 2415 A:
+  - **Dependency:** `runner-receiver` of `Firna-AI/agent-runner` at the
+    workspace pin `ee58a2d`, now also a direct dependency of `mkc-api`.
+  - **Need:** `mkc-api` accepts the runner on each runner channel and sends
+    its commands with the receiver's `Receiver` and `CommandSender`.
+  - **Candidates:** the workspace pin, chosen; a re-export from
+    `mkc-store-pg`, left out, because it hides a real dependency of four
+    `mkc-api` files.
+  - **Signals:** the shared runner repository of decision 8 A, at the pin of
+    the other runner crates.
+  - **Brings:** no package. The build of `mkc-api` holds the same 381
+    packages before and after, because `mkc-store-pg` already built the
+    crate; the lock gains one dependency line.
+  - **Artifact needs:** none: no build script and no native library.
+  - **Licence:** MIT, as decision 8 A chose. **Consumers inherit:** none;
+    `mkc-catalogue-server`, which builds `mkc-api`, builds the same packages.
+
+My calls of 2026-12-09 from review round 1 of Milestone 10. They replace parts
+of the calls above, which stay as the record:
+
+- The replica that holds the link sends the waiting commands of a sandbox in
+  three lanes: the note lane for `notice`, the stop lane for `stop` and for
+  each command that spends no slot of the runner, and the ordinary lane for
+  the rest. Each lane sends in queue order, one command at a time, and the
+  lanes run at the same time. A `notice` waits until each earlier waiting
+  `turn` of its turn has gone out. It replaces "sends each waiting command
+  once on a runner channel, in queue order". Reason: the runner protocol
+  orders commands only within a thread, lets a Stop pass earlier commands and
+  lets ordinary sends go while a note waits for a slot, so one ordered send
+  let a waiting note hold back a Stop (finding 2411 B). Not chosen: every
+  send at once in queue order (finding 2411 D), because order within a
+  thread would then hang on the poll order of the sends.
+- Review finding 2410 was removed by its check: `mokly connect` serves one
+  socket at a time, and a new exchange follows only a start that stops the
+  earlier `mokly connect`, so a superseded runner channel has no live peer.
 
 **Replaced design calls**
 
@@ -5161,7 +5196,9 @@ Depends on: 8, 10, 19, 32
 
 - [ ] Send a turn, steer it with a later message, and stop it.
 - [ ] Queue each command through the runner command queue of Milestone 10,
-      in the transaction of its session event, and queue a `message`,
+      in the transaction of its session event, after the locks of the sandbox
+      record and before the session row, as the lock order of the sandbox
+      transactions says, and queue a `message`,
       `interrupt` or `notice` only for a turn that runs, because the queue
       keeps such a command of an ended turn until its sandbox ends. Turn the
       runner's receipts into the session's events from the receipt history,

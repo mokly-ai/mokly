@@ -11,6 +11,10 @@
 //! than one kind takes them in that order. It never comes back for a lock of an earlier kind, so
 //! two transactions cannot wait for each other. A write that changes one record in one statement, such as a reader report
 //! or a job's claim, setup step or finish, takes no workspace lock.
+//!
+//! The insert of a waiting runner command locks its sandbox record too, through the foreign key
+//! of the command row. So a transaction queues a command after its record locks and before it
+//! locks a session row.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId};

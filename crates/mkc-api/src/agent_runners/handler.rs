@@ -69,7 +69,7 @@ impl LinkRunnerHandler {
                     tracing::warn!(%link_id, %sandbox_id, %error, "runner channel receive failed");
                 }
             }
-            () = pump.run(registration.notify()) => {}
+            () = pump.run(registration.subscribe()) => {}
         }
     }
 }

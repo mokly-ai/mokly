@@ -4,28 +4,28 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use mkc_live_interface::relay::{InboundEvent, LiveRelay};
-use tokio::sync::Notify;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::watch;
 use uuid::Uuid;
 
 /// The registered command pumps of one replica.
 #[derive(Default)]
 pub struct RunnerWakes {
-    pumps: Mutex<HashMap<Uuid, Arc<Notify>>>,
+    pumps: Mutex<HashMap<Uuid, watch::Sender<()>>>,
 }
 
 impl RunnerWakes {
     /// Schedule a queue read for this sandbox if its pump is registered here.
     pub fn wake(&self, sandbox: Uuid) {
         if let Some(pump) = self.pumps().get(&sandbox) {
-            pump.notify_one();
+            pump.send_replace(());
         }
     }
 
     /// Schedule a queue read for each pump registered here.
     pub fn wake_all(&self) {
         for pump in self.pumps().values() {
-            pump.notify_one();
+            pump.send_replace(());
         }
     }
 
@@ -57,30 +57,33 @@ impl RunnerWakes {
         }
     }
 
+    /// Register the queue wake for a new runner channel.
     pub(super) fn register(self: &Arc<Self>, sandbox: Uuid) -> Registration {
-        let notify = Arc::new(Notify::new());
-        self.pumps().insert(sandbox, notify.clone());
+        let wake = watch::Sender::new(());
+        self.pumps().insert(sandbox, wake.clone());
         Registration {
             wakes: self.clone(),
             sandbox,
-            notify,
+            wake,
         }
     }
 
-    fn pumps(&self) -> MutexGuard<'_, HashMap<Uuid, Arc<Notify>>> {
+    fn pumps(&self) -> MutexGuard<'_, HashMap<Uuid, watch::Sender<()>>> {
         self.pumps.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
+/// Keep the current channel registered until it ends.
 pub(super) struct Registration {
     wakes: Arc<RunnerWakes>,
     sandbox: Uuid,
-    notify: Arc<Notify>,
+    wake: watch::Sender<()>,
 }
 
 impl Registration {
-    pub(super) fn notify(&self) -> &Notify {
-        &self.notify
+    /// Follow the wakes that can arrive while the queue read is in progress.
+    pub(super) fn subscribe(&self) -> watch::Receiver<()> {
+        self.wake.subscribe()
     }
 }
 
@@ -90,7 +93,7 @@ impl Drop for Registration {
         let mut pumps = self.wakes.pumps();
         if pumps
             .get(&self.sandbox)
-            .is_some_and(|current| Arc::ptr_eq(current, &self.notify))
+            .is_some_and(|current| current.same_channel(&self.wake))
         {
             pumps.remove(&self.sandbox);
         }

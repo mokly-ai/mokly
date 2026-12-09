@@ -17,7 +17,7 @@ use runner_protocol::ids::{
     CommandId, ProcessStartId, RequestId, RootId, RunnerId, SecretName, StreamId, ThreadId, TurnId,
 };
 use runner_protocol::secrets::{SecretDeny, SecretRequest};
-use runner_protocol::wire::{Count, PositiveCount, Timestamp};
+use runner_protocol::wire::{Count, PositiveCount, Timestamp, True};
 use runner_receiver::transport::{Transport, stdio};
 use runner_receiver::{MemoryStore, RunnerStore, ThreadCommand};
 use tokio::io::{duplex, split};
@@ -41,9 +41,9 @@ fn hello() -> Hello {
         },
         agents: Vec::new(),
         roots: vec![RootId::new("repo").unwrap()],
-        command_budget: None,
-        notice_budget: None,
-        stop_cancel: None,
+        command_budget: Some(Count::new(32).unwrap()),
+        notice_budget: Some(Count::new(32).unwrap()),
+        stop_cancel: Some(True::default()),
         capabilities: vec![Capability::Known(KnownCapability::Attachments)],
         extensions: vec![ExtensionName::new("example").unwrap()],
     }
@@ -108,6 +108,9 @@ async fn denies_a_committed_secret_request_with_a_stable_id() {
         panic!("expected a welcome, got {welcome:?}");
     };
     assert_eq!(welcome.confirmed_through, Count::ZERO);
+    assert_eq!(welcome.command_budget, Some(Count::new(32).unwrap()));
+    assert_eq!(welcome.notice_budget, Some(Count::new(32).unwrap()));
+    assert_eq!(welcome.stop_cancel, Some(True::default()));
     assert!(welcome.capabilities.is_empty());
     assert!(welcome.extensions.is_empty());
     assert!(welcome.tools.is_empty());

@@ -359,9 +359,12 @@ a fresh nonce and binds it to the sandbox and command ID. The live relay gives
 each committed `mkc_runner_command` notice to the command dispatcher. The
 dispatcher wakes the pump if this replica holds the sandbox's runner channel.
 It wakes every pump when the relay first subscribes, reports a gap or lags.
-Each pump sends waiting commands in queue order once on its channel and sends
-them again on each new channel. The pump removes a row if the receiver has
-already stored the end of its turn and refuses the send.
+Each pump sends waiting commands in three independent lanes. One lane sends
+ordinary commands, one sends notes, and one sends Stops and commands that
+spend no slot. Each lane sends its rows in queue order. A note waits for
+earlier turn commands for the same turn on that channel. Each new channel
+sends the waiting commands again. The pump removes a row if the receiver
+has already stored the end of its turn and refuses the send.
 
 `maintain` runs beside the worker loops. Every 30 seconds, it writes the
 heartbeat and the internal address of the replica. It then marks offline the
@@ -924,7 +927,7 @@ setting or test detection that selects the fake runner. The
 - [agent_runners/composition.rs](./src/agent_runners/composition.rs) builds the runner handler, command writer and wake registry.
 - [agent_runners/handler.rs](./src/agent_runners/handler.rs) serves each runner channel and denies committed secret requests.
 - [agent_runners/commands.rs](./src/agent_runners/commands.rs) queues a turn command in the caller's transaction. [agent_runners/seal.rs](./src/agent_runners/seal.rs) encodes the binding and seals and opens the protocol bytes.
-- [agent_runners/wakes.rs](./src/agent_runners/wakes.rs) dispatches live relay notices. [agent_runners/pump.rs](./src/agent_runners/pump.rs) reads the waiting commands, retries store failures and sends commands in queue order.
+- [agent_runners/wakes.rs](./src/agent_runners/wakes.rs) dispatches live relay notices. [agent_runners/pump.rs](./src/agent_runners/pump.rs) reads the waiting commands, retries store failures and sends each lane in queue order.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
 - [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap until the stop and closes the earlier socket of a link, and the periodic check that chooses the close code.
 - [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_queue.rs](./src/connect/link/status_queue.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs), [connect/link/status_unusable.rs](./src/connect/link/status_unusable.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the queue that keeps the latest unsaved value of each type, the writer that saves each type at most once each second under the socket's claim with retries, the count of the unusable status values of a socket with its two log lines, and the runner channel, with the backoff that both channels use before they open again.

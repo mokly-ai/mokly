@@ -5,10 +5,12 @@ mod fixture;
 mod lifecycle;
 mod ownership;
 mod replica_tests;
+mod runner_application_tests;
 mod runner_fixture;
 mod runner_journal;
 mod runner_replica_fixture;
 mod runner_restart_tests;
+mod runner_turns;
 mod traffic;
 
 use crate::fixture::Harness;

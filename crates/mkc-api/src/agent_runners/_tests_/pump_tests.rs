@@ -2,12 +2,12 @@
 
 #![allow(clippy::panic, clippy::unwrap_used)]
 
-use std::mem;
 use std::pin::pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::Poll;
 use std::time::Duration;
+use std::{future, mem};
 
 use futures_util::poll;
 use mkc_store_interface::agent_runner_commands::QueuedRunnerCommand;
@@ -15,7 +15,7 @@ use mkc_store_interface::error;
 use runner_protocol::commands::{BuiltinCommand, Command};
 use runner_receiver::transport::error::Error::WriteUnusable;
 use runner_receiver::{Error, StoreError};
-use tokio::sync::Notify;
+use tokio::sync::watch;
 use tokio::time;
 use unimock::{MockFn, Unimock, matching};
 
@@ -55,7 +55,7 @@ impl Sends {
                     };
                     let id = control.command_id.as_str();
                     calls.lock().unwrap().push(id.to_owned());
-                    answer(id)
+                    Box::pin(future::ready(answer(id)))
                 })),
         ))
     }
@@ -83,18 +83,21 @@ async fn sends_in_queue_order_once_and_resends_on_a_new_channel() {
         seal: seal(),
         sender: sends.recording(|_| Ok(())),
     };
-    let wake = Notify::new();
+    let wake = watch::Sender::new(());
     {
-        let mut run = pin!(pump.run(&wake));
+        let mut run = pin!(pump.run(wake.subscribe()));
         assert_eq!(poll!(run.as_mut()), Poll::Pending);
         assert_eq!(sends.take(), ["c", "a"]);
         waiting.lock().unwrap().push(row(12, "b"));
-        wake.notify_one();
+        wake.send_replace(());
         assert_eq!(poll!(run.as_mut()), Poll::Pending);
         assert_eq!(sends.take(), ["b"]);
     }
-    let new_channel = Notify::new();
-    assert_eq!(poll!(pin!(pump.run(&new_channel))), Poll::Pending);
+    let new_channel = watch::Sender::new(());
+    assert_eq!(
+        poll!(pin!(pump.run(new_channel.subscribe()))),
+        Poll::Pending
+    );
     assert_eq!(sends.take(), ["c", "a", "b"]);
 }
 
@@ -128,7 +131,8 @@ async fn removes_an_ended_command_and_sends_the_next_one() {
             }
         }),
     };
-    assert_eq!(poll!(pin!(pump.run(&Notify::new()))), Poll::Pending);
+    let wake = watch::Sender::new(());
+    assert_eq!(poll!(pin!(pump.run(wake.subscribe()))), Poll::Pending);
     assert_eq!(sends.take(), ["c", "a"]);
     assert_eq!(*deleted.lock().unwrap(), [(SANDBOX, 10)]);
 }
@@ -148,7 +152,8 @@ async fn closes_the_pump_on_closed_or_transport_error() {
             seal: seal(),
             sender: sends.recording(move |_| error.lock().unwrap().take().map_or(Ok(()), Err)),
         };
-        assert_eq!(poll!(pin!(pump.run(&Notify::new()))), Poll::Ready(()));
+        let wake = watch::Sender::new(());
+        assert_eq!(poll!(pin!(pump.run(wake.subscribe()))), Poll::Ready(()));
         assert_eq!(sends.take(), ["c"]);
     }
 }
@@ -173,11 +178,11 @@ async fn retries_a_failed_send_and_continues_on_the_next_wake() {
             }
         }),
     };
-    let wake = Notify::new();
-    let mut run = pin!(pump.run(&wake));
+    let wake = watch::Sender::new(());
+    let mut run = pin!(pump.run(wake.subscribe()));
     assert_eq!(poll!(run.as_mut()), Poll::Pending);
     assert_eq!(sends.take(), ["c", "a"]);
-    wake.notify_one();
+    wake.send_replace(());
     assert_eq!(poll!(run.as_mut()), Poll::Pending);
     assert_eq!(sends.take(), ["a", "b"]);
 }
@@ -206,8 +211,8 @@ async fn doubles_failed_read_retry_delays_up_to_thirty_seconds() {
         seal: seal(),
         sender: sends.recording(|_| Ok(())),
     };
-    let wake = Notify::new();
-    let mut run = pin!(pump.run(&wake));
+    let wake = watch::Sender::new(());
+    let mut run = pin!(pump.run(wake.subscribe()));
     assert_eq!(poll!(run.as_mut()), Poll::Pending);
     for (i, delay) in [1, 2, 4, 8, 16, 30, 30].into_iter().enumerate() {
         time::advance(Duration::from_secs(delay - 1)).await;
@@ -249,12 +254,12 @@ async fn skips_unopenable_and_rejected_rows_for_the_rest_of_the_channel() {
             }
         }),
     };
-    let wake = Notify::new();
-    let mut run = pin!(pump.run(&wake));
+    let wake = watch::Sender::new(());
+    let mut run = pin!(pump.run(wake.subscribe()));
     assert_eq!(poll!(run.as_mut()), Poll::Pending);
     assert_eq!(sends.take(), ["a", "b"]);
-    wake.notify_one();
+    wake.send_replace(());
     assert_eq!(poll!(run.as_mut()), Poll::Pending);
     assert!(sends.take().is_empty());
-    assert_eq!(*opens.lock().unwrap(), [10, 11, 12]);
+    assert_eq!(*opens.lock().unwrap(), [10, 11, 12, 11, 12]);
 }

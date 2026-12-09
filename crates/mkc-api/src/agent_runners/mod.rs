@@ -6,6 +6,7 @@ pub mod composition;
 mod error;
 mod handler;
 mod pump;
+mod pump_queue;
 mod queue;
 mod seal;
 mod sender;
