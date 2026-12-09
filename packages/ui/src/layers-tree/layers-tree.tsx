@@ -79,7 +79,6 @@ export function LayersTree({
 }) {
   const tree = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const region = useRef<HTMLDivElement>(null);
   const shown = usageListsRows(head.usage) ? rows : [];
   const style: ShareStyle | undefined =
     separator?.share === undefined
@@ -93,18 +92,13 @@ export function LayersTree({
       style={style}
     >
       <LayersHead frame={frame} head={head} headRef={headRef} />
-      {shown.length === 0 ? null : (
-        <div className="mbk-layers-scroll mbk-reset" ref={region}>
-          {interactive ? (
-            <LayersRowsTree
-              actions={{ onDisclosure, onHover, onSelect }}
-              regionRef={region}
-              rows={shown}
-            />
-          ) : (
-            <StaticLayersRows rows={shown} />
-          )}
-        </div>
+      {shown.length === 0 ? null : interactive ? (
+        <LayersRowsTree
+          actions={{ onDisclosure, onHover, onSelect }}
+          rows={shown}
+        />
+      ) : (
+        <StaticLayersRows rows={shown} />
       )}
       {separator === undefined ? null : (
         <LayersSeparatorHandle

@@ -10,7 +10,7 @@
   - `examples/basic/design-canvas-sections.css:16-18`, the rule
     `.cv-initial { scroll-initial-target: nearest; }`, which opens a panel or
     Inspect's details at the marked section.
-  - `packages/ui/src/layers-tree/layers-tree.css:150-155`, the selected row
+  - `packages/ui/src/layers-tree/layers-tree.css:151-156`, the selected row
     of the Layers tree, with `scroll-initial-target: nearest` at line 153.
     The design part `inspector/layers-tree` renders the package tree, and
     its sheet `examples/basic/design-library/inspector/layers-tree.css`
@@ -56,7 +56,7 @@
     or with the selected row of the Layers tree in view. Only the CSS
     property `scroll-initial-target: nearest` does it: on each initial
     section, at `examples/basic/design-canvas-sections.css:16-18`, and on the
-    selected row, at `packages/ui/src/layers-tree/layers-tree.css:153`.
+    selected row, at `packages/ui/src/layers-tree/layers-tree.css:154`.
   - MDN browser compatibility data, release 8.1.12, read on 2026-12-04, marks
     the property as experimental. Chrome supports it from version 133, and
     Edge and the other Chromium browsers follow Chrome. Safari, Safari on
@@ -190,6 +190,7 @@
   `ac2f8717c` of 2026-12-03 added the rule for the selected Layers row. Each
   state that opens at a section or a row since then depends on the property.
 - **Related:**
+  - [scroll-thumb-theme-role.md](./scroll-thumb-theme-role.md): a weak link. It changes the thumbs of the same two mockup scroll rules that option B here changes.
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same one-engine browser project, `playwright.config.ts:11`, and the same fix, a second engine. One change can carry both.
   - [right-panel-tabs-share-one-scroller.md](./right-panel-tabs-share-one-scroller.md): the scroll of the shipped right panel, whose tab bodies share one scroller. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),

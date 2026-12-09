@@ -1,5 +1,7 @@
 # Component Inspection Boundary
 
+Status: A highlight's scrim still dims the hover outline's marks. [The follow-up item for the hover tag](../../plans/follow-ups/hover-tag-dims-under-highlight.md) leaves them clear.
+
 This continues the
 [component pages and screen inspection contract](./mokly-component-explorer.md#highlight-components).
 It fixes how the shell draws the masks of a highlight and where their bounds
@@ -26,6 +28,16 @@ selection's name tag takes the place of the selected instance's label, and a
 dimmed name tag does not read there. Dimmed marks were rejected for that
 reason. A clear area for the whole selected box was rejected, because it
 would undim a selected element that no highlighted instance holds.
+
+Every highlight mask also leaves the marks of the
+[hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
+clear: the ring of its outline and its name tag. Decision of the element
+inspection orchestrator on 2026-12-09: the hover's name tag names what the
+next click selects, so it reads crisp over the scrim, as the selection's name
+tag does. A dimmed hover tag was rejected, because under the scrim its text
+reads at about 1.5:1, under the 4.5:1 that the
+[appearance contract](./mokly-viewer-appearance.md#palette-and-ownership) asks
+of text.
 
 Bounds come from the active composed document, support multi-root and text
 ranges, and follow scroll, nested scroll containers, frame resize, pan and

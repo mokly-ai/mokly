@@ -15,9 +15,9 @@
       `packages/ui/src/comparison-evidence/comparison-evidence.css:24`.
     - `packages/ui/src/usage-list/usage-list.tsx:58`, the usage list, and
       `.mbk-usage-list` at `packages/ui/src/usage-list/usage-list.css:3`.
-    - `packages/ui/src/layers-tree/layers-rows.tsx:64`, the rows of a static
+    - `packages/ui/src/layers-tree/layers-rows.tsx:62`, the rows of a static
       depiction of the Layers tree, which the mockups draw, and
-      `.mbk-layers-rows` at `packages/ui/src/layers-tree/layers-tree.css:63`.
+      `.mbk-layers-rows` at `packages/ui/src/layers-tree/layers-tree.css:64`.
       The interactive tree is a `ul` with `role="tree"`, so it needs no fix.
     - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
       list, and `.mbk-inspect-variants` at
@@ -39,7 +39,7 @@
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:806`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:812`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.

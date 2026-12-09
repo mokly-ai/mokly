@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import { act, render } from "@testing-library/react";
 import { useRef } from "react";
@@ -85,7 +85,11 @@ function Highlight({
   return null;
 }
 
-test("a change of the nested focus while a host pick holds the inspection claim leaves the pick's claim alone", async (t) => {
+/**
+ * The workspace's highlight, turned on, with the first Action selected: the
+ * frame shows the Toolbar's depth under the claim that the switch took.
+ */
+async function highlighted(t: TestContext) {
   // The view unmounts before the DOM goes, as the hooks run in this order.
   let unmount = () => {};
   t.after(() => unmount());
@@ -112,7 +116,28 @@ test("a change of the nested focus while a host pick holds the inspection claim 
     keys: TOOLBAR_DEPTH,
     mode: "pick",
   });
+  const select = async (selected: CanvasSelected) => {
+    rendered.rerender(view(selected));
+    await act(flush);
+  };
+  return { registry, seen, select, session };
+}
 
+test("a selection under another holder presents the frame again at the new depth, under the workspace's own claim", async (t) => {
+  const { registry, select, session } = await highlighted(t);
+  const claim = registry.inspection.getSnapshot().active;
+  assert.equal(claim?.kind, "workspace");
+  // The Navigation holds the Link, so the Link's depth holds it alone.
+  await select(selectedInstance(LINK));
+  assert.deepEqual(session.presentations.at(-1), {
+    keys: [LINK],
+    mode: "pick",
+  });
+  assert.equal(registry.inspection.getSnapshot().active, claim);
+});
+
+test("a change of the nested focus while a host pick holds the inspection claim leaves the pick's claim alone", async (t) => {
+  const { registry, seen, select, session } = await highlighted(t);
   let pick: ReturnType<typeof registry.inspection.claim> | undefined;
   act(() => {
     pick = registry.inspection.claim("pick");
@@ -120,8 +145,7 @@ test("a change of the nested focus while a host pick holds the inspection claim 
   assert.ok(pick);
   const presented = session.presentations.length;
   // The Link focuses another depth while the pick holds the claim.
-  rendered.rerender(view(selectedInstance(LINK)));
-  await act(flush);
+  await select(selectedInstance(LINK));
   assert.equal(registry.inspection.current(pick), true);
   assert.equal(seen.result?.highlighting, false);
   assert.equal(session.presentations.length, presented);

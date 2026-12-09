@@ -68,6 +68,16 @@
     and `examples/basic/specs/design/library/README.md:14-15` say that the
     Layers tree renders the package tree, and its row and its data item moved
     to `docs/protocol/mokly-design-component-library.md`.
+  - One drift of this kind, which the check of finding 201 of review round 1
+    of pull request #797 found on 2026-12-09: the mockups' panel body draws a
+    thin hairline thumb, `scrollbar-color: var(--cv-line-strong) transparent`
+    and `scrollbar-width: thin` at
+    `examples/basic/design-library/panels/floating-panel.css:45-46`, but the
+    shipped panel body at `packages/ui/src/floating-panel/floating-panel.css:84-88`
+    draws the browser's scrollbar. So the mockups do not show the product's
+    panel scrollbar. The same review made every scroll thumb of the shell a
+    control graphic that draws in the control edge colour, so a hairline
+    thumb in the mockups also breaks that rule. Option C removes the drift.
   - The Canvas artboards and the design tests address the parts by their own
     classes. For example, `tests/fixtures/design/expectations.json` scopes
     link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
@@ -107,6 +117,7 @@
   `examples/basic/design-library/chrome/catalogue-navigation.css`, with
   imports of the package stylesheets.
 - **Related:**
+  - [scroll-thumb-theme-role.md](scroll-thumb-theme-role.md): the mockups' panel body thumb, which that item's role also serves.
   - [mockups-inspect-split-own-markup.md](mockups-inspect-split-own-markup.md):
     the same class of problem for Inspect's split, which `@mokly/ui/layers-tree`
     provides as `InspectSplit`. An answer here sets the answer there.

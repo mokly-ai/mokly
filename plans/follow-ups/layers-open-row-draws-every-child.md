@@ -7,7 +7,7 @@
   benchmark of the Layers tree in Milestone 19 of the element inspection plan.
 - **Location:** `packages/viewer/src/shell/layers_rows.ts:137-172`
   (`layersRows`, which lists every row under an open row) and
-  `packages/ui/src/layers-tree/layers-rows.tsx:179-223`, which draws each
+  `packages/ui/src/layers-tree/layers-rows.tsx:141-190`, which draws each
   listed row as an `li` of the `role="tree"` list.
 - **Reason:** No measured view comes near the cost, so the work starts with a
   measurement, which the change that built the tree did not need.

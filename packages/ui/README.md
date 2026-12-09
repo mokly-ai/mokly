@@ -271,8 +271,13 @@ opens a row or moves into an open one, Left closes it or moves to its parent,
 and Enter does what a press does. A press on a component row or an element row
 reaches `onSelect`, a press on a slot row or on a disclosure reaches
 `onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
-takes the tab stop and scrolls into view in the region with a row of room
-above and below it, its start in view sideways, and no other scroller moves.
+takes the tab stop. After each change of the rows, and at each size change
+of the rows region, the tree keeps the marked row in view in the region with
+a row of room above and below it and its start in view sideways, and no
+other scroller moves. A new mark waits until the region has a box, such as
+in a closed sheet that opens. The tree leaves the region where the reader
+scrolled it away from the row, and where a disclosure that the reader made
+moved the rows, and with the same rows and size it scrolls nothing.
 
 `InspectSplit` sets the tree above the details: Selection, Props, and Usage,
 which scroll apart from the tree in a region that `detailsRef` receives. The
@@ -284,9 +289,9 @@ click move. Its share is a fraction of the split's height, two fifths
 and `onShareCommit` keeps the tree's head and three rows above it and the
 Selection head below it. The host keeps the share. Below the layout
 breakpoint, in the phone's Inspect sheet, the split draws no separator and
-the tree takes up to two fifths of the sheet's body. The resting grip takes
-the control edge, and the grip turns accent while hovered, focused, or
-dragged.
+the tree takes up to two fifths of the sheet's body. The resting grip and
+the thin scroll thumbs of the rows and the details take the control edge,
+and the grip turns accent while hovered, focused, or dragged.
 
 `CanvasSelection` draws the selection on a frame: a signal outline with
 square handles and a size tag below its middle. A selected instance or
@@ -751,7 +756,8 @@ override the desktop layout rules.
   `LayersTree` and `InspectSplit`: the head of `layers-head.tsx`, the rows of
   `layers-rows.tsx` as a tree widget with the keys of `layers-keys.ts` or as
   a static list, each row's indent, guides, and content in `layer-row.tsx`,
-  the scroll of a row into the region in `layers-scroll.ts`, the separator of
+  the rule that keeps the marked row in view in `layers-keep.ts`, the scroll
+  of a row into the region in `layers-scroll.ts`, the separator of
   `layers-separator.tsx`, the split of `inspect-split.tsx`, and the records
   of `layers-records.ts`
 - [`src/element-details/element-details.ts`](./src/element-details/element-details.ts)

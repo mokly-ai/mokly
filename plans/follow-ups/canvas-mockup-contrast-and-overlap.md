@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-21, from `calummoore/canvas-redesign-m15-mockup-fixes-phap`.
-- **Location:** `examples/basic/design-library/panels/floating-panel.css:45`, `examples/basic/design-canvas-sections.css:62`, `packages/ui/src/layers-tree/layers-tree.css:59`, `examples/basic/design-canvas-inspect.css:132`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
+- **Location:** `examples/basic/design-library/panels/floating-panel.css:45`, `examples/basic/design-canvas-inspect.css:132`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
 - **Reason:** The Canvas mockup fix milestone found them, but its scope named other fixes.
 
 - **Terms:**
@@ -16,18 +16,16 @@
   scheme and 1.83:1 in the dark one. Since 2026-12-09, the mockups' Layers
   tree renders the package tree of `@mokly/ui/layers-tree`, and Milestone 19
   of `plans/element-inspection.md` gave its separator's grip
-  `--chrome-control-edge`, which meets 3:1. The package draws the thumb of
-  the tree's rows in `--chrome-border-strong`
-  (`packages/ui/src/layers-tree/layers-tree.css:59`), which has the same
-  values as `--cv-line-strong` in both schemes. The shipped tree draws the
-  same thumb.
+  `--chrome-control-edge`, which meets 3:1. The review of that milestone, on
+  2026-12-09, also moved the thumbs of the tree's rows and of Inspect's
+  details to the control edge colour, in the package
+  (`packages/ui/src/layers-tree/layers-tree.css:60` and `:277`) and in the
+  mockups' details (`examples/basic/design-canvas-sections.css:62`, now
+  `--cv-border-strong`).
 - **Problem:**
-  - Three scrollbar thumbs and the resting variant mark use
-    `--cv-line-strong`, about 1.6:1, where meaningful control boundaries
-    need 3:1. The thumbs are those of the panel's body
-    (`floating-panel.css:45`), of the Inspect details
-    (`design-canvas-sections.css:62`), and of the Layers rows
-    (`packages/ui/src/layers-tree/layers-tree.css:59`).
+  - The scrollbar thumb of the panel's body (`floating-panel.css:45`) and the
+    resting variant mark use `--cv-line-strong`, about 1.6:1, where
+    meaningful control boundaries need 3:1.
   - The floating panel's `sheet` sample draws its close button over the word
     "Inspect".
   - On mobile, the home compare toolbar wraps "Side by side" onto two lines.
@@ -35,7 +33,7 @@
   drawings look broken.
 - **Root question:** How do these three drawings meet the Canvas rules?
 - **Options:**
-  - **A.** Use `borderStrong` for the three thumbs and the variant mark, give
+  - **A.** Use `borderStrong` for the panel body's thumb and the variant mark, give
     the close button its own column in the sheet head, and let the compare
     toolbar scroll or shorten the label on phones. Effort: Small.
   - **B.** Fix them in the mockup milestone that decision 11 of the Canvas plan
@@ -46,6 +44,11 @@
   control.
 - **Wider fix:** `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` holds the class-wide checks of the site and its mockups.
 - **Previous examples:** The grabber fix in Milestone 15 of the Canvas plan.
+- **Related:**
+  - `plans/follow-ups/scroll-thumb-theme-role.md`: a theme role for scroll
+    thumbs, which would give the panel body's thumb its colour.
+  - `plans/follow-ups/docs-deny-package-canvas-parts.md`: the same panel body
+    thumb, which the shipped panel does not draw.
 - **Recommendation:** A. The milestone of B merged without these fixes, so a
   small mockup change applies them.
 - **Action:** fix after merge, apply A, because the files are outside the

@@ -86,6 +86,8 @@
   its own markup to the package `LayersTree` in commit `3ec8e868f` of
   2026-12-09.
 - **Related:**
+  - `plans/follow-ups/inspect-split-draws-outside-its-bounds.md`: the bounds of the shipped split, which A here brings to the mockups.
+  - `plans/follow-ups/scroll-thumb-theme-role.md`: the thumb of the mockups' `.cv-ins-details`, which A here deletes with its rule.
   - `plans/follow-ups/docs-deny-package-canvas-parts.md`: the same class of
     problem for eleven other Canvas viewer parts. An answer there sets the
     answer here.

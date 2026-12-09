@@ -10,16 +10,13 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type RefObject,
 } from "react";
 
 import { LayerRowContent, layerRowMarks, layerRowStyle } from "./layer-row.js";
+import { useKeptMarkedRow } from "./layers-keep.js";
 import { layersKeyAction, layersRelations } from "./layers-keys.js";
 import type { LayersTreeRow } from "./layers-records.js";
 import { scrollRowIntoView } from "./layers-scroll.js";
-
-/** The row height that a selection keeps in view above and below its row. */
-const SELECTION_MARGIN = 24;
 
 /** How the tree widget reports the reader's choices. */
 export interface LayersRowActions {
@@ -58,14 +55,16 @@ function StaticRow({ row }: { row: LayersTreeRow }) {
   );
 }
 
-/** The rows of a static depiction, as a list. */
+/** The rows of a static depiction, as a list in the rows region. */
 export function StaticLayersRows({ rows }: { rows: readonly LayersTreeRow[] }) {
   return (
-    <ul className="mbk-layers-rows mbk-reset">
-      {rows.map((row) => (
-        <StaticRow key={row.id} row={row} />
-      ))}
-    </ul>
+    <div className="mbk-layers-scroll mbk-reset">
+      <ul className="mbk-layers-rows mbk-reset">
+        {rows.map((row) => (
+          <StaticRow key={row.id} row={row} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -77,24 +76,30 @@ function press(row: LayersTreeRow, actions: LayersRowActions): void {
 }
 
 /**
- * The tree widget. The row that holds the tab stop is the row that the
- * reader last moved to, else the selection's row, else the first row. A new
- * selection takes the tab stop, and scrolls its row into view with a row of
- * room above and below it, and its start into view sideways. A region that
- * shrinks keeps the selection's row in view when it stood in view.
+ * The tree widget in its rows region. The row that holds the tab stop is
+ * the row that the reader last moved to, else the selection's row, else the
+ * first row. A new selection takes the tab stop. The rule of
+ * `layers-keep.ts` keeps the selection's row in view in the region.
  */
 export function LayersRowsTree({
-  actions,
-  regionRef,
+  actions: host,
   rows,
 }: {
   actions: LayersRowActions;
-  /** The rows' scroll region. */
-  regionRef: RefObject<HTMLDivElement | null>;
   rows: readonly LayersTreeRow[];
 }) {
   const relations = useMemo(() => layersRelations(rows), [rows]);
+  const regionRef = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const noteDisclosure = useKeptMarkedRow(regionRef, list, rows);
+  // Each disclosure that the reader makes keeps the region still.
+  const actions: LayersRowActions = {
+    ...host,
+    onDisclosure: (id, open) => {
+      noteDisclosure();
+      host.onDisclosure?.(id, open);
+    },
+  };
   const marked = rows.findIndex((row) => row.marked);
   const markedId = rows[marked]?.id;
   // The row that the reader moved to, with the selection of that moment, so
@@ -110,7 +115,6 @@ export function LayersRowsTree({
   const active = movedIndex ?? Math.max(marked, 0);
   // Whether the last key moved the tab stop, so the new row takes focus.
   const focusMove = useRef(false);
-  const scrolled = useRef<string>(undefined);
 
   const rowAt = (index: number) => list.current?.children.item(index);
   useLayoutEffect(() => {
@@ -121,48 +125,6 @@ export function LayersRowsTree({
     item.focus({ preventScroll: true });
     scrollRowIntoView(region, item, rows[active]?.depth ?? 0, 0);
   });
-  useLayoutEffect(() => {
-    if (markedId === undefined) {
-      scrolled.current = undefined;
-      return;
-    }
-    const region = regionRef.current;
-    const item = rowAt(marked);
-    if (scrolled.current === markedId || !region) return;
-    if (!(item instanceof HTMLElement)) return;
-    scrolled.current = markedId;
-    scrollRowIntoView(region, item, rows[marked]?.depth ?? 0, SELECTION_MARGIN);
-  }, [marked, markedId, regionRef, rows]);
-  // A region that shrinks, such as in a phone's sheet that a selection
-  // lowers, keeps the marked row in view, with its row of room, when the row
-  // stood in view before.
-  useLayoutEffect(() => {
-    const region = regionRef.current;
-    if (!region || marked < 0 || typeof ResizeObserver === "undefined") return;
-    let height = region.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const before = height;
-      height = region.clientHeight;
-      const item = rowAt(marked);
-      if (height >= before || !(item instanceof HTMLElement)) return;
-      // The row in view, with `room` above and below it.
-      const shown = (view: number, room: number) =>
-        item.offsetTop - room >= region.scrollTop &&
-        item.offsetTop + item.offsetHeight + room <= region.scrollTop + view;
-      // A height transition shrinks the region in steps, so each step keeps
-      // the room, not only the row.
-      if (shown(before, 0) && !shown(height, SELECTION_MARGIN))
-        scrollRowIntoView(
-          region,
-          item,
-          rows[marked]?.depth ?? 0,
-          SELECTION_MARGIN,
-        );
-    });
-    observer.observe(region);
-    return () => observer.disconnect();
-  }, [marked, regionRef, rows]);
-
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const action = layersKeyAction(event.key, rows, relations, active);
     if (action === undefined) return;
@@ -177,48 +139,53 @@ export function LayersRowsTree({
     else press(row, actions);
   };
   return (
-    <ul
-      aria-label="Layers"
-      className="mbk-layers-rows mbk-reset"
-      onKeyDown={onKeyDown}
-      ref={list}
-      role="tree"
-    >
-      {rows.map((row, index) => (
-        <li
-          aria-expanded={
-            row.disclosure === "none" ? undefined : row.disclosure === "open"
-          }
-          aria-level={row.depth + 1}
-          aria-posinset={relations.position[index]}
-          aria-selected={row.layer.kind === "slot" ? undefined : !!row.marked}
-          aria-setsize={relations.size[index]}
-          className="mbk-layer mbk-reset"
-          {...layerRowMarks(row)}
-          key={row.id}
-          onClick={() => {
-            setMoved({ id: row.id, marked: markedId });
-            press(row, actions);
-          }}
-          onPointerEnter={() => actions.onHover?.(row.id)}
-          onPointerLeave={() => actions.onHover?.(undefined)}
-          role="treeitem"
-          style={layerRowStyle(row.depth)}
-          tabIndex={index === active ? 0 : -1}
-        >
-          <LayerRowContent
-            onDisclosure={
-              row.disclosure === "none"
-                ? undefined
-                : () => {
-                    setMoved({ id: row.id, marked: markedId });
-                    actions.onDisclosure?.(row.id, row.disclosure === "closed");
-                  }
+    <div className="mbk-layers-scroll mbk-reset" ref={regionRef}>
+      <ul
+        aria-label="Layers"
+        className="mbk-layers-rows mbk-reset"
+        onKeyDown={onKeyDown}
+        ref={list}
+        role="tree"
+      >
+        {rows.map((row, index) => (
+          <li
+            aria-expanded={
+              row.disclosure === "none" ? undefined : row.disclosure === "open"
             }
-            row={row}
-          />
-        </li>
-      ))}
-    </ul>
+            aria-level={row.depth + 1}
+            aria-posinset={relations.position[index]}
+            aria-selected={row.layer.kind === "slot" ? undefined : !!row.marked}
+            aria-setsize={relations.size[index]}
+            className="mbk-layer mbk-reset"
+            {...layerRowMarks(row)}
+            key={row.id}
+            onClick={() => {
+              setMoved({ id: row.id, marked: markedId });
+              press(row, actions);
+            }}
+            onPointerEnter={() => actions.onHover?.(row.id)}
+            onPointerLeave={() => actions.onHover?.(undefined)}
+            role="treeitem"
+            style={layerRowStyle(row.depth)}
+            tabIndex={index === active ? 0 : -1}
+          >
+            <LayerRowContent
+              onDisclosure={
+                row.disclosure === "none"
+                  ? undefined
+                  : () => {
+                      setMoved({ id: row.id, marked: markedId });
+                      actions.onDisclosure?.(
+                        row.id,
+                        row.disclosure === "closed",
+                      );
+                    }
+              }
+              row={row}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

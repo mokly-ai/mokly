@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and since Milestone 19 the press of a Layers row calls it. Milestone 21 also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138. Milestones 18 and 19 built item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 drew item 148, and Milestones 18 and 19 built it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-09 Milestone 19 built the Layers tree at the top of Inspect, deleted Inspect's Components section and the instance tree under decision 15's C, and built the highlight's nested focus. It built the answers to items 123 (C), 127 (A), 144 (C), 145 (B), and 148 (A), and deleted their five items: `nested-highlight-tags-overlap.md`, `inspect-first-click-before-map.md`, `phone-selection-under-open-sheet.md`, `highlight-label-clamp-has-no-rule.md`, and `selection-taller-than-sheet-strip.md`. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C). Milestone 33 built them on the same day and deleted their three items. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, applied the answers that this plan built. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and since Milestone 19 the press of a Layers row calls it. Milestone 21 also built the pending state of item 127 in the Layers model. Milestone 20 built item 138. Milestones 18 and 19 built item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 built items 135 and 149, Milestone 7 built item 147, Milestone 30 drew item 148, and Milestones 18 and 19 built it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-09 Milestone 19 built the Layers tree at the top of Inspect, deleted Inspect's Components section and the instance tree under decision 15's C, and built the highlight's nested focus. It built the answers to items 123 (C), 127 (A), 144 (C), 145 (B), and 148 (A), and deleted their five items: `nested-highlight-tags-overlap.md`, `inspect-first-click-before-map.md`, `phone-selection-under-open-sheet.md`, `highlight-label-clamp-has-no-rule.md`, and `selection-taller-than-sheet-strip.md`. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C). Milestone 33 built them on the same day and deleted their three items. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -989,6 +989,13 @@ Cal chose option C of item 143 on 2026-12-05, for the rest of this plan:
   before a branch takes it.
 - A docs or mockup milestone runs one review round. A code milestone keeps
   two.
+
+On 2026-12-09 the orchestrator of Milestone 19 decided that each check of a
+new follow-up item or of a design call gets this section in its prompt, as
+the review prompts of the milestone do. Reason: the fresh check of the new
+items of Milestone 19 applied the general rule on protocol changes without
+this process, and so sent a question of the orchestrator to Cal (finding 203
+of review round 1 of pull request #797).
 
 Cal chose on 2026-12-07, after the Codex rate limit stopped several tasks: each
 task of an action that runs on Codex starts on Codex. When its session stops
@@ -4266,6 +4273,28 @@ reports of the implementors are in `.context/element-inspection/m19/`.
   A dimmed tag defeats that. No page stated the stacking. Rejected: dimmed
   tags with redrawn mockups. The section "Highlight Masks And Bounds" of
   `docs/protocol/mokly-component-inspection-boundary.md` states the rule.
+- A highlight's scrim also leaves the hover outline's marks clear, its ring
+  and its name tag. Reason: the hover's name tag names what the next click
+  selects, the same reason as for the selection's marks, and under the scrim
+  its text reads at 1.47:1 in Light and 1.57:1 in Dark, under the 4.5:1 that
+  `docs/protocol/mokly-viewer-appearance.md` asks of text. The process of
+  2026-12-05 gives this edge case inside a recorded decision to the
+  orchestrator. Rejected: a dimmed hover tag. The orchestrator made this call
+  in review round 1 of pull request #797, finding 203. The section
+  "Highlight Masks And Bounds" of
+  `docs/protocol/mokly-component-inspection-boundary.md` states the rule, and
+  its status line links `plans/follow-ups/hover-tag-dims-under-highlight.md`,
+  which builds it after the merge.
+- The thumbs of the scroll regions of the Layers rows and of Inspect's
+  details draw in the control edge colour, `--chrome-control-edge`, as the
+  separator's grip does. Reason: the control rule of
+  `docs/protocol/mokly-viewer-palette.md` and the contrast rule of
+  `docs/protocol/mokly-viewer-appearance.md` ask 3:1 for control graphics,
+  and a thumb is one. The palette page now names the scroll thumb in its
+  control rule. Rejected: the mockups' hairline thumb, about 1.57:1 in Light
+  and 1.83:1 in Dark. The orchestrator made this call in review round 1 of
+  pull request #797, finding 201. `plans/follow-ups/scroll-thumb-theme-role.md`
+  holds the wider fix, a theme role for scroll thumbs.
 
 The implementors of the milestone made these calls on the same day. The
 orchestrator accepted each one.
@@ -4288,11 +4317,38 @@ orchestrator accepted each one.
     at the 8px root inset. The same selection again does not scroll. Reason:
     "a selection scrolls its row's start into view". Rejected:
     `scrollIntoView`, which also moves the panel and the host page.
+    Note of 2026-12-09: the implementor of the package tree made three calls
+    in review round 1 of pull request #797, finding 1, D, which replace "The
+    same selection again does not scroll" and the two calls below on a
+    shrinking region:
+    - The keep rule: after each change of the rows, and at each size change
+      of the rows' region or the row list, the marked row comes into view
+      with its 24px of room, when it is a new mark, once the region has a
+      box, or when it stood in view. Kept: the region scrolls alone, the room
+      at each step of a height transition, the start in view sideways, and no
+      scroll when the row's place and the region's size did not change.
+      Reason: one rule serves the first render with a mark, a mark made in a
+      closed sheet, the element rows that join above the mark, and the
+      shrinking sheet. Rejected: a waiting scroll for a new mark only, which
+      leaves the joined rows, and a scroll at each render, which moves a
+      region that the reader scrolled.
+    - A reader's scroll is a `scroll` event whose offsets differ from the
+      rule's own last scroll. It sets whether the row shows: its whole height,
+      and its start sideways. A row that the reader scrolled away from stays
+      where the reader left it. Reason: the event of the rule's own scroll can
+      read the next height of a shrinking region. Rejected: every scroll
+      event, which lost 1px of room in the sheet.
+    - A disclosure that the reader makes keeps the region still at the next
+      change of the rows, and the row keeps its place for later changes only
+      if it still shows. Reason: the row that the reader pressed does not
+      move.
   - When the rows' region shrinks, such as after a row press lowers the
     phone sheet, a marked row that stood in view stays in view with the 24px
     row of room. A row that the reader scrolled away from stays where it is.
     Reason: `design/canvas/layers/sheet` draws the marked row in view after
     the sheet lowers. The viewer's implementor made this call.
+    Note of 2026-12-09: the keep rule, in the note under the call on a new
+    marked row, replaced this call in review round 1 of pull request #797.
   - In the check round of the viewer's implementor: the marked row keeps its
     24px of room at each step of a region that shrinks, such as during the
     sheet's height transition. A marked row that stood in view without its
@@ -4301,6 +4357,8 @@ orchestrator accepted each one.
     step of a height transition. Rejected: the room only where the row had it
     before, which loses it at the first step of a transition and left 17px
     below the row in the browser.
+    Note of 2026-12-09: the keep rule, in the note under the call on a new
+    marked row, replaced this call in review round 1 of pull request #797.
   - The share is a fraction of the split's height, and the host keeps it.
     The package measures the split and bounds the share: at least the head,
     three 24px rows, the region's 8px end, and the 1px hairline, and at most
@@ -4344,6 +4402,9 @@ orchestrator accepted each one.
   - The scrollbars of the rows' region and of the details take
     `--chrome-border-strong`, which has the values of the mockups'
     `--cv-line-strong` in both schemes.
+    Note of 2026-12-09: the orchestrator's call on the scroll thumbs above,
+    from review round 1 of pull request #797, replaced this call. Both thumbs
+    take `--chrome-control-edge`.
   - `InspectSplit` fills its parent through a rule in the tree's stylesheet,
     so `PanelTabBody` and `FloatingPanel` need no change. Rejected: a new prop
     on `PanelTabBody`.
@@ -4396,6 +4457,21 @@ orchestrator accepted each one.
   - A focus change presents again through a new claim of the workspace, and
     only while the workspace's own claim is current. A host pick or a host
     highlight keeps its claim.
+    Note of 2026-12-09: review round 1 of pull request #797 replaced this
+    call, under the call of its implementor. Finding 101, A: every
+    presentation of Highlight components, after a change of a frame's keys
+    or of the frame sessions, runs under the claim that the switch took,
+    with a local sequence number, so that a newer presentation supersedes an
+    older one, the failure handler ignores a superseded run, and no new
+    inspection operation starts. Reason: a row press under the highlight that
+    moved the nested focus lost its page scroll, because the new claim
+    aborted the scroll's operation. Rejected: a second scroll path for the
+    row outside the controller's fence, and a scroll that waits for the
+    presentation. Finding 103, F: the highlight presents again when the keys
+    of a shown frame change, in place of a change of the focus object, so a
+    move between two siblings of one holder presents nothing. Reason: the
+    hand-made mark of the focus could keep the old depth, and no test caught
+    it. Rejected: a test of the focus change alone.
   - The shell keeps its test of the frame's shown part.
     `plans/follow-ups/highlight-label-drops-off-stage-copy.md` stays open.
   - The outermost depth stays as built: the instances that the entry owns.
@@ -4415,6 +4491,10 @@ orchestrator accepted each one.
   - The hover outline is not cleared, because the call names the selection's
     marks. Its name tag can still read dimmed over a scrim, which
     `plans/follow-ups/hover-tag-dims-under-highlight.md` records.
+    Note of 2026-12-09: the orchestrator's call above on the hover outline's
+    marks, from review round 1 of pull request #797, replaced this call.
+    `plans/follow-ups/hover-tag-dims-under-highlight.md` builds it after the
+    merge.
 - The Inspect container:
   - A row under the pointer takes the place of the frame's hover, and a
     `geometry` event of the row's frame measures its outline again. Reason:

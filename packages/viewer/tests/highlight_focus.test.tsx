@@ -1,19 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { renderHook } from "@testing-library/react";
-
 import type { CanvasMode } from "../src/shell/canvas_modes.js";
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
 import { ShellFrameRegistry } from "../src/shell/frame_registry.js";
 import {
+  canvasHighlightFocus,
   highlightFocus,
   highlightKeys,
-  useHighlightFocus,
 } from "../src/shell/highlight_focus.js";
 import { presentWorkspaceInspection } from "../src/shell/workspace_inspection_runtime.js";
 
-import { registerDom } from "./canvas_frame_fixture.js";
 import { adapter } from "./frame_inspection_fixture.js";
 import {
   BADGE,
@@ -73,29 +70,18 @@ test("a selected element focuses the highlight on its holding component only whe
   );
 });
 
-test("only Inspect focuses the highlight: the Browse tab and Changes keep the outermost depth", (t) => {
-  registerDom(t);
+test("only Inspect focuses the highlight: the Browse tab and Changes keep the outermost depth", () => {
   const registry = new ShellFrameRegistry(adapter);
   const session = pageSession(registry, "phone");
   const picks = {
     state: { selected: selectedInstance(SECONDARY, "r-3") },
     sessions: new Map([["phone", session]]),
   };
-  const { rerender, result } = renderHook(
-    ({ mode }: { mode: CanvasMode }) =>
-      useHighlightFocus({ mode, picks }, registry),
-    { initialProps: { mode: "inspect" } },
-  );
-  const inspect = result.current;
-  assert.deepEqual(inspect && highlightKeys(session, inspect), TOOLBAR_DEPTH);
-  // The same focus stays the same object, so the highlight is not presented
-  // again.
-  rerender({ mode: "inspect" });
-  assert.equal(result.current, inspect);
-  rerender({ mode: "browse" });
-  assert.equal(result.current, undefined);
-  rerender({ mode: "changes" });
-  assert.equal(result.current, undefined);
+  const keys = (mode: CanvasMode) =>
+    highlightKeys(session, canvasHighlightFocus({ mode, picks }, registry));
+  assert.deepEqual(keys("inspect"), TOOLBAR_DEPTH);
+  assert.deepEqual(keys("browse"), OUTERMOST);
+  assert.deepEqual(keys("changes"), OUTERMOST);
 });
 
 test("a presentation highlights the focused frame at its nested depth and every other frame at the outermost depth", async () => {

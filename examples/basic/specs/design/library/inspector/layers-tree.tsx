@@ -23,10 +23,9 @@ const row = {
   },
 } as const;
 /**
- * The tree's state, as the shipped instance tree's usage holds it: waiting
- * or unavailable with nothing to count, or listed, with the frame's counts
- * and its rows: element rows, or component rows alone where the frame gives
- * no element details or while they load.
+ * The tree's state: waiting or unavailable with nothing to count, or
+ * listed, with the frame's counts and its rows: element rows, or component
+ * rows alone where the frame gives no element details or while they load.
  */
 const tree = {
   anyOf: [

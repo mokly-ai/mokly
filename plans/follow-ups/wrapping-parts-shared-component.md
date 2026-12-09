@@ -169,7 +169,7 @@
       parts with it, and `.mbk-inspect-source-part` goes. Update the three
       files that name that class. `SourceLine` stays in
       `selection-parts.tsx`, so the entry of `InspectSelection` at
-      `packages/ui/README.md:694-698`, which names the source line of
+      `packages/ui/README.md:699-703`, which names the source line of
       `selection-parts.tsx`, stays true and does not change. Keep the checks of
       `tests/browser/inspect_source_wrap.spec.ts`: each folder and file name
       stays whole, a name with a hyphen does not break at the hyphen, and a

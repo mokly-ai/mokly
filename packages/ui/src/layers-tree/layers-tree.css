@@ -48,7 +48,8 @@
 /* The rows scroll apart from the head, down and sideways. The region is the
    rows' offset parent, from which the tree scrolls a row into view. The
    list takes the width of its widest row, and at least the region's, so
-   every row's fill spans the whole scroll width. */
+   every row's fill spans the whole scroll width. The thin thumbs of the
+   rows and of the details take the control edge, as the grip does. */
 .mbk-layers-scroll {
   position: relative;
   flex: 0 1 auto;
@@ -56,7 +57,7 @@
   padding-bottom: 8px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--chrome-border-strong) transparent;
+  scrollbar-color: var(--chrome-control-edge) transparent;
   scrollbar-width: thin;
 }
 
@@ -273,7 +274,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--chrome-border-strong) transparent;
+  scrollbar-color: var(--chrome-control-edge) transparent;
   scrollbar-width: thin;
 }
 

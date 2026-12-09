@@ -6,8 +6,10 @@
  * the row under the pointer outlines its layer on the canvas, and the keys
  * move and select. The separator splits Inspect's height, and a standalone
  * shell keeps the reader's split for its origin until a double click
- * forgets it. `static_layers_tree.spec.ts` and `viewer_layers_tree.spec.ts`
- * hold the other deliveries.
+ * forgets it. On a phone, the Inspect sheet draws no separator, and its tree
+ * takes up to two fifths of the sheet's body at each sheet height, also
+ * with a share kept from a wide window. `static_layers_tree.spec.ts` and
+ * `viewer_layers_tree.spec.ts` hold the other deliveries.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -21,6 +23,7 @@ import {
   selectionValue,
 } from "./canvas_selection_actions.js";
 import { layer, layersHead, layersTree } from "./layers_actions.js";
+import { openInspectSheet } from "./sheet_pan_actions.js";
 import { canvasFrame, openPanelTab } from "./workspace_actions.js";
 
 /** The separator between the Layers tree and the details. */
@@ -107,4 +110,54 @@ test("the separator moves by drag and by key, a standalone shell keeps the split
   await page.reload();
   await openPanelTab(page, "Inspect");
   await expect.poll(() => share(page)).toBe(40);
+});
+
+/**
+ * The height of the Layers tree as a share of the right panel's body, the
+ * sheet's body below its tabs, and whether its rows overflow their region.
+ */
+async function treeInSheet(page: Page) {
+  const body = await page
+    .locator('[data-floating-panel="right"] > .mbk-float-body')
+    .boundingBox();
+  const tree = await page.getByRole("region", { name: "Layers" }).boundingBox();
+  const overflows = await page
+    .locator(".mbk-layers-scroll")
+    .evaluate((rows) => rows.scrollHeight > rows.clientHeight);
+  return { body: body!.height, share: tree!.height / body!.height, overflows };
+}
+
+test("the phone's Inspect sheet draws no separator, and its tree takes up to two fifths of the sheet's body at each height, also with a share kept from a wide window", async ({
+  page,
+}) => {
+  await openWelcome(page);
+  await expect(layersTree(page)).toBeVisible();
+  await separator(page).focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => share(page)).toBeGreaterThan(80);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openInspectSheet(page);
+  await expect(layersTree(page)).toBeVisible();
+  await expect(separator(page)).toHaveCount(0);
+  // The tree is taller than its cap, so the cap sets its height.
+  await expect
+    .poll(async () => {
+      const { overflows, share } = await treeInSheet(page);
+      return overflows && share > 0.39 && share <= 0.401;
+    })
+    .toBe(true);
+  const compact = (await treeInSheet(page)).body;
+  await page.getByRole("button", { name: "Expand panel" }).click();
+  await expect(
+    page.getByRole("button", { name: "Make panel compact" }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { body, overflows, share } = await treeInSheet(page);
+      return (
+        body > compact + 100 && overflows && share > 0.39 && share <= 0.401
+      );
+    })
+    .toBe(true);
+  await expect(separator(page)).toHaveCount(0);
 });

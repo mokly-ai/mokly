@@ -21,7 +21,7 @@
     starts a pick through the picking state in
     `packages/viewer/src/viewer/picking.ts`. At line 43, the promise races
     the activation against the cancellation signal.
-  - `docs/protocol/mokly-component-inspection-boundary.md:67`, section
+  - `docs/protocol/mokly-component-inspection-boundary.md:79`, section
     "Frame And Delivery Boundary", says that a frame replacement ends host
     picking.
   - The first CI run of PR #224, 40933916619, failed in

@@ -11,14 +11,12 @@
  * row selects nothing, so it focuses nothing.
  */
 
-import { useMemo } from "react";
-
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
 import { drawnSelection, type CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
 import { sessionCheckedElements } from "./frame_element_details.js";
-import { readyFrameUsage } from "./frame_instances.js";
+import { frameEntryKeys, readyFrameUsage } from "./frame_instances.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -100,18 +98,16 @@ export function highlightFocus(
 /**
  * The instances of a frame's highlight, in key order: at the nested depth of
  * a focus on the frame, the focused instance and each instance that a copy
- * of the holding component holds; else the instances that the entry owns.
+ * of the holding component holds; else the instances that the entry owns,
+ * which a host's pick presents too.
  */
 export function highlightKeys(
   session: ShellFrameSession,
   focus?: HighlightFocus | undefined,
 ): readonly string[] {
+  if (focus?.session !== session) return frameEntryKeys(session);
   const usage = session.usage;
   if (usage.status !== "ready") return [];
-  if (focus?.session !== session)
-    return usage.instances
-      .filter((instance) => instance.owner.kind === "entry")
-      .map((instance) => instance.key);
   const ranges = usage.ranges;
   const holders = holderTable(ranges);
   const held = new Set([focus.focused]);
@@ -129,11 +125,8 @@ export function highlightKeys(
     .map((instance) => instance.key);
 }
 
-/**
- * The focus of the drawn canvas selection, which stays the same object while
- * it focuses the same instance under the same holder on the same usage.
- */
-export function useHighlightFocus(
+/** The focus of the canvas selection that the shown tab draws, if any. */
+export function canvasHighlightFocus(
   canvas: HighlightCanvas,
   registry: ShellFrameRegistry | undefined,
 ): HighlightFocus | undefined {
@@ -142,18 +135,21 @@ export function useHighlightFocus(
     selected?.kind === "element"
       ? sessionCheckedElements(registry, session)?.map
       : undefined;
-  const focus = highlightFocus(selected, session, map);
-  const mark = focus
-    ? JSON.stringify([
-        focus.session.generation,
-        focus.session.usageRevision,
-        focus.focused,
-        focus.holder,
-      ])
-    : "";
-  // The first focus of each mark: a presentation starts again only when the
-  // focus changes.
-  return useMemo(() => focus, [mark]);
+  return highlightFocus(selected, session, map);
+}
+
+/**
+ * The keys of each frame's highlight at its depth, as one value that changes
+ * whenever a frame's keys change, so that a change of depth presents the
+ * frames again and a move that keeps the keys presents nothing.
+ */
+export function highlightDepths(
+  sessions: readonly ShellFrameSession[],
+  focus: HighlightFocus | undefined,
+): string {
+  return JSON.stringify(
+    sessions.map((session) => highlightKeys(session, focus)),
+  );
 }
 
 /**

@@ -179,6 +179,7 @@ test("a region that shrinks, also in steps, keeps the marked row in view with a 
   }
   // The reader scrolls the row away; a later shrink leaves it there.
   region.scrollTop = 0;
+  fireEvent.scroll(region);
   lay(region, { clientHeight: 240, clientWidth: 200 });
   resizes.at(-1)!();
   lay(region, { clientHeight: 96, clientWidth: 200 });

@@ -12,6 +12,32 @@ import { ROOT_INSET, rowStart } from "./layer-row.js";
  */
 const START_ROOM = 48;
 
+/** Whether the row's start, with its room, shows in the region sideways. */
+function startShows(region: HTMLElement, depth: number): boolean {
+  const left = rowStart(depth) - ROOT_INSET;
+  return (
+    left >= region.scrollLeft &&
+    left + ROOT_INSET + START_ROOM <= region.scrollLeft + region.clientWidth
+  );
+}
+
+/**
+ * Whether the row stands in view in the region: all of its height, and its
+ * start sideways.
+ */
+export function rowInView(
+  region: HTMLElement,
+  row: HTMLElement,
+  depth: number,
+): boolean {
+  return (
+    row.offsetTop >= region.scrollTop &&
+    row.offsetTop + row.offsetHeight <=
+      region.scrollTop + region.clientHeight &&
+    startShows(region, depth)
+  );
+}
+
 /**
  * Scroll the region the least distance that brings the row, with `margin`
  * above and below it, into view, and its start into view when the region
@@ -28,10 +54,6 @@ export function scrollRowIntoView(
   if (top < region.scrollTop) region.scrollTop = Math.max(0, top);
   else if (bottom > region.scrollTop + region.clientHeight)
     region.scrollTop = bottom - region.clientHeight;
-  const left = rowStart(depth) - ROOT_INSET;
-  if (
-    left < region.scrollLeft ||
-    left + ROOT_INSET + START_ROOM > region.scrollLeft + region.clientWidth
-  )
-    region.scrollLeft = Math.max(0, left);
+  if (!startShows(region, depth))
+    region.scrollLeft = Math.max(0, rowStart(depth) - ROOT_INSET);
 }

@@ -983,9 +983,11 @@ label selects its instance and selects Inspect. A label without a handler
 only draws and lets the pointer through to the page, under the
 [label rule](../../../../docs/protocol/mokly-component-explorer.md#highlight-components).
 `highlight_focus.ts` gives each frame's highlight its depth: the instances
-that the frame's entry owns, or, in Inspect, the nested depth that the
-canvas selection focuses on its own frame, and a change of focus presents
-the highlight again. Both label layers, the workspace's and a host's
+that the frame's entry owns, as `frameEntryKeys` gives them, or, in
+Inspect, the nested depth that the canvas selection focuses on its own
+frame. A change of a frame's keys presents the highlight again, under the
+claim that the switch took, so it starts no new inspection operation and
+cancels no page scroll of a Layers row. Both label layers, the workspace's and a host's
 inspection, place their labels with `highlight_label_places.ts`, under the
 [label places](../../../../docs/protocol/mokly-component-workspace-design.md#frames-filter-and-highlighting),
 and a label gives way where the canvas selection's name tag covers it, under

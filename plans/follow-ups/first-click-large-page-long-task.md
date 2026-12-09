@@ -14,7 +14,7 @@
   (`covers`, with the `elementsFromPoint` call at line 77) and `:120-153`
   (`geometry`, the measure of one range); `packages/frame/src/probe/clipping.ts:152-173`
   (`hiddenByStyle`) and `:174-200` (`ancestorClip`); and
-  `packages/ui/src/layers-tree/layers-scroll.ts:20-37` (`scrollRowIntoView`,
+  `packages/ui/src/layers-tree/layers-scroll.ts:46-59` (`scrollRowIntoView`,
   whose read of `offsetTop` forces a layout).
 - **Reason:** The cost lies in the frame's geometry code, outside the change
   of the Layers tree that measured it, and the fix needs a profile with
