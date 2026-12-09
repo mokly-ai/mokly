@@ -1,9 +1,13 @@
 //! Owned index and detail examples with every public nested record kind.
+//!
+//! A test here also ties the member literals of `fixture_entry_details` to the published detail
+//! fixture: the product encoder must turn them into each current family of that fixture.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use crate::detail_encoding::{self, FamilyOutput};
 use crate::detail_records::TableInstance;
 use crate::detail_usage_read::{UsageRead, ViewInstance};
 use crate::fixture_entry_details;
@@ -209,5 +213,44 @@ fn positional_records_stop_on_a_cycle_and_on_a_position_outside_the_table() {
             matches!(&result, Err(ReadError::Contract { message, .. }) if *message == violation),
             "{violation:?}: {result:?}"
         );
+    }
+}
+
+#[test]
+fn fixture_literals_are_the_current_members_and_encode_to_their_published_families() {
+    let published = published_details();
+    let families: Vec<_> = published["current"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|family| (family, readers::detail(&family.to_string()).unwrap()))
+        .collect();
+    let mut member_paths: Vec<_> = families
+        .iter()
+        .flat_map(|(_, file)| file.entries().map(|entry| entry.path().to_owned()))
+        .collect();
+    let mut literal_paths: Vec<_> = fixture_entry_details::current()
+        .into_iter()
+        .map(|literal| literal.entry.path)
+        .collect();
+    member_paths.sort_unstable();
+    literal_paths.sort_unstable();
+    assert_eq!(member_paths, literal_paths, "member paths");
+    let literals = current_details();
+    for (family, file) in &families {
+        let members: Vec<_> = file
+            .entries()
+            .map(|entry| &literals[entry.path()])
+            .collect();
+        let encoded = detail_encoding::family(&members, FamilyOutput::Build, &|_| {}).unwrap();
+        let wire: Value = serde_json::from_slice(&encoded.bytes).unwrap();
+        assert_eq!(&wire, *family, "{}: family", file.path());
+        for member in members {
+            assert_eq!(
+                member.detail_id, encoded.detail_id,
+                "{}: detail id",
+                member.entry.path
+            );
+        }
     }
 }
