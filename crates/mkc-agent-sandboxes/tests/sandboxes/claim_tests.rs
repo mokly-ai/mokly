@@ -106,6 +106,7 @@ async fn a_stop_of_the_job_loop_gives_back_the_claims_of_its_jobs() {
             row.job_claimed_until,
             row.job_attempts
         ),
-        ("starting", Some("resume"), Some(resume), None, 1)
+        ("starting", Some("resume"), Some(resume), None, 0),
+        "the release gives back the attempt of the claim"
     );
 }
