@@ -100,8 +100,8 @@ the cloud.
   online 3 minutes after the install, the start fails with `start-failed`. A
   provider failure that three attempts do not overcome fails it with
   `start-failed` too.
-- A failed start ends the sandbox, as a lost one ends, with the line of its
-  cause. A sandbox that pauses while it starts goes on from its step when it
+- A failed start ends the sandbox, as a lost one ends, with the
+  [line of its cause](./agent-sessions-sandbox-ends.md#log-lines). A sandbox that pauses while it starts goes on from its step when it
   resumes.
 - While the sandbox starts, the Agent tab's log names its steps, as
   [The Agent tab](./viewer-chrome-agent.md#the-agent-tab) says.
@@ -167,45 +167,10 @@ the cloud.
   its data, rather than the branch names only, or one shared code with a
   cause.
 
-## A Lost Sandbox
+## The End Of A Sandbox
 
-- A running sandbox is lost when its link stays offline for 5 minutes and the
-  provider reports no paused sandbox, or when the provider no longer has it.
-  A sandbox that the provider paused on its own becomes `paused`. Reason: a
-  reconnect after a deploy or a resume takes at most about 90 seconds, as the
-  [delays of the link](../mokly-connect-link.md#the-socket) say.
-- When a branch's sandbox is lost, its place in the limit frees at once, its
-  session minutes stop, each session of the branch gets the line of `lost`,
-  and Mokly destroys the provider sandbox.
-- The next message starts a new sandbox from the agent branch as pushed.
-  When the agent branch was never pushed, the new sandbox starts from the
-  newest commit of the start branch.
-- Decision: the next message starts the new sandbox, as a message resumes a
-  paused sandbox, rather than a Restart control or an automatic restart.
-
-## Log Lines
-
-When a branch's sandbox ends, each session of the branch gets one `sandbox`
-event with the cause of the end. The event has no actor. The log shows the
-line of its cause. The start steps leave no line, because the branch read
-gives them while they run.
-
-| Cause                       | Line                                                                                                        |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `lost`                      | "The sandbox was lost. Edits that were not pushed are lost."                                                |
-| `start-branch-missing`      | "The start branch is no longer on GitHub. Restore it, then send a message."                                 |
-| `clone-failed`              | "The sandbox couldn’t clone the branch. Send a message to try again."                                       |
-| `start-failed`              | "The sandbox didn’t start. Send a message to try again."                                                    |
-| `no-repository`             | "This project has no GitHub repository. Connect one, then send a message."                                  |
-| `repository-not-selected`   | "The Mokly app can no longer read this repository. Allow it on GitHub, then send a message."                |
-| `installation-missing`      | "The Mokly app isn’t installed for this repository. Install it, then send a message."                       |
-| `installation-suspended`    | "This repository’s GitHub account is suspended. Resume it on GitHub, then send a message."                  |
-| `installation-disconnected` | "This repository’s GitHub account isn’t connected to Mokly. Connect it, then send a message."               |
-| `installation-elsewhere`    | "This repository’s GitHub account is connected to another workspace. Connect it here, then send a message." |
-
-Decision: every session of the branch gets the line, rather than only the
-session whose message started the sandbox, because the sessions share the
-sandbox and a reader of any of them must see why it stopped.
+[Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
+lost sandbox and the log line of each end of a sandbox.
 
 ## Live Screens
 

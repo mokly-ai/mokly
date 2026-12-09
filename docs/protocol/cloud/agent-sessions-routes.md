@@ -23,7 +23,7 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as
   [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume) and
-  [A Lost Sandbox](./agent-sessions-sandbox.md#a-lost-sandbox) say.
+  [A Lost Sandbox](./agent-sessions-sandbox-ends.md#a-lost-sandbox) say.
 - Both starts check, in this order: a signed-in reader, CSRF, the body, member
   access, the role, the Free rule, the reader's GitHub account, the project's
   repository, the [pool](./agent-usage.md#the-minutes-refusal), and the
@@ -157,7 +157,7 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   by sequence, from a given sequence number.
 - The events read gives each `sandbox` event with no actor, and with the
   `cause` of the sandbox's end, one of the causes of
-  [Log Lines](./agent-sessions-sandbox.md#log-lines).
+  [Log Lines](./agent-sessions-sandbox-ends.md#log-lines).
 - `POST .../agent-sessions/{sessionId}/messages` sends a message, and
   `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
   need the signed-in starter and CSRF. Another reader gets

@@ -16,8 +16,9 @@ pull request and the notices.
 agent branches, their sessions and their start branches.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
-its pause, its limit, its loss, its live screens, and `git` and `gh` in a
-turn.
+its pause, its limit, its live screens, and `git` and `gh` in a turn.
+[Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
+lost sandbox and the log line of each end of a sandbox.
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md) owns the
 name of each agent branch, the title of each session, the hidden tabs and the
 session history, and their routes.

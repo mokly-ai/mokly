@@ -4033,8 +4033,7 @@ template, under rule 185. Cal can reverse each one.
   2.1.318 from npm, by Anthropic, with the runner's pin as its source; `gh`
   2.106.1, MIT, by GitHub; and `@mokly/mokly` 0.27.0, MIT, Mokly's own CLI.
 
-My calls of 2026-12-09 from the build of the routes and the worker, under rule
-185. Cal can reverse each one.
+My calls of 2026-12-09 from the build of the routes and the worker, under rule 185. Cal can reverse each one.
 
 - Without the branch sandbox settings, the gate answers both starts and the
   send route before the sign-in, the CSRF and the body checks, as it does for
@@ -4059,8 +4058,11 @@ My calls of 2026-12-09 from the build of the routes and the worker, under rule
   with less than one second left moves its mark with no charge, so no ledger
   entry has 0 seconds. The job loop claims every 2 seconds.
 - The words of the log lines of each `sandbox` cause are in
-  `agent-sessions-sandbox.md`, "Log Lines", with the product's names for a
+  `agent-sessions-sandbox-ends.md`, "Log Lines", with the product's names for a
   GitHub account and the Mokly app.
+- The lost sandbox and the log lines move to the new page
+  `agent-sessions-sandbox-ends.md`, because the merge of Milestone 48 took
+  `agent-sessions-sandbox.md` past the cap of 250 lines.
 
 **Replaced design calls**
 
@@ -4569,7 +4571,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       so that its sandbox pauses only 10 minutes after the last reader leaves.
 - [ ] Draw "Starting the sandbox" from the branch read's `sandbox.step`, and
       the line of each `sandbox` event of the log from its `cause`, with the
-      words of `agent-sessions-sandbox.md`.
+      words of `agent-sessions-sandbox-ends.md`.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
       link of a 201 or a 200 answer; for each refusal, the cause above the
       branch line by the Write failure rule, with the words of
