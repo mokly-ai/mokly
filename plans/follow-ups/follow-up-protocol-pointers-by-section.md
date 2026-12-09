@@ -473,7 +473,7 @@
     names the symbol in place of the line. The options conflict: if Cal
     chooses G, it replaces the form of B there.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same cause and fix. It corrects stale facts and pointers of sixteen
+    the same cause and fix. It corrects stale facts and pointers of seventeen
     items in one pass, and one of its pointers is among the 12 above. Its
     options also interact with this item: its open pass re-anchors line
     pointers into code that miss their targets, and if the user answers this

@@ -51,7 +51,7 @@
     the next entry or stylesheet starts."
   - `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs` answers
     that read, at lines 183-185. `build` and `publish` give it the
-    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:213`.
+    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:210`.
     Serve gives it the lifetime of a base preparation, at
     `crates/mokly-cli/src/serve_eager_native.rs:166` and
     `crates/mokly-cli/src/serve_changes_native.rs:159`.

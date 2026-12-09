@@ -35,9 +35,14 @@ separate named capabilities, and a future relaxation opts into its own.
 
 `Settings.app_origin` and `Settings.api_origin` are exact origins: HTTPS, or
 loopback HTTP in development, with no path, query, fragment or credentials,
-serialized as bare origins. The API origin starts every upload plan's blob and
-completion URL. A missing, empty or invalid value fails startup with
-`Error::Invalid` naming the key; a configuration error never includes a value.
+serialized as bare origins. The serialized origin must also pass the shared
+host origin rule, `HostOrigin` of `mokly-model`, which Serve and the
+`mokly connect` link check use too. So a host that is `*` or holds `*`, `;` or
+`,`, also in a percent-encoded form, is invalid. The same rules apply to
+`MKC_SITE_ORIGIN`, `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN`. The API
+origin starts every upload plan's blob and completion URL. A missing, empty or
+invalid value fails startup with `Error::Invalid` naming the key; a
+configuration error never includes a value.
 
 Both `Settings` and `CatalogueSettings` read `MKC_DESKTOP_CLIENT` into
 `desktop_client`. An absent setting or exact `false` disables desktop origin
@@ -140,7 +145,7 @@ check compares the documented and the rendered settings in both directions.
 
 ### Key Code
 
-- [settings.rs](./src/settings.rs) — `Environment` and `ProcessEnvironment`, the environment seam; `EnvironmentConfig` and `ConfigProvider::load`, which return `Settings` with its `Mail` selection; `Error`, whose `Invalid` variant names only the key; and `validate_origin`, the exact-origin rule.
+- [settings.rs](./src/settings.rs) — `Environment` and `ProcessEnvironment`, the environment seam; `EnvironmentConfig` and `ConfigProvider::load`, which return `Settings` with its `Mail` selection; `Error`, whose `Invalid` variant names only the key; and `validate_origin`, the exact-origin rule, which then calls the shared host origin rule of `mokly-model`.
 - [capabilities.rs](./src/capabilities.rs) — the `MKC_ENV` modes and the named capabilities each one grants.
 - [preview.rs](./src/preview.rs) — `PreviewSignInSettings` loads the shared account's email, its optional `mkc-auth` verifier, and its initial workspace plan under the `preview_sign_in` capability.
 - [desktop.rs](./src/desktop.rs) — `DesktopConfig`, the strict `MKC_DESKTOP_CLIENT` flag that both `Settings` and `CatalogueSettings` read.
@@ -156,6 +161,7 @@ check compares the documented and the rendered settings in both directions.
 ### Related Docs
 
 - [Environments](../../docs/ops/environment.md) — the variable inventory, defaults and limits.
+- [Authentication and sessions](../../docs/protocol/cloud/auth-sessions.md#tokens-and-email-delivery) — the origin rule of each environment, and the shared host origin rule that each configured origin passes.
 - [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) — the shared account, the verifier and the plan.
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md#api-and-catalogue-admission) — the desktop origin that `MKC_DESKTOP_CLIENT` admits.
 - [GitHub App](../../docs/protocol/cloud/github-app.md)

@@ -131,7 +131,7 @@
     (`crates/mokly-cli/src/capture_workers.rs:98-155`), which wraps
     `CaptureWorkers` below `CancellableWorkers`, because they report progress:
     `crates/mokly-cli/src/one_shot_runtime.rs:42` always gives them phases,
-    and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:155-169`
+    and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:152-166`
     adds the wrapper when phases are set.
   - The comparison and, since 2026-12-01 (#639, `d2155653a`), the static page
     writes read their views through the stream. Since 2026-12-03, a build
@@ -161,7 +161,7 @@
     (`crates/mokly-compare/src/comparison_capture.rs:117-119`). So a dropped
     stream forward of either one, or of `CancellableWorkers`, `CountedWorkers`,
     or `CaptureWorkers` (`capture_workers.rs:71-73`, on the build chain at
-    `crates/mokly-cli/src/render_runtime.rs:139-143`), also makes that
+    `crates/mokly-cli/src/render_runtime.rs:136-140`), also makes that
     encoding serial. One timed run each of
     `mokly build --base 9d94cdcc --debug-timings` for Conductive pull request
     #709 at `fa86dd8b1`, on a 4 vCPU machine on 2026-12-06, spent 5.64 s on

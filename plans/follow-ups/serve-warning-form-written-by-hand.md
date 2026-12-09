@@ -6,10 +6,10 @@
 - **Location:**
   - `watcher_rescan` in `crates/mokly-cli/src/serve_reporter.rs:85-97`.
   - `warnings` in `crates/mokly-cli/src/build_output.rs:22-37`.
-  - `open` in `crates/mokly-cli/src/serve_controls.rs:29-55`, its error branch at `:53`, which writes the line of `browser_warning` at `:59-68`.
+  - `open` in `crates/mokly-cli/src/serve_controls.rs:32-36`, its error branch at `:33-35`, which writes the line of `browser_warning` at `:67-78` when `start_browser` at `:38-65` fails.
   - `Warning::line` in `crates/mokly-cli/src/serve_lifeline.rs:70-89`.
   - `Reported::report` in `crates/mokly-cli/src/bundle_runtime.rs:113`, its prefix at `:118`.
-  - `Reported::warning` in `crates/mokly-cli/src/render_store_runtime.rs:135`, its prefix at `:136`.
+  - `Reported::warning` in `crates/mokly-cli/src/render_store_runtime.rs:136`, its prefix at `:137`.
   - `ServeDiagnostics::line` in `crates/mokly-cli/src/serve_diagnostics.rs:31-40`, which redacts each diagnostic line and bounds it in rich mode, and `ServeDiagnostics::emit` at `:25-27`, which passes the sidecar text to it as input.
   - The shared prefix: `Mode::warning_prefix` in `crates/mokly-cli/src/output.rs:25-30`.
   - The drifted line: `Gate::failed` in `crates/mokly-cli/src/serve_gate.rs:204`, its warning at `:217-219`.
@@ -43,10 +43,10 @@
   - Changing nothing. The copies stay, and the next Serve warning adds one more.
 - **Wider fix:** A. It is structural: every Serve warning except the drifted gate line takes its form from one helper. The gate line joins it when a page states its rich form.
 - **Previous examples:**
-  - The drift at `crates/mokly-cli/src/serve_gate.rs:216`: the gate warning writes the plain prefix in every mode, while the other Serve warnings write `  !` in rich mode.
+  - The drift at `crates/mokly-cli/src/serve_gate.rs:217-219`: the gate warning writes the plain prefix in every mode, while the other Serve warnings write `  !` in rich mode.
   - `warning_line` in `crates/mokly-cli/src/output.rs`, which already shares the connect warning form among its callers.
 - **Related:**
   - `plans/follow-ups/rich-base-diagnostics-width.md`: the same calls. Its option F stops the cut of every rich error, warning, and diagnostic line, so it changes the `bounded` calls of these copies and of `ServeDiagnostics::emit`.
-  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak link, the same function. Its options change how `open` in `serve_controls.rs` starts its program, and A changes the warning branch of `open`.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`. A weak link, the same function: `open` in `serve_controls.rs` now starts the browser opener through `start_browser`, which finds it with `programs::find`. A missing opener reaches the same error branch of `open` as a failed start, so the warning form that this item changes covers both.
 - **Recommendation:** A. It removes the four line copies at the lowest cost, and it keeps each output byte and each caller of `warning_line`.
 - **Action:** fix after merge, apply A, because it keeps every output byte, so no requirement changes and no condition of the decision test holds, and it changes five files outside the diff of the branch that found it.

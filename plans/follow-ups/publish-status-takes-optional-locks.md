@@ -3,15 +3,15 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
-- **Location:** `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`, `crates/mokly-git/src/system_command.rs:7-37`, and `docs/protocol/mokly-git.md:96-97`.
+- **Location:** `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`, `crates/mokly-git/src/system_command.rs:17-58`, and `docs/protocol/mokly-git.md:98-99`.
 - **Reason:** The defect is outside the scope of the change that found it.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Background:**
-  - `docs/protocol/mokly-git.md:96-97` says that no Git command refreshes the index through optional locks.
-  - The shared repository command of `crates/mokly-git/src/repository_command.rs:52` adds `--no-optional-locks` to each command that it runs.
-  - The checkout check of `mokly publish` runs `git status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none --renames` through its own `run_with_mode`, in `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`. That path adds no `--no-optional-locks`. `git_command` in `crates/mokly-git/src/system_command.rs:7-37` sets no `GIT_OPTIONAL_LOCKS`.
+  - `docs/protocol/mokly-git.md:98-99` says that no Git command refreshes the index through optional locks.
+  - The shared repository command of `crates/mokly-git/src/repository_command.rs:81` adds `--no-optional-locks` to each command that it runs.
+  - The checkout check of `mokly publish` runs `git status --porcelain=v1 -z --untracked-files=all --ignore-submodules=none --renames` through its own `run_with_mode`, in `crates/mokly-publish/src/checkout.rs:81-91` and `:209-223`. That path adds no `--no-optional-locks`. `git_command` in `crates/mokly-git/src/system_command.rs:17-58` sets no `GIT_OPTIONAL_LOCKS`.
   - `git status` refreshes the index and rewrites `.git/index` when it can take the lock. The Mokly 0.18.0 upgrade of the cloud saw that rewrite right after a commit.
 - **Problem:** `mokly publish` can rewrite `.git/index` through an optional lock, against the Git contract.
 - **Impact if no action:** A Git command that runs at the same time in the checkout can fail on the index lock, and a checkout that a tool reads gets a write.
@@ -22,9 +22,11 @@
   - **C.** Set `GIT_OPTIONAL_LOCKS=0` in `git_command` for every Git process, with a test. Effort: Small.
 - **Left out:** None.
 - **Wider fix:** C, because every Git process then follows the contract, also a new call.
-- **Previous examples:** The shared repository command already adds the option, in `crates/mokly-git/src/repository_command.rs:52`.
+- **Previous examples:** The shared repository command already adds the option, in `crates/mokly-git/src/repository_command.rs:81`.
 - **Related:**
+  - [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same function `git_command`. Its option B gives it default environment entries for tests, and option C here adds a variable for every Git process. A test entry of B does not replace that variable unless it names it, so the two changes do not conflict.
+  - [plain-git-fsmonitor-override.md](./plain-git-fsmonitor-override.md): the same function `git_command`. Its option D adds an argument for each plain request, and option C here adds a variable. The two changes do not conflict, and one change of `git_command` can do both.
   - `plans/follow-ups/changes-diff-refreshes-index.md`: the same protocol sentence. Git's quiet index refresh of the Changes `git diff` ignores `GIT_OPTIONAL_LOCKS=0`, so option C does not cover that command.
-  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak link, the same function `git_command`. Its option G starts `git` through an absolute-only lookup, and option C here adds a variable. The two changes do not conflict.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same function `git_command`, which now finds `git` itself and returns `io::Result<Command>`. Option C here adds a variable to the command that it returns. The two changes do not conflict.
 - **Recommendation:** C. One default covers every current and future Git call.
 - **Action:** fix after merge, apply C, because the defect is outside the scope of the change that found it.

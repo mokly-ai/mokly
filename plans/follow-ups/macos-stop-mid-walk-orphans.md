@@ -78,7 +78,7 @@
     manager a subreaper. An orphan then moves to the manager, and a later pass
     of the walk finds it.
   - The Git runner, at `crates/mokly-git/src/system.rs:72`, and the render
-    sidecar, at `crates/mokly-sidecar/src/process_factory.rs:121`, attach the
+    sidecar, at `crates/mokly-sidecar/src/process_factory.rs:136`, attach the
     same owner of process trees. So the same macOS gap reaches their trees.
   - `docs/protocol/mokly-runtime.md:227` to line 228 makes an exception only
     for "the base install limits". That exception does not cover a Git or
