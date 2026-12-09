@@ -378,7 +378,7 @@ Depends on: every other milestone
 - [ ] Merge `origin/main` again before the pull request when it moved.
 - [ ] Run the targeted tests and `cargo xtask check --suite repository`.
 - [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the diff against the merged head of the 544 F branch with the
+- [ ] Review the diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once only after
@@ -386,10 +386,10 @@ Depends on: every other milestone
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request into `main`. Its description says that it
-      depends on no open pull request, starts with the `Needs an answer before
-    merge` section, lists each changed line of shipped output with an
-      example, and gives the decisions and the design calls of this plan
-      with their dates, a permalink to this plan, and the follow-up items
-      that the change adds.
+      depends on no open pull request. It starts with the section
+      "Needs an answer before merge". It lists each changed line of
+      shipped output with an example, and gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
 - [x] After #790 lands, merge `main` (merge `fbaf5ed4d`).
 - [ ] Confirm CI of the pull request.
