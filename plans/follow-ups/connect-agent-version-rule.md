@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-60`, and the section "Output" at `docs/protocol/mokly-connect.md:136-195`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-60`, and the section "Output" at `docs/protocol/mokly-connect.md:138-197`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, and their template installs the exact pinned version.
 
 - **Source:** Design.
@@ -41,8 +41,8 @@
 - **Impact if no action:** On a member's machine, agent-runner offers Claude Code only at exactly 2.1.318. A self-update of `claude` then removes the agent from the offer of the machine.
 - **Root question:** How does agent-runner treat an agent program on a member's machine whose version differs from its pin?
 - **Options:**
-  - **A.** Build choice D as recorded. agent-runner offers each version at or above the pin, and it marks a newer one as unchecked in `hello`. `connect` prints it, and the panel warns. It changes `Program::probe` and `AgentOffer` in agent-runner, and Mokly moves its pin. Effort: Large.
-  - **B.** Choice D, where agent-runner and the host negotiate the version. agent-runner reports the installed version, and the host accepts or refuses it from its own list. Mokly can then accept a new vendor release with no new runner release. It is one reading of the cut words "should neg", and nobody has confirmed it. Effort: Large.
+  - **A.** Build choice D as recorded. agent-runner offers each version at or above the pin, and it marks a newer one as unchecked in `hello`. `connect` prints it, and the panel warns. It changes `Program::probe` and `AgentOffer` in agent-runner, and Mokly moves its pin. The new form of the `agent` line goes in the section "Output" of `docs/protocol/mokly-connect.md`, which has 250 lines, its cap, so other text must move off that page. Effort: Large.
+  - **B.** Choice D, where agent-runner and the host negotiate the version. agent-runner reports the installed version, and the host accepts or refuses it from its own list. Mokly can then accept a new vendor release with no new runner release. It is one reading of the cut words "should neg", and nobody has confirmed it. A new form of the `agent` line for a refused version goes in the section "Output" of `docs/protocol/mokly-connect.md`, which has 250 lines, its cap, so other text must move off that page. Effort: Large.
 - **Left out:**
   - The options of decision 18 that Cal did not choose on 2026-12-03:
     - A, the exact pin, and `connect` prints the install command of the pinned version. The member must change the install on the machine, and a self-update undoes the change.

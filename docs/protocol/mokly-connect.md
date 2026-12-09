@@ -121,6 +121,8 @@ The command passes the configuration, port 0, and the `hostOrigin` of the exchan
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
 The command selects the [JSON reporter](./mokly-serve-host.md#json-reporter) of serve. It takes the loopback address of serve
 from the `listening` line. After the `ready` line, it reports serve as ready and sends screen requests to that address only.
+The command gives serve a [lifeline](./mokly-serve-host.md#lifeline) and keeps the write end of its pipe until it exits.
+So serve and its sidecars end with the command. Decision: no lifeline probe, because each CLI that accepts `--host-origin` holds it.
 
 When serve exits, the command sends a `stopped` status line and starts serve
 again after a delay. The first delay is 1 second. Each exit doubles it, up to
@@ -239,12 +241,10 @@ as [exit statuses](./mokly-terminal-errors.md#exit-statuses) says.
 | `connect-refused`              | The host refuses the exchange, or its 200 answer is invalid or does not arrive in time       |
 | `connect-unsupported-version`  | The host answers the exchange with 426                                                       |
 
-Decision: `server-failed` for the command's own start failures, as for a
-server that cannot start. A new connect code was rejected, because these
-failures are rare and the detail names the part that failed.
+Decision: `server-failed`, as for a server that cannot start. A new connect code
+was rejected: these failures are rare, and the detail names the failed part.
 
-The hint of `connect-unsupported-version` names the command that installs the
-newest CLI: `npm install @mokly/mokly@latest`. The command retries the exchange and the
-upgrade after the answers that [the link](./mokly-connect-link.md#exchange)
-marks for a retry. It keeps retrying until it gets a refusal or a signal. A
-crash of serve is not a failure of the command.
+The `connect-unsupported-version` hint names `npm install @mokly/mokly@latest`.
+The command retries the exchange and the upgrade after the answers that
+[the link](./mokly-connect-link.md#exchange) marks for a retry, until it gets a
+refusal or a signal. A crash of serve is not a failure of the command.

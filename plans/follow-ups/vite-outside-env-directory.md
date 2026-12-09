@@ -44,11 +44,13 @@
     Git index holds from the working tree. Another design call of that date
     says that reads that only the base side makes add no watch input. A third
     one skips a PostCSS config outside the roots with a diagnostic, at
-    `docs/protocol/mokly-vite-adapter-inputs.md:81-85`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:87-91`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
   - Equal setup inputs use equal render identities on both sides. Their
     logical names and digests decide the identity, not their physical read
-    paths, at `docs/protocol/mokly-vite-adapter-inputs.md:78-79` of the same
+    paths, at `docs/protocol/mokly-vite-adapter-inputs.md:84-85`
+    ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+    "Equal setup inputs use equal render identities ...") of the same
     section. A path relative
     to each side's source root is not equal for a literal absolute
     directory, because the checkout and the extraction are at different
@@ -59,18 +61,21 @@
     `process.cwd()` (`crates/mokly-sidecar/src/pool_options.rs:17`). Vite
     gives Mokly only the resolved absolute path.
   - No Vite diagnostic shows an absolute path, at
-    `docs/protocol/mokly-vite-adapter.md:157-158`, in the section
+    `docs/protocol/mokly-vite-adapter.md:139-140`, in the section
     [Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph),
     and a setup change error
     prints the input name (`packages/mokly/src/sidecar/vite-setup-input.ts:24`).
     So each name and each diagnostic uses the `envDir` setting and the file
     names only.
   - A comparison needs `repoRoot` at the Git top level, at
-    `docs/protocol/mokly-configuration.md:161`, in the section
+    `docs/protocol/mokly-configuration.md:188-189`, in the section
     [Git Boundary](../../docs/protocol/mokly-configuration.md#git-boundary), so
     no commit holds a file outside it.
   - Module confinement stays for JavaScript and CSS modules, under
-    `docs/protocol/mokly-sidecar-modules.md:74`. An env file is not a module.
+    `docs/protocol/mokly-sidecar-modules.md:75`
+    ([Source And Dependency Files](../../docs/protocol/mokly-sidecar-modules.md#source-and-dependency-files):
+    "A file outside source, repository mapping, and ..."). An env file is not a
+    module.
 - **Problem:** The read hook takes only candidates inside the source root or
   a selected dependency root, at `vite-working-env.ts:65`. So the files of
   an outside `envDir` bypass the byte snapshot. The final snapshot, at line

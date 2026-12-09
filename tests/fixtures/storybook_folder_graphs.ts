@@ -3,6 +3,7 @@ import path from "node:path";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
+import type { BundlePart } from "../../packages/mokly/src/generated/sidecar/BundlePart.js";
 import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { RenderStoryResult } from "../../packages/mokly/src/generated/sidecar/RenderStoryResult.js";
 import { consumer } from "../helpers/mokly_serve.js";
@@ -71,11 +72,10 @@ export function folderGraphFiles() {
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      roots: [
-        { dir: "loose" },
-        { storybook: { config: central } },
-        { dir: "packages/app/specs", storybook: app },
+      compiler: "vite",
+      parts: [
+        { roots: [{ dir: "loose" }, {}], storybook: { config: central } },
+        { roots: [{ dir: "packages/app/specs" }], storybook: app },
       ],
       review: { base: "fixture-base" },
     }),
@@ -102,6 +102,26 @@ export function folderGraphFiles() {
   };
 }
 
+/**
+ * The parts of a request whose files compile in the graphs of Storybook
+ * folders: one part for each of `folders`, in order, and for each file of
+ * `files` the part of its folder.
+ */
+export function folderParts(
+  folders: readonly string[],
+  files: Readonly<Record<string, string>>,
+): { parts: BundlePart[]; fileParts: Record<string, number> } {
+  return {
+    parts: folders.map((storybook) => ({ storybook })),
+    fileParts: Object.fromEntries(
+      Object.entries(files).map(([file, folder]) => [
+        file,
+        folders.indexOf(folder),
+      ]),
+    ),
+  };
+}
+
 interface FolderGraphFixture {
   root: string;
   worker: Awaited<ReturnType<typeof viteFixtureWorker>>;
@@ -118,11 +138,14 @@ export async function folderGraphSidecar(
   const params = bundleParams({
     sourceRoot: root,
     vite: true,
-    renderer: null,
     entryFiles: [loose],
     storiesFiles: [appStory, uiStory],
-    storybookFolders: { [appStory]: app, [uiStory]: central },
-    viteInputs: { rebuildFiles: [], storybookFolders: [central, app] },
+    ...folderParts([central, app], {
+      [loose]: central,
+      [uiStory]: central,
+      [appStory]: app,
+    }),
+    viteInputs: { rebuildFiles: [] },
   });
   return {
     root,

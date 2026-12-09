@@ -50,7 +50,7 @@ test("React resolves from the configuration directory and obeys side aliases", a
     sourceRoot: root,
     configurationDirectory: "app",
     entryFiles: ["entry.mjs"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   for (const aliases of [{}, { react: "alternate-react" }]) {
@@ -92,7 +92,7 @@ test("missing Storybook reports bundle-failed with the missing package", async (
           ...bundleParams().moduleResolution,
           packageRoots: [],
         },
-        renderer: null,
+        parts: [{ storybook: ".storybook" }],
       }),
     ),
     { code: "bundle-failed", message: /@storybook\/react/ },

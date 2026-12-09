@@ -5,6 +5,7 @@ use std::env;
 use std::process::Command;
 
 use mokly_sidecar::bindings::{Bindings, EntryBinding};
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::{
     Bundle, BundleRequest, Call, ColorScheme, CssModules, IgnoreScope, ModuleResolution,
     ProcessCss, Render, RenderComponent,
@@ -64,10 +65,14 @@ fn child_checks_environment() {
                 vite_inputs: None,
                 evaluation: None,
                 entry_files: vec!["component.mockup.tsx".into()],
-                renderer: Some("renderer.tsx".into()),
+                parts: vec![BundlePart {
+                    renderer: Some("renderer.tsx".into()),
+                    storybook: None,
+                    dir: String::new(),
+                }],
                 stories_files: Vec::new(),
+                file_parts: BTreeMap::from([("component.mockup.tsx".into(), 0)]),
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![repository.display().to_string()],
                     ..ModuleResolution::default()

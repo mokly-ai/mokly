@@ -18,7 +18,10 @@
   records listed 6 more stale pointers in 4 items. Widened on 2026-12-05 by
   the branch `calummoore/mokly-connect-181-c-settlements-pqsm`, whose checks
   found 11 more stale pointers into `crates/mokly-cli/src/entry.rs` in 4
-  items. Widened on 2026-12-08 from the branch
+  items. Widened on 2026-12-08 by the branch
+  `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8`, whose review
+  found 11 more stale pointers in 8 items. They were already wrong at its
+  base `205ef13e7`. Widened again on 2026-12-08 from the branch
   `calummoore/mokly-connect-472-475-c-and-476-g-opja`, the follow-up pass of
   item 476 G, whose checks and those of the item 501 task found 33 more
   stale pointers in 15 items.
@@ -37,26 +40,32 @@
   `plans/follow-ups/eager-claim-slot-ranking.md:8`,
   `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
-  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
-  70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
+  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, 70,
+  and 103, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
   `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`,
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:57` and line 58,
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:59` and line 60,
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
+  `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
+  `plans/follow-ups/core-rss-retained-free-pages.md:8`,
+  `plans/follow-ups/eager-base-warm-readiness-cost.md:12` and line 87,
+  `plans/follow-ups/serve-ready-delta-after-snapshot-reads.md:6`, line 10,
+  and line 20, `plans/follow-ups/timing-reason-names-shared-list.md:39`,
+  `plans/follow-ups/serve-sidecar-prestart.md:58`,
+  `plans/follow-ups/vite-replaced-settings-act-as-inputs.md:110`,
   `plans/follow-ups/sidecar-heap-growth-startup-untested.md:36`,
   `plans/follow-ups/macos-plain-group-test-timeout.md:67`,
   `plans/follow-ups/publish-supervisor-record-waits-for-escaped-pipes.md:13`,
   `plans/follow-ups/base-batch-error-path.md:42`, lines 73 and 78,
   `plans/follow-ups/base-batch-fallback-processes.md:30` and line 49,
-  `plans/follow-ups/base-extraction-committed-links.md:152`, lines 156, 214,
-  and 238, `plans/follow-ups/base-link-target-batch-reads.md:9`, lines 38,
+  `plans/follow-ups/base-extraction-committed-links.md:154`, lines 158, 216,
+  and 240, `plans/follow-ups/base-link-target-batch-reads.md:9`, lines 38,
   81, 89, and 113, `plans/follow-ups/changes-diff-refreshes-index.md:6`,
   lines 16 and 17,
   `plans/follow-ups/same-document-skip-comment-names-bytes-only.md:28`,
   lines 30 and 52, `plans/follow-ups/vite-recipe-shared-module-copies.md:45`,
-  `plans/follow-ups/timing-reason-names-shared-list.md:39`,
   `plans/follow-ups/git-helpers-outlive-commands.md:11`, lines 32 and 34, and
   `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md:6` and
   line 17.
@@ -84,7 +93,7 @@
     - At that check, the behaviour prose of these items stayed correct, and
       each cited source file existed.
     - At least one pointer was already wrong at the merge base.
-      `jsconfig-resolution-input.md:53` cites `reuse` at
+      `jsconfig-resolution-input.md:55` cites `reuse` at
       `packages/mokly/src/sidecar/compiled.ts:106`. `reuse` was at line 111
       at the merge base and at line 114 in the frozen source.
     - The check did not confirm the intended target of the other pointers.
@@ -244,12 +253,56 @@
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
       `follow-up-text-errors-2026-12-03.md` line 54 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
-      sets. Line 77 held a closing brace. The field is set at line 100. The
+      sets. Line 77 held a closing brace. The field was set at line 100 at
+      that branch head. The lifeline change of 2026-12-08 moved it to
+      line 102. The
       pointers at lines 38 and 47 of `sidecar-limit-named-core-count.md`
       give `entry.rs:77` without the path.
     - `rich-width-source-stream.md` lines 9 and 26 cite line 43 to line 46
       for the width from `terminal_size()`. Line 43 read the `CI` variable.
-      The width code is at line 61 to line 64.
+      The width code was at line 61 to line 64 at that branch head. The
+      lifeline change of 2026-12-08 moved it to line 63 to line 66.
+  - On 2026-12-08, the review of the branch
+    `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8` found 11 more
+    stale pointers in 8 items, one of which this item already holds. They
+    already pointed at other text at its base `205ef13e7`, and its edits of
+    `main.rs`, `entry_serve.rs` and `serve_process_tests.rs` moved some
+    targets further. The true lines
+    are those of that branch head:
+    - `compact-payload-doubled-blocks.md:14` cites
+      `crates/mokly-cli/src/main.rs:103-104`, and
+      `core-rss-retained-free-pages.md:8` cites line 103, for the mimalloc
+      global allocator. `#[global_allocator]` and
+      `static GLOBAL: MiMalloc = MiMalloc;` are at lines 107 and 108.
+    - `eager-base-warm-readiness-cost.md:12` cites
+      `crates/mokly-cli/src/entry_serve.rs:191` to line 237. The range ends
+      at `services.head_published()`, now at line 236. Line 191 holds
+      `let base = snapshot.index.base...`, two lines after the snapshot
+      `states.create` at line 189.
+    - `eager-base-warm-readiness-cost.md:87` cites `entry_serve.rs:236` for
+      `timing.ready()` and line 237 for `head_published`. They are at lines
+      235 and 236. Its line 266 for the start of the usage pass, the spawn
+      of `background.run`, is right.
+    - `serve-ready-delta-after-snapshot-reads.md:6` and line 10 cite
+      `entry_serve.rs:43` for `ServeTiming::start` and line 236 for
+      `timing.ready()`. They are at lines 47 and 235. Its line 20 says that
+      renders start after line 237 of `entry_serve.rs`. The readiness latch
+      `services.head_published()` is at line 236.
+    - `timing-reason-names-shared-list.md:39` cites
+      `crates/mokly-cli/tests/serve_process_tests.rs:203` for the test of
+      the `no-record` reason. Line 203 is the `#[tokio::test]` of another
+      test. The assertion `bundle["cache"] == "no-record"` was at line 146
+      at the base. The branch added two lines above it, so it is at line
+      148, in `debug_timings_keep_plain_stdout_and_emit_safe_json` at
+      line 96.
+    - `render-store-idle-work-owners.md:103` cites `entry_serve.rs:121` as
+      the line of `ServeGit::new`. Line 121 held other code at the base. The
+      call `ServeGit::new(Arc::new(SystemRunners))` is at line 124.
+    - `serve-sidecar-prestart.md:58` cites `entry_serve.rs:86` for
+      `ServeServices::new`. The call `ServeServices::new(` is at line 90.
+    - `vite-replaced-settings-act-as-inputs.md:110` cites `entry_serve.rs:42`
+      for the render cache that lives for the whole command. The line
+      `let cache = render_runtime::cache();` is at line 46.
   - On 2026-12-08, the follow-up pass of item 476 G on the branch
     `calummoore/mokly-connect-472-475-c-and-476-g-opja` moved the pointers
     that its changes shifted. The one exception is the `Cargo.lock` pointers
@@ -353,17 +406,24 @@
   `package-report-parent-watchdog.md` leave 53 pointers in 18 items. The
   repairs of 2026-12-03 in `macos-stop-mid-walk-orphans.md` and
   `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
-  widening of 2026-12-05 adds 11 pointers in 4 items, so 61 pointers in 21
-  items stay wrong. The widening of 2026-12-08 adds 33 pointers in 15 items,
-  13 of them new here, so 94 pointers in 34 items stay wrong. Twenty of the
-  new pointers cite a protocol page or a crate README.
+  widening of 2026-12-05 adds 11 pointers in 4 items, and the widening of
+  2026-12-08 adds 11 pointers in 8 items, 7 of them new here, so 72
+  pointers in 28 items stay wrong. The second widening of 2026-12-08 adds 33
+  pointers in 15 items. Two of these items,
+  `capture-totals-use-extra-handoff.md` and
+  `follow-up-text-errors-2026-12-03.md`, were on the list before both
+  widenings of 2026-12-08. A third, `timing-reason-names-shared-list.md`,
+  came with the first widening, which also found its pointer at line 39. So
+  the second widening adds 32 new pointers in 12 new items, and 104 pointers
+  in 40 items stay wrong. Twenty of the pointers of the second widening cite
+  a protocol page or a crate README.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 34 items get true source pointers again
+- **Root question:** How do these 40 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 94 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 104 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -407,7 +467,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 94 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 104 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

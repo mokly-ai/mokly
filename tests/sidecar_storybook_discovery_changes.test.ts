@@ -17,7 +17,7 @@ export default { stories: [{ directory: "../${selected}", files: DEFAULT_FILES_P
   const root = await consumer(context, {
     ".gitignore": "node_modules/\n.context/\n",
     "mokly.config.json":
-      '{"roots":[{"storybook":".storybook"}],"review":{"base":"fixture-base"}}',
+      '{"roots":[{}],"storybook":".storybook","review":{"base":"fixture-base"}}',
     ".storybook/main.ts": main("history"),
     "history/archived.stories.tsx": story.replace("Card", "Archived card"),
     "current/current.stories.tsx": story.replace("Card", "Current card"),
@@ -71,7 +71,7 @@ import { directory } from "./selection";
 export default { stories: [directory${tail}] };
 `;
   const root = await consumer(context, {
-    "mokly.config.json": '{"roots":[{"storybook":".storybook"}]}',
+    "mokly.config.json": '{"roots":[{}],"storybook":".storybook"}',
     ".storybook/main.ts": main(""),
     ".storybook/selection.ts": 'export const directory = "../first";',
     "first/one.stories.tsx": story,
@@ -110,7 +110,7 @@ export default { stories: [directory${tail}] };
 
 test("Serve rediscovers stories when a higher-priority main file appears", async (context) => {
   const root = await consumer(context, {
-    "mokly.config.json": '{"roots":[{"storybook":".storybook"}]}',
+    "mokly.config.json": '{"roots":[{}],"storybook":".storybook"}',
     ".storybook/main.ts": 'export default { stories: ["../first"] };',
     "first/one.stories.tsx": story,
     "second/two.stories.tsx": story,

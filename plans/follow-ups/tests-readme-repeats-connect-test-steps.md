@@ -4,12 +4,13 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-runner-pin-c853e2f-and-aoch`, review round 1, a problem outside the scope that finding 491 showed.
 - **Location:** `crates/mokly-cli/tests/README.md`, the paragraphs about the connect tests:
-  - `:76-92` for `lifecycle_tests.rs` and `:94-107` for `signal_tests.rs`.
-  - `:116-119` for `runner_shutdown_tests.rs`.
-  - `:123-135` for `process_tests.rs` and `:137-143` for `process_shutdown_tests.rs`.
-  - `:162-165` for `stderr_tests.rs`.
-  - `:171-181` for `native_dependency_tests.rs`.
-  - Outside the connect paragraphs, the same kind of prose: `:34-39` for `serve_terminal_tests.rs`.
+  - `:97-113` for `lifecycle_tests.rs` and `:115-128` for `signal_tests.rs`.
+  - `:137-140` for `runner_shutdown_tests.rs`.
+  - `:144-156` for `process_tests.rs` and `:158-164` for `process_shutdown_tests.rs`.
+  - `:166-192` for `lifeline_tests.rs`, `lifeline_fixture.rs` and `linux_processes.rs`.
+  - `:215-218` for `stderr_tests.rs`.
+  - `:226-236` for `native_dependency_tests.rs`.
+  - Outside the connect paragraphs, the same kind of prose: `:34-39` for `serve_terminal_tests.rs`, and `:65-84` for `serve_process/lifeline_tests.rs` and the unit tests of the lifeline.
 - **Reason:** The review scope of the branch that found the problem was its diff, and only the paragraph about the restart test was part of it.
 
 - **Terms:**
@@ -18,10 +19,10 @@
 - **Background:**
   - `crates/mokly-cli/tests/README.md` tells a developer where the tests of the `mokly-cli` crate are and how to run them.
   - The `documentation` skill gives each kind of content one home. A crate or area `README.md` holds the entry points into the code. How the code works, and the cases of a test, live in the code and the tests, with the module comment and the assertion messages of the test.
-  - The connect folder holds 21 files whose names end in `_tests.rs`. The README names 10 of them: `lifecycle_tests.rs`, `signal_tests.rs`, `runner_tests.rs`, `runner_shutdown_tests.rs`, `runner_restart_shutdown_tests.rs`, `process_tests.rs`, `process_shutdown_tests.rs`, `failure_tests.rs`, `stderr_tests.rs` and `native_dependency_tests.rs`.
+  - The connect folder holds 22 files whose names end in `_tests.rs`. The README names 11 of them: `lifecycle_tests.rs`, `signal_tests.rs`, `runner_tests.rs`, `runner_shutdown_tests.rs`, `runner_restart_shutdown_tests.rs`, `process_tests.rs`, `process_shutdown_tests.rs`, `failure_tests.rs`, `stderr_tests.rs`, `native_dependency_tests.rs` and `lifeline_tests.rs`.
 - **Problem:**
   - The connect paragraphs at the lines above hold step prose. So each change of such a test must also edit the README.
-  - Evidence: commit `d2474e2fc` on 2026-12-06 described the restart test in the README. Commit `68fe9c723` on 2026-12-08 changed that test and left the README stale. The branch above then cut that paragraph to one sentence about what its file runs, at `:120-121`.
+  - Evidence: commit `d2474e2fc` on 2026-12-06 described the restart test in the README. Commit `68fe9c723` on 2026-12-08 changed that test and left the README stale. The branch above then cut that paragraph to one sentence about what its file runs, at `:141-142`.
   - The same kind of prose is outside the connect paragraphs. `:34-39` tells the steps of the Serve terminal test in `serve_terminal_tests.rs`: it waits for the `h` shortcut, closes the terminal, checks HTTP, sends `SIGHUP`, and checks the exit and the port.
 - **Impact if no action:** Each change of a described test can leave a README paragraph that states old steps. Each new test that copies the pattern adds one more such paragraph.
 - **Root question:** How does the tests README point a developer to the connect tests without a copy of their steps?
@@ -29,24 +30,24 @@
   - **A.** Change nothing. The prose stays, and each test change must edit it too. Effort: Small.
   - **B.** Cut the step prose of each connect paragraph above to one sentence about what its file runs, and keep its link. Effort: Small.
     - The restart sentence shows the form: "`connect/runner_restart_shutdown_tests.rs` runs that composition through a restart of the runner."
-    - Keep the facts that are not test steps. Examples are the programs on the `PATH` of each process test at `:156-161`, the need for `python3`, `readelf` or `otool`, and the command that runs the connect tests at `:166-171`.
+    - Keep the facts that are not test steps. Examples are the programs on the `PATH` of each process test at `:208-214`, the need for `python3`, `readelf` or `otool`, and the command that runs the connect tests at `:219-224`.
     - Move each step that the test does not already say into the module comment or the assertion messages of that test.
     - B needs no approval. The `git-commit` skill counts docs on `origin/main` as functionality, and the connect paragraphs are not on `origin/main`. At `origin/main` commit `678f5c307` of 2026-12-08, `crates/mokly-cli/tests/README.md` has no connect paragraph.
     - Check again before the fix. If the connect paragraphs are on `origin/main` by then, the cut of B needs the user's approval, as the cut of D does.
   - **C.** Delete the prose about each connect test, and keep one entry point: the folder, the test binary, and the command. Effort: Small.
     - It needs no approval, for the same reason as B: the connect paragraphs are not on `origin/main`.
     - Its gain over B: a new or renamed connect test file needs no README edit.
-    - Its cost: a reader who looks for the test of one behaviour, such as the restart of the runner, must open the module comments of 20 files. The one-sentence entries of B say what each described file runs, and they change only when the purpose of a file changes.
+    - Its cost: a reader who looks for the test of one behaviour, such as the restart of the runner, must open the module comments of 21 files. The one-sentence entries of B say what each described file runs, and they change only when the purpose of a file changes.
   - **D.** Do B. Also cut the step prose of each other paragraph of the README that tells the steps of one test, such as `:34-39` for `serve_terminal_tests.rs`. Each such paragraph needs a read to split its steps from the facts that stay, such as the `MOKLY_TEST_TERMINAL_BINARY` setting at `:41-44`. Effort: Small.
     - The cut of `:34-39` needs the user's approval. That paragraph is on `origin/main`, at the same lines at commit `678f5c307`, and the `git-commit` skill counts docs on `origin/main` as functionality.
 - **Left out:** A list of every connect test file in the README: it is reference that drifts on each new file, and the folder already lists the files.
 - **Wider fix:** None. The home table of the `documentation` skill already puts the cases of a test in the test.
 - **Previous examples:**
-  - The restart paragraph at `:120-121`, which commit `68fe9c723` left stale and which the branch above cut.
+  - The restart paragraph at `:141-142`, which commit `68fe9c723` left stale and which the branch above cut.
   - Commit `8943bf7a7` of 2026-12-04 changed the stop signal tests. It also rewrote the step prose of the `lifecycle_tests.rs` paragraph, and it added the `signal_tests.rs` paragraph.
   - Commit `e159381b9` of 2026-12-08 changed the library test of `native_dependency_tests.rs`. It also rewrote the `native_dependency_tests.rs` paragraph to state the new steps.
 - **Related:**
-  - `plans/follow-ups/connect-tests-repeat-turn-start-helpers.md`: the same files. It changes `runner_shutdown_tests.rs` and `process_shutdown_tests.rs`, whose steps the README paragraphs at `:116-119` and `:137-143` repeat. While the prose stays, that fix must check those paragraphs.
+  - `plans/follow-ups/connect-tests-repeat-turn-start-helpers.md`: the same files. It changes `runner_shutdown_tests.rs` and `process_shutdown_tests.rs`, whose steps the README paragraphs at `:137-140` and `:158-164` repeat. While the prose stays, that fix must check those paragraphs.
   - `plans/follow-ups/non-serve-process-cache-homes.md`: a weak link, the same README. Its **Done when** asks that the README states the cache isolation of the fixtures, in the paragraph at `:49-58`. A fix of either item edits the same file.
   - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. `crates/mokly-compare/README.md` copies the lead-read rules, whose home is `docs/protocol/mokly-build-pass.md`, and one copied sentence went stale. Neither item waits for the other.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`: a weak link, the same class. The Key Code section of `docs/mockups/README.md` holds mechanics, whose home is the doc comments of the code. Neither item waits for the other.

@@ -127,9 +127,9 @@ Use `data-mokly-scroll="off"` to keep a region independent.
 
 Mokly keeps each rendered view until one of its inputs changes. The inputs of
 a screen or component are the modules that its entry module imports, directly
-or through other modules, your renderer, the class names of their CSS Modules,
-the paths and titles of the definitions they import, and the `package.json`
-and `tsconfig.json` files beside them. An edit renders again only the views
+or through other modules, the renderer of its part, the class names of their
+CSS Modules, the paths and titles of the definitions they import, and the
+`package.json` and `tsconfig.json` files beside them. An edit renders again only the views
 whose inputs changed.
 
 Let a render depend only on those imports, its props, its slots, and its

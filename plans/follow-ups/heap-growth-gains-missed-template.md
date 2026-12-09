@@ -193,7 +193,7 @@
     - The product commit sets `HEAP_GROWTH_PERCENT` to `"25"`. It also
       changes the doc comment at
       `crates/mokly-sidecar/src/process_environment.rs:7`, the text at
-      `crates/mokly-sidecar/README.md:320-321`, and the three tests that pin
+      `crates/mokly-sidecar/README.md:321-322`, and the three tests that pin
       `"50"`: `crates/mokly-sidecar/src/_tests_/process_environment_tests.rs:113`,
       `crates/mokly-sidecar/tests/process_factory_environment_tests.rs:37`,
       and `crates/mokly-cli/tests/changes_support/command_profile_tests.rs:89`.

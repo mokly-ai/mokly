@@ -18,7 +18,7 @@ export async function viteEnvChangesFixture(context: TestContext) {
     ".gitignore": "node_modules/\n.context/\n.env.local\n",
     "package.json": '{"private":true,"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [{ dir: "src" }],
       review: { base: "fixture-base" },
     }),
@@ -84,7 +84,7 @@ export async function historicalEnvLinks(
     ".gitignore": "node_modules/\n.context/\nvalues/ignored.env\n",
     "package.json": '{"private":true,"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [{ dir: "src" }],
       review: { base: "fixture-base" },
     }),

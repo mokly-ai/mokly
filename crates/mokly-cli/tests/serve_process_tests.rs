@@ -17,6 +17,8 @@ mod fixture;
 mod html;
 #[path = "serve_process/json_tests.rs"]
 mod json_tests;
+#[path = "serve_process/lifeline_tests.rs"]
+mod lifeline_tests;
 #[path = "serve_process/program_lookup_tests.rs"]
 mod program_lookup_tests;
 

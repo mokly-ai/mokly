@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, the re-check of finding 5.
-- **Location:** `packages/mokly/src/sidecar/story-registration-inputs.ts:59-79`, the per-graph `modules` lists in `storyRegistrationInputs`, `packages/mokly/src/sidecar/story-components.ts:96-121`, the `registrationInputs` method, `crates/mokly-graph/src/render_preparation.rs:171-223`, the `story_bindings` function, `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value", `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations", which states design call I21 of track I, and `docs/protocol/mokly-watch.md`, section "Invalidation Through The Render Graph".
+- **Location:** `packages/mokly/src/sidecar/story-registration-inputs.ts:59-79`, the per-graph `modules` lists in `storyRegistrationInputs`, `packages/mokly/src/sidecar/story-components.ts:96-121`, the `registrationInputs` method, `crates/mokly-graph/src/render_preparation.rs:171-223`, the `story_bindings` function, `docs/protocol/mokly-vite-adapter-graph-values.md`, section "One Entry For Each Value", `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations", which states design call I21 of track I, and `docs/protocol/mokly-watch.md`, section "Invalidation Through The Render Graph".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. No option is clearly best, because the options trade Serve speed, an unchecked fact, effort, and a rule of the primary Storybook branch.
 
 - **Source:** Review.
@@ -36,7 +36,7 @@
       shared input.
     - A graph without an entry gets no input from the record.
   - The section "One Entry For Each Value" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md` says that a lookup
+    `docs/protocol/mokly-vite-adapter-graph-values.md` says that a lookup
     reads the exports that its graph has at that time. "So a key also counts
     when a story loader first imports its declaring module."
     This rule is on the primary Storybook branch.

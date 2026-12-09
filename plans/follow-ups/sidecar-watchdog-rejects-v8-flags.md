@@ -49,7 +49,7 @@
     as a path or as a name on the absolute entries of `PATH`. A Node that it
     does not find leaves the sidecar unavailable.
   - `docs/protocol/mokly-sidecar-memory.md:58-60` and
-    `crates/mokly-sidecar/README.md:414-415` already ask a direct native run
+    `crates/mokly-sidecar/README.md:415-416` already ask a direct native run
     to set `MOKLY_NODE_EXECUTABLE` to the real Node binary when `PATH`
     supplies a launcher.
   - The npm shim sets `MOKLY_NODE_EXECUTABLE` to its own real
@@ -69,7 +69,7 @@
   with the built sidecar of `main`.
 - **Impact if no action:** A user who runs the native binary directly, with a
   selected Node executable that adds a V8 option, cannot build, publish, or
-  serve a catalogue that starts sidecars. HTML, YAML, and Markdown alone start no sidecar. The start rules in `docs/protocol/mokly-sidecar-pool.md:8-19` list each input that starts one.
+  serve a catalogue that starts sidecars. HTML, YAML, and Markdown alone start no sidecar. The start rules in `docs/protocol/mokly-sidecar-pool.md:8-18` ([Sidecar Pool](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool): "A sidecar starts when the catalogue uses ...") list each input that starts one.
 - **Root question:** Which Node options must `parentInput` pass to the parent
   watchdog, so that a V8 option of the command line cannot stop the process?
 - **Options:**

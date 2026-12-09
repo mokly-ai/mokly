@@ -4,11 +4,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::vite;
+use mokly_graph::delivery_inputs::DeclaredStylesheets;
 use mokly_graph::policy::FilePolicy;
+use mokly_graph::styles::local_roots;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::error::{InternalError, RenderError, Result};
@@ -17,7 +20,7 @@ pub(crate) fn validate(
     tree: Arc<dyn SourceTree>,
     config: &ResolvedConfig,
     catalogue: &mut PreparedCatalogue,
-) -> Result<BTreeMap<String, Vec<String>>> {
+) -> Result<BTreeMap<String, DeclaredStylesheets>> {
     let policy = match FilePolicy::new(
         tree.clone(),
         config,
@@ -32,22 +35,7 @@ pub(crate) fn validate(
             });
         }
     };
-    let configured: BTreeSet<_> = config
-        .input
-        .stylesheets
-        .iter()
-        .flatten()
-        .flat_map(|rule| {
-            rule.stylesheets
-                .iter()
-                .chain(rule.light_stylesheets.iter().flatten())
-                .chain(rule.dark_stylesheets.iter().flatten())
-        })
-        .filter(|path| {
-            !path.starts_with('$') && !path.starts_with("http://") && !path.starts_with("https://")
-        })
-        .filter_map(|path| config.repository_path(path))
-        .collect();
+    let configured: BTreeSet<_> = local_roots(config, &BTreeMap::new()).into_keys().collect();
     let mut declarations = BTreeMap::new();
     for entry in catalogue
         .model
@@ -58,6 +46,7 @@ pub(crate) fn validate(
         let Some(render) = catalogue.javascript.entries.get(&entry.metadata.path) else {
             continue;
         };
+        let part = config.part_index_for_root(entry.metadata.root_index);
         let mut seen: BTreeMap<PathBuf, String> = BTreeMap::new();
         let mut paths = Vec::new();
         for path in &render.stylesheets {
@@ -66,14 +55,18 @@ pub(crate) fn validate(
                 || path.starts_with('/')
                 || path.contains(['\\', ':', '?', '#', '\0'])
                 || path.split('/').any(|part| matches!(part, "" | "." | ".."))
-                || !(lowercase.ends_with(".css") || config.vite() && vite::stylesheet(&lowercase))
+                || !(lowercase.ends_with(".css")
+                    || match config.compiler() {
+                        CompilerName::Mokly => false,
+                        CompilerName::Vite => vite::stylesheet(&lowercase),
+                    })
             {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),
                     path: path.clone(),
                 });
             }
-            let Some(logical) = config.repository_path(path) else {
+            let Some(logical) = config.part_repository_path(part, path) else {
                 return Err(RenderError::StylesheetPath {
                     component: entry.metadata.path.clone(),
                     path: path.clone(),
@@ -107,11 +100,14 @@ pub(crate) fn validate(
                 });
             } else {
                 seen.insert(node.identity, path.clone());
-                paths.push(path.clone());
+                paths.push(logical);
             }
         }
         if !paths.is_empty() {
-            declarations.insert(entry.metadata.path.clone(), paths);
+            declarations.insert(
+                entry.metadata.path.clone(),
+                DeclaredStylesheets { part, paths },
+            );
         }
     }
     Ok(declarations)

@@ -14,7 +14,7 @@
   - **Sample:** one measurement of the resident memory of a sidecar's process tree.
   - **Full discovery:** `SystemTable::discover`, which refreshes the whole host process list to find the descendants of a sidecar.
   - **Headroom:** the memory estimate of "Memory Estimate" in the same page: the host value, and on Linux the cgroup limits.
-  - **Prepared PostCSS child:** the PostCSS child process that a `prepareContext` request starts before the first `processCss` request of its context, under "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss.md`.
+  - **Prepared PostCSS child:** the PostCSS child process that a `prepareContext` request starts before the first `processCss` request of its context, under "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss-preparation.md`.
 - **Background:**
 
   - Readers of the capacity:

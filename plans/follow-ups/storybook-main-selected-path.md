@@ -10,8 +10,8 @@
   checks that the selected file resolves inside the source root.
   `packages/mokly/src/sidecar/storybook-main-worker.ts:98` and line 111, where
   the worker gives Storybook an extensionless name.
-  `docs/protocol/mokly-storybook-main.md:12`, which says that Mokly finds `main.*`
-  as Storybook does.
+  `docs/protocol/mokly-storybook-main.md:12`, in the section "The Main File",
+  which says that Mokly finds `main.*` as Storybook does.
 - **Reason:** Storybook itself rejects the folder layout that shows the
   defect, so only the message misleads, and the fix can wait for a later
   branch.
@@ -24,10 +24,12 @@
   - **Main candidate:** One name, such as `main.js` or `main.ts`, that Mokly
     checks for `main.*`, in Storybook's extension order.
 - **Background:**
-  - The section "Storybook Folders" of `docs/protocol/mokly-storybook.md`
-    says that Mokly finds the `main.*` file of a Storybook folder as
-    Storybook does. The extension order is `.js`, `.ts`, `.jsx`, `.tsx`,
-    `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`, and `.ctsx`.
+  - The section "The Main File" of `docs/protocol/mokly-storybook-main.md`
+    says that Mokly finds the `main.*` file of a Storybook folder as Storybook
+    does. Each part of the configuration has at most one Storybook folder,
+    under the section "Storybook Folders" of
+    `docs/protocol/mokly-storybook.md`. The extension order of the `main.*`
+    candidates is `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`, and `.ctsx`.
   - `findMain` selects the first candidate that is a regular file.
     `loadMain` checks that this file resolves inside the source root before
     the file runs. The `main` result of `readStorybook` and the configuration

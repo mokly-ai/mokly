@@ -34,7 +34,7 @@
 - **Wider fix:** A. One public check in `mokly_platform::programs` removes the only local copy in the product crates, and a new caller then has a check to call.
 - **Previous examples:** Commit `f2078612a` moved three executable checks into `mokly_platform::programs`. `PathClaude::find` of `crates/mokly-cli/src/connect/runner/settings.rs` used `access` with `EXEC_OK`, the same check as here. `SystemNodeExecutable::resolve` of `crates/mokly-compare/src/node_executable.rs` and `command` of `crates/mokly-compare/src/programs.rs` tested `permissions().mode() & 0o111`, any execute bit.
 - **Related:**
-  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: a weak link, the same function. It cites `select.rs:56-62` for the choice of the checkout CLI. Neither item waits for the other.
+  - The Serve lifeline change of `main`, pull request #783 of 2026-12-09, built option C of the deleted item `serve-outlives-a-killed-connect.md`, Cal's answer of 2026-12-08, and deleted that item. In `select.rs` it gave the compatibility probe a null standard input, and it left `SystemProbe::candidate` at `:56-62` as it was. So nothing of that link remains for this item.
   - `plans/follow-ups/connect-codex-agent.md`: a weak link, the same module. Its `codex` lookup uses `programs::find`, so it shares the check of A without a change.
 - **Recommendation:** A. It costs a few lines and keeps one executable check for every caller.
 - **Action:** fix after merge, apply A, because the copy is outside the scope of the branch that found it. The reason to wait is that scope only: #783 edits other lines of `select.rs`, so the fix can follow #750 or #783 with at most a small merge in the imports.

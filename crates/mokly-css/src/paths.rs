@@ -6,6 +6,11 @@ use std::borrow::Cow;
 use mokly_model::paths::is_windows_device_name;
 use mokly_model::routes;
 
+use crate::types::ViteRouteSetup;
+
+/// The segment after the base folder in the route of a later app setup graph.
+const APP_SETUP_SEGMENT: &str = "vite-app";
+
 /// Build a generated route from a logical path.
 pub fn route(namespace: &str, path: &str) -> String {
     let mut route = String::with_capacity(namespace.len() + 1 + path.len());
@@ -17,8 +22,16 @@ pub fn route(namespace: &str, path: &str) -> String {
     route
 }
 
-/// Build a later renderer route with escapes in its Storybook folder prefix.
-pub(crate) fn prefixed_renderer_route(folder: &str, module: &str) -> String {
+/// Build the route of the renderer copy of a later graph, which names the setup of the
+/// graph: `styles/{folder path}/{module path}` for Storybook's merged setup of a folder,
+/// and `styles/{base folder path}/vite-app/{module path}` for an app setup. Each folder
+/// segment that cannot form a route takes the escape, so the repository root, one empty
+/// segment, becomes `x~`.
+pub(crate) fn prefixed_renderer_route(setup: &ViteRouteSetup, module: &str) -> String {
+    let (folder, app) = match setup {
+        ViteRouteSetup::Storybook(folder) => (folder, false),
+        ViteRouteSetup::App(base) => (base, true),
+    };
     let mut prefix = String::from("styles");
     for source in folder.split('/') {
         let part = route_segment(source);
@@ -31,6 +44,10 @@ pub(crate) fn prefixed_renderer_route(folder: &str, module: &str) -> String {
         };
         prefix.push('/');
         prefix.push_str(&part);
+    }
+    if app {
+        prefix.push('/');
+        prefix.push_str(APP_SETUP_SEGMENT);
     }
     route(&prefix, module)
 }

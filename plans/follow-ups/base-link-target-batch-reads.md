@@ -22,7 +22,7 @@
 - **Background:**
   - The base Vite setup resolves committed links at any component of an env
     candidate path, also at `envDir`, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:125` to line 127, in the
+    `docs/protocol/mokly-vite-adapter-inputs.md:133` to line 135, in the
     section
     [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
     The working
