@@ -2,10 +2,10 @@
 
 #![allow(clippy::unwrap_used)]
 
-use axum::http::Request;
+use http::Request;
 
-use super::super::test_support::empty_body;
 use super::ScreenRequest;
+use crate::test_support::empty_body;
 
 #[test]
 fn absolute_screen_target_with_only_a_query_uses_the_root_path() {

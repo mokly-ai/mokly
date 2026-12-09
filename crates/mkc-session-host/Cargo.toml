@@ -1,0 +1,35 @@
+[package]
+name = "mkc-session-host"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+authors.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+internal-error = { workspace = true }
+mkc-auth = { workspace = true }
+mkc-domain = { workspace = true }
+mkc-store-interface = { workspace = true }
+mokly-link = { workspace = true }
+bytes = "1.12.1"
+chrono = "0.4.45"
+futures-util = "0.3.34"
+hex = "0.4.3"
+hmac = "0.13.0"
+http = "1.5.0"
+http-body-util = "0.1.5"
+hyper = { version = "1.12.0", features = ["http1"] }
+hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"] }
+sha2 = "0.11.0"
+thiserror = "2.0.20"
+tracing = "0.1.44"
+unimock = "0.6.8"
+uuid = "1.26.1"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+mkc-publications = { workspace = true }

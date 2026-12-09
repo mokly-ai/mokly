@@ -41,6 +41,7 @@ fn shown(id: u128, online: bool) -> Option<BranchSandboxLink> {
     Some(BranchSandboxLink {
         id: Uuid::from_u128(id),
         online,
+        serve: None,
     })
 }
 

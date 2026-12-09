@@ -17,6 +17,7 @@ use mkc_email_postmark::delivery::{LogMailer, PostmarkMailer};
 use mkc_email_postmark::transport::{PostmarkHttpFactory, TransportFactory};
 use mkc_publications::build_head::DatabaseBuildHeadRecorder;
 use mkc_publications::build_scheduler::DatabaseBuildScheduler;
+use mkc_session_host::replica_client::HyperReplicaScreenClient;
 use mkc_store_pg::connection::{PgStoreFactory, PgStores, StoreFactory};
 use mkc_store_pg::runtime;
 use mokly_link::host::LinkHost;
@@ -28,7 +29,7 @@ use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
 use crate::builds::service::{BuildsApi, BuildsService};
-use crate::connect::link::{ConnectLinkListener, HyperReplicaScreenClient, LinkListenerOptions};
+use crate::connect::link::{ConnectLinkListener, LinkListenerOptions};
 use crate::connect::service::ConnectService;
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
@@ -242,6 +243,7 @@ impl ConfiguredApplicationFactory {
                     store: store.clone(),
                     runtime: runtime.clone(),
                     entitlements: billing.entitlements,
+                    locations: publishing.locations.clone(),
                     title_wake: titles.wake.clone(),
                 }),
                 branch_sandboxes,

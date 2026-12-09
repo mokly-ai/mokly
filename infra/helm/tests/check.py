@@ -36,6 +36,45 @@ def run(arguments, accepted=True):
     return result.stdout + (result.stderr if not accepted else "")
 
 
+def check_catalogue_stream(documents, environment, catalogue_domain):
+    host = "*." + catalogue_domain
+    ingress = chart_support.resource(documents, "Ingress", "mokly-cloud")["spec"]
+    paths = next(rule for rule in ingress["rules"] if rule["host"] == host)["http"]["paths"]
+    ordinary = {"service": {"name": "catalogue", "port": {"name": "http"}}}
+    if environment == "preview-pr":
+        assert paths == [{"path": "/", "pathType": "Prefix", "backend": ordinary}]
+        stream = chart_support.resource(documents, "Ingress", "mokly-cloud-catalogue-stream")
+        assert stream["metadata"]["annotations"] == {
+            "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+            "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
+            "nginx.ingress.kubernetes.io/proxy-buffering": "off",
+        }
+        assert stream["spec"] == {
+            "ingressClassName": ingress["ingressClassName"],
+            "tls": ingress["tls"],
+            "rules": [{"host": host, "http": {"paths": [{
+                "path": "/mokly-viewer/events", "pathType": "Prefix", "backend": ordinary,
+            }]}}],
+        }
+    else:
+        service = chart_support.resource(documents, "Service", "catalogue-stream")
+        assert service["spec"] == chart_support.resource(documents, "Service", "catalogue")["spec"]
+        assert service["metadata"]["annotations"] == {
+            "cloud.google.com/backend-config": '{"default": "catalogue-stream"}',
+            "cloud.google.com/neg": '{"ingress": true}',
+        }
+        normal_backend = chart_support.resource(documents, "BackendConfig", "catalogue")["spec"]
+        assert normal_backend["timeoutSec"] == 30
+        stream_backend = chart_support.resource(documents, "BackendConfig", "catalogue-stream")["spec"]
+        assert stream_backend == {**normal_backend, "timeoutSec": 3600}
+        assert paths == [
+            {"path": "/mokly-viewer/events", "pathType": "Exact", "backend": {
+                "service": {"name": "catalogue-stream", "port": {"name": "http"}},
+            }},
+            {"path": "/*", "pathType": "ImplementationSpecific", "backend": ordinary},
+        ]
+
+
 def check(update=False):
     renders = {}
     with tempfile.TemporaryDirectory() as temporary:
@@ -87,6 +126,7 @@ def check(update=False):
             check_api_secrets(environment, options, run)
             check_title_key(environment, options, run)
             check_connect_workload(documents, 8090, 14)
+            check_catalogue_stream(documents, environment, catalogue_domain)
             if environment != "preview-pr":
                 check_stable_network_without_hooks(documents)
                 print(f"PASS Helm {environment} network without hooks, builds enabled")
@@ -224,7 +264,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 6), ("NetworkPolicy", 4),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 7), ("NetworkPolicy", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered
@@ -262,6 +302,7 @@ def check(update=False):
                 assert "GRANT CONNECT, CREATE, TEMPORARY ON DATABASE mokly" in reset_render
                 assert "GRANT SELECT ON ALL TABLES IN SCHEMA public" in reset_render
                 assert "GRANT DELETE ON TABLE public.catalogue_grants" in reset_render
+                assert "GRANT DELETE ON TABLE public.screen_grants" in reset_render
                 assert "ALTER DEFAULT PRIVILEGES FOR ROLE" in reset_render
                 assert reset_render.count("name: cloud-sql-proxy") == 5 + expected_maintenance_jobs
             for setting in ("MKC_STRIPE_SECRET_KEY", "MKC_STRIPE_WEBHOOK_SECRET", "MKC_STRIPE_API_ORIGIN"):

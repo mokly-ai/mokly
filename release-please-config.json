@@ -346,6 +346,7 @@
         "crates/mkc-live-pg",
         "crates/mkc-mokly-contract",
         "crates/mkc-publications",
+        "crates/mkc-session-host",
         "crates/mkc-store-interface",
         "crates/mkc-store-pg",
         "crates/mkc-test-pg",

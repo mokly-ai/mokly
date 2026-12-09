@@ -3,18 +3,21 @@
 use std::pin::Pin;
 use std::task::{Context, Poll, ready};
 
-use axum::http::header::{self, HeaderName, HeaderValue};
-use axum::http::uri::PathAndQuery;
-use axum::http::{Method, Request, Uri};
 use bytes::Bytes;
+use http::header::{self, HeaderName, HeaderValue};
+use http::uri::PathAndQuery;
+use http::{Method, Request, Uri};
 use http_body_util::BodyExt;
 use hyper::body::{Body, Frame, SizeHint};
 use mokly_link::channel::{BodyError, LinkBody};
 use thiserror::Error;
 
+/// Render credential that the session host admits in CORS preflights.
+pub const RENDER_TOKEN_HEADER: HeaderName = HeaderName::from_static("x-mokly-render-token");
+
 /// A request field that the machine needs to serve a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ScreenField {
+enum ScreenField {
     /// Supported compression encodings for catalogue data.
     AcceptEncoding,
     /// Length of the request body.
@@ -46,7 +49,7 @@ impl ScreenField {
             Self::ContentType => header::CONTENT_TYPE,
             Self::IfNoneMatch => header::IF_NONE_MATCH,
             Self::Origin => header::ORIGIN,
-            Self::RenderToken => HeaderName::from_static("x-mokly-render-token"),
+            Self::RenderToken => RENDER_TOKEN_HEADER,
         }
     }
 }
@@ -63,7 +66,7 @@ pub struct ScreenRequest {
 #[derive(Debug, Error)]
 pub enum ScreenRequestError {
     /// The screen path must start with a slash.
-    #[error("[mkc-api/connect/link] invalid screen request path")]
+    #[error("[mkc-session-host/replica] invalid screen request path")]
     InvalidPath,
 }
 
@@ -104,7 +107,7 @@ impl ScreenRequest {
     }
 
     /// Rebuild the HTTP request for a particular transport.
-    pub(super) fn into_http(self, target: Uri) -> Request<LinkBody> {
+    pub fn into_http(self, target: Uri) -> Request<LinkBody> {
         let mut request = Request::new(self.body);
         *request.method_mut() = self.method;
         *request.uri_mut() = target;

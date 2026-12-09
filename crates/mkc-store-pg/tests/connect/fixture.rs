@@ -29,6 +29,10 @@ pub(super) const FIRST_LINK: Uuid = Uuid::from_u128(4);
 pub(super) const SECOND_LINK: Uuid = Uuid::from_u128(5);
 pub(super) const REPLICA: Uuid = Uuid::from_u128(6);
 
+pub(super) fn sandbox_branch(id: Uuid) -> Uuid {
+    Uuid::from_u128(id.as_u128() + 200)
+}
+
 pub(super) fn address() -> SocketAddr {
     SocketAddr::from((Ipv4Addr::LOCALHOST, 8090))
 }
@@ -86,7 +90,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
     };
     assert!(commit(store, |queries| {
         queries.insert_agent_branch(&AgentBranch {
-            id: offset(200),
+            id: sandbox_branch(id),
             project_id: PROJECT,
             name: name.into(),
             start_branch: "main".into(),
@@ -96,7 +100,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
         queries.insert_agent_session(&SessionStart {
             id: offset(300),
             project_id: PROJECT,
-            agent_branch_id: offset(200),
+            agent_branch_id: sandbox_branch(id),
             agent: SessionAgent::Claude,
             starter: starter.clone(),
             created_at: now(),
@@ -104,7 +108,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
         queries.insert_agent_branch_sandbox(&NewBranchSandbox {
             id,
             project_id: PROJECT,
-            agent_branch_id: offset(200),
+            agent_branch_id: sandbox_branch(id),
             restart: false,
             trigger_session_id: offset(300),
             operation_id: offset(400),

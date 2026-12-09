@@ -7,6 +7,7 @@ use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup
 use mkc_store_interface::agent_sessions::{
     AgentBranchRead, AgentSession, BranchSandboxLink, SessionActor,
 };
+use mkc_store_interface::connect_link::ServeState;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -129,6 +130,27 @@ pub(crate) struct AgentBranchSandboxLinkView {
     id: Uuid,
     /// Whether the link is online.
     online: bool,
+    /// Latest state of Serve, or null before the first report from the link.
+    #[schema(required, inline)]
+    serve: Option<SandboxServe>,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "kebab-case")]
+enum SandboxServe {
+    Starting,
+    Ready,
+    Stopped,
+}
+
+impl From<ServeState> for SandboxServe {
+    fn from(value: ServeState) -> Self {
+        match value {
+            ServeState::Starting => Self::Starting,
+            ServeState::Ready { .. } => Self::Ready,
+            ServeState::Stopped { .. } => Self::Stopped,
+        }
+    }
 }
 
 /// The state of the branch's current sandbox, or `lost` when the branch has none.
@@ -172,6 +194,7 @@ impl AgentBranchSandboxView {
             link: link.map(|link| AgentBranchSandboxLinkView {
                 id: link.id,
                 online: link.online,
+                serve: link.serve.map(SandboxServe::from),
             }),
         }
     }

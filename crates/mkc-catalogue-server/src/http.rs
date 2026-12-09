@@ -5,8 +5,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::body::to_bytes;
+use axum::body::{Body, to_bytes};
 use axum::extract::Request;
+use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName, Method, header};
 use axum::response::Response;
 use mkc_domain::client_origins::AdmittedOrigins;
@@ -52,37 +53,14 @@ impl Dispatch for CatalogueHandler {
         if parts.headers.get_all(header::HOST).iter().count() != 1 {
             return Err(Error::NotFound);
         }
-        let field = |name| {
-            parts
-                .headers
-                .get(name)
-                .and_then(|value| value.to_str().ok())
-        };
+        let field = |name| text_header(&parts.headers, name);
         let host = field(header::HOST).ok_or(Error::NotFound)?.to_owned();
         let catalogue = self.catalogue.clone();
         if parts.uri.path() == "/_access" {
-            if parts.method != Method::POST
-                || parts.uri.query().is_some()
-                || field(header::CONTENT_TYPE) != Some("application/json")
-            {
-                return Err(Error::InvalidRequest);
-            }
-            if self.origins.classify(field(header::ORIGIN)).is_none() {
-                return Err(Error::Forbidden);
-            }
-            let bytes =
-                match tokio::time::timeout(Duration::from_secs(10), to_bytes(body, 1024)).await {
-                    Ok(Ok(bytes)) => bytes,
-                    _ => return Err(Error::InvalidRequest),
-                };
-            let grant: GrantBody = match serde_json::from_slice(&bytes) {
-                Ok(grant) => grant,
-                Err(_) => return Err(Error::InvalidRequest),
-            };
-            let cookie =
-                tokio::task::spawn_blocking(move || catalogue.exchange(&host, &grant.grant))
-                    .await
-                    .context("dispatch catalogue grant exchange")??;
+            let grant = read_grant(&parts, body, &self.origins).await?;
+            let cookie = tokio::task::spawn_blocking(move || catalogue.exchange(&host, &grant))
+                .await
+                .context("dispatch catalogue grant exchange")??;
             return response::exchanged(&cookie);
         }
         if parts.method != Method::GET && parts.method != Method::HEAD {
@@ -131,6 +109,37 @@ impl Dispatch for CatalogueHandler {
         }
         Ok(response)
     }
+}
+
+pub(crate) async fn read_grant(
+    parts: &Parts,
+    body: Body,
+    origins: &AdmittedOrigins,
+) -> Result<String> {
+    if parts.method != Method::POST
+        || parts.uri.query().is_some()
+        || text_header(&parts.headers, header::CONTENT_TYPE) != Some("application/json")
+    {
+        return Err(Error::InvalidRequest);
+    }
+    if origins
+        .classify(text_header(&parts.headers, header::ORIGIN))
+        .is_none()
+    {
+        return Err(Error::Forbidden);
+    }
+    let bytes = match tokio::time::timeout(Duration::from_secs(10), to_bytes(body, 1024)).await {
+        Ok(Ok(bytes)) => bytes,
+        _ => return Err(Error::InvalidRequest),
+    };
+    match serde_json::from_slice::<GrantBody>(&bytes) {
+        Ok(body) => Ok(body.grant),
+        Err(_) => Err(Error::InvalidRequest),
+    }
+}
+
+fn text_header(headers: &HeaderMap, name: HeaderName) -> Option<&str> {
+    headers.get(name).and_then(|value| value.to_str().ok())
 }
 
 fn joined_header(headers: &HeaderMap, name: HeaderName) -> Option<String> {

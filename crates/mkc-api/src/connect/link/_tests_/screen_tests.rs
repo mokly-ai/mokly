@@ -9,13 +9,13 @@ use bytes::Bytes;
 use futures_util::stream;
 use http_body::Frame;
 use http_body_util::{BodyExt, StreamBody};
+use mkc_session_host::replica_client::ReplicaScreenClientMock;
 use mkc_store_interface::connect_socket::LinkRoute;
 use mokly_link::host::HostLinkMock;
 use tokio::sync::mpsc;
 use unimock::{MockFn, Unimock, matching};
 
 use super::super::records::LinkRecordsMock;
-use super::super::replica_client::ReplicaScreenClientMock;
 use super::super::test_support::{LINK, REPLICA, SANDBOX, address, empty_body, held, state};
 use super::{ScreenError, ScreenRequest};
 

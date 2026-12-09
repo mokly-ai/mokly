@@ -671,6 +671,7 @@ role; attempting the whole sequence as that administrator fails.
 ```sql
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO "mkc-main-preview-cat@mokly-508518.iam";
 GRANT DELETE ON catalogue_grants TO "mkc-main-preview-cat@mokly-508518.iam";
+GRANT DELETE ON screen_grants TO "mkc-main-preview-cat@mokly-508518.iam";
 ALTER DEFAULT PRIVILEGES FOR ROLE "mkc-main-preview-api@mokly-508518.iam" IN SCHEMA public
   GRANT SELECT ON TABLES TO "mkc-main-preview-cat@mokly-508518.iam";
 ```

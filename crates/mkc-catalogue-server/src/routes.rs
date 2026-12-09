@@ -12,7 +12,12 @@ use crate::error::{Error, Result};
 pub(crate) enum Host {
     Publication(PublicationId),
     Branch(String),
+    Session(Uuid),
 }
+
+/// Agent branch selected by the outer host router.
+#[derive(Clone, Copy)]
+pub(crate) struct SessionBranch(pub(crate) Uuid);
 
 pub(crate) fn host(value: &str, locations: &Locations) -> Result<Host> {
     let authority: Authority = match value.parse() {
@@ -22,7 +27,8 @@ pub(crate) fn host(value: &str, locations: &Locations) -> Result<Host> {
     if authority.port_u16() != locations.catalogue_port {
         return Err(Error::NotFound);
     }
-    let host = authority.host().to_ascii_lowercase();
+    let raw_host = authority.host();
+    let host = raw_host.to_ascii_lowercase();
     let suffix = format!(".{}", locations.catalogue_domain);
     let label = host.strip_suffix(&suffix).ok_or(Error::NotFound)?;
     if let Some(id) = label.strip_prefix("p-") {
@@ -34,6 +40,18 @@ pub(crate) fn host(value: &str, locations: &Locations) -> Result<Host> {
             return Err(Error::NotFound);
         }
         Ok(Host::Publication(id.into()))
+    } else if let Some(id) = label.strip_prefix("s-") {
+        let id: Uuid = match id.parse() {
+            Ok(value) => value,
+            Err(_) => return Err(Error::NotFound),
+        };
+        if !raw_host.starts_with(&format!("s-{id}."))
+            || authority.as_str().contains('@')
+            || (locations.catalogue_port.is_none() && authority.as_str() != raw_host)
+        {
+            return Err(Error::NotFound);
+        }
+        Ok(Host::Session(id))
     } else if label.len() == 42
         && label.starts_with("b-")
         && label[2..]

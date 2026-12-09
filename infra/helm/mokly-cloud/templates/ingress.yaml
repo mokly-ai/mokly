@@ -53,6 +53,13 @@ spec:
                 name: api-{{ $route }}
                 port: { name: http }
           {{- end }}
+          {{- else if and (eq $name "catalogue") (eq $.Values.database.mode "cloudsql") }}
+          - path: /mokly-viewer/events
+            pathType: Exact
+            backend:
+              service:
+                name: catalogue-stream
+                port: { name: http }
           {{- end }}
           - path: {{ ternary "/" "/*" (eq $.Values.database.mode "namespace") }}
             pathType: {{ ternary "Prefix" "ImplementationSpecific" (eq $.Values.database.mode "namespace") }}
@@ -107,6 +114,34 @@ spec:
             backend:
               service:
                 name: api-gateway
+                port: { name: http }
+{{- end }}
+{{- if and (eq .Values.database.mode "namespace") .Values.catalogue.enabled }}
+{{- $catalogueHost := printf "*.%s" (include "mkc.catalogueDomain" .) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-catalogue-stream
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  tls:
+    - secretName: catalogue-tls
+      hosts:
+        - {{ $catalogueHost | quote }}
+  rules:
+    - host: {{ $catalogueHost | quote }}
+      http:
+        paths:
+          - path: /mokly-viewer/events
+            pathType: Prefix
+            backend:
+              service:
+                name: catalogue
                 port: { name: http }
 {{- end }}
 {{- end }}

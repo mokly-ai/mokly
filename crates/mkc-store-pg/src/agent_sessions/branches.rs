@@ -13,7 +13,7 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, BigInt, Bool, Bytea, Nullable, Text};
+use diesel::sql_types::{self, BigInt, Bool, Bytea, Int4, Nullable, Text};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
@@ -24,6 +24,7 @@ use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::agent_sandboxes::columns;
+use crate::connect_link::serve_state;
 use crate::queries::PgQueries;
 
 use super::row::InvalidRecord;
@@ -79,6 +80,14 @@ struct ReadRow {
     link_id: Option<Uuid>,
     #[diesel(sql_type = Nullable<Bool>)]
     link_online: Option<bool>,
+    #[diesel(sql_type = Nullable<Text>)]
+    serve_state: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    serve_source: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    serve_version: Option<String>,
+    #[diesel(sql_type = Nullable<Int4>)]
+    serve_retry_seconds: Option<i32>,
 }
 
 impl ReadRow {
@@ -112,7 +121,16 @@ impl ReadRow {
         };
         let sandbox_link = match (self.link_id, self.link_online) {
             (None, None) => None,
-            (Some(id), Some(online)) => Some(BranchSandboxLink { id, online }),
+            (Some(id), Some(online)) => Some(BranchSandboxLink {
+                id,
+                online,
+                serve: serve_state(
+                    self.serve_state.as_deref(),
+                    self.serve_source.as_deref(),
+                    self.serve_version,
+                    self.serve_retry_seconds,
+                )?,
+            }),
             _ => return Err(Error::internal(InvalidRecord)),
         };
         Ok(AgentBranchRead {

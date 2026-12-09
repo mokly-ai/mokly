@@ -1117,6 +1117,33 @@ spec:
                 port: { name: http }
 
 ---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-catalogue-stream
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: mkc-preview
+  tls:
+    - secretName: catalogue-tls
+      hosts:
+        - "*.pr-42.preview.catalogues.invalid"
+  rules:
+    - host: "*.pr-42.preview.catalogues.invalid"
+      http:
+        paths:
+          - path: /mokly-viewer/events
+            pathType: Prefix
+            backend:
+              service:
+                name: catalogue
+                port: { name: http }
+
+---
 # Source: mokly-cloud/templates/certificate.yaml
 apiVersion: cert-manager.io/v1
 kind: Certificate

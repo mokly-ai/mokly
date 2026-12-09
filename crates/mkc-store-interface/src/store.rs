@@ -51,6 +51,7 @@ use crate::publication_event::PublicationEvents;
 use crate::publication_screens::PublicationScreens;
 use crate::rate_limit::RateLimits;
 use crate::scoped_tokens::ScopedTokens;
+use crate::screen_grants::ScreenGrants;
 use crate::session::Sessions;
 use crate::start_branch::StartBranches;
 use crate::token::Tokens;
@@ -111,6 +112,7 @@ pub trait Queries:
     + AgentOverageDelivery
     + AgentTurns
     + ScopedTokens
+    + ScreenGrants
     + AgentLogins
     + StartBranches
 {

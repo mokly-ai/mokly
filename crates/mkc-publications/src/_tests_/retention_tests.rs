@@ -4,6 +4,7 @@ use chrono::Duration;
 use mkc_store_interface::blob::BlobsMock;
 use mkc_store_interface::publication::{PublicationFailure, PublicationState, PublicationsMock};
 use mkc_store_interface::publication_event::{EventKind, PublicationEventsMock};
+use mkc_store_interface::screen_grants::ScreenGrantsMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::retention::{PublicationRetention, RetentionWorker};
@@ -30,6 +31,9 @@ fn every_ready_publication_is_preserved_at_the_retention_cutoff() {
                     .some_call(matching!(&PUBLICATION))
                     .returns(Ok(Some(ready))),
                 PublicationEventsMock::prune_catalogue_grants
+                    .some_call(matching!(_))
+                    .returns(Ok(())),
+                ScreenGrantsMock::prune_screen_grants
                     .some_call(matching!(_))
                     .returns(Ok(())),
             ))),
@@ -60,6 +64,9 @@ fn failed_attempt_metadata_is_pruned_at_the_inclusive_thirty_day_cutoff() {
                 .some_call(matching!(_))
                 .returns(Ok(Some(candidate))),
             PublicationEventsMock::prune_catalogue_grants
+                .some_call(matching!(_))
+                .returns(Ok(())),
+            ScreenGrantsMock::prune_screen_grants
                 .some_call(matching!(_))
                 .returns(Ok(())),
         );
@@ -109,6 +116,9 @@ fn abandoned_attempts_release_references_at_the_inclusive_deadline() {
                 .next_call(matching!((event,) if event.kind == EventKind::Failed))
                 .returns(Ok(())),
             PublicationEventsMock::prune_catalogue_grants
+                .next_call(matching!(_))
+                .returns(Ok(())),
+            ScreenGrantsMock::prune_screen_grants
                 .next_call(matching!(_))
                 .returns(Ok(())),
         ))),

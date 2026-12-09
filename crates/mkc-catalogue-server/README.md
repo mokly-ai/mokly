@@ -1,13 +1,13 @@
 # mkc-catalogue-server
 
-The isolated HTTP host for Mokly Cloud publications. Run this binary on the
-wildcard catalogue domain; it serves indexed user-authored HTML and assets.
-The API and app never serve these publication files.
+The isolated HTTP host for Mokly Cloud publications and live session
+screens. Run this binary on the wildcard catalogue domain.
 
 ## Responsibilities
 
-Resolve publication/branch hosts, enforce catalogue access and deliver exact
-files with the export contract's routes, MIME types and isolation headers.
+Resolve catalogue hosts and enforce their access rules. Deliver exact
+publication files from storage. Relay live session screens from a connected
+branch sandbox.
 
 ## What This Crate Does
 
@@ -33,6 +33,14 @@ origin and the admitted client origins as frame ancestors, so the standalone vie
 can render its own documents without allowing cross-publication embedding. See
 [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md) for the framing
 contract.
+
+Session hosts use `s-{agent branch ID}` on the same wildcard domain. They
+exchange one-use API grants for partitioned cookies at `POST /_access` and
+check project membership on each screen request. The server finds the
+branch's current online link and streams the replica's response. It uses
+allow lists for request and response fields. Session responses use
+`no-store`, and the session router answers credentialed preflights.
+[Session host](../../docs/protocol/cloud/catalogue-session-host.md) defines these rules.
 
 The frame probe path `mokly-viewer/client/frame-probe.js` is the one
 exception to exact bytes. When a publication indexes it, the server answers
@@ -184,8 +192,10 @@ a unique Postgres schema and a temporary local store.
 
 - [application.rs](./src/application.rs) — `ApplicationFactory` and `SystemApplicationFactory`, the composition root that migrates, connects the store, selects the local or GCS `dyn FileStore`, builds the cache and returns the `Application` that serves.
 - [http.rs](./src/http.rs) — `CatalogueHandler`, the bounded HTTP adapter: one Host header, GET/HEAD file requests and the exact-origin `/_access` grant exchange.
-- [router.rs](./src/router.rs) — `RouterFactory`, which answers CORS preflight before host routing and sets the isolation headers on every response.
-- [routes.rs](./src/routes.rs) — host parsing into a publication or branch alias and single-decoding path validation, including the refused `__mokly` root.
+- [router.rs](./src/router.rs) selects the session or publication router by host. Each router answers its own CORS preflight and sets the isolation headers.
+- [routes.rs](./src/routes.rs) parses publication, alias and session hosts and decodes publication paths.
+- [session_http.rs](./src/session_http.rs) exchanges screen grants and sends authorized screen requests to the replica.
+- [session_response.rs](./src/session_response.rs) sets or clears screen cookies and filters streaming responses.
 - [catalogue.rs](./src/catalogue.rs) — `Catalogue` and `PublishedCatalogue`, the authorized exact path resolution that selects the status, cache class, ETag, framing and body source.
 - [delivery.rs](./src/delivery.rs) — the body selection between the hot cache and a storage stream, including the single-flight fill, and the shared builder of in-memory bodies.
 - [lookup.rs](./src/lookup.rs) — `FileLookup`, the exact path lookup in the catalogue index.

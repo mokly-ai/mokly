@@ -58,6 +58,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::SuggestAgentBranchName
                     | Operation::CreateAgentBranchSession
                     | Operation::GetAgentBranch
+                    | Operation::IssueScreenGrant
                     | Operation::ListAgentSessions
                     | Operation::GetAgentSession
                     | Operation::ListAgentSessionEvents

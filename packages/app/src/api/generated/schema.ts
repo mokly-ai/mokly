@@ -925,6 +925,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue one-use access to the live screens of an agent branch. */
+        post: operations["issueScreenGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-branches/name-suggestion": {
         parameters: {
             query?: never;
@@ -1499,6 +1516,8 @@ export interface components {
             id: string;
             /** @description Whether the link is online. */
             online: boolean;
+            /** @description Latest state of Serve, or null before the first report from the link. */
+            serve: ("starting" | "ready" | "stopped") | null;
         };
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
@@ -2652,6 +2671,20 @@ export interface components {
             path: components["schemas"]["EntryPath"];
             title: string;
             views: components["schemas"]["ScreenView"][];
+        };
+        ScreenGrant: {
+            /** @description One-use secret valid for sixty seconds. */
+            grant: string;
+            /**
+             * Format: uri
+             * @description Grant exchange URL on the branch's session host.
+             */
+            exchangeUrl: string;
+            /**
+             * Format: uri
+             * @description Root URL of the branch's session host.
+             */
+            screensUrl: string;
         };
         ScreenView: {
             /**
@@ -5255,6 +5288,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    issueScreenGrant: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One-use screen grant. The response uses no-store. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenGrant"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

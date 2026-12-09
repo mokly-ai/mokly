@@ -26,4 +26,5 @@ pub mod platform;
 pub mod publication;
 pub mod publication_events;
 pub mod publication_screens;
+pub mod screen_grants;
 pub mod slug;

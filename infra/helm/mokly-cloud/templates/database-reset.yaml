@@ -86,6 +86,7 @@ spec:
               psql --dbname=mokly --set=ON_ERROR_STOP=1 <<'SQL'
               GRANT SELECT ON ALL TABLES IN SCHEMA public TO "{{ $catalogueRole }}";
               GRANT DELETE ON TABLE public.catalogue_grants TO "{{ $catalogueRole }}";
+              GRANT DELETE ON TABLE public.screen_grants TO "{{ $catalogueRole }}";
               ALTER DEFAULT PRIVILEGES FOR ROLE "{{ $apiRole }}" IN SCHEMA public
                 GRANT SELECT ON TABLES TO "{{ $catalogueRole }}";
               SQL

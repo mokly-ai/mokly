@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::agent_sandboxes::{BranchSandboxFact, SandboxEndCause};
+use crate::connect_link::ServeState;
 use crate::error::Result;
 
 /// Historical member identity as recorded at the time of an action.
@@ -56,12 +57,14 @@ pub struct AgentBranchRead {
 }
 
 /// The current link of a sandbox record: its link that no exchange replaced.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BranchSandboxLink {
     /// The link ID, the `id` of the link's `connect-link` notices.
     pub id: Uuid,
     /// Whether the link is online.
     pub online: bool,
+    /// Last serve report, or none before the link's first report.
+    pub serve: Option<ServeState>,
 }
 
 /// The pull request that an agent branch's read shows.

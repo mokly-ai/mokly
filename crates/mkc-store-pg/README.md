@@ -90,6 +90,10 @@ repository's other branches with a head, newest `committed_at` first with null
 dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
 
+Screen grant exchange deletes and returns the reader of a matching,
+unexpired digest in one statement. The branch screen route joins the
+current sandbox, its online link and a replica with a fresh heartbeat.
+
 The connect modules key each one-use connect code by its SHA-256 digest, read
 it with `FOR UPDATE` and use it with one conditional update that requires it
 unused and unexpired, so a used or expired code changes no row. A link insert
