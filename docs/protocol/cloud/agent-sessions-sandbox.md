@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) keeps a sandbox busy while a message of its branch waits for a turn. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -147,8 +147,8 @@ the cloud.
 - A running sandbox pauses 10 minutes after the latest of its start or
   resume, the newest event of a session of the branch, the end of the newest
   turn of the branch, and the newest report of a reader that shows the branch,
-  unless a turn of the branch runs. A check each minute pauses each such
-  sandbox.
+  unless the sandbox is [busy](#the-limit-of-two). A check each minute pauses
+  each such sandbox.
 - The app reports a reader to the reader route of
   [Agent sessions: routes](./agent-sessions-routes.md) when it shows the
   branch, and once a minute while it shows it, so that the sandbox pauses
@@ -181,17 +181,19 @@ the cloud.
 
 - A workspace runs at most two unpaused branch sandboxes, so that the cost of
   the sandboxes stays bounded.
-- A sandbox is busy while it starts or a turn of its branch runs. Decision: a
-  starting sandbox is busy, rather than idle, because the message that
-  started it waits to join the first turn.
+- A sandbox is busy while it starts, while a turn of its branch runs, and
+  while a message of its branch waits for a turn.
+- Decision: a starting sandbox and a waiting message make the sandbox busy,
+  rather than idle. Only a message resumes a sandbox, so the limit and the
+  idle pause must not pause a sandbox between its start and its first turn.
 - A start or a resume past the limit pauses the sandbox that is not busy and
   has been idle longest. With equal idle times, the older sandbox pauses.
 - When both other unpaused sandboxes are busy, the start or the message gets
   `agent-sandbox-limit`, `failed-precondition` 400, and nothing changes. Its
   `branches` hold one `{branch, session}` row for each busy branch of a
   project where the caller has member access, oldest branch first, as the
-  read routes give them. `session` runs the turn, or its message started the
-  sandbox. The rows come from the transaction that counted the sandboxes.
+  read routes give them. `session` runs the turn, or its message waits for a
+  turn. The rows come from the transaction that counted the sandboxes.
 - The panel then says "Two branches are running turns in this workspace. Try
   again when a turn ends.". It lists one row for each of those branches that
   the reader can read: the branch, its start branch and its running session.

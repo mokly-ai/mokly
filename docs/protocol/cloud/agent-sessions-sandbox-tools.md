@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds `git` and `gh` in a turn, with the commit author and with the start branch as the base of `gh`. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its
@@ -31,13 +31,21 @@ Mokly MCP server.
 - Each commit of a turn names the turn's starter as its author, as
   [GitHub App requests](./github-app-requests.md#agent-branches) says.
 - Outside a turn, `git` and `gh` get no GitHub access.
-- The base instructions of a session say nothing about commits or pushes. So
-  Claude commits and pushes when the member asks, or by its own default.
-- Decision: the base instructions leave commits and pushes to Claude, rather
-  than a push at the end of each turn, or a commit in each turn with a push
-  on Open pull request, so that Claude follows its own default. The accepted
-  cost: a lost sandbox loses the work since the last push, and a pull request
-  carries only the pushed commits.
+- The [base instructions](./agent-sessions-turns.md#instructions-and-commits)
+  of a session say nothing about commits, pushes or pull requests.
+- The checkout sets the start branch as the base of the agent branch for `gh`.
+  So a pull request that Claude opens with `gh` targets the start branch by
+  default.
+- The checkout keeps no remote branch other than the start branch. A new
+  sandbox after a loss sets the same base.
+- The branch line counts the commits of the agent branch that its start branch
+  lacks, from the runner's changes report. A push does not lower the count.
+- Reason: the runner counts the commits that no remote branch holds only when
+  a base is set. A push from such a checkout makes no remote branch of the
+  agent branch.
+- The accepted cost: a fetch of the agent branch into a remote branch lowers
+  the count until the next sandbox. A new sandbox whose start branch is gone
+  counts only the commits since its start.
 
 ## The Mokly MCP Server
 

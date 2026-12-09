@@ -4781,6 +4781,263 @@ of the calls above, which stay as the record:
   an event only after it stores it, its own tests prove that, and the
   receipt rollback test proves Mokly's store half.
 
+**Calls from the turns (Milestone 11)**
+
+My calls of 2026-12-09, under rule 185, because no turn, no send or stop
+behaviour and no session event of the agent sessions is on `origin/main`. Cal
+can reverse each one. The four TODOs of Milestone 11 that asked to propose a
+decision are settled here: calls 15, 16, 17 and 19.
+
+Turn records and messages:
+
+1. Each turn row names the sandbox record that runs it, its model and its
+   effort, and a stop cause: `member`, `time-limit`, `minutes` or `credits`.
+   The first stop that the starter or Mokly asks sets the cause, and a later
+   stop keeps it. Reason: the end of a turn says why it stopped, and a stop
+   must reach the runner of the record that runs the turn.
+2. Each stored message keeps the model and the effort of the composer, the
+   turn that took it, and the time of its drop. A message waits while no turn
+   took it and nothing dropped it. Reason: a message sent while the sandbox
+   starts joins the first turn later, and a Stop drops the messages that wait.
+
+Start, steer and stop:
+
+3. A message steers the running turn of its session with a `message` command
+   while that turn has no stop cause. Else the message starts a turn when the
+   branch's sandbox runs and no earlier turn of the session still waits for
+   its end from the runner. Else it waits. Reason: the runner refuses a second
+   turn of one thread with `thread_busy`, and a Stop drops a message that
+   reaches its turn, as agent-runner's turn rules say.
+4. A turn starts with every waiting message of its session, oldest first: the
+   first in the `turn` command, the rest as `message` commands of the same
+   turn, queued in the same transaction. The turn takes the model and the
+   effort of its first message. A message that steers keeps the choice of the
+   running turn. Reason: the runner takes the choice in the `turn` command,
+   and the order of the member's messages stays.
+5. A dispatch pass of each API replica starts the turns of waiting messages:
+   when a sandbox becomes `running`, when a turn ends, and every 2 seconds. It
+   locks the workspace row and the record, as the send route does. Reason: the
+   first turn waits for `running`, as the calls of Milestone 9 say, and a pass
+   also covers a crash between the record's start and the turn.
+6. An earlier turn of the session still waits for its end from the runner
+   while a command of that turn waits in the runner command queue. Reason:
+   the queue keeps each command of a turn until the runner's end of the turn
+   or the end of its record (Milestone 10), so no other record is needed.
+7. A sandbox is busy also while a message of its branch waits for a turn. This
+   changes the busy rule of the calls of Milestone 9. Reason: the limit of two
+   and the idle pause must not pause a sandbox between its start and its first
+   turn, because only a message resumes a sandbox.
+8. Stop queues a `stop` for the running turn and sets the cause `member` when
+   the turn has none. Stop also drops the waiting messages of the session. The
+   `stop` event is stored only when the Stop stopped a turn or dropped a
+   message. Reason: work that a Stop ended must not run later, as the runner's
+   turn rules say.
+9. The command IDs are `turn-{turnId}`, `message-{messageId}-{turnId}` and
+   `stop-{turnId}`. Reason: the runner ignores a repeated command ID in one
+   process, so a message that waits again gets a new ID with its next turn.
+10. When the runner answers a `message` with the warning `turn_not_running`,
+    the message waits again, and the next turn takes it. Reason: a message can
+    reach the runner just after the end of its turn, as agent-runner's
+    steering rules say.
+11. Every `turn` command carries the base instructions. The runner keeps those
+    of the first turn of each thread and ignores the later ones. Reason: a new
+    sandbox after a loss has a new runner, whose first turn of the session must
+    give the instructions again.
+12. The base instructions are a fixed text. They say that Claude works in a
+    Mokly branch sandbox, that the member sees the screens of the checkout live
+    while Claude edits them, and that Claude checks each changed entry with the
+    Mokly MCP server before it ends its turn. They say nothing about commits,
+    pushes or pull requests (decision 174 C), and they hold no member data.
+13. The start bodies and the send body take the composer's choice as optional
+    `model` and `effort`. `model` is `opus`, `sonnet` or `haiku`, the model
+    aliases of Claude Code at the runner's pin. `effort` is `low`, `medium`,
+    `high`, `xhigh` or `max`. An absent value is `opus` or `high`, because the
+    composer offers Opus at High first. Fast mode stays off. Reason: the runner
+    gives the model name to Claude Code as it is, and an alias names the newest
+    model of its tier that the pinned Claude Code knows. Left out: the effort
+    `none`, which leaves the effort to Claude Code, and `ultra`, which turns on
+    a Claude Code mode that the composer does not offer.
+14. The commit author of a turn comes from the starter's GitHub identity, by
+    the rule of the calls of Milestone 32. A starter without a GitHub identity
+    gets no commit author, and Git uses its own settings.
+
+Logins and refusals:
+
+15. After the starter check, the send route checks the role that a start
+    needs (`permission-denied`), the Free rule (`plan-required`), the pool
+    (`agent-minutes-spent`), the login of a message that starts a turn
+    (`agent-login-required`), and then the limit of two. Stop checks only the
+    starter. Reason: a message spends sandbox time and model use as a start
+    does, so a starter whose role fell to reviewer, or a project that became
+    private on a Free workspace, runs no new turn, as a start of theirs would
+    get. A Stop spends nothing and only ends work. A turn that already runs
+    goes on until it ends. This settles the TODO that asked the question.
+16. A message that starts a turn, the first message of a start included, picks
+    its login by decision 14 A at its send. When the order gives Mokly credits
+    and the deployment holds no Mokly key, or the payer has no Mokly credits,
+    the message gets the new reason `agent-login-required`,
+    `failed-precondition` 400, with `{plan, creditsSpent, resetsAt}`.
+    `creditsSpent` is true when the deployment serves Mokly credits and the
+    payer's are spent. `resetsAt` is the renewal of the Team period when the
+    Team credits are spent, and null otherwise. A message that steers a
+    running turn picks no login. Reason: a code of its own, as the minutes
+    refusal has, whose data gives the facts of the no-login notice: the used
+    trial credit on Free, and the overage limit until the renewal on Team. Not
+    chosen: `permission-denied`, because the member can act; `plan-required`,
+    because the app reads it as the Team card; no refusal and a failed turn,
+    because the turn would start a sandbox that no login can use. This settles
+    the TODO that asked for the reason code.
+17. The minutes refusal comes before the login refusal (decision 501 E), also
+    in both starts.
+18. The dispatch pass picks the login again when the turn starts. When no
+    login can run then, because the deployment holds no Mokly key, the pass
+    stores a `turn` event and a `turn-end` event with the state `failed` and
+    the error code `login-required`, with no turn row, and the waiting messages
+    belong to that turn. A turn on spent credits starts, and the credits stop
+    below ends it. Reason: only a login removed in the seconds between a send
+    and the sandbox's start meets this, and the next message gets the refusal.
+19. A Claude subscription at its usage limit is not a refused login. The
+    provider's 429 is not a refusal that lasts until the owner acts, so the
+    gateway reports no refusal, and Mokly marks nothing. The turn ends as
+    Claude Code ends it. The log shows Claude's reply, or the failed turn with
+    the runner's error, and the next turn picks the same subscription. Reason:
+    decision 14 A keeps a member's own login first, so Mokly pays for no model
+    use while the member has a login, and decision 403 C marks only a refusal
+    that lasts until the owner acts. Not chosen: a skip of the subscription
+    until its reset, because it needs a new refusal class in agent-runner and
+    moves the member's turns to the workspace login or Mokly credits; a line
+    over the composer, because the pinned gateway reports no usage limit. This
+    settles the TODO that asked the question.
+
+Receipts to session events:
+
+20. A projector in each API replica turns each stored receipt into session
+    events, in the order of the receipts of each runner, with a cursor for each
+    runner. It runs when a receipt of its replica commits and every 5 seconds,
+    and a row lock with `SKIP LOCKED` on the cursor keeps two replicas off one
+    runner. Reason: the receipt history is the receiver's durable source for
+    the backend, a projection failure then stops neither the runner nor its
+    confirms, and a crash after a receipt's commit loses no event.
+21. Each receipt gets a number from an identity column. The runner store writes
+    the receipts of one runner under its state row lock, so the number orders
+    them as they commit.
+22. The new session event kinds are `turn`, `text`, `reply`, `tool`,
+    `subagent` and `turn-end`:
+    - `turn`: a turn started, with `turnId`, `model`, `effort` and the
+      `messageIds` of the messages that started it. The API stores it when it
+      queues the `turn` command.
+    - `text`: a part of a reply as it streams, with `turnId`, `thread`,
+      `messageId` and `text`.
+    - `reply`: a whole reply, with `turnId`, `thread`, `messageId`, `text` and
+      `answers`, the member messages that it answers.
+    - `tool`: a step, with `turnId`, `thread` and `tool`: `id`, `name`,
+      `kind`, `target` and `state`.
+    - `subagent`: a subagent started, with `turnId`, `thread`, `parentThread`
+      and `description`.
+    - `turn-end`: a turn ended, with `turnId`, `thread`, `state` (`finished`,
+      `stopped` or `failed`), `cause`, `durationMs`, `files`,
+      `omittedFileCount`, `filesUnavailable`, `error` and `endReason`.
+      `cause` is the stop cause, `sandbox` for a turn whose record ended, or
+      null.
+    `thread` is null for the session's own thread and names the child thread
+    of a subagent. The events keep no tool detail and no thinking. Reason: the
+    panel shows each step by its kind and its target, the reply as it streams,
+    and the end with its time and its files. The receipts keep the rest.
+23. Consecutive `assistant.delta` events of one reply in one projector batch
+    become one `text` event, and consecutive updates of one tool one `tool`
+    event. A batch starts about 200 milliseconds after its wake. Reason: Claude
+    Code sends a delta for every few tokens, and one event for each delta
+    would write hundreds of events and notices for each reply.
+24. The projector maps each child thread to its session at `thread.started`,
+    by its parent thread. An event of a thread that maps to no session of the
+    record's branch is dropped with a warning. Reason: a subagent shows as a
+    read-only child thread under its session, and the runner of one sandbox
+    must never write to the sessions of another branch.
+25. At the receipt that the receiver names as the first end of a turn, the
+    projector records the end of the turn row and stores the `turn-end` event
+    in one transaction. A refused end gets the state `failed` with the error
+    code `end-refused`. Reason: the gateway refuses the requests of an ended
+    turn, and the log ends the turn once.
+26. The API ends a turn itself, with the same event, when its runner cannot
+    report the end: when its record ends, with the cause `sandbox`; when the
+    sandbox time of its workspace ends, with `minutes`; and when its token
+    expired with no end, with `time-limit` unless it has a cause. A later end
+    from the runner then changes nothing. Reason: the log and the composer must
+    not show a running turn in a paused or lost sandbox.
+27. A projector batch locks the turn rows that it ends, then the session rows
+    that it writes, each in ID order, before it changes them. Every new turn
+    write takes turn rows after the waiting commands and before the session
+    rows, and message rows after the session rows. Reason: the lock order of
+    the sandbox transactions then covers the turn writes too.
+
+Stops by Mokly:
+
+28. A pass each minute sets `time-limit` and queues a `stop` for each turn that
+    started 2 hours ago or more and has no stop cause (decision 42 B). The stop
+    waits while the link is down, and the expiry of the turn token ends the
+    model requests of the turn.
+29. When the gateway's start hook refuses a request of a turn on Mokly credits
+    because the credits are spent, the API sets `credits` and queues a `stop`
+    for the turn. A refusal for another cause, such as a body whose cost has no
+    bound, stops nothing. Reason: the start hook of Milestone 46 is the one
+    place that learns at a request that the credits are spent.
+30. In the transaction of the meter that pauses the sandboxes of a workspace
+    with no sandbox time, the API sets `minutes`, queues a `stop` and ends
+    each running turn of those sandboxes, and drops the waiting messages of
+    their sessions. Reason: decision 501 E stops each running turn, the pause
+    stops the runner, and the queued stop ends the turn on the runner when the
+    sandbox resumes.
+31. In the transaction that ends a record, the API ends each running turn of
+    the record with the cause `sandbox`, before the `sandbox` event, and drops
+    the waiting messages of the branch's sessions. Reason: the runner is gone,
+    and the next message starts a new sandbox with only that message (decision
+    151 A).
+
+File reports:
+
+32. A turn's changed files come with its `turn-end` event, from the runner's
+    `turn.completed`. The branch read gives `commits`, the `unpushedCommits` of
+    the newest changes report of the branch's current sandbox. The checkout
+    sets the start branch as the base of the agent branch, as
+    `branch.{name}.gh-merge-base`, and keeps no remote branch other than the
+    start branch, so the count is the branch's commits that its start branch
+    lacks. A restart clones the start branch and fetches the agent branch into
+    its local branch. Mokly stores no tree report and no changed-file list of
+    the branch. Reason: the runner counts the commits that no remote branch
+    holds only when a base is set, and a push from such a checkout makes no
+    remote branch of the agent branch (checked with Git on 2026-12-09). The
+    panel shows only the turn's files and the count. Accepted cost: a fetch of
+    the agent branch into a remote branch lowers the count until the next
+    sandbox, and a restart whose start branch is gone counts only the commits
+    since the restart.
+33. The diffs of the changed files move to Milestone 50. Reason: a diff is a
+    request and an answer through the link to the replica that holds it, on
+    the internal route that Milestone 12 changes at the same time, and the
+    runner gives a diff only as a reply, never as a receipt. The task of
+    Milestone 11 asked to keep to the turn path.
+
+The session read and the deployment:
+
+34. The session read gives `activity`: `idle`, `waiting`, `running` or
+    `stopping`. A new event of the session comes with each change of it, except
+    a message that waits again after `turn_not_running`, which the next turn's
+    event follows. Reason: the composer shows Stop and "Steer Claude while it
+    works" from one read.
+35. Both starts and the send route also need the key ring of
+    `MKC_SECRET_KEYS`, and `branchSandboxes` is true only with it. Reason:
+    without the key ring no runner channel opens and no turn token is signed,
+    so a start would make a branch whose turns never run.
+
+From the docs of the turns, the same day:
+
+36. A turn that ends with a stop cause shows the line of that cause, also when
+    its state is `failed`. "Claude couldn’t finish this turn" shows only for a
+    failed turn with no cause. Reason: a stop by the member or by Mokly can end
+    the agent with a failure, and the line must say why the turn stopped.
+37. `commits` is 0 until the first changes report of the branch's sandbox, so
+    the branch line says "No commits yet". Reason: a new branch has no commit
+    of its own, and a restart's first report comes within seconds.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -5236,7 +5493,9 @@ Depends on: 8, 10, 19, 32
       the session minutes ran out.". End a turn stopped at spent Mokly
       credits with "This turn stopped when the Mokly credits ran out.".
 - [ ] Store the runner's file reports, so that the panel shows the changed
-      files, their diffs and the branch's commit count.
+      files of each turn and the branch's commit count. The diffs moved to
+      Milestone 50 on 2026-12-09, by call 33 of "Calls from the turns
+      (Milestone 11)".
 - [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B).
 - [ ] Propose the reason code of a message that no login can run as one
       decision, then add it to the code, the reason catalogue and
@@ -5251,6 +5510,15 @@ Depends on: 8, 10, 19, 32
       starter's role fell to reviewer? Ask the same for a project that
       became private on a Free workspace. The send route checks only the
       starter. The options check of decision 1200 found this on 2026-12-08.
+- [ ] State the turns in the protocol pages, split `agent-sessions.md`, which
+      is at its cap of 250 lines, and remove or narrow each status line that
+      links this milestone.
+- [ ] Review the branch with the `implementation-review` skill, one round, and
+      apply its fix rule. A second round runs only after a fix of a High
+      finding. Number its findings from 2500.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m11/`.
 
 ## Milestone 12: Session screens
 
@@ -5278,7 +5546,7 @@ Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
+Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 
 - [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
@@ -6321,6 +6589,26 @@ turns them on.
 
 The test runs, the mutation results and the check reports are in
 `.context/m49/`.
+
+## Milestone 50: Diffs of the changed files
+
+Depends on: 11, 12
+
+Milestone 11 moved the diffs here on 2026-12-09 (call 33 of "Calls from the
+turns (Milestone 11)"). The runner gives a diff only as a reply to a
+`files.diff` command, on the runner channel of the replica that holds the
+link, so a diff needs a request through the link, as the screen requests of
+Milestone 12 have.
+
+- [ ] Add a read of the diff of one changed file of an agent branch, for a
+      reader with member access. The replica that takes the request asks the
+      replica that holds the branch's link, which sends `files.diff` to the
+      runner and answers its reply. A paused or lost sandbox, and a runner
+      that does not answer in time, get a refusal of their own. State the
+      route and its refusals in `agent-sessions-routes.md` and the reason
+      catalogue in the same change.
+- [ ] Test a diff through a second replica, and the answer of a runner that
+      is offline.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

@@ -1,5 +1,7 @@
 # REST API Surface
 
+Status: `branchSandboxes` does not read the key that seals agent logins yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds that.
+
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface
@@ -165,7 +167,8 @@ configuration of the operation gate that answers 503 `operation-unavailable`:
 configuration is present, and `previewPassword` follows
 [Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
 reads the key that seals [agent logins](./agent-logins.md#routes).
-`branchSandboxes` reads the branch sandbox settings that
+`branchSandboxes` is true only with both the branch sandbox settings and the
+key that seals agent logins, which
 [agent session starts and messages](./agent-sessions-routes.md) need.
 A PR preview with a verifier answers
 `{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.

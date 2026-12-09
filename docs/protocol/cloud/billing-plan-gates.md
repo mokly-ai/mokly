@@ -1,5 +1,7 @@
 # Billing Plan Gates
 
+Status: A message of an agent session does not check the plan yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds that check.
+
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription
@@ -9,7 +11,8 @@ shape, plan derivation, Checkout, Portal, and configuration are in
 ## Plan-Gated Writes
 
 The plan gates project creation, a visibility change, an upload, a build
-request, the start of an agent session and Checkout, and workspace deletion
+request, the start of an agent session, a message of an agent session and
+Checkout, and workspace deletion
 ends a live subscription. Every
 check reads the workspace's current plan, and a plan change never races a
 gated write: the write observes the plan either before or after the change.
@@ -21,6 +24,7 @@ gated write: the write observes the plan either before or after the change.
 | Upload a publication to a `private` project   | Refused with 403 `upload-plan-required` before the body  | Allowed              |
 | `requestBuild` for a `private` project        | Refused with `plan-required`                             | Allowed              |
 | Start an agent session on a `private` project | Refused with `plan-required`                             | Allowed              |
+| Send a session message on a `private` project | Refused with `plan-required`                             | Allowed              |
 | Start Checkout with a live subscription       | Refused with `subscription-active`                       | Same                 |
 | Delete a workspace with a live subscription   | Cancels the subscription at Stripe, then deletes         | Same                 |
 

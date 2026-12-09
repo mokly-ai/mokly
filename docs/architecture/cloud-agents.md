@@ -25,6 +25,20 @@ starts, resumes, pauses and destroys the sandboxes, charges their time to the
 pools, and destroys each sandbox that no agent branch holds, as
 [Branch sandboxes](./cloud-branch-sandboxes.md#the-lifecycle-worker) says.
 
+## Turns
+
+Each API replica runs the turn components. A projector turns the stored
+runner events into the session log, in the order of each runner's events. A
+dispatch pass starts the turns of the waiting messages when a sandbox runs or
+a turn ends. The replicas share the turns, the waiting messages and a cursor
+for each runner in Postgres.
+
+Each replica also stops turns. A pass each minute stops each turn at the
+2-hour cap. The model gateway stops a turn whose Mokly credits are spent. The
+sandbox worker stops the turns of a workspace whose session minutes are spent.
+The [turns contract](../protocol/cloud/agent-sessions-turns.md) holds the
+requirements.
+
 ## The Model Gateway
 
 The API serves the model gateway, the `runner-sidecar` gateway of
@@ -71,6 +85,7 @@ holds the requirements.
 ## Related Docs
 
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
+  [Agent sessions: turns](../protocol/cloud/agent-sessions-turns.md),
   [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md) and
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md).
 - [Agent logins](../protocol/cloud/agent-logins.md),

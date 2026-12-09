@@ -99,7 +99,7 @@ turns.
   format of the agent-runner
   [turn token](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#the-turn-token).
 - A turn token expires a little after the 2-hour cap of a turn, which
-  [Agent sessions](./agent-sessions.md#turns) gives, so a turn never outlives
+  [Agent sessions: turns](./agent-sessions-turns.md#ends-of-a-turn) gives, so a turn never outlives
   its token.
 - The API rotates its signing key with two key IDs at a time, so a rotation
   stops no running turn.
