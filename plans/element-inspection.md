@@ -89,7 +89,7 @@ Replaced ways:
     `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx`,
     and their tests `docs/mockups/src/_tests_/folio.test.ts` and
     `docs/mockups/src/_tests_/viewer-recovery.spec.ts`;
-  - the overlay rule of `docs/protocol/cloud/viewer.md:47-53`.
+  - the overlay rule of `docs/protocol/cloud/viewer.md:49-55`.
 - The tag checksum that hashes the full tag of each row → a checksum of one
   fixed-width digest for each distinct tag. Cal chose this on 2026-12-04, as
   option C of [the item `tag-checksum-work-bypasses-budget.md` at commit `43b972adb`](https://github.com/mokly-ai/mokly/blob/43b972adb579d612c5058ba98ecc127ab1d45d44/plans/follow-ups/tag-checksum-work-bypasses-budget.md).
@@ -386,7 +386,7 @@ selected element. Otherwise the click selects that component.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Implementation. The mockups of Milestone 1 found it on 2026-12-01, and the options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** decision 2 of this plan, the design section "Viewer", `docs/protocol/mokly-viewer-selection.md:111-112`, and `docs/protocol/mokly-comparison-tree.md:12-14`.
+- **Location:** decision 2 of this plan, the design section "Viewer", `docs/protocol/mokly-viewer-selection.md:111-112`, and `docs/protocol/mokly-comparison-tree.md:14-16`.
 - **Background:**
   - Decision 2 says that a click on the selected component, or inside the component of the selected element, selects the element under the pointer. Otherwise a click selects the innermost component under the pointer.
   - Components nest. In the example, Welcome's Toolbar renders two Action components.
@@ -450,7 +450,7 @@ modes.
 - **Location:** [`docs/protocol/mokly-viewer-selection-canvas.md:17-21` at commit `4c5c924`](https://github.com/mokly-ai/mokly/blob/4c5c924052c12efe6facd36ce1518548d432a44e/docs/protocol/mokly-viewer-selection-canvas.md?plain=1#L17-L21) (the link rule that this decision replaced), `packages/viewer/src/shell/use_canvas_clicks.ts:48-81` (`useCanvasClicks`, the click handler that `useCanvasSelection` installs, which restores the selection when the click follows a link), `packages/frame/src/probe/runtime.ts:146-174` (`activate`), `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
-  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:143-144`).
+  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:145-146`).
   - Many components and elements are links or sit inside links. Each Action of the example's Toolbar is a link to Details, and the mockups draw that link as the selected element.
   - Under decision 2, a click outside every component selects its element at once, so a link outside every component, such as "Read about roles" on the invite screen, would stop following.
   - One frame handler takes pointer clicks, Enter, Space, and modified and middle clicks. Enter fires its click at the frame's top-left corner. Tests require Enter and modified clicks on frame links to keep working.
@@ -537,7 +537,7 @@ phone, the dock names the tab, and the sheet's strip switches it.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:12-21`, `docs/protocol/mokly-component-inspector-design.md:5-40`, `docs/protocol/mokly-shell-device-chrome.md:144-156`, `packages/viewer/src/shell/right_panel.tsx`, `packages/ui/src/panel-tabs/panel-tabs.tsx`, and `packages/ui/src/canvas-dock/canvas-dock.tsx`.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:14-23`, `docs/protocol/mokly-component-inspector-design.md:5-40`, `docs/protocol/mokly-shell-device-chrome.md:144-156`, `packages/viewer/src/shell/right_panel.tsx`, `packages/ui/src/panel-tabs/panel-tabs.tsx`, and `packages/ui/src/canvas-dock/canvas-dock.tsx`.
 - **Terms:**
   - **Compact layout:** the shell's layout below 900px. It shows one frame, a dock of controls at the bottom, and each panel as a bottom sheet.
   - **Dock:** the group of controls at the bottom of the compact layout: Catalogue, the selected tab's name, and Fit.
@@ -564,7 +564,7 @@ phone, the dock names the tab, and the sheet's strip switches it.
   - A switch in the section head on the canvas, because B already puts a control on the canvas. The section head also moves with pan and zoom.
   - A keyboard shortcut alone, because a phone has no keyboard. A key can join any option later.
 - **Wider fix:** A. One control for the mode and the panel leaves no state in which the canvas and the panel disagree.
-- **Previous examples:** The selected tab sets the click today, in `docs/protocol/mokly-viewer-selection-canvas.md:12-21`. Decision 2 rejected a canvas control on 2026-12-01, because it added a mode.
+- **Previous examples:** The selected tab sets the click today, in `docs/protocol/mokly-viewer-selection-canvas.md:14-23`. Decision 2 rejected a canvas control on 2026-12-01, because it added a mode.
 - **Related:** Decision 22 names the new tab. Decision 18 sets the tab of a full page load. Decision 14 places the Layers tab, which shows in Inspect. Decision 19 sets what the wheel does in Inspect.
 - **Recommendation:** A. It keeps the contract that the selected tab sets what a click does. It reuses the tab strip and the dock with one new label. D is the option if Cal meant two modes in all.
 - **Action:** ask the user, because A changes the right panel's tab strip, which the inspector design fixes as Inspect and Changes. Decision 8 did not choose the control.
@@ -715,7 +715,7 @@ has no own line, so its source falls back to the holder's invocation.
   - The slot as the chip, such as `Toolbar › children`, because a chip selects what it names, and the canvas selects only a frame, an instance, or an element.
   - Options D and E of the options check, because each paired a chip rule with an Escape rule. After the split, D's chip rule is A's, and E's chip rule is B's. Decision 17 holds their Escape rules.
 - **Wider fix:** B. One measure for every rule that names a component keeps the chip, the pill, and the tree in step with D's click rule.
-- **Previous examples:** Decision 7's option F of 2026-12-01. The ownership rule of the comparison in `docs/protocol/mokly-comparison-tree.md:12-16`.
+- **Previous examples:** Decision 7's option F of 2026-12-01. The ownership rule of the comparison in `docs/protocol/mokly-comparison-tree.md:14-18`.
 - **Related:** Decision 17 holds the second root question of the same brainstorm item, and under its B, Escape follows the tree that this decision shapes. Decision 15: the tree's shape follows this decision, and under C the tree and the Components section agree. The design section "Browse and Inspect" has an open note on the nesting of a frame without element details. Only the nesting of the usage ranges on the page matches B.
 - **Recommendation:** B. The chip, the pill, and the tree then name the component whose elements the next click selects, and the slot marker itself names the Toolbar's region. G is the option if Cal wants the writer beside the details instead of in the tree. A second options check of 2026-12-02 kept B.
 - **Action:** ask the user, because B is decision 7's F extension, which Cal did not choose on 2026-12-02. No requirement says which component slot content belongs to.
@@ -738,7 +738,7 @@ component.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, inside its item 16. The options check found a second root question in that item, so the item split in two. The options check of 2026-12-02 ran on it, and a second options check of the same day read the split, with its option C.
 - **Category:** Docs or spec.
-- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:62-70`, `docs/protocol/mokly-viewer-selection-canvas.md:30-32`, and `packages/viewer/src/shell/canvas_selection.ts`.
+- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:62-70`, `docs/protocol/mokly-viewer-selection-canvas.md:32-34`, and `packages/viewer/src/shell/canvas_selection.ts`.
 - **Background:**
   - Escape steps up one level, as decision 2 chose. On an element it selects the parent element, and on a top element of its component's region it selects that component.
   - On a selected component, Escape clears the selection, also on a component inside another component. The canvas selection contract and the element selection page state this rule.
@@ -824,7 +824,7 @@ over that frame scrolls the page. Elsewhere the wheel pans the canvas.
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:126-135` and `docs/protocol/mokly-shell-canvas-active-frame.md:8-66`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:126-135` and `docs/protocol/mokly-shell-canvas-active-frame.md:10-68`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
 - **Terms:**
   - **Active frame:** the one canvas frame whose page the wheel scrolls. A press in a frame makes it active. Pull request #642 added it.
 - **Background:**
@@ -869,7 +869,7 @@ without the method keeps today's rule.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:142-143`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
+- **Location:** `docs/protocol/mokly-frame-adapter.md:80-92` and `:144-145`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
   - **Custom adapter:** a frame adapter that a host writes itself. It can leave out each optional `MountedFrame` method.
@@ -2271,7 +2271,7 @@ the five questions that the answers left open with design calls on
   holds the later fix.
 - Private catalogues read their maps, comparisons, and previous versions
   through the host transport, so the private artifact limit of
-  `docs/protocol/cloud/viewer.md:27-53` narrows to the web fonts of
+  `docs/protocol/cloud/viewer.md:29-55` narrows to the web fonts of
   comparison documents.
 - Four follow-up items name that limit or its cause. The milestone that
   edits their protocol section updates each one, as the `plans` skill
@@ -3179,11 +3179,17 @@ case inside a recorded decision or answer, as the section "Process from
   [the item `highlight-label-clamp-has-no-rule.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/highlight-label-clamp-has-no-rule.md) and
   `plans/follow-ups/highlight-label-drops-off-stage-copy.md` also cover the
   labels of an element highlight. The labels of `highlightElements` use the
-  same placement function as the instance labels, `inspectionLabelPosition`
-  in `packages/viewer/src/viewer/inspection_label_position.ts`, and both
-  items say so. Reason: element labels look like instance labels and share
-  one function, so one rule keeps them the same. Rejected: element labels
+  same placement function as the instance labels, `placeLabel` in
+  `packages/viewer/src/shell/highlight_label_places.ts`, through the label
+  step of `packages/viewer/src/viewer/inspection_labels.ts`, and both items
+  say so. Reason: element labels look like instance labels and share one
+  function, so one rule keeps them the same. Rejected: element labels
   outside the scope of both items.
+  Note of 2026-12-09: Milestone 19 moved the instance labels to `placeLabel`
+  and left the element labels on `inspectionLabelPosition`. The fix of
+  finding 601 of review round 5, in commit `7386e7645`, moved the element
+  labels to the same label step and deleted `inspectionLabelPosition`, so
+  this call holds again with the new function name.
 - On 2026-12-05, from the docs implementor: Cal's decision paragraph on item
   147 stands in the section "Element Pick" of
   `docs/protocol/mokly-viewer-element-host-features.md`, beside the pick part
@@ -3505,6 +3511,9 @@ reports, the counts, and the failure proofs are in
   public `PanelTab` and `CanvasDockTab` types. Reason: the unions only
   widened and no prop changed, and the section lists removed imports and
   props only.
+  Note of 2026-12-09: the call on the value `"browse"` of `PanelTab` in
+  [Design calls of Milestone 12](#design-calls-of-milestone-12) replaced
+  this call for `PanelTab`.
 - One part of the TODO of the rules of each mode, "A label in an entry
   without an Inspect tab only draws", is built in the label overlay and
   tested in `packages/viewer/tests/workspace_inspection_labels.test.tsx`. No
@@ -4809,6 +4818,18 @@ the complete branch.
   template. The record sits below a checked TODO of a completed milestone,
   which is history, so this call corrects it here, and the words of the
   record stay.
+
+- Design call (2026-12-09), fix round of review round 5: the value
+  `"browse"` of the public `PanelTab` type of `@mokly/ui/panel-tabs` is a
+  break. The `BREAKING CHANGE:` footer of the pull request names it, and
+  `docs/guides/start/upgrade.md` gives it one sentence. Reason: the fix of
+  finding 501 with option D lists every break of the published packages,
+  and a TypeScript host that handles every tab value, such as a `Record` of
+  each tab or a `switch` with a `never` check, must handle `"browse"`. This
+  replaces the call of Milestone 18: "`docs/guides/start/upgrade.md` gets no
+  note for the value `browse` of the public `PanelTab` and `CanvasDockTab`
+  types." The part of that call on `CanvasDockTab` stays, because a host
+  only passes that type in `tab`, so its new value breaks no host.
 
 ### Size and cost
 
@@ -8185,15 +8206,43 @@ Depends on: every other milestone
       and the follow-up items that the change adds. Its squash title marks
       the break with `!`, and its squash body keeps a `BREAKING CHANGE:`
       footer, as `docs/protocol/npm-release-management.md` says. The footer
-      names the removed `fitted` of `CanvasView`, option C of item 186, the
-      new end of an instance pick when another owner takes the inspection
-      claim, option B of item 184, and the removed subpath
-      `@mokly/ui/instance-tree` with `InstanceTree`, `InstanceNode`,
-      `InstanceViewport`, and `InstanceTreeUsage`, under decision 15's C.
-      Cal's answer of 2026-12-09, "merge when ready" and "when no blocking
-      decisions remain", lets the orchestrator merge the pull request into
-      `main` when it is ready and no item about the change waits for Cal, as
-      the `finish-work` skill says.
+      is the last paragraph of the squash body. It names each break of the
+      published packages, with no angle brackets:
+  - The frame probe accepts only wire version 6, so an adapter of version 5
+    or earlier, such as the one of desktop 0.5.0 or of `@mokly/viewer`
+    0.26.0, cannot mount pages of this release. `postMessageAdapter` still
+    opens version 5 and 4 pages.
+  - Version 6 sends a `boundaries` list that passes the message cap in
+    parts with `more: true`, and a custom adapter joins them.
+  - The `click` event of `FrameEvent` has `key: string | null`.
+  - A `sameOriginAdapter` mount ends at a later load of a document that it
+    does not accept, and later calls reject with `disposed`.
+  - `CanvasView` of `@mokly/ui/canvas-stage` has `placedBy` in place of
+    `fitted`, under option C of item 186.
+  - `PanelTab` of `@mokly/ui/panel-tabs` adds `"browse"`.
+  - The subpath `@mokly/ui/instance-tree` is removed, with `InstanceTree`,
+    `InstanceNode`, `InstanceViewport`, and `InstanceTreeUsage`, under
+    decision 15's C.
+  - Another inspection owner, such as a host highlight or Highlight
+    components, ends an active pick of either target once with
+    `cancelled`, and a pending `startPick` rejects with `disposed`, under
+    option B of item 184.
+  - `PickEnd` adds the member `reason: "selected"` with `element`.
+  - `ViewerMarker` is a union of an instance marker and an element marker.
+  - In the Browse tab, which a mount opens, a host instance highlight only
+    draws: hover and click report any instance, and the page's links
+    follow.
+  - The build of `@mokly/mokly` fails with `invalid-source-path` for each
+    file that a root matches whose repository path holds a backslash or a
+    colon, also a file that a folder record excludes, and for each module
+    with such a path that calls a definition function such as
+    `defineScreen`, also outside the roots. A base commit with such a file
+    shows Changes as unavailable.
+
+    Cal's answer of 2026-12-09, "merge when ready" and "when no blocking
+    decisions remain", lets the orchestrator merge the pull request into
+    `main` when it is ready and no item about the change waits for Cal, as
+    the `finish-work` skill says.
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
 Evidence for the comparison copies and 0.25.0 merge is in
@@ -8208,5 +8257,7 @@ Evidence for the cloud frame probe merge is in
 - [ ] After the next release, publish a catalogue to a preview environment
       with the released CLI, and smoke-test element selection in the Mokly
       Cloud viewer.
-- [ ] Record the web fonts of private comparison documents, which load
+- [x] Record the web fonts of private comparison documents, which load
       without the catalogue cookie, as a follow-up item.
+      Done on 2026-12-09 in the fix round of review round 5:
+      `plans/follow-ups/private-comparison-fonts-load-without-cookie.md`.
