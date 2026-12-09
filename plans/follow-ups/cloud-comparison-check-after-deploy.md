@@ -206,6 +206,11 @@
     a weak link. It publishes to main-preview through the Publish Proof of
     `docs/ops/deploy.md`, whose `@mokly/mokly@latest` command this task must
     not use. Neither item waits for the other.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md):
+    a weak link, the same window. That item states when the Publish Proof
+    can pass: only after an npm release writes the deployed formats. This
+    task avoids that proof for the same reason. Neither item waits for the
+    other.
   - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
     a weak link with the same cause, the new layout. The pull-request package
     of the desktop app targets main-preview, under

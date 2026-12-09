@@ -106,9 +106,9 @@
     line of `docs/protocol/mokly-upload-validation.md`. D here changes the
     426 row of the same page, so one change can carry both edits.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
-    cause, a list of the version gates that leaves out one gate. There, two
-    cloud pages leave out the marker 3 gate. Neither item waits for the
-    other.
+    cause, a list of the version gates that leaves out one gate. There, the
+    sentence on the receiver gates at `docs/protocol/mokly-format-versions.md:93`
+    leaves out the marker 3 gate. Neither item waits for the other.
   - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak
     link, the same gate. Its option A raised the catalogue index number that the
     cloud gate in `crates/mkc-mokly-contract/src/index.rs` reads, so a released

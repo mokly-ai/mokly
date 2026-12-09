@@ -1,0 +1,56 @@
+# An added wait keeps a stale outcome
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, split from `item-fields-after-added-facts.md` by the fresh item check after the merge of `main` at `c11dea03e` into `calummoore/json-optimisation-plan-4bg8`. That item held option C here as J, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`, on 2026-12-09.
+- **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
+  - `skills/plans/templates/follow-up.md`, its first lines.
+  - `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh`.
+  - `skills/plans/references/follow-up-items.md`: the section "Keeping an item current" at lines 160-175, the section "Work with more than one open question" at lines 95-121, and the section "Working on an item" at lines 176-199.
+  - `skills/decisions-and-findings/references/outcomes.md`, the outcome rules.
+- **Reason:** No branch waits for this rule, and each option except A changes the shared `plans` skill, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that holds every fact of work that waits until after a merge.
+  - **Wait:** a statement in an item that its work needs the answer of another item first.
+  - **Parent item:** an item that holds the work of a change whose open questions sit in separate decision items, as "Work with more than one open question" of the `plans` skill says.
+- **Background:**
+  - The outcome rules of the `decisions-and-findings` skill hold when a fix depends on the answer to an open item. Then no option is clearly best before the answer, so the user must choose.
+  - So an item whose work waits for an open item needs the kind Needs decision, and not `fix after merge`.
+  - "Work with more than one open question" of the `plans` skill puts each wait of a parent item into its **Reason**, its **Kind** and its **Action**.
+  - "Keeping an item current" of the `plans` skill updates an item when a change replaces a decision or edits a protocol section. It names no step for a change that adds a wait to an item.
+  - On 2026-12-03 Cal, the maintainer of Mokly, chose A, change nothing, for the question "How does a change that adds facts to a follow-up item keep every field, cause, and link of that item true?". The declined option B of that question re-checked "each item that names the changed item or waits for it".
+- **Problem:** A change that adds a wait to an item can leave its **Kind** and its **Action** as they were, so a later branch can apply a fix that waits for the user. On 2026-12-09 pull request #798 left `config-keys-hash-written-values.md` with `fix after merge, apply D` while D waited for another item.
+- **Impact if no action:** A later branch can apply an option without the answer that it needs. Each review finds such waits again.
+- **Root question:** How does an item whose work waits for another item's answer keep an outcome that shows the wait?
+- **Options:**
+  - **A.** Change nothing. Each review finds the wait when it reads the item. This keeps the choice of 2026-12-03. Cost: a wait with no change of outcome stays until a review reads the item, as the case of pull request #798 shows. Effort: Small.
+  - **B.** Add one sentence to "Keeping an item current": a change that adds a wait to an item sets its **Kind**, its **Reason** and its **Action** again. This reopens Cal's choice of 2026-12-03, because it is the part of the declined option B for an item that waits. Cost: it relies on each writer, and it keeps the wait in the outcome fields. Effort: Small.
+  - **C.** Formerly option J. Add a **Waits for** slot to the first lines of `skills/plans/templates/follow-up.md`. Effort: Medium.
+    - The slot names each item whose answer the work needs. `scripts/follow-ups.sh` prints each named item that still exists beside the kind.
+    - "Working on an item" then says that a branch gets each such answer first. The outcome rules of `skills/decisions-and-findings/references/outcomes.md` let the slot carry the wait, so the item keeps the **Kind** and the **Action** of its own question.
+    - An added wait then changes no outcome field. The wait ends when the branch that answers the named item deletes its file.
+    - The parent items move the decision items that their **Reason** names today into the slot.
+    - This reopens Cal's choice of 2026-12-03, because it changes the shared skills for a field that an added fact makes stale.
+    - Cost: it changes the template, the script and its test, a reference of the `plans` skill and the outcome rules. A wait that a writer puts only in **Related** still escapes the listing.
+- **Left out:** A test of item text, because the `testing` skill says that plans never get a test apart from the link check. Fewer than three other approaches are real, because a wait lives either in the outcome fields, as A and B keep it, or in its own slot, as C does.
+- **Wider fix:** C. The wait then lives in its own slot, so an added wait cannot leave the outcome fields false.
+- **Previous examples:**
+  - On 2026-12-09 pull request #798 added a **Related** entry to `config-keys-hash-written-values.md`. The entry said that option D of that item waits for the answer of the new item `rust-full-field-pattern-rule.md`, which has `decide after merge`.
+  - The configuration item kept the kind Fix after merge and `fix after merge, apply D`, so a later branch could apply D without the user.
+  - The fix round of pull request #798 set the item to Needs decision and `decide after merge`.
+  - On 2026-11-22 a new decision item, `mokly-production-expect-rule.md`, named `record-release-expect.md`, whose fix waits for its answer. The release item kept an action that applied its fix.
+- **Related:**
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same source item, split on 2026-12-09. Its option B re-checks each item that waits for a changed item, which B here narrows to the wait. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the same source item, split on 2026-12-09. Its options E and F change `scripts/follow-ups.sh`, which C here changes. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same shared rules. Its option B changes the **Action** placeholder of `skills/plans/templates/follow-up.md`, the outcome rules and the parent-item rule of "Work with more than one open question". C here changes the same template, the same outcome rules and the same parent-item rule, so that a waiting item keeps its own **Kind** and **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): a weak link, the same template and script. Its option A adds a kind to `templates/follow-up.md` and `scripts/follow-ups.sh`, and C here adds a **Waits for** slot to both. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a weak link, the same script. Option B of each prints the outcome of each **Action** beside the kind in `scripts/follow-ups.sh`, and C here prints each item that an item waits for beside the kind. One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a weak link, the same script and template. Its option D adds two warnings to `scripts/follow-ups.sh`, and its option C changes the template, which C here changes too. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - A weak link, the same script `scripts/follow-ups.sh`, which C here changes: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
+- **Recommendation:** C. The wait then lives in its own slot, so an added wait changes no outcome field and the listing shows it.
+- **Action:** decide after merge, because C changes the shared `plans` and `decisions-and-findings` skills that the user merged, and it reopens the user's choice of 2026-12-03.
+
+The answered question of 2026-12-03: [item-fields-after-added-facts.md at `b99d4b84f`](https://github.com/mokly-ai/mokly/blob/b99d4b84f9e007b97fca0934b2e998dafd6b102a/plans/follow-ups/item-fields-after-added-facts.md).

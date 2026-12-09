@@ -134,10 +134,6 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak
-    link. Option B here adds a layer on `schedule_comparison_stream`, whose
-    forwards option A of that item tests for both stream consumers of every
-    build.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads of `assembly_views.rs` from those builds. Option B here moves those reads onto the helper. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same write order. Its option D writes each recovered head page when its read ends, which conflicts with a helper that hands the results over in index order. Its option B keeps route order.
   - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
@@ -148,7 +144,9 @@
   - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
     the same code. Its **Location** `crates/mokly-graph/src/types.rs:186-217`
     holds the serial scheduler defaults, with `schedule_comparison_stream`,
-    which B here builds on. Neither item waits for the other.
+    which B here builds on. Option A of that item tests the forwards of
+    `schedule_comparison_stream` for both stream consumers of every build.
+    Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): a
     weak link, the same code. It changes the `detail.build` span, which is
     at `crates/mokly-static/src/detail_files.rs:111`, inside the entry detail

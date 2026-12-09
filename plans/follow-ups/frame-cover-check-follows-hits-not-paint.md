@@ -84,5 +84,5 @@
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same probe budget. The change that lands second measures the probe again.
   - [first-click-large-page-long-task.md](./first-click-large-page-long-task.md): the cost of the same cover check. On the largest example views, `elementsFromPoint` in `covers` took 63–87 ms of a 145–320 ms long task at the first click. A change of the rule here changes that cost, so one branch can take both and measure again.
 - **Recommendation:** A. It gives back visible area to 679 elements on 99 example documents at Medium effort, with no emulation of paint order that can be wrong. B best protects the codebase against the class.
-- **Action:** ask the user, because A and B have real trade-offs: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
+- **Action:** decide after merge, because A and B have real trade-offs and no option is clearly best: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
 - **Done when:** The cover check decides occlusion by paint, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names the cover check.

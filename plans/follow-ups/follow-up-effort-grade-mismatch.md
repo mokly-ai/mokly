@@ -130,7 +130,7 @@
     the order rule in the **Options** placeholder of the template, beside the
     placeholder where B here states the effort rule. One pull request to the
     skills repository can carry both. Neither item waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its options I and J change `scripts/follow-ups.sh`, which option C here changes too. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md) and [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Options E and F of the first and option C of the second change `scripts/follow-ups.sh`, which option C here changes too. One pull request to the skills repository can carry them. Neither item waits for the other.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
     the same template. Its option B changes the **Location** slot, and B
     here states the rule of the effort grade on the first line. One pull
