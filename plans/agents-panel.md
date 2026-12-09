@@ -3377,9 +3377,10 @@ My calls of 2026-12-09, under rule 185. Cal can reverse each one.
   Reason: the route marks no grant, so the next turn can still use the
   token, and the notice "to send a message" would name the wrong step.
 - `pull-request-no-commits` gives "This branch has no new commits on GitHub.
-  Ask Claude to commit and push its changes." Reason: Claude pushes only
-  when asked (decision 174 C), and the reason covers both a branch that
-  GitHub lacks and a branch with no commit that its base lacks.
+  Ask Claude to commit and push its changes." Reason: Claude commits and
+  pushes when the member asks or by its own default (decision 174 C), and the
+  reason covers both a branch that GitHub lacks and a branch with no commit
+  that its base lacks.
 - `start-branch-missing` gives "{start branch} is no longer on GitHub.
   Restore it to open the pull request." Reason: the route already moved to
   the base of a merged pull request, so only a restored branch helps.
@@ -3395,8 +3396,45 @@ My calls of 2026-12-09, under rule 185. Cal can reverse each one.
   linked pull request ends the question.
 - The drawings show no state for a merged pull request. After a merge, the
   line offers Open pull request again, and a press without a new commit
-  gets the line of `pull-request-no-commits`. Design call 1500 F chose this
-  over option G, so the mockups add no TODO for it.
+  gets the line of `pull-request-no-commits` after a merge commit. After a
+  squash or a rebase merge, GitHub opens a second pull request of the merged
+  changes instead. Design call 1500 F chose this over option G, so the
+  mockups add no TODO for it.
+
+My calls of 2026-12-09 from the review of Milestone 47 replace the calls
+above on the place, the shape and the words of a refusal. Cal can reverse
+each one. The review's findings 1 to 6 give the reasons in full.
+
+- A refused press reports its cause by the Write failure rule of
+  `folio-chrome.md`, with the whole branch line as the control: the cause
+  directly above the branch line as an alert, and Details with the request
+  reference beneath it. It replaces the quiet line under the branch line.
+  Reason: that merged rule reports each refused write beside its control,
+  as an alert, with a reference (finding 1).
+- `permission-denied` and every other reason say the shared copy of their
+  reason, as `web-api-client.md` requires: "You don’t have permission to do
+  that." in place of the words that named the repository, and, for example,
+  "Mokly is busy. Try again in a moment." in place of "Unable to open the
+  pull request. Try again.". Open pull request reads Try again only after a
+  reason that the same press can overcome. That state has its own drawing,
+  `agent/pull-request/failed`, because its control differs. Reason: the
+  merged rule says that forms do not invent their own sentences (finding 1).
+- `start-branch-missing` says "The start branch is no longer on GitHub.
+  Restore it to open the pull request.", and names no branch. Reason: a
+  catalogue sentence of a reason with no data names no branch, and the
+  branch line under it names the start branch (findings 1 and 4).
+- `pull-request-no-commits` says "This branch has no new commits on GitHub.
+  Ask Claude to push a change." Reason: the step then helps also after a
+  merge with no edit that waits (finding 5).
+- `github-sign-in-required` takes the link exception of Write failure: "Sign
+  in with GitHub again to open the pull request.", with its words "Sign in
+  with GitHub" as the link, above the branch line, and no button. Reason:
+  the words then do not repeat a button, and the press cannot succeed
+  unchanged (findings 1 and 3).
+- While the API cannot use the reader's GitHub token, the branch line offers
+  no Open pull request. The sign-in notice is the tab's one sign-in prompt.
+  Reason: a press then can only fail, and the tab would ask twice for one
+  sign-in (finding 2).
 
 **Calls from Milestone 35 (decision 175 C)**
 
@@ -3979,12 +4017,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
-      link of a 201 or a 200 answer, and a line under the branch line for
-      `github-sign-in-required`, `pull-request-no-commits`,
-      `start-branch-missing`, `permission-denied`, which GitHub's refusal of
-      the member gives, and any other refusal, with the words of
-      `viewer-chrome-agent.md` (design call 1500 F and the calls from the
-      mockups of Milestone 47).
+      link of a 201 or a 200 answer; for each refusal, the cause above the
+      branch line by the Write failure rule, with the words of
+      `viewer-chrome-agent.md` and the shared copy of the other reasons; the
+      sign-in link for `github-sign-in-required`; and no Open pull request
+      while the API cannot use the reader's GitHub token (design call 1500 F
+      and the calls from the mockups of Milestone 47).
 
 ## Milestone 14: Publish to the branch
 
@@ -4773,8 +4811,10 @@ Design call 1500 F gives Open pull request three refusals of its own and a
       `github-sign-in-required`, and a line after `pull-request-no-commits`,
       after `start-branch-missing` and after `permission-denied` for
       GitHub's refusal of the member, on desktop and on a phone. The
-      `agent/pull-request` drawing serves the 201 and the 200 answer, and its
-      four variants draw the line of each refusal. Branch:
+      `agent/pull-request` drawing serves the 201 and the 200 answer. Its four
+      variants and the `failed` screen draw each refusal by the Write failure
+      rule, and the sign-in refusal as a link above the branch line, as the
+      review of 2026-12-09 asked. Branch:
       `calummoore/agents-panel-m47-open-pull-request-xn9g`.
 - [x] State the words in `viewer-chrome-agent.md`, and check them against
       `product-copy.md`. Branch: `calummoore/agents-panel-m47-open-pull-request-xn9g`.
@@ -4785,6 +4825,31 @@ Design call 1500 F gives Open pull request three refusals of its own and a
 
 The prompts, the check logs and the screenshots are in
 `.context/agents-panel/m47/`.
+
+## Milestone 48: Agent tab problems found by the review of Milestone 47
+
+Tags: mockup
+
+Depends on: none
+
+The review of Milestone 47 on 2026-12-09 found these problems in the Agent
+tab's drawings outside its scope. None of them is on `origin/main`.
+
+- [ ] Give the sign-in notice ("Sign in with GitHub again to send a
+      message") and the no-login notice ("Connect Claude to send a message")
+      titles that do not repeat their buttons, as `product-copy.md` asks.
+- [ ] Draw Open pull request while its request runs, with the working word
+      and the spinner of the Write in progress rule of `folio-chrome.md`.
+- [ ] Show the start branch's whole name on a phone. The branch line
+      shortens it and gives the whole name only as a tooltip, which a phone
+      does not show.
+- [ ] Draw the refusal at the workspace's limit (`LimitNotice`) by the Write
+      failure rule, as an alert with Details and the request reference.
+- [ ] Draw the New branch dialog with the sign-in notice, which
+      `viewer-chrome-agent.md` gives it.
+- [ ] Say and draw where a member who does not start the shown session reads
+      the sign-in notice. That member's composer place says "{starter} runs
+      this session.".
 
 ## Milestone 22: Verification, commit, review, and pull request
 

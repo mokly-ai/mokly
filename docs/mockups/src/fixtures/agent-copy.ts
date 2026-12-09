@@ -29,26 +29,26 @@ export const agentCopy = {
   commits: (count: number) =>
     count === 0 ? "No commits yet" : counted(count, "commit", "commits"),
   openPullRequest: "Open pull request",
+  /** What Open pull request reads after a refusal that a new press can pass. */
+  openPullRequestAgain: "Try again",
   pullRequest: (number: string) => "Pull request " + number,
   /**
-   * The line under the branch line after the route refuses Open pull
-   * request. The start branch and the repository read in `code` between
-   * the words around them.
+   * The cause above the branch line after the route refuses Open pull
+   * request, for the reasons that the panel words itself. A refused sign-in
+   * offers its way on as the link at the start of its sentence. The shared
+   * catalogue copy of `product-states.ts` words every other reason.
    */
   pullRequestRefused: {
-    signIn: "Sign in with GitHub again to open the pull request",
+    signIn: {
+      link: "Sign in with GitHub",
+      after: " again to open the pull request.",
+    },
     noCommits:
       "This branch has no new commits on GitHub. Ask " +
       agentName +
-      " to commit and push its changes.",
-    startBranchMissing: {
-      before: "",
-      after: " is no longer on GitHub. Restore it to open the pull request.",
-    },
-    permissionDenied: {
-      before: "Your GitHub account cannot open pull requests in ",
-      after: ". Ask a repository admin for access.",
-    },
+      " to push a change.",
+    startBranchMissing:
+      "The start branch is no longer on GitHub. Restore it to open the pull request.",
   },
   /** A draft tab on an agent branch, and a draft on another branch. */
   draft: {

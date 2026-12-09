@@ -6,7 +6,7 @@ import {
   AgentPullRequestScreen,
   AgentPullRequestSignInScreen,
   AgentPullRequestStartBranchScreen,
-} from "../../../../../screens/product/viewer/agent-pull-request-screens";
+} from "../../../../../../screens/product/viewer/agent-pull-request-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
@@ -64,7 +64,7 @@ export default defineScreen({
       slug: "no-commits",
       title: "Agent · Open pull request · No new commits",
       description:
-        "Agent — Pull request #5 merged, so the branch line offers Open pull request again. Cal presses it before Claude pushes a new commit.",
+        "Agent — Pull request #5 merged, so the branch line offers Open pull request again. Cal presses it with no new commit on GitHub.",
       tags: ["product", "canvas", "viewer", "agent", "no-commits"],
       props: { state: "no-commits" },
     },

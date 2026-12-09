@@ -1,88 +1,95 @@
-import type { ReactNode } from "react";
+import { MockLink } from "@mokly/mokly";
 
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { agentBranch } from "../../../fixtures/agent-session";
-import { Icon } from "../icons";
-import { Action } from "../page-parts";
+import { causes, failureReference } from "../../../fixtures/product-states";
+
+import { BranchLine } from "./agent-tabs";
 
 /**
  * What the branch line of the Agent tab draws after the route of Open pull
- * request refuses the press: one quiet line under the branch line, in the
- * tab's head, while Open pull request stays in the branch line for the
- * next press.
+ * request refuses the press. The branch line is the control that made the
+ * write, so the refusal stands around it, under the tab row: the cause
+ * directly above it, announced as an alert, and Details with the request
+ * reference directly beneath it, through the registered write-failure
+ * fragment, as every other refused write of the product.
  */
 
-/** The reasons with which the route of Open pull request refuses a press. */
+/**
+ * The reasons with which the route of Open pull request refuses a press:
+ * the four that the member answers outside the press, and `unavailable`,
+ * which stands for every other refusal that the same press can pass.
+ */
 export type PullRequestRefusal =
   | "github-sign-in-required"
   | "pull-request-no-commits"
   | "start-branch-missing"
-  | "permission-denied";
+  | "permission-denied"
+  | "unavailable";
 
-/** Words around a name that reads in `code`, as the branch line draws one. */
-function Named({
-  name,
-  words,
-}: {
-  name: string;
-  words: { before: string; after: string };
-}) {
-  return (
-    <>
-      {words.before}
-      <code title={name}>{name}</code>
-      {words.after}
-    </>
-  );
-}
+/** A refusal that the fragment draws: every one but the refused sign-in. */
+type FragmentRefusal = Exclude<PullRequestRefusal, "github-sign-in-required">;
 
 const copy = agentCopy.pullRequestRefused;
 
-/** The words of the line for each refusal. */
-const refusalWords = {
-  "github-sign-in-required": copy.signIn,
+/**
+ * The cause of each refusal that the fragment draws. The panel words the
+ * branch's own reasons, and the shared catalogue copy words the rest.
+ */
+const fragmentCauses = {
   "pull-request-no-commits": copy.noCommits,
-  "start-branch-missing": (
-    <Named name={agentBranch.from} words={copy.startBranchMissing} />
-  ),
-  "permission-denied": (
-    <Named name={agentBranch.repository} words={copy.permissionDenied} />
-  ),
-} as const satisfies Record<PullRequestRefusal, ReactNode>;
+  "start-branch-missing": copy.startBranchMissing,
+  "permission-denied": causes.permission,
+  unavailable: causes.busy,
+} as const satisfies Record<FragmentRefusal, string>;
 
 /**
- * The line under the branch line after a refused Open pull request: the
- * problem glyph in the warning ink and what the member does next, which
- * wraps where it must. A refused GitHub sign-in ends the line with Sign in
- * with GitHub, which leads where the sign-in notice leads. Every other
- * refusal asks for a step outside Mokly, so its line has no action.
+ * The refusals that the same unchanged press cannot pass, after which Open
+ * pull request keeps its label. Every other refusal reads Try again.
  */
-export function PullRequestRefusedLine({
+const keepsLabel = new Set<FragmentRefusal>([
+  "pull-request-no-commits",
+  "start-branch-missing",
+  "permission-denied",
+]);
+
+/**
+ * The branch line after a refused Open pull request, with the commits of
+ * the branch. A refused GitHub sign-in takes the link exception of the
+ * Write failure rule: its cause offers Sign in with GitHub as the link at
+ * the start of its sentence, which leads where the sign-in notice leads,
+ * so it has no Details and Open pull request keeps its label. Every other
+ * refusal goes through the fragment, with the whole branch line in its
+ * control slot.
+ */
+export function RefusedBranchLine({
   refusal,
+  commits,
 }: {
   refusal: PullRequestRefusal;
+  commits: number;
 }) {
-  const signIn = refusal === "github-sign-in-required";
+  if (refusal === "github-sign-in-required")
+    return (
+      <>
+        <p className="fo-copy fo-agent-branch-cause" role="alert">
+          <MockLink to="product/account/sign-in">{copy.signIn.link}</MockLink>
+          {copy.signIn.after}
+        </p>
+        <BranchLine commits={commits} pullRequest="offered" />
+      </>
+    );
   return (
-    <div
-      className="fo-agent-branch-refusal"
-      data-action={signIn ? "sign-in" : undefined}
-      role="status"
-    >
-      <span className="fo-agent-branch-refusal-words">
-        <Icon name="problem" size={14} />
-        <span>{refusalWords[refusal]}</span>
-      </span>
-      {signIn && (
-        <Action
-          instance="agent-pull-request-sign-in"
-          label={agentCopy.github.action}
-          to="product/account/sign-in"
-          tone="quiet"
-          size="sm"
-          icon="github"
+    <WriteFailure
+      moklyInstance="agent-pull-request-failure"
+      cause={fragmentCauses[refusal]}
+      reference={failureReference}
+      control={
+        <BranchLine
+          commits={commits}
+          pullRequest={keepsLabel.has(refusal) ? "offered" : "retry"}
         />
-      )}
-    </div>
+      }
+    />
   );
 }

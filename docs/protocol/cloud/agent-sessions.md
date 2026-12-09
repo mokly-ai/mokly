@@ -154,8 +154,8 @@ A turn is one message of a session's starter and Claude's work on it.
   name left a commit on the branch. Only the pushes to the project's linked
   repository count. A push that deletes the branch ends this state.
 - Once the agent branch is on GitHub, the branch line of the Agent tab offers
-  **Open pull request**. Each member who can add a session to the branch can
-  press it.
+  **Open pull request**, while the API can use the reader's GitHub token.
+  Each member who can add a session to the branch can press it.
 - Open pull request opens the agent branch's pull request into its base, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says.
 - The start branch is the base, because the New branch dialog offers no other

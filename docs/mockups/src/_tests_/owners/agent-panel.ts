@@ -27,6 +27,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/pull-request/no-commits": panel,
   "product/viewer/standalone/agent/pull-request/start-branch-missing": panel,
   "product/viewer/standalone/agent/pull-request/no-access": panel,
+  "product/viewer/standalone/agent/pull-request/failed": panel,
   "product/viewer/standalone/agent/closed": panel,
   "product/viewer/standalone/agent/paused": panel,
   "product/viewer/standalone/agent/paused/limit": panel,

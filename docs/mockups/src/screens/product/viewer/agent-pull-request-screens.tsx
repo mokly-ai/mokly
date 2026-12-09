@@ -8,17 +8,21 @@ import { agentPath } from "./agent-tabs";
 /**
  * The drawings of Open pull request on Cal's agent branch after the route
  * answers: the link to the pull request that the press opened or found, and
- * the line of each refusal under the branch line. Each is one screen
- * component that renders in both viewports.
+ * each refusal around the branch line. Each is one screen component that
+ * renders in both viewports.
  */
 
-/** The drawing of the pull request's link, whose variants draw the refusals. */
+/**
+ * The drawing of the pull request's link, whose variants draw the refusals
+ * that keep the label of Open pull request, and whose folder holds the
+ * refusal after which it reads Try again.
+ */
 const pullRequestPath = agentPath + "/pull-request";
 
 /**
  * The canonical finished branch with the head that the route's answer left:
- * the link in place of Open pull request, or Open pull request with the
- * line of a refusal under the branch line.
+ * the link in place of Open pull request, or the branch line with the
+ * refusal around it.
  */
 function PullRequestPage({
   viewport,
@@ -61,7 +65,7 @@ export function AgentPullRequestScreen({ viewport }: { viewport: Viewport }) {
   return <PullRequestPage viewport={viewport} screen={pullRequestPath} />;
 }
 
-/** GitHub refused Cal's GitHub token, so the line asks for a new sign-in. */
+/** GitHub refused Cal's GitHub token, so the cause asks for a new sign-in. */
 export function AgentPullRequestSignInScreen({
   viewport,
 }: {
@@ -117,6 +121,24 @@ export function AgentPullRequestNoAccessScreen({
       viewport={viewport}
       screen={pullRequestPath + "/no-access"}
       refusal="permission-denied"
+    />
+  );
+}
+
+/**
+ * GitHub was unavailable at the press, which the same press can pass, so
+ * Open pull request reads Try again under the shared cause.
+ */
+export function AgentPullRequestFailedScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <PullRequestPage
+      viewport={viewport}
+      screen={pullRequestPath + "/failed"}
+      refusal="unavailable"
     />
   );
 }

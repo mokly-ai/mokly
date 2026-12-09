@@ -194,14 +194,25 @@ test("a ready viewer lists the Agent tab after Inspect and Changes", () => {
 /**
  * Who sees what of the agents panel, by drawing: whether the bar draws New
  * branch's +, whether the strip lists the Agent tab, and whether the tab
- * holds a session's composer. Cal can start a branch and runs his session; a
- * reviewer and the readers of a private project on Free read the tab
- * without the +; another member's session has no composer for Cal; and a
- * member with no connected GitHub account has neither the + nor the tab.
+ * holds a session's composer. Cal can start a branch and runs his session,
+ * whose composer stays after each refusal of Open pull request; a reviewer
+ * and the readers of a private project on Free read the tab without the +;
+ * another member's session has no composer for Cal; and a member with no
+ * connected GitHub account has neither the + nor the tab.
  */
 const readers = [
   ["product/viewer/standalone", true, true, false],
   ["product/viewer/standalone/agent", true, true, true],
+  ["product/viewer/standalone/agent/pull-request/sign-in", true, true, true],
+  ["product/viewer/standalone/agent/pull-request/no-commits", true, true, true],
+  [
+    "product/viewer/standalone/agent/pull-request/start-branch-missing",
+    true,
+    true,
+    true,
+  ],
+  ["product/viewer/standalone/agent/pull-request/no-access", true, true, true],
+  ["product/viewer/standalone/agent/pull-request/failed", true, true, true],
   ["product/viewer/standalone/agent/reader", true, true, false],
   ["product/viewer/standalone/agent/reviewer", false, true, false],
   ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],

@@ -101,22 +101,32 @@ owns what the panel shows and does.
   the line links the pull request that the
   [pull request route](./agent-sessions-routes.md) answers, a new one or the
   one that is open.
-- When the route refuses the press, Open pull request stays, and one line
-  under the branch line names what stops the pull request and the next step:
-  - `github-sign-in-required`: "Sign in with GitHub again to open the pull
-    request", with **Sign in with GitHub**.
+- A refused press reports its cause by the
+  [Write failure](./folio-chrome.md#compositions) rule, with the whole branch
+  line as the control: the cause directly above the branch line, announced as
+  an alert, and Details with the request reference beneath it.
   - `pull-request-no-commits`: "This branch has no new commits on GitHub. Ask
-    Claude to commit and push its changes."
-  - `start-branch-missing`: "{start branch} is no longer on GitHub. Restore it
-    to open the pull request."
-  - `permission-denied`: "Your GitHub account cannot open pull requests in
-    {repository}. Ask a repository admin for access."
-  - Any other refusal: "Unable to open the pull request. Try again."
-- The line stays until the next press, or until the branch line links a pull
+    Claude to push a change."
+  - `start-branch-missing`: "The start branch is no longer on GitHub. Restore
+    it to open the pull request."
+  - `permission-denied` and every other reason say the shared copy of their
+    reason, as [Web API client](./web-api-client.md#api-client) says.
+  - Open pull request keeps its label after `pull-request-no-commits`,
+    `start-branch-missing` and `permission-denied`, and reads Try again after
+    a reason that the same press can overcome, such as `unavailable`.
+- `github-sign-in-required` takes the link exception of Write failure: one
+  line directly above the branch line, announced as an alert, says "Sign in
+  with GitHub again to open the pull request.", and its words "Sign in with
+  GitHub" link to the GitHub sign-in. It has no Details.
+- The cause stays until the next press, or until the branch line links a pull
   request. The composer stays.
-- Decision: a line under the branch line, rather than a notice in the
-  composer's place, because a refusal stops only the pull request, and any
-  member who can add a session can press, also one who is not the starter.
+- Decision: the cause beside the branch line, rather than a notice in the
+  composer's place, because a refusal stops only the pull request, any member
+  who can add a session can press, and Write failure reports each refusal
+  beside the control that made it.
+- While the API cannot use the reader's GitHub token, the branch line offers
+  no Open pull request, and the sign-in notice is the tab's one sign-in
+  prompt. Reason: a press then can only fail.
 - On a branch that Mokly did not make, the tab shows a draft: the composer,
   with the line "Starts a new branch from {branch}" above it. Its first
   message starts an agent branch from the shown branch. A reviewer's tab

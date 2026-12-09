@@ -1,6 +1,6 @@
 /* The agents panel, which only the drawings draw until the panel ships: the
    Agent tab of the viewer's right panel or its sheet, with its tab row, its
-   branch line, the line of a refused Open pull request and its log, and
+   branch line, the refusal of Open pull request around it and its log, and
    what the panel adds to the stage.
    `agents-composer.css` holds what stands under the log. The drawing modules
    import this sheet, so Mokly bundles it into their own entries, and the
@@ -137,49 +137,49 @@
 }
 /* A branch's name reads in mono at the line's own size, which the base
    size of `code` would raise. */
-[data-color-scheme] :is(.fo-agent-branch, .fo-agent-branch-refusal) code {
+[data-color-scheme] .fo-agent-branch code {
   color: var(--mk-color-text);
   font-family: var(--mk-font-mono);
   font-size: inherit;
 }
 
-/* The line under the branch line after a refused Open pull request, in the
-   look of a skipped login's line: the problem glyph in the warning ink on
-   the first line of the words, which wrap where they must, and the
-   hairline under it, as the branch line has. A name keeps its whole on one
-   line. Sign in with GitHub ends the line of a refused sign-in, centred on
-   the words, and the line keeps 4px above and below it. */
-[data-color-scheme] .fo-agent-branch-refusal {
-  display: flex;
+/* A refused Open pull request stands around the branch line, the control
+   that made the write: the cause directly above it, at the line's side
+   inset, and, through the write-failure fragment, Details directly beneath
+   it. The fragment's parts follow each other with no gap of their own, the
+   branch line spans the tab and no wider, so the start branch's name gives
+   way as it does at rest, and the hairline moves from the branch line to
+   the fragment's foot. A refused sign-in's cause stands alone above the
+   branch line, so the branch line keeps its own hairline. On a phone the
+   cause's link reaches the touch target, as the account family's inline
+   links do. */
+[data-color-scheme] .fo-agent-tab > .fo-write-failure {
   flex: none;
-  align-items: center;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-2) var(--mk-space-3);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 0;
+  padding-bottom: var(--mk-space-1);
   border-bottom: 1px solid var(--mk-color-border);
-  color: var(--mk-color-text-secondary);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
 }
-[data-color-scheme] .fo-agent-branch-refusal[data-action] {
-  padding-block: var(--mk-space-1);
+[data-color-scheme] .fo-agent-tab > .fo-write-failure > .fo-agent-branch {
+  border-bottom: 0;
 }
-[data-color-scheme] .fo-agent-branch-refusal-words {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: flex-start;
-  gap: var(--mk-space-2);
-  min-width: 0;
-}
-[data-color-scheme] .fo-agent-branch-refusal-words > svg {
+[data-color-scheme] .fo-agent-tab > .fo-write-failure > [role="alert"],
+[data-color-scheme] .fo-agent-branch-cause {
   flex: none;
-  margin-block: calc((var(--mk-type-ui-small-line) - 14px) / 2);
-  color: var(--mk-color-warning);
+  max-width: none;
+  padding: var(--mk-space-2) var(--mk-space-3) 0;
 }
-[data-color-scheme] .fo-agent-branch-refusal-words > span {
-  min-width: 0;
+[data-color-scheme] .fo-agent-tab > .fo-write-failure > .fo-error-details {
+  margin: 0;
+  padding: 0 var(--mk-space-3);
 }
-[data-color-scheme] .fo-agent-branch-refusal code {
-  white-space: nowrap;
+@media (max-width: 767px) {
+  [data-color-scheme] .fo-agent-branch-cause a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mk-layout-row-min);
+  }
 }
 
 /* The body: the log or a state scrolls between the head and what stays
