@@ -6,7 +6,7 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
   const messages: { data: string; origin: string }[] = [];
   const listeners = new Map<string, EventListener>();
   const documentListeners = new Map<string, EventListener>();
-  const wheelOptions = new Map<string, AddEventListenerOptions>();
+  let wheelOptions: AddEventListenerOptions | undefined;
   const frames = new Map<number, FrameRequestCallback>();
   let frameId = 0;
   let time = 0;
@@ -52,14 +52,12 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       options: AddEventListenerOptions,
     ) {
       documentListeners.set(type, listener);
-      wheelOptions.set(type, options);
       options.signal?.addEventListener("abort", () =>
         documentListeners.delete(type),
       );
     },
     removeEventListener(type: string) {
       documentListeners.delete(type);
-      wheelOptions.delete(type);
     },
     fonts: { addEventListener() {} },
   };
@@ -89,9 +87,10 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     addEventListener(
       type: string,
       listener: EventListener,
-      options?: { signal?: AbortSignal },
+      options?: AddEventListenerOptions,
     ) {
       listeners.set(type, listener);
+      if (type === "wheel") wheelOptions = options;
       options?.signal?.addEventListener("abort", () => listeners.delete(type));
     },
     removeEventListener(type: string) {
@@ -131,10 +130,10 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     facts: () => ({ inspected, observed, trapped }),
     activate(index: number) {
       let prevented = false;
-      documentListeners.get("click")?.({
+      listeners.get("click")?.({
         type: "click",
         target: new Link(index),
-        currentTarget: doc,
+        currentTarget: win,
         button: 0,
         preventDefault() {
           prevented = true;
@@ -144,12 +143,12 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
     },
     wheel(input: WheelEventInit) {
       let prevented = false;
-      documentListeners.get("wheel")?.({
+      listeners.get("wheel")?.({
         type: "wheel",
         deltaMode: 0,
         ...input,
         preventDefault() {
-          prevented = wheelOptions.get("wheel")?.passive === false;
+          prevented = wheelOptions?.passive === false;
         },
       } as unknown as Event);
       return prevented;

@@ -49,7 +49,7 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
    * Expect the shown frames of `scheme` to compare in `mode`: each frame
    * that the mode compares holds both versions, and each version's
    * document was read `reads` times. The canvas shows the mode only while
-   * Changes is the selected tab, and the Frames filter stands in Inspect,
+   * Changes is the selected tab, and the Browse tab holds the Frames filter,
    * so Changes is selected first.
    */
   const expectSelection = async (

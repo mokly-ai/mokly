@@ -15,8 +15,12 @@
   `crates/mokly-graph/src/document_composition.rs:18`,
   `crates/mokly-graph/src/session_lookup.rs:73`,
   `crates/mokly-graph/src/temporary.rs:135`,
-  `docs/protocol/mokly-export-fingerprint.md:43-44`, and
-  `docs/protocol/mokly-base-preparation.md:70-71`.
+  `docs/protocol/mokly-export-fingerprint.md:50-51`
+  ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
+  "Bundled modules and PostCSS witnesses are compared ..."), and
+  `docs/protocol/mokly-base-preparation.md:71-72`
+  ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+  "`build` and `publish` start no early renders ...").
 - **Reason:** No current path breaks the rule, and a check at the callback
   boundary needs its own proof that output and error precedence stay equal.
 
@@ -46,7 +50,9 @@
     at lines 43-44:
     "Bundled modules and PostCSS witnesses are compared before document
     callbacks run." Since 2026-12-03,
-    `docs/protocol/mokly-base-preparation.md:70-71` says that `build` and
+    `docs/protocol/mokly-base-preparation.md:71-72`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "`build` and `publish` start no early renders ...") says that `build` and
     `publish` start no early renders, and adds: "They verify their source
     evidence before their first base render."
   - Before the miss-first branch, `StaticBase` wrapped the base provider. It
@@ -98,7 +104,7 @@
     `[mokly/export-invalid] Inputs changed during the build`. After any other
     comparison failure it calls `verify` again, at line 126. The build also
     verifies once more before installation, at
-    `crates/mokly-cli/src/static_build.rs:229`.
+    `crates/mokly-cli/src/static_build.rs:235`.
   - A fix must keep these requirements:
     - The output bytes and the terminal error of `build` and `publish` stay
       equal.
@@ -140,7 +146,10 @@
     stage, so the check before installation rejects the build later, with the
     same `BuildError::Static`. A failed check becomes a render failure, so the
     failure order can change. The sentence at
-    `docs/protocol/mokly-base-preparation.md:71` changes to "before any base
+    `docs/protocol/mokly-base-preparation.md:72`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "They verify their source evidence before their ...") changes to "before any
+    base
     document callback". Effort: Medium.
   - **D.** Split the base provider into a prepared-key phase and an
     admitted-render phase for every caller. A render handle then exists only
@@ -171,7 +180,9 @@
     adds a gate or a test for the class, which the rules reserve for the
     user.
   - Removing the static check. It breaks the rule at
-    `docs/protocol/mokly-export-fingerprint.md:43-44`.
+    `docs/protocol/mokly-export-fingerprint.md:50-51`
+    ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
+    "Bundled modules and PostCSS witnesses are compared ...").
   - Delaying the Serve early renders until the capture. It breaks their start
     point in `docs/protocol/mokly-base-preparation.md`.
 - **Wider fix:** B. Every callback passes its check, so a new start cannot
@@ -196,7 +207,7 @@
   - `plans/follow-ups/vite-static-build-input-evidence.md`: the same evidence
     check, `InputTree::verify`. That item widens what the check covers, and
     this item moves where it runs. Its option F adds a sidecar check before
-    the final verify at `crates/mokly-cli/src/static_build.rs:229`. Neither
+    the final verify at `crates/mokly-cli/src/static_build.rs:235`. Neither
     item waits for the other.
   - `plans/follow-ups/base-sidecar-index-items-stale-facts.md`: it records
     that `vite-static-build-input-evidence.md` lacks its link to this item.

@@ -65,7 +65,7 @@ impl SystemRunner {
             arguments = request.args.len(),
             "starting bounded Git command"
         );
-        let mut command = git_command(request, environment);
+        let mut command = git_command(request, environment).git()?;
         let configured = match request.process_mode {
             ProcessMode::FullTree => self.groups.configure(&mut command),
             ProcessMode::PlainGroup => self.groups.configure_plain(&mut command),

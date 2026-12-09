@@ -63,6 +63,9 @@ fn unreadable_excluded_files_pass_while_required_files_keep_catalogue_diagnostic
                         })
                         .collect())
                 }),
+            SourceTreeMock::non_native_paths
+                .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+                .returns(Ok(Vec::new())),
             SourceTreeMock::digest
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, path| Ok(digest(&bytes(path, excluded)?)))),
@@ -88,9 +91,8 @@ fn unreadable_excluded_files_pass_while_required_files_keep_catalogue_diagnostic
                     files: None,
                     path: None,
                     transparent: None,
-                    storybook: None,
                 },
-                storybook: ".storybook".into(),
+                storybook: Default::default(),
                 directory: "/repo/specs".into(),
                 identity: "/repo/specs".into(),
             }],

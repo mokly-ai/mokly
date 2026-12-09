@@ -42,7 +42,9 @@
   - The core uses the operation events for exact counts, also of failed
     calls. See the section "Operation Events" of
     `docs/protocol/mokly-sidecar-recipes.md`. A Vite compile emits `vite`
-    and no `esbuild`, as `docs/protocol/mokly-vite-adapter.md:191` and
+    and no `esbuild`, as `docs/protocol/mokly-vite-adapter.md:173`
+    ([Recipes And Reuse](../../docs/protocol/mokly-vite-adapter.md#recipes-and-reuse):
+    "A Vite compile emits the operation event ...") and
     `tests/sidecar_vite.test.ts:74` show.
   - Commit `a16a623e6` replaced the pool's inference of a compile from a new
     runtime key with event counts. Shared recipes let a reuse return a key
@@ -79,7 +81,7 @@
   - **B.** Give the operation type one exhaustive classification of compile
     events, and use it in the worker. Extend the count test. List Vite in the
     operation event and timing docs, in the count sentence at
-    `crates/mokly-sidecar/README.md:260`, and in the `compile_count` comment
+    `crates/mokly-sidecar/README.md:263-265`, and in the `compile_count` comment
     at `crates/mokly-sidecar/src/results.rs:69`. The branch applied B on
     2026-11-25. Effort: Small.
   - **C.** Carry the compile count in the bundle replies of the sidecar. This

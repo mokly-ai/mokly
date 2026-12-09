@@ -1,6 +1,10 @@
-/** Exact instance matching over React-owned frame sessions. */
+/**
+ * Exact instance matching over React-owned frame sessions, and the one guard
+ * that decides which usage of a session the viewer's rules read.
+ */
 
 import { FrameError, frameUsage } from "@mokly/frame/internal";
+import type { CatalogueUsage, ComponentRangeRecord } from "@mokly/model";
 
 import type { GeneratedComponentView } from "../components/views.js";
 import type { InstanceRef } from "../host/types.js";
@@ -11,17 +15,32 @@ import type {
 } from "./frame_registry.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
+/** Whether the shell draws this frame in its current canvas. */
+export function frameIsShown(session: ShellFrameSession): boolean {
+  return (
+    session.element.isConnected && session.element.getClientRects().length > 0
+  );
+}
+
 /** Whether one session's complete identity matches a public instance reference. */
 export function matchesFrameInstance(
   session: ShellFrameSession,
   instance: InstanceRef,
 ): boolean {
+  return matchesFrameScope(session, instance);
+}
+
+/** Match the effective entry, step, viewport and colour scheme of a frame. */
+export function matchesFrameScope(
+  session: ShellFrameSession,
+  reference: Omit<InstanceRef, "key">,
+): boolean {
   const identity = session.identity;
   return (
-    identity.entryPath === instance.screenPath &&
-    identity.stepIndex === instance.stepIndex &&
-    identity.viewport === instance.viewport &&
-    identity.colorScheme === instance.colorScheme
+    identity.entryPath === reference.screenPath &&
+    identity.stepIndex === reference.stepIndex &&
+    identity.viewport === reference.viewport &&
+    identity.colorScheme === reference.colorScheme
   );
 }
 
@@ -130,9 +149,53 @@ export function workspaceFrameSessions(
   });
 }
 
-/** Whether ready usage stays inside the inspector's bounds. */
+/**
+ * Whether ready usage is well formed and stays inside the inspector's bounds.
+ * The frame's usage check throws a `FrameError` for malformed usage, whose
+ * ranges do not compact or read back, or name other keys than its instances.
+ * Such usage is not valid, so no reader of the guard throws for it.
+ */
 export function validFrameUsage(session: ShellFrameSession): boolean {
-  return session.usage.status === "ready" && !frameUsage(session.usage).error;
+  if (session.usage.status !== "ready") return false;
+  try {
+    return !frameUsage(session.usage).error;
+  } catch (error) {
+    if (error instanceof FrameError) return false;
+    throw error;
+  }
+}
+
+const PENDING_USAGE: CatalogueUsage = { status: "pending" };
+const UNAVAILABLE_USAGE: CatalogueUsage = { status: "unavailable" };
+
+/**
+ * A session's usage as every reader of the viewer takes it: pending while
+ * its page loads or its usage is pending; unavailable without a session, for
+ * a page that failed to load, for unavailable usage, for usage beyond the
+ * inspector's bounds, and for malformed usage; else its ready usage.
+ */
+export function frameUsageState(
+  session: ShellFrameSession | undefined,
+): CatalogueUsage {
+  if (!session || session.status === "error") return UNAVAILABLE_USAGE;
+  if (session.status !== "ready" || session.usage.status === "pending")
+    return PENDING_USAGE;
+  return validFrameUsage(session) ? session.usage : UNAVAILABLE_USAGE;
+}
+
+/** A session's usage while the guard gives it ready, else none. */
+export function readyFrameUsage(
+  session: ShellFrameSession | undefined,
+): Extract<CatalogueUsage, { status: "ready" }> | undefined {
+  const usage = frameUsageState(session);
+  return usage.status === "ready" ? usage : undefined;
+}
+
+/** The ranges of a session's usage while the guard gives it ready, else none. */
+export function readyFrameRanges(
+  session: ShellFrameSession | undefined,
+): readonly ComponentRangeRecord[] {
+  return readyFrameUsage(session)?.ranges ?? [];
 }
 
 /** Capture the session revision that an asynchronous operation is allowed to use. */

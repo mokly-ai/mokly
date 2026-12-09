@@ -9,9 +9,9 @@ definition provider boundary.
 
 ## Responsibilities
 
-- Resolve `mokly.config.json` and config-relative input paths.
-- Expand each root without `dir` into the roots of its Storybook `main.*`
-  through an injected reader.
+- Resolve `mokly.config.json`, its parts, and the input paths of each part.
+- Expand each root without `dir` into the roots of the `main.*` of its part's
+  Storybook folder through an injected reader.
 - Walk roots once per pass and preserve each matched file's root owner.
 - Parse HTML front matter, YAML use cases, Markdown metadata, and folder records.
 - Derive paths, flatten variants, validate schemas and props, and resolve flows.
@@ -24,11 +24,18 @@ definition provider boundary.
 JSON file. The editor schema ships in `@mokly/mokly/config.schema.json`.
 Filesystem checks resolve symlinks and keep local inputs inside the resolved
 `repoRoot`.
+A configuration has the flat shape, which is one part, or it lists its parts
+under `parts`. The paths of a part resolve from its base folder, and
+`repoRoot`, `parts[].dir`, `compiler.config`, and package roots resolve from
+the configuration directory, under the
+[configuration parts contract](../../docs/protocol/mokly-configuration-parts.md).
+The `dir` of a root, the `dir` of a part, and a Storybook folder share one
+check of existence, traversal, and symbolic links.
 Some source trees, such as the base Git tree, report symlinks without
-resolving them. In such a tree, a root or package root through a symlink
-fails its check, and the `config-invalid` message names the symlink.
-Config-relative parent segments are accepted when their normalized lexical
-paths and physical targets stay inside the resolved `repoRoot`. PostCSS path,
+resolving them. In such a tree, a directory setting or package root through a
+symlink fails its check, and the `config-invalid` message names the symlink.
+Parent segments in a configured path are accepted when their normalized
+lexical paths and physical targets stay inside the resolved `repoRoot`. PostCSS path,
 suffix, and regular-file checks use the catalogued `config-invalid` diagnostics
 before a sidecar starts. Under the Vite adapter, only the lexical `postcss`
 checks run, and the field resolves no module. Git root validation belongs to the Git boundary.
@@ -37,8 +44,10 @@ owns the accepted fields, the path rules, and the stylesheet matcher warnings.
 
 `ResolvedConfig::repository_path` returns the repository-relative POSIX path
 that a config-relative value names, without `.`, `..`, or empty segments. The
-repository root is empty. `ResolvedConfig::package_roots` gives that form for
-its field. The file policy, the static output boundary, the sidecar settings,
+repository root is empty. `ResolvedConfig::part_repository_path` gives the
+same form for a value relative to the base folder of a part,
+`ResolvedConfig::part_folder` gives the base folder of a part itself, and
+`ResolvedConfig::package_roots` gives that form for its field. The file policy, the static output boundary, the sidecar settings,
 and base dependency selection read package roots in this form, so a working
 tree and a Git tree name the same package root. A symbolic link before `..`
 does not change that root, and the manifest check reads only it.
@@ -50,14 +59,20 @@ resolved form is the repository-relative path of the file that it reaches.
 The working tree follows symbolic links, so `link/renderer.tsx` gives
 `real/renderer.tsx` when `link` points to `real`. A Git tree resolves no
 links, so a module path that it accepts keeps its lexical form.
-`ResolvedConfig::renderer` and `ResolvedConfig::postcss` return the resolved
-form. Validation messages still repeat the authored values, and the authored
-inputs still hold both the lexical and the physical path of each module.
+`ResolvedModules::renderers` holds the resolved renderer of each part, in
+configuration order, and none for a part without a renderer.
+`ResolvedConfig::part_renderer` returns the resolved renderer of one part, and
+`ResolvedConfig::file_renderers` gives each entry module and stories file the
+renderer of its part. `ResolvedModules::postcss_modules` holds the resolved
+PostCSS module of each part in the same way, and
+`ResolvedConfig::part_postcss` returns the module of one part. Validation
+messages still repeat the authored values, and the authored inputs still hold
+both the lexical and the physical path of each module.
 
 `mokly-render` and `mokly-graph` read each configured module from
 `ResolvedModules` in the resolved form, which is the form in which the module
 graph names each module. Bundle requests, render input keys, the stylesheet
-roots and links of the renderer, and the module that each PostCSS request
+roots and links of each renderer, and the module that each PostCSS request
 names use that form.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
@@ -87,13 +102,31 @@ so an aliased output directory stays outside the entry inventory.
 subdirectories and symlinks. Excluded files remain protected source inputs.
 The inventory stores lexical paths, physical aliases, file kinds, and root
 ownership. Later stages reuse it instead of walking again.
+After the walks, `Discoverer` checks the repository path of each matched
+file, also an excluded file, with `mokly_model::paths::is_repository_path`.
+Each file that breaks that path rule fails the build with the
+`invalid-source-path` issue of the
+[path diagnostics](../../docs/protocol/mokly-paths.md#diagnostics).
+Preparation applies the same check to the defining module of each JavaScript
+definition, including a module that no root matches.
 
-A root that names a Storybook folder and has no `dir` needs its `main.*`
-before discovery. `storybook_roots::expand` replaces each such root with one
-root for each `stories` entry, in order. It reads the entries through the
-injected `StorybookReader`, which `mokly-render` implements with a sidecar
-call. Roots with `storybook.url` also use it for story IDs. Each folder shares
-one read in the pass. The shared glob compiler handles Storybook's `(a|b)`,
+After the walk of each root, `Discoverer` also checks each path that the tree
+lists through `SourceTree::non_native_paths`. It applies the rules of the walk
+to the path in its Git spelling: the `_folder.json` and Storybook kind rules,
+the denied directories, the output directory, the globs, and the owner rule.
+The globs match the bytes of the Git name, so a `\` stays a character of a
+name on every platform. A matched listed path counts for the empty-root check
+as a file that no folder record excludes. The path check covers it with the
+walked files, in one UTF-16 order. Discovery reads no folder record in a
+directory whose name the host cannot hold, and it adds no pruned directory
+below such a directory to the `not searched` list.
+
+A root without `dir` needs the `main.*` of its part's Storybook folder before
+discovery. `storybook_roots::expand` replaces each such root with one root for
+each `stories` entry, in order. It reads the entries through the injected
+`StorybookReader`, which `mokly-render` implements with a sidecar call. The
+roots of a part with `storybook.url` also use it for story IDs. Each folder
+shares one read in the pass, also when several parts name it. The shared glob compiler handles Storybook's `(a|b)`,
 `@(a|b)`, and `?(a|b)` alternatives. It checks path safety without expanding
 combinations of alternatives. Each expanded root keeps the index of its
 configured root. The overlap error and
@@ -132,7 +165,7 @@ composition, transient prop renders, and Serve's live prop requests reuse that
 validator. No later step compiles or checks the schema again.
 
 The builder calls `dyn DefinitionProvider` with the resolved configuration for
-discovered JavaScript files or a configured renderer. Renderer imports join
+discovered JavaScript files or a renderer that a part names. Renderer imports join
 the private source inventory even without a JavaScript entry. Private
 JavaScript recipes retain handles separately from source attribution, saved
 React slots, module edges, class-map identity, and the resolved handle table.
@@ -272,14 +305,37 @@ The property test of the source maps over the vendored HTML corpus lives in
 
 - [`src/config.rs`](./src/config.rs) defines `ConfigLoader` and `Loader`,
   which find and load the configuration into a `ResolvedConfig`.
+  [`src/config_roots.rs`](./src/config_roots.rs) resolves the roots of every
+  part from the base folder of their part, and the Storybook folder of each
+  part.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
   shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
-  which holds the resolved path of each configured module and, beside a base
-  configuration, the working `sourcePackages` entries.
-  `ViteConfig` is the `vite` switch, and `ViteOptions` is its object form. The
+  which holds resolved module paths and, beside a base configuration, the
+  working `sourcePackages` entries. The
   [configuration contract](../../docs/protocol/mokly-configuration.md#shape)
-  gives their accepted values. `ResolvedConfig::vite` tells whether a side
-  compiles JavaScript through its project's Vite setup.
+  gives the accepted forms.
+- [`src/config_parts.rs`](./src/config_parts.rs) defines `PartConfig`, one
+  part of the parts shape. `ResolvedConfig::parts` gives the parts in
+  configuration order, with the flat shape as one part, and
+  `ResolvedConfig::part_count` gives their number.
+  `ResolvedConfig::part_index_for_root` gives the part of a resolved root, and
+  `ResolvedConfig::part_stylesheets` gives the stylesheet rules of one part,
+  which apply only to the documents of that part's entries.
+- [`src/config_owner.rs`](./src/config_owner.rs) gives
+  `ResolvedConfig::owner_part`, the owner part of a configured or declared
+  stylesheet, a renderer module, or a preview file from the parts that link
+  it, under the
+  [owner part rule](../../docs/protocol/mokly-configuration-imported-styles.md#stylesheet-inputs),
+  and `ResolvedConfig::setup_folder`, the setup folder of a part.
+- [`src/config_postcss.rs`](./src/config_postcss.rs) checks the PostCSS module
+  of each part. `ResolvedConfig::owner_postcss` gives the module of the owner
+  part of a linked file, and `ResolvedConfig::postcss_setting` names the
+  `postcss` setting of a module in its load messages.
+- [`src/config_compiler.rs`](./src/config_compiler.rs) defines
+  `CompilerConfig`, the `compiler` field, and `ResolvedConfig::compiler`, the
+  compiler of a side. Each reader matches on the `CompilerName` that it gives.
+- [`src/config_typescript.rs`](./src/config_typescript.rs) generates the public
+  `MoklyConfig` type and its parts for `cargo xtask generate-types`.
 - [`src/config_validation.rs`](./src/config_validation.rs) provides `parse`,
   which validates the configuration text against the shipped schema and the
   semantic rules, and normalizes the folders of each `sourcePackages` entry.
@@ -287,12 +343,15 @@ The property test of the source maps over the vendored HTML corpus lives in
   load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
-  paths, and `package_roots` in that form. Its `renderer` and `postcss`
-  accessors return the resolved module paths. The shared
+  paths, and `package_roots` in that form. Its `part_renderer`,
+  `file_renderers`, and `part_postcss` accessors return the resolved module paths.
+  The shared
   `confined_to_repository` predicate checks configured input paths against the
-  resolved repository root.
+  resolved repository root, and `DirectorySetting` is the one check of the
+  directory settings.
 - [`src/config_links.rs`](./src/config_links.rs) provides `link_error`, which
-  names the symlink that keeps a failed root or package root from resolving.
+  names the symlink that keeps a failed directory setting or package root from
+  resolving.
 - [`src/storybook_roots.rs`](./src/storybook_roots.rs) defines
   `StorybookReader`, the boundary that reads the `stories` entries of one
   `main.*`. Its `StorybookStories` result holds the normalized entries,
@@ -303,13 +362,21 @@ The property test of the source maps over the vendored HTML corpus lives in
   by Storybook folder.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
   published Storybook URL and prepares each story page's catalogue metadata.
-  `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`
-  project each root's effective Storybook folder for render and comparison keys.
+  `ResolvedConfig::storybook_folder` gives the Storybook folder of a part: the
+  folder that its `storybook` field names, or `.storybook` in its base folder.
+  `ResolvedConfig::storybook_url` gives the address of the part's published
+  Storybook, and `ResolvedConfig::storybook_folders` gives each stories file the
+  folder of its part. `ResolvedConfig::render_key_settings` projects the
+  effective folder of each part, without `url`, for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
   [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.
+  [`src/discovery_non_native.rs`](./src/discovery_non_native.rs) applies the
+  rules of the walk to the paths that `SourceTree::non_native_paths` lists,
+  and checks the repository paths of both lists. It repeats the
+  root rules of the walk, so a change to one of those rules changes both files.
   [`src/discovery_folders.rs`](./src/discovery_folders.rs) applies exclusions
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
@@ -318,8 +385,10 @@ The property test of the source maps over the vendored HTML corpus lives in
   that tells whether a preview file's text calls `sb.mock()`, such as
   `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
   builder that it returns scans the selected preview file of the Storybook
-  folder of each root with stories. Each preview file that calls `sb.mock()`
+  folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
+- [`src/prepare_definitions.rs`](./src/prepare_definitions.rs) checks defining
+  module paths and attaches described JavaScript definitions to preparation.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
   variant props. Inference and validation use the same
   [complete props](../../docs/protocol/mokly-entry-props.md#one-model) of the
@@ -355,7 +424,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
   records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON
   quoting helper for catalogue warning messages, with the escapes of the build
-  warnings contract. `STORY_RENDER_FAILED` identifies a saved story error document.
+  warnings contract. `diagnostic::invalid_source_path` builds every
+  `invalid-source-path` issue for discovery and preparation.
+  `STORY_RENDER_FAILED` identifies a saved story error document.
 
 ### Related Docs
 

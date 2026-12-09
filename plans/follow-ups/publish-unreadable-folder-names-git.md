@@ -1,0 +1,34 @@
+# Rich unreadable-folder error of publish names Git
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, a new problem of the check of finding 540, outside the scope of that review.
+- **Location:** the `env::current_dir()` branch at `crates/mokly-cli/src/entry_publish.rs:85-95`, `Code::GitFailed` and `Code::PublishDirectory` in `crates/mokly-cli/src/codes.rs`, `Style::error` in `crates/mokly-cli/src/output.rs`, and the code table and the publish directory rule of `docs/protocol/mokly-terminal-errors.md:140` and `:195-200`.
+- **Reason:** The lines of `entry_publish.rs` are on `origin/main`, and the reviewed branch does not change that file.
+
+- **Terms:**
+  - **Rich output:** the default terminal output on a terminal. An error shows a glyph, a headline, the code tag, the detail lines and a hint. Plain output shows one `[mokly/{code}] {message}` line.
+  - **Headline and hint:** the two fixed texts of each code in `Code::presentation` in `codes.rs`. `docs/protocol/mokly-terminal-errors.md` states them in its code table.
+- **Background:**
+  - When `publish` cannot read the current folder, it prints `Code::GitFailed` with the detail `The working directory could not be read.`
+  - In plain output that is `[mokly/git-failed] The working directory could not be read.`
+  - In rich output the headline is "Git information could not be read." and the hint is "Check the repository and configured base.", from `Code::GitFailed`. The code table at `docs/protocol/mokly-terminal-errors.md:140` states them.
+  - The same page gives one failure its own headline under a shared wire code. The publish build directory uses `export-invalid` with the headline "The publish build directory could not be prepared." and its own hint, at `:195-200`. The code is `Code::PublishDirectory`.
+  - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md` makes `connect` print the same plain line for the same failure.
+- **Problem:** In rich output, the unreadable folder shows a headline and a hint that name Git and the configured base, not the folder.
+- **Impact if no action:** A user whose folder was deleted, or whose parent folder denies the search, looks at Git first. The same happens in `connect` after the fix of the item above.
+- **Root question:** How does the rich output of an unreadable folder tell the user to fix the folder?
+- **Options:**
+  - **A.** Change nothing. The detail line already names the folder. Effort: Small.
+  - **B.** Give the folder failure its own `Code` case, as `Code::PublishDirectory` has. The wire code stays `git-failed`. The rich headline says that the working directory could not be read. The hint says to start the command in a folder that exists. `publish` and `connect` use the same case. Add one sentence to `docs/protocol/mokly-terminal-errors.md`, as that page has for the publish build directory. Add a test of the rich lines. Cost: it adds a stated headline and changes the rich output of `publish` on `origin/main`. Effort: Small.
+  - **C.** One shared function reads the current folder for `build`, `serve`, `publish` and `connect`, with the case of B. Cost: it changes the code and the text that `build` and `serve` print for this failure, `config-invalid` with the system error. Effort: Medium.
+- **Left out:**
+  - A recovery through `Style::error_with_recovery` alone. B is better on every point: it also gives the headline, at the same effort.
+  - `config-missing` with its headline and hint. B is better on every point: it keeps the code of `publish`, and its headline and hint name the folder.
+- **Wider fix:** C. One function then serves every command that reads the folder.
+- **Previous examples:** `Code::PublishDirectory`, a failure with its own headline under the shared code `export-invalid`.
+- **Related:**
+  - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md`: the same failure in `connect`, with the same plain line after its fix. Its option E is B here, and its option B is C here. The answer here covers both commands.
+  - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: a weak link. It changes the hint of `Code::PublishDirectory`, the model of option B.
+- **Recommendation:** B. The headline and the hint then name the folder in both commands, at a small cost. C best protects the codebase, because one function then serves every command that reads the folder, but it also changes the output of `build` and `serve`.
+- **Action:** ask the user, because B changes the rich output of `publish` that `origin/main` ships and adds a stated headline to `docs/protocol/mokly-terminal-errors.md`, and no recorded user decision covers that change.

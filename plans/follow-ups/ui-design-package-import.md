@@ -92,9 +92,15 @@
   workspace package be imported by name on both sides.
 - **Previous examples:** The Rust design fixtures and the packed consumer
   smoke test both copy `packages/ui/src`.
-- **Related:** `plans/follow-ups/storybook-row-rule-single-source.md`: its
-  option B adds design library files that import a new `@mokly/ui` row by
-  repository path. The answer here decides the form of those imports.
+- **Related:**
+  - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B
+    adds design library files that import a new `@mokly/ui` row by
+    repository path. The answer here decides the form of those imports.
+  - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
+    its option C makes eleven Canvas library parts render package
+    components, which adds a view import and a sheet import for each part.
+    The answer here decides the form of those imports too.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `examples/basic/design-canvas-changes.css` and `examples/basic/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

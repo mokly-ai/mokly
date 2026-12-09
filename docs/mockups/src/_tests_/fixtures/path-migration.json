@@ -1848,14 +1848,6 @@
     "slug": "error"
   },
   {
-    "oldId": "viewer-standalone-comparison",
-    "path": "product/viewer/standalone/catalogue/comparison",
-    "kind": "screen",
-    "module": "docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx",
-    "parent": "product/viewer/standalone/catalogue",
-    "slug": "comparison"
-  },
-  {
     "oldId": "viewer-standalone-failed",
     "path": "product/viewer/standalone/failed",
     "kind": "screen",

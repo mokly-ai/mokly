@@ -108,7 +108,7 @@ export const pickerFrames: readonly EntryBarFrame[] = (
 
 /**
  * The status of the shown frames, as the viewer gives the section, the entry
- * bar and Inspect: Changed while a shown frame's view changed, else
+ * bar and the Browse tab: Changed while a shown frame's view changed, else
  * Unmodified. Every view of the fixture records its change, so the rule's
  * fallback to the entry's own status does not arise.
  */
@@ -117,8 +117,9 @@ export function shownStatus(frames: readonly ScreenFrame[]): ChangeStatusValue {
 }
 
 /**
- * The changed views of the current screen named for the reader, as Inspect's
- * Changed views row lists them, such as `Desktop · Light, Mobile · Light`.
+ * The changed views of the current screen named for the reader, as the
+ * Browse tab's Changed views row lists them, such as
+ * `Desktop · Light, Mobile · Light`.
  */
 export const changedViews: string = currentScreen.views
   .filter(({ change }) => change === "changed")

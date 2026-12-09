@@ -72,7 +72,7 @@ for (const cross of [false, true])
         "/view/action/disabled/?fragment=details";
     });
     await action.click();
-    // The routed saved variant's frame is selected, so Inspect's Variants
+    // The routed saved variant's frame is selected, so the Variants list
     // checks its row.
     await expect(
       page.locator('[data-inspect-section="variants"] [data-checked]'),

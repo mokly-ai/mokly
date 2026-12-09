@@ -88,9 +88,8 @@ test("Storybook compiles and renders a mock without file writes or telemetry req
       sourceRoot: root,
       vite: true,
       entryFiles: [],
-      renderer: null,
+      parts: [{ storybook: folder }],
       storiesFiles: [story],
-      storybookFolders: { [story]: folder },
     }),
   );
   assert.equal(
@@ -150,7 +149,7 @@ export default { ...options, plugins: ["@tailwindcss/postcss"] };
   const transform = () =>
     fixture.worker.sidecar.call<ViteCssResult>("transformViteCss", {
       setup: fixture.params,
-      storybookFolder: folder,
+      owner: { kind: "graph", name: folder },
       stylesheet,
       file: path.join(fixture.root, stylesheet),
     });

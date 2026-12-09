@@ -14,17 +14,26 @@ type NavigationRows = CatalogueNavigationProps["rows"];
 type NavigationRow = NavigationRows[number];
 
 /**
+ * The canonical artboards of the two depicted screens, which their rows in
+ * All open, and which the links of their page sketches open on Browse.
+ */
+export const SCREEN_TARGETS = {
+  welcome: CANVAS_PAGES.overview,
+  details: CANVAS_PAGES.added,
+} as const;
+
+/**
  * The rows that open a Canvas artboard from All. Every other row is a
  * picture of itself, because Canvas links stay inside the Canvas family.
  */
 const ALL_TARGETS: Readonly<Record<string, DesignDestination>> = {
-  welcome: CANVAS_PAGES.overview,
-  details: CANVAS_PAGES.added,
+  ...SCREEN_TARGETS,
   profile: CANVAS_PAGES.unchanged,
   [COMPONENT_NAVIGATION.action.id]: CANVAS_PAGES.componentSet,
   [COMPONENT_NAVIGATION.toolbar.id]: CANVAS_PAGES.componentSetToolbar,
   "payment-terms": CANVAS_PAGES.document,
   "example/tour": CANVAS_PAGES.useCase,
+  "getting-started": CANVAS_PAGES.browsePage,
 };
 
 /** A row with the given destination, or without one. */

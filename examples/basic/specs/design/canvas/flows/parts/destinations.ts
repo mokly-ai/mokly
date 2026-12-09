@@ -1,6 +1,6 @@
 /**
  * The Use case artboards of the Canvas viewer family: a use case as one
- * section of step frames, on Inspect and on its Changes tab.
+ * section of step frames, on Browse and on its Changes tab.
  * `../../parts/destinations.ts` spreads them into `CANVAS_PAGES`, so Canvas
  * links reach them. Each key starts with `useCase`, so no key of another
  * state kind replaces one.

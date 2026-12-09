@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use mokly_graph::cache::{MemoryCache, RenderCache};
 use mokly_graph::types::RenderGeneration;
+use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::usage::CatalogueUsage;
+use mokly_model::{element_map, routes};
 use tempfile::TempDir;
 
 mod support;
@@ -137,4 +139,55 @@ fn an_identical_component_moved_to_another_path_changes_markers_and_usage() {
     assert_eq!(instances[0].component_id, "widgets/card");
     let fresh = support::prepare(root.path(), 0, 1).0.unwrap();
     assert_eq!(after.bytes, fresh.render(route).unwrap().bytes);
+}
+
+#[test]
+fn moving_a_component_with_a_declared_path_updates_its_consuming_view() {
+    let root = TempDir::new().unwrap();
+    let old_path = "specs/card.component.html";
+    let new_path = "specs/card/index.component.html";
+    write(root.path(), "mokly.config.json", "{}");
+    write(
+        root.path(),
+        "specs/a.screen.html",
+        "---\ntitle: A\n---\n<ui-card></ui-card>",
+    );
+    write(
+        root.path(),
+        old_path,
+        "---\ntitle: Card\npath: card\nelement: ui-card\npropSchema: {type: object, additionalProperties: false, properties: {}}\n---\n<div>Card</div>",
+    );
+    let cache: Arc<dyn RenderCache> = Arc::new(MemoryCache::new(8 * 1024 * 1024, 0));
+    let route = routes::view("a", Viewport::Mobile, ColorScheme::Light);
+    let first = prepare(root.path(), &cache);
+    let before = first.render(&route).unwrap();
+
+    fs::create_dir(root.path().join("specs/card")).unwrap();
+    fs::rename(root.path().join(old_path), root.path().join(new_path)).unwrap();
+    let second = prepare(root.path(), &cache);
+    let after = second.render(&route).unwrap();
+    let fresh = support::prepare(root.path(), 0, 1).0.unwrap();
+    let fresh = fresh.render(&route).unwrap();
+
+    assert_ne!(first.plans()[&route].key, second.plans()[&route].key);
+    assert_ne!(before.elements, after.elements);
+    assert_eq!(after.elements, fresh.elements);
+    assert_eq!(
+        after.document.as_ref().unwrap().usage,
+        fresh.document.as_ref().unwrap().usage
+    );
+    let checked = element_map::read(
+        after.elements.as_deref().unwrap(),
+        &mut element_map::LookupBudget::new(),
+    )
+    .unwrap();
+    let map = checked.as_map();
+    assert_eq!(
+        map.rows
+            .iter()
+            .filter_map(|row| row.6.as_ref())
+            .map(|source| map.strings[source.0].as_str())
+            .collect::<Vec<_>>(),
+        [new_path]
+    );
 }

@@ -54,6 +54,10 @@ pub struct Runtime {
     pub pool: Arc<dyn SidecarPool>,
     /// Per-request evidence policy; Serve selects edit mode after its first publication.
     pub bundle_capture: BundleCapture,
+    /// When set, each `bundle` request of this runtime asks the sidecar to end its idle esbuild
+    /// service; see docs/protocol/mokly-sidecar-kept-context.md#idle-service-end for the rule and
+    /// its limits. Build and publish set it, and `for_base` keeps it.
+    pub end_service: bool,
     /// Shared byte-bounded render cache.
     pub cache: Arc<dyn RenderCache>,
     pub(crate) render_cache_mode: RenderCacheMode,
@@ -187,6 +191,7 @@ impl Runtime {
             physical_inputs,
             pool,
             bundle_capture: BundleCapture::Full,
+            end_service: false,
             cache,
             render_cache_mode: RenderCacheMode::Shared,
             workers,

@@ -12,7 +12,6 @@ import {
   inspectionAvailability,
   WAITING_REASON,
 } from "../src/shell/workspace_inspection_runtime.js";
-import { WorkspaceInstances } from "../src/shell/workspace_instances.js";
 import { WorkspacePropsSection } from "../src/shell/workspace_props.js";
 import { WorkspaceUsage } from "../src/shell/workspace_usage.js";
 
@@ -83,17 +82,6 @@ test("a workspace whose detail is not held shows the mockup's inspection waiting
   const data = publicWorkspace(catalogue, model, entry);
   assert.equal(data.viewUsagePending, true);
   const views = data.views.filter(({ colorScheme }) => colorScheme === "light");
-
-  const instances = renderToStaticMarkup(
-    <WorkspaceInstances
-      data={data}
-      onFocus={() => undefined}
-      onSelect={() => undefined}
-      view={views.find(({ viewport }) => viewport === "desktop")}
-    />,
-  );
-  assert.match(instances, /Waiting for the component preview\./);
-  assert.doesNotMatch(instances, /inspection is unavailable/);
 
   const props = renderToStaticMarkup(
     <WorkspacePropsSection

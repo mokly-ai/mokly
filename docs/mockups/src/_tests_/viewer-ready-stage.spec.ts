@@ -118,15 +118,18 @@ for (const viewport of ["desktop", "mobile"] as const)
           await expect(
             viewer.getByRole("group", { name: "Zoom" }).getByRole("img"),
           ).toHaveCount(3);
-          // The right panel shows Inspect, the current tab, beside Changes,
-          // and Inspect's head and Frames filter name the screen's frames.
+          // The right panel shows Browse, the tab that a full page load
+          // opens, before Inspect and Changes, and the Browse tab's head and
+          // Frames filter name the screen's frames.
           const panel = viewer.getByRole("region", { name: "Panel" });
           await expect(
-            panel.getByRole("img", { name: "Inspect" }),
+            panel.getByRole("img", { name: "Browse" }),
           ).toHaveAttribute("aria-current", "true");
-          await expect(
-            panel.getByRole("img", { name: "Changes" }),
-          ).toBeVisible();
+          for (const tab of ["Inspect", "Changes"])
+            await expect(
+              panel.getByRole("img", { name: tab }),
+              tab,
+            ).toBeVisible();
           await expect(
             panel.getByRole("heading", { level: 2, name: "Home" }),
           ).toBeVisible();
@@ -137,14 +140,14 @@ for (const viewport of ["desktop", "mobile"] as const)
             ).toBeChecked();
         } else {
           // The compact layout picks the frame in the entry bar and holds
-          // Catalogue, the panel's tab and Fit in its dock.
+          // Catalogue, the panel's tab, Browse, and Fit in its dock.
           await expect(
             viewer
               .getByRole("combobox", { name: "Frame" })
               .getByRole("option", { selected: true }),
           ).toHaveText(scheme === "dark" ? "Mobile · Dark" : "Mobile · Light");
           const dock = viewer.getByRole("group", { name: "Canvas controls" });
-          for (const control of ["Catalogue", "Inspect", "Fit"])
+          for (const control of ["Catalogue", "Browse", "Fit"])
             await expect(
               dock.getByRole("img", { name: control }),
             ).toBeVisible();

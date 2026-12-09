@@ -24,9 +24,10 @@ export function withStorybookIds(
   const ids = new Map<string, string>();
   for (const file of generation.params.storiesFiles) {
     const folder = storybookFolder(generation.params, file);
-    const entries = Object.hasOwn(folders, folder)
-      ? folders[folder]
-      : undefined;
+    const entries =
+      folder !== undefined && Object.hasOwn(folders, folder)
+        ? folders[folder]
+        : undefined;
     if (entries === undefined) continue;
     const require = createRequire(storybookPeer(generation, folder));
     for (const [name, id] of storyIds(

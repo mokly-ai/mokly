@@ -42,7 +42,8 @@ tag closes an open picker and focuses its toggle.
 
 ## Related Docs
 
-- [Shell design contract](./mokly-shell-design.md), with the top bar's search
-  field and the Details Tags row
+- [Shell design contract](./mokly-shell-design.md), with the Details Tags row
+- [Shell top bar design](./mokly-shell-design-top-bar.md), with the search
+  field
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell navigation design](./mokly-shell-design-navigation.md)

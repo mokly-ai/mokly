@@ -13,7 +13,7 @@ use crate::error::{GraphError, Result};
 use crate::session::Session;
 use crate::stylesheet_routes::linked_resource;
 use crate::types::DocumentPlan;
-use crate::{markdown_links, rendering, styles};
+use crate::{markdown_links, rendering, stylesheet_links};
 
 pub(crate) fn document(
     session: &Session,
@@ -55,10 +55,12 @@ pub(crate) fn document(
             linked_resource(&session.state.resources, route, href)
                 .is_some_and(|resource| !resource.root.local_css && resource.asset.is_none())
         });
-        let hrefs = styles::links(
-            &styles::LinkInput {
+        let config = &session.state.config;
+        let hrefs = stylesheet_links::links(
+            &stylesheet_links::LinkInput {
                 matchers: &session.state.matchers,
-                config: &session.state.config,
+                config,
+                part: config.part_index_for_root(entry.metadata.root_index),
                 path: &entry.metadata.path,
                 route,
                 scheme: plan.color_scheme,
@@ -68,7 +70,7 @@ pub(crate) fn document(
             },
             module_links,
         );
-        styles::install(&mut composed.tree, &hrefs);
+        stylesheet_links::install(&mut composed.tree, &hrefs);
     }
     rendering::finish(composed, plan, entry, &session.state.catalogue)
 }

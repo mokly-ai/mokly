@@ -20,7 +20,7 @@
   - `packages/mokly/src/sidecar/errors.ts:14`, `detail`, which returns the
     message of an error.
   - `crates/mokly-render/src/storybook_roots.rs:49`, which turns `mainError`
-    into a `config-invalid` issue, and `crates/mokly-cli/src/build_output.rs:188`,
+    into a `config-invalid` issue, and `crates/mokly-cli/src/build_output.rs:216`,
     which prints that issue.
   - The section "Failures" of `docs/protocol/mokly-storybook-main.md`, which
     holds the rule.
@@ -128,6 +128,13 @@
   - `plans/follow-ups/story-reason-path-boundaries.md`: the same rewrite
     rules. Its option D gives the path rewrites one path-end rule, which C
     here then also uses.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: the
+    same code. On Windows, the base extraction skips the `main.*` of a
+    Storybook folder with a part that Windows cannot store. When Windows
+    reports that missing file with an error other than `ENOENT` or `ENOTDIR`,
+    the required read fails with the text of that error, which holds the
+    absolute path of the candidate file. B here then names the file
+    repository-relative. No option of either item depends on the other.
 - **Recommendation:** B. It fixes the required read and the framework lookup
   with one rule for the file name.
 - **Action:** fix after merge, apply B, because an unreadable selected file is

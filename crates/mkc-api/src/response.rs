@@ -3,11 +3,10 @@
 use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use rpc_error::RpcError;
+use rpc_error::{ErrorCode, RpcError, RpcErrorLog};
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
-use crate::upload_error::UploadError;
 
 pub(crate) fn render(result: Result<Reply>) -> Response {
     match result.and_then(success) {
@@ -16,23 +15,31 @@ pub(crate) fn render(result: Result<Reply>) -> Response {
     }
 }
 
-/// Renders the `rpc-error` envelope. The upload transport keeps the producer's
-/// 426, 408 and 410 statuses by overriding the code's status for those three
-/// reasons; every other reason uses its standard code status.
+/// Give the HTTP status of a reason, with the standard status of its code as the default.
+pub(crate) fn reason_status(reason: &str, code: ErrorCode) -> StatusCode {
+    match reason {
+        "connect-unsupported-version" | "upload-unsupported-version" => {
+            StatusCode::UPGRADE_REQUIRED
+        }
+        "upload-timeout" => StatusCode::REQUEST_TIMEOUT,
+        "upload-expired" => StatusCode::GONE,
+        _ => StatusCode::from_u16(code.status_code_u16())
+            .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
+/// Render a failure as an `rpc-error` envelope with its REST status.
 pub(crate) fn failure(error: ApiError) -> Response {
-    let status = match &error {
-        ApiError::Upload(UploadError::UnsupportedVersion) => Some(StatusCode::UPGRADE_REQUIRED),
-        ApiError::Upload(UploadError::Timeout) => Some(StatusCode::REQUEST_TIMEOUT),
-        ApiError::Upload(UploadError::Expired) => Some(StatusCode::GONE),
-        _ => None,
-    };
     let retry = match &error {
         ApiError::RateLimited(seconds) => HeaderValue::from_str(&seconds.to_string()).ok(),
         _ => None,
     };
-    let mut response = RpcError::from(error).into_response();
-    if let Some(status) = status {
-        *response.status_mut() = status;
+    let rpc = RpcError::from(error);
+    let status = reason_status(rpc.reason(), rpc.code());
+    let mut response = rpc.into_response();
+    *response.status_mut() = status;
+    if let Some(record) = response.extensions_mut().get_mut::<RpcErrorLog>() {
+        record.status = status.as_u16();
     }
     if let Some(retry) = retry {
         response.headers_mut().insert(header::RETRY_AFTER, retry);

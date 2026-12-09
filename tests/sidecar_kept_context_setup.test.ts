@@ -55,6 +55,7 @@ test("a build option that a setup assigns reaches the kept context", async (cont
       fresh: [true, true, true],
       created: 2,
       disposed: 1,
+      stopped: 0,
     },
   );
 });
@@ -84,7 +85,13 @@ test("a plugin that a setup adds to the plugin list stays out of the kept contex
     await outcomes(context, 'export { value } from "virtual:value";', plugin, [
       "first",
     ]),
-    { kept: ["failed"], fresh: ["failed"], created: 1, disposed: 1 },
+    {
+      kept: ["failed"],
+      fresh: ["failed"],
+      created: 1,
+      disposed: 1,
+      stopped: 0,
+    },
   );
 });
 
@@ -111,6 +118,7 @@ test("a setup that calls resolve fails, and the failed compile disposes of the k
       fresh: [true, "failed"],
       created: 1,
       disposed: 1,
+      stopped: 0,
     },
   );
 });

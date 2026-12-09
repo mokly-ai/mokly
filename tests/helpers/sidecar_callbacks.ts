@@ -30,7 +30,7 @@ export function callbackConsumer(
 export async function describeCallbacks(
   sidecar: ReturnType<typeof startSidecar>,
   root: string,
-  renderer: string | null = null,
+  renderer?: string,
 ) {
   const bundle = await sidecar.call<BundleResult>(
     "bundle",
@@ -38,7 +38,7 @@ export async function describeCallbacks(
       sourceRoot: root,
       entryFiles: [callbackEntry],
       storiesFiles: [],
-      renderer,
+      parts: [renderer === undefined ? {} : { renderer }],
     }),
   );
   await sidecar.call("cssModules", {

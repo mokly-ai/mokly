@@ -1,6 +1,8 @@
 //! Real source-tree adapters prove configuration confinement and root aliases.
 
 use std::fs;
+#[cfg(unix)]
+use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
@@ -8,6 +10,8 @@ use mokly_catalogue::discovery::{Discoverer, Discovery};
 use mokly_catalogue::error::CatalogueError;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_source_interface::tree::SourceTree;
+#[cfg(unix)]
+use serde_json::{Value, json};
 use tempfile::TempDir;
 
 #[path = "support/definitions.rs"]
@@ -184,6 +188,105 @@ fn configuration_aliases_keep_both_private_source_names() {
     let prepared = support::prepare(directory.path(), Some("mokly.config.json")).unwrap();
     assert!(prepared.model.sources.contains(&"real-config.json".into()));
     assert!(prepared.model.sources.contains(&"mokly.config.json".into()));
+}
+
+#[cfg(unix)]
+#[test]
+fn rejects_authored_colon_paths_including_excluded_files_in_utf16_order() {
+    let directory = TempDir::new().unwrap();
+    support::write(
+        directory.path(),
+        "mokly.config.json",
+        r#"{"roots":[
+            {"dir":"specs/Ｚ"},
+            {"dir":"specs/𝒜"},
+            {"dir":"specs/archive:2026"}
+        ]}"#,
+    );
+    support::write(
+        directory.path(),
+        "specs/Ｚ/report:2026.screen.html",
+        "---\ntitle: Demo\npath: demo\n---\n<p>Demo</p>\n",
+    );
+    support::write(
+        directory.path(),
+        "specs/𝒜/_folder.json",
+        r#"{"exclude":["ignored*.screen.html"]}"#,
+    );
+    support::write(directory.path(), "specs/𝒜/home.md", "# Home");
+    support::write(
+        directory.path(),
+        "specs/𝒜/ignored:2026.screen.html",
+        "<p>Ignored</p>",
+    );
+    support::write(
+        directory.path(),
+        "specs/archive:2026/home.screen.html",
+        "---\ntitle: Archive home\npath: archive-home\n---\n<p>Archive home</p>\n",
+    );
+    assert_invalid_source_paths(
+        directory.path(),
+        json!([
+            {"code":"invalid-source-path",
+                "message":"specs/archive:2026/home.screen.html: the path has a backslash or a colon; rename the file or its directory",
+                "location":{"path":"specs/archive:2026/home.screen.html","line":0,"column":0},
+                "message_has_location":true},
+            {"code":"invalid-source-path",
+                "message":"specs/𝒜/ignored:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
+                "location":{"path":"specs/𝒜/ignored:2026.screen.html","line":0,"column":0},
+                "message_has_location":true},
+            {"code":"invalid-source-path",
+                "message":"specs/Ｚ/report:2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
+                "location":{"path":"specs/Ｚ/report:2026.screen.html","line":0,"column":0},
+                "message_has_location":true}
+        ]),
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn rejects_authored_backslash_paths_with_the_real_file_name() {
+    let directory = TempDir::new().unwrap();
+    support::write(directory.path(), "mokly.config.json", "{}");
+    support::write(
+        directory.path(),
+        r"specs/report\2026.screen.html",
+        "---\ntitle: Demo\npath: demo\n---\n<p>Demo</p>\n",
+    );
+    assert_invalid_source_paths(
+        directory.path(),
+        json!([
+            {"code":"invalid-source-path",
+                "message":r"specs/report\2026.screen.html: the path has a backslash or a colon; rename the file or its directory",
+                "location":{"path":r"specs/report\2026.screen.html","line":0,"column":0},
+                "message_has_location":true}
+        ]),
+    );
+}
+
+#[cfg(unix)]
+fn assert_invalid_source_paths(directory: &Path, expected: Value) {
+    let result = support::prepare(directory, None).map(|_| ());
+    assert!(
+        matches!(result, Err(CatalogueError::Invalid { .. })),
+        "expected a build validation error, got {result:?}"
+    );
+    let Err(CatalogueError::Invalid { issues, warnings }) = result else {
+        unreachable!();
+    };
+    assert_eq!(warnings, []);
+    let actual = issues
+        .iter()
+        .map(|issue| {
+            json!({
+                "code": issue.code.as_str(),
+                "message": issue.message,
+                "location": issue.location,
+                "message_has_location": issue.message_has_location,
+            })
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(json!(actual), expected);
 }
 
 #[test]

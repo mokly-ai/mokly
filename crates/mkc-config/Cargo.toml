@@ -11,6 +11,7 @@ publish = false
 mkc-auth = { workspace = true }
 mkc-file-store-interface = { workspace = true }
 mkc-domain = { workspace = true }
+mokly-model = { workspace = true }
 internal-error.workspace = true
 ipnet = "2.12.2"
 psl = "=2.1.232"

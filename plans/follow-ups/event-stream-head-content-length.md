@@ -1,0 +1,41 @@
+# The event stream HEAD answer sends Content-Length 0
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, review round 2, a new problem of the check of item 347, outside the review scope.
+- **Location:** `crates/mokly-server/src/application.rs:138-141` (the `HEAD` branch of the event stream in `route`), `crates/mokly-server/src/response.rs:16-40` (`response::bytes`, which sets `content-length`), `crates/mokly-server/src/live.rs:15-42` (`events`, which builds the `GET` answer), `crates/mokly-server/src/application.rs:103-116` (`dispatch`, which empties each `HEAD` body), `crates/mokly-server/tests/http/routes_tests.rs:273-299` (the test `events_send_the_current_identity_at_once_and_shutdown_closes_the_stream`), and `docs/protocol/mokly-runtime.md:144-146` (the `HEAD` rule of Serve).
+- **Reason:** The answer is base code that the branch that found it did not change, and no known client reads the length of this answer.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Event stream:** the answer of `GET /mokly-viewer/events`, a `text/event-stream` that sends one message for each catalogue publication and does not end while Serve runs.
+- **Background:**
+  - `events` in `live.rs` builds the `GET` answer. It removes `content-length`, adds `x-accel-buffering: no`, and streams the messages, so its body has no known size.
+  - `route` answers `HEAD` on the same path with `response::bytes(StatusCode::OK, "text/event-stream", Bytes::new())`. That answer has `Content-Length: 0` and no `x-accel-buffering`, and it opens no stream.
+  - `dispatch` replaces the body of each `HEAD` answer with an empty body before axum gets the answer. axum 0.8.9 then adds `content-length: 0` to an answer that has no `Content-Length` and a body of exact size 0, before it drops the body of a `HEAD` answer itself. This is `RouteFuture::poll` and `set_content_length` in `src/routing/route.rs` of axum. hyper 1.12 adds no implicit `content-length: 0` to a `HEAD` answer.
+  - So a change that only removes the header at `application.rs:140` still sends `Content-Length: 0`. The `HEAD` answer can leave out the length only when its body has no exact size at the moment when axum sets the length.
+  - Over a connection, hyper adds `transfer-encoding: chunked` to the `GET` answer of the stream, but not to a `HEAD` answer. It also adds a `date` header to each answer, because `crates/mokly-server/src/clients.rs:74` keeps the default of `http1::Builder`. Two answers in different seconds carry different `date` values.
+  - `docs/protocol/mokly-runtime.md:144-146` says: "Every route answers GET and HEAD; HEAD returns the same status and headers without a body, and a HEAD request to the event stream opens no stream."
+  - RFC 9110, section 8.6, says that a server must not send `Content-Length` in a `HEAD` answer unless the value equals the length of the content of the `GET` answer. Section 9.3.2 says that a server should send the same header fields for `HEAD` as for `GET`.
+  - The test `events_send_the_current_identity_at_once_and_shutdown_closes_the_stream` checks only the status 200 and the empty body of the `HEAD` answer. The hosted header test `hosted_responses_name_the_configured_origin` in `crates/mokly-server/tests/http/host_access_tests.rs` checks the origin header of the `HEAD` answer. No test checks its `Content-Length`.
+  - The test `publication_json_negotiates_gzip_and_preserves_head_headers` (`crates/mokly-server/src/_tests_/json_delivery_tests.rs:57-97`) checks that the `HEAD` answers of the JSON routes carry exactly the headers of their `GET` answers. It sends its requests to the router directly, so hyper adds no `date` and no `transfer-encoding` there.
+  - The Browse shell opens the route with `EventSource`, which sends `GET` (`docs/protocol/mokly-live-evidence.md:64-65`). No known client sends `HEAD` to it.
+  - The `HEAD` branch and `events` both come from the commit `d935e6a66`, which rebuilt the Mokly backend as a Rust core.
+- **Problem:** The `HEAD` answer of the event stream sends `Content-Length: 0` and no `x-accel-buffering: no`. The `GET` answer sends no length, because its body does not end. So the `HEAD` answer breaks the length rule of RFC 9110 and the rule of the runtime contract that `HEAD` returns the same headers as `GET`.
+- **Impact if no action:** A client or a proxy that reads the `HEAD` answer can take the event stream for an empty answer. No known client meets it.
+- **Root question:** How does the `HEAD` answer of the event stream give the headers of its `GET` answer without opening a stream?
+- **Options:**
+  - **A.** Leave `Content-Length` out of that `HEAD` answer, and keep a body of unknown size on it until axum drops the body, so that neither `dispatch` nor axum adds a length. The answer still lacks `x-accel-buffering: no`, so the same-headers rule of the runtime contract stays broken. Effort: Small.
+  - **B.** Build the headers of the stream in one function of `live.rs`, and use it for the `GET` answer and for the `HEAD` answer, which opens no subscription. The `HEAD` answer keeps a body of unknown size until axum drops it, as in A. Extend the route test, which runs over a connection, to compare the `HEAD` and `GET` headers of the event stream, apart from `transfer-encoding` and `date`. Effort: Small.
+  - **C.** Add a test that sends `HEAD` and `GET` to one route of each kind and compares the status and the headers apart from the body. It also catches a later route whose `HEAD` answer drifts from its `GET` answer. A test that catches a whole class of defects needs the user under the shared outcome rules. Effort: Medium.
+- **Left out:**
+  - Answering `HEAD` through the stream code of `GET`, because the runtime contract says that a `HEAD` request to the event stream opens no stream.
+  - A 405 answer to `HEAD`, because the runtime contract says that every route answers `GET` and `HEAD`.
+  - Changing nothing, because the answer keeps breaking RFC 9110 and the runtime contract.
+- **Wider fix:** B. One function then builds the headers of both answers, and the event stream is the only route whose `HEAD` answer the route code builds apart from its `GET` answer.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: the same function, `dispatch` in `crates/mokly-server/src/application.rs:103-116`. Its option B changes how `HostHeaders::apply`, which `dispatch` calls, finds the media type of an answer, and this item changes how `dispatch` treats the body of a `HEAD` answer.
+  - `plans/follow-ups/authored-requests-need-temporary-space.md`: a weak link. The same code, the step of `dispatch` that drops the body of a `HEAD` answer, at `crates/mokly-server/src/application.rs:112-114`. A and B here change that step, so that the `HEAD` answer of the event stream keeps a body of unknown size until axum drops it. Its option B lets an authored `HEAD` answer skip the staged body. Neither item waits for the other.
+- **Recommendation:** B. It gives the `HEAD` answer the exact headers of the stream, as the runtime contract requires, and it opens no stream.
+- **Action:** fix after merge, apply B, because the answer is base code outside the review scope of the branch that found it, no known client reads its length, and the fix does not get harder after the merge.

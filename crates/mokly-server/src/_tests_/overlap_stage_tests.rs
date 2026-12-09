@@ -67,6 +67,7 @@ fn transient_budget_refuses_without_evicting_cache_and_returns_charge_at_finish(
     let control = MemoryCache::new(4096, 0);
     let key = NodeKey("held".into());
     let value = Arc::new(Artifact {
+        elements: None,
         bytes: vec![1; 2000],
         fragment: None,
         content_type: "text/html".into(),

@@ -144,16 +144,17 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
             source_root: "/head".into(),
             configuration_directory: ".".into(),
             entry_files: vec!["entry.tsx".into()],
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             module_resolution: Default::default(),
             repository_roots: vec![],
             evaluation: None,
         },
         capture: None,
         plan: None,
+        end_service: false,
     }))
     .unwrap();
     head.request(Call::CssModules(CssModules {

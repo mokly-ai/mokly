@@ -11,7 +11,7 @@ use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Common, SidecarSource};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::version::VERSION;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::workers::ComparisonTaskMock;
@@ -24,6 +24,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_runtime::Reporting;
 use crate::changes_runtime;
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
 use crate::render_runtime::{self, CommandProfile, Services};
 
@@ -72,6 +73,19 @@ fn command_pools_apply_their_render_limits() {
         ),
         (None, Some(500)),
         "render limits of the one-shot and Serve pools"
+    );
+}
+
+#[test]
+fn only_the_one_shot_runtime_asks_to_end_the_esbuild_service() {
+    let root = TempDir::new().unwrap();
+    assert_eq!(
+        (
+            one_shot(root.path()).runtime.end_service,
+            serve(root.path()).runtime.end_service
+        ),
+        (true, false),
+        "end_service of the one-shot and Serve runtimes"
     );
 }
 
@@ -180,6 +194,12 @@ struct ProbeSidecarDiagnostics;
 impl Diagnostics for ProbeSidecarDiagnostics {
     fn emit(&self, message: &str) {
         eprintln!("{message}");
+    }
+}
+
+impl DiagnosticLines for ProbeSidecarDiagnostics {
+    fn line(&self, message: &Message) {
+        eprintln!("{}", Redactor::default().redact(message));
     }
 }
 

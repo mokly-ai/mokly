@@ -39,9 +39,8 @@
     keys; #284 replaced its `Result` with `InternalError::Model` by this call.
     `encode` also writes the HTTP body of a preview render
     (`crates/mokly-server/src/application.rs:189`), not only a publication.
-  - `mokly-server` has five more production `expect` calls of the same
-    kind: `response.rs:54`, `preview.rs:136`, and `render_request.rs:183`,
-    `:189`, and `:201`. The Mokly crates have about 115 production `expect`
+  - `mokly-server` has four more production `expect` calls of the same
+    kind: `response.rs:66`, and `render_request.rs:183`, `:189`, and `:201`. The Mokly crates have about 115 production `expect`
     and 5 production `unwrap` calls in 66 files of 12 crates, and
     `mokly-test-support` has 14 more. Eight more production `expect` lines
     came after #284.

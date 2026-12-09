@@ -41,6 +41,7 @@
   unused viewer lookup operations. The review also found the
   `branchPointPaths` re-export above.
 - **Related:**
+  - [type-only-reexports-escape-export-audit.md](./type-only-reexports-escape-export-audit.md): the same audit, which that item makes stricter for type-only re-exports. Both wait for the user, who can answer them together.
   - [mokly-package-internal-export-audit.md](./mokly-package-internal-export-audit.md)
     extends the same ratchet to the Mokly package sources. Both items change
     the roots of one check.

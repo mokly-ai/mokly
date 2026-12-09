@@ -5,11 +5,11 @@
 - **Added:** 2026-12-02, from the branch
   `calummoore/comparison-copies-by-reference-nvrk`: a problem outside the
   scope that the options check of its plan found on 2026-12-01.
-- **Location:** `crates/mokly-model/src/versions.rs:15-16`,
+- **Location:** `crates/mokly-model/src/versions.rs`,
   `crates/mokly-model/src/typescript.rs:57`,
-  `crates/mokly-model/README.md:10-11` and `:198-199`,
-  `packages/frame/src/probe/schema.ts:112`, `:121`, and `:164`, and
-  `docs/protocol/mokly-format-versions.md:13`.
+  `crates/mokly-model/README.md:10-11` and `:210-211`,
+  `packages/frame/src/probe/schema.ts`, and
+  `docs/protocol/mokly-format-versions.md` (Version Inventory).
 - **Reason:** The branch that found it changes the comparison generation, not
   the version module or the frame probe.
 
@@ -23,14 +23,13 @@
   - **Version module:** `crates/mokly-model/src/versions.rs`, which holds
     format numbers of the Rust core as public constants.
 - **Background:**
-  - `crates/mokly-model/src/versions.rs:15-16` defines
+  - `crates/mokly-model/src/versions.rs` defines
     `pub const FRAME_PROBE_WIRE: u32 = 3;`, with the comment "Frame probe
     message envelope version."
-  - The wire version is 5. `packages/frame/src/probe/schema.ts` defines
-    `WIRE_VERSION` at line 112 and uses it as the default for `envelope` at
-    line 121 and `encodeMessage` at line 164.
-    `docs/protocol/mokly-format-versions.md:13` lists the frame probe wire
-    envelope as version 5.
+  - The wire version is 6. `packages/frame/src/probe/schema.ts` defines
+    `WIRE_VERSION` and uses it as the default for `envelope` and
+    `encodeMessage`. The version inventory lists the frame probe wire
+    envelope as version 6.
   - The dead-code checks of the `git-commit` skill, on 2026-12-02:
     - A search of the repository for `FRAME_PROBE_WIRE` finds only its
       definition.
@@ -40,7 +39,7 @@
       `crates/mokly-model/README.md` offers the crate to external receivers
       through a Git dependency, so an outside reader is in doubt.
     - `crates/mokly-model/README.md:10-11` says that the crate owns the
-      independent format numbers in `versions`, and lines 198-199 say that
+      independent format numbers in `versions`, and lines 209-210 say that
       `src/versions.rs` holds every one. No protocol doc names the constant.
   - On 2026-11-04, commit `7058b0dde` (#286) renamed `INSPECTOR_WIRE`, value
     2, to `FRAME_PROBE_WIRE`, value 3, with wire version 3. Commit
@@ -57,7 +56,7 @@
     marker version 2 as a literal. Nobody checked the owner and the value of
     each one.
 - **Problem:** `FRAME_PROBE_WIRE` says 3, while the frame probe wire is
-  version 5. No code reads the constant, so no test or check sees the
+  version 6. No code reads the constant, so no test or check sees the
   difference.
 - **Impact if no action:** A Rust reader or an external receiver that trusts
   the constant gets the wrong wire version. The next wire change leaves the
@@ -65,7 +64,7 @@
 - **Root question:** Where does the frame probe wire version live, so that
   it cannot disagree with the wire?
 - **Options:**
-  - **A.** Set `FRAME_PROBE_WIRE` to 5. It then agrees with the format
+  - **A.** Set `FRAME_PROBE_WIRE` to 6. It then agrees with the format
     inventory and the README. Nothing ties it to `schema.ts`, so a later
     wire change can leave it behind again, as #488 did. Effort: Small.
   - **B.** Delete `FRAME_PROBE_WIRE`, and say in
@@ -82,7 +81,9 @@
     `WIRE_VERSION`. `@mokly/frame` already depends on `@mokly/model`. One
     source then holds the number, and the exported constant stays. The Rust
     core becomes the source of a number that only TypeScript reads. Measure
-    the bundle after the import to check the 13,312-byte cap. Effort: Small.
+    the bundle after the import under the
+    [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
+    Effort: Small.
   - **D.** Do B for every constant that no Rust code reads, and state the
     rule in `crates/mokly-model/README.md`: `versions` holds only the
     numbers that the Rust core reads or writes. Delete each copy of a number

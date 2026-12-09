@@ -24,8 +24,10 @@ mod command_diagnostics;
 #[cfg(test)]
 #[path = "_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
+mod diagnostic_lines;
 mod entry;
 mod entry_build;
+mod entry_connect;
 mod entry_publish;
 mod entry_serve;
 mod interrupts;
@@ -49,6 +51,7 @@ mod serve_changes_native;
 mod serve_controls;
 mod serve_debounce;
 mod serve_delivery;
+mod serve_diagnostics;
 mod serve_eager;
 mod serve_eager_admission;
 mod serve_eager_adoption;
@@ -75,6 +78,7 @@ mod serve_keyboard_keys;
 #[cfg(unix)]
 mod serve_keyboard_unix;
 mod serve_lifecycle;
+mod serve_lifeline;
 mod serve_pool;
 mod serve_preparation;
 mod serve_progress;
@@ -86,6 +90,7 @@ mod serve_services;
 mod serve_shutdown;
 mod serve_signals;
 mod serve_state;
+mod serve_terminal;
 mod serve_timing;
 mod serve_trace;
 mod serve_trace_cache;

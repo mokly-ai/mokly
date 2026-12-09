@@ -14,7 +14,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: {{ (index $.Values $name).port }} }]
+      ports: [{ protocol: TCP, port: http }]
     {{- if eq $name "api" }}
     - from:
         - podSelector:

@@ -24,3 +24,4 @@
 - **Impact if no action:** Stable environments keep 0.14.0 publications that the current viewer cannot open, and the upload path stays unproven against real credentials.
 - **Needs:** The merged change, deploy access to each stable environment, and the dogfood publishing token.
 - **Done when:** Each stable environment runs an API and an app at Mokly 0.18.0 or later, holds a republished dogfood catalogue, the preview proof passed on a labelled pull request, and the runbook records the publish proof.
+- **Related:** [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md): the sixth step here runs the publish proof, which gets HTTP 426 until an npm release writes the formats that the deployed receiver reads.

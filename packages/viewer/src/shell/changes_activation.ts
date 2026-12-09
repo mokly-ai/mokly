@@ -25,7 +25,7 @@ export function changesActivation(
   )
     return route;
   // A row opens its own entry. The tree lists no variants, so a parent whose
-  // variants changed opens the parent, and Inspect marks the changed ones.
+  // variants changed opens the parent, whose Variants list marks them.
   const entry = route.view.target.entry;
   if (
     !context.changedEntries.includes(entry.path) ||
@@ -65,7 +65,7 @@ function selectionHasChangedRoute(
 }
 
 /**
- * Whether a link is a Changes row: a catalogue row, or a variant in Inspect's
+ * Whether a link is a Changes row: a catalogue row, or a variant in the
  * Variants list, because the catalogue lists no variants.
  */
 export function changesRow(

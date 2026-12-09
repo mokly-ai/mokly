@@ -11,6 +11,7 @@ import {
   expectFrameSource,
   NARROW_WINDOW,
   openInspectFold,
+  openPanelTab,
 } from "./workspace_actions.js";
 
 /**
@@ -73,6 +74,8 @@ for (const viewport of ["mobile", "desktop"] as const) {
     // The link selects its instance, which Inspect's Selection names.
     const selection = page.locator('[data-inspect-section="selection"]');
     await expect(selection).toContainText("Action");
+    // The switch stands in the Browse tab.
+    await openPanelTab(page, "Browse");
     const highlight = page.getByRole("switch", {
       name: "Highlight components",
       exact: true,
@@ -83,6 +86,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
     await expect(page.locator(".mbk-highlight-layer").first()).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
+    await openPanelTab(page, "Inspect");
     await selection.getByRole("link", { name: "Action", exact: true }).click();
     await expect(page.locator("#mb-main h2")).toHaveText("Action");
     requests.assert();

@@ -10,6 +10,8 @@
  * frame holds the selection.
  */
 
+import type { Ref } from "react";
+
 import {
   CanvasIcon,
   ChevronIcon,
@@ -86,6 +88,7 @@ export function FrameLabel({
   lightOnly,
   link,
   onSelect,
+  labelRef,
   selected,
   side,
   size,
@@ -97,6 +100,8 @@ export function FrameLabel({
   link: CanvasFrameLink | undefined;
   /** Receives each press of the name, which then is a button. */
   onSelect: (() => void) | undefined;
+  /** Receives the label. */
+  labelRef: Ref<HTMLElement> | undefined;
   /** Whether the frame holds the selection, which presses the name's button. */
   selected: boolean;
   side: CanvasFrameSide | undefined;
@@ -107,7 +112,7 @@ export function FrameLabel({
   // The spaces keep the parts apart in the caption's text; the flex layout
   // spaces them on screen.
   return (
-    <figcaption className="mbk-canvas-frame-label mbk-reset">
+    <figcaption className="mbk-canvas-frame-label mbk-reset" ref={labelRef}>
       <span className="mbk-canvas-frame-title mbk-reset">
         <CanvasIcon name={GLYPHS[kind]} size={12} />
         {side === undefined ? null : (

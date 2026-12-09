@@ -46,7 +46,7 @@ navigation is not modified and receives resource-only validation.
 
 The shared public-file confinement check is a minimum boundary, not permission
 to copy the whole repository. Prune entry trees, [inventoried](./mokly-source-protection.md#complete-source-inventory) sources, the
-configuration and the renderer module, inventoried source modules, dotfiles
+configuration and the renderer modules, inventoried source modules, dotfiles
 and dot directories, Git, dependency, and cache trees, the output directory,
 and the reservation paths for each selected closure file. Explicit HTTP(S) and
 data resources keep the resource policy and are not downloaded; a build that
@@ -74,7 +74,8 @@ file, the renderer and PostCSS modules, npm packages, `.git`, local environment 
 diagnostic summaries. The output's public-safe inventory is distinct from
 private comparison data.
 
-`mokly-viewer/index.json` and `mokly-viewer/entries/**` enter the same
+`mokly-viewer/index.json`, `mokly-viewer/entries/**` and
+`mokly-viewer/elements/**` enter the same
 collision-checked ownership and upload inventories as every other file,
 alongside `mokly-viewer/client/frame-probe.js`. The index is the public form
 of the catalogue model under the [catalogue contract](./mokly-catalogue.md).

@@ -20,13 +20,12 @@ use crate::error::ApiError;
 use super::enum_values::enum_values;
 use super::reason_data::REASON_DATA;
 
-/// The rpc-error envelope. `code` is one of rpc-error's fixed standard codes;
-/// upload refusals use HTTP 426 for unsupported versions, 408 for request
-/// deadlines and 410 for expired or closed attempts; `reason`
-/// is this API's stable kebab-case identifier for the condition, catalogued in
-/// docs/protocol/cloud/rest-api.md; `message` is client-safe; `request_id` correlates
-/// server diagnostics. `error` is one closed variant per `data` type, keyed by
-/// `reason`, and one variant without `data` for every other reason.
+/// The rpc-error envelope. `code` is one of rpc-error's fixed standard codes.
+/// Some reasons carry their own HTTP status in place of the status of their code.
+/// See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.
+/// `reason` is the API's stable kebab-case identifier for the condition. `message` is client-safe.
+/// `request_id` correlates server diagnostics. `error` has one closed variant per
+/// `data` type, keyed by `reason`, and one variant without `data` for every other reason.
 #[derive(Serialize, ToSchema)]
 #[serde(remote = "ErrorOutput", deny_unknown_fields)]
 struct Envelope {

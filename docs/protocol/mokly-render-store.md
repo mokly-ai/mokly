@@ -17,8 +17,9 @@ Changes. `build` and `publish` neither read nor write it, so static output and
 uploads render every document from sources. The store has no setting.
 
 A stored document keeps its exact bytes and every record that a fresh render
-keeps with it: the ownership tree, usage, resource evidence, instance
-identities, links, build warnings, and content type. The store keeps no
+keeps with it. These records include the ownership tree, usage, resource
+evidence, instance identities, links, build warnings, content type, and
+the [element map](./mokly-element-map.md) when present. The store keeps no
 description, fragment, live prop render, catalogue state, or Changes result.
 Decision: the store keeps the complete documents of Serve only. Stored
 descriptions were rejected, because a description depends on peers, the
@@ -40,18 +41,18 @@ The build identity covers:
 - the platform: the operating system and the architecture;
 - the build of the native core, so two builds at one Mokly version never share
   a document;
-- for a document with a sidecar render, the
+- for a document with a sidecar render, its sidecar inputs: the
   [toolchain identity](./mokly-sidecar-recipes.md#reuse-and-identity) of its
   generation and the compilation inputs that the document key does not cover,
   such as `jsconfig.json` candidates, `extends` targets, peer manifests, and
   the `tsconfig.json` and `package.json` candidates above the source root.
 
-A document without a sidecar render has no sidecar part. JavaScript source
-bytes are not part of the build identity, because the document key covers
-them, so an edit misses only the documents whose keys moved. The sidecar part
-is unknown when the compilation lacks the complete and stable reuse evidence
+A document without a sidecar render has no sidecar inputs. JavaScript source
+bytes are not in the build identity, because the document key covers them,
+so an edit misses only the documents whose keys moved. The sidecar inputs
+are unknown when the compilation lacks the complete and stable reuse evidence
 that the [bundle cache](./mokly-base-cache.md#stable-capture) needs. Serve then
-neither reads nor writes the documents that need that part. When Serve cannot
+neither reads nor writes the documents that need them. When Serve cannot
 read the native build identity, the store is off for the process, as after a
 store fault. The sides share stored documents one way, from the head to the
 base, under the
@@ -160,14 +161,14 @@ not measured memory.
 ## Entry Format
 
 An entry holds a bounded batch of complete documents. It names the entry
-format version 1, the Mokly version that wrote it, the SHA-256 digest of its
+format version 2, the Mokly version that wrote it, the SHA-256 digest of its
 payload, and the SHA-256 digest of each document. A reader rejects another
 format or Mokly version before it reads the payload. Before the store indexes
 an entry that this process did not write, it checks the size of the entry and
 the digest of its whole payload. Before it serves a document, it checks the
 digest of that document and that the entry is still the one that it indexed.
-A replaced entry is checked as a whole again. The payload is lossless: a read restores the exact bytes and
-every record of the document.
+A replaced entry is checked as a whole again. A read restores the exact
+bytes and every record of the document, including its element map.
 
 One durable receipt publishes the whole entry, after all of its data is
 durable, under the common rules. So a reader finds every document of an entry

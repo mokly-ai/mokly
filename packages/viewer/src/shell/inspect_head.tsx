@@ -1,7 +1,7 @@
 /**
- * The head of Inspect: the routed entry's title, its `Component` tag, its
- * change status and its description, then its Details rows in the order of
- * the shell design: Path, whose folder segments are breadcrumbs, Source,
+ * The entry's head: the routed entry's title, its `Component` tag,
+ * its change status and its description, then its Details rows in the order
+ * of the shell design: Path, whose folder segments are breadcrumbs, Source,
  * Story and Storybook of a stories entry, the address that a screen
  * declares, Moved from, Schemes, Changed views, Location, Variant of, Tags,
  * Related docs and Used by. The rationale follows in its own section. This
@@ -131,9 +131,9 @@ function DetailRows({
 }
 
 /**
- * Inspect's head of the routed entry, with its rationale after it. `aside`
- * holds what the head adds at its end, such as an embedded root's Dark
- * preview control of a document.
+ * The Browse tab's head of the routed entry, with its rationale after it.
+ * `aside` holds what the head adds at its end, such as an embedded root's
+ * Dark preview control of a document.
  */
 export function EntryInspectHead({
   aside,

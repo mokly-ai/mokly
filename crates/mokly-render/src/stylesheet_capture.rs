@@ -139,6 +139,10 @@ impl SourceTree for RecordingTree {
         self.inner.children(path)
     }
 
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
+        self.inner.non_native_paths(path)
+    }
+
     fn file_object(&self, path: &Path) -> Result<Option<String>> {
         self.inner.file_object(path)
     }

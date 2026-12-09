@@ -2,8 +2,8 @@
  * The removed sibling of a branch-point family on the host that runs it: a
  * parent, its primary variant, and a variant that the branch removed. The
  * sibling joins its resolved parent's Variants and Changes list, opens in the
- * comparison mode of its siblings, and names its base folders in Inspect's
- * head.
+ * comparison mode of its siblings, and names its base folders in the
+ * entry's head.
  */
 
 import { expect, type Page } from "@playwright/test";
@@ -39,7 +39,7 @@ export interface RemovedHead {
 }
 
 /**
- * Select one saved variant from Inspect's Variants, keeping the workspace
+ * Select one saved variant from the Variants list, keeping the workspace
  * mounted. In the compact layout Inspect stands in the panel's sheet.
  */
 async function selectVariant(page: Page, path: string): Promise<void> {
@@ -110,7 +110,7 @@ export async function removedSibling(
 /**
  * A parent that keeps its own Changes row opens itself from the unfiltered
  * list, and also while a search matches only its removed sibling, which keeps
- * the parent's row visible. The tree lists no variants, so Inspect's
+ * the parent's row visible. The tree lists no variants, so the
  * Variants list opens the sibling with its base folder titles. The helper
  * clears any earlier search first.
  */

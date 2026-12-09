@@ -90,10 +90,10 @@ fn prepared_bundle(context: &str) -> Call {
         params: Bundle {
             evaluation: None,
             entry_files: vec!["entry.ts".into()],
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             source_root: "/base".into(),
             configuration_directory: ".".into(),
             repository_roots: vec![],
@@ -105,8 +105,9 @@ fn prepared_bundle(context: &str) -> Call {
         plan: None,
         preparation: Some(PostcssPreparation {
             context: context.into(),
-            postcss: "postcss.mjs".into(),
+            modules: vec!["postcss.mjs".into()],
         }),
+        end_service: false,
     })
 }
 

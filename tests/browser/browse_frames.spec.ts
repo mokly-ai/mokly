@@ -27,7 +27,7 @@ test("the Frames filter's viewport toggles keep one column of canvas frames", as
   page,
 }) => {
   await page.goto(WELCOME);
-  // The Frames filter in Inspect holds the viewport toggles, each on at a
+  // The Frames filter holds the viewport toggles, each on at a
   // full page load.
   const filter = page.getByRole("group", { name: "Frames" });
   await expect(filter).toBeVisible();

@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/mokly-viewer.png" alt="The Mokly viewer. The catalogue tree is on the left. The Team members screen shows its desktop and mobile frames in light and dark. The Inspect panel on the right shows its path, source, tags, related docs, and variants." width="900">
+  <img src="./docs/assets/mokly-viewer.png" alt="The Mokly viewer. The catalogue tree is on the left, with Team members selected. The canvas shows the Team members screen in four frames: desktop and mobile, in light and dark. The right panel shows its Browse tab, with the screen's title, description, and Details rows, the reason for the screen, its comparison details, its variants, and the Frames filter." width="900">
 </p>
 
 Mokly is an open-source toolkit for turning product screens into a searchable

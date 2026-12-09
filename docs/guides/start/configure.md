@@ -17,6 +17,9 @@ uses `specs` as its source root.
 Mokly searches upward from the current directory for this file. Use
 `--config path/to/mokly.config.json` to select another JSON file.
 Filesystem paths in the configuration are relative to that file by default.
+A catalogue with several products, such as an app and a component library,
+lists them under `parts`. The paths of each part are relative to the part's
+base folder. See [Parts](/docs/authoring/config/#parts).
 
 ## Add another root
 

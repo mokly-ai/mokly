@@ -13,7 +13,7 @@ use crate::error::{AssetFailure, CssError};
 use crate::resolver::{ImportResolverMock, SourceResolver};
 use crate::types::{
     CssProcessorMock, IdentityProcessor, ProcessedCss, StylesheetBundler, StylesheetRoot,
-    ViteStylesheetFolder,
+    ViteRouteSetup, ViteStylesheetFolder,
 };
 
 fn root() -> StylesheetRoot {
@@ -23,6 +23,7 @@ fn root() -> StylesheetRoot {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     }
 }
 
@@ -77,48 +78,63 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
 }
 
 #[test]
-fn later_renderer_folder_routes_escape_only_rejected_segments() {
+fn later_renderer_routes_name_their_setup_and_escape_only_rejected_segments() {
     let compiler = compiler(&[("css/base.css", ".frame { color: red }")], false);
     let mut root = StylesheetRoot {
         path: "src/renderer.tsx".into(),
         local_css: false,
+        postcss: None,
         ..root()
     };
-    for (folder, prefix) in [
-        ("packages/ui/.storybook", "packages/ui/dot-storybook"),
+    let storybook = |folder: &str| ViteRouteSetup::Storybook(folder.into());
+    let app = |base: &str| ViteRouteSetup::App(base.into());
+    for (setup, prefix) in [
         (
-            "packages/@acme/ui/.storybook",
+            storybook("packages/ui/.storybook"),
+            "packages/ui/dot-storybook",
+        ),
+        (
+            storybook("packages/@acme/ui/.storybook"),
             "packages/x~4061636d65/ui/dot-storybook",
         ),
         (
-            "packages/my ui/.storybook",
+            storybook("packages/my ui/.storybook"),
             "packages/x~6d79207569/dot-storybook",
         ),
-        ("café/.storybook", "x~636166c3a9/dot-storybook"),
-        ("ui./.storybook", "x~75692e/dot-storybook"),
-        ("con/.storybook", "x~636f6e/dot-storybook"),
-        (".café/.storybook", "x~2e636166c3a9/dot-storybook"),
-        ("_ui/-web/.storybook", "_ui/-web/dot-storybook"),
+        (storybook("café/.storybook"), "x~636166c3a9/dot-storybook"),
+        (storybook("ui./.storybook"), "x~75692e/dot-storybook"),
+        (storybook("con/.storybook"), "x~636f6e/dot-storybook"),
         (
-            "node_modules/@acme/.storybook",
+            storybook(".café/.storybook"),
+            "x~2e636166c3a9/dot-storybook",
+        ),
+        (storybook("_ui/-web/.storybook"), "_ui/-web/dot-storybook"),
+        (
+            storybook("node_modules/@acme/.storybook"),
             "node_modules/@acme/dot-storybook",
         ),
         (
-            "node_modules/.mokly-roots/1/@acme/.storybook",
+            storybook("node_modules/.mokly-roots/1/@acme/.storybook"),
             "node_modules/dot-mokly-roots/1/@acme/dot-storybook",
         ),
         (
-            "node_modules/.mokly-roots/0/@acme/.storybook",
+            storybook("node_modules/.mokly-roots/0/@acme/.storybook"),
             "node_modules/dot-mokly-roots/0/x~4061636d65/dot-storybook",
         ),
+        (app("apps/site"), "apps/site/vite-app"),
+        (app("apps/my site"), "apps/x~6d792073697465/vite-app"),
+        (app(""), "x~/vite-app"),
     ] {
-        root.vite_folder = Some(ViteStylesheetFolder::PrefixedRenderer(folder.into()));
+        root.vite_folder = Some(ViteStylesheetFolder::PrefixedRenderer {
+            graph: "graph".into(),
+            setup: setup.clone(),
+        });
         let expected = format!("styles/{prefix}/src/renderer.tsx.css");
         let bundle = compiler.bundle(&root);
         assert_eq!(
             bundle.as_ref().ok().map(|bundle| bundle.route.as_str()),
             Some(expected.as_str()),
-            "{folder}: {bundle:?}"
+            "{setup:?}: {bundle:?}"
         );
     }
 }
@@ -135,10 +151,12 @@ fn later_renderer_folder_routes_reject_nonportable_module_paths() {
     };
     let root = StylesheetRoot {
         path: "src/my ui/renderer.tsx".into(),
-        vite_folder: Some(ViteStylesheetFolder::PrefixedRenderer(
-            "packages/ui/.storybook".into(),
-        )),
+        vite_folder: Some(ViteStylesheetFolder::PrefixedRenderer {
+            graph: "packages/ui/.storybook".into(),
+            setup: ViteRouteSetup::Storybook("packages/ui/.storybook".into()),
+        }),
         local_css: false,
+        postcss: None,
         ..root()
     };
     let error = compiler.bundle(&root).unwrap_err();

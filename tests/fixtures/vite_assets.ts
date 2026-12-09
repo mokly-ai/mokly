@@ -13,7 +13,7 @@ export const logoSvg =
 
 export async function viteAssetFixture(context: TestContext): Promise<string> {
   const root = await consumer(context, {
-    "mokly.config.json": '{"vite":true}',
+    "mokly.config.json": '{"compiler":"vite"}',
     "package.json": '{"private":true,"type":"module"}',
     "specs/gallery.mockup.ts": `
 import React from "react";

@@ -24,14 +24,15 @@ fn bundle() -> Call {
             entry_files: vec![],
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             source_root: "/repo".into(),
             configuration_directory: ".".into(),
             repository_roots: vec![],
             module_resolution: Default::default(),
         },
         capture: None,
+        end_service: false,
     })
 }
 

@@ -2,6 +2,7 @@
 
 use std::io::{self, BufWriter, Read, Write};
 use std::mem;
+use std::sync::Arc;
 
 use flate2::Compression;
 use flate2::bufread::ZlibDecoder;
@@ -24,11 +25,44 @@ pub(crate) struct Payload {
     pub(crate) tree: Vec<FlatNode>,
 }
 
-/// Immutable compressed tree/bytes with Rust metadata outside the codec.
+impl Payload {
+    pub(crate) fn capture(artifact: &Artifact, observer: Option<&dyn ExportObserver>) -> Self {
+        Self {
+            tree: artifact
+                .document
+                .as_ref()
+                .map_or_else(Vec::new, |document| {
+                    document_nodes::flatten_observed(&document.tree, observer)
+                }),
+        }
+    }
+
+    pub(crate) fn write(
+        &self,
+        artifact: &Artifact,
+        writer: &mut dyn Write,
+    ) -> Result<(usize, usize)> {
+        writer.write_all(&artifact.bytes).codec()?;
+        let tree_len = {
+            let mut counter = TreeWriter::new(writer);
+            postcard::to_io(self, &mut counter).codec()?;
+            counter.bytes
+        };
+        if let Some(elements) = &artifact.elements {
+            writer.write_all(elements).codec()?;
+        }
+        writer.flush().codec()?;
+        Ok((tree_len, self.tree.len()))
+    }
+}
+
+/// Immutable compressed document, tree, and map with Rust metadata outside the codec.
 pub struct EncodedView {
     pub(crate) payload: Box<[u8]>,
     pub(crate) bytes_len: usize,
     pub(crate) tree_len: usize,
+    /// Zero means the document has no element map.
+    pub(crate) elements_len: usize,
     pub(crate) record_count: usize,
     pub(crate) metadata: Metadata,
     pub(crate) metadata_bytes: usize,
@@ -40,7 +74,7 @@ impl EncodedView {
         let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
         let (tree_len, record_count) = {
             let mut writer = BufWriter::new(&mut encoder);
-            Self::write_payload(artifact, &mut writer)?
+            Payload::capture(artifact, None).write(artifact, &mut writer)?
         };
         Ok(Self::from_payload(
             artifact,
@@ -58,10 +92,10 @@ impl EncodedView {
         let metadata = Metadata::capture(artifact);
         let mut encoder = ZlibEncoder::new(Vec::new(), Compression::fast());
         let (tree_len, record_count, identity) = {
-            let mut writer = IdentityWriter::new(&mut encoder, artifact.bytes.len());
+            let mut writer = IdentityWriter::new(&mut encoder, artifact);
             let (tree_len, record_count) = {
                 let mut buffered = BufWriter::new(&mut writer);
-                Self::write_payload(artifact, &mut buffered)?
+                Payload::capture(artifact, None).write(artifact, &mut buffered)?
             };
             (tree_len, record_count, writer.finish(tree_len, &metadata)?)
         };
@@ -82,10 +116,10 @@ impl EncodedView {
     pub fn comparison_identity(artifact: &Artifact) -> Result<ContentIdentity> {
         let metadata = Metadata::capture(artifact);
         let mut sink = io::sink();
-        let mut writer = IdentityWriter::new(&mut sink, artifact.bytes.len());
+        let mut writer = IdentityWriter::new(&mut sink, artifact);
         let (tree_len, _) = {
             let mut buffered = BufWriter::new(&mut writer);
-            Self::write_payload(artifact, &mut buffered)?
+            Payload::capture(artifact, None).write(artifact, &mut buffered)?
         };
         writer.finish(tree_len, &metadata)
     }
@@ -95,7 +129,7 @@ impl EncodedView {
         artifact: &Artifact,
         writer: &mut BufWriter<ZlibEncoder<Vec<u8>>>,
     ) -> Result<Self> {
-        let result = Self::write_payload(artifact, writer);
+        let result = Payload::capture(artifact, None).write(artifact, writer);
         if result.is_err() {
             writer.flush().codec()?;
         }
@@ -109,23 +143,6 @@ impl EncodedView {
             record_count,
             None,
         ))
-    }
-
-    fn write_payload(artifact: &Artifact, writer: &mut dyn Write) -> Result<(usize, usize)> {
-        let payload = Payload {
-            tree: artifact
-                .document
-                .as_ref()
-                .map_or_else(Vec::new, |document| document_nodes::flatten(&document.tree)),
-        };
-        writer.write_all(&artifact.bytes).codec()?;
-        let tree_len = {
-            let mut counter = TreeWriter::new(writer);
-            postcard::to_io(&payload, &mut counter).codec()?;
-            counter.bytes
-        };
-        writer.flush().codec()?;
-        Ok((tree_len, payload.tree.len()))
     }
 
     pub(crate) fn from_payload(
@@ -144,6 +161,7 @@ impl EncodedView {
             payload,
             bytes_len: artifact.bytes.len(),
             tree_len,
+            elements_len: artifact.elements.as_deref().map_or(0, <[u8]>::len),
             record_count,
             metadata,
             metadata_bytes: artifact.document.as_ref().map_or(0, |document| {
@@ -152,7 +170,7 @@ impl EncodedView {
         }
     }
 
-    /// Encoded document and tree payload length.
+    /// Encoded document, tree, and map payload length.
     pub fn bytes(&self) -> usize {
         self.payload.len()
     }
@@ -167,14 +185,20 @@ impl EncodedView {
 
     /// Restore exact bytes and annotations without parsing authored HTML.
     pub fn restore(&self) -> Result<Artifact> {
-        let (bytes, tree) = restore_payload(
+        let RestoredPayload {
+            bytes,
+            tree,
+            elements,
+        } = restore_payload(
             &self.payload,
             self.bytes_len,
             self.tree_len,
             self.record_count,
+            self.elements_len,
         )?;
         Ok(Artifact {
             bytes,
+            elements,
             content_type: self.metadata.content_type.clone(),
             fragment: None,
             document: self.metadata.restore(tree),
@@ -182,13 +206,21 @@ impl EncodedView {
     }
 }
 
-/// Restore the shared payload of document bytes and trusted flat tree records.
+/// The decoded sections shared by both document restore paths.
+pub(crate) struct RestoredPayload {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) tree: Vec<Node>,
+    pub(crate) elements: Option<Arc<[u8]>>,
+}
+
+/// Restore document bytes, trusted flat tree records, and the optional map in one decode.
 pub(crate) fn restore_payload(
     payload: &[u8],
     bytes_len: usize,
     tree_len: usize,
     record_count: usize,
-) -> Result<(Vec<u8>, Vec<Node>)> {
+    elements_len: usize,
+) -> Result<RestoredPayload> {
     let mut decoder = ZlibDecoder::new(payload);
     let mut bytes = vec![0; bytes_len];
     decoder.read_exact(&mut bytes).codec()?;
@@ -210,15 +242,26 @@ pub(crate) fn restore_payload(
         }
         records
     };
+    let elements = if elements_len == 0 {
+        None
+    } else {
+        let mut map = vec![0; elements_len];
+        decoder.read_exact(&mut map).codec()?;
+        Some(map.into())
+    };
     if decoder.read(&mut [0]).codec()? != 0 || !decoder.get_ref().is_empty() {
         return Err(CodecInternalError::InvalidLength.into());
     }
-    Ok((bytes, document_nodes::restore(records)?))
+    Ok(RestoredPayload {
+        bytes,
+        tree: document_nodes::restore(records)?,
+        elements,
+    })
 }
 
 #[cfg(test)]
 #[path = "_tests_/document_codec_tests.rs"]
-mod document_codec_tests;
+pub(crate) mod document_codec_tests;
 
 #[cfg(test)]
 #[path = "_tests_/document_damage_tests.rs"]

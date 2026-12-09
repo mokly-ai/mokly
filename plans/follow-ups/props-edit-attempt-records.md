@@ -18,7 +18,7 @@
     drafts.
   - `examples/basic/specs/design/components/controls/parts/copy.ts`,
     `CONTROLS_COPY.failedSavedBody` and `CONTROLS_COPY.invalidSaved`.
-  - `docs/protocol/mokly-component-controls-design.md:50-62`, the rules of
+  - `docs/protocol/mokly-component-controls-design.md:55-67`, the rules of
     the edit states.
 - **Reason:** B changes the shared state shape of every Props edit state,
   beyond the later-edit states that the branch fixed.
@@ -136,6 +136,15 @@
     check, `keyboardStopViolations`. Under C here, the picture of Try again
     must take no keyboard stop. That item makes the check find an anchor
     without `href` that a `tabindex` makes focusable. No options conflict.
+  - [controls-design-names-retry.md](./controls-design-names-retry.md): the
+    same lines of `docs/protocol/mokly-component-controls-design.md`. That
+    item names the action Try again at line 65, so the rule that C here
+    quotes then says Try again in place of Retry. No options conflict.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
+    test file of D here. `tests/design_catalogue.test.ts` has 297 lines,
+    and the file-length gate fails it above 300, so the test of D needs
+    room. Under option D of that item, the check adds a row to a table of
+    design checks and no line to the test file. No options conflict.
 - **Recommendation:** B. One record per attempt sets the values, the sentence,
   and Try again of its views. So a new attempt cannot open the pending view of
   another attempt.

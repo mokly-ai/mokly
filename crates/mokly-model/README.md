@@ -18,6 +18,11 @@ depends on it. It has no internal crate dependency and performs no file IO.
 - Own the review result, change snapshot, in-memory comparison records, and
   removed-preview shape.
 - Generate the TypeScript declarations of the `@mokly/model` package.
+- Read and check element maps within the memory budget of one element
+  reference lookup.
+- Own the host origin rule that Serve's `--host-origin` option, the
+  `hostOrigin` of the link's exchange answer, and the origin check of the
+  `mkc-config` cloud configuration share.
 
 ## What This Crate Does
 
@@ -36,6 +41,9 @@ client use `Ownership::bytes` to serialize the marker. Both
 each other. The marker parser checks persisted ownership before an existing
 output directory can be replaced. The publication client reuses the finalized
 inventory and checks upload file-count and file-size limits.
+`output::semver::mokly_version` checks one `moklyVersion`: an exact SemVer of at
+most 255 UTF-8 bytes, with no bound on a numeric identifier. Upload metadata
+and the CLI version of the link both check with it.
 
 `Paths::insert_file` checks the portable path and the 64 MiB regular-file
 limit. It also rejects exact, case, and directory-prefix collisions with
@@ -81,6 +89,9 @@ The generated detail view also carries the optional `sameDocument` marker
 defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.md#entry-detail).
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
+
+The [element maps](./element-maps.md) page covers the checked map reader, its
+checks, and the memory budget of one element reference lookup.
 
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
@@ -131,7 +142,7 @@ actual-instance `implementation` reason does not alter own view states.
 
 `material` owns the catalogue, historical snapshot, props, instance, and slot digest preimages.
 `routes` owns Rust artifact routes and portable relative URL operations,
-including comparison generation, snapshot-side, and removed-preview paths.
+including element maps, comparison generations, snapshot sides, and removed previews.
 
 `inference::infer` builds a closed schema from one list of
 [complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A
@@ -149,6 +160,35 @@ rejects that value. Numeric options compare by value, so `1` and `1.0` count
 as the same value.
 `controls::with_bounds` supplies the narrowed schema for temporary prop checks.
 `runtime_diagnostic` carries expected runtime categories across adapters.
+
+`host_origin::HostOrigin` holds one valid host origin, under the rules of
+[the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
+Its `FromStr` parser is its only constructor. Serve's `--host-origin` option
+and the link check of the exchange answer both parse with it, so they admit
+the same values. The cloud crate `mkc-config` also parses the serialized form
+of each of five configured origins with it: the app, API, site, GitHub API and
+GitHub web origins. The parser refuses a value with one of three `HostOriginError`
+variants:
+
+- `Invalid`: the value is not `{scheme}://{host}[:{port}]` with a host, or it
+  is a `file:` origin, or it breaks another rule of the option, or its
+  serialized origin does not parse to itself.
+- `Wildcard`: the parsed host is `*` or holds `*`.
+- `Separator`: the parsed host holds `;` or `,`.
+
+The parser checks `*` before `;` and `,`. A value keeps only its serialized
+origin, such as `https://app.example` for `HTTPS://App.Example:443`. For
+`http`, `https`, `ws`, `wss`, and `ftp`, that is the ASCII serialization of
+the origin that the URL parser gives: the scheme and the host in lower case, a
+Unicode host in its `xn--` form, and no default port. For any other scheme,
+the URL parser gives an opaque origin. So the parser builds
+`{scheme}://{host}[:{port}]` from the parsed scheme, host, and port, with the
+host in ASCII lower case, because Chromium and WebKit send such a host in
+lower case. The parser then parses the serialized origin a second time with
+the same rule. It refuses the value with `Invalid` when that pass fails or
+gives another form, so each reader of the same version that parses a
+serialized origin gets the same origin back. `as_str` and `Display` give the
+serialized origin, and `Serialize` writes it as a plain JSON string.
 
 ## Quick Start
 
@@ -216,6 +256,10 @@ with the `test-support` feature in their dev-dependencies.
   private in-memory catalogue that the projection reads.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
+- [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
+  invocation, element, and entry source paths.
+- [`src/routes.rs`](./src/routes.rs) derives the element map path from a
+  document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
@@ -246,19 +290,30 @@ with the `test-support` feature in their dev-dependencies.
   the shared ownership marker.
 - [`src/output/paths.rs`](./src/output/paths.rs) defines `Paths`, the shared
   portable-path, collision, and file-size check.
+- [`src/output/semver.rs`](./src/output/semver.rs) provides `mokly_version`,
+  the `moklyVersion` rule of the upload manifest and the link.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate` and
   `catalogue_modules`, which return the declarations that
   `cargo xtask generate-types` writes.
 - [`src/shell.rs`](./src/shell.rs) provides `html`, the data-free shell stub
   that Serve and the static writer share.
+- [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
+  serialized host origin with its `FromStr` parser, and `HostOriginError`,
+  the three refusals of the parser.
+
+The [element maps](./element-maps.md#key-code) page names the entry points of
+the element map reader and its memory budget.
 
 ### Related Docs
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
+- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).
 - [Model package](../../docs/protocol/mokly-model-package.md).
 - [Static ownership](../../docs/protocol/mokly-export-ownership.md).
+- [Serve host origin option](../../docs/protocol/mokly-serve-host.md#the-option).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

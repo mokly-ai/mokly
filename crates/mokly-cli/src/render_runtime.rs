@@ -13,7 +13,7 @@ use mokly_cli::render_counts::CaptureCounts;
 use mokly_cli::static_build::Phases;
 use mokly_cli::version::VERSION;
 use mokly_compare::cache_types::Reporter;
-use mokly_compare::node_executable::{NodeExecutable, SystemNodeExecutable};
+use mokly_compare::node_executable;
 use mokly_graph::cache::{MemoryCache, RenderCache};
 use mokly_graph::error::Result;
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
@@ -30,10 +30,10 @@ use mokly_sidecar::pool_options::{Launch, PoolOptions, Recycling};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
-use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_runtime::{self, Reporting};
+use crate::diagnostic_lines::DiagnosticLines;
 
 /// Shared capacity for full artifacts and compact documents.
 const RENDER_CACHE_BYTES: usize = 256 * 1024 * 1024;
@@ -76,7 +76,7 @@ impl Services {
         cwd: &Path,
         repository: &Path,
         common: &Common,
-        diagnostics: Arc<dyn Diagnostics>,
+        diagnostics: Arc<dyn DiagnosticLines>,
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         reporting: Reporting,
@@ -109,10 +109,7 @@ impl Services {
             clock,
             Launch {
                 capture_durability: false,
-                node: SystemNodeExecutable.resolve().unwrap_or_else(|_| {
-                    env::var_os("MOKLY_NODE_EXECUTABLE")
-                        .map_or_else(|| PathBuf::from("node"), PathBuf::from)
-                }),
+                node: node_executable::selected(),
                 entry: sidecar_entry(cwd),
                 repository: repository.to_owned(),
                 version: VERSION.into(),
@@ -142,9 +139,10 @@ impl Services {
             capacity: Arc::new(PoolCaptureCapacity { pool: pool.clone() }),
         });
         let (workers, counts) = capture_reporting(workers, phases);
-        let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
+        let mut runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
+        runtime.end_service = one_shot;
         Ok(Self {
-            runtime,
+            runtime: Arc::new(runtime),
             pool,
             reporter,
             counts,
@@ -203,8 +201,8 @@ fn runtime(
     workers: Arc<dyn RenderWorkers>,
     cancellation: Arc<dyn Cancellation>,
     cache: Arc<dyn RenderCache>,
-) -> Arc<Runtime> {
-    Arc::new(Runtime::new(
+) -> Runtime {
+    Runtime::new(
         tree.clone(),
         tree,
         Arc::new(SystemPhysicalInputs),
@@ -216,7 +214,7 @@ fn runtime(
         }),
         VERSION.into(),
         None,
-    ))
+    )
 }
 
 fn sidecar_entry(cwd: &Path) -> PathBuf {

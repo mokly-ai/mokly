@@ -12,7 +12,7 @@ import { openPanelTab } from "./workspace_actions.js";
 const BASE_NAME = "fixture-base";
 /** The branch-point sentence starts so. */
 const BRANCH_POINT = "Compared with the branch point";
-/** The details' branch-point sentence, which Inspect shows. */
+/** The details' branch-point sentence, which the Browse tab shows. */
 export const BASE = `${BRANCH_POINT} on ${BASE_NAME}.`;
 /**
  * The Compared rail's version before, which names the branch point in the
@@ -69,10 +69,10 @@ export const INSPECTOR_VIEWPORTS = [
 
 /**
  * The tab of the right panel that holds an entry's comparison details: its
- * Changes tab where the entry has one, and Inspect, after its head,
+ * Changes tab where the entry has one, and the Browse tab, after its head,
  * otherwise.
  */
-export type DetailsTab = "Changes" | "Inspect";
+export type DetailsTab = "Changes" | "Browse";
 
 /**
  * Expect the Changes tab to name the branch point in its Compared rail, in
@@ -96,7 +96,7 @@ export async function expectRailBase(
 /**
  * Show the comparison details that the data attribute `mark` names in `tab`,
  * opening the compact layout's panel sheet, and return them. They hold one
- * Comparison details heading. In Inspect they start with the branch-point
+ * Comparison details heading. In the Browse tab they start with the branch-point
  * sentence `base`, and an index without a base has none: pass `null`. In
  * Changes the Compared rail names the branch point in place of the sentence.
  */
@@ -123,14 +123,14 @@ async function showDetails(
 
 /**
  * Show the comparison details of a screen or a component without a Changes
- * tab, which Inspect holds after its head, and return them. They start with
+ * tab, which the Browse tab holds after its head, and return them. They start with
  * the branch-point sentence `base`; pass `null` for an index without a base.
  */
 export function openEvidence(
   page: Page,
   base: string | null = BASE,
 ): Promise<Locator> {
-  return showDetails(page, "data-workspace-evidence", "Inspect", base);
+  return showDetails(page, "data-workspace-evidence", "Browse", base);
 }
 
 /**
@@ -150,7 +150,7 @@ export function openChangesEvidence(
 
 /**
  * Show a whole page's comparison details in `tab` and return them: Changes
- * for a page that the Changes filter lists, and Inspect for any other page.
+ * for a page that the Changes filter lists, and the Browse tab for any other page.
  */
 export function openPageEvidence(
   page: Page,

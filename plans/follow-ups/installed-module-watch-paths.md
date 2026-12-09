@@ -29,7 +29,7 @@
   `crates/mokly-render/src/stylesheet_watch.rs:14`,
   `crates/mokly-css/src/watch_inputs.rs:8`,
   `crates/mokly-watch/src/stylesheet_inputs.rs:6`,
-  `packages/mokly/src/sidecar/vite-graph.ts:48`, and
+  `packages/mokly/src/sidecar/vite-graph.ts:142`, and
   `crates/mokly-cli/tests/serve_js/watch_tests.rs:60`.
 - **Reason:** The stylesheet resolution fix of 2026-11-20 changes only CSS
   watch inputs, and this work changes JavaScript watch inputs outside its
@@ -175,7 +175,7 @@
     root or a nested `node_modules` directory to that directory, also outside
     the repository.
   - The Vite adapter names an installed module in the same way. `viteGraph`,
-    at `packages/mokly/src/sidecar/vite-graph.ts:48`, names the child of a
+    at `packages/mokly/src/sidecar/vite-graph.ts:142`, names the child of a
     package in a configured package root
     `node_modules/.mokly-roots/1/fixture-native/child.mjs`. `stamp` and
     `finish` keep that name, and `Plan::resolution` joins it to the
@@ -369,6 +369,14 @@
     list. Its option C watches a setup file that no dependency directory
     admits, outside the repository. The fix that lands second must keep the
     dependency admission of E and that watch.
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same Serve
+    test and the same manifest. When the fixture writes
+    `installed/node_modules/fixture-native/package.json` just before Serve
+    starts, Serve rebuilds once more after its first build, with the warm
+    worker and the old `Before`. Since 2026-12-07 the test waits for the
+    document text `>After</h1>`. Each watch-only case of option E must also
+    wait for the text `After`, not only for a new revision, unless that item
+    lands first.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

@@ -6,8 +6,8 @@
   `conductor/rust-rebuild-150-base-install-scripts-and-managers`. The
   investigation of `plans/follow-ups/rich-base-diagnostics-width.md` found it
   outside that item.
-- **Location:** `crates/mokly-cli/src/entry.rs:43` to line 46, and
-  `docs/protocol/mokly-terminal-output.md:52` to line 53.
+- **Location:** `crates/mokly-cli/src/entry.rs:64` to line 67, and
+  `docs/protocol/mokly-terminal-output.md:56` to line 57.
 - **Reason:** The code is older than the branch that found it, and the
   problem lies outside the item that the investigation checked.
 
@@ -17,20 +17,20 @@
   - **Rich mode:** the terminal output for an interactive terminal, or for
     `MOKLY_OUTPUT=rich`, also through a pipe. Plain mode prints full lines.
   - **Width rule:** the paragraph at
-    `docs/protocol/mokly-terminal-output.md:52` to line 60. It cuts each rich
+    `docs/protocol/mokly-terminal-output.md:56` to line 62. It cuts each rich
     line at the terminal width and exempts only recovery lines: the hint line
     of each rich error and each recovery path.
 - **Background:**
   - The width rule starts: "Rich lines are bounded by stdout's positive
     `columns` value, or 80 columns when unavailable."
-  - `crates/mokly-cli/src/entry.rs:43` to line 46 sets the width from
+  - `crates/mokly-cli/src/entry.rs:64` to line 67 sets the width from
     `terminal_size()` of the `terminal_size` crate 0.4.4. It uses 80 when the
     call returns nothing or zero.
   - `terminal_size()` checks stdout, then stderr, then stdin, and returns the
     size of the first stream that is a terminal. Its source is
     `src/unix.rs:9` to line 19 of that crate.
   - The same page also covers forced-rich output through a pipe, at
-    `docs/protocol/mokly-terminal-output.md:75` to line 77. It says that such
+    `docs/protocol/mokly-terminal-output.md:79` to line 80. It says that such
     output keeps its starting line and its durable completion lines
     observable and deterministic.
   - In debug builds, `test_faults::columns` in
@@ -60,6 +60,10 @@
 - **Wider fix:** None. One place in `entry.rs` sets the width for every rich
   line, so A fixes each line. C is wider, but it changes the width rule.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/rich-base-diagnostics-width.md`: the same
+  width rule. That item decides which rich lines skip the bound. This item
+  decides which width bounds a rich line. A change of the rule for one item
+  must keep the other item true.
 - **Recommendation:** A. It makes the code follow the width rule in force,
   so forced-rich output into a pipe always uses 80 columns.
 - **Action:** fix after merge, apply A, because this product bug lies outside

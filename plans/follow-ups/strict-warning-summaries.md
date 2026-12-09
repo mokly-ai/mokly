@@ -41,7 +41,7 @@
     and [Publish](../../docs/protocol/mokly-export.md#publish).
   - `docs/protocol/mokly-runtime.md:103`, `docs/protocol/mokly-package.md:92`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:349-350`, and
+  - `examples/basic/specs/design/library/README.md:228-229`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:19-20`, which says that
     warnings must be fixed in source under `--strict`.
   - The CLI help in `crates/mokly-cli/src/grammar.rs:111` and `:137`. The
@@ -60,6 +60,16 @@
 - **Wider fix:** None. The `documentation` skill already requires one home
   for a rule and summaries that agree with it.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: the same
+    paragraph of `docs/protocol/mokly-package.md`, and the same kind of
+    problem, a short summary that disagrees with the rule that it sums up.
+    That item corrects the count "`serve` and `build` are the two verbs." at
+    line 91, the sentence before the summary at line 92. Neither item waits
+    for the other.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
+    and its task change the options table of
+    `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

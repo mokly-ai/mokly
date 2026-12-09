@@ -33,7 +33,7 @@ const CHANGED_PAGE = {
 
 test("a changed document shows its status and each stylesheet once in the right panel", () => {
   const markup = renderPage(createCatalogue(published(CHANGED_PAGE, CHANGED)));
-  // The entry bar, the section on the canvas and Inspect's head in the right
+  // The entry bar, the section on the canvas and the entry's head in the right
   // panel each name the page.
   assert.deepEqual(status(markup), ["Changed", "Changed", "Changed"]);
   assert.equal(markup.split(CHANGED_SECTION).length, 2, markup);

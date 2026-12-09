@@ -53,19 +53,14 @@ const EXEMPT_SURFACES = new Map<string, string>();
  * Control surfaces that keep a decorative hairline, each named as the audit
  * names a rule, by its sheet and selector, with the reason that exempts it.
  * Each entry must be reached by the control-edge audit, so a future control
- * cannot quietly inherit the exemption. A kept hairline that a state draws,
- * such as a pressed instance's in the component tree, is exempt from the
- * marked-boundary audit too: the state shows through its fill and its accent
- * text.
+ * cannot quietly inherit the exemption. A kept hairline that a state draws
+ * is exempt from the marked-boundary audit too: the state shows through its
+ * fill and its accent text.
  */
 const EXEMPT_CONTROL_SURFACES = new Map([
   [
     "packages/ui/src/tag-chip/tag-chip.css .mbk-chip",
     "the user kept the shipped border on 2026-10-30",
-  ],
-  [
-    'packages/ui/src/instance-tree/instance-tree.css .mbk-instance-select[aria-pressed="true"], .mbk-instance-tree a.mbk-instance-select[aria-current="true"]',
-    "the user kept the shipped border on 2026-10-31",
   ],
 ]);
 
@@ -87,7 +82,6 @@ const AUDITED_BOUNDARIES = [
   "design-library/panels/compare-modes.css .cv-mode[aria-current]",
   "packages/ui/src/appearance-selector/appearance-selector.css .mbk-appearance:hover",
   "packages/ui/src/controls-panel/controls-panel.css .mbk-control-alert",
-  'packages/ui/src/instance-tree/instance-tree.css .mbk-instance-select[aria-pressed="true"], .mbk-instance-tree a.mbk-instance-select[aria-current="true"]',
   "packages/ui/src/tag-chip/tag-chip.css .mbk-chip.tag.active",
 ];
 

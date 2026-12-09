@@ -34,9 +34,14 @@ function documentFixture(): Document {
   } as unknown as Document;
 }
 
-function response(url: string, body: BodyInit = "<p>Snapshot</p>"): Response {
+function response(
+  url: string,
+  body: BodyInit = "<p>Snapshot</p>",
+  status = 200,
+): Response {
   const value = new Response(body, {
     headers: { "content-type": "text/html" },
+    status,
   });
   Object.defineProperty(value, "url", { value: url });
   return value;
@@ -247,4 +252,26 @@ test("failed entries are removed and comparison failures keep their copy", async
     CURRENT,
   );
   assert.equal(fetches, 2);
+});
+
+test("a rejected snapshot response cancels its unread body", async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array([60]));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const loader = createSnapshotPresentationLoader(
+    GENERATION,
+    "comparison",
+    { kind: "live" },
+    environment(async () => response(BEFORE, body, 404)),
+  );
+  await assert.rejects(loader.load(BEFORE, new AbortController().signal), {
+    message: "The comparison is unavailable.",
+  });
+  assert.equal(cancelled, true);
 });

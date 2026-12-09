@@ -50,7 +50,9 @@
     copies of the project's JavaScript and CSS setup. That decision chose no
     URL rule. Under the adapter, Mokly applies none of its own
     `moduleResolution.aliases`, and the adapter page rejects a second alias
-    source, at `docs/protocol/mokly-vite-adapter.md:226`.
+    source, at `docs/protocol/mokly-vite-adapter.md:212`
+    ([Replaced Settings](../../docs/protocol/mokly-vite-adapter.md#replaced-settings):
+    "Rejected: no warning, a `config-invalid` failure, and ...").
   - The esbuild path keeps relative-only `url()` values. There, Mokly's
     `moduleResolution.aliases` apply only to `@import`
     (`docs/protocol/mokly-imported-styles.md:111`,
@@ -99,7 +101,7 @@
     the URL and asks for a path relative to the stylesheet. Add the rule to
     `docs/protocol/mokly-vite-adapter-styles.md`, the row to
     `docs/protocol/mokly-imported-styles-errors.md`, and a sentence to
-    `docs/guides/authoring/vite.md:110`. Cost: projects must change each
+    `docs/guides/authoring/vite.md:223`. Cost: projects must change each
     aliased `url()`, although their own Vite build accepts it. A bare alias
     key that delivers a decoy file today then fails. That is a new build
     error, so the user must approve it. Effort: Small.
@@ -127,7 +129,7 @@
     - For a URL without an importer, such as a URL of a composed rule, apply
       the alias step only.
     - State the rule on the adapter styles page, and change the `url()`
-      sentence at `docs/guides/authoring/vite.md:110`.
+      sentence at `docs/guides/authoring/vite.md:223`.
     - Test an `@` alias, a bare alias key with a decoy file at the relative
       path, and a bare package URL. Test them in a top-level and in a nested
       plain CSS file, and with the lightningcss transformer.
@@ -149,7 +151,9 @@
     for an alias entry with a `customResolver`
     (`node_modules/vite/dist/node/index.d.ts:34`), and for
     `resolve.tsconfigPaths`. It also breaks the decision that Mokly keeps no
-    copy of the setup, at `docs/protocol/mokly-vite-adapter.md:201`.
+    copy of the setup, at `docs/protocol/mokly-vite-adapter.md:182`
+    ([Replaced Settings](../../docs/protocol/mokly-vite-adapter.md#replaced-settings):
+    "Decision: the setup replaces these settings, so ...").
   - Keep the relative rule with a guide note only. A is better on every
     point, because with a note alone a bare alias key still delivers a decoy
     file in silence.

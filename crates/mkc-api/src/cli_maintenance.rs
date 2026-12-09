@@ -7,7 +7,7 @@ use mkc_api::error::{ApiErrorResultExt, Result};
 use mkc_api::maintenance::factory::{
     PublicationMaintenanceFactory, SystemPublicationMaintenanceFactory,
 };
-use mkc_api::maintenance::github;
+use mkc_api::maintenance::{connect, github};
 use mkc_auth::prune::{AuthPruner, Pruner, Retention};
 use mkc_auth::runtime;
 use mkc_config::maintenance::{
@@ -22,7 +22,7 @@ use mkc_store_pg::runtime::SystemRuntime;
 
 /// Native operator commands that do not load serving configuration.
 pub(crate) trait MaintenanceRunner {
-    /// Prune expired authentication records and finished builds.
+    /// Prune authentication records, finished builds and connect records past their retention windows.
     fn prune(&self) -> Result<()>;
     /// Prune expired OAuth flows and terminal webhook deliveries.
     fn prune_github(&self) -> Result<()>;
@@ -68,13 +68,26 @@ impl MaintenanceRunner for SystemMaintenanceRunner {
             "authentication records pruned"
         );
         let builds: &dyn BuildMaintenance = &DatabaseBuildMaintenance {
-            transactions: Arc::new(StoreTransactions { store }),
+            transactions: Arc::new(StoreTransactions {
+                store: store.clone(),
+            }),
             runtime: Arc::new(runtime::SystemRuntime),
         };
         let builds = builds
             .prune(settings.build_seconds)
             .context("prune finished builds")?;
         tracing::info!(builds, "build records pruned");
+        let connect: &dyn connect::ConnectPruner = &connect::ConnectPrune {
+            store,
+            runtime: Arc::new(runtime::SystemRuntime),
+            retention: Duration::from_secs(u64::from(settings.link_seconds)),
+        };
+        let connect::PruneReport {
+            codes,
+            links,
+            replicas,
+        } = connect.prune().context("prune connect records")?;
+        tracing::info!(codes, links, replicas, "connect records pruned");
         Ok(())
     }
 

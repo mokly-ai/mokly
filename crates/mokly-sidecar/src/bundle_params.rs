@@ -27,18 +27,20 @@ pub struct Bundle {
     pub evaluation: Option<String>,
     /// Entry module files.
     pub entry_files: Vec<String>,
-    /// Optional consumer renderer module as a repository-relative path without `.` or `..` segments.
-    pub renderer: Option<String>,
+    /// The parts of the configuration, in configuration order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub parts: Vec<BundlePart>,
     /// Repository-relative stories files in compile order.
     pub stories_files: Vec<String>,
+    /// The part of each entry module and stories file, as its position in `parts`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub file_parts: BTreeMap<String, usize>,
     /// Authored story use naming props. Omission selects the default order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub instance_name_props: Option<Vec<String>>,
-    /// Repository-relative Storybook folder of each stories file.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(optional, as = "Option<_>")]
-    pub storybook_folders: BTreeMap<String, String>,
     /// Consumer resolution policy.
     pub module_resolution: ModuleResolution,
     /// Source checkout or extracted base root.
@@ -49,20 +51,38 @@ pub struct Bundle {
     pub repository_roots: Vec<String>,
 }
 
+/// One part of the configuration, with the settings that its compile and its
+/// renders need.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BundlePart {
+    /// Optional consumer renderer module of the part, as a repository-relative
+    /// path without `.` or `..` segments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub renderer: Option<String>,
+    /// The effective Storybook folder of the part, as a repository-relative
+    /// path: the folder that its `storybook` field names, or `.storybook` in its
+    /// base folder. The sidecar checks whether the folder exists. The stories
+    /// files of the part get the preview of this folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub storybook: Option<String>,
+    /// The base folder of the part, as a repository-relative path without `.`
+    /// or `..` segments, and empty for the repository root. Under the Vite
+    /// adapter, a part whose Storybook folder does not exist compiles with the
+    /// app setup of this folder.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(optional, as = "Option<String>")]
+    pub dir: String,
+}
+
 /// Setup inputs needed by both JavaScript and stylesheet compilation.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ViteSetupInputs {
     /// Repository files named by rebuild rules, in path order.
     pub rebuild_files: Vec<String>,
-    /// Repository-relative Storybook folders in root configuration order.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(optional, as = "Option<Vec<String>>")]
-    pub storybook_folders: Vec<String>,
-    /// JavaScript entry files and the Storybook folders of their discovered roots.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
-    pub entry_folders: BTreeMap<String, String>,
     /// Optional setup file relative to this side's source root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

@@ -23,15 +23,16 @@ pub(super) fn bundle(generation: &str) -> Call {
             source_root: "/head".into(),
             configuration_directory: ".".into(),
             entry_files: vec![generation.into()],
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             stories_files: vec![],
             instance_name_props: None,
-            storybook_folders: Default::default(),
             repository_roots: vec![],
             module_resolution: Default::default(),
             evaluation: None,
         },
         capture: None,
+        end_service: false,
     })
 }
 

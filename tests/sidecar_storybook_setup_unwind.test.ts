@@ -44,9 +44,9 @@ async function setupFixture(context: TestContext, projectHook: string) {
     bundleParams({
       sourceRoot: root,
       entryFiles: [],
-      renderer: null,
+      parts: [{ storybook: ".storybook" }, { storybook: "next/.storybook" }],
       storiesFiles: [projectStory, nextStory],
-      storybookFolders: { [nextStory]: "next/.storybook" },
+      fileParts: { [projectStory]: 0, [nextStory]: 1 },
     }),
   );
   await sidecar.call("cssModules", { generation, classMaps: {} });

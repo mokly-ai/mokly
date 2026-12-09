@@ -1,0 +1,43 @@
+# Status lines of one link spend API CPU
+
+- **Severity:** Medium (estimate: one link keeps at most about one task of one replica busy, and no data leaks). **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, outside the scope of that review. The pacing option is option G of the check of finding 520, here option C.
+- **Location:**
+  - The status task of the API: `State::receive_status` and `State::read_status` in `crates/mkc-api/src/connect/link/status.rs`, and the count of ignored values in `crates/mkc-api/src/connect/link/status_unusable.rs`.
+  - The reader of `mokly-link`: `StatusLines::read` and `poll_read` in `crates/mokly-link/src/host/status.rs`, and `StatusLine::decode` in `crates/mokly-link/src/wire/status.rs`.
+  - The rules: the sections "Status Channel" and "Limits" of `docs/protocol/mokly-connect-link.md`, at `:179-189` and `:222-239`.
+- **Reason:** The review found the problem in code that its fixes did not change, and no production link opens before the agents panel starts branch sandboxes.
+
+- **Terms:**
+  - **Link:** the connection that `mokly connect` holds from a machine to the API with one link token from the connect exchange. The machine opens an outbound WebSocket that carries one HTTP/2 connection. After a close, it opens a new socket with the same link token.
+  - **Status channel:** a stream that the host opens on the link, on which the machine sends one JSON object per line: its `serve` state, its `branch`, and `goodbye`. One link holds at most one status channel.
+  - **Ignored line:** a status line that the host cannot use: a line that fails to parse or fails its field rules, a line over 4 KiB, a line of an unknown type, or a `serve` line of an unknown state.
+- **Background:**
+  - The API reads the status channel of each socket in `State::read_status`. It calls `StatusLines::read` in a loop, as fast as the lines arrive. When the channel ends, `State::receive_status` opens a new one after a backoff from 1 second.
+  - Fix commit `f93468c10` bounded the log of this path. `UnusableStatus` counts the ignored lines of one socket. It writes one warning at the first one and one line with the count when the task ends.
+  - HTTP/2 flow control bounds the bytes that wait unread. It does not bound the number of lines in those bytes. One line feed is already an ignored line, so a 16 KiB data frame can hold 16,384 lines.
+  - `poll_read` decodes each line. A line of an unknown type passes in silence inside `poll_read`, because a newer machine can send it. A `serve` line of an unknown state also passes in silence, in `decode_serve` of `crates/mokly-link/src/wire/status.rs`. So the API does not see or count these lines.
+  - A usable `serve` or `branch` line costs the same decode, and `State::read_status` also pushes it to the queue of pending values. The link page says that the latest line of each type gives the current value, and that a host can miss values between two lines of a type. A normal machine sends a line only when its state or its branch changes.
+  - The link page lets a host read slowly. The section "Status Channel" says at `:188-189`: "Decision: current values, not each change, so that a slow host neither delays the machine nor grows its memory." The section "Limits" says at `:234`: "Decision: a window for each stream, so that a slow reader slows only its own stream."
+- **Problem:** A holder of a valid link token can make the host read, decode and count status lines with no bound on their rate. So one link can keep the CPU of its status task busy on one API replica. Nobody measured the CPU use.
+- **Impact if no action:** A tenant with a link token, or a faulty CLI release, can take CPU from the other links and requests of the replica. Each replica holds up to 14 links by default.
+- **Root question:** How does the host bound the work that one link's status lines cost, without a refusal that the link page does not state?
+- **Options:**
+  - **A.** Change nothing. The log is already bounded, and the parse of one line costs little. Cost: the CPU of one task stays open to each link. Effort: Small.
+  - **B.** Reset the status stream after a fixed count of ignored lines in a window. Cost: it adds a rejection that no requirement states, so it needs the user. The host opens the channel again after its backoff of 1 second or more, so the work drops only by that backoff. Effort: Medium.
+  - **C.** Pace the status reader of each socket. After a fixed number of lines in one second, the reader waits until that second ends. HTTP/2 flow control then stops the machine. The count includes every line: the usable lines, the ignored lines, and the lines that pass in silence, so `StatusLines` must count them itself or give them to its caller. A usable line needs no own pass, because the host keeps only the latest value of each type, and the link page lets a host miss values. Set the number far above the lines that a normal machine sends. Add tests with a paused clock. The link page lets a host read slowly, so C adds no refusal. Cost: a clock in the reader, and a change of the host API of `mokly-link`. Effort: Medium.
+- **Left out:**
+  - A close of the socket after ignored lines. B is better on every point, because the machine dials again at once, and each new socket costs the host a claim and a release, each a notifying commit, as `plans/follow-ups/connect-link-writes-flood-notifying-commits.md` says.
+  - A budget type that every peer-caused cost of a link uses. It is larger than one reader needs, and C is the same pace for this path.
+  - A trust in the machine to send few lines. It fails the goal, because the host must not trust the machine that it defends against.
+- **Wider fix:** C. It bounds the work of each socket at any line rate, for each later status rule, with no new refusal.
+- **Previous examples:** `plans/follow-ups/refused-relay-ticks-flood-the-hub-log.md` records a flood by peer-driven events on the live hub. Commit `e7c798589` backed off the reconnects of the relay sender.
+- **Related:**
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same status path. It bounds the database writes that status values cause. C bounds the work before those writes.
+  - `plans/follow-ups/refused-relay-ticks-flood-the-hub-log.md`: the same class, peer-driven work with no bound, on another path.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link. It sizes the memory of each link on one replica, and C changes only CPU.
+  - `plans/follow-ups/connect-link-capacity-does-not-grow.md`: a weak link. Its option D raises the links of one replica from 14 to about 70, so more links share the CPU of a replica that one link can take.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. It records how a program on the machine can read the link token that a flood needs.
+- **Recommendation:** C. It bounds the CPU of each link, and it adds no refusal, because the link page already lets a host read slowly.
+- **Action:** fix after merge, apply C, because no production link opens before the agents panel starts branch sandboxes, and C needs no answer: it adds no gate or refusal and no rule for hosts.

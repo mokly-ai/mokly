@@ -6,12 +6,14 @@ use std::result;
 use std::sync::Arc;
 
 use internal_error::InternalError;
+use mokly_model::host_origin::HostOrigin;
 use thiserror::Error;
 use url::Url;
 
 use crate::billing::{BillingConfigProvider, BillingEnvironmentConfig, BillingSettings};
 use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
+use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
@@ -73,6 +75,8 @@ pub struct Settings {
     pub database_url: String,
     /// API listening address.
     pub bind: SocketAddr,
+    /// Internal screen listener and per-process link capacity.
+    pub connect: ConnectSettings,
     /// Canonical application origin for CORS and links.
     pub app_origin: String,
     /// Admit the privileged desktop origin alongside the public application.
@@ -185,6 +189,7 @@ impl ConfigProvider for EnvironmentConfig {
             trusted_proxies: self.proxies()?,
             database_url,
             bind,
+            connect: self.connect_settings()?,
             app_origin,
             desktop_client: self.desktop_client()?,
             api_origin,
@@ -202,6 +207,10 @@ impl ConfigProvider for EnvironmentConfig {
 }
 
 /// Validate an exact origin, allowing HTTP only on loopback when the deployment permits it.
+///
+/// The serialized origin must also pass the shared host origin rule, [`HostOrigin`]. The rule
+/// reads the serialized origin, not the raw value, so a trailing `/`, an empty port, and
+/// spaces or line breaks around the value stay valid.
 pub fn validate_origin(value: &str, http_loopback: bool, key: &'static str) -> Result<String> {
     let url = match Url::parse(value) {
         Ok(url) => url,
@@ -218,7 +227,11 @@ pub fn validate_origin(value: &str, http_loopback: bool, key: &'static str) -> R
     {
         return Err(Error::Invalid(key));
     }
-    Ok(url.origin().ascii_serialization())
+    let origin = url.origin().ascii_serialization();
+    match origin.parse::<HostOrigin>() {
+        Ok(_) => Ok(origin),
+        Err(_) => Err(Error::Invalid(key)),
+    }
 }
 
 #[cfg(test)]

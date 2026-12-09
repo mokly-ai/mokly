@@ -158,6 +158,9 @@ impl SourceTree for SourceSnapshot {
         directories.insert(path.into(), children.clone());
         Ok(children)
     }
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
+        self.source.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         Ok(self.read_shared(path)?.to_vec())
     }

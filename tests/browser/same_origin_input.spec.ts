@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
@@ -17,23 +17,38 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => fixture?.close());
 
+async function expectNoFrameNavigation(page: Page, click: () => Promise<void>) {
+  const destinations = await page
+    .locator("#frame")
+    .evaluateHandle((frame: HTMLIFrameElement) => {
+      const urls: string[] = [];
+      frame.contentWindow!.navigation.addEventListener("navigate", (event) => {
+        urls.push(event.destination.url);
+      });
+      return urls;
+    });
+  try {
+    await click();
+    expect(await destinations.jsonValue()).toEqual([]);
+  } finally {
+    await destinations.dispose();
+  }
+}
+
 test("a local pick consumes a link before its click callback ends picking", async ({
   page,
 }) => {
   await mountLocalFrame(page, fixture);
-  // Direct adapter calls arrange a pick and observe its native input event.
+  // Direct adapter calls arrange a pick and attach the later listeners.
   const evidence = await page.evaluateHandle(
     async (key) => {
       const state = window as unknown as FrameTestWindow;
       const frame = document.querySelector<HTMLIFrameElement>("#frame")!;
-      const evidence: { click: MouseEvent | null; bubbled: number } = {
-        click: null,
-        bubbled: 0,
-      };
+      const evidence = { captured: 0, bubbled: 0 };
       frame.contentWindow!.addEventListener(
         "click",
-        (event) => {
-          evidence.click = event;
+        () => {
+          evidence.captured++;
         },
         true,
       );
@@ -50,16 +65,13 @@ test("a local pick consumes a link before its click callback ends picking", asyn
     fixture.usage.instances.find(({ id }) => id === "linked")!.key,
   );
   try {
-    await page
-      .frameLocator("#frame")
-      .getByRole("link", { name: "Open Action" })
-      .click();
-    expect(
-      await evidence.evaluate(({ click, bubbled }) => ({
-        prevented: click?.defaultPrevented,
-        bubbled,
-      })),
-    ).toEqual({ prevented: true, bubbled: 0 });
+    await expectNoFrameNavigation(page, () =>
+      page
+        .frameLocator("#frame")
+        .getByRole("link", { name: "Open Action" })
+        .click(),
+    );
+    expect(await evidence.jsonValue()).toEqual({ captured: 0, bubbled: 0 });
     expect(
       await page.evaluate(() =>
         (window as unknown as FrameTestWindow).frameEvents
@@ -86,11 +98,11 @@ test("local listener errors reach the host unchanged and later listeners receive
       const failure = new Error("Local click listener failed");
       const evidence: {
         errors: unknown[];
-        click: MouseEvent | null;
+        captured: number;
         delivered: string[];
       } = {
         errors: [],
-        click: null,
+        captured: 0,
         delivered: [],
       };
       window.addEventListener("error", (event) => {
@@ -100,8 +112,8 @@ test("local listener errors reach the host unchanged and later listeners receive
       const frame = document.querySelector<HTMLIFrameElement>("#frame")!;
       frame.contentWindow!.addEventListener(
         "click",
-        (event) => {
-          evidence.click = event;
+        () => {
+          evidence.captured++;
         },
         true,
       );
@@ -123,20 +135,22 @@ test("local listener errors reach the host unchanged and later listeners receive
     fixture.usage.instances.find(({ id }) => id === "linked")!.key,
   );
   try {
-    await page
-      .frameLocator("#frame")
-      .getByRole("link", { name: "Open Action" })
-      .click();
+    await expectNoFrameNavigation(page, () =>
+      page
+        .frameLocator("#frame")
+        .getByRole("link", { name: "Open Action" })
+        .click(),
+    );
     expect(
       await evidence.evaluate(({ evidence, failure }) => ({
         sameError:
           evidence.errors.length === 1 && evidence.errors[0] === failure,
-        prevented: evidence.click?.defaultPrevented,
+        captured: evidence.captured,
         delivered: evidence.delivered,
       })),
     ).toEqual({
       sameError: true,
-      prevented: true,
+      captured: 0,
       delivered: ["throwing", "recording"],
     });
     expect(

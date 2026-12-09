@@ -1,0 +1,22 @@
+---
+source: crates/mokly-cli/src/_tests_/grammar_tests.rs
+expression: serve_help
+---
+Serve the catalogue and comparisons; watch by default
+
+Usage: mokly serve [OPTIONS]
+
+Options:
+      --config <CONFIG>          Configuration JSON path; otherwise search upward
+  -v, --version                  Show the installed package version
+      --base <BASE>              Comparison base ref; overrides review.base (default origin/main)
+      --base-install-scripts     Run lifecycle scripts during base dependency installation
+      --no-base-install-scripts  Keep lifecycle scripts disabled during base dependency installation
+      --sidecars <SIDECARS>      Sidecar count; defaults to MOKLY_SIDECARS or the core count
+      --debug-timings            Write timing JSON to stderr and select plain output
+      --port <PORT>              Starting port, 0 through 65535 (default 4173)
+      --host-origin <ORIGIN>     Let one host page origin read and frame the catalogue
+      --watch                    Watch source files (the default)
+      --no-watch                 Serve one snapshot without watching files
+      --open                     Open the catalogue after its URL is ready
+  -h, --help                     Print help

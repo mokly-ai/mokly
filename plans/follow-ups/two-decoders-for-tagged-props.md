@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the branch `calummoore/sidecar-cheaper-instance-props-i3ej`, review round 2, the split-off wider fix of finding 3, "Hand-written tag visitors repeat a derived enum".
-- **Location:** `crates/mokly-sidecar/src/draft_props.rs` and `crates/mokly-sidecar/src/draft_props_values.rs`, the one-pass decoder. `crates/mokly-sidecar/src/usage.rs:57`, the `deserialize_with` attribute on `InstanceDraft.props`. `crates/mokly-sidecar/src/lib.rs:26-27`, the two `mod` lines. `crates/mokly-sidecar/README.md:668-671`, which describes and links `draft_props.rs`. `crates/mokly-model/src/wire_props.rs:62-78`, the derived `Deserialize` of `ComponentWireValue`.
+- **Location:** `crates/mokly-sidecar/src/draft_props.rs` and `crates/mokly-sidecar/src/draft_props_values.rs`, the one-pass decoder. `crates/mokly-sidecar/src/usage.rs:57`, the `deserialize_with` attribute on `InstanceDraft.props`. `crates/mokly-sidecar/src/lib.rs:26-27`, the two `mod` lines. `crates/mokly-sidecar/README.md:678-681`, which describes and links `draft_props.rs`. `crates/mokly-model/src/wire_props.rs:62-78`, the derived `Deserialize` of `ComponentWireValue`.
 - **Reason:** The branch that added the one-pass decoder kept the derived `Deserialize` of `ComponentWireValue` out of its scope, because the public record readers use it, so one decoder for every reader needs a branch of its own.
 
 - **Source:** Review.
@@ -25,7 +25,7 @@
 - **Impact if no action:** A later change of the tag rules must edit both decoders, and nothing finds a drift between them. Each new reader of tagged props picks one of the two.
 - **Root question:** How does Mokly decode tagged props with one decoder for every reader?
 - **Options:**
-  - **A.** Move the one-pass decoder into a hand-written `Deserialize` of `ComponentWireValue` in `mokly-model`, which keeps the derived `Serialize` and the generated TypeScript. Remove the `deserialize_with` attribute, the two sidecar files, and their two `mod` lines, and update `crates/mokly-sidecar/README.md:668-671`, whose link would otherwise break `tests/markdown_links.test.ts`. Keep each accepted form, each value, and the final error text of each path, and keep the tests of `wire_props_decode_tests.rs` passing. Effort: Medium.
+  - **A.** Move the one-pass decoder into a hand-written `Deserialize` of `ComponentWireValue` in `mokly-model`, which keeps the derived `Serialize` and the generated TypeScript. Remove the `deserialize_with` attribute, the two sidecar files, and their two `mod` lines, and update `crates/mokly-sidecar/README.md:678-681`, whose link would otherwise break `tests/markdown_links.test.ts`. Keep each accepted form, each value, and the final error text of each path, and keep the tests of `wire_props_decode_tests.rs` passing. Effort: Medium.
   - **B.** Keep two decoders, and add a property test that compares them on generated inputs. A test for the class needs the user's approval, and the workspace has no `proptest` dependency. Effort: Medium.
   - **C.** Change nothing. Effort: Small.
 - **Left out:** A new wire format, such as serde's adjacently tagged form, changes the bytes of every record and the published contract, so it fails the goal.

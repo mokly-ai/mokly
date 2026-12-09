@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::types::StylesheetRoot;
 use mokly_css::vite;
@@ -40,28 +41,41 @@ impl StylesheetAttempt {
     }
 }
 
+/// The stylesheet compiler of one side and the key of its records. The PostCSS modules
+/// of all parts share the one PostCSS context of the attempt.
 pub(crate) fn attempt(
     runtime: &Runtime,
     config: &ResolvedConfig,
     side: &SideInputs,
 ) -> StylesheetAttempt {
+    let vite = match config.compiler() {
+        CompilerName::Mokly => false,
+        CompilerName::Vite => true,
+    };
     let tree = sources::reader(runtime, config, side);
     let resolution = resolution(side);
+    let modules: BTreeMap<_, _> = config
+        .modules
+        .postcss_modules
+        .iter()
+        .flatten()
+        .map(|module| (module.clone(), config.postcss_setting(module)))
+        .collect();
     let mut settings = format!(
         "{:?}:{:?}:{:?}:{:?}:{resolution:?}:{:?}:{:?}",
         config.render_key_settings(),
-        (&config.modules.renderer, &config.modules.postcss),
-        config.postcss().map(|_| &side.source_root),
+        (&config.modules.renderers, &config.modules.postcss_modules),
+        (!modules.is_empty()).then_some(&side.source_root),
         side.module_resolution,
         dependency_roots(side),
         side.repository_roots
     );
-    if config.vite() {
+    if vite {
         settings.push_str(":vite:");
         settings.push_str(&side.source_root.to_string_lossy());
         settings.push_str(&format!(":{:?}", side.vite_inputs));
     }
-    let postcss = config.postcss().filter(|_| !config.vite()).map(|module| {
+    let postcss = (!vite && !modules.is_empty()).then(|| {
         let released = {
             let mut cache = runtime
                 .css
@@ -85,7 +99,7 @@ pub(crate) fn attempt(
             inventory_tree: runtime.inventory_tree.clone(),
             root: config.repo_root.clone(),
             side: side.clone(),
-            module,
+            modules,
             cache: runtime.css.clone(),
             turns: Turns::default(),
             module_digests: Default::default(),
@@ -103,12 +117,10 @@ pub(crate) fn attempt(
         side: side.clone(),
         deferred_sources: Some(tree.clone()),
     };
-    let compiler: Arc<dyn RootCompiler> = if config.vite() {
-        let transform = ViteStylesheets::new(runtime, config, side);
-        settings.push_str(&format!(":{:?}", transform.standalone_roots()));
+    let compiler: Arc<dyn RootCompiler> = if vite {
         Arc::new(ViteRootCompiler {
             base,
-            transform: Arc::new(transform),
+            transform: Arc::new(ViteStylesheets::new(runtime, config, side)),
         })
     } else {
         Arc::new(base)
@@ -121,7 +133,7 @@ pub(crate) fn attempt(
         runtime.styles.clone(),
     )
     .with_head(runtime.head_styles.clone().unwrap_or_default());
-    let compiler = Arc::new(if config.vite() {
+    let compiler = Arc::new(if vite {
         compiler.with_vite_env(runtime)
     } else {
         compiler
@@ -163,6 +175,7 @@ pub(crate) fn scan_roots<'a>(
                 excluded: BTreeSet::new(),
                 vite_folder: None,
                 local_css: false,
+                postcss: None,
             })
         })
         .collect()

@@ -1,5 +1,5 @@
 /**
- * The Inspect tab of the right panel: its body, its sections, and its folded
+ * A tab body of the right panel: the body, its sections, and its folded
  * sections. A section has a head that names it, with its count where one is
  * known. A folded section is a native disclosure whose summary names the
  * section and its count, so it opens and closes without a script; it keeps
@@ -18,7 +18,7 @@ export {
   type InspectVariant,
 } from "./inspect-head.js";
 
-/** The body of Inspect, which sets its sections in Inspect's type. */
+/** The body of a panel tab, which sets its sections in the panel's type. */
 export function InspectPanel({ children }: { children?: ReactNode }) {
   return <div className="mbk-inspect mbk-reset">{children}</div>;
 }
@@ -45,7 +45,7 @@ function SectionTitle({
 }
 
 /**
- * One section of Inspect. Its head names it, or holds `heading` in its
+ * One section of a panel tab. Its head names it, or holds `heading` in its
  * place, such as the Selection section's chip; `label` then names the
  * section for assistive technology.
  */
@@ -85,7 +85,7 @@ export function InspectSection({
 }
 
 /**
- * A folded section of Inspect: a native disclosure whose summary names the
+ * A folded section of a panel tab: a native disclosure whose summary names the
  * section and its count where one is known, such as Props, Usage and
  * Components. It starts closed unless `initiallyOpen` says otherwise.
  */

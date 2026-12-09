@@ -9,12 +9,14 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { expectMarkedLayer, layersHead } from "./layers_actions.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
   openVariant,
   DOCUMENT_FRAME,
   openInspectFold,
+  openPanelTab,
 } from "./workspace_actions.js";
 
 /** Hold the first read of one entry detail; later reads continue. */
@@ -58,7 +60,10 @@ test("Usage shows Loading usage until the detail arrives, then the complete list
     )
     .click();
   await expect.poll(() => detail.held.length).toBe(1);
-  await expect(mainHeading(page, "Action")).toBeVisible();
+  // Inspect stays selected, so the Browse tab's title is mounted and hidden.
+  await expect(
+    mainHeading(page, "Action", { includeHidden: true }),
+  ).toHaveCount(1);
   const usage = await openInspectFold(page, "usage");
   await expect(usage).toHaveText("Loading usage…");
   await expect(page.locator("[data-mokly-stage] [role=status]")).toHaveText(
@@ -101,11 +106,12 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
   expect(detail.reads()).toBe(1);
 
   // The variant set read the sibling's detail with this route, so choosing
-  // the sibling in Inspect reads neither its own detail nor the parent's
-  // again. The catalogue lists no variants, so Inspect chooses it.
+  // the sibling in Variants reads neither its own detail nor the parent's
+  // again. The catalogue lists no variants, so Variants chooses it.
   const sibling = await holdDetail(page, "example/components/action/disabled");
   await openVariant(page, "Disabled");
   await expect(mainHeading(page, "Action")).toBeVisible();
+  await openPanelTab(page, "Inspect");
   await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
   expect(sibling.reads()).toBe(0);
   expect(detail.reads()).toBe(1);
@@ -126,7 +132,7 @@ test("an instance deep link selects its instance once the destination detail arr
   await link.click();
   await expect.poll(() => detail.held.length).toBe(1);
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
-  await expect(await openInspectFold(page, "components")).toHaveText(
+  await expect(layersHead(page)).toContainText(
     "Waiting for the component preview.",
   );
 
@@ -136,9 +142,7 @@ test("an instance deep link selects its instance once the destination detail arr
   await expect(
     page.locator('[data-inspect-section="selection"]'),
   ).toContainText("View details");
-  await expect(
-    page.locator(`[data-instance-key="${instance}"]`),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expectMarkedLayer(page, "Action · details");
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
 });
 
@@ -175,7 +179,8 @@ test("use-case and page frames load and navigate while usage and resource eviden
     /\/view\/example\/screens\/details\/\?fragment=details$/u,
   );
   await expect(mainHeading(page, "Details")).toBeVisible();
-  await expect(await openInspectFold(page, "components")).toContainText(
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toContainText(
     "Component inspection is unavailable for this view.",
   );
 

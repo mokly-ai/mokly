@@ -4,17 +4,17 @@ import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { REMOVED_SCREENS } from "../../parts/nav_data.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { WelcomeBrowse } from "../parts/inspect_welcome.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 /**
- * The catalogue in the Changes filter with Welcome selected on Inspect. A
- * row keeps the right panel's tab, so the rows of the Example tour, the
- * moved Invoice and the removed Farewell open theirs on Inspect. On a phone,
- * the catalogue sheet is open over the Welcome frame.
+ * The catalogue in the Changes filter with Welcome selected on Browse. A row
+ * keeps the right panel's tab, so the rows of the Example tour, the moved
+ * Invoice and the removed Farewell open theirs on Browse. On a phone, the
+ * catalogue sheet is open over the Welcome frame.
  */
 function Catalogue({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -32,8 +32,9 @@ function Catalogue({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.catalogue}
       entry={entry}
-      panel={<WelcomeInspect />}
+      panel={<WelcomeBrowse />}
       sheet="catalogue"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.welcome}
     >
