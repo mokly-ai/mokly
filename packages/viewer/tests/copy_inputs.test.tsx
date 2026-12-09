@@ -108,6 +108,8 @@ test("a frame click gives the first copy before the runtime check passes, and th
   assert.deepEqual(host.outline(), FIRST);
   check.resolve();
   await act(flush);
+  // The click names the later copy, which holds the clicked element, so the
+  // selection moves to that copy.
   await host.click(4);
   assert.deepEqual(host.outline(), LATER);
 });

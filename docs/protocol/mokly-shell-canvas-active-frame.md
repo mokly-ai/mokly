@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: The Layers tree and the element selection are not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element selection and keeps the frame active after an Escape that steps up the selection.
+Status: The Layers tree is not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers rows that make their frame active.
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.

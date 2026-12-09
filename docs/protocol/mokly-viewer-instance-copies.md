@@ -1,6 +1,6 @@
 # Instance Copies
 
-Status: A Layers row and the hover outline give no copy yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the press on a Layers row, which gives its copy and scrolls the frame's page to it. [Milestone 8](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the hover outline, which shows the copy that a click there would give.
+Status: A Layers row gives no copy yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the press on a Layers row, which gives its copy and scrolls the frame's page to it.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines the copies of an instance, the copy that a selection keeps, and what
@@ -50,6 +50,27 @@ element, the parent element of the place that the
 gives the first copy. So does a click that carries no element, such as a click
 before the runtime check passes or in a frame without element details. The
 hover outline shows the copy that a click at that point would give.
+
+The [click rule](./mokly-viewer-element-selection.md#clicks) compares a click
+with the selected component as a place: the chosen copy of a selected
+instance, or the copy that holds a selected element. A click names its copy
+when a copy holds the clicked element, when only one copy lies directly in
+that element, or when the key has one copy. A click that names another copy
+of that instance selects that copy first, as a click on another component
+does, and the next click there selects an element of it. A click that names
+no copy counts by its key alone, so a click that gives the first copy only as
+the fallback above never moves the selection to another copy. While Highlight
+components is on, the place plays no part: each click selects its component.
+The hover outline shows what such a click would select.
+
+Decision of the element inspection orchestrator on 2026-12-08: a click on
+another place of the selected instance selects that place first, because the
+outlines, Escape, and the chip of a selected element already use the chosen
+copy, and a click on another component also selects that component first. A
+key rule, under which a click on another copy counts as a click on the
+selected component and a reader reaches that copy only through Escape, was
+rejected. So were a place rule for a selected instance only, and a rule under
+which a fallback copy can move the selection.
 
 The marked row and the opened path of the Layers tree, the outlines on the
 canvas, the scroll of the frame's page, and

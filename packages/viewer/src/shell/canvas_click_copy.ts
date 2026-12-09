@@ -1,23 +1,34 @@
 /**
- * The copy that a canvas click gives an instance with copies: the copy of
- * the key that holds the clicked element, by the element's owner region and
- * the range parents. Else the first copy of the key that lies directly in
- * that element, whose nearest enclosing element it is. Else the first copy.
- * A click without an element, or on a frame without a checked map, gives the
- * first copy. The hover outline shows the copy that a click at that point
- * would give.
+ * The copy that a canvas click gives an instance with copies, and whether the
+ * click names that copy. The click names the copy of the key that holds the
+ * clicked element, by the element's owner region and the range parents, else
+ * the one copy of the key that lies directly in that element, whose nearest
+ * enclosing element it is. Otherwise the copy is a fallback: the first of
+ * several copies that lie directly in the clicked element, else the first
+ * copy, as for a click without an element or on a frame without a checked
+ * map. A key with one copy gives that copy. `canvasClickSelection` gives this
+ * copy to the instance that a click selects, and only a copy that the click
+ * names moves the selection to another copy of its instance, so the hover
+ * outline shows the copy that a click at that point would give.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
 
 import { copyParent, regionElements } from "./copy_elements.js";
-import { readyFrameRanges } from "./frame_instances.js";
-import type {
-  ShellFrameRegistry,
-  ShellFrameSession,
-} from "./frame_registry.js";
 import { holdingRanges, rangeIndex } from "./holding_component.js";
 import { copiesOf } from "./instance_copies.js";
+
+/** The copy that a canvas click gives an instance. */
+export interface ClickCopy {
+  /** The range id `r-n` of the copy, or none for a key without copies. */
+  copy: string | undefined;
+  /**
+   * Whether the click names the copy: the copy holds the clicked element, it
+   * is the one copy that lies directly in that element, or the key has one
+   * copy. Otherwise the copy is a fallback.
+   */
+  named: boolean;
+}
 
 /** The copy that a canvas click gives an instance. */
 export function clickCopy({
@@ -32,34 +43,21 @@ export function clickCopy({
   /** The frame's checked map, while it has element details. */
   map: ElementMapV1 | undefined;
   ranges: readonly ComponentRangeRecord[];
-}): string | undefined {
+}): ClickCopy {
   const copies = copiesOf(ranges, key);
   // A key with one copy gives that copy, so a hover reads no map for it.
-  if (copies.length < 2) return copies[0];
+  if (copies.length < 2) return { copy: copies[0], named: copies.length === 1 };
   const region = element === undefined ? undefined : map?.rows[element]?.[3];
-  if (!map || element === undefined || region === undefined) return copies[0];
+  if (!map || element === undefined || region === undefined)
+    return { copy: copies[0], named: false };
   for (const holder of holdingRanges(ranges, region ?? undefined))
-    if (holder.key === key) return holder.id;
+    if (holder.key === key) return { copy: holder.id, named: true };
   const elements = regionElements(map, ranges);
-  const direct = copies.find((copy) => {
+  const direct = copies.filter((copy) => {
     const index = rangeIndex(copy);
     return index !== undefined && copyParent(map, elements, index) === element;
   });
-  return direct ?? copies[0];
-}
-
-/** The copy that a click on a frame's session gives, with its checked map. */
-export function clickedCopy(
-  registry: ShellFrameRegistry | undefined,
-  session: ShellFrameSession,
-  key: string,
-  element: number | undefined,
-): string | undefined {
-  const state = registry?.elements.getState(session);
-  return clickCopy({
-    element,
-    key,
-    map: state?.kind === "ready" ? state.map : undefined,
-    ranges: readyFrameRanges(session),
-  });
+  return direct.length === 1
+    ? { copy: direct[0], named: true }
+    : { copy: direct[0] ?? copies[0], named: false };
 }

@@ -3,30 +3,20 @@ import "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
-import { createRef } from "react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
-import {
-  CanvasSelection,
-  canvasSelectionBoxes,
-} from "../src/canvas-selection/canvas-selection.js";
 import {
   InspectSelection,
   type InspectSelectionState,
 } from "../src/inspect-selection/inspect-selection.js";
-import { SelectionPill } from "../src/selection-pill/selection-pill.js";
+
+import { assertSameElement } from "./dom-assertions.js";
 
 test("with nothing selected the section says how to select", () => {
   render(<InspectSelection selection={{ kind: "none" }} />);
   assert.equal(
     screen.getByRole("region", { name: "Selection" }).textContent,
-    "SelectionClick an element on a frame to see its props.",
+    "SelectionClick an element on a frame to inspect it.",
   );
 });
 
@@ -82,6 +72,14 @@ test("a selected instance shows its component, frame, props, size, box model and
     section.textContent ?? "",
     /src\/components\/action\/action\.mokly\.tsx$/u,
   );
+  const source = section.querySelector(".mbk-inspect-source");
+  assert.ok(source);
+  assert.deepEqual(
+    [...source.querySelectorAll(".mbk-inspect-source-part")].map(
+      (part) => part.textContent,
+    ),
+    ["src/", "components/", "action/", "action.mokly.tsx"],
+  );
 });
 
 test("a selected frame shows its size, variant and scheme", () => {
@@ -127,18 +125,25 @@ test("while element details load, a plain note stands directly below the head in
       frame: "Mobile · Light",
       props: [{ name: "label", value: '"View details"' }],
     },
+    element: {
+      kind: "element",
+      classes: ["firna-view"],
+      frame: "Mobile · Light",
+      holder: { kind: "instance", id: "primary", title: "Action" },
+      tag: "a",
+    },
   } as const satisfies Record<string, InspectSelectionState>;
   for (const [name, selection] of Object.entries(states)) {
-    render(<InspectSelection elementDetailsLoading selection={selection} />);
+    render(<InspectSelection elementDetails="loading" selection={selection} />);
     const section = screen.getByRole("region", { name: "Selection" });
     const note = within(section).getByText("Loading element details…");
     assert.equal(note.tagName, "P", name);
     // The section's head is its one heading, and the note follows it.
     assert.equal(note.previousElementSibling?.tagName, "H3", name);
-    assert.equal(note.closest("[aria-live], [role=status]"), null, name);
+    assertSameElement(note.closest("[aria-live], [role=status]"), null, name);
     cleanup();
     render(<InspectSelection selection={selection} />);
-    assert.equal(
+    assertSameElement(
       screen.queryByText("Loading element details…"),
       null,
       name + " without loading",
@@ -147,98 +152,39 @@ test("while element details load, a plain note stands directly below the head in
   }
 });
 
-test("an instance's selection draws eight handles, its name and size, and its redline", () => {
-  const { container, rerender } = render(
-    <CanvasSelection
-      border={1}
-      box={{ x: 20, y: 40, width: 112, height: 30 }}
-      kind="instance"
-      name="Action"
-      padding={10}
-      size={{ width: 112, height: 30 }}
-    />,
-  );
-  const selection = screen.getByRole("img", {
-    name: "Action selected, 112 by 30",
-  });
-  assert.equal(selection.querySelectorAll("[data-at]").length, 8);
-  assert.equal(selection.textContent, "Action112 × 3010");
-  assert.equal(selection.style.getPropertyValue("--mbk-selection-x"), "20");
-  assert.equal(
-    container.querySelector(".mbk-canvas-selection-pad")?.getAttribute("style"),
-    "--mbk-selection-border: 1; --mbk-selection-padding: 10;",
-  );
-  // Without a left padding there is nothing to measure.
-  rerender(
-    <CanvasSelection
-      box={{ x: 0, y: 0, width: 40, height: 20 }}
-      kind="instance"
-      name="Action"
-      padding={0}
-      size={{ width: 40, height: 20 }}
-    />,
-  );
-  assert.equal(container.querySelector(".mbk-canvas-selection-pad"), null);
-});
-
-test("a frame's selection draws its corners and its size, and no name", () => {
+test("on a frame without element details, a plain note stands directly below the head with an instance selected, and in no other state", () => {
+  const line = "Element details aren’t available for this frame.";
   render(
-    <CanvasSelection
-      kind="frame"
-      name="Disabled · Light"
-      size={{ width: 148, height: 86 }}
+    <InspectSelection
+      elementDetails="unavailable"
+      selection={{
+        kind: "instance",
+        component: { title: "Toolbar" },
+        frame: "Mobile · Light",
+        props: [{ name: "title", value: '"Welcome"' }],
+      }}
     />,
   );
-  const selection = screen.getByRole("img", {
-    name: "Disabled · Light selected, 148 by 86",
-  });
-  assert.equal(selection.querySelectorAll("[data-at]").length, 4);
-  assert.equal(selection.textContent, "148 × 86");
-});
-
-test("the pill names the selection's component, first prop and padding, and opens the sheet", () => {
-  let opened = 0;
-  render(
-    <SelectionPill
-      component="Action"
-      onOpen={() => (opened += 1)}
-      padding={10}
-      prop={{ name: "label", value: '"View details"' }}
-    />,
-  );
-  const pill = screen.getByRole("button", {
-    name: 'Action label "View details" padding 10',
-  });
-  fireEvent.click(pill);
-  assert.equal(opened, 1);
-});
-
-test("the selection's reader gives the boxes of its outline and its handles, and none of a tag that the canvas hides", () => {
-  const selection = createRef<HTMLDivElement>();
-  render(
-    <CanvasSelection
-      box={{ x: 0, y: 0, width: 120, height: 26 }}
-      kind="instance"
-      name="Action"
-      ref={selection}
-      size={{ width: 120, height: 26 }}
-    />,
-  );
-  assert.ok(selection.current);
-  const box = (top: number) => () =>
-    ({ top, bottom: top + 8, height: 8, width: 8 }) as DOMRect;
-  selection.current.getBoundingClientRect = () =>
-    ({ top: 200, bottom: 250, height: 50, width: 120 }) as DOMRect;
-  // The handles show; the tags, which the canvas hides below 60% zoom, have
-  // no box, as happy-dom gives each element by default.
-  const handles = selection.current.querySelectorAll<HTMLElement>(
-    ".mbk-canvas-selection-handle",
-  );
-  handles.forEach((handle, index) => {
-    handle.getBoundingClientRect = box(196 + index);
-  });
-  assert.deepEqual(
-    canvasSelectionBoxes(selection.current).map(({ top }) => top),
-    [200, 196, 197, 198, 199, 200, 201, 202, 203],
-  );
+  const section = screen.getByRole("region", { name: "Selection" });
+  const note = within(section).getByText(line);
+  assert.equal(note.tagName, "P");
+  assert.equal(note.previousElementSibling?.tagName, "H3");
+  assertSameElement(note.closest("[aria-live], [role=status]"), null);
+  cleanup();
+  const others = [
+    { kind: "none" },
+    {
+      kind: "frame",
+      scheme: "Light",
+      size: { width: 148, height: 86 },
+      variant: "Draft",
+    },
+  ] as const satisfies readonly InspectSelectionState[];
+  for (const selection of others) {
+    render(
+      <InspectSelection elementDetails="unavailable" selection={selection} />,
+    );
+    assertSameElement(screen.queryByText(line), null, selection.kind);
+    cleanup();
+  }
 });

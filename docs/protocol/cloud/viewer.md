@@ -1,7 +1,5 @@
 # Publication Viewer
 
-Status: The package shows no element selection on the canvas and in Inspect yet, until [Milestone 8 of the element inspection plan](../../../plans/element-inspection.md#milestone-8-element-selection-ui) adds it.
-
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with

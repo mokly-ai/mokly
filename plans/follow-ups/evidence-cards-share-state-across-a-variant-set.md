@@ -15,7 +15,7 @@
     workspace with `workspaceKey`.
   - `packages/viewer/src/shell/workspace.tsx:98-99`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:197` and `:160`, the
+  - `packages/viewer/src/shell/workspace_panel.tsx:199` and `:162`, the
     evidence in the Changes tab and in the Browse tab.
   - `packages/viewer/src/shell/public_workspace.ts:131` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each

@@ -20,7 +20,7 @@
       `packages/ui/src/instance-tree/instance-tree.css:10`.
     - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
       list, and `.mbk-inspect-variants` at
-      `packages/ui/src/inspect-panel/inspect-panel.css:128`.
+      `packages/ui/src/inspect-panel/inspect-panel.css:142`.
     - `packages/ui/src/compared-rail/compared-rail.tsx:51`, the Compared rail,
       an `ol`, and `.mbk-compared-rail` at
       `packages/ui/src/compared-rail/compared-rail.css:6`.
@@ -36,7 +36,7 @@
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:723`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:745`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.
@@ -102,7 +102,7 @@
     - Keep each list's own class for its own layout, and delete the marker
       declarations from its rule.
     - Add a rule to `packages/ui/README.md`: each list without markers uses
-      the component. Update the file entry at line 725.
+      the component. Update the file entry at line 745.
     - Update the expected markup of the three tests of the five lists in
       **Location**. Update the tests of `EvidenceList` too when its class or
       its name changes.

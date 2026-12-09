@@ -3,9 +3,9 @@
 Status: The labels that give way to a name tag are not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
-It defines how the canvas draws a selected instance and a selected frame, when
-the tags on a frame hide, which sizes the selection shows, and how the compact
-layout shows the selection.
+It defines how the canvas draws a selected instance, a selected frame, and the
+hover outline, when the tags on a frame hide, which sizes the selection shows,
+and how the compact layout shows the selection.
 
 ## Selected Instance
 
@@ -110,6 +110,51 @@ each corner and the frame's size in a tag below its middle. The frame's
 selection has no name tag and no redline. The variant set's Props then edits
 the variant of that frame, under the
 [inspector design](./mokly-component-inspector-design.md#inspect).
+
+## Hover Outline
+
+While the pointer rests on a frame in Inspect, a 1px signal outline with a
+soft name tag shows what a click at that point would select: an element or an
+instance. The name tag gives the element's name or the instance's component.
+For an instance with copies, the outline holds the boxes of the
+[copy](./mokly-viewer-instance-copies.md#chosen-copy) that the click would
+give. The outline has no handles, no size tag, and no redline, and its name
+tag hides at a small zoom, as [tags at a small zoom](#tags-at-a-small-zoom)
+says. The compact layout draws no hover outline. Decision: hover shows what
+the next click selects, so a reader sees in advance whether a click selects a
+component or an element.
+
+The outline takes only the part of its box that stands on its frame, as the
+selection does, and it draws nothing over another frame. Where the outline
+meets the selection, its name tag stands over the selection's name tag.
+Decision of the element inspection orchestrator on 2026-12-08: the hover's
+name tag stays on top, because it names what the next click selects. The
+selection's name tag on top was rejected, because it hides that name.
+
+Where such a click selects nothing, as on text that the selected component
+renders outside its own elements, the hover draws no outline. It draws none
+either where the click would select what is selected already. Decision of the
+element inspection orchestrator on 2026-12-08: such a click changes nothing,
+as a click on the own text of the selected component does. An outline over the
+selection was rejected, because it doubles the selection's outline and its
+name tag.
+
+While Highlight components is on, the outline shows the highlighted component
+under the pointer and never an element, because a click then selects
+components only.
+
+A [`geometry` event](./mokly-frame-adapter.md#public-interface) of the frame
+ends the outline, and the next hover on that frame shows it again. Decision
+of the element inspection orchestrator on 2026-12-08: the page can move under
+a pointer that rests, and the frame sends no hover until the pointer moves.
+An outline that measures the same target again was rejected, because after a
+scroll it follows the element away from the pointer.
+
+During a host's
+[element pick](./mokly-viewer-element-host-features.md#element-pick), the
+outline follows the pick rules in every tab, and the outline of what a click
+selects shows during no host pick. The compact layout draws no hover outline,
+also during an element pick.
 
 ## Tags At A Small Zoom
 

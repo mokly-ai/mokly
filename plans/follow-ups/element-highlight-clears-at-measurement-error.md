@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a new problem inside the scope that the check of finding 46 of review round 1 found.
-- **Location:** `packages/viewer/src/viewer/inspection_element_highlight.tsx:74-87` (the error path of `ViewerElementHighlight`, with `onError` at line 83). `packages/viewer/src/viewer/host_bridge.tsx:161-174` (`clearElementHighlight` and `reportFrameError`). `packages/viewer/src/viewer/inspection_layer.tsx:146-179` (the error path and the masks of the instance highlight). `docs/protocol/mokly-viewer-element-host-features.md:138-139`.
+- **Location:** `packages/viewer/src/viewer/inspection_element_highlight.tsx:74-87` (the error path of `ViewerElementHighlight`, with `onError` at line 83). `packages/viewer/src/viewer/host_bridge.tsx:161-174` (`clearElementHighlight` and `reportFrameError`). `packages/viewer/src/viewer/inspection_layer.tsx:146-179` (the error path and the masks of the instance highlight). `docs/protocol/mokly-viewer-element-host-features.md:149-150`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, which the check found beside the finding that the fix round deferred.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Instance highlight:** the masks and labels that a host draws over referenced component instances with `highlightInstances`.
   - **Measurement error:** a rejected boundary list of a frame, such as `limit` when an element has more than 64 boxes. A cross-origin `timeout` is not one, because it ends the whole session (`docs/protocol/mokly-frame-probe-wire.md:45-47`).
 - **Background:**
-  - The element host features page says: "Element highlights, element markers, and an element pick follow the lifecycle of their instance forms." (`docs/protocol/mokly-viewer-element-host-features.md:138-139`).
+  - The element host features page says: "Element highlights, element markers, and an element pick follow the lifecycle of their instance forms." (`docs/protocol/mokly-viewer-element-host-features.md:149-150`).
   - The instance highlight reports each measurement error once for each measurement cycle, keeps its presentation, and draws its masks again after the next good read (`inspection_layer.tsx:146-179`).
   - `ViewerElementHighlight` calls `onError` at the first frame whose result is an error (`inspection_element_highlight.tsx:79-86`). The bridge passes it to `reportFrameError`, which calls `clearElementHighlight` and then reports one `frame` error (`host_bridge.tsx:161-174`). `clearElementHighlight` clears the presentation when it is an element highlight.
 - **Problem:** An element highlight clears itself at its frame's first measurement error, while its instance form keeps its presentation and draws again after the next good read. This differs from the lifecycle rule of the page.

@@ -1,7 +1,6 @@
 /**
  * The shell's keys from inside a canvas frame: Escape clears what the shown
- * tab draws, and a search key moves focus to the search field. A frame click
- * that names only an element keeps the canvas selection.
+ * tab draws, and a search key moves focus to the search field.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -17,9 +16,7 @@ import {
 import {
   Root,
   SearchKeys,
-  Selection,
   selectionInShell,
-  type Seen,
 } from "./canvas_shell_keys_fixture.js";
 import { flush } from "./data_fakes.js";
 
@@ -97,35 +94,6 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     for (const key of ["escape", "search"] as const)
       act(() => mounts[0]!.onEvent!({ type: "canvas-key", key }));
     assert.deepEqual(requests, ["search"]);
-  } finally {
-    view.unmount();
-  }
-});
-
-test("an element-only frame click preserves the canvas selection", async (t) => {
-  registerDom(t);
-  const [plan] = canvasPlans("components/action");
-  assert.ok(plan);
-  const { adapter, mounts } = fakeAdapter();
-  const seen: Seen = {};
-  const view = renderInShell(
-    adapter,
-    plan.entry.path,
-    <Root plan={plan}>
-      <Selection mode="inspect" plans={[plan]} seen={seen} />
-    </Root>,
-  );
-  try {
-    await act(flush);
-    act(() => seen.selection!.selectFrame(plan.key));
-    const selected = seen.selection!.state;
-    assert.deepEqual(selected.selected, { kind: "frame", frame: plan.key });
-
-    act(() =>
-      mounts[0]!.onEvent!({ type: "click", key: null, boxes: [], element: 0 }),
-    );
-
-    assert.deepEqual(seen.selection!.state, selected);
   } finally {
     view.unmount();
   }

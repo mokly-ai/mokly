@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, finding 9, which its check moved outside the scope.
-- **Location:** `infra/docker/app-server.mjs:33-46`, the web app's policy and its comment. `packages/desktop/src/config.ts:41-54` and `:68-76`, the desktop shell's catalogue source and policy. `docs/protocol/cloud/viewer.md:120-141`, section "Catalogue Isolation", the policy text and the exact header. `infra/tests/test_app_server.py:95-107`, `infra/scripts/smoke-images.py:108-111`, and `packages/desktop/src/_tests_/config.test.ts:77-79`, which pin the exact policy.
+- **Location:** `infra/docker/app-server.mjs:33-46`, the web app's policy and its comment. `packages/desktop/src/config.ts:41-54` and `:68-76`, the desktop shell's catalogue source and policy. `docs/protocol/cloud/viewer.md:118-139`, section "Catalogue Isolation", the policy text and the exact header. `infra/tests/test_app_server.py:95-107`, `infra/scripts/smoke-images.py:108-111`, and `packages/desktop/src/_tests_/config.test.ts:77-79`, which pin the exact policy.
 - **Reason:** The branch that found it changes neither policy, and public comparisons met the same block before that branch.
 - **Category:** Product bug.
 
@@ -32,7 +32,7 @@
   - A placeholder for blocked media in the viewer fails the goal, because the reader still sees no media.
   - Reading the media through the host transport needs the viewer to fetch each file itself and serve it from a `blob:` address, which also needs a `media-src` change, so B is better on every point.
 - **Wider fix:** C. It ties the app's list to the publication host's policy, so a resource type that the host allows cannot be missing from the app again.
-- **Previous examples:** The web fonts of the same documents, which load in CORS mode without the catalogue cookie, are a limit in `docs/protocol/cloud/viewer.md:42-48`, section "Private Artifact Limit".
+- **Previous examples:** The web fonts of the same documents, which load in CORS mode without the catalogue cookie, are a limit in `docs/protocol/cloud/viewer.md:40-46`, section "Private Artifact Limit".
 - **Related:**
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same sections: its location names the sections "Private Artifact Limit" and "Catalogue Isolation" of `viewer.md`, and it states the web-font limit of the same documents.
   - `plans/follow-ups/preview-sample-project-needs-log-access.md`, same check: it defines the private artifact limit as the web fonts only, and option B's check can run in its private sample project.

@@ -114,7 +114,7 @@ test("a modified or a middle click on a marked link opens a new tab and selects 
   }
   await expect(
     page.locator('[data-inspect-section="selection"]'),
-  ).toContainText("Click an element on a frame to see its props.");
+  ).toContainText("Click an element on a frame to inspect it.");
 });
 
 test("in the Browse tab Highlight components only draws, so a link inside a highlighted component follows", async ({

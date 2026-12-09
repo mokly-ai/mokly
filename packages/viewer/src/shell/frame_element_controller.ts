@@ -142,6 +142,11 @@ export class ShellFrameElementController {
     return frame.recheckIfChanged();
   }
 
+  /** Whether an active element pick watches the frame of `session`. */
+  picksElements(session: ShellFrameSession): boolean {
+    return this.pick?.sessions.has(session) ?? false;
+  }
+
   /** Check these frames on geometry events and report their failed checks. */
   watchPick(
     sessions: Iterable<ShellFrameSession>,

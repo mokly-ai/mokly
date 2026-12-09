@@ -1,6 +1,6 @@
 # Canvas Selection
 
-Status: The canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks and the hover outline, and [Milestone 19](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
+Status: The Layers tree is not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree.
 
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
@@ -38,8 +38,9 @@ In the Browse tab, the canvas acts as the page:
   [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
   The click selects no component and no element.
 - Enter or Space on a focused control acts on the page.
-- Hover draws no outline. The Browse tab draws no component or element
-  selection and no pill.
+- Hover draws no outline, except the outline of a host's
+  [element pick](./mokly-viewer-element-host-features.md#element-pick). The
+  Browse tab draws no component or element selection and no pill.
 - The Browse tab keeps and draws the selection of a frame. On a variant set,
   Variants and a frame's label select a frame, and the selection makes that
   frame active.
@@ -80,7 +81,7 @@ In Inspect, the canvas selects:
   [adapter rules](./mokly-frame-inspect-state.md#adapters). On such a mount, a
   click that follows a link opens its destination and selects nothing.
 - Hover draws a 1px outline of what the next click selects, under the
-  [element selection](./mokly-viewer-element-selection.md#escape-and-hover)
+  [hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
   rules.
 - On a variant set, a click on a frame's label selects that frame.
 - Selecting a component row or an element row of the
@@ -128,12 +129,12 @@ that moves to the first frame that takes input was rejected, because that can
 be a later frame.
 
 In Changes, a click on a frame or on a frame's label selects nothing, hover
-draws no outline, and the canvas draws no selection. The frames keep the
-compare mode, and a drag on the Swipe divider moves it under the
-[pane contract](./mokly-comparison-panes.md#layout). Decision: a click in
-Changes selects nothing, not an instance as in Inspect, because the selected
-tab sets what a click does and Changes compares. Its comparison documents have
-no inspection either.
+draws no outline outside a host's element pick, and the canvas draws no
+selection. The frames keep the compare mode, and a drag on the Swipe divider
+moves it under the [pane contract](./mokly-comparison-panes.md#layout).
+Decision: a click in Changes selects nothing, not an instance as in Inspect,
+because the selected tab sets what a click does and Changes compares. Its
+comparison documents have no inspection either.
 
 The canvas shows the chosen compare mode only while Changes is the selected
 tab. In the Browse tab and in Inspect, the frames show their current versions,

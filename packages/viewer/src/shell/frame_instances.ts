@@ -149,9 +149,20 @@ export function workspaceFrameSessions(
   });
 }
 
-/** Whether ready usage stays inside the inspector's bounds. */
+/**
+ * Whether ready usage is well formed and stays inside the inspector's bounds.
+ * The frame's usage check throws a `FrameError` for malformed usage, whose
+ * ranges do not compact or read back, or name other keys than its instances.
+ * Such usage is not valid, so no reader of the guard throws for it.
+ */
 export function validFrameUsage(session: ShellFrameSession): boolean {
-  return session.usage.status === "ready" && !frameUsage(session.usage).error;
+  if (session.usage.status !== "ready") return false;
+  try {
+    return !frameUsage(session.usage).error;
+  } catch (error) {
+    if (error instanceof FrameError) return false;
+    throw error;
+  }
 }
 
 const PENDING_USAGE: CatalogueUsage = { status: "pending" };
@@ -160,8 +171,8 @@ const UNAVAILABLE_USAGE: CatalogueUsage = { status: "unavailable" };
 /**
  * A session's usage as every reader of the viewer takes it: pending while
  * its page loads or its usage is pending; unavailable without a session, for
- * a page that failed to load, for unavailable usage, and for usage beyond the
- * inspector's bounds; else its ready usage.
+ * a page that failed to load, for unavailable usage, for usage beyond the
+ * inspector's bounds, and for malformed usage; else its ready usage.
  */
 export function frameUsageState(
   session: ShellFrameSession | undefined,

@@ -64,6 +64,7 @@
     2026-12-05, changes the sentence of the body placeholder about a link,
     which B here also edits. One pull request to the skills repository can
     carry both changes. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same template of the `plans` skill. That item asks which step of the shared skills catches an item that breaks a rule of the item layout. Neither answer depends on the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

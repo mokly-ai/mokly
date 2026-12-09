@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/zoom-on-keypad-rjji`, review round 1, finding 2, and its problem outside the scope.
-- **Location:** `packages/viewer/src/shell/canvas_stage.tsx:83-106` (`useCanvasKeys`) and `:115-134` (`useChromeZoom`); `packages/viewer/src/shell/search_keys.ts:120-152` (`useSearchKeys`, effects at `:125` and `:142`); `packages/viewer/src/shell/canvas_escape.ts:27-61` (`useCanvasEscape`); `packages/viewer/src/shell/compare_mode_keys.ts:57-88` (`useCompareModeKeys`); `packages/viewer/src/shell/root_context.tsx:143` (`ShellRootProvider`).
+- **Location:** `packages/viewer/src/shell/canvas_stage.tsx:83-106` (`useCanvasKeys`) and `:115-134` (`useChromeZoom`); `packages/viewer/src/shell/search_keys.ts:120-152` (`useSearchKeys`, effects at `:125` and `:142`); `packages/viewer/src/shell/canvas_escape.ts:29-63` (`useCanvasEscape`); `packages/viewer/src/shell/compare_mode_keys.ts:57-88` (`useCompareModeKeys`); `packages/viewer/src/shell/root_context.tsx:143` (`ShellRootProvider`).
 - **Reason:** The fix touches four listeners that the branch did not change, and the branch only needed a test for its own listener.
 
 - **Terms:**
@@ -24,5 +24,6 @@
 - **Wider fix:** B. One hook removes the repeated choice, and the per-listener embedded rows catch a listener that skips it.
 - **Previous examples:** The five hooks above. Each copy came with its own feature.
 - **Related:** `plans/follow-ups/frame-input-dead-no-frame-path.md` touches the same shell-key path: it makes the frame element the only sender of a shell key. `plans/follow-ups/tag-picker-ignores-frame-input.md` shares the fix: it adds `listenForShellKeys`, and in one option a window `blur` listener, to `useShellBindings`. Each new listener needs the same embedded-or-document target, so whichever item lands second uses the hook of B.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same code, a weak link. Its options test and change the claim test of `useCanvasEscape`. Neither item waits for the other.
 - **Recommendation:** B. One hook decides the target for every listener, and each new listener then costs one test row instead of one more copy of the choice.
 - **Action:** fix after merge, apply B, because it changes four listeners outside the purpose of the branch that found it.

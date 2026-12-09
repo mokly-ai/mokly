@@ -12,7 +12,7 @@
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
   - `sidecar-bundle-row-fields.md:48`.
   - `follow-up-list-approval-state.md:31`.
-  - `follow-up-list-hides-item-choices.md:6` and `:42`.
+  - `follow-up-list-hides-item-choices.md:6` and `:43`.
   - `doc-splits-have-no-removal-audit.md:29`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
   - `installed-module-watch-paths.md:163-169`.
@@ -90,7 +90,7 @@
       `futex-ai/skills`, at lines 6, 15, 21, and 25. Two more items name it:
       `follow-up-list-hides-item-choices.md:6` and
       `doc-splits-have-no-removal-audit.md:29`.
-    - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
+    - `follow-up-list-hides-item-choices.md:43` gives the reason "condition 6
       holds". The `decisions-and-findings` skill forbids a citation of a
       condition by its number.
     - The condition that holds, in words: D changes the shared `plans` skill
@@ -265,6 +265,7 @@
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
     item. Neither item waits for the other.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): options that interact. That item decides the form of line pointers, a section link for a doc rule and a symbol for code. The re-anchor pass here can use the form of its answer. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

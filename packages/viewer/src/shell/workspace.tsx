@@ -11,7 +11,7 @@ import { ChangeStatus } from "@mokly/ui/change-status";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { canvasEditContexts, withEditPreviews } from "./canvas_frames.js";
-import { workspaceCanvasMode, type CanvasMode } from "./canvas_modes.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
@@ -75,7 +75,7 @@ export function ComponentWorkspace({
   const savedViews = resolvedView.views;
   const set = entry.kind === "component";
   // The tab needs the canvas's frames, which decide a set's compare, so a
-  // click and the Escape key read the shown tab when they arrive.
+  // click and the Escape key read the views' canvas mode when they arrive.
   const mode = useRef<CanvasMode>("browse");
   const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
     data,
@@ -101,7 +101,6 @@ export function ComponentWorkspace({
     changes,
     inspect: workspaceInspectable(data),
   });
-  mode.current = workspaceCanvasMode(tab, data.removed === true);
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
@@ -156,6 +155,7 @@ export function ComponentWorkspace({
     tab,
     wide,
   });
+  mode.current = views.mode;
   // The frames, each marked when the canvas draws it selected.
   const frames = views.frames;
   const inspection = useWorkspaceInspection({
@@ -263,6 +263,7 @@ export function ComponentWorkspace({
             removedScreen: preview !== undefined,
             reveal: picked.reveal,
             routed: entry,
+            selectHolder: views.selectHolder,
             selection: views.details,
             set: set
               ? { ...views.set, chosen: chosenRow?.value.path }

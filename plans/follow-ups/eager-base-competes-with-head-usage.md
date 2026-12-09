@@ -419,6 +419,7 @@
     core span table of `docs/protocol/mokly-timings.md`, which moves the line
     `:185` that step 1 of **Measurement** changes. Update the line number in
     the same change. Neither item waits for the other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-eager-base-preparation.md:190` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** B. The calm rounds come first in every option, and no
   calm round yet shows a regression that A or C would remove. C best protects
   the codebase, because it covers all eager base work.

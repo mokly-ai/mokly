@@ -139,6 +139,7 @@
     option E adds a `cargo-mutants` suite for the map reader modules, as
     option C here adds a mutation-testing gate, so one approval can serve
     both. Neither item waits for the other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the same kind of tool. That item proposes a mutation run over the changed files of `packages/viewer/src` and `packages/ui/src`, for one-line breaks that no viewer test catches, as option C here proposes a mutation-testing gate for the tests of a gate. One approval can serve both. Neither item waits for the other.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
 - **Action:** ask the user, because A changes the shared `testing` skill, a

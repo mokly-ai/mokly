@@ -266,9 +266,9 @@ with `@mokly/ui/tag-picker` and each tag chip of the Details rows with
 with `@mokly/ui/inspect-panel`,
 `@mokly/ui/metadata-row`, and `@mokly/ui/inspect-selection`, and
 `inspect_frames.tsx` renders `@mokly/ui/frames-filter`.
-`selection_overlay.tsx` draws the canvas selection with
-`@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the compact
-layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
+`selection_overlay.tsx` draws the canvas selection and the hover outline
+with `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the
+compact layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
 `workspace.tsx` render the status beside a title with
 `@mokly/ui/change-status`. Inspect's Props, Usage, and Components render
 `@mokly/ui/prop-field`,
@@ -454,7 +454,12 @@ name `{step title}, {screen title} screen`. In the compact layout the canvas
 shows one step frame at a time: `canvas_use_case_pick.ts` keeps the pick of
 the target view, the first step's frame when a use case opens, and the entry
 bar's picker lists the step frames and names the use case's status. The other
-step frames stay mounted out of the section.
+step frames stay mounted out of the section. A host's element pick offers the
+elements of each step frame, which reads the map of its screen's view, so
+`canvas_use_case.tsx` finds each step frame's session with
+`useFrameSessions` and draws the pick's hover outline of `use_canvas_hover.ts`
+on the step frame under the pointer. A use case has no Inspect, so its canvas
+draws no other outline.
 
 `layout_breakpoint.ts` holds the layout breakpoint of the
 [canvas frames contract](../../../../docs/protocol/mokly-shell-device-chrome.md#responsive-behavior)
@@ -506,8 +511,9 @@ for a selection that the reader makes in the open sheet, or over which the
 reader opens it, in the Browse tab and in Inspect, as the
 [compact layout](../../../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
 says. `workspace_selection_view.tsx` requests the pan from the sheet's own
-controls: a set's own example row in Variants and an instance of Inspect's
-Components list. A press on a link in the right panel, such as a saved
+controls: a set's own example row in Variants, an instance of Inspect's
+Components list, and the chip in Selection that names a selected element's
+holding component. A press on a link in the right panel, such as a saved
 variant's row in Variants or a Used by link, records its route in the
 shell root's `ShellElements` (`pressRoute`, from the click handlers of both
 roots), and the installation of that route requests the pan of the
@@ -595,9 +601,9 @@ the frame's box and scale: ⌘ or Ctrl with the wheel and a pinch zoom the
 canvas about that point with the handle's `zoomAt`, and a zoom key runs
 its command. Escape and the search keys belong to the shell, not to the
 canvas: `useCanvasFrameInput` sends each from the frame element as a bubbling
-`mokly-shell-key` DOM event, which `canvas_input.ts` owns, so
-`use_canvas_selection.ts` and `search_keys.ts` hear it on the same target as
-their own keydown listeners.
+`mokly-shell-key` DOM event, which `canvas_input.ts` owns, so the one Escape
+listener of the canvas's active frame in `canvas_active_frame.ts` and
+`search_keys.ts` hear it on the same target as their own keydown listeners.
 While the document reports keyboard focus, the frame's
 `focusVisible` draws its focus glow; `canvas-blur`, a focus without
 `visible`, and the end of the document's mount put the glow out, since the
@@ -615,11 +621,17 @@ once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
 adapter, to forward the plain wheel while the frame is not active.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
-A click on the empty canvas, the Escape of `canvas_escape.ts`, which the
-selection shares, and a change of layout end the active frame, and in the
-compact layout every frame is active. A wheel that the canvas takes never
-claims the scroll owner of a comparison: the frame cancels it, and it stops a
-plain wheel on its window, so `comparison_layer_listeners.ts` never acts on it.
+A click on the empty canvas, the Escape of `canvas_escape.ts`, and a change
+of layout end the active frame, and in the compact layout every frame is
+active. The active frame hears each Escape of the canvas once, and it first
+asks the canvas's `onEscape`, which a workspace gives as its selection's
+`escape`: an Escape that steps the selection up keeps the active frame, and
+one listener decides both, so the step and the active frame never race. An
+Escape that ends Highlight components or a host pick reaches neither. A
+canvas without a selection, and an Escape that clears the selection, end the
+active frame. A wheel that the canvas takes never claims the scroll owner of a
+comparison: the frame cancels it, and it stops a plain wheel on its window, so
+`comparison_layer_listeners.ts` never acts on it.
 `canvas_reading.tsx` shows a page or a Markdown document as one reading frame,
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under
@@ -784,8 +796,15 @@ and
 selection under the
 [selection contract](../../../../docs/protocol/mokly-viewer-selection-canvas.md),
 with the rules of each tab in `canvas_modes.ts`. In Inspect, a click on a
-frame selects the innermost instance under the pointer, a click that follows
-a link selects nothing, and the canvas draws every selection. The Browse tab
+frame selects under the
+[element clicks](../../../../docs/protocol/mokly-viewer-element-selection.md#clicks),
+which `use_canvas_clicks.ts` takes from `canvas_click_selection.ts` with the
+frame's checked map: the innermost component under the pointer decides, a
+later click selects the element under the pointer only when that component
+holds it, else the selection stays, and a click outside every component
+selects its element once the frame's runtime check passed. While Highlight
+components is on, a click selects components only. A click that follows a
+link selects nothing, and the canvas draws every selection. The Browse tab
 draws only a selected frame, and it keeps a component or element selection
 that Inspect made without a drawing. Changes draws no selection. A host pick
 takes the click in every tab. On a variant set, a frame's label selects its
@@ -800,27 +819,41 @@ component's region, and otherwise the parent element. From an instance, it
 selects the component that holds the chosen copy. From a frame, an outermost
 instance, or an entry's child of `body`, it clears the selection. Escape acts
 on the whole document of a standalone shell and only on an embedded root, and
-Highlight components and a host pick take it first. An Escape that a canvas
-frame's document forwards arrives as the `mokly-shell-key` event of
-`canvas_input.ts` on the same target, and it steps the selection up under the
-same rule. `holding_component.ts` gives the holding component of an element
-or of a copy: the innermost instance range around its region, through slot
-ranges, up to the root range. One table of holders, which one pass over the
-ranges fills, gives it to Escape, to the click rules, and to the component
-rows of the Layers tree. One guard, `frameUsageState` of
+Highlight components and a host pick take it first. The canvas's active frame
+hears the Escape and asks the selection's `escape`, whose step keeps the
+frame active, so the selection steps only while its canvas shows. An Escape
+that a canvas frame's document forwards arrives as the `mokly-shell-key`
+event of `canvas_input.ts` on the same target, and it steps the selection up
+under the same rule. `holding_component.ts` gives the holding component of an
+element or of a copy: the innermost instance range around its region, through
+slot ranges, up to the root range. One table of holders, which one pass over the
+ranges fills, gives it to Escape, to the click rules, and to the component rows
+of the Layers tree. One guard, `frameUsageState` of
 `frame_instances.ts`, decides which usage of a session these rules read. The
 usage is pending while the page loads or the usage is pending. It is
 unavailable without a session, for a page that failed to load, for
-unavailable usage, and for usage beyond the inspector's bounds. Else it is
-the ready usage. The Layers sources take the guard's result. Escape and the
+unavailable usage, for usage beyond the inspector's bounds, and for malformed
+usage, whose ranges do not compact or read back, or name other keys than its
+instances. Else it is the ready usage. No reader of the guard throws for
+malformed usage. The Layers sources take the guard's result. Escape and the
 frame states of the selection read it through `readyFrameUsage`, and the copy
-rules through `readyFrameRanges`. An instance selection keeps the chosen copy
-beside its key, as the range id `r-n` of one copy, under the
+rules through `readyFrameRanges`. One accessor, `checkedElements` of
+`frame_element_details.ts`, gives a frame's checked map: the map of a ready
+element state whose region table matches the frame's ready usage. A ready map
+of another usage revision counts as loading, because its element numbers can
+point at the wrong rows. The clicks, the hover outline, Escape, the Layers
+model, the selected element's box, and the element-details line read it. An
+instance selection keeps the chosen copy beside its key, as the range id `r-n`
+of one copy, under the
 [instance copies contract](../../../../docs/protocol/mokly-viewer-instance-copies.md#chosen-copy).
 `instance_copies.ts` lists the copies of each key. A click takes the copy of
-`canvas_click_copy.ts`: the copy that holds the clicked element, else the
-first copy that lies directly in that element, else the first copy. No hover
-outline reads it yet.
+`canvas_click_copy.ts`, which tells whether the click names it. The click names
+the copy that holds the clicked element, else the one copy that lies directly in
+that element. Else it falls back to the first of several such copies, or to the
+first copy. The selected component is a place: the chosen copy of a selected
+instance, or the copy that holds a selected element. A click on another copy of
+that instance selects that copy first when the click names it, and a fallback
+never moves the selection. The hover outline takes the same copy.
 `copy_elements.ts` fills one table of the elements around each region of the
 map in one pass over its elements: the first element of each region, and the
 numbered children at and before each place that the map records. The Layers
@@ -840,17 +873,44 @@ instance leaves its ready usage. An element selection stays while the viewer
 checks the same document again with ready usage. It clears if the frame settles
 without element details or the checked map lacks the selected number. Loss of
 ready usage also clears it. A variant set keeps the
-frame selected when its instance or element selection clears. The pure rule
-in `canvas_click_selection.ts` uses the map's owner region and the usage
-range parents, through `holding_component.ts`, to decide whether a click
-would select a component or an element. A request to show the selection is an
-event: each explicit choice, each Escape step, and each route's instance
-counts once, and Inspect scrolls to its Selection section at each count, so a
-usage revision never opens or scrolls it. A count that arrives while another
-tab shows, such as a frame that a Variants row of the Browse tab selects,
-waits until Inspect shows, so the shown tab keeps its scroll position.
-`workspace_picks.ts` joins the selection to the canvas: in the compact layout
-a variant set's selected frame is the picked frame, which follows the
+frame selected when its instance or element selection clears. The pure rule in
+`canvas_click_selection.ts` decides a click in each tab and under each claim:
+only Inspect selects, and a host pick takes the click. The place of the selected
+component, the map's owner region, and the usage range parents, through
+`holding_component.ts`, decide whether a click would select a component or an
+element. The hover outline of `use_canvas_hover.ts` shows, from the newest
+`hover` event of a canvas frame, what that rule gives at the pointer, by
+`canvas_hover.ts`, which adds the hover's own rules: never in the compact
+layout, which the hook reads itself, and not where a click would keep the
+selection or select what is selected already. During a host's element pick, in
+every tab, it shows the element under the pointer instead, and the canvas's own
+outline shows during no host pick. `canvas_hover_targets.ts` finds the target
+again when the selection, the tab, the layout, a claim, or the frame's usage or
+element state changes while the pointer rests, and `canvas_hover_reader.ts`
+measures it with `canvas_hover_box.ts`: an instance's chosen copy from the
+frame's boundary list, or the event's boxes for a key with one copy, and an
+element's boxes. A hover exit and a `geometry` event of the frame end the
+outline until the next hover. A workspace reads the outline through
+`workspace_element.ts`, in the canvas mode that its clicks read, and draws it
+over its frame beside the selection, cut to the frame's edges.
+`selected_element.ts` gives what Selection says of a selected element: its
+holding component or the entry, its tag, `id`, and classes, and its source.
+`use_selected_element.ts` reads it, with the element's name, from the frame's
+checked map, so a frame that checks its map again shows no element details
+and no element outline until the check passes. The canvas draws the element
+with an instance's marks, named by its tag and first class.
+`selection_details.ts` gives Selection the element with its frame, size, and
+box model, and the pill its name, its holder's title, and its left padding.
+An element outside every component belongs to its frame's own entry, the
+set's row on a variant set. The chip of a holding component selects the copy
+of that component that holds the element, and shows it in Selection. A request
+to show the selection is an event: each explicit choice, each Escape step, and
+each route's instance counts once, and Inspect scrolls to its Selection section
+at each count, so a usage revision never opens or scrolls it. A count that
+arrives while another tab shows, such as a frame that a Variants row of the
+Browse tab selects, waits until Inspect shows, so the shown tab keeps its scroll
+position. `workspace_picks.ts` joins the selection to the canvas: in the compact
+layout a variant set's selected frame is the picked frame, which follows the
 selection's scheme, and a pick of another row opens that row's entry.
 `root_context.tsx` shares the root ref, drag
 state, focus targets, host slots, the dock's controls, named scroll regions,
@@ -907,9 +967,13 @@ The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
 waits for its first read moment. In Inspect, pending can start while a frame
-with ready usage waits for its mount. While the frame that Inspect lists is
-pending, `element_details_loading.ts` tells `workspace_inspect.tsx`, whose
-Selection section then shows `Loading element details…`. `frame_element_cache.ts`
+with ready usage waits for its mount. `elementDetailsLine` of
+`frame_element_details.ts` gives the element-details line of the Layers head
+from the frame's usage and element state, and `element_details_line.ts` gives
+the same line of the frame that Inspect lists to `workspace_inspect.tsx`, so
+Selection shows `Loading element details…` exactly while the head does: also
+before the first read, and while a map of another usage revision waits. A
+frame without a session shows no line. `frame_element_cache.ts`
 shares reads at the catalogue origin by document key or control render id.
 `frame_element_session.ts`
 checks the map against the frame's ready usage and calls the adapter's runtime
@@ -950,8 +1014,9 @@ focus, and the first frame takes focus once its page takes input.
 usage and its element state, which `frameLayersSources` reads from a registry
 session. While the frame's page loads, its usage waits until the mount adopts
 it. The model gives the head's usage line and element-details line as
-states, not copy. While the usage is ready, its tree holds the element,
-component, and slot rows of a frame with element details, which
+states, not copy; the element-details line and the checked map come from
+`frame_element_details.ts`. While the usage is ready, its tree holds the
+element, component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which
 `layers_links.ts` links. The links are typed arrays that one pass over the
 map fills in page order. A row whose parent row has not joined yet joins the
@@ -963,12 +1028,20 @@ reader or a selection opened or closed on one canvas frame, by row id, so they
 stay when the element rows join or leave the tree and across a new document of
 that frame. Another frame starts at the default depth. No container draws the
 tree yet.
+`selection_box_model.ts` gives the box of the canvas selection, which the
+canvas outline, Selection, the pill, and the sheet pan read.
 `instance_box_model.ts` owns the selected instance's box model reader, and
 `instance_box_sizes.ts` its box and rounded sizes. An adapter without
 `boxModel` gives the smallest rectangle of the instance's boxes. An instance with more than one copy reads no box
 model and takes the smallest rectangle of the chosen copy's boxes, so a
-selected copy shows no padding redline. The reader coalesces geometry
-requests and rejects stale session results.
+selected copy shows no padding redline. `element_box_model.ts` reads a selected
+element's border box and box model through the adapter's `elementBoxModel`, else
+the smallest rectangle of its boxes, from the frame's checked map.
+`elementBoundaryBox` of `instance_box_sizes.ts` gives that rectangle to this
+reader and to the hover outline. Both readers share the reading type
+`BoxReading` and the core of `frame_box_reader.ts`, which measures again after
+each `geometry` event, coalesces the requests, and rejects stale session
+results.
 The registry has one geometry scheduler for each boundary kind. Workspace masks
 and labels, public instance inspection, and instance markers share the scheduler
 of instance targets. Host element markers and element highlights share the
@@ -1248,7 +1321,24 @@ frame adapter.
 - [`layers_model.ts`](./layers_model.ts) gives the Layers tree of one frame's
   page: the head's states, the rows, and the inputs of a registry session.
 - [`canvas_click_copy.ts`](./canvas_click_copy.ts) gives the copy of an
-  instance that a canvas click, or a hover at that point, names.
+  instance that a canvas click, or a hover at that point, takes, and whether
+  the click names that copy.
+- [`canvas_click_selection.ts`](./canvas_click_selection.ts) gives what a
+  canvas click selects in each tab and under each claim, by the place of the
+  selected component, which the clicks and the hover outline use.
+- [`use_canvas_hover.ts`](./use_canvas_hover.ts) gives a container the hover
+  outline of its canvas, in the layout that the hook reads: the frame, the
+  kind, the name, and the box.
+- [`workspace_element.ts`](./workspace_element.ts) gives a workspace its
+  hover outline, its selected element, and the press of the holder's chip.
+- [`frame_element_details.ts`](./frame_element_details.ts) gives a frame's
+  checked map and its element-details line.
+- [`selection_box_model.ts`](./selection_box_model.ts) gives the box of the
+  selected instance or element, and
+  [`selected_element.ts`](./selected_element.ts) what Selection says of a
+  selected element, which
+  [`use_selected_element.ts`](./use_selected_element.ts) reads from the
+  frame's checked map.
 - [`copy_scroll.ts`](./copy_scroll.ts) scrolls a frame's page to the chosen
   copy of an instance.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
