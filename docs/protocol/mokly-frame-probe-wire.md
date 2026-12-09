@@ -46,7 +46,10 @@ The load of the document has no time limit. Ready must arrive within five
 seconds after hello, and each reply within five seconds after its request.
 A timeout disposes the session without retries.
 Disposal/unload clears all work; a fresh mount loads a new document and nonce.
-At most 16 requests are pending.
+At most 16 requests are pending. While 16 wait, a state request of the
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel) waits for
+the next reply that frees a slot, and it takes that slot before any other
+request. Every other request rejects with `limit` while 16 wait.
 
 ## Wire Protocol v3
 
@@ -118,9 +121,10 @@ Hover/geometry updates coalesce to one of each per animation frame, at most
 after geometry events. `hover` and `click` use the result of the last
 measurement, its boxes or its error, until the next geometry event, `list`, or
 `highlight`. So a style change that raises no geometry event keeps the earlier
-result. Decision: reuse, not a new measurement
-for each pointer frame, because one measurement of a page with many instances
-can take longer than a frame. Inspection data contains keys and boxes only, plus range
+result. Decision: reuse, not a new measurement for each pointer frame, because
+one measurement of a page with many instances can take longer than a frame.
+
+Inspection data contains keys and boxes only, plus range
 ids and the bounded control/navigation metadata above: never consumer text,
 HTML, prop values, source paths, selectors, or arbitrary attributes. Labels come
 from the catalogue in the host, not DOM text. Host validation rejects unknown
@@ -133,7 +137,7 @@ the highlight mask and the package labels and to refresh host marker placement.
 Version 4 keeps every rule of [version 3](#wire-protocol-v3), and its
 `subscribe` request accepts five more event names. It adds requests for the
 box model of an instance and the content box of a document. Its envelope
-carries `version: 4`.
+carries `version: 4`. [Version 5](#wire-protocol-v5) keeps these messages.
 
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
@@ -198,38 +202,26 @@ reports both events under the
 at most one scroll message per animation frame and at most 60 per second. It
 sends a press message immediately.
 
-### Earlier Probes
+## Wire Protocol v6
 
-After each load, a version 5 adapter sends the version 5 `hello`. Then it
-sends the version 4 `hello`, and then the version 3 `hello` and the version 3
-`dispose`, all with the same nonce. A probe ignores a message of another
-version. Only a `ready` with the mount's nonce, from the exact frame and
-origin, counts.
+Version 6 keeps the messages and rules of [version 5](#wire-protocol-v5). The
+[frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md) defines what it
+adds.
 
-- A version 4 `ready` starts a version 4 session. Every later message in both
-  directions carries `version: 4` and follows the version 4 rules. Its
-  subscription never names `canvas-scroll` or `canvas-press`, so the frame's
-  plain wheel keeps scrolling its document.
-- A version 3 `ready` rejects the pending mount with `version`. The version 3
-  probe has already stopped its work, because the `dispose` follows its
-  `hello`.
+## Earlier Probes
 
-Decision: the adapter runs a version 4 session, not a rejection, because a
-page that the released Mokly built then still works and loses only the
-plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
-as built by an earlier Mokly, not a version 3 session, because that session
-would lose measurement and canvas input.
+The [frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
+page defines how the adapter runs a probe of an earlier wire version, and which
+probe rules a page of an earlier release keeps.
 
 ## Frame Probe Script
 
-Static injection, inert document metadata, the rule that the script draws
-nothing, and the script budget are defined by the
-[frame probe contract](./mokly-frame-probe.md).
-They do not change the handshake, the wire messages, or the same-origin adapter.
+The [frame probe contract](./mokly-frame-probe.md) defines script delivery,
+inert metadata, presentation, and the size budget.
 
 ## Related Docs
 
-- [Viewer frame adapter](./mokly-frame-adapter.md)
-- [Frame probe](./mokly-frame-probe.md)
+- [Frame probe wire protocol v6](./mokly-frame-probe-wire-v6.md)
+- [Frame probes of earlier releases](./mokly-frame-probe-wire-earlier.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

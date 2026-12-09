@@ -3,34 +3,68 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
-  that its first implementation review split off finding 11. Widened on
-  2026-12-08 from round 1 of the review of pull request #768, branch
+  that its first implementation review split off finding 11. Updated on
+  2026-12-02 with the variants of the element map reader, a new count of
+  the variants that the tests name, and the rules that PR #223 changed.
+  Updated on 2026-12-03 with the variant `ElementRegion`. Updated on
+  2026-12-04 with the element map variants `ElementOwner` and
+  `ElementPlace`, which replaced `ElementPlacement`. Updated again on
+  2026-12-04 with option E, from the branch
+  `calummoore/element-inspection-core-answers-m25-g9kh`, review finding 2.
+  Option E is the blocked wider fix of a map corpus that missed a condition
+  of the owner rule and a condition of the place rule. Updated a third time
+  on 2026-12-04, from the same branch, pull request #715, review round 2:
+  options F and G, which are options E and F of finding 402, with the field
+  checks of that finding and the path forms of finding 405 as occurrences.
+  Updated on 2026-12-04 with the new test that names `SourcePath`.
+  Updated on 2026-12-04 on the branch `calummoore/json-data-views-mm0d`,
+  after a call on the compile-time checks of internal code: the
+  recommendation changed from A to D. Widened on 2026-12-08 from round 1 of
+  the review of pull request #768, branch
   `calummoore/smaller-json-milestone-8-records-by-qmnl`: the blocked wider
-  fix D of finding 1, here option E.
+  fix D of finding 1, here option E. On the merge of `main` on
+  2026-12-09, the scheduled run of that branch became option H, because
+  `main` already used the letters F and G.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
-  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`, and the
-  receiver check modules `crates/mokly-model/src/detail_view_check.rs`,
+  `crates/mokly-model/src/public_validation.rs:229-240` (the tag rule),
+  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`, the receiver
+  check modules `crates/mokly-model/src/detail_view_check.rs`,
   `crates/mokly-model/src/family_validation.rs`,
   `crates/mokly-model/src/detail_context.rs`,
   `crates/mokly-model/src/usage_references.rs` and
   `crates/mokly-model/src/detail_records.rs`, with `RecordTable::check_view`
-  at `:76-92`, `positions()` at `:96-123` and `computed()` at `:190-194`.
+  at `:76-92`, `positions()` at `:96-123` and `computed()` at `:190-194`,
+  `crates/mokly-model/src/_tests_/element_map_reader_tests.rs`
+  (`shared_corpus_enforces_each_element_map_rule` and `result_rule`),
+  `crates/mokly-model/src/element_map_validation.rs:56` and line 121,
+  `crates/mokly-model/src/element_map_decode.rs` (`set` and `required`),
+  `crates/mokly-model/src/element_map_seed.rs` (`TableSeed` and
+  `RegionSeed`),
+  `crates/mokly-model/src/element_map_wire.rs` (`TupleVisitor`),
+  `crates/mokly-model/src/element_map_encoding.rs`
+  (`ElementMapV1::encode_canonical`),
+  `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`),
+  `packages/viewer/tests/fixtures/element-maps/cases.json`, and
+  `docs/protocol/ci-test-timing.md` (section "Hang Guards And Budgets").
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
   approves this proposed test of the whole class, the mutation gate of
-  option E, or the scheduled mutation run of option F.
+  option E, the generated map cases of option F, the completeness check of
+  option G, or the scheduled mutation run of option H.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
   - **`ContractViolation`:** the enum in
     `crates/mokly-model/src/read_contract.rs:7`. Each variant names one
-    semantic rule that a decoded index, entry detail, or live descriptor
-    can break.
+    rule that a public payload can break: an index, an entry detail, a
+    deployment file, a live descriptor, or an element map.
   - **Rejected document:** a payload that breaks exactly one rule, so that
     the reader must return that one violation.
   - **Mutation testing:** a tool, such as `cargo mutants`, that changes the
     code in small steps and runs the tests. A change that every test still
     passes is a surviving mutant, and it shows an untested line.
+  - **Mutant:** a copy of the code with one changed condition, such as `<`
+    to `<=`, which survives when every test still passes on it.
   - **Mutation table:** a test that changes one field of a valid document
     in each row and runs the reader on each changed document.
 - **Background:**
@@ -39,6 +73,58 @@
     `ContractViolation`.
   - On 2026-10-30 the enum had 59 variants. The tests under
     `crates/mokly-model/src/_tests_/` named 18 of them directly.
+  - From 2026-12-02 to 2026-12-04 the element map reader `element_map::read`
+    added eleven variants, so the enum had 70 on `main`: `ElementMapSize`,
+    `ElementShape`, `ElementRows`, `ElementCount`, `ElementChecksum`,
+    `ElementReference`, `ElementParent`, `ElementRegion`, `ElementOwner`,
+    `ElementPlace`, and `ElementSourcePath`. `ElementRegion` covers the region
+    key form and the root position, `ElementOwner` the owner order of a row,
+    and `ElementPlace` the place of a region that holds no element. The test
+    `shared_corpus_enforces_each_element_map_rule` in
+    `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
+    least one rejected map for each of these rules from
+    `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
+    rule accepts `ReadError::Invalid` as well as `ElementShape`.
+  - On 2026-12-04 the map reader also got a memory limit. Past the memory
+    budget of one element reference lookup, it returns `ReadError::TooLarge`,
+    a `ReadError` variant, not a `ContractViolation`. So that limit changes
+    none of the counts here.
+  - The index 11 change added the variant `UsageRow`. So at the merge of
+    the two changes on 2026-12-09 the enum has 71 variants, and the tests
+    under `crates/mokly-model/src/_tests_/` name 46 of them directly, as
+    `ContractViolation::` paths. The NUL source path test names `SourcePath`
+    for the strict index reader and `PublicPath` for the lenient index
+    reader. On `origin/main` at commit `327a80652`, the enum had 59
+    variants, and the tests named 26. The helper `reject` of
+    `comparison_eligibility_tests.rs:42-48` checks two more by their error
+    text: `ComponentComparisonEligibility` at line 60 and
+    `ComparisonEligibility` at line 77. This leaves 23 variants without
+    either check, including `Tags`. To count again, run
+    `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`
+    for the variants, and
+    `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`
+    for the variants that the tests name.
+  - Commit `0a1d351df` of PR #223, on 2026-10-28, changed these rules of the
+    Rust readers:
+    - It added the variant `Workspace` with three rules. The workspace of a
+      current component variant has no `usedBy` and no `affected`, and the
+      workspace of each other current screen or component has both
+      (`crates/mokly-model/src/detail_context.rs:137` and `:140`). The
+      workspace of a removed screen or component has both
+      (`crates/mokly-model/src/detail_validation.rs:53-55`).
+    - It raised the entry detail version from 2 to 3. That gate rejects with
+      `ReadError::Version`, not with a `ContractViolation`
+      (`crates/mokly-model/src/versions.rs:8`, version 5 today).
+    - The same commit added a rejected document for each of these rules.
+      Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
+      (`detail_context_tests.rs:155-182`) and the removed details of
+      `current_and_removed_detail_fences_are_exclusive`
+      (`public_reader_tests.rs:216-243`) assert `Workspace`, and
+      `all_versioned_boundaries_reject_versions_before_payloads`
+      (`reader_tests.rs:8`) rejects each version below and above the current
+      one. No test isolates a current screen or component parent that lacks
+      only `affected`, or a current component variant with only one of the
+      two lists.
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
@@ -128,19 +214,74 @@
     `rejects_a_use_case_step_without_a_screen_that_lists_the_use_case`, two
     cases of `FlowStep`. So these four relation checks of
     `public_validation::validate` each have a rejected document.
+  - On 2026-12-04 a review of the element inspection work found that a rule
+    with a rejected document can still miss a condition. The shared map
+    corpus held rejected maps for `ElementOwner` and `ElementPlace`, but no
+    map broke two of their conditions:
+    - The index comparison of the owner order
+      (`crates/mokly-model/src/element_map_validation.rs:56`). A row whose
+      parent has an owner region needs an owner region with the same or a
+      higher index. The only rejected `owner` case gave the child no owner.
+      In a scratch copy, a change of the condition to `region.is_none()`
+      passed all 108 tests of `mokly-model` and all tests of
+      `mokly-element-match`.
+    - The bound of a place whose parent is null (line 121). Its position
+      must be at most the number of rows with no parent. In a scratch copy,
+      a change of that bound to `usize::MAX` passed all 108 tests of
+      `mokly-model`.
+  - That branch added one rejected map for each condition to `cases.json`.
+    One map gives a child an owner below its parent's owner. The other gives
+    the place `[null, 2]` in a map whose only row has no parent. Nothing
+    finds the next such condition.
+  - Round 2 of the same review found two more groups of conditions without
+    a case of their own. In each group, many checks share one result label,
+    and a case for one check passes a reader that skips another:
+    - The field checks of the format. No case omitted `count`,
+      `tagChecksum`, `strings`, or `regions`. Only `count` and
+      `schemaVersion` had a repeat case. Of the tuple kinds, only the place
+      had a non-array case. No case gave `null` to a named field, or to a slot that must
+      hold a value. So a reader that gives an omitted or null `regions` an
+      empty list, such as `map.regions ?? []`, passed. So did a reader that
+      checks only `length`, which accepts an array-like object such as
+      `{"0":0,"1":0,"2":null,"3":null,"4":null,"5":null,"6":null,"7":0,"length":8}`
+      as a row.
+    - The fix round of that review added 25 literal cases, each with the
+      rule `shape`: a repeat of `tagChecksum`, `strings`, `regions`, and
+      `rows`, an omission of `count`, `tagChecksum`, `strings`, and
+      `regions`, a `null` in each named field other than `schemaVersion` and
+      in each slot that must hold a value, and an array-like object for the
+      region, the place, the row, and the source.
+    - The path rule of a source location. The three `path` cases reject an
+      absolute path, a `..` segment, and a drive prefix. No case breaks only
+      the NUL, backslash, empty-segment, or `.` check of
+      `is_repository_path` (`crates/mokly-model/src/paths.rs:34-39`). These
+      cases are older than that branch.
+      `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md` adds
+      them.
+  - On 2026-12-04 the orchestrator of the element inspection work decided
+    that each compile-time check of internal code that no product input can
+    reach is a contract of the code. It is not a build error, rejection,
+    gate, or stricter validation of the product. The call covers required
+    trait methods, exhaustive destructures, exhaustive matches, and derived
+    traits. This item uses the exhaustive matches. A lint and a test for the
+    class still need the user. Reason:
+    the compiler enforces such a check on internal code, and no input of a
+    Mokly user meets it. `mokly-model` is not published.
   - The repository runs no mutation testing. No Cargo manifest, `xtask`
     suite or workflow names `cargo mutants`.
 - **Problem:** Some rules have no test with a document that breaks them.
-  The tag rule at `crates/mokly-model/src/public_validation.rs:237-248` is
+  The tag rule at `crates/mokly-model/src/public_validation.rs:229-240` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
-  duplicate check `!tags.insert(tag)` at line 239 passes every test. Many mutation tables also
+  duplicate check `!tags.insert(tag)` at line 231 passes every test. Many mutation tables also
   assert only `is_err()`, for example the loop at
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:128-130` and the
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:161-163` and the
   table of `recorded_material_requires_matching_keys_schema_and_complete_regions`
   at `crates/mokly-model/src/_tests_/usage_context_tests.rs:126-160`. A reader
   that returns the wrong violation then still passes. A check can also have
   a test at one call site and none at another, as the family check had
-  until 2026-12-08.
+  until 2026-12-08, and a rule with a rejected document can still miss a
+  condition, as the owner and place rules of the element map did until
+  2026-12-04.
 - **Impact if no action:** A host or a receiver can accept a payload that
   the contract rejects, and the error appears only later in a consumer.
 - **Root question:** How does the test suite show that each contract rule
@@ -151,89 +292,162 @@
     `ComponentVariant`, `FlowMembership` and `FlowStep` already have their
     rejected documents in `public_validation_tests.rs`, as the
     **Background** says, so the table needs no row for them. Effort: Medium.
-    - On 2026-12-09, `ContractViolation` in
-      `crates/mokly-model/src/read_contract.rs` has 60 variants. A test under
-      `crates/*/src/_tests_/` or `crates/*/tests/` names 34 of them as
-      `ContractViolation::X`.
-    - The 26 variants that no test names are `ColorSchemes`,
+    - On 2026-12-09, at the merge of the index 11 change with the element
+      inspection work, `ContractViolation` in
+      `crates/mokly-model/src/read_contract.rs` has 71 variants. A test under
+      `crates/*/src/_tests_/` or `crates/*/tests/` names 46 of them as
+      `ContractViolation::X`. Each element map variant is among them.
+    - The 25 variants that no test names are `ColorSchemes`,
       `ComparisonEligibility`, `ComponentComparisonEligibility`,
       `DetailPath`, `DetailReasons`, `DocumentKeys`, `DuplicateCurrentPath`,
       `EmptyChildren`, `EntryMetadata`, `Identity`, `LiveGeneration`,
       `PageDocumentKey`, `ParentSlots`, `RemovedVariant`,
-      `RenderCapability`, `SourcePath`, `Tags`, `TreeEntries`, `TreeEntry`,
+      `RenderCapability`, `Tags`, `TreeEntries`, `TreeEntry`,
       `TreeFolder`, `TreeIndex`, `TreeOrder`, `TreeVariant`, `UsageRange`,
       `UsageSource` and `Views`. The table gets one row for each.
     - To count again, list the variants of the enum and compare them with
       `grep -rhoE "ContractViolation::[A-Za-z]+" crates/*/src/_tests_ crates/*/tests | sort -u`.
       A `git grep` misses a test file that Git does not track yet.
-    - Cost: 26 new rejected documents across the index, detail and live
+    - Cost: 25 new rejected documents across the index, detail and live
       descriptor readers. Each row proves one call site of its rule, so A
       misses a second call site that no test reaches, as in the family check
-      case. A new variant gets no row unless its author adds one. A also adds
-      a test for the whole contract-violation class, which only the user can
-      approve.
-  - **B.** Change nothing, and add tests only when a rule changes. Effort:
-    Small.
-  - **C.** Add rejected documents only for the rules that PR #223 changed.
+      case. A new variant gets no row unless its author adds one, because
+      nothing checks that the table is complete. A also adds a test for the
+      whole contract-violation class, which only the user can approve.
+  - **B.** Change nothing, and add tests only when a rule changes. Its risk:
+    the variants without a rejected document keep none, so a deleted check,
+    such as the duplicate check of the tag rule, still passes every test.
     Effort: Small.
+  - **C.** Add rejected documents only for the rules that PR #223 changed:
+    the three `Workspace` rules and the entry detail version gate of the
+    Background. Its cost is low. PR #223 already added a rejected document
+    for each of these rules, so C adds only the two cases that no test
+    isolates: a current screen or component parent that lacks only
+    `affected`, and a current component variant with only one of the two
+    lists. Its risk: the other variants without a rejected document,
+    including `Tags`, keep none. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    The `match` needs one rejected document for each of the 60 variants,
-    not only for the 26 that A adds. The 34 variants that a test names
+    The `match` needs one rejected document for each of the 71 variants,
+    not only for the 25 that A adds. The 46 variants that a test names
     already have documents in other tests: for example the four of
-    `public_validation_tests.rs`, and the seven variants of
+    `public_validation_tests.rs`, the seven variants of
     `a_family_check_rejects_each_usage_fence_and_member_defect` in
-    `crates/mokly-model/src/_tests_/family_validation_tests.rs:91`. D moves
-    each such document into a fixture that both the old test and the arm
-    reuse, or writes a new document for the arm. This adds a compile-time
-    rejection. Effort: Medium.
-  - **E.** Add a mutation-testing gate, for example `cargo mutants`,
-    limited to the receiver check modules of **Location** or to the changed
-    lines of a branch. Effort: Large.
+    `crates/mokly-model/src/_tests_/family_validation_tests.rs:91`, and the
+    rejected maps of `cases.json`. D moves each such document into a fixture
+    that both the old test and the arm reuse, or writes a new document for
+    the arm. Under the call of 2026-12-04 in the Background, the exhaustive
+    `match` is a contract of the code, not a rejection. D still adds a test
+    for the class, as A does. Its cost: the cost of A, and each later variant
+    needs its row before the tests of `mokly-model` compile. Effort: Medium.
+  - **E.** Add a scoped mutation-testing check to the gate, for example
+    `cargo mutants`, limited to the receiver check modules of **Location**,
+    to the map reader modules of `crates/mokly-model/src`, such as
+    `element_map_validation.rs`, or to the changed lines of a branch. The
+    check runs the tests on each mutant in its scope, and it fails when a
+    mutant survives. The `--package` and `--file` filters of `cargo mutants`
+    set the scope, and a new suite of `cargo xtask check` runs it.
+    `VerificationSuite` in `xtask/src/check/request.rs` declares the suites.
+    The scope can grow later to the other reader modules, such as
+    `public_validation.rs`. Effort: Large.
     - It finds a check that no test makes reject, without a list of the
       rules. It finds the family check case, because `check_view` has no
       other caller.
+    - It can also catch a dropped condition inside a rule that already has a
+      rejected document, of the kind of the two map conditions of the
+      Background. A test of each variant does not catch them. `cargo mutants`
+      changes operators and replaces function bodies. Its own mutants differ
+      from the hand-written changes of the Background, and no run on these
+      modules has shown which of its mutants survive today.
     - It misses a removed call inside a function that another test still
       runs. For example, a deleted call of `validate_member_record` in
       `validate_family` is not a mutant. A mutant inside
       `validate_member_record` can die in the tests of the in-memory
       validators, which call it too.
-    - Cost: a new tool, a new gate, its run time under
-      `docs/protocol/ci-test-timing.md`, and the triage of each surviving or
-      equivalent mutant.
+    - It cannot find the field checks of the Background. In the Rust reader,
+      the presence, repeat, and array checks of every field run through
+      shared helpers: `set`, `required`, `TableSeed`, `TupleVisitor`, and
+      `RegionSeed`. So no mutant skips the check of one field. A mutant of
+      the Rust reader also cannot reach the viewer's map reader,
+      `packages/viewer/src/catalogue/element_map_reader.ts`.
     - Some mutants are equivalent today. A removed condition of `positions()`
       for the slot of an instance, the slot owner, the source slot or a range
       target survives every test, because the key walk or `computed()`
       repeats the check, as the **Background** says.
-  - **F.** Run E on a schedule, as the design attribution matrix runs
+    - Cost: a new tool and a new gate.
+    - Cost: gate time for a build and a test run of each mutant, with a CI
+      job timeout under section "Hang Guards And Budgets" of
+      `docs/protocol/ci-test-timing.md`.
+    - Cost: the triage of each surviving or equivalent mutant. An equivalent
+      mutant changes no behaviour and so always survives.
+  - **F.** Generate the field-level cases of the map corpus. A generator
+    builds one map that holds every tuple kind through
+    `ElementMapV1::encode_canonical`. For each named field and tuple kind,
+    it writes the omission, repeat, null, and array-like object cases into
+    the corpus. A drift check in the gate, like `npm run palette:check`,
+    fails when the corpus is stale. A field that a later change adds then
+    gets its cases. F adds a gate check, so it needs the user's approval.
+    Effort: Medium.
+  - **G.** Add a completeness check to
+    `shared_corpus_enforces_each_element_map_rule`. It takes the fields and
+    the tuple kinds from a map that `encode_canonical` writes. It fails when
+    the corpus has no omission, repeat, null, or non-array case for one of
+    them. It keeps the literal cases. Cost: each new kind of check, such as
+    a null case, needs a new rule in G. G is a test for the class, so it
+    needs the user's approval. Effort: Medium.
+  - **H.** Run E on a schedule, as the design attribution matrix runs
     nightly, and report each surviving mutant. A gap shows after the merge.
     Effort: Medium.
     - `.github/workflows/design-attribution.yml` runs that matrix each night
       with the cron `17 3 * * *`, and on a manual dispatch.
-    - It finds the same gaps as E, and it misses the same removed calls.
+    - It finds the same gaps as E, and it misses the same removed calls and
+      field checks.
     - Cost: a new tool, a new scheduled workflow, and the triage of each
       surviving or equivalent mutant, with the equivalent mutants of E. No
       pull request waits for the run.
-- **Left out:** A lint that counts the test rows. D gives the same guard
-  through the compiler, and each of them adds a new rejection.
+- **Left out:** A lint that counts the test rows, because D gives the same
+  guard through the compiler, with no lint to maintain. A lint also needs the
+  user. A property test of the map rules against a reference model. The
+  workspace has no property-test library. The test protects only the Rust
+  reader. The viewer's map reader reads the same corpus, in
+  `packages/viewer/tests/element_map_reader.test.ts`.
 - **Wider fix:** E. It finds a check with no rejecting test, and it needs
-  no list of rules. D only makes each variant need one rejected document,
-  which six of the seven variants of the first 12 cases of the family check
-  case had already.
+  no list of rules. It can also find a dropped condition inside a rule that
+  has a rejected document. D only makes each variant need one rejected
+  document, which six of the seven variants of the first 12 cases of the
+  family check case had already. F covers the field checks of the map
+  corpus, which neither D nor E finds: it derives the cases from the format,
+  so a field that a later change adds gets its cases. G is the cheaper
+  detection form of F.
 - **Previous examples:** None before PR #223, as its review recorded. Later:
-  the design review of 2026-11-30, fixed in `bca9cf676`,
-  the family check of 2026-12-08, and the record position checks of
-  `RecordTable` of 2026-12-08, as the **Background** says.
+  the two conditions of the owner and place rules of the element map,
+  found on 2026-12-04, and the field checks and the path forms of the map
+  corpus, found in round 2 of the same review, inside rules that had a
+  rejected document; the design review of 2026-11-30, fixed in `bca9cf676`;
+  the family check of 2026-12-08; and the record position checks of
+  `RecordTable` of 2026-12-08, as the **Background** says. The shared corpus
+  test of the element map reader, `shared_corpus_enforces_each_element_map_rule`,
+  already holds one rejected map for each variant of that reader.
 - **Related:**
   - [gate-test-release-order-proof.md](./gate-test-release-order-proof.md):
-    the same option. Its option C proposes the same mutation-testing gate,
-    for a test of a gate that opens too early. One decision covers both: an
-    answer to E here also answers C there.
+    the same option and a shared tool. Its option C proposes the same
+    mutation-testing gate, a `cargo-mutants` suite, for a test of a gate that
+    opens too early. One decision and one suite can serve both: an answer to
+    E here also answers C there.
   - [static-sequence-tests-untyped-errors.md](./static-sequence-tests-untyped-errors.md):
     a shared wider fix, a weak link. That item records the same class in the
     static build tests of `crates/mokly-cli`: a failure loop that accepts any
     error. Its option B, one lint against Rust test assertions that stop at
     `is_err()`, also covers the mutation tables here.
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same tests.
+    Its option A gives every reader one version gate, and it keeps each
+    result of the shared corpus: the cases `root-array`,
+    `root-array-with-unsupported-version`, and `repeated-schema-version`
+    stay `shape`. So the rejected documents of
+    `ElementShape` stay, and neither item waits for the other.
+  - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same
+    enum. Its option A can add a variant for the two numbering rules, so
+    the counts of this item change with it.
   - `plans/follow-ups/index-readers-accept-misplaced-story.md` and
     `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
     contract. Each asks for a new rejection of the `story` field, with a new
@@ -244,7 +458,7 @@
     mutation tables that A and D here rebuild as one table test. The branch
     that lands second keeps the tables of the first. Neither item waits for the
     other.
-  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): the structural fix of one gap that E and F here detect. That item makes each reader build checked positions, so that no position list or field skips the check. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): the structural fix of one gap that E and H here detect. That item makes each reader build checked positions, so that no position list or field skips the check. Neither item waits for the other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): the same file. Both items name `crates/mokly-model/src/family_validation.rs`. Its options add an upload rejection, and under A or D here that rule gets its own rejected document. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same rules. Its task runs the checks of `detail_context.rs` and `family_validation.rs` on each upload, the checks that this item tests. A check with no rejecting test can let a receiver accept a payload that the contract rejects. Neither item waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. That item changes the slot name check, which rejects with `UsageReference`, and A or D here needs a rejected document for that rule. Neither item waits for the other.
@@ -253,16 +467,51 @@
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` and the key walk of `crates/mokly-model/src/detail_records.rs`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [variant-one-segment-rule-untested.md](./variant-one-segment-rule-untested.md): the same tests and violations. Its option A adds a case of a variant two segments below its parent to `rejects_a_screen_variant_without_a_screen_parent_one_level_up` and `rejects_a_component_variant_without_a_component_parent_one_level_up`, so the five cases of each that the **Background** here counts become six. The branch that lands second updates the count. Neither item waits for the other.
-- **Recommendation:** F, changed from A. F finds the call-site gaps that A
-  misses, such as the record position checks of `RecordTable` and the
-  `check_table` and `check_view` part of the family check, without slowing
-  each pull request. E best protects the codebase, because it finds
-  each gap before the merge, but it adds a gate to each pull request. D adds
-  a compile-time rejection.
-- **Action:** ask the user, because the recommended F adds a new check: a
+  - `plans/follow-ups/tree-order-check-has-two-copies.md`: the same variants.
+    Its option A shares one tree-order validator, whose reports each reader
+    maps to `ElementParent`, `ElementOwner`, or `UsageRange`. No test names
+    `UsageRange` yet, so A here gives that validator a rejected document for
+    each of the three.
+  - `plans/follow-ups/map-integers-depend-on-pointer-width.md`: the same
+    code. Its option D rewrites the conditions at
+    `crates/mokly-model/src/element_map_validation.rs:56` and line 121 with
+    fixed-width integers, and it adds a corpus case under the rule
+    `reference`. No option of either item depends on the other.
+  - `plans/follow-ups/rendered-maps-skip-place-rule.md`: the same test. Its
+    option A adds a core map to `shared_corpus_enforces_each_element_map_rule`.
+    That item checks the writer side of the place rule, and E here checks
+    the reader side. No option of either item depends on the other.
+  - `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md`: the
+    same class. It adds the four path cases of the Background, a direct fix
+    of one occurrence. Neither item waits for the other.
+  - `plans/follow-ups/map-reader-string-work-rests-on-memos.md`: the same
+    function. Its **Left out** says that E here cannot find a dropped memo,
+    and its option B rewrites the tables of `validate`, whose conditions
+    the rejected maps here test. Neither item waits for the other.
+  - `plans/follow-ups/sidecar-method-test-inventory.md`: the same shape of
+    fix as D here. Its option B builds an exhaustive `match` over an enum,
+    so that each variant needs a test row. Neither item waits for the other.
+  - `plans/follow-ups/valid-map-cases-pin-no-records.md`: the same corpus
+    and test. That item pins the records of the valid cases, and this item
+    covers the rejected ones. If both change the case format, design one
+    format. Neither item waits for the other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the same kind of tool, a mutation run over the changed files of `packages/viewer/src` and `packages/ui/src`, as option E here adds a `cargo-mutants` suite. One approval can serve both. Neither item waits for the other.
+- **Recommendation:** H. The recommendation was A, then D from 2026-12-04,
+  under the call on the compile-time checks of internal code. On 2026-12-08
+  the round 1 review of pull request #768 changed it from A to the scheduled
+  run, then option F of that branch, without that call, and this merge keeps
+  that later choice. H finds the call-site gaps that A and D miss, such as
+  the record position checks of `RecordTable` and the `check_table` and
+  `check_view` part of the family check, without slowing each pull request.
+  E best protects the codebase, because it finds each gap before the merge,
+  but it adds a gate to each pull request. D gives every rule a rejected
+  document, and under the call of 2026-12-04 its exhaustive `match` is a
+  contract of the code, not a rejection. F and G cover the field checks of
+  the map corpus.
+- **Action:** ask the user, because the recommended H adds a new check: a
   scheduled mutation run that finds each contract check with no rejecting
   test, and only the user can add a new check or a test for a whole class. A
-  adds a test for the whole contract-violation class. D also adds a
-  compile-time rejection for a variant without a test row, and E adds a gate.
+  and D add a test for the whole contract-violation class, E adds a gate, F
+  adds a gate check, and G also adds a test for the class.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L382).

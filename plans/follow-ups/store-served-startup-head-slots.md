@@ -167,6 +167,7 @@
   - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md):
     each fill step adds return-pass maintenance that Serve admission does not
     count.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-sidecar-return-warmup.md:148` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** A for later implementation. A avoids the measured
   first-edit cost that B keeps and the smaller preparation of JavaScript from
   HTML bodies that C gives. The independent source check estimates 1.5 to 3

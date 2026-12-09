@@ -85,6 +85,7 @@ export function snapshotId(
 
 export function respond(payload: unknown, url: string, ok = true) {
   const win = {
+    baseUrl: "https://catalogue.test",
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), method: init?.method ?? "GET" });
       const response = Response.json(payload ?? null, {

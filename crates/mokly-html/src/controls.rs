@@ -94,15 +94,10 @@ fn walk(
                         "mock:{target}{}",
                         fragment.map_or(String::new(), |fragment| format!("#{fragment}"))
                     );
-                    located(
-                        check_ancestors(ancestors, route, warnings),
-                        root.source.clone(),
-                    )?;
-                    located(check_root(root, &logical), root.source.clone())?;
-                    located(
-                        check_descendants(&root.children, route, warnings),
-                        root.source.clone(),
-                    )?;
+                    let location = root.link_source();
+                    located(check_ancestors(ancestors, route, warnings), location)?;
+                    located(check_root(root, &logical), location)?;
+                    located(check_descendants(&root.children, route, warnings), location)?;
                     let tag = root.name.clone();
                     if tag == "button" {
                         for name in [
@@ -266,11 +261,11 @@ fn add_style(nodes: &mut [Node]) {
 
 const CONTROL_CSS: &str = ":where(a[data-mokly-link-control]){color:inherit;text-decoration:inherit;cursor:pointer}:where(a[data-mokly-link-control=button]){display:inline-block;width:fit-content}:where(a[data-mokly-link-control=div]){display:block}:where(a[data-mokly-link-control=span],a[data-mokly-link-control=a]){display:inline}a[data-mokly-link-control]:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}";
 
-fn located<T>(result: Result<T>, location: Option<SourceLocation>) -> Result<T> {
+fn located<T>(result: Result<T>, location: Option<&SourceLocation>) -> Result<T> {
     match (result, location) {
         (Err(source), Some(location)) => Err(error::HtmlError::Located {
             source: Box::new(source),
-            location,
+            location: location.clone(),
         }),
         (result, _) => result,
     }

@@ -6,7 +6,7 @@
   `calummoore/fu-build-render-once-test-ekcm`.
 - **Location:** `crates/mokly-cli/tests/changes_javascript_tests.rs:74`,
   `crates/mokly-cli/tests/changes_support/mod.rs:54`, and
-  `crates/mokly-static/src/fingerprint.rs:224`.
+  `crates/mokly-static/src/fingerprint.rs:244`, the `output.recheck` span of `verify`.
 - **Reason:** On 2026-11-26 the user chose option A, and the branch
   `calummoore/ci-speed-flaky-decisions-a` applied it. The cause waits for the
   next failure, which now prints the full rejected path.

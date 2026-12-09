@@ -60,7 +60,7 @@ export const CANONICAL_STEPS = {
  * The canonical branch in the Changes filter with a removed screen selected.
  * A row keeps the right panel's tab where its entry has an artboard on that
  * tab: on the Changes tab, Welcome and Details open their Changes artboards;
- * on Inspect, the Example tour, Invoice and Farewell open theirs on Inspect.
+ * on Browse, the Example tour, Invoice and Farewell open theirs on Browse.
  */
 export function canonicalRemoved(
   record: RemovedRecord,

@@ -16,6 +16,7 @@ import {
   REMOVED_FIT,
   removalChanges,
 } from "./parts/branch.js";
+import { RemovedBrowse } from "./parts/browse.js";
 import { COMPACT_FRAME, RemovedChanges } from "./parts/changes.js";
 import { ConsumerArtboard } from "./parts/consumer.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
@@ -29,24 +30,35 @@ import {
 } from "./parts/sketches.js";
 
 /**
- * The removed Compact on the removal branch, opened from the Changes filter
- * on Inspect: its parent's variant set, its own example and its current
- * variants, with the Compact row after them, whose frames hold the missing
- * current version, and its Light frame selected; on a phone, its frame of
- * the appearance's scheme alone.
+ * The removed Compact on the removal branch, opened from the Changes filter:
+ * its parent's variant set, its own example and its current variants, with
+ * the Compact row after them, whose frames hold the missing current version,
+ * and its Light frame selected; on a phone, its frame of the appearance's
+ * scheme alone. Inspect keeps Compact's saved props and its usage. Browse
+ * names Compact with its Removed status and checks it in Variants, which a
+ * phone shows in the open Browse sheet.
  */
-function RemovedOnInspect({ viewport }: { viewport: ArtboardViewport }) {
+function RemovedSet({
+  tab,
+  viewport,
+}: {
+  tab: "browse" | "inspect";
+  viewport: ArtboardViewport;
+}) {
   const frames = removedSetFrames();
   const frame = useChosenFrame(frames, "compact", viewport);
+  const browse = tab === "browse";
   return (
     <VariantSetArtboard
-      catalogue={removalChanges(EXPLORER_KEYS.compact, "inspect")}
-      design={E.explorerRemoved}
+      catalogue={removalChanges(EXPLORER_KEYS.compact, tab)}
+      design={browse ? E.explorerRemovedBrowse : E.explorerRemoved}
       entry={REMOVED_COMPACT}
       fit={REMOVED_FIT}
       frames={frames}
-      panel={<RemovedInspect frame={frame} />}
+      panel={browse ? <RemovedBrowse /> : <RemovedInspect frame={frame} />}
       selection={{ frame }}
+      sheet={browse ? "panel" : undefined}
+      tab={tab}
       viewport={viewport}
     />
   );
@@ -98,15 +110,21 @@ export const canvasExplorerRemovedScreen = defineScreen({
     "docs/protocol/mokly-removed-previews.md",
   ],
   description:
-    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version.",
+    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected, while Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version.",
   ...artboardStates(
     {
       state: "inspect",
       title: "Removed variant",
-      desktop: <RemovedOnInspect viewport="desktop" />,
-      mobile: <RemovedOnInspect viewport="mobile" />,
+      desktop: <RemovedSet tab="inspect" viewport="desktop" />,
+      mobile: <RemovedSet tab="inspect" viewport="mobile" />,
     },
     [
+      explorerState(
+        "browse",
+        "Removed variant on Browse",
+        "The removed Compact on Browse: its frame stays selected, the head names Compact with its Removed status, and Variants checks Compact · Removed after the current variants. On a phone, the Browse sheet is open.",
+        (viewport) => <RemovedSet tab="browse" viewport={viewport} />,
+      ),
       explorerState(
         "changes",
         "Side by side",
@@ -116,8 +134,8 @@ export const canvasExplorerRemovedScreen = defineScreen({
       explorerState(
         "consumer",
         "Removed consumer",
-        "Farewell, a former consumer that Compact's affected list keeps, in its Removed state: the previous version of its Light views, where it rendered the Action, behind its Removed status. Inspect keeps its record, and Highlight components is unavailable.",
-        (viewport) => <ConsumerArtboard tab="inspect" viewport={viewport} />,
+        "Farewell, a former consumer that Compact's affected list keeps, in its Removed state: the previous version of its Light views, where it rendered the Action, behind its Removed status. Browse keeps its record, Highlight components is unavailable, and its panel has no Inspect tab.",
+        (viewport) => <ConsumerArtboard tab="browse" viewport={viewport} />,
       ),
       explorerState(
         "consumer-changes",

@@ -3,16 +3,16 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-18, from PR #333, post-push review finding 1.
-- **Location:** `packages/viewer/src/shell/details_rows.tsx:76` and `:91-93`,
+- **Location:** `packages/viewer/src/shell/details_rows.tsx:77` and `:91-93`,
   `packages/viewer/tests/document_details.test.tsx:96`,
   `packages/viewer/src/shell/README.md:128-134`,
   `packages/viewer/src/catalogue/index_reader.ts:25`,
-  `packages/viewer/src/host/types.ts:114-121`,
+  `packages/viewer/src/host/types.ts:126-133`,
   `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
   `crates/mokly-model/src/projection.rs:49`,
   `crates/mokly-model/src/projection_details.rs:33`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:48-49`.
+  `docs/protocol/mokly-format-versions.md:57-58`.
 - **Reason:** Removing the lookup deletes live viewer code, which needs the
   user's approval. On 2026-11-18, the user deferred this choice to a later
   batch.
@@ -51,7 +51,7 @@
     branch `calummoore/json-optimisation-plan-4bg8`, at `packages/viewer/src/catalogue/index_reader.ts:11`.
     So no version-9 index reaches the lookup on `main`, in v0.25.0 and
     later, or on the branch `calummoore/json-optimisation-plan-4bg8`.
-  - `packages/viewer/docs/concepts/README.md:24-25` tells hosts to supply
+  - `packages/viewer/docs/concepts/README.md:24-25` (section "Catalogue sources") tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
     `packages/app/package.json` names `@mokly/viewer` `0.23.0` at commit `c3e1026b3`, the
@@ -78,7 +78,7 @@
   shared producer resolver does not retire the viewer's second matching
   rule. The viewer protocol names a second copy of rules in the viewer as a
   drift risk, for the read-model checks, in
-  `docs/protocol/mokly-viewer.md:53-58`.
+  `docs/protocol/mokly-viewer.md:55-60`.
 - **Root question:** Does the viewer keep its own source-path rule for
   related documents, beside the resolver of the producer?
 - **Options:**

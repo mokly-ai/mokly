@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/native-ci-timeout-headroom.md` is one case of this class, and lists B as its option H.
   - `plans/follow-ups/ci-chromium-install-mirror-hang.md`: its option A adds step limits to the Chromium install steps of `.github/workflows/ci.yml`, which this audit would cover.
+  - `plans/follow-ups/viewer-node-tests-lack-timeout.md`: the same rule. It asks for a test-runner timeout of the viewer Node suite, the hang guard of a test that the three-times rule names, which also covers the hung test that C here guards against. Neither answer depends on the other.
 - **Recommendation:** B, in a branch of its own. The class came back four times in a month, and the report runs free on GitHub-hosted runners.
 - **Action:** ask the user, because B adds a new workflow and a new protocol requirement.

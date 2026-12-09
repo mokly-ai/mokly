@@ -4,15 +4,20 @@ import test from "node:test";
 import { canvasInputFixture } from "./canvas_input_fixture.js";
 
 test("canvas scroll takes a plain wheel from the page, sums it per mode, and turns Shift horizontal", (t) => {
-  const { runtime, button, wheel, flush, events } = canvasInputFixture(t);
+  const heard: string[] = [];
+  const { runtime, win, button, wheel, flush, events } = canvasInputFixture(
+    t,
+    (doc) => doc.addEventListener("wheel", () => heard.push("document"), true),
+  );
   runtime.__subscribe(["canvas-scroll"]);
-  let heard = 0;
-  button.addEventListener("wheel", () => heard++);
+  win.addEventListener("wheel", () => heard.push("window"), true);
+  button.addEventListener("wheel", () => heard.push("button"));
   assert.equal(wheel({ deltaX: 3, deltaY: 7 }), true);
   assert.equal(wheel({ shiftKey: true, deltaY: 5 }), true);
   assert.equal(wheel({ deltaMode: 1, deltaY: 2 }), true);
+  assert.deepEqual(heard, []);
   assert.equal(wheel({ ctrlKey: true, deltaY: 9 }), false);
-  assert.equal(heard, 1);
+  assert.deepEqual(heard, ["window", "document", "button"]);
   assert.deepEqual(events, []);
   flush();
   assert.deepEqual(events.splice(0), [
@@ -22,6 +27,16 @@ test("canvas scroll takes a plain wheel from the page, sums it per mode, and tur
   assert.deepEqual(events, [
     { type: "canvas-scroll", deltaX: 0, deltaY: 2, deltaMode: 1 },
   ]);
+
+  events.length = 0;
+  heard.length = 0;
+  runtime.__inspect(true);
+  assert.equal(wheel({ deltaX: -3, deltaY: 8 }), true);
+  flush();
+  assert.deepEqual(events, [
+    { type: "canvas-scroll", deltaX: -3, deltaY: 8, deltaMode: 0 },
+  ]);
+  assert.deepEqual(heard, []);
 });
 
 test("canvas scroll sends nothing for a batch that sums to zero", (t) => {

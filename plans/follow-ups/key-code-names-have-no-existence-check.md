@@ -2,7 +2,7 @@
 
 - **Severity:** Low (estimate). **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-10-30, from the decision for the user in the Milestone 12 review TODO of the deleted `plans/documentation-skill-alignment.md`, on the branch `calummoore/plans-skill-update`.
+- **Added:** 2026-10-30, from the decision for the user in the Milestone 12 review TODO of the deleted `plans/documentation-skill-alignment.md`, on the branch `calummoore/plans-skill-update`. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related** names the items of the link test floors and of the missing Markdown rules.
 - **Location:** Every `README.md` with a `### Key Code` section, and `tests/markdown_links.test.ts`, the whole-repository Markdown link test.
 - **Reason:** The fix is a new gate check, and a new gate check needs the user's approval.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The Markdown link test checks paths and anchors, but no check reads the names in a Key Code section. No new gate check is approved.
@@ -23,9 +23,12 @@
 - **Wider fix:** B. It covers findings 4 and 6 and every later README.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix.
+  - `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix. The check in option B can use `assertLinkCoverage` in [the Markdown link tests](../../tests/markdown_links.test.ts).
   - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md): the same class, for paths. It asks how a change finds each line that still names a deleted or renamed file. It leaves out a check that each path in a follow-up item exists, and that check comes back if B here is taken. Neither item waits for the other.
+  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`, the same file: its options B, C, and D add rules to `tests/markdown_links.test.ts`, beside which option B here adds its check.
+  - [`plans/follow-ups/active-plans-name-deleted-items.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/active-plans-name-deleted-items.md), which #705 resolved on 2026-12-04, the same file and the same kind of fix. Its option B would have checked each follow-up path in a code span of an active plan. Cal chose its option A on 2026-12-04, which adds no check.
+  - `plans/follow-ups/crate-topic-pages-skip-link-check.md`, the same test file: the topic pages beside a crate README hold Key Code lists too, such as `crates/mokly-model/element-maps.md`, and the link test reads none of them. Its options B and C select those pages, which option B here can then read.
 - **Recommendation:** B. The Key Code sections are now the only home of code references, so they need the protection that the protocol docs had.
-- **Action:** ask the user, because condition 3 holds: B adds a new gate check.
+- **Action:** ask the user, because B adds a new gate check, and the user decides each new gate.
 
 Source: [the Milestone 12 review TODO](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/documentation-skill-alignment.md?plain=1#L673-L702) of the deleted plan.

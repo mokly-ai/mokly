@@ -24,7 +24,7 @@ import {
 } from "./parts/removed_entries.js";
 import {
   RemovedChanges,
-  RemovedDocumentInspect,
+  RemovedDocumentBrowse,
 } from "./parts/removed_panel.js";
 import {
   fieldGuideFrames,
@@ -101,7 +101,7 @@ const PENDING_DETAIL = {
   failed: { status: "failed", retry: O.removedDocumentInspectLoading },
 } as const satisfies Record<PendingDetails["status"], PendingDetails>;
 
-/** The artboard of each state of Payment terms on Inspect. */
+/** The artboard of each state of Payment terms on Browse. */
 function lightOnlyDesign(details: PendingDetails | undefined) {
   if (details === undefined) return O.removedDocumentLightOnly;
   return details.status === "failed"
@@ -111,13 +111,13 @@ function lightOnlyDesign(details: PendingDetails | undefined) {
 
 /**
  * The Payment terms document, which a branch of its own removed after the
- * catalogue enabled Dark, on Inspect, which holds its head alone. Its
+ * catalogue enabled Dark, on Browse, which holds its head alone. Its
  * previous version has a light render only, so its reading frame keeps the
  * light version under Dark, and the head's label then says so. A removed
  * document loads its reading frame from its own preview file, apart from
  * its detail. So while the detail loads, or after its load failed, the
  * frame still shows the previous version, and only the head waits or fails.
- * On a phone, the Inspect sheet is then open.
+ * On a phone, the Browse sheet is then open.
  */
 function LightOnly({
   details,
@@ -135,11 +135,11 @@ function LightOnly({
       frames={lightOnlyFrames()}
       lightOnly
       panel={
-        <RemovedDocumentInspect details={details} record={LIGHT_ONLY_RECORD} />
+        <RemovedDocumentBrowse details={details} record={LIGHT_ONLY_RECORD} />
       }
       record={LIGHT_ONLY_RECORD}
       sheet={details === undefined ? undefined : "panel"}
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.document}
     />
@@ -205,16 +205,16 @@ export const canvasRemovedDocumentScreen = defineScreen({
       ),
       removedState(
         "inspect-loading",
-        "Inspect loading",
-        "Payment terms on Inspect while its detail loads. A removed document loads its reading frame apart from its detail, so the frame shows the previous version, as in Light only. Inspect holds the head alone, which shows the title, status, path, source and folders at once, and Loading description… where the description stands. On a phone, the panel sheet is open.",
+        "Browse loading",
+        "Payment terms on Browse while its detail loads. A removed document loads its reading frame apart from its detail, so the frame shows the previous version, as in Light only. Browse holds the head alone, which shows the title, status, path, source and folders at once, and Loading description… where the description stands. On a phone, the panel sheet is open.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.loading} viewport={viewport} />
         ),
       ),
       removedState(
         "inspect-unavailable",
-        "Inspect unavailable",
-        "Payment terms on Inspect after its detail could not be loaded. The reading frame still shows the previous version. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
+        "Browse unavailable",
+        "Payment terms on Browse after its detail could not be loaded. The reading frame still shows the previous version. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
         (viewport) => (
           <LightOnly details={PENDING_DETAIL.failed} viewport={viewport} />
         ),

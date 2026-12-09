@@ -48,6 +48,7 @@ fn a_base_store_hit_with_the_head_generation_keeps_its_extraction_root() {
                 })),
         ));
         let saved = Arc::new(Artifact {
+            elements: None,
             bytes: b"stored page".to_vec(),
             content_type: "text/html".into(),
             fragment: None,

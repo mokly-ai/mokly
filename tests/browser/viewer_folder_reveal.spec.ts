@@ -58,7 +58,7 @@ function commit(page: Page, selection: ViewerSelection) {
 const tools = (page: Page) =>
   page.locator('#one details[data-nav-disclosure="folder:specs:tools"]');
 
-/** Press the folder segment of Inspect's Path row, which reveals the folder. */
+/** Press the folder segment of the Path row, which reveals the folder. */
 async function revealTools(page: Page) {
   await page
     .locator("#one [data-inspect-path]")

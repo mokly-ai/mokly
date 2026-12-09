@@ -53,7 +53,7 @@ fn persistent_lengths_are_rejected_before_restoration_allocates_them() {
     input.document.as_mut().unwrap().warnings.clear();
     let encoded = EncodedView::encode(&input).unwrap();
     let bytes = stored(&encoded).unwrap();
-    for offset in [8, 16, 24, 32, 40] {
+    for offset in [8, 16, 24, 32, 40, 48] {
         let mut damaged = bytes.clone();
         damaged[offset..offset + 8].copy_from_slice(&u64::MAX.to_le_bytes());
         assert!(

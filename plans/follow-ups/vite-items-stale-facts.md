@@ -244,9 +244,9 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-8` ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint): "`build` fingerprints every inventoried source, the configuration ...")
-      and `:40-41`
-      ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:9-12` ([Fingerprinted Inputs](../../docs/protocol/mokly-export-fingerprint.md#fingerprinted-inputs): "`build` fingerprints every inventoried source, the configuration ...")
+      and `:46-47`
+      ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
       "Before walking the roots, `build` checks every ..."), which bears on G.
       The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded
@@ -293,10 +293,9 @@
   decides the items that need a decision from their text, so it fails the
   goal. Code pointers with no line: no open item proposes that convention, and
   `folder-evidence-line-pointers.md` leaves it out.
-- **Wider fix:** None in this item. The open class fixes are option E of
-  `follow-up-protocol-pointers-by-section.md` and option B of
-  `item-fields-after-added-facts.md`, both in the shared skills. For code
-  lines that move, the `documentation` skill is the rule in force.
+- **Wider fix:** None in this item. Option E of
+  `follow-up-protocol-pointers-by-section.md` is open. For code lines that
+  move, the `documentation` skill is the rule in force.
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
   49 moved code pointers in 12 items. Commit `f0cc14f0a` of 2026-12-01 moved
@@ -311,9 +310,9 @@
     pointers of the first nine items here, and C takes that form.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class, in one more item. Neither waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
-    shared wider fix. Its option B keeps the links and fields of an item true
-    when a change adds facts.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    its option B covered these stale links and fields. Cal declined it on
+    2026-12-03. Its status-line question stays open.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B keeps the list of the places that classify
     an env candidate complete, once `vite-env-fifo-candidate.md` adds it.
@@ -331,6 +330,9 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, for other items, and neither item waits for the other.
   - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here fixes its sidecar pointers and its **Screenshot**. On 2026-12-09 the branch of pull request #798 corrected those pointers, to `vite-context.ts:48-49`, `vite-plugin.ts:197` and `vite-compiler.ts:118`, so only the **Screenshot** fix stays. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 78 here. Neither item waits for the other.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class and fix, for the pointers that three branches moved. Both
     items hold pointers in `evidence-metadata-fifo-open.md`,

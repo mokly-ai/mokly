@@ -15,6 +15,7 @@ use crate::types::{RenderGeneration, RenderGenerationMock};
 fn comparison_usage_preserves_document_metadata_absence_and_source_errors() {
     let artifact = |document| {
         Arc::new(Artifact {
+            elements: None,
             bytes: b"document".to_vec(),
             content_type: "text/html".into(),
             fragment: None,

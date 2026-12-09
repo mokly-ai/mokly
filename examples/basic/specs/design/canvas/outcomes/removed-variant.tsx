@@ -13,12 +13,12 @@ import { removedMetadata, removedState } from "./parts/metadata.js";
 import { PreviousArtboard } from "./parts/removed_artboard.js";
 import { ONLY_STEP, VARIANT_CHANGES } from "./parts/removed_branches.js";
 import { REMOVED_VARIANT_RECORD } from "./parts/removed_entries.js";
-import { RemovedChanges, RemovedScreenInspect } from "./parts/removed_panel.js";
+import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
 import { pendingInspectStates } from "./parts/removed_pending.js";
 import { saveFailedFrames } from "./parts/removed_sketches.js";
 
 /**
- * Welcome's variants in Inspect: the removed Save failed stays after the
+ * Welcome's variants in Browse: the removed Save failed stays after the
  * current variants, checked. No artboard of this branch shows Welcome or
  * Empty workspace, so their rows are pictures.
  */
@@ -56,16 +56,16 @@ function SaveFailed({
   tab: PanelTab;
   viewport: ArtboardViewport;
 }) {
-  const inspect = tab === "inspect";
+  const browse = tab === "browse";
   return (
     <PreviousArtboard
       catalogue={VARIANT_CHANGES}
       compactZoom={FITS.phone}
-      design={inspect ? O.removedVariantInspect : O.removedVariant}
+      design={browse ? O.removedVariantInspect : O.removedVariant}
       frames={saveFailedFrames()}
       panel={
-        inspect ? (
-          <RemovedScreenInspect
+        browse ? (
+          <RemovedScreenBrowse
             frames={{ count: 4, lightOnly: false }}
             record={REMOVED_VARIANT_RECORD}
             variants={VARIANTS}
@@ -101,9 +101,9 @@ export const canvasRemovedVariantScreen = defineScreen({
     [
       removedState(
         "inspect",
-        "Inspect",
-        "Save failed's Inspect: Welcome's variants list it after the current ones, its Frames filter shows both schemes, and Highlight components is unavailable. On a phone, the panel sheet is open.",
-        (viewport) => <SaveFailed tab="inspect" viewport={viewport} />,
+        "Browse",
+        "Save failed's Browse: Welcome's variants list it after the current ones, its Frames filter shows both schemes, and Highlight components is unavailable. Its panel has no Inspect tab. On a phone, the panel sheet is open.",
+        (viewport) => <SaveFailed tab="browse" viewport={viewport} />,
       ),
       ...pendingInspectStates(
         {
@@ -115,7 +115,7 @@ export const canvasRemovedVariantScreen = defineScreen({
             unavailable: O.removedVariantInspectUnavailable,
           },
           inspect: (details) => (
-            <RemovedScreenInspect
+            <RemovedScreenBrowse
               details={details}
               frames={{ count: 4, lightOnly: false }}
               record={REMOVED_VARIANT_RECORD}
@@ -125,9 +125,9 @@ export const canvasRemovedVariantScreen = defineScreen({
         },
         {
           loading:
-            "Save failed on Inspect while its previous version loads: the canvas holds the status line in place of the section. Inspect shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
+            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
           unavailable:
-            "Save failed on Inspect after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
+            "Save failed on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },
       ),
     ],

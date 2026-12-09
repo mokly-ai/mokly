@@ -103,8 +103,8 @@ fn walk(
             Node::Region { children, .. } => pending.extend(children.iter_mut().rev()),
             Node::Element(element) => {
                 let location = element
-                    .source
-                    .clone()
+                    .link_source()
+                    .cloned()
                     .unwrap_or_else(|| source.metadata.source.clone());
                 let result = (|| -> Result<bool> {
                     if element.get("data-mokly-link").is_some() {

@@ -24,7 +24,7 @@ export async function titles(request: APIRequestContext) {
 }
 
 /**
- * The routed entry's title in Inspect's head. The panel follows the canvas,
+ * The routed entry's title in its head. The panel follows the canvas,
  * so a failure card's own heading on the canvas comes first.
  */
 export const heading = (page: Page) =>

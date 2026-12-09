@@ -120,6 +120,7 @@
     here tests. The branch that lands second runs the fallback test again.
     Neither item waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same function. That item changes the slot name check of `usage_references::validate` at `crates/mokly-model/src/usage_references.rs:100`, and this item changes lines 156-161 and 163-165 of the same function. The branch that lands second adapts. Neither item waits for the other.
+  - [tree-order-check-has-two-copies.md](./tree-order-check-has-two-copies.md): the same check. Its option A shares the range stack of the usage reader with the map reader, and it keeps the root check at the bottom of that stack (`crates/mokly-model/src/usage_references.rs:156-165`), which options B, C, and D here change. Whichever item lands second adapts the shared validator to the root rule in force.
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.

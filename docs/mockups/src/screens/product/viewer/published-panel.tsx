@@ -8,6 +8,7 @@ import type { PanelTab, PanelTabItem } from "@mokly/ui/panel-tabs";
 
 import { staticNoop } from "../../../components/static-controls";
 
+const browseTab: PanelTabItem = { id: "browse", label: "Browse" };
 const inspectTab: PanelTabItem = { id: "inspect", label: "Inspect" };
 const changesTab: PanelTabItem = { id: "changes", label: "Changes" };
 
@@ -59,23 +60,31 @@ export function PublishedChanges({
 }
 
 /**
+ * A tab whose body a drawing draws: Browse, which a full page load opens on
+ * a branch, or Changes, which a pull request's drawing opens. No drawing
+ * opens Inspect, which shows a selection on the canvas.
+ */
+export type DrawnPanelTab = Exclude<PanelTab, "inspect">;
+
+/**
  * The right panel over the canvas's right edge, as the viewer draws it: the
- * tab strip, Inspect always and Changes where the entry has it, as pictures
- * of the tabs with the shown one current, and the body of the shown tab. A
+ * tab strip, Browse and Inspect always, because a published screen has
+ * something to inspect, and Changes where the entry has it, as pictures of
+ * the tabs with the shown one current, and the body of the shown tab. A
  * static document shows one tab, so it draws only that tab's body.
  */
 export function PublishedPanel({
+  browse,
   changes,
-  inspect,
   tab,
 }: {
+  browse: ReactNode;
   /** The Changes tab's body. Without it, the entry has no Changes tab. */
   changes?: ReactNode;
-  inspect: ReactNode;
-  /** The shown tab, which is Inspect when the entry has no Changes. */
-  tab: PanelTab;
+  /** The shown tab, which is Browse when the entry has no Changes. */
+  tab: DrawnPanelTab;
 }) {
-  const shown = changes === undefined ? "inspect" : tab;
+  const shown = changes === undefined ? "browse" : tab;
   return (
     <FloatingPanel
       head={
@@ -85,7 +94,11 @@ export function PublishedPanel({
           panelId={panelId}
           selected={shown}
           tabId={tabId}
-          tabs={changes === undefined ? [inspectTab] : [inspectTab, changesTab]}
+          tabs={
+            changes === undefined
+              ? [browseTab, inspectTab]
+              : [browseTab, inspectTab, changesTab]
+          }
         />
       }
       interactive={false}
@@ -96,7 +109,7 @@ export function PublishedPanel({
       side="right"
     >
       <PanelTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
-        {shown === "changes" ? changes : inspect}
+        {shown === "changes" ? changes : browse}
       </PanelTabBody>
     </FloatingPanel>
   );

@@ -47,8 +47,9 @@ export interface UseCaseStep {
  * The steps of the Example tour on the canonical branch: Welcome, which the
  * branch changed, at its current version, then Details, which the branch
  * added, so the branch changed the screen of each step. Both screens render
- * in Light and in Dark, so no step falls back to its Light view. Their links
- * inside the frames stay inert, because a step's own link opens its screen.
+ * in Light and in Dark, so no step falls back to its Light view. On the
+ * tour's Browse artboards, the links inside the frames open the artboards
+ * of the screens that they name, as each step's own link does.
  */
 export const TOUR_STEPS: readonly UseCaseStep[] = [
   {

@@ -1,33 +1,28 @@
-# The Rust core crate table omits dependencies
+# The Rust core crate table omits the link of the CLI
 
 - **Severity:** Low, because the table is a map for readers, and no build or check reads it. **Effort:** Small. **Confidence:** High, because a read of each `crates/mokly-*/Cargo.toml` on 2026-12-08 shows each missing entry. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from branch `calummoore/mokly-connect-215-c-and-216-b-host-a7sa`, as a problem outside the scope of its review.
-- **Location:** `docs/architecture/rust-core.md`, section "Crates": the table at lines 44-62, with the rows of `mokly-html`, `mokly-css`, `mokly-graph`, `mokly-server`, and `mokly-cli`. `crates/mokly-cli/Cargo.toml:72` and `:83` (`mokly-link` under `[target."cfg(unix)".dependencies]`). `crates/mokly-html/Cargo.toml:15`, `crates/mokly-css/Cargo.toml:17`, `crates/mokly-graph/Cargo.toml:13`, and `crates/mokly-server/Cargo.toml:15` (`mokly-content-types` under `[dependencies]`).
+- **Location:** `docs/architecture/rust-core.md`, section "Crates": the table at lines 44-64, with the row of `mokly-cli`. `crates/mokly-cli/Cargo.toml:72` and `:83` (`mokly-link` under `[target."cfg(unix)".dependencies]`).
 - **Reason:** The table rows are outside the review scope of the branch that found the drift, and the `implementation-review` skill leaves such a problem to a separate branch.
 - **Category:** Docs or spec.
 
 - **Terms:**
   - **Crate table:** the table of the section "Crates" of `docs/architecture/rust-core.md`. Each row gives a `mokly-*` crate, its responsibility, and its direct internal dependencies, without the `mokly-` prefix.
-  - **`mokly-content-types`:** the crate that selects content types by file extension. `mokly-html`, `mokly-css`, `mokly-graph`, `mokly-server`, and Mokly Cloud use it.
 - **Background:**
   - The architecture doc `docs/architecture/rust-core.md` is the map of the Rust core: its components, their responsibilities, and their boundaries. Its crate table names the direct internal dependencies of each crate.
   - A check on 2026-12-08 compared each row with the normal dependencies of each `crates/mokly-*/Cargo.toml`, the target tables included and the dev and build dependencies left out. The rows of `mokly-source-interface`, `mokly-model`, `mokly-platform`, `mokly-git`, `mokly-sidecar`, `mokly-catalogue`, `mokly-render`, `mokly-compare`, `mokly-watch`, `mokly-static`, `mokly-publish`, and `mokly-link` match their manifests.
   - Commit `e7631becf` of 2026-12-03 added the `mokly-content-types` crate and edited the architecture doc, but it added no row and no dependency entry. Commit `3e7e17ead` of 2026-12-04 added `mokly-link` to `mokly-cli` for `mokly connect`, and the `mokly-cli` row did not change.
+  - Commit `703e6e87c` of 2026-12-07, on the element inspection branch `calummoore/json-data-views-mm0d`, added the `mokly-content-types` row and the `content-types` entries of the rows of `mokly-html`, `mokly-css`, `mokly-graph`, and `mokly-server`. That branch merged `main` on 2026-12-09 and kept them, so only the `mokly-cli` row still differs from its manifest.
   - `mokly-link` is a dependency of `mokly-cli` only on Unix, because it is under `[target."cfg(unix)".dependencies]`. `docs/protocol/mokly-connect.md`, section "Platforms", gives the platforms of `mokly connect`. No row of the table has a platform mark today.
   - `mokly-test-support` has no row either. Its README says that it is internal, that it sets `publish = false`, and that no production code depends on it. Seven crates list it, each under `[dev-dependencies]` only: `mokly-cli`, `mokly-compare`, `mokly-git`, `mokly-graph`, `mokly-render`, `mokly-server`, and `mokly-sidecar`.
-- **Problem:** The table disagrees with the manifests in three ways:
-  - The `mokly-cli` row omits `link`, although `crates/mokly-cli/Cargo.toml:83` lists `mokly-link`.
-  - The rows of `mokly-html`, `mokly-css`, `mokly-graph`, and `mokly-server` omit `content-types`, although each manifest lists `mokly-content-types` under `[dependencies]`.
-  - The table has no row for `mokly-content-types`, whose manifest lists no internal dependency.
-- **Impact if no action:** A reader of the map does not see that the CLI composes the link on Unix. A reader who changes `mokly-content-types` does not find it in the map, and does not learn that four Mokly crates depend on it.
+- **Problem:** The `mokly-cli` row omits `link`, although `crates/mokly-cli/Cargo.toml:83` lists `mokly-link`.
+- **Impact if no action:** A reader of the map does not see that the CLI composes the link on Unix.
 - **Root question:** How does the crate table give the direct internal dependencies of each product crate correctly?
 - **Options:**
   - **A.** Correct the table by hand. Effort: Small.
     - Add `link` to the `mokly-cli` row.
     - Add one sentence to the paragraph after the table: `mokly-cli` depends on `mokly-link` only on Unix.
-    - Add `content-types` to the rows of `mokly-html`, `mokly-css`, `mokly-graph`, and `mokly-server`.
-    - Add a `mokly-content-types` row. Take its responsibility from `crates/mokly-content-types/README.md`, and give "nothing internal" as its dependencies.
     - Give `mokly-test-support` no row, because the table maps the product crates, and no production code depends on it.
     - Run `npm run format`, because Prettier aligns the columns of the table again.
   - **B.** Remove the dependency column, and point the reader to `cargo tree` and the manifests. No hand list then drifts. B deletes doc content that is on `origin/main`, so it needs the user's approval. Effort: Small.

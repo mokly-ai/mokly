@@ -24,12 +24,12 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
- * whose own slots name the publication, so it takes the subject, the view and
- * a blocked comparison of that viewer, and refuses a `publication` and a stage
- * body. The fallback form draws the cloud's bar, which shows the `publication`
- * that it requires, above the stage body, and refuses the ready viewer's props.
- * While the route reads the project, the fallback form takes that read as
- * `waiting` in place of the heading and the stage body.
+ * whose own slots name the publication, so it takes the subject and the view,
+ * and refuses a `publication` and a stage body. The fallback form draws the
+ * cloud's bar, which shows the `publication` that it requires, above the stage
+ * body, and refuses the ready viewer's props. While the route reads the
+ * project, the fallback form takes that read as `waiting` in place of the
+ * heading and the stage body.
  */
 type ViewerScreenProps = {
   id: string;
@@ -48,10 +48,6 @@ type ViewerScreenProps = {
       published: true;
       heading: string;
       publishedSubject?: PublishedSubject;
-      /**
-       * A package-reported private comparison failure in its supported slot.
-       */
-      comparisonBlocked?: boolean;
       view?: "all" | "changes";
       publication?: never;
       children?: never;
@@ -61,7 +57,6 @@ type ViewerScreenProps = {
       published?: false;
       publication: ReactNode;
       publishedSubject?: never;
-      comparisonBlocked?: never;
       view?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
@@ -92,7 +87,6 @@ export function ViewerScreen({
   macApp = false,
   published,
   publishedSubject,
-  comparisonBlocked,
   view,
   publication,
   waiting,
@@ -119,7 +113,6 @@ export function ViewerScreen({
           project={project}
           published
           publishedSubject={publishedSubject}
-          comparisonBlocked={comparisonBlocked}
           view={view}
         />
       ) : (

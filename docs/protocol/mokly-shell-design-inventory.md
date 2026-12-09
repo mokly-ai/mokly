@@ -5,7 +5,7 @@
 The design screens are authored in `examples/basic/specs/design/` and
 rendered as each entry's path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The design catalogue
-keeps one Canvas family of Browse designs, under the
+keeps one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
@@ -41,13 +41,16 @@ Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `design/canvas/loading`, the loading states
 of Props and Usage and the preparation state of Props, the loading states of
 the document `design/canvas/stage/document` and the use case
-`design/canvas/flows/tour`, and the loading states of Inspect on the three
-removed outcomes, each with its failed variant, the pending screen inspection
-`design/canvas/components/inspection`, and three Props states,
-`design/canvas/props/read-only/no-props`, `design/canvas/props/states/expired`
-and `design/canvas/props/states/invalid-together`. Catalogue navigation
-reaches each of them. An artboard links to one only as a failure state's
-retry:
+`design/canvas/flows/tour`, and the loading states of the Browse tab on the
+three removed outcomes, each with its failed variant, the pending screen
+inspection on Inspect and on the Browse tab,
+`design/canvas/components/inspection` and
+`design/canvas/components/inspection/browse`, the loading of element details
+on Inspect, `design/canvas/layers/default/loading`, and three Props states,
+`design/canvas/props/read-only/no-props`,
+`design/canvas/props/states/expired` and
+`design/canvas/props/states/invalid-together`. Catalogue navigation reaches
+each of them. An artboard links to one only as a failure state's retry:
 
 - Try again in `design/canvas/loading/catalogue/failed` and Reload in
   `design/canvas/loading/catalogue/version` open

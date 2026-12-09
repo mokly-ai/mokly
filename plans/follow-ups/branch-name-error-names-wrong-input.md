@@ -1,0 +1,58 @@
+# Branch and base ref errors hide their cause
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review: the check of finding 5 found the branch case outside the scope. The scratch runs of that day for this item found the base ref case.
+- **Location:**
+  - `crates/mokly-publish/src/checkout.rs:173-176`, where `publish` reads the branch and returns `Error::Repository` when the branch breaks the text rule.
+  - `crates/mokly-publish/src/identity.rs:20-35` (`ActionsContext::branch`) and `crates/mokly-publish/src/checkout.rs:159-172` (the Git branch).
+  - `crates/mokly-cli/src/publish_errors.rs:80-83`, the message of `Error::Repository`.
+  - `crates/mokly-model/src/output/validation.rs:55-58` (`text`, the text rule).
+  - `crates/mokly-model/src/output/upload.rs:11-18` (`Comparison`), lines 31-44 (`Publication`), and lines 117-123 (the check of `baseRef`).
+  - `crates/mokly-cli/src/changes_runtime.rs:96-121` (`changes_runtime::pin`, which selects and pins the base ref), called at `crates/mokly-cli/src/static_setup.rs:34`.
+- **Reason:** The code is older than the branch that found the problem, and the fix reaches the publish identity and the upload metadata outside its diff.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Upload metadata:** the file `mokly-upload.json` that `publish` writes and uploads with the catalogue, with fields such as `branch` and `baseRef`.
+  - **Text rule:** the rule of `text` for a metadata string: not empty, at most 255 UTF-8 bytes, and no Unicode category Cc character.
+  - **Base ref:** the Git ref that a comparison starts from: `--base`, or `review.base` of the configuration.
+- **Background:**
+  - `docs/protocol/mokly-upload.md:165-168` gives the source of `branch`: `GITHUB_HEAD_REF` in a GitHub Actions pull request run, else `GITHUB_REF_NAME` in a branch run, else the symbolic branch of Git, or `HEAD` for a detached checkout. Lines 188-189 give its rule, and lines 193-194 give the same rule for `baseRef`.
+  - Git rejects ASCII control characters in a ref name, but it accepts other category Cc characters, such as U+0085. It accepts a name of more than 255 bytes when each part has at most 255 bytes.
+  - `publish` checks the branch with the text rule at `crates/mokly-publish/src/checkout.rs:174-175`, before the build. A branch that breaks it gives `Error::Repository`, the error of a repository that `publish` cannot identify, such as a checkout with no usable remote (lines 137-156).
+  - `crates/mokly-cli/src/publish_errors.rs:80-83` prints `Error::Repository` with the code `git-failed` and the text "The repository could not be identified. Set --repository to host/owner/name."
+  - `publish` checks `baseRef` with the text rule only when it builds the upload metadata, after the render (`crates/mokly-model/src/output/upload.rs:116-122`). The error then has the code `export-invalid` and no field name, as for a `configPath` that breaks its rule.
+  - `build` and `publish` select the base ref in `changes_runtime::pin`, at `crates/mokly-cli/src/changes_runtime.rs:104`, and Git pins it at line 111. `crates/mokly-cli/src/static_setup.rs:34` calls `pin` before the render. With `--no-changes`, `pin` selects no base ref (lines 100-102).
+  - `build` writes no upload metadata, so it accepts such a base ref. In a scratch run on 2026-12-04, `mokly build --base` with a ref of 306 bytes wrote 19 files, exited 0, and kept the ref as `base` in the catalogue index.
+  - No protocol page states the message of either failure. The rich headline of `git-failed` is "Git information could not be read." (`docs/protocol/mokly-terminal-errors.md:140`).
+- **Problem:**
+  - Scratch runs of `mokly publish` on Linux on 2026-12-04 used the native binary of the branch above, a committed repository, and an endpoint that no server answers.
+  - On a branch of 409 bytes, and on a branch whose name holds U+0085, `publish` failed before the build with `[mokly/git-failed] The repository could not be identified. Set --repository to host/owner/name.`, also with `--repository github.com/acme/demo`.
+  - With `--base` set to a ref of 306 bytes, `publish` rendered both sides, printed `Changes ready · 0 changes`, and then failed with `[mokly/export-invalid] output format failed: Invalid output format.`
+- **Impact if no action:** A user on such a branch follows the hint, sets `--repository`, and still cannot publish, with no message that names the branch. A user with such a base ref waits for both renders and gets an error that names no input.
+- **Root question:** How does `publish` name the branch or the base ref that breaks the text rule of the upload metadata, before it renders?
+- **Options:**
+  - **A.** Fix each site in place. Effort: Small.
+    - At `checkout.rs:174-175`, return a new branch error. Print it with the code `git-failed` and a text that names the branch rule, for example "The branch name has more than 255 bytes or a control character. Publish from a branch with a shorter name."
+    - In `changes_runtime::pin`, check the base ref that it selects at line 103 with the text rule, before Git pins it at line 111 and before the render. Check it only for `publish`, because `build` accepts such a ref. `static_runtime::prepare` holds the publication input (`crates/mokly-cli/src/static_runtime.rs:117`) and calls the setup at line 122, so it can pass that fact to `pin`. Print one `export-invalid` line that names the base ref rule.
+  - **B.** Add checked `Branch` and `BaseRef` values in `crates/mokly-model/src/output/upload.rs`, as option C of `plans/follow-ups/publish-config-path-checked-late.md` adds `ConfigPath`. Effort: Medium.
+    - The only constructor of each applies the text rule. Its error names the field and one reason: empty, more than 255 bytes, or a control character.
+    - `Publication.branch` and `Comparison.base_ref` take the types, so the metadata cannot hold a value that breaks the rule, and the late check of `baseRef` goes.
+    - `checkout.rs` builds `Branch` where it reads the branch. `changes_runtime::pin` builds `BaseRef` from the base ref that it selects, before Git pins it, only for `publish`, as A checks it. With `--no-changes`, no base ref exists, so no check runs.
+    - Each error keeps the code of today: `git-failed` for the branch and `export-invalid` for the base ref.
+    - About ten test files build `Publication` and change with it.
+- **Left out:**
+  - Shorten or rewrite the branch name, because Mokly Cloud derives the stable address of a branch from its name (`crates/mkc-publications/src/locations.rs:62-66`), and two branches could then share one address.
+  - A new error code for a field of the upload metadata, because it changes the codes of the terminal contract, and a text that names the field under the code of today tells the user what to change.
+  - Change nothing, because the hint keeps sending the user to `--repository`, which does not help.
+  - Only two approaches are real: a check at each site, or a type that holds the check. `configPath` keeps its own item, and `moklyVersion` comes from the installed package.
+- **Wider fix:** B. A type whose only constructor applies the text rule stops a later caller from building the metadata with a value that breaks it, and its error names the field.
+- **Previous examples:** None found. Mokly Cloud already checks its build inputs in the shape of B: `Branch` and `ConfigPath` in `crates/mkc-build-interface/src/input.rs:52-63` check their value in their constructor, and the error names the field.
+- **Related:**
+  - `plans/follow-ups/publish-config-path-checked-late.md`: the same metadata, and a shared pattern of fix. Its option C gives `configPath` a checked type that `publish` builds before the render, and B here does the same for the branch and the base ref. One branch can apply both. No option of either item depends on the other.
+  - `plans/follow-ups/unsupported-version-message-blames-service.md`: the same file and the same class, a `publish` error that names the wrong cause. Its 426 message, now at `crates/mokly-cli/src/publish_errors.rs:40-45`, blames the service also when the CLI is the older side. No option of either item depends on the other.
+  - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: the same file and the same class. Its hint, which `crates/mokly-cli/src/publish_errors.rs:128-137` prints, tells a Windows `SYSTEM` service to set `TMP`, which does not help. No option of either item depends on the other.
+- **Recommendation:** B. It names the field and the reason before the render, and the types stop a later caller from building the metadata with a value that breaks the rule.
+- **Action:** fix after merge, apply B, because the bug is Medium and Rare, and B reaches the publish identity, the base ref setup, and the upload metadata outside the diff of the branch that found it.

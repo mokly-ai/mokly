@@ -553,6 +553,17 @@
     CPU cuts of the pass.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the
     retained core RSS that decides whether I can come back.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md):
+    the same encoder. Option E here removed the second value tree of the
+    canonical encoder on 2026-11-22. Its option C removes the first, the
+    `serde_json::Value` that `canonical::to_string` builds for each encode of
+    the index (`encode_index`, `crates/mokly-server/src/snapshot.rs:255`) and
+    that `canonical::detail_preimage` builds for each detail encode
+    (`crates/mokly-model/src/detail_encoding.rs:132`, which Serve reaches
+    through `detail_encoding::family` at
+    `crates/mokly-server/src/detail_encoding.rs:32`). So it changes the
+    detail encodes, which took 37 to 46 ms of the first edit in the split of
+    2026-11-22.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
     the same term. It corrects the definition of a warm edit in this item.
   - [mimalloc-v3-7-upgrade.md](./mimalloc-v3-7-upgrade.md): a weak link, the

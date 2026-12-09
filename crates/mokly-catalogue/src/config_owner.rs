@@ -3,7 +3,7 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, is_separator};
 
 use crate::config::relative;
 use crate::config_types::ResolvedConfig;
@@ -41,7 +41,13 @@ impl ResolvedConfig {
         let folder = self.storybook_folder(part);
         Path::new(&folder)
             .parent()
-            .map(|parent| parent.to_string_lossy().replace('\\', "/"))
+            .map(|parent| {
+                parent
+                    .to_string_lossy()
+                    .split(is_separator)
+                    .collect::<Vec<_>>()
+                    .join("/")
+            })
             .unwrap_or_default()
     }
 }

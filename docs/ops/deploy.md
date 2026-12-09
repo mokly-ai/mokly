@@ -809,9 +809,9 @@ A Mokly change that changes the upload or catalogue formats needs an ordered
 cutover after its merge. Deploy the receiver first. The index 11 cutover keeps
 every account, project and publication and needs no database reset.
 [Mokly release cutover](./mokly-release-cutover.md) gives the steps for index
-11 and the earlier 0.18 cutover. A frame wire change on its own needs no
-database reset or republication, because the catalogue server serves its own
-frame probe.
+11, the frame upgrade and the earlier 0.18 cutover. A frame wire change on its
+own needs no database reset or republication, because the catalogue server
+serves the probe of its own deploy.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.

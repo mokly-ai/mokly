@@ -173,3 +173,46 @@ test("the reader has no box model for an absent method, a null result or a rejec
   assert.equal(reader.read(selected, firstKey), undefined);
   assert.deepEqual(errors, ["geometry", "geometry", "geometry"]);
 });
+
+test("a selected copy takes the rectangle of its own range's boxes and reads no box model, and a key with one range keeps its box model", async (t) => {
+  const laterBoxes = [
+    { x: 40, y: 100, width: 30, height: 10 },
+    { x: 50, y: 110, width: 30, height: 20 },
+  ];
+  const { reader, selected, requests } = boxModelReaderFixture(
+    t,
+    true,
+    [
+      {
+        key: firstKey,
+        ranges: [
+          { id: "r-0", boxes: [{ x: 0, y: 0, width: 10, height: 10 }] },
+          { id: "r-2", boxes: laterBoxes },
+        ],
+      },
+    ],
+    [firstKey, secondKey, firstKey],
+  );
+  reader.select(selected, firstKey, "r-2");
+  await setImmediate();
+  assert.deepEqual(reader.read(selected, firstKey, "r-2"), {
+    box: { x: 40, y: 100, width: 40, height: 30 },
+  });
+  // An unset copy, and one that the usage gives another key, outline the
+  // first copy.
+  for (const copy of ["r-0", undefined, "r-1"]) {
+    reader.select(selected, firstKey, copy);
+    await setImmediate();
+    assert.deepEqual(
+      reader.read(selected, firstKey, copy),
+      { box: { x: 0, y: 0, width: 10, height: 10 } },
+      `copy ${copy}`,
+    );
+  }
+  assert.equal(requests.length, 0);
+  reader.select(selected, secondKey, "r-1");
+  assert.deepEqual(
+    requests.map(({ key }) => key),
+    [secondKey],
+  );
+});

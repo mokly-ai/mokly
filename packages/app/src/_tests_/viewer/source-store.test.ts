@@ -6,6 +6,7 @@ import type {
   CatalogueReadModel,
   DetailSource,
   ViewerError,
+  ViewerRead,
 } from "@mokly/viewer";
 
 import { createCatalogueSources } from "../../viewer/source-store";
@@ -56,7 +57,6 @@ function heldReads() {
     settle: (answer: IndexAnswer | Error) => void;
   }> = [];
   const renewals: SourceRequest[] = [];
-  const details: DetailSource[] = [];
   const reads: SourceReads = {
     index: (request) =>
       new Promise((resolve, reject) => {
@@ -66,40 +66,48 @@ function heldReads() {
             answer instanceof Error ? reject(answer) : resolve(answer),
         });
       }),
-    detail: (_request, _index, renew) => {
-      const detail: DetailSource = async () => {
+    detail:
+      (_request, _index, renew): DetailSource =>
+      async () => {
         await renew();
         throw new Error("unused detail");
-      };
-      details.push(detail);
-      return detail;
+      },
+    viewerTransport: (renew) => async () => {
+      await renew();
+      return new Response();
     },
     renew: async (request) => {
       renewals.push(request);
       await Promise.resolve();
     },
   };
-  return { reads, answers, renewals, details };
+  return { reads, answers, renewals };
 }
 
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
-test("a rebuilt route finds the same source, its index and its detail source", async () => {
-  const { reads, answers } = heldReads();
-  const store = createCatalogueSources(reads);
-  const source = store.select(publicA);
-  assert.equal(store.state(source).read.status, "idle");
-  store.load(source);
-  store.load(source);
-  assert.equal(answers.length, 1, "a read in flight is joined");
-  answers[0]?.settle({ index: await packagedIndex() });
-  await settled();
-  const ready = store.state(source).read;
-  assert.equal(ready.status, "ready");
-  assert.equal(store.select({ ...publicA }), source);
-  assert.equal(store.state(source).read, ready);
-  store.load(source);
-  assert.equal(answers.length, 1, "a read index is never read again");
+test("a rebuilt route finds the same source and reads, with a transport for private catalogues only", async () => {
+  for (const request of [publicA, privateA]) {
+    const { reads, answers } = heldReads();
+    const store = createCatalogueSources(reads);
+    const source = store.select(request);
+    assert.equal(store.state(source).read.status, "idle");
+    store.load(source);
+    store.load(source);
+    assert.equal(answers.length, 1, "a read in flight is joined");
+    answers[0]?.settle({ index: await packagedIndex() });
+    await settled();
+    const ready = store.state(source).read;
+    assert.equal(ready.status, "ready");
+    assert.equal(store.select({ ...request }), source);
+    assert.equal(store.state(source).read, ready);
+    assert.equal(
+      typeof ready.transport,
+      request.credentialed ? "function" : "undefined",
+    );
+    store.load(source);
+    assert.equal(answers.length, 1, "a read index is never read again");
+  }
 });
 
 test("a failed index read is read again on the next load", async () => {
@@ -202,16 +210,30 @@ test("every state change reaches the subscribers", async () => {
   assert.deepEqual(seen, ["loading", "ready", "ready"]);
 });
 
-test("detail renewals that arrive together share one exchange", async () => {
-  const { reads, answers, renewals, details } = heldReads();
+test("detail and transport renewals that arrive together share one exchange", async () => {
+  const { reads, answers, renewals } = heldReads();
   const store = createCatalogueSources(reads);
   const source = store.select(privateA);
   store.load(source);
   answers[0]?.settle({ index: await packagedIndex() });
   await settled();
-  const detail = details[0];
-  assert.ok(detail);
-  await Promise.allSettled([detail("a"), detail("b")]);
+  const ready = store.state(source).read;
+  assert.equal(ready.status, "ready");
+  const { detail, transport } = ready;
+  assert.ok(transport);
+  const read: ViewerRead = {
+    url: new URL(privateA.origin),
+    kind: "comparison",
+    signal: new AbortController().signal,
+  };
+  const [first, second, third] = await Promise.allSettled([
+    detail("a"),
+    detail("b"),
+    transport(read),
+  ]);
+  assert.equal(first?.status, "rejected");
+  assert.equal(second?.status, "rejected");
+  assert.equal(third?.status, "fulfilled");
   assert.deepEqual(renewals, [privateA]);
   await Promise.allSettled([detail("c")]);
   assert.deepEqual(renewals, [privateA, privateA]);

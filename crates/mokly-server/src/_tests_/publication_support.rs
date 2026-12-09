@@ -123,6 +123,20 @@ pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
         .collect()
 }
 
+/// A copy of a snapshot that also holds the published fixture detail of one
+/// entry and its prop validator, so a render of that entry reads its props
+/// and its schema from the detail.
+pub(crate) fn with_fixture_detail(snapshot: &Snapshot, path: &str) -> Arc<Snapshot> {
+    let mut next = snapshot.clone();
+    let detail = fixture_details().remove(path).unwrap();
+    let fixture = BTreeMap::from([(path.to_owned(), detail.clone())]);
+    let mut generation = Generation::clone(&next.generation);
+    generation.prop_validators.extend(prop_validators(&fixture));
+    next.generation = Arc::new(generation);
+    next.details.insert(path.to_owned(), detail);
+    Arc::new(next)
+}
+
 fn prop_validators(
     details: &BTreeMap<String, Arc<EntryDetail>>,
 ) -> BTreeMap<String, Arc<PropValidator>> {

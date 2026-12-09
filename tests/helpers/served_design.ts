@@ -39,6 +39,29 @@ export interface ServedCatalogue {
   views: readonly ServedView[];
 }
 
+/**
+ * The served views of one entry, in the named viewports and schemes, or in
+ * every one. It fails when none matches, so that a check of a page that a
+ * rename or a filter removed cannot pass with nothing to check.
+ */
+export function servedViews(
+  catalogue: ServedCatalogue,
+  path: string,
+  only: {
+    viewports?: readonly Viewport[];
+    colorSchemes?: readonly ColorScheme[];
+  } = {},
+): ServedView[] {
+  const views = catalogue.views.filter(
+    (view) =>
+      view.path === path &&
+      (only.viewports?.includes(view.viewport) ?? true) &&
+      (only.colorSchemes?.includes(view.colorScheme) ?? true),
+  );
+  assert.ok(views.length > 0, `${path}: no view`);
+  return views;
+}
+
 export function viewRoute(
   path: string,
   viewport: Viewport,

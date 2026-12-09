@@ -62,6 +62,7 @@
   - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the same
     cause, #488. On a phone, check whether the open panel sheet covers the
     stage's loading or failed state.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same gap of browser engines, for the hold of a loading frame in Inspect. Neither task depends on the other.
   - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: the same class, a
     touch pinch in WebKit. Check it in the same iPad session.
   - `plans/follow-ups/shell-input-target-repeated.md`: how the chrome pinch

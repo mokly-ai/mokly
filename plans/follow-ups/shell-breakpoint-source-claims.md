@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the F18 review of 2026-10-20.
 - **Location:** `packages/viewer/src/shell/layout_breakpoint.ts:10-12`,
-  `packages/viewer/src/shell/README.md:463-467`, and
+  `packages/viewer/src/shell/README.md:477-481` (the paragraph on `layout_breakpoint.ts`), and
   `packages/ui/src/embedded-layout/embedded-layout.css:164`.
 - **Reason:** A viewer review found the false claim in files that its
   change did not touch, so a separate branch corrects it.
@@ -19,14 +19,14 @@
     right panel become sheets.
   - The comment of `NARROW_SHELL` in `layout_breakpoint.ts`, at lines 7-13,
     says that every shell and viewer rule and script reads this one query.
-    The shell README repeats the claim at lines 463-467.
+    The shell README repeats the claim at lines 477-481, in the paragraph on `layout_breakpoint.ts`.
   - `layout_breakpoint.ts` also exports the 1180px panel step as
     `NARROW_PANELS`. The `@mokly/ui` stylesheets repeat both queries, and
     the viewer's styles test holds them to both. The 560px container query
     has no named constant.
-  - `docs/protocol/mokly-shell-device-chrome.md:100-101` names the layout
+  - `docs/protocol/mokly-shell-device-chrome.md:103-104` names the layout
     breakpoint at 900px and the panel step at 1180px, and
-    `docs/protocol/mokly-viewer.md:179-182` names the compact top bar at a
+    `docs/protocol/mokly-viewer.md:181-184` names the compact top bar at a
     container width of 560px. So the comment and the README also contradict
     the protocol.
 - **Problem:** The claim is false. The floating panels narrow at the 1180px

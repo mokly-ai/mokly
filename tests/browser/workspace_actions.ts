@@ -11,15 +11,15 @@ export {
   revealInPanel,
 } from "./panel_actions.js";
 
-/** A toggle of the Frames filter in Inspect. */
+/** A toggle of the Frames filter in the Browse tab. */
 export type FramesToggleName = "mobile" | "desktop" | "light" | "dark";
 
 /**
  * Choose an appearance. A standalone document has one Appearance control that
  * sets the interface and the previews together. An embedded root has no
- * Appearance: a document's Dark preview control stands in Inspect's head, and
- * a screen, a variant set or a use case shows the scheme's frames alone
- * through its Frames filter.
+ * Appearance: a document's Dark preview control stands in the Browse tab's
+ * head, and a screen, a variant set or a use case shows the scheme's frames
+ * alone through its Frames filter.
  */
 export async function chooseScheme(
   page: Page,
@@ -103,20 +103,21 @@ function variantName(title: string): RegExp {
 }
 
 /**
- * Open a saved variant, or a removed row, through its link in Inspect's
- * Variants list. It fails when the row is not a link, so a spec states the
- * row kind that it expects.
+ * Open a saved variant, or a removed row, through its link in the Browse
+ * tab's Variants list, which another selected tab hides until it shows. It
+ * fails when the row is not a link, so a spec states the row kind that it
+ * expects.
  */
 export async function openVariant(page: Page, title: string): Promise<void> {
   const row = page
     .locator('[data-inspect-section="variants"]')
-    .getByRole("link", { name: variantName(title) });
+    .getByRole("link", { name: variantName(title), includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }
 
 /**
- * Choose a variant set's own example through its button in Inspect's
+ * Choose a variant set's own example through its button in the Browse tab's
  * Variants list, which selects its frame in place on the wide canvas. It
  * fails when the row is not a button.
  */
@@ -126,7 +127,7 @@ export async function chooseOwnExample(
 ): Promise<void> {
   const row = page
     .locator('[data-inspect-section="variants"]')
-    .getByRole("button", { name: variantName(title) });
+    .getByRole("button", { name: variantName(title), includeHidden: true });
   await revealInPanel(page, row);
   await row.click();
 }

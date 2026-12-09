@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { elementInspection } from "../src/probe/elements.js";
 import type { ProbeMetadata } from "../src/probe/metadata.js";
 import { probeRuntime } from "../src/probe/runtime.js";
 import type {
@@ -48,16 +49,26 @@ export function runtimeFixture(
   navigate: ProbeNavigation = () => undefined,
   map = metadata,
   onEvent: (event: ProbeRuntimeEvent) => void = () => {},
+  inspectElements = false,
+  beforeStart?: (doc: Document) => void,
 ) {
   const dom = new BrowserWindow();
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
+  Object.defineProperties(doc.scrollingElement!, {
+    clientWidth: { get: () => win.innerWidth, configurable: true },
+    clientHeight: { get: () => win.innerHeight, configurable: true },
+  });
   doc.body.innerHTML = body;
   const style = doc.createElement("style");
   style.textContent = "* { visibility: visible; opacity: 1; }";
   doc.head.append(style);
   Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+  doc.elementsFromPoint = (x, y) => {
+    const hit = doc.elementFromPoint(x, y);
+    return hit ? [hit] : [];
+  };
   for (const [name, box] of Object.entries({
     outer: outerBox,
     inner: innerBox,
@@ -81,7 +92,7 @@ export function runtimeFixture(
   const signals: AbortSignal[] = [];
   const cancelled: number[] = [];
   const observed: Node[] = [];
-  const notifications: (() => void)[] = [];
+  const notifications: ((records: MutationRecord[]) => void)[] = [];
   let next = 0,
     time = 0,
     disconnected = 0,
@@ -112,7 +123,7 @@ export function runtimeFixture(
     },
     MutationObserver: class {
       constructor(notify: MutationCallback) {
-        notifications.push(() => notify([], this));
+        notifications.push((records) => notify(records, this));
       }
       observe(node: Node) {
         observed.push(node);
@@ -141,6 +152,7 @@ export function runtimeFixture(
         throw new Error("Frame callback realm used");
       },
     });
+  beforeStart?.(doc);
   const runtime = probeRuntime(
     win,
     map,
@@ -150,8 +162,11 @@ export function runtimeFixture(
       events.push(event);
       onEvent(event);
     },
-    () => {
-      disposed++;
+    {
+      ...(inspectElements ? { elements: elementInspection(doc) } : {}),
+      onDispose: () => {
+        disposed++;
+      },
     },
   );
   t.after(runtime.__dispose);
@@ -166,8 +181,8 @@ export function runtimeFixture(
     frames,
     observed,
     facts: () => ({ disconnected, disposed }),
-    changed: () => {
-      for (const notify of notifications) notify();
+    changed: (records: MutationRecord[] = []) => {
+      for (const notify of notifications) notify(records);
     },
     flush(elapsed = 17) {
       time += elapsed;
@@ -179,6 +194,7 @@ export function runtimeFixture(
       const event = new win.MouseEvent(type, {
         clientX: x,
         clientY: 25,
+        detail: 1,
         cancelable: true,
         bubbles: true,
       });

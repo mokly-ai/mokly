@@ -5,6 +5,10 @@ import { useDesignInstance } from "../../library/composition.js";
 import { boxModel } from "../../library/inspector/box-model.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 
+import {
+  ElementDetailsNote,
+  type ElementDetailsStatus,
+} from "./element_details.js";
 import { SCHEMES, frameSize, type CanvasFrameSpec } from "./frames.js";
 import { WrappingPath } from "./inspect.js";
 import { contentSize, instanceSize, type CanvasInstance } from "./instances.js";
@@ -30,21 +34,27 @@ function ComponentChip({ instance }: { instance: CanvasInstance }) {
   );
 }
 
-/** The class of the Selection section, which the panel may open scrolled to. */
-function sectionClass(initial: boolean | undefined): string {
+/** The class of the Selection section, which the details may open scrolled to. */
+export function sectionClass(initial: boolean | undefined): string {
   return initial ? "cv-sec cv-initial" : "cv-sec";
 }
 
 /**
  * The Selection section with an instance selected: its component and the
  * frame it was picked on, the props that the instance record holds, its
- * size, its box model, and its component's source file.
+ * size, its box model, and its component's source file. The Layers tree
+ * above the section shows where the instance sits, and its row stands open
+ * on what it holds. On a frame whose element details load or are not
+ * available, a line under the head says so.
  */
 export function InspectSelected({
+  elementDetails,
   initial,
   instance,
 }: {
-  /** The panel opens scrolled to the Selection section. */
+  /** Why the frame's element details are not ready, if they are not. */
+  elementDetails?: ElementDetailsStatus | undefined;
+  /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   instance: CanvasInstance;
 }) {
@@ -55,6 +65,9 @@ export function InspectSelected({
         <ComponentChip instance={instance} />{" "}
         <span className="cv-sec-count">{instance.frame.label}</span>
       </h3>
+      {elementDetails === undefined ? null : (
+        <ElementDetailsNote status={elementDetails} />
+      )}
       <dl className="cv-props">
         {instance.props.map((prop) => (
           <MetaRow
@@ -101,7 +114,7 @@ export function InspectFrameSelected({
   variant,
 }: {
   frame: CanvasFrameSpec;
-  /** The panel opens scrolled to the Selection section. */
+  /** The details open scrolled to the Selection section. */
   initial?: boolean | undefined;
   /** The title of the saved variant that the frame shows. */
   variant: string;

@@ -6,7 +6,7 @@
   `calummoore/conductive-cheaper-sidecar-renders-63nf`. That branch made
   each sidecar render cheaper. The core composition was outside its task.
 - **Location:** `crates/mokly-graph/src/document_composition.rs`, `document`,
-  the composition of one document. `crates/mokly-html/src/normalization.rs:97`,
+  the composition of one document. `crates/mokly-html/src/normalization.rs:100`,
   the re-parse of the composed document.
 - **Reason:** The work of that branch was the sidecar render, so a change of
   the core composition needs its own scope decision.
@@ -67,6 +67,7 @@
     that the typed decoder `decode` in `crates/mokly-sidecar/src/wire.rs`
     reads, and the asset token search of each
     composed document. Neither item waits for the other.
+  - `plans/follow-ups/plaintext-parser-point.md`: the same function. Its option B serializes first with all text escaped and adds a parse to `normalization::reparse`, which raises the cost that this item measures. Neither item waits for the other.
 - **Recommendation:** A. A profile with call stacks is cheap and shows
   whether a change of the core pays.
 - **Action:** ask the user, because the work is outside the task of the

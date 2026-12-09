@@ -15,7 +15,12 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 6 more stale pointers in 4 items. Widened on 2026-12-05 by
+  records listed 6 more stale pointers in 4 items. Updated on 2026-12-02 on
+  the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: a history
+  mention in **Previous examples** links the deleted item at the commit that
+  it names, and **Related** names the item that lists the overlay's
+  leftovers, the item of older text errors, the item of the merge step, and
+  the item of the confined inputs. Widened on 2026-12-05 by
   the branch `calummoore/mokly-connect-181-c-settlements-pqsm`, whose checks
   found 11 more stale pointers into `crates/mokly-cli/src/entry.rs` in 4
   items. Widened on 2026-12-08 by the branch
@@ -443,17 +448,20 @@
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
     and a symbol: `follow-up-code-pointer-symbols.md` asks the user for that
-    rule, so this item does not ask it a second time.
+    rule, and `follow-up-protocol-pointers-by-section.md` asks for the class
+    rule, its option G, so this item does not ask it a second time.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
 - **Wider fix:** None in this item. The wider fix of this class is option B
   of `follow-up-code-pointer-symbols.md`, a rule of the shared skills that
   needs the user's answer. A report of moved pointers waits for the user in
-  `moved-code-pointers-have-no-report.md`.
+  `moved-code-pointers-have-no-report.md`. `follow-up-protocol-pointers-by-section.md`
+  also asks the user for the class rule, its option G.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
-    `plans/follow-ups/nested-own-preview-matches.md` after code moved.
+    [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
+    after code moved.
   - On 2026-11-18, the branch
     `calummoore/fu-linked-renderer-stylesheet-root-crva` re-anchored 27
     pointers that its change shifted in nine items.
@@ -462,10 +470,26 @@
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
 - **Related:**
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
+    fix: it re-anchors the line pointers that later changes moved in eight
+    open items. Its **Left out** and **Previous examples** rely on this item.
+  - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, same kind
+    of fix: it re-anchors moved line pointers in other open items. The cost of
+    its option A and its **Left out** rely on this item.
+  - [`merge-step-misses-moved-pointers.md`](https://github.com/mokly-ai/mokly/blob/949e2ccf992860633bd42a6c3be7f7c823b6733a/plans/follow-ups/merge-step-misses-moved-pointers.md), an item that this branch deleted on 2026-12-04 when Firna-AI/skills#115 added its option B to the `git-merge` skill, same class: its
+    option C lists, after each merge commit, the lines that the merging
+    branch changed and that name a file that the merge changed. It would not
+    list the pointers recorded here, which sit in items that the moving
+    changes did not edit.
+  - `plans/follow-ups/confined-inputs-line-references.md`, same kind of fix:
+    it re-anchors the line pointers that later changes moved in another open
+    item, the item of the confined PostCSS inputs.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
-    the same class, for line pointers into protocol pages. That item asks the
-    user for a rule of the shared skills. Under it, an item points to each
-    protocol rule with a section link and the opening words of the rule. This
+    the same class, for line pointers into protocol pages and into code. That
+    item asks the user for a rule of the shared skills. Under it, an item
+    points to each protocol rule with a section link and the opening words of
+    the rule. That item now also holds G for code pointers: an item names code
+    by path and symbol with no line number, which conflicts with B here. This
     item proposes no rule for code pointers, because
     `follow-up-code-pointer-symbols.md` asks for it, and
     `moved-code-pointers-have-no-report.md` asks the user for a report of

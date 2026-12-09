@@ -2,7 +2,7 @@
 
 - **Severity:** Low (estimate). **Effort:** Large (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-10-30, from Milestone 12J of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
+- **Added:** 2026-10-30, from Milestone 12J of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Previous examples** links the deleted switcher item at its last version and names the drawing that closed it.
 - **Location:** `docs/mockups/src/entries/product/viewer/projects.mockup.tsx`, `docs/mockups/src/screens/product/viewer/projects-screen.tsx`, `packages/app/src/viewer/panels/projects.tsx:122-141` and `docs/mockups/src/_tests_/app-parity-allowances.ts:85-89`.
 - **Reason:** The recommended drawing decides that the product side of a mockup and product mismatch is right, and no requirement settles the state.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The app still renders "No workspaces yet", and the `empty` drawing still shows a workspace without projects. The allowance is still there.
@@ -24,7 +24,7 @@
     - The suite fails with "the catalogue caught up; drop the allowlist line" until the entry goes.
 - **Left out:** Keep the allowance without a drawing. The suite rule keeps an allowance only while an item removes it.
 - **Wider fix:** None. The parity suite already finds this class.
-- **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md` and `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md`.
+- **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md` and `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md`. A fourth state had the item [`plans/follow-ups/switcher-failed-attempt-over-ready-lacks-mockup.md`](https://github.com/mokly-ai/mokly-cloud/blob/2e8658108a32704b258c2d33526678c7e6630fd4/plans/follow-ups/switcher-failed-attempt-over-ready-lacks-mockup.md): a switcher row whose newest attempt failed over an earlier ready publication. Since 2026-11-04 the switcher mockup draws it, as the row `alex/onboarding-copy` in `docs/mockups/src/fixtures/publications.ts`.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
 - **Action:** decide after merge, because B decides that the product side of a mismatch between the mockups and the product is right, and no requirement names the projects panel of a reader without a workspace.
 

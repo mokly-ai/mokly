@@ -6,6 +6,10 @@ use std::process::Command;
 use tempfile::TempDir;
 
 mod changes_support;
+#[cfg(windows)]
+#[path = "changes_support/windows_base_names_tests.rs"]
+mod windows_base_names_tests;
+
 use changes_support::{base, run, run_with_environment, run_with_node, write};
 
 fn storybook_base() -> TempDir {
@@ -257,6 +261,8 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     assert!(output.stderr.is_empty());
 }
 
+#[path = "changes_support/part_element_maps_tests.rs"]
+mod part_element_maps_tests;
 #[path = "changes_support/part_shapes.rs"]
 mod part_shapes;
 

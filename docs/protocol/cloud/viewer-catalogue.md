@@ -70,7 +70,7 @@ Current documents derive from entry path, viewport and scheme beneath
 `static/mokly-generated/`. Canonical entry shell URLs are `/view/<path>/`.
 Every shell route serves the same stub, which renders Browse in the browser
 from the index and the details. Frame probe navigation uses wire
-v5 and `screenPath`. These are package-owned bytes and protocols.
+v6 and `screenPath`. These are package-owned bytes and protocols.
 
 The app does not import the package's standalone browser entry and reads no
 route that only Serve answers, such as the live descriptor or the event

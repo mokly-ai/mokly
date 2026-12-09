@@ -5,15 +5,19 @@
 - **Added:** 2026-12-02, from finding 86 of round 2 of the implementation
   review of the branch `calummoore/comparison-copies-by-reference-nvrk`,
   "Cloud compatibility leaves out the ownership gate": the wider fix that the
-  branch split off, and two problems outside the scope of its check. Widened
+  branch split off, and two problems outside the scope of its check.
+  Updated on 2026-12-04, from branch
+  `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715,
+  with the copies that the change of the index gate to 10 left wrong. Widened
   on 2026-12-09 from the final review of the smaller catalogue JSON change,
   branch `calummoore/json-optimisation-plan-4bg8`: the hand copies of the
   index version in the code, and option D. Widened again on 2026-12-09 from
   the review of the fix pass of that change: the hand copy of the entry
   detail version in an app test.
 - **Location:**
-  - The gate text: `docs/protocol/cloud/publication-upload.md:53-61`,
-    `docs/protocol/cloud/mokly-artifact-compatibility.md:108-113`, and
+  - The gate text: `docs/protocol/cloud/publication-upload.md:53-61`, with
+    its refused versions at lines 60-61,
+    `docs/protocol/cloud/mokly-artifact-compatibility.md:116-121`, and
     `docs/protocol/cloud/cloud-build-runner.md:150-151`.
   - The links to the section Version Boundary:
     `docs/protocol/cloud/publication-ingest-lifecycle.md:127`,
@@ -21,6 +25,11 @@
     `docs/protocol/cloud/repository-typescript.md:46`,
     `docs/protocol/cloud/cloud-build-runner.md:151` and
     `docs/protocol/cloud/publication-upload.md:62`.
+  - The other copies of the receiver gates: the sentence "Mokly Cloud reads
+    upload metadata v3 and catalogue v11" in the section "Rejection Before
+    Interpretation" of `docs/protocol/mokly-format-versions.md`, and the
+    receiver line "The cloud receiver reads index version 9 only" in the
+    **Background** of `plans/follow-ups/hosted-upload-reuse-check.md`.
   - The comments `docs/mockups/src/_tests_/catalogue-index.ts:5`,
     `packages/app/src/viewer/catalogue-source.web.ts:115`,
     `packages/app/src/viewer/host.ts:71`,
@@ -35,8 +44,10 @@
     `packages/viewer/src/catalogue/detail_reader.ts:33`, and the protocol
     fixtures `docs/protocol/fixtures/catalogue.json:203` and
     `docs/protocol/fixtures/entry-details.json:182`.
-- **Reason:** Each copy names the version that its gate accepts today, so no
-  reader meets a wrong version before the next format change.
+- **Reason:** Each copy of an accepted version names the version that its
+  gate accepts today, and the three wrong copies, which refuse too few index
+  versions, leave out the marker gate, or give index 9, are older than the
+  change that found the hand copies.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -60,6 +71,13 @@
   - The catalogue index is the file `mokly-viewer/index.json`. "Index 10"
     and "index 11" are its format versions. The receiver accepts envelope 3,
     marker 3 and index 11 only.
+    `crates/mkc-mokly-contract/src/bundle_validation.rs:24-27` reads the
+    envelope and the marker, `crates/mkc-mokly-contract/src/inventory.rs:59-61`
+    gates the marker at schema 3, and
+    `crates/mkc-mokly-contract/src/index.rs:28-36` gates the index at
+    `INDEX_VERSION`, 11. Each other version gets HTTP 426.
+    `crates/mkc-mokly-contract/src/_tests_/inventory_tests.rs:73` tests the
+    marker gate.
   - On 2026-12-02 the review of pull request #667, commit `deb0bcc13`, found
     that two pages described the receiver gates of envelope 3, marker 3 and
     index 10. Two copies left out marker 3: the build runner page and the item
@@ -74,10 +92,22 @@
     `publication-upload.md:62` links it for the reason that the receiver has
     no producer version floor.
   - Two pages still each state the gate list and the HTTP 426 outcome:
-    `publication-upload.md:53-61` and `mokly-artifact-compatibility.md:108-113`.
+    `publication-upload.md:53-61` and `mokly-artifact-compatibility.md:116-121`.
     The compatibility page also owns the rule that an artifact must be a JSON
     object before its version is read, and the decision that artifact versions
     are the boundary.
+  - The gate list of `publication-upload.md` is also incomplete. Its lines
+    60-61 say: "Envelopes 1 and 2, markers 1 and 2 and indexes 8 and earlier
+    are all refused with that outcome." So it leaves out indexes 9 and 10.
+    Commit `a52bb078a` of 2026-12-02 raised the index gate from 9 to 10 and
+    changed only line 54 of the list, and the index 11 change also left the
+    refused versions as they were.
+  - Two more copies restate the receiver gates. In the section "Rejection
+    Before Interpretation" of `docs/protocol/mokly-format-versions.md`, the
+    sentence "Mokly Cloud reads upload metadata v3 and catalogue v11" leaves
+    out the marker 3 gate. The **Background** of the post-merge task
+    `plans/follow-ups/hosted-upload-reuse-check.md` says "The cloud receiver
+    reads index version 9 only", while the receiver accepts index 11 only.
   - Release 0.14.0 shipped marker 3 with envelope 2. Each producer that
     writes envelope 3 already writes marker 3.
   - The CLI floor stays at 0.25.0 until a cutover step raises it after the
@@ -146,14 +176,17 @@
 - **Problem:** Two protocol pages still state the same receiver version
   gates: envelope 3, marker 3, index 11 and HTTP 426, at
   `docs/protocol/cloud/publication-upload.md:53-59` and
-  `docs/protocol/cloud/mokly-artifact-compatibility.md:110-112`. Nine places
+  `docs/protocol/cloud/mokly-artifact-compatibility.md:118-120`. Nine places
   in the app and the cloud mockups also name index version 11 by hand, beside
   the one constant of the index gate. One app test and one mockup comment
   name entry detail version 5 by hand, at `version-failure.spec.ts:36` and
-  `catalogue-index.ts:5`.
+  `catalogue-index.ts:5`. The refused versions of the gate list leave out
+  indexes 9 and 10, the format versions page leaves out the marker 3 gate,
+  and `plans/follow-ups/hosted-upload-reuse-check.md` still gives index 9.
 - **Impact if no action:** A later format change must update both page
   copies and the copies in ten code places. A missed copy states a wrong
-  version, as the mockups README did on `main`.
+  version, as the mockups README did on `main`. A reader can treat the marker
+  version as free, although an unsupported marker version returns HTTP 426.
 - **Root question:** Where does each accepted format version live, so that a
   version change edits one place?
 
@@ -161,18 +194,24 @@
   - **A.** Keep both page copies with the corrected marker rule, and keep the
     copies in ten code places. Cost: each format change edits two pages and
     ten code places by hand, and a missed copy states a wrong version with no
-    failing check. Effort: Small.
+    failing check. Correct each wrong copy where it is: add indexes 9 and 10
+    to the refused versions of `publication-upload.md:60-61`, add the marker
+    3 gate to the sentence of `docs/protocol/mokly-format-versions.md`, and
+    correct index 9 to 11 in `plans/follow-ups/hosted-upload-reuse-check.md`.
+    Effort: Small.
   - **B.** State the version gates once in the section "Envelope And
-    Versions" of `publication-upload.md`, and link that section from the
-    section Version Boundary of `mokly-artifact-compatibility.md`. Keep the
-    object rule and the decision on artifact versions in the compatibility
-    page. Effort: Small.
+    Versions" of `publication-upload.md`, and add indexes 9 and 10 to its
+    refused versions. Link that section from the section Version Boundary of
+    `mokly-artifact-compatibility.md`. Keep the object rule and the decision
+    on artifact versions in the compatibility page. Let
+    `docs/protocol/mokly-format-versions.md` link the same section for the
+    receiver gates, and correct the follow-up item as in A. Effort: Small.
     - Point the links of `publication-ingest-lifecycle.md:127`,
       `publication-upload-exchange.md:28`, `repository-typescript.md:46` and
       `cloud-build-runner.md:151` at the section of `publication-upload.md`.
       `publication-upload.md:62` keeps its link, because the decision about
       the producer floor stays in the compatibility page.
-    - Cost: four links change, and `cloud-build-runner.md` is at the 250-line
+    - Cost: five links change, and `cloud-build-runner.md` is at the 250-line
       cap, so its edit must add no line. B does not reach the code copies.
   - **C.** Name the index version and the entry detail version in the app
     and mockup code only through the gates and the protocol fixtures, with no
@@ -229,7 +268,7 @@
     `docs/protocol/cloud/publication-upload-validation.md:98-99`, which
     stays.
   - A "gated" column in the Version Boundary table of
-    `mokly-artifact-compatibility.md:89-99`. It adds another copy of the
+    `mokly-artifact-compatibility.md:96-107`. It adds another copy of the
     list.
   - A test that compares the pages. The repository rules forbid a test that
     asserts the words of a protocol page.
@@ -270,11 +309,28 @@
     the envelope and the marker, but not of the index. Neither item waits for
     the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
-    the same page. Its step 9 removes the status line of
+    the same page and the same gates. Its step 9 removes the status line of
     `docs/protocol/cloud/mokly-artifact-compatibility.md`, and B here moves
     the version gate statement of its section Version Boundary. The branch
-    that lands second keeps the change of the other. Neither item waits for
-    the other.
+    that lands second keeps the change of the other. That task also adds the
+    lenient readers to the receiver after its version gate. An index with
+    `schemaVersion` written as `11.0` passes the receiver's probe, and the
+    shared gate of `crates/mokly-model` rejects it with `ReadError::Version`.
+    That task answers every rejection of the content check with HTTP 400
+    `upload-invalid-bundle`, whatever the reader error. So only the
+    receiver's own version gates answer HTTP 426, and the gate list of the
+    cloud pages stays the same. Neither item waits for the other.
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md):
+    the same cause and a shared wider fix. That item corrects the version
+    copy of `docs/protocol/cloud/publication-review.md:26-28`, and it states
+    the spelling rule of the gates. Its option B links that page to the gate
+    list of B here. Both B options add the missing refused index versions to
+    the list, so the change that lands second finds it done. Neither item
+    waits for the other.
+  - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): the same
+    cause. Its **Background** still gives index 9 as the only index that the
+    receiver accepts, and A and B here correct it. Neither item waits for the
+    other.
   - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md):
     the same floor. Its option B raises the CLI floor before an index 11
     release ships, which makes the **Terms** entry of the CLI floor and the
@@ -290,7 +346,8 @@
     for the other.
 - **Recommendation:** E. It leaves one home for each accepted version in the
   pages and in the code, with no new export and no new check.
-- **Action:** fix after merge, apply E, because each copy names the current
-  version, and the fix reaches pages and code outside the change that found
-  it. D is `decide after merge`, because it adds a new lint, which only the
+- **Action:** fix after merge, apply E, because each copy of an accepted
+  version names the current version, the three wrong copies are older than
+  the change that found the hand copies, and the fix reaches pages, items and
+  code outside that change. D is `decide after merge`, because it adds a new lint, which only the
   user can approve.

@@ -69,6 +69,7 @@
   this repository.
 - **Previous examples:** None found.
 - **Related:**
+  - [move-rules-miss-comments-and-pictures.md](./move-rules-miss-comments-and-pictures.md): the same class for a move. Its option B makes the shared rule cover the code comments of a move. Neither answer depends on the other.
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same
     `changes-panel.css`. Its option C removes the type rules of the evidence
     below the comment that A rewords. Reword the comment with C, or after it.
