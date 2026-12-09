@@ -217,8 +217,10 @@
     `examples/basic/specs/design/canvas/parts/shell.tsx` and of the
     navigation files into one record. D here then becomes a default of that
     record.
-  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    the same links. A design call of that item added
+  - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
+    the same links. Milestone 19 of `plans/element-inspection.md` built Cal's
+    answer C to that item on 2026-12-09 and deleted the item. A design call
+    of that item added
     `design/canvas/layers/default/highlight-nested-closed`, whose pill and
     dock open `design/canvas/layers/default/highlight-nested`
     (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).

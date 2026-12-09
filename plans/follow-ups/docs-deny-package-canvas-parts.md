@@ -7,7 +7,7 @@
   scope that the check of finding 19 of its second review found.
 - **Location:** `docs/protocol/mokly-design-component-library-canvas.md:6-8`,
   `docs/protocol/mokly-design-components.md:14-23`,
-  `examples/basic/specs/design/library/README.md:11-14`, and
+  `examples/basic/specs/design/library/README.md:11-13`, and
   `examples/basic/README.md:189-194`; the package
   components under `packages/ui/src`; and the library parts under
   `examples/basic/specs/design/library/canvas/`, `panels/`, and `inspector/`.
@@ -23,14 +23,18 @@
   - **Canvas viewer parts:** the library parts that draw the Canvas viewer:
     the `canvas` and `panels` groups, and the Frames filter, the box model,
     and the Layers tree of the `inspector` group. The `canvas` group's
-    pointer pictures the reader's input, which the viewer never draws.
+    pointer pictures the reader's input, which the viewer never draws. Since
+    Milestone 19 of `plans/element-inspection.md` (2026-12-09), the Layers
+    tree renders the package tree, and its row is in the library inventory
+    `docs/protocol/mokly-design-component-library.md`.
 - **Background:**
   - The design components contract says that a library component which
     `@mokly/ui` provides renders that package component and keeps no copy of
     its markup or CSS. Its decision: the mockup renders the package component,
     because two implementations drift
-    (`docs/protocol/mokly-design-components.md:14-20`). Ten library components
-    render a package component in this way.
+    (`docs/protocol/mokly-design-components.md:14-20`). Eleven library
+    components render a package component in this way: the ten of the
+    library inventory, and since 2026-12-09 the Layers tree.
   - Four places say that `@mokly/ui` does not provide the Canvas viewer
     parts, so each part implements its own markup and stylesheet:
     - `docs/protocol/mokly-design-component-library-canvas.md:6-8`, about
@@ -38,10 +42,10 @@
       Examples" lists;
     - `docs/protocol/mokly-design-components.md:20-22`, about "the Canvas
       viewer parts";
-    - `examples/basic/specs/design/library/README.md:11-14`, about "the
-      twelve parts of the Canvas viewer" and the pointer;
-    - `examples/basic/README.md:189-194`, about "thirteen shared parts",
-      the Layers tree and the pointer among them.
+    - `examples/basic/specs/design/library/README.md:11-13`, about "the
+      eleven parts of the Canvas viewer" and the pointer;
+    - `examples/basic/README.md:189-194`, about "twelve shared parts", the
+      pointer among them.
   - `packages/ui/src` exports a component for eleven of these parts. Each
     library part keeps its own markup:
     - `canvas/canvas-frame`: `CanvasFrame`, in `canvas-frame/`;
@@ -55,8 +59,15 @@
     - `panels/compare-modes`: `CompareModes`, in `compare-modes/`;
     - `inspector/frames-filter`: `FramesFilter`, in `frames-filter/`;
     - `inspector/box-model`: `BoxModel`, in `inspect-selection/box-model.tsx`.
-  - The Layers tree and the pointer have no package component. The branch
-    `calummoore/element-inspection-mockups-m16-a9kk` added both parts.
+  - The pointer has no package component. The branch
+    `calummoore/element-inspection-mockups-m16-a9kk` added it and the Layers
+    tree part. Milestone 19 of `plans/element-inspection.md` added
+    `LayersTree` of `@mokly/ui/layers-tree` on 2026-12-09. The Layers tree
+    part now renders it, and its sheet imports the package stylesheet. The
+    canvas page `docs/protocol/mokly-design-component-library-canvas.md:8-10`
+    and `examples/basic/specs/design/library/README.md:14-15` say that the
+    Layers tree renders the package tree, and its row and its data item moved
+    to `docs/protocol/mokly-design-component-library.md`.
   - The Canvas artboards and the design tests address the parts by their own
     classes. For example, `tests/fixtures/design/expectations.json` scopes
     link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
@@ -70,8 +81,8 @@
     keep their own markup.
 - **Problem:** The four statements are false for the eleven parts that a
   package component matches, and those parts do not follow the contract's
-  rule for a component that the package provides. For the Layers tree and
-  the pointer, the statements hold.
+  rule for a component that the package provides. For the pointer, the
+  statements hold. They no longer name the Layers tree.
 - **Impact if no action:** Readers believe that the package lacks these
   parts, and the mockup copies can drift from the shipped components.
 - **Root question:** How do the Canvas viewer parts of the design library
@@ -103,9 +114,12 @@
     the mockup copy of the clipping rule at
     `examples/basic/design-library/canvas/canvas-frame.css:94` exists because
     the canvas frame part keeps its own markup. C removes that copy.
-  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): C
-    makes the mockups' selection part render `CanvasSelection`, whose tags
-    that item may move.
+  - [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
+    C makes the mockups' selection part render `CanvasSelection`. Milestone
+    19 of `plans/element-inspection.md` built Cal's answer C of 2026-12-04 to
+    that item on 2026-12-09 and deleted the item. Under that answer, the name
+    tag and the size tag keep the places where `CanvasSelection` draws them,
+    so C here moves no tag.
   - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
     its options move the lines `examples/basic/README.md:189-194` that this
     item corrects.

@@ -1,7 +1,5 @@
 # Component Workspace Design
 
-Status: The Layers tree and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
-
 ## Frames Filter And Highlighting
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse

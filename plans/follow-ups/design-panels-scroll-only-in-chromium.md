@@ -10,9 +10,13 @@
   - `examples/basic/design-canvas-sections.css:16-18`, the rule
     `.cv-initial { scroll-initial-target: nearest; }`, which opens a panel or
     Inspect's details at the marked section.
-  - `examples/basic/design-library/inspector/layers-tree.css:141-146`, the
-    selected row of the Layers tree, with `scroll-initial-target: nearest` at
-    line 144.
+  - `packages/ui/src/layers-tree/layers-tree.css:150-155`, the selected row
+    of the Layers tree, with `scroll-initial-target: nearest` at line 153.
+    The design part `inspector/layers-tree` renders the package tree, and
+    its sheet `examples/basic/design-library/inspector/layers-tree.css`
+    imports this package stylesheet. In the product, a script of the package
+    tree scrolls the selected row into view, so only a static depiction needs
+    the property.
   - The parts that mark a section with `cv-initial`, under
     `examples/basic/specs/design/canvas`: `parts/inspect.tsx:45-46`,
     `parts/inspect_selection.tsx:39`, `parts/changes.tsx:120`, and
@@ -52,7 +56,7 @@
     or with the selected row of the Layers tree in view. Only the CSS
     property `scroll-initial-target: nearest` does it: on each initial
     section, at `examples/basic/design-canvas-sections.css:16-18`, and on the
-    selected row, at `examples/basic/design-library/inspector/layers-tree.css:144`.
+    selected row, at `packages/ui/src/layers-tree/layers-tree.css:153`.
   - MDN browser compatibility data, release 8.1.12, read on 2026-12-04, marks
     the property as experimental. Chrome supports it from version 133, and
     Edge and the other Chromium browsers follow Chrome. Safari, Safari on
@@ -199,8 +203,10 @@
     approval. A check of this visibility rule with the property off would
     still fail on the selected Layers rows, which keep the limit under B
     here.
-  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    the same state. The redraw under Cal's answer C of 2026-12-04 there made
+  - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
+    the same state. Milestone 19 of `plans/element-inspection.md` built its
+    answer in the product on 2026-12-09 and deleted the item. The redraw
+    under Cal's answer C of 2026-12-04 there made
     the phone `design/canvas/inspect/sections` compact, with its details open
     at Usage, so that state now needs the property.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): the

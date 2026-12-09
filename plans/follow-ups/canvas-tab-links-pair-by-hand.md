@@ -277,13 +277,9 @@
     the same links. That item adds the missing `links` rows of the Fit
     exceptions, among them the Fit of `design/canvas/browse/highlight`. When
     a fix here changes a Fit target, its row follows the new target.
-  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): a
-    weak link through `canvas/layers/parts/highlight.tsx`. E moves the
-    regions and the focus of `welcomeNestedHighlight` into the record, and
-    that item asks where the labels and tags stand. The label places stay
-    in the drawing part, so the two changes do not meet.
-  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    the same links. The Close panel, pill, and dock links of
+  - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
+    the same links. Milestone 19 of `plans/element-inspection.md` built its
+    answer in the product on 2026-12-09 and deleted the item. The Close panel, pill, and dock links of
     `design/canvas/layers/default/highlight-nested` and of its closed state
     are written by hand at
     `examples/basic/specs/design/canvas/layers/parts/navigation.ts:49-64`,
@@ -292,8 +288,10 @@
     Finding 1 of the review of pull request #727 came from the redraw under
     that answer: the pill and the dock of `design/canvas/inspect/selection`
     opened `design/canvas/inspect/sections` with its sheet expanded.
-  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
-    the same kind of link. Its `Action · details` row keeps the loading state
+  - [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md):
+    the same kind of link. Milestone 19 of `plans/element-inspection.md`
+    built its answer in the product on 2026-12-09 and deleted the item. The
+    mockups' `Action · details` row keeps the loading state
     through a link that the code pairs by hand: `loadingPage` at
     `examples/basic/specs/design/canvas/parts/instance_records.ts:56`, copied
     to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65`

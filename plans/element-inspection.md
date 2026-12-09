@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and no control calls it yet. Milestone 19 wires the press and the scroll of a Layers row. It also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138, and Milestone 19 builds item 145. Milestones 18 and 19 build item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 draws item 148, and Milestones 18 and 19 build it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C), and Milestone 33 builds them. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. On 2026-12-03 Cal answered decisions 13 to 22, the questions that option I left open. On the same day he answered findings 95 (A), 99 (G), 100 (C), and 102 (A) of the Milestone 6 review, and four follow-up items: the link test floors (C), the merge step (B), and two process rules that stay as they are (A). So decisions 1 to 22 are answered, and no open item is a decision of this plan. Numbers 10 to 12 name other items of the same conversation. On 2026-12-04 Cal answered items 107 to 129, the open items of the same conversation. He chose A for item 118, C for item 123, and option H of its follow-up item for item 122. Every other item got its recommendation. Milestones 25 to 28, and new TODOs of Milestones 7 and 18 to 21, apply the answers that this plan builds. The separate pull requests for items 107, 113, 115, 118, 122, 132 (A), and 133 (D) merged on 2026-12-04. They are #705 and #706 into `main`, and Firna-AI/skills#117 into the shared skills. Cal set the Preview event policy on the same day. Item 115 stays open until a failed run names its cause. Milestone 27 applies the rule of item 113 to this plan's own recorded call. A design call of 2026-12-04 settles [`instance-copies-share-one-outline.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/instance-copies-share-one-outline.md) under Cal's answer to item 126. Later on 2026-12-04 Cal also answered items 130 (B), 137 (E, with the path of A), 138 (B), 139 (C), 140 (C), 141 (A), 142 (B), 144 (C), and 145 (B), each by its recommendation. Milestone 27 states them. Milestone 7 built items 137, 139, and 140, the rule of item 141 in the canvas selection, and the runtime check of item 130 after each `geometry` event. Milestone 8 wired the clicks and the hover outline to the rule of item 141, and deleted item 141 on 2026-12-08. Milestone 21 built B of item 125, the Layers part of B of item 130, and B of item 142. It built D of item 126 and the design calls on the outline of a copy and on copies that render only text in the canvas selection and in the copy rules of the viewer, and deleted their six items on 2026-12-08. Of the copy rules, `clickCopy` in `packages/viewer/src/shell/canvas_click_copy.ts` gives the copy of a canvas click, and since Milestone 8 the hover outline of an instance with copies draws that copy too. `scrollToCopy` in `packages/viewer/src/shell/copy_scroll.ts` scrolls to the copy of a row, and since Milestone 19 the press of a Layers row calls it. Milestone 21 also built the pending state of item 127 in the Layers model. Milestone 20 builds item 138. Milestones 18 and 19 built item 144 after the mockups of Milestone 30. On 2026-12-05 Cal answered the open items of the conversation. Items 131 and 136 stay follow-up items for after the merge: `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md` and `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`. He chose A for item 135, A for item 147, A for item 148, and C for item 149. Milestone 31 builds items 135 and 149, Milestone 7 builds item 147, Milestone 30 drew item 148, and Milestones 18 and 19 built it. He also chose C for item 143, which sets the process for the rest of this plan, as the section "Process from 2026-12-05" says. On 2026-12-06 Cal chose B for item 146, [`plans/follow-ups/design-catalogue-rule-checks.md`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md), and C for item 134 of the shared skills, which a separate pull request into `Firna-AI/skills` applies. Milestone 32 built B of item 146 and deleted its item on 2026-12-07. Milestone 18 built items 128 and 129 and deleted them on 2026-12-08. On 2026-12-09 Milestone 19 built the Layers tree at the top of Inspect, deleted Inspect's Components section and the instance tree under decision 15's C, and built the highlight's nested focus. It built the answers to items 123 (C), 127 (A), 144 (C), 145 (B), and 148 (A), and deleted their five items: `nested-highlight-tags-overlap.md`, `inspect-first-click-before-map.md`, `phone-selection-under-open-sheet.md`, `highlight-label-clamp-has-no-rule.md`, and `selection-taller-than-sheet-strip.md`. On 2026-12-08 Cal answered items 184 (B), 185 (B), and 186 (C), and Milestone 33 builds them. These items still wait for Cal, and none blocks this plan: `plans/follow-ups/image-gate-starter-timeout-flaky.md`, `plans/follow-ups/desktop-release-before-layout-release.md`, the blocked sweep of `plans/follow-ups/canvas-covered-link-sweep.md`, `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`, and `plans/follow-ups/denied-directory-rule-contradicts-walk.md`.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -125,6 +125,40 @@ Replaced ways:
   - the sections "Format" and "Valid Maps" of the map page, and the step of
     the section "Alignment" of `docs/protocol/mokly-element-references.md`
     that pairs the regions
+- Inspect's Components section and the instance tree of
+  `@mokly/ui/instance-tree` → the Layers tree of `@mokly/ui/layers-tree` at
+  the top of Inspect. Cal chose this on 2026-12-03, as option C of decision
+  15. Milestone 16 moved the mockups, and Milestone 17 moved the protocol
+  pages. Milestone 19 moved every other consumer on 2026-12-09, deleted the
+  old way, and keeps no converter. Consumers:
+  - the package: `packages/ui/src/instance-tree/` with `InstanceTree`,
+    `InstanceNode`, `InstanceViewport`, and `InstanceTreeUsage`, its
+    `./instance-tree` export in `packages/ui/package.json`, its import in
+    `packages/ui/src/styles.css`, the `.mbk-instance-select` rule of
+    `packages/ui/src/inspect-panel/inspect-panel.css`, and its entries in
+    `packages/ui/README.md`
+  - the viewer: `packages/viewer/src/shell/workspace_instances.tsx`, the
+    Components section of `workspace_panel.tsx` and `workspace_inspect.tsx`,
+    `instances` and its reveal in `workspace_selection_view.tsx`, the
+    `instances` input of `workspace.tsx`, `orderedInstances` of
+    `packages/viewer/src/components/views.ts`, and
+    `element_details_line.ts`, whose line the Layers model now gives
+  - the tests: `packages/ui/tests/instance-tree.test.tsx` with its entry in
+    `scripts/verification/viewer-shard-weights.json`, and the viewer tests
+    `copy_inputs.test.tsx`, `scoped_shell_usage.test.tsx`,
+    `canvas_escape_active_frame.test.tsx`, and
+    `element_workspace_fixture.tsx` under `packages/viewer/tests/`
+  - the browser specs and helpers under `tests/browser/`:
+    `shell_example_components.spec.ts`,
+    `component_explorer_navigation.spec.ts`,
+    `component_explorer_inspection.spec.ts`,
+    `shell_usage_delivery.spec.ts`, `react_comparison_evidence.spec.ts`,
+    `canvas_selection_reveal.spec.ts`, `canvas_sheet_pan.spec.ts`,
+    `panel_actions.ts`, and `sheet_pan_actions.ts`
+  - the docs: the shipped guide `docs/guides/catalogue/details.md`, the
+    removal note of `docs/guides/start/upgrade.md`,
+    `packages/viewer/code.md`, `packages/viewer/src/shell/README.md`, and
+    the status lines of the protocol pages that linked Milestone 19
 
 ## Decisions
 
@@ -1089,7 +1123,7 @@ of this plan starts a Codex session.
   the design call of 2026-12-01 that a component selection loads the map
   for the keyboard path, which decision 15's C removes.
 - On 2026-12-04 Cal chose option A of
-  `plans/follow-ups/inspect-first-click-before-map.md`. The read and the check
+  [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md). The read and the check
   take time, so a first click can come before the check passes. Component
   clicks work at once. The Layers head and the Selection section show that
   element details are loading until the check passes. A click outside every
@@ -1391,7 +1425,7 @@ the five questions that the answers left open with design calls on
     viewer never drew this depth, so Milestone 19 builds it.
     `design/canvas/layers/default/highlight-nested` draws it.
   - On 2026-12-04 Cal chose option C of
-    `plans/follow-ups/nested-highlight-tags-overlap.md` for the places of the
+    [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md) for the places of the
     labels and the tags. The selection's name tag takes the place of the
     selected instance's label, so the two never cover each other. A label
     moves below its box when the box above it would hide the label. The rule
@@ -1520,11 +1554,11 @@ the five questions that the answers left open with design calls on
     the Milestone 26 branch showed that at 390 × 844 the open sheet covers
     the second Action and its moved label. A closed sheet is a state that the
     product reaches at every phone height. No rule pans the canvas above an
-    open sheet, and `plans/follow-ups/phone-selection-under-open-sheet.md`
+    open sheet, and [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md)
     asks Cal for one. The orchestrator of Milestone 26 made this call, and
     Milestone 27 lists the state.
     - Note of 2026-12-04: Cal's answer C of that day to
-      `plans/follow-ups/phone-selection-under-open-sheet.md` gives the rule:
+      [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md) gives the rule:
       on a phone, the canvas pans a selection above the open panel sheet,
       and a selection in an expanded sheet first lowers the sheet. Milestone
       30 redraws the phone artboards under it, and this closed state stays as
@@ -1650,12 +1684,17 @@ the five questions that the answers left open with design calls on
 - Design call (2026-12-02): the mockups draw the tree as a design part under
   `examples/basic/specs/design/library` until Milestone 19 adds it to
   `@mokly/ui`. Reason: the element states made the same call on 2026-12-01.
+  - Note of 2026-12-09: Milestone 19 added the tree to
+    `@mokly/ui/layers-tree`, and the design part renders the package tree.
+    The mockups' split of Inspect stays their own markup, which
+    `plans/follow-ups/mockups-inspect-split-own-markup.md` moves to the
+    package's `InspectSplit` after the merge.
 - Under decision 15's C, the tree's head holds the label `Layers`, which
   every option of decision 14 needs, the frame's label, and today's
   Components count line, such as "12 instances · 5 components". The head
   also takes the waiting and unavailable states of the Components section.
   Cal's answer A of 2026-12-04 to
-  `plans/follow-ups/inspect-first-click-before-map.md` adds one line to the
+  [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md) adds one line to the
   head, which says that element details are loading. The three design calls
   of 2026-12-04 below give its copy, `Loading element details…`, and its
   places. They also give the rows while it shows and the saved states of
@@ -1899,7 +1938,7 @@ the five questions that the answers left open with design calls on
   [the item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), a frame's page
   in Inspect takes no input until the frame applies its Inspect state.
 - On 2026-12-04 Cal chose option C of item 144,
-  `plans/follow-ups/phone-selection-under-open-sheet.md`. On a phone, when the
+  [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md). On a phone, when the
   reader selects in the open panel sheet, or opens the panel sheet over a
   selection, the canvas pans so that the selection's box, its tags, and the
   highlight labels at its depth stand above the sheet. A selection made in an
@@ -1927,7 +1966,7 @@ the five questions that the answers left open with design calls on
     and marks at the top of the strip, because both move the canvas further
     for no gain in view, and a pan with no gap, because the size tag then
     touches the sheet's edge. On 2026-12-05 Cal chose option A of
-    `plans/follow-ups/selection-taller-than-sheet-strip.md` for a selection
+    [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md) for a selection
     that does not fit: the pan puts its name tag, or a selected frame's
     label, at the top of the strip, and the lower part of its marks stays
     under the sheet. A sibling's highlight label that stands higher than the
@@ -2015,7 +2054,7 @@ the five questions that the answers left open with design calls on
     tag. The label starts at y 113.0, the box spans y 132 to y 324, and the
     size tag ends at y 352.0. The strip holds 234.6px, so the marks do not
     fit, even with no gap. Since Cal's answer A of 2026-12-05 to
-    `plans/follow-ups/selection-taller-than-sheet-strip.md`, the canvas pans
+    [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md), the canvas pans
     them 13.0px at 390 × 844, until the frame's label meets the bottom of the
     entry bar. Their marks then span y 100.0 to 339.0, and the compact sheet
     covers 4.4px of the size tag. From a phone of about 390 × 879 their marks
@@ -2569,7 +2608,7 @@ consequence of a recorded rule. The protocol pages state the first five.
 - Before the frame's runtime check passes, a click that would select an
   element selects nothing, and the selection stays, as on a frame without
   element details. The rule follows Cal's answer A of 2026-12-04 to
-  `plans/follow-ups/inspect-first-click-before-map.md`. Reason: the frame
+  [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md). Reason: the frame
   names no element before a passed check.
 - A row and a click on a frame without element details take the first copy.
   Reason: Cal's answer D of 2026-12-04 to
@@ -2585,7 +2624,7 @@ consequence of a recorded rule. The protocol pages state the first five.
   the newest `inspect` call of the frame's mount, and a replacement gets a new
   mount.
 - The decision of Cal's answer C of 2026-12-04 to
-  `plans/follow-ups/nested-highlight-tags-overlap.md` stands once, in the
+  [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md) stands once, in the
   label rule of `docs/protocol/mokly-component-workspace-design.md`. That rule
   also takes the 22px place of a label from the explorer contract. Reason:
   each fact lives in one place, and the explorer contract links the label
@@ -2681,7 +2720,7 @@ both.
   `docs/protocol/mokly-viewer-instance-copies.md` states the rule, and
   Milestone 21 built it.
 - The pan of Cal's answer C of 2026-12-04 to
-  `plans/follow-ups/phone-selection-under-open-sheet.md` covers the open
+  [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md) covers the open
   panel sheet in the Browse tab and in Inspect. Reason: the orchestrator of
   this plan relayed Cal's answer as "the open sheet", and the item's option C
   also changes "the other phone artboards whose open sheet covers selection
@@ -3057,7 +3096,7 @@ case inside a recorded decision or answer, as the section "Process from
   `geometry` event in Inspect or during a pick, and a check after each
   `geometry` event in every tab.
 - On 2026-12-05: the label rules of
-  `plans/follow-ups/highlight-label-clamp-has-no-rule.md` and
+  [the item `highlight-label-clamp-has-no-rule.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/highlight-label-clamp-has-no-rule.md) and
   `plans/follow-ups/highlight-label-drops-off-stage-copy.md` also cover the
   labels of an element highlight. The labels of `highlightElements` use the
   same placement function as the instance labels, `inspectionLabelPosition`
@@ -3541,6 +3580,12 @@ orchestrator accepted each one.
     a nested label stands outside it (review finding 154). Rejected: every
     drawn label of the frame, which made a nested selection's marks taller
     than the rule's.
+    Note of 2026-12-09: the call on the depth mark of the label layer in
+    [Design calls of Milestone 19](#design-calls-of-milestone-19) replaced
+    "a nested instance, whose depth the highlight does not draw yet, counts
+    none". Milestone 19 draws the nested depth, also for a selected element,
+    and the pan counts the labels of the layer when its depth mark names the
+    selection.
   - A press on a link in the open panel sheet marks the route that the link
     requests, and the installation of that route pans the selection that the
     route names, also when the next entry's workspace mounts. A press on a
@@ -3562,6 +3607,8 @@ orchestrator accepted each one.
     adds the Used by links and every other link of the sheet whose route
     names a selection. Reason: the rule of the section "Compact Layout"
     names each selection in the open sheet.
+    Note of 2026-12-09: Milestone 19 deleted Inspect's instance list. The
+    rows of the Layers tree request the pan in its place.
   - The pan waits for the selection that the shown tab draws, and a press on
     the row of the frame that is already selected also pans, because it is a
     selection in the open sheet.
@@ -3652,6 +3699,10 @@ reports of the implementors are in `.context/element-inspection/m21/`.
 - Only the host's `scrollToInstance` moves the chosen copy. The scroll of a
   row of Inspect's instance list keeps its copy. Reason: Cal's answer B of
   2026-12-04 to item 142 names the host call, and a row gives its own copy.
+  - Note of 2026-12-09: Milestone 19 deleted Inspect's instance list. A press
+    on a Layers row selects the instance with the row's own copy and scrolls
+    the frame's page to that copy, so the host's `scrollToInstance` stays the
+    one scroll that moves the chosen copy of a selection.
 - The count line counts instance records, so an instance with copies counts
   once. Reason: the head takes the count line of the Components section,
   which counts records.
@@ -3986,6 +4037,248 @@ orchestrator accepted each one.
   title, and a chevron follows the title, so a wrap there would push the
   chevron to its own line. Rejected: the wrap on every head, and a new class
   on the head, which needs a markup change.
+
+### Design calls of Milestone 19
+
+The orchestrator of the Milestone 19 workspace made these calls on
+2026-12-09. Each call settles an edge case inside a recorded decision or
+answer, as the section "Process from 2026-12-05" says. The briefs and the
+reports of the implementors are in `.context/element-inspection/m19/`.
+
+- Both label layers, the shell's overlay of Highlight components and a
+  host's label layer, take the place above, the move below, the copy rule,
+  and no top clamp. The shell's overlay keeps its left clamp. Reason: Cal's
+  answer C to item 123 and his answer B to item 145 name every label, and
+  answer B names the top edge only. Rejected: the new places in the shell's
+  overlay alone, which leave a host's labels on the old rule.
+- A label of either layer gives way where a name tag of the canvas selection
+  covers it. The rule that the selected copy's label gives way, also below
+  its box, holds only for Highlight components in Inspect. Reason: the section
+  "Selected Instance" of `docs/protocol/mokly-viewer-selection-presentation.md`
+  names that rule for Highlight components in Inspect, and the cover rule for
+  any selection. Rejected: the selected-copy rule for a host's highlight,
+  which no page states.
+- The element labels of a host's element highlight lose the top clamp only.
+  They keep their place above their boxes and do not move below. Reason:
+  answer B to item 145 names the top edge of every label layer, and answer C
+  to item 123 names the labels of highlighted instances. Rejected: the move
+  below for element labels.
+- The hover outline's name tag never moves a label and never makes one give
+  way. Reason: the labels follow the selection, not the pointer, so they do
+  not move while the pointer moves. Rejected: a give-way under the hover's
+  name tag, which changes the labels at each pointer move.
+- The nested focus of the highlight follows the canvas selection while
+  Inspect shows, by the holding component. Other selections, the other tabs,
+  and the other frames keep the outermost depth, as built before. Reason: the
+  section "Highlight Components" of `docs/protocol/mokly-component-explorer.md`
+  names a selection in Inspect. Rejected: a focus that stays while Inspect
+  hides.
+- A Layers row under the pointer outlines what a press of that row selects:
+  its own copy or its element, under every highlight state, as the call of
+  Milestone 27 on a frame without element details already does. Reason: the
+  outline shows what a selection would be, and the row's press ignores the
+  highlight. Rejected: the click rule of the highlight, which would outline a
+  component where the row selects an element.
+- The split of Inspect persists as the catalogue's width does: a standalone
+  shell remembers it for each origin, and an embedded viewer keeps it for the
+  mount. Reason: the section "Place And Size" of
+  `docs/protocol/mokly-viewer-layers-layout.md` keeps the split as the
+  catalogue's width is kept. Rejected: a stored split in an embedded viewer,
+  which the catalogue's width does not have either.
+- The canvas selection's marks, its outline, its handles, its name tag, and
+  its size tag, read crisp over a highlight's scrim, as the mockups draw
+  `design/canvas/layers/default/highlight-nested`. Reason: the brief of the
+  milestone says that the product matches the mockups of Milestones 16, 26,
+  and 30, which settles the side of the mismatch, and Cal's answer C gives
+  the name tag the label's place, so that the selection's name reads there.
+  A dimmed tag defeats that. No page stated the stacking. Rejected: dimmed
+  tags with redrawn mockups. The section "Highlight Masks And Bounds" of
+  `docs/protocol/mokly-component-inspection-boundary.md` states the rule.
+
+The implementors of the milestone made these calls on the same day. The
+orchestrator accepted each one.
+
+- The package tree, `@mokly/ui/layers-tree`:
+  - Home and End move the tab stop to the first and the last row. Right on
+    an open row moves into its first child. Left on a closed row, or on a row
+    without rows, moves to its parent. Right on a row without rows and Left
+    on a top row leave the key to the page. Reason: the WAI-ARIA tree
+    pattern, and a long tree. Rejected: only the keys that the spec named,
+    and a Right that does nothing on an open row. The section "Pointer And
+    Keys" of `docs/protocol/mokly-viewer-layers.md` states the keys.
+  - The tab stop is the row that the reader last moved to or pressed, else
+    the marked row, else the first row. A new selection takes the tab stop
+    back. Reason: Tab into the tree then lands on the selection. Rejected:
+    always the first row.
+  - A new marked row scrolls into view inside the rows' region only, with one
+    24px row of room above and below. Sideways, when the row's start is out
+    of view, or less than 48px of it shows, the region puts the row's start
+    at the 8px root inset. The same selection again does not scroll. Reason:
+    "a selection scrolls its row's start into view". Rejected:
+    `scrollIntoView`, which also moves the panel and the host page.
+  - When the rows' region shrinks, such as after a row press lowers the
+    phone sheet, a marked row that stood in view stays in view with the 24px
+    row of room. A row that the reader scrolled away from stays where it is.
+    Reason: `design/canvas/layers/sheet` draws the marked row in view after
+    the sheet lowers. The viewer's implementor made this call.
+  - The share is a fraction of the split's height, and the host keeps it.
+    The package measures the split and bounds the share: at least the head,
+    three 24px rows, the region's 8px end, and the 1px hairline, and at most
+    the split less 32px for the head of the Selection section. When the
+    bounds cross, the upper bound wins. Reason: the starting share is a
+    fraction, and only the package can measure the bounds. Rejected: a share
+    in pixels, which does not follow the window, and bounds in the host.
+  - Up and a drag up start from the drawn tree. Down and a drag down never
+    lower the share, so a tree whose open rows need less keeps its share
+    until the move passes it. Reason: the separator stands at the drawn
+    tree's bottom, and a Down that lowered the share would shrink the tree
+    later. Rejected: the share as the base of every move, and the drawn
+    height as the base of every move.
+  - The separator is named `Resize Layers`. Its value is the share in
+    percent, such as `40 percent`, and its title is the catalogue
+    separator's `Drag to resize. Use arrow keys for precise control.`
+    Rejected: values in pixels.
+  - The separator's focus draws the accent grip with its halo and a 2px
+    accent line along the hairline, and a 2px `Highlight` outline in forced
+    colours. Reason: the catalogue's separator draws an accent line along its
+    edge.
+  - Below 56.25rem, inside `InspectSplit`, the separator hides and the tree
+    caps at 40% of the sheet's body, in the package's CSS. A tree outside the
+    split, such as a library sample, keeps its separator. Reason: the viewer
+    renders one tree for both layouts. Rejected: a host that removes the
+    separator by layout.
+  - The package draws the rows and the element-details line only while the
+    usage is ready. Reason: the section "Head" of the Layers page.
+  - An empty instance id or writer draws no quiet detail. Reason: the call of
+    Milestone 21 that a missing record gives an empty name, and graceful
+    handling.
+  - The waiting line `Waiting for the component preview.` lives in the
+    package, because the Layers model gives the waiting state without text.
+    Rejected: a text prop, as the instance tree took.
+  - `aria-selected` stands on component rows and element rows only, because
+    a slot row selects nothing.
+  - The grip keeps the mockups' horizontal pill of 32 × 3px, not the
+    catalogue's vertical grip, so the mockups keep their look. Its resting
+    colour is the control edge colour, with a contrast of 5.58:1 in the light
+    scheme and 3.56:1 in the dark one.
+  - The scrollbars of the rows' region and of the details take
+    `--chrome-border-strong`, which has the values of the mockups'
+    `--cv-line-strong` in both schemes.
+  - `InspectSplit` fills its parent through a rule in the tree's stylesheet,
+    so `PanelTabBody` and `FloatingPanel` need no change. Rejected: a new prop
+    on `PanelTabBody`.
+  - The picture of the separator in a static depiction takes the default
+    pointer, as every package picture does.
+- The design part `inspector/layers-tree`:
+  - The labels of the compact frame picker stay in the design part, which
+    passes them as the tree's frame label. Reason: the product names one
+    frame. Rejected: a prop for several frames that only a static depiction
+    uses.
+  - The mockups' split stays their own markup: the part wraps the package
+    tree in the mockups' own wrapper, which their Canvas sheet caps by their
+    own share. Reason: the mockups' Inspect body and its sheet were outside
+    the scope of the part. `plans/follow-ups/mockups-inspect-split-own-markup.md`
+    makes them render `InspectSplit` after the merge.
+- The labels and the nested focus:
+  - A label's width is its drawn width, read after each commit. Until a label
+    first draws, it takes 14px, the narrowest label, so the guess never
+    keeps a needed move or give-way. Rejected: an estimate for each
+    character, and a text measure that needs the package's font rule.
+  - The name tag is read from the drawn selection. Rejected: a class
+    selector, and constants copied from the selection's stylesheet. The fix
+    round added the package reader `canvasSelectionNameTag`.
+  - The move test uses the place before the shell's left clamp, and the
+    give-way test uses the drawn place. Reason: the rule places a label at
+    its box's edge, and the name tag covers what the reader sees. Rejected:
+    one place for both tests.
+  - A host's label layer reads the name tag again after each change of the
+    shell's page while a host's presentation shows. Rejected: a stale
+    give-way until the next scroll.
+  - The sheet pan counts the labels when the label layer's depth mark names
+    the selection: its frame, its kind, and its key or element, without its
+    copy. An element counts the labels of the depth that it focuses.
+    Rejected: a label that names the selected key, which fails once that
+    label gives way; every drawn label; and elements that count none. This
+    replaces the call of Milestone 18 that a nested instance counts none.
+  - The siblings are the instances with a copy that the holding component's
+    key holds, through slots too. The selected copy, or the copy that holds
+    the element, gives the holder. Rejected: siblings by the holder's copy,
+    which the keyed highlight cannot draw apart.
+  - The focused instance keeps one label, at the first copy that shows a
+    box, also when that copy stands under another holder.
+  - A selected instance without a copy uses its first copy for the give-way,
+    as the chosen copy rule gives.
+  - After a press of a focused label that then gives way, focus moves to the
+    right panel's selected tab, as after an Escape that ends the highlight.
+    Rejected: focus that falls to the page body, a focused label that keeps
+    its chip, and focus to Selection. The section "Highlight Components" of
+    `docs/protocol/mokly-component-explorer.md` states it.
+  - A focus change presents again through a new claim of the workspace, and
+    only while the workspace's own claim is current. A host pick or a host
+    highlight keeps its claim.
+  - The shell keeps its test of the frame's shown part.
+    `plans/follow-ups/highlight-label-drops-off-stage-copy.md` stays open.
+  - The outermost depth stays as built: the instances that the entry owns.
+    An instance that the entry writes into a component's slot is nested by
+    the holding rule, so its selection focuses the holder's depth.
+- The marks over the scrim, in the fix round:
+  - Every mask cuts the selection's marks out of its scrim through one shared
+    mask function, so the marks stay in the frame and follow each pan and
+    zoom. Rejected: the scrim inside each frame's overlay beneath the marks,
+    which a host's layers cannot reach, and the selection above the mask,
+    which moves the selection out of its frame.
+  - The outline clears its ring, not its box, so the document inside the box
+    keeps the highlight's look. Rejected: the whole box, which would undim a
+    selected element that no highlighted instance holds.
+  - A host's element highlight also leaves the marks clear, so one rule holds
+    for every highlight's scrim.
+  - The hover outline is not cleared, because the call names the selection's
+    marks. Its name tag can still read dimmed over a scrim, which
+    `plans/follow-ups/hover-tag-dims-under-highlight.md` records.
+- The Inspect container:
+  - A row under the pointer takes the place of the frame's hover, and a
+    `geometry` event of the row's frame measures its outline again. Reason:
+    the row still names the same layer while the pointer rests on it.
+    Rejected: an outline that a `geometry` event ends, as on the frame.
+  - The row's outline shows only while Inspect shows and during no host
+    pick. A host's own instance highlight keeps it. Rejected: an outline in
+    every tab.
+  - The stored split is a share of the panel's body, to the thousandth, and
+    any other stored value is a missing preference. Rejected: a height in
+    pixels, which can pass a shorter window.
+  - Only an interactive store moves the separator. Otherwise it is a
+    picture, as the catalogue's separator is.
+  - A frame without a mounted session waits while its plan holds a page, and
+    is unavailable while it holds none. Rejected: the unavailable line for a
+    moment before every first mount.
+  - The open rows live in the container, which stays mounted with Inspect's
+    hidden body, so a new entry's workspace starts at the default depth.
+  - A row press whose page scroll rejects keeps the selection, and the pan
+    goes on without the wait for the box.
+  - A drag of the Layers separator marks no shell root. The separator holds
+    the pointer, so the frames take no pointer during the drag.
+- The shipped guides:
+  - The "Components section" of
+    `docs/guides/authoring/collections-and-tags.md` is the catalogue tree's
+    section, so it stays.
+  - The guide describes the count of the Layers head in words and quotes
+    none of its lines, under the guide rule of Milestones 18 and 8.
+  - Layers gets its own section, "Select in Layers", after "Select on a
+    frame". Rejected: one longer section.
+  - Only `docs/guides/catalogue/details.md` describes the nested focus,
+    because the focus happens in Inspect only.
+  - A slot row names "the entry or component that fills it", without the
+    term "writer" or a quote.
+  - The Selection bullet names "the component, the element or the frame that
+    you selected", without "on the canvas". Rejected: "on the canvas or in
+    Layers", because Layers selects no frame.
+- The docs:
+  - The rule on the marks over the scrim stands in the section "Highlight
+    Masks And Bounds" of `docs/protocol/mokly-component-inspection-boundary.md`,
+    which owns the masks.
+  - The library inventory row and the data item of the Layers tree moved to
+    `docs/protocol/mokly-design-component-library.md`, because the part now
+    renders a package component, as every part of that page does.
 
 ### Size and cost
 
@@ -5602,7 +5895,7 @@ and 145. Milestones 26 and 27 draw and state them first, and Milestone 30
 draws item 144. It also builds Cal's answer A of 2026-12-05 to item 148,
 which Milestone 30 draws.
 
-- [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
+- [x] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
       file names, from the mockups' design part. Rows indent 12px for each
       level from an 8px root inset, with one 1px guide for each ancestor
       level. A name never wraps or ends in an ellipsis. The tree's region
@@ -5611,7 +5904,8 @@ which Milestone 30 draws.
       Layers tree"). The design part `inspector/layers-tree` then renders the
       package tree, and its row in the library inventory and its text in
       `examples/basic/specs/design/library/README.md` follow.
-- [ ] Place it at the top of Inspect, above Selection, in its own scroll
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Place it at the top of Inspect, above Selection, in its own scroll
       region, under decision 14's B. On a phone, the Inspect sheet holds the
       tree at its top and the details below it. Follow the mockups of
       Milestone 16 for the height and the width of the tree. A separator that
@@ -5621,7 +5915,8 @@ which Milestone 30 draws.
       has no separator. Its tree takes up to two fifths of the sheet's body at
       each sheet height, and less while its open rows need less (design call
       of 2026-12-03 in "The Layers tree").
-- [ ] Wire it in a container under `packages/viewer/src/shell`, with the
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Wire it in a container under `packages/viewer/src/shell`, with the
       following rules, the row hover, and the unavailable state. A selection
       also opens its own row, whatever its kind. A tree whose frame changes
       opens at its default depth, and a selection that clears on the same
@@ -5631,14 +5926,16 @@ which Milestone 30 draws.
       element rows of a view without a registered component, and "Component
       inspection is unavailable for this view." for a frame that holds no
       page (design calls of 2026-12-03 in "The Layers tree").
-- [ ] Wire the press and the hover of a component row to the row's `select`
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Wire the press and the hover of a component row to the row's `select`
       copy of the Layers model (`packages/viewer/src/shell/layers_rows.ts`).
       The press selects the instance with that copy, and it scrolls the
       frame's page to it with `scrollToCopy` in
       `packages/viewer/src/shell/copy_scroll.ts`. The hover outlines that
       copy. The test starts at a row press, with a later copy that holds no
       element, and checks the chosen copy and the scroll target.
-- [ ] Apply option A of item 127,
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Apply option A of item 127,
       `plans/follow-ups/inspect-first-click-before-map.md`, in the head. The
       head shows the line `Loading element details…` as a polite status,
       where the line "Element details aren’t available for this frame."
@@ -5653,7 +5950,8 @@ which Milestone 30 draws.
       answer, so delete the item, and fix the links to it. The head and the
       Selection section take the line from one source, as the design call of
       2026-12-04 in "The Layers tree" on `Loading element details…` says.
-- [ ] Give the resting grip of the Layers separator a contrast of 3:1 or more.
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Give the resting grip of the Layers separator a contrast of 3:1 or more.
       The section "Palette And Ownership" of
       `docs/protocol/mokly-viewer-appearance.md` sets this minimum for control
       graphics. The mockups' design part `inspector/layers-tree` draws the grip
@@ -5664,7 +5962,8 @@ which Milestone 30 draws.
       Contrast" of `docs/protocol/mokly-viewer-palette.md` exempts only the
       catalogue's resting grip. Finding 104 of the Milestone 17 review deferred
       this fix.
-- [ ] Under decision 15's C, delete Inspect's Components section and the
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Under decision 15's C, delete Inspect's Components section and the
       instance tree, and list them under "Replaced ways" with their
       consumers. The tree's head takes the count line and the waiting and
       unavailable states of the Components section. The built viewer never
@@ -5676,19 +5975,24 @@ which Milestone 30 draws.
       take the places of Cal's answer C of 2026-12-04, as the next TODO says.
       Milestone 16 moves the mockups that draw the section, and Milestone 17
       moves its protocol pages. The other consumers:
-  - [ ] `packages/ui/src/instance-tree/` and its tests
-  - [ ] `packages/viewer/src/shell/workspace_instances.tsx` and
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] `packages/ui/src/instance-tree/` and its tests
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] `packages/viewer/src/shell/workspace_instances.tsx` and
         `workspace_panel.tsx`, and their tests
-  - [ ] `docs/guides/catalogue/details.md`, with the
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] `docs/guides/catalogue/details.md`, with the
         `external docs implementor`
-- [ ] Apply option C of item 123,
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Apply option C of item 123,
       `plans/follow-ups/nested-highlight-tags-overlap.md`. The selection's name
       tag takes the place of the selected instance's label, so the two never
       cover each other. A label moves below its box when the box above it
       would hide the label. The rule holds for every label at every depth, as
       the mockups of Milestone 26 draw it and the design calls of 2026-12-04
       in "Highlight components" give it.
-  - [ ] Change the label places in
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Change the label places in
         `packages/viewer/src/shell/workspace_inspection_labels.tsx` and
         `packages/viewer/src/viewer/inspection_layer.tsx`. The highlight draws
         no label for the selected instance on the frame whose selection
@@ -5707,25 +6011,31 @@ which Milestone 30 draws.
         tags. For the clamp that holds a label at the top edge of its label
         layer, apply Cal's answer B of 2026-12-04 to item 145: no clamp, as
         the TODO of item 145 below says. Add tests for these rules.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option B of item 145,
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Apply option B of item 145,
       `plans/follow-ups/highlight-label-clamp-has-no-rule.md`. No clamp holds
       a label at the top edge of its label layer. A label whose place lies
       beyond that edge leaves the view with its box. The label rule of the
       section "Frames Filter And Highlighting" of
       `docs/protocol/mokly-component-workspace-design.md` states it.
-  - [ ] Remove the top clamp of the shell's label overlay,
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Remove the top clamp of the shell's label overlay,
         `top: Math.max(0, top - 22)` in
         `packages/viewer/src/shell/workspace_inspection_labels.tsx`, and of
         the viewer's inspection layer,
         `top: Math.max(0, top - origin.top - 22)` in
         `packages/viewer/src/viewer/inspection_layer.tsx`. The answer names
         the top edge only, so the overlay's left clamp stays.
-  - [ ] Add a test for each label layer with a box whose top lies less than
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Add a test for each label layer with a box whose top lies less than
         22px below the top edge of the layer. The label then stands 22px
         above the box, beyond that edge.
-  - [ ] Delete the item, and fix the links to it.
-- [ ] Apply option C of item 144,
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Delete the item, and fix the links to it.
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+- [x] Apply option C of item 144,
       `plans/follow-ups/phone-selection-under-open-sheet.md`, to the rows of
       the Layers tree in the Inspect sheet. A press on a row in the open
       sheet is a selection in the sheet, so it takes the pan and the lowered
@@ -5742,18 +6052,27 @@ which Milestone 30 draws.
       calls of Milestone 30 in "Phone and compact layout" set where the pan
       puts the marks, keep the pan when the sheet expands or closes, and give
       a tap on the canvas no pan.
-  - [ ] Add a browser spec at 390 × 844 in which a row press in the expanded
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Add a browser spec at 390 × 844 in which a row press in the expanded
         sheet lowers the sheet, and the selection's box and its tags stand
         8px or more above it. A row press on a selection whose marks are
         taller than the strip, at 390 × 844 or on a shorter phone, puts the
         top of its name tag at the bottom of the entry bar.
-  - [ ] Delete the item and
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+  - [x] Delete the item and
         `plans/follow-ups/selection-taller-than-sheet-strip.md`, and fix the
         links to them.
+        Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
 - [ ] Measure the tree on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
-- [ ] Add UI tests, and browser specs in Serve, in a static build, and with
+- [x] Add UI tests, and browser specs in Serve, in a static build, and with
       `postMessageAdapter`.
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
+
+Evidence: `.context/element-inspection/m19/` holds the ledger `ledger.md`,
+the briefs under `prompts/`, the reports under `reports/`, the logs under
+`logs/`, the screenshots under `screens/`, and the benchmark under
+`benchmark/`.
 
 ## Milestone 20: The frame's Inspect state
 
@@ -7238,9 +7557,11 @@ Depends on: every other milestone
       and the follow-up items that the change adds. Its squash title marks
       the break with `!`, and its squash body keeps a `BREAKING CHANGE:`
       footer, as `docs/protocol/npm-release-management.md` says. The footer
-      names the removed `fitted` of `CanvasView`, option C of item 186, and
-      the new end of an instance pick when another owner takes the inspection
-      claim, option B of item 184.
+      names the removed `fitted` of `CanvasView`, option C of item 186, the
+      new end of an instance pick when another owner takes the inspection
+      claim, option B of item 184, and the removed subpath
+      `@mokly/ui/instance-tree` with `InstanceTree`, `InstanceNode`,
+      `InstanceViewport`, and `InstanceTreeUsage`, under decision 15's C.
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
 Evidence for the comparison copies and 0.25.0 merge is in

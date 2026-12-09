@@ -1,7 +1,5 @@
 # Layers Tree Layout
 
-Status: Not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) places the tree at the top of Inspect, with the separator that splits Inspect's height, the indent of its rows, and the sideways scroll of its region.
-
 This continues the [Layers tree](./mokly-viewer-layers.md). It defines the
 place and the size of the tree in Inspect, the separator that splits
 Inspect's height between the tree and the details, and the indent and the
@@ -31,8 +29,12 @@ from the tree, so a new selection scrolls them to the Selection section.
   [catalogue's separator](./mokly-shell-design-navigation.md#catalogue-panel)
   does. The [focus design](./mokly-shell-design-focus.md#focus) keeps this
   accent grip for every split separator.
+- The separator is named `Resize Layers`, and its value is the tree's share
+  of the split in percent.
 - The shell keeps the reader's split for each origin, as it keeps the
   [catalogue's width](./mokly-shell-design-navigation.md#catalogue-panel).
+  It keeps the split as a share of the panel's body, so the split follows
+  the window's height.
 
 In the [compact layout](./mokly-shell-device-chrome.md#compact-layout), the
 Inspect sheet holds the tree at its top and the details below it. The sheet
@@ -48,7 +50,9 @@ orchestrator on 2026-12-03: the reader sets the split at a separator, because
 a fixed share gives a deep path no more room, and a tree that folds to its
 head leaves the tree out of view. The separator takes the keys and the
 double-click of the catalogue's separator, the model of this call, turned to
-the vertical.
+the vertical. Decision of the element inspection orchestrator on 2026-12-09:
+the shell keeps a share, not a height in pixels, because the split starts as
+a share, and a height can pass a shorter window.
 
 ## Indent And Width
 

@@ -1,7 +1,5 @@
 # Canvas Selection Presentation
 
-Status: The labels that give way to a name tag are not built yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the name tag in place of the selected instance's label, and the labels that give way to the name tag of any selection.
-
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance, a selected frame, and the
 hover outline, when the tags on a frame hide, which sizes the selection shows,
@@ -130,6 +128,11 @@ meets the selection, its name tag stands over the selection's name tag.
 Decision of the element inspection orchestrator on 2026-12-08: the hover's
 name tag stays on top, because it names what the next click selects. The
 selection's name tag on top was rejected, because it hides that name.
+
+The hover's name tag never moves a highlight label and never makes one give
+way. Decision of the element inspection orchestrator on 2026-12-09: the
+labels follow the selection, not the pointer, so they do not move while the
+pointer moves over the frame.
 
 Where such a click selects nothing, as on text that the selected component
 renders outside its own elements, the hover draws no outline. It draws none

@@ -6,8 +6,8 @@
   `calummoore/element-inspection-layers-mark-check-m32-ie6u`, review round 1.
   It is the wider fix that the branch split off its finding 1.
 - **Location:**
-  - `tests/helpers/design_layers_marks.ts:134-155`, `inspectCopies`, which
-    finds the copies, and `:174-179`, where `layersMarkViolations` looks for
+  - `tests/helpers/design_layers_marks.ts:144-165`, `inspectCopies`, which
+    finds the copies, and `:184-189`, where `layersMarkViolations` looks for
     the Selection section by its `aria-label` and skips a copy without one.
   - `examples/basic/specs/design/canvas/parts/inspect_layers.tsx:105-118`,
     `InspectBody`, the only part that writes `cv-ins-details`.
@@ -40,14 +40,18 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Inspect copy:** one drawing of the Inspect tab in a design document: a
-    Layers tree and, as its next sibling element, the details of Inspect,
-    the element with the class `cv-ins-details`.
+  - **Inspect copy:** one drawing of the Inspect tab in a design document:
+    the element with the class `cv-layers`, which holds the Layers tree, and,
+    as its next sibling element, the details of Inspect, the element with the
+    class `cv-ins-details`. Since Milestone 19 of the element inspection plan
+    (2026-12-09), the design part `inspector/layers-tree` renders the
+    `@mokly/ui` tree, a `section.mbk-layers`, inside its wrapper
+    `div.cv-layers`.
   - **Selection section:** the section of the details with
     `aria-label="Selection"`. It shows the hint, a selected instance, a
     selected element, or a selected frame of a variant set.
-  - **Marked row:** a row of the Layers tree with
-    `data-cv-state="selected"`.
+  - **Marked row:** a row of the Layers tree, with the class `mbk-layer`,
+    that has the attribute `data-layer-marked`.
   - **Mark check:** `layersMarkViolations` in
     `tests/helpers/design_layers_marks.ts`. The test "a selection opens and
     marks its own row in the Layers tree, whatever its kind" of
@@ -101,8 +105,8 @@
     are not available.
 - **Problem:** One Inspect copy can leave the mark check alone, and the
   check then reports nothing. Two checks of the helper let a copy leave:
-  `inspectCopies` drops a Layers tree whose next sibling element is not the
-  details, and `layersMarkViolations` skips a copy whose details hold no
+  `inspectCopies` drops a Layers tree whose `cv-layers` element has no
+  details as its next sibling element, and `layersMarkViolations` skips a copy whose details hold no
   Selection section. Two reviews proved it in memory on the `selection` copy
   of `design/canvas/layers/element/index.desktop.html`, a document that
   holds a `selection` copy and a `cleared` copy. A removed mark failed the
@@ -122,7 +126,7 @@
     does not build can lose the class alone.
   - A caller can also break the pairing through the free `layers` prop of
     `InspectBody`. An element that it draws after the Layers tree, or a
-    wrapper around the tree, stands between the tree and the details, so
+    wrapper around its `cv-layers` element, stands between the tree and the details, so
     `inspectCopies` drops the copy. No caller does so today.
   - To repeat the proof:
     1. Build the example with the mockup check command of `AGENTS.md`:
@@ -134,7 +138,7 @@
        `tests/helpers/served_design.ts` holds them.
     3. Change the `selection` copy of
        `design/canvas/layers/element/index.desktop.html` in memory: remove
-       the `data-cv-state="selected"` of its marked row, and rename its
+       the `data-layer-marked` of its marked row, and rename its
        Selection label or its `cv-ins-details` class.
     4. Call `layersMarkViolations` with the views. It returns no violation.
 - **Impact if no action:** A later mockup change can drop or rename the
@@ -236,10 +240,13 @@
     Selection section last, not first, where D here draws it. The branch
     that comes second keeps the order that the other one sets. Neither
     answer depends on the other.
-  - `plans/follow-ups/inspect-first-click-before-map.md`: the same note.
-    That item draws the loading note of element details directly below the
-    head of the Selection section, and above the hint. The wrapper of D here
-    must keep that order. Neither answer depends on the other.
+  - The loading note of element details stands directly below the head of
+    the Selection section, and above the hint, under Cal's answer A of
+    2026-12-04 to
+    [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md).
+    Milestone 19 of the element inspection plan built the last part of that
+    answer on 2026-12-09 and deleted the item. The wrapper of D here must
+    keep that order.
   - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: the same test
     file. **Left out** here uses the cap of that file as one reason against
     a diagnostic line. Room from that item does not bring the line back,

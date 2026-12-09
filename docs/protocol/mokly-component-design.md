@@ -1,7 +1,5 @@
 # Component Explorer Design
 
-Status: The shell has no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds it.
-
 ## Owning Catalogue
 
 The [component design inventory](./mokly-component-design-inventory.md) lists

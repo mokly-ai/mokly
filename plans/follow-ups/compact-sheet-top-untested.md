@@ -16,7 +16,7 @@
   - **Compact sheet top:** where the top of a bottom sheet stands at its compact height, which `compactSheetTop` gives.
 - **Background:**
   - On a phone, the pan places a selection 8px or more above the top of the panel sheet at its compact height, also while the sheet is expanded or moves between its heights. `compactSheetTop` gives that top from the area that the sheet covers, its offset parent, at 64% of the area's height (`SHEET_COMPACT`); without an offset parent, it gives the sheet's own top.
-  - `compactSheetTop` is the third reader of `@mokly/ui` that the pan uses, beside `canvasSelectionBoxes` and `labelLayerBoxes`, which have package tests in `packages/ui/tests/inspect-selection.test.tsx` and `packages/ui/tests/highlight-label.test.tsx`.
+  - `compactSheetTop` is the third reader of `@mokly/ui` that the pan uses, beside `canvasSelectionBoxes` and `labelLayerBoxes`, which have package tests in `packages/ui/tests/canvas-selection.test.tsx` and `packages/ui/tests/highlight-label.test.tsx`.
   - `canvas_sheet_pan_marks.test.tsx` and `sheet_pan_hook_fixture.tsx` set `offsetParent` to null, and `canvas_sheet_pan.test.ts` passes a fixed sheet top, so only the phone browser specs run the main branch of `compactSheetTop`.
   - The review of the same round also found that no test failed when the pan's `anchor` counted the highlight labels above the name tag. The round 2 fix of that branch added a case to `canvas_sheet_pan_marks.test.tsx` with a label above the selection that expects `anchor` 200 with `top` 150, so that gap is closed.
 - **Problem:** No package test covers `compactSheetTop`, so only a phone browser spec notices a change of its main branch.
@@ -29,7 +29,6 @@
 - **Wider fix:** None. The case is the fix, and the `testing` skill already asks for a failing test of each rule.
 - **Previous examples:** The same branch added package tests of `canvasSelectionBoxes` and `labelLayerBoxes`, which had none.
 - **Related:**
-  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md): the parent rule of the pan above the open sheet. Neither answer depends on the other.
   - [sheet-pan-labels-before-page-scroll.md](./sheet-pan-labels-before-page-scroll.md): the same pan and its measures. Neither answer depends on the other.
 - **Recommendation:** A. The published reader then has a test at the level where it lives.
 - **Action:** fix after merge, apply A, because the reader works today and the test guards a later change.

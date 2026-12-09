@@ -6,9 +6,9 @@
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 2:
   finding 207, with option E of its check, which is option B here.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_hover_reader.ts:48-64` (the value, the
+  - `packages/viewer/src/shell/canvas_hover_reader.ts:51-67` (the value, the
     listeners, the flags, the request count, `snapshot`, and `subscribe`)
-    and lines 123-165 (`publish` and `measure`).
+    and lines 136-178 (`publish` and `measure`).
   - `packages/viewer/src/shell/frame_box_reader.ts:52-57` (the same fields),
     lines 85-90 (`snapshot` and `subscribe`), and lines 160-209 (`publish`,
     `refresh`, and `measure`).
@@ -49,7 +49,7 @@
   - The `apply` closures differ. The box reader also drops a result when the
     session's status is not `ready` or its mount changed (lines 187-199). The
     hover reader checks only the request, the target, and the capture fence
-    (lines 139-148).
+    (lines 152-161).
   - The difference shows no behaviour today. Each status change calls
     `registry.changed()` at once, and the hover then counts a new request,
     which drops the late result. `frame_mount_hook.ts:210` sets the mount
@@ -140,7 +140,7 @@
     are. Neither item waits for the other.
   - `plans/follow-ups/viewer-mutation-check.md`: the same code. One of its
     surviving changes of round 2 breaks the own-frame test of the `geometry`
-    event in `hear` (`canvas_hover_reader.ts:116`), which C and D move. Its
+    event in `hear` (`canvas_hover_reader.ts:122-126`), which C and D move. Its
     gap 4 lists rules of the hover reader that the two tests above guard.
     Neither item waits for the other.
   - `plans/follow-ups/element-pick-outline-waits-for-pointer.md`: the same

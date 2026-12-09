@@ -64,10 +64,12 @@
     2026-12-06, one check of the Layers mark over every Inspect copy, and his
     approval covers only that check. So B here still waits for the user's
     approval of a test for the class. Neither answer depends on the other.
-  - [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
-    same label places. B here checks each visible page link that no
-    highlight label covers, and the label places of Cal's answer C of
-    2026-12-04 there decide which links stay uncovered. Both items rest on
+  - [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
+    the same label places. Milestone 19 of `plans/element-inspection.md`
+    built Cal's answer C of 2026-12-04 to that item on 2026-12-09 and deleted
+    the item. B here checks each visible page link that no highlight label
+    covers, and the label places of that answer now decide which links stay
+    uncovered. Both items rest on
     the design call of 2026-12-03 that a highlight label takes the clicks
     over its own area.
 - **Recommendation:** B. A sweep in the existing loop checks each link at its

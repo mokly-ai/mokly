@@ -9,7 +9,7 @@
   check found outside the scope: no test checks the 18 older canvas glyphs.
 - **Location:**
   - `packages/ui/src/icons/canvas-icons.tsx:15`, `CanvasIconName`, and
-    `:40`, `STROKES`, the 22 canvas glyphs.
+    `:41`, `STROKES`, the 23 canvas glyphs.
   - `packages/ui/tests/icons.test.tsx`, the glyph tests of the 24-unit icon
     set: the test of every glyph at line 130, the workspace icon test at
     lines 145-158, which D copies, and the shape check of `external` at line 160.
@@ -27,10 +27,10 @@
     The `decisions-and-findings` skill of the shared skills lists such a
     test as a blocked option, so its choice waits for the user.
 - **Background:**
-  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 22 names:
+  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 23 names:
     `branch`, `browse`, `changes`, `chevron`, `close`, `component`, `dark`,
     `desktop`, `document`, `element`, `external`, `fit`, `frame`, `grip`,
-    `highlight`, `inspect`, `layers`, `light`, `mobile`, `screen`,
+    `highlight`, `inspect`, `layers`, `light`, `mobile`, `screen`, `slot`,
     `zoom-in`, and `zoom-out`. `STROKES` maps each name to its strokes.
   - The base branch `calummoore/mokly-storybook-integration` had 18 of these
     names. On 2026-11-28 track G added `external` for the Storybook link.
@@ -38,7 +38,9 @@
     `browse`. On 2026-12-08 the branch
     `calummoore/element-inspection-element-selection-ui-2bh9`, which shows the
     element selection on the canvas, added `element` and `screen`, the glyphs
-    of what a selection names.
+    of what a selection names. On 2026-12-09 Milestone 19 of
+    `plans/element-inspection.md` added `slot`, the dashed box of a slot row
+    of the Layers tree.
   - `packages/ui/src/icons/icons.tsx:15` exports `CanvasIcon` and
     `CanvasIconName` from the icons entry of `@mokly/ui`.
   - `packages/ui/tests/icons.test.tsx` checks the 24-unit icons:
@@ -87,9 +89,9 @@
     - No two glyphs give the same inner markup, as the workspace icon test
       checks.
     - It catches an empty or a repeated glyph, not a wrong shape.
-  - **E.** Give each of the 22 glyphs an expected drawing that does not come
+  - **E.** Give each of the 23 glyphs an expected drawing that does not come
     from the code under test, as the branch did for `external`. It also
-    catches a wrong shape. Cost: 22 expected drawings to keep, and each
+    catches a wrong shape. Cost: 23 expected drawings to keep, and each
     glyph edit then changes two places. Effort: Medium.
 - **Left out:**
   - A, an expected drawing in the link test only. B already puts the shape
@@ -109,7 +111,7 @@
     `calummoore/element-inspection-element-selection-ui-2bh9` added on
     2026-12-08 build their expected glyph with `CanvasIcon` too:
     `packages/ui/tests/inspect-element.test.tsx:17-22`,
-    `packages/ui/tests/canvas-selection.test.tsx:19-24`, and
+    `packages/ui/tests/canvas-selection.test.tsx:21-26`, and
     `packages/ui/tests/selection-pill.test.tsx:42-43`. So an empty `element`,
     `screen`, or `component` glyph passes them.
 - **Recommendation:** D. One small table test covers every glyph, and its

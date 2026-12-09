@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The Inspect sheet holds no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree to the Inspect sheet, with the pan above the panel sheet after a press on its rows. The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds.
 
 ## Canvas Frames
 

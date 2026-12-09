@@ -21,7 +21,7 @@
   `useCanvasActiveFrame` at
   `packages/viewer/src/shell/canvas_active_frame.ts:79` runs, and which asks
   `escape` of `useCanvasSelection` at
-  `packages/viewer/src/shell/use_canvas_selection.ts:165` for the step up;
+  `packages/viewer/src/shell/use_canvas_selection.ts:170` for the step up;
   `docs/protocol/mokly-shell-design-tag-picker.md:38-40`.
 - **Reason:** The change that forwards Escape from canvas frames owned only
   the canvas selection and the search field, and the fix belongs in the

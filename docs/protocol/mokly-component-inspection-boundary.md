@@ -15,6 +15,18 @@ layout, and original opacity stay intact. The shell draws the mask above the
 preview frame, also over a cross-origin frame, so consumer CSS cannot paint
 over it or restyle it.
 
+Every highlight mask, of Highlight components and of a host's highlight,
+leaves the marks of the
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance)
+clear: the ring of its outline, its handles, its name tag, its size tag, and
+its padding value. The page inside the selected box keeps the look that the
+highlight gives it. Decision of the element inspection orchestrator on
+2026-12-09: the selection's marks read crisp over the scrim, because the
+selection's name tag takes the place of the selected instance's label, and a
+dimmed name tag does not read there. Dimmed marks were rejected for that
+reason. A clear area for the whole selected box was rejected, because it
+would undim a selected element that no highlighted instance holds.
+
 Bounds come from the active composed document, support multi-root and text
 ranges, and follow scroll, nested scroll containers, frame resize, pan and
 zoom, fonts and images loading, and viewport and theme swaps. Clip to the

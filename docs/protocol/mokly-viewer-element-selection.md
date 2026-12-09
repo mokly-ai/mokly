@@ -1,7 +1,5 @@
 # Element Selection
 
-Status: The shell shows no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree, with the line in its head that says that element details are loading.
-
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a
 reader selects a plain element of a frame in Inspect, such as a heading or a

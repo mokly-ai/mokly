@@ -1,7 +1,5 @@
 # Layers Tree
 
-Status: The tree does not show yet, and Inspect still lists the view's components in its Components section. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with its head lines, its rows, its keys, and the line in its head that says that element details are loading. It also deletes the Components section.
-
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
 Layers tree lists the layers of one frame's page: its component instances, its
@@ -176,13 +174,27 @@ A row under the pointer takes a hover fill. On a component row or an element
 row, the canvas then draws the hover outline and the tag of the row's
 component or element, as a hover on the frame does, so the reader finds the
 layer on the page. A slot row has no component or element, so the pointer on
-it draws no outline on the canvas.
+it draws no outline on the canvas. The outline shows what a press of the row
+selects, also while Highlight components is on. As on the frame, the compact
+layout and a host's pick draw no such outline, and a row of what is selected
+already draws none. Decision of the element inspection orchestrator on
+2026-12-09: a row's outline follows the row's press, which ignores the
+highlight, because the outline shows what a selection would be. An outline
+that follows the click rule of the highlight was rejected, because it would
+show a component where the row selects an element.
 
 The tree is a tree widget with one tab stop. Up and Down move between the
-rows, Right opens a row, Left closes it or moves to its parent, and Enter does
-what a press on the row does. Decision of the element inspection orchestrator
-on 2026-12-02: one tab stop for the tree, not one for each row, because a view
-of the example catalogue holds a median of 261 elements.
+rows, and Home and End move to the first and the last row. Right opens a
+closed row, and on an open row it moves to the row's first child. Left closes
+an open row, and on any other row it moves to its parent. Enter does what a
+press on the row does. The tab stop is the row that the reader last moved to
+or pressed, else the selection's row, else the first row, and a new selection
+takes the tab stop. Decision of the element inspection orchestrator on
+2026-12-02: one tab stop for the tree, not one for each row, because a view
+of the example catalogue holds a median of 261 elements. Decision of the
+element inspection orchestrator on 2026-12-09: Home, End, and the moves of
+Right and Left follow the WAI-ARIA tree pattern, because a long tree needs
+them. A Right that does nothing on an open row was rejected.
 
 ## Indent And Width
 

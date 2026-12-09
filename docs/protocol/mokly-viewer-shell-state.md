@@ -1,7 +1,5 @@
 # Viewer Shell Tree And State
 
-Status: Inspect has no split between the Layers tree and the details yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds that split.
-
 This continues the [viewer selection contract](./mokly-viewer-selection.md)
 with the one shell tree and the state that a mounted viewer keeps.
 

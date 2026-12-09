@@ -1,7 +1,5 @@
 # Component Inspector Design
 
-Status: The shell has no Layers tree yet. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the Layers tree at the top of Inspect and removes the Components section.
-
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the
