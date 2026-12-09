@@ -106,12 +106,16 @@ the cloud.
   the summary of one of those branches with its running session, as the read
   routes give them, only for a branch that the caller can read. The rows come
   from the transaction that counted the sandboxes.
-- The panel then says "Two branches are running turns in this workspace" and
-  "Send again when a turn ends.". It lists one row for each of those branches
-  that the reader can read: the branch, its start branch and its running
-  session. The rows are not links.
-- On a message to a paused branch, the refusal shows in the Agent tab, and
-  the composer keeps the message.
+- The panel then says "Two branches are running turns in this workspace. Try
+  again when a turn ends.". It lists one row for each of those branches that
+  the reader can read: the branch, its start branch and its running session.
+  The rows are not links.
+- On a message to a paused branch, the refusal shows in the Agent tab by the
+  [Write failure](./folio-chrome.md#compositions) rule, with the composer as
+  the control: the cause directly above, announced as an alert, then the
+  rows, the composer, and Details with the request reference beneath it. The
+  composer keeps the message, and its Send is named Try again, because the
+  same send passes once a turn ends.
 - Decision: the limit counts unpaused sandboxes and pauses the one idle
   longest, rather than counting paused sandboxes with a Stop sandbox control
   in the notice, or no limit, so that a start waits only while both

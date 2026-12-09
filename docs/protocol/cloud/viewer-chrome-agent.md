@@ -80,9 +80,14 @@ owns what the panel shows and does.
   lists every agent branch of the project, also one that is not on GitHub
   yet. Reason: other members read its sessions there.
 - When the API cannot use the GitHub token of a reader who can start an agent
-  branch, the tab and the New branch dialog say "Sign in with GitHub again to
-  send a message", with **Sign in with GitHub**, as
-  [Roles](./agent-sessions.md#roles) says.
+  branch, the tab and the New branch dialog show the sign-in notice, as
+  [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
+  ended", with **Sign in with GitHub**. In a session that the reader runs, and
+  in a draft tab, it takes the composer's place. In the New branch dialog, it
+  stands in place of the field and the foot, as the spent notice does. In a
+  session that another member runs, it stands over the line
+  "{starter} runs this session.". Reason: that reader still adds sessions and
+  opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
   not hidden, with a chat icon and the session's title or "Untitled". Only the
   shown tab draws its ×. At the row's end stand + ("New session") and the
@@ -95,12 +100,19 @@ owns what the panel shows and does.
   tab again.
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
-  "{n} commits". Once the branch is on GitHub, **Open pull request** follows,
+  "{n} commits". The line never shortens the start branch's name. Where the
+  line is too narrow, as on a phone, the commits move under the name, at the
+  line's end, and a name wider than the line wraps. Reason: a phone shows no
+  tooltip. Once the branch is on GitHub, **Open pull request** follows,
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the
   [pull request route](./agent-sessions-routes.md) answers, a new one or the
   one that is open.
+- While the request of a press runs, Open pull request keeps its place and
+  says "Opening…" with the busy spinner, by the
+  [Write in progress](./folio-chrome.md#compositions) rule. It refuses a
+  second press, and a screen reader hears "Opening the pull request".
 - A refused press reports its cause by the
   [Write failure](./folio-chrome.md#compositions) rule, with the whole branch
   line as the control: the cause directly above the branch line, announced as

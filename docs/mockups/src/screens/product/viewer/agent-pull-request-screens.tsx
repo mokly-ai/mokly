@@ -6,32 +6,37 @@ import type { PullRequestRefusal } from "./agent-pull-request";
 import { agentPath } from "./agent-tabs";
 
 /**
- * The drawings of Open pull request on Cal's agent branch after the route
- * answers: the link to the pull request that the press opened or found, and
- * each refusal around the branch line. Each is one screen component that
- * renders in both viewports.
+ * The drawings of Open pull request on Cal's agent branch while its request
+ * runs and after the route answers: the link to the pull request that the
+ * press opened or found, and each refusal around the branch line. Each is
+ * one screen component that renders in both viewports.
  */
 
 /**
  * The drawing of the pull request's link, whose variants draw the refusals
  * that keep the label of Open pull request, and whose folder holds the
- * refusal after which it reads Try again.
+ * press while its request runs and the refusal after which it reads Try
+ * again.
  */
 const pullRequestPath = agentPath + "/pull-request";
 
 /**
- * The canonical finished branch with the head that the route's answer left:
- * the link in place of Open pull request, or the branch line with the
- * refusal around it.
+ * The canonical finished branch with the head of the press: Open pull
+ * request busy while its request runs, or what the route's answer left, the
+ * link in place of Open pull request or the branch line with the refusal
+ * around it.
  */
 function PullRequestPage({
   viewport,
   screen,
   refusal,
+  opening = false,
 }: {
   viewport: Viewport;
   screen: string;
   refusal?: PullRequestRefusal;
+  /** Whether the request of the press still runs. */
+  opening?: boolean;
 }) {
   return (
     <AgentPage
@@ -42,7 +47,7 @@ function PullRequestPage({
           <FinishedPanel
             viewport={viewport}
             screen={screen}
-            pullRequest="opened"
+            pullRequest={opening ? "opening" : "opened"}
           />
         ) : (
           <FinishedPanel
@@ -63,6 +68,25 @@ function PullRequestPage({
  */
 export function AgentPullRequestScreen({ viewport }: { viewport: Viewport }) {
   return <PullRequestPage viewport={viewport} screen={pullRequestPath} />;
+}
+
+/**
+ * Cal pressed Open pull request, and its request runs: the button keeps its
+ * place with its working word and the busy spinner, and the rest of the tab
+ * stays as it was.
+ */
+export function AgentPullRequestOpeningScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <PullRequestPage
+      viewport={viewport}
+      screen={pullRequestPath + "/opening"}
+      opening
+    />
+  );
 }
 
 /** GitHub refused Cal's GitHub token, so the cause asks for a new sign-in. */

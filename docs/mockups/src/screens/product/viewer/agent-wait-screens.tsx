@@ -105,6 +105,24 @@ export function AgentSignInScreen({ viewport }: { viewport: Viewport }) {
 }
 
 /**
+ * The same token in Alex's session, which Cal reads but does not run: the
+ * notice stands over the line that names Alex.
+ */
+export function AgentSignInReaderScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/sign-in/reader";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      panel={
+        <SignInPanel viewport={viewport} screen={screen} starter={false} />
+      }
+      edited
+    />
+  );
+}
+
+/**
  * The ready viewer of a member with no connected GitHub account: the bar
  * has no + beside the branch selector, and the right panel no Agent tab.
  */

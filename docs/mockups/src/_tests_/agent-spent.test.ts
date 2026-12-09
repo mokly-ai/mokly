@@ -111,7 +111,7 @@ test("a turn that Mokly stopped says why, and the composer's place holds the not
     notes: ["This turn stopped when the session minutes ran out."],
   });
   assert.deepEqual(notice(agent + "/stopped/credits"), {
-    title: ["Connect Claude to send a message"],
+    title: ["Keep going with your own Claude login"],
     detail: ["This workspace is at its overage limit until 15 Oct."],
     actions: [
       ["primary", "Connect Claude", "product/settings/agents"],

@@ -2830,8 +2830,9 @@ My calls of 2026-12-04, from the problems that the drawings showed:
 - The branch selector drawings list the agent branch with its state.
 - The New branch dialog's field says "Message Claude", as the Agent tab's
   composer does.
-- The sign-in notice says "Sign in with GitHub again to send a message",
-  with **Sign in with GitHub**.
+- The sign-in notice says "Your GitHub sign-in has ended", with **Sign in
+  with GitHub**. Call 2300 of Milestone 48 replaced the earlier title, which
+  repeated the button.
 - A reviewer on a branch that Mokly did not make reads "No sessions on this
   branch".
 - Only the shown session tab draws its ×, as the drafts do. Other tabs
@@ -2841,8 +2842,10 @@ My calls of 2026-12-04, from the problems that the drawings showed:
 - Start from shows each branch's detail under its name, as the registered
   list draws a checked row.
 - On a phone, the New branch dialog is a bottom sheet with Close.
-- Open pull request is a secondary button. A narrow branch line shortens the
-  start branch's name and gives the full name as a tooltip.
+- Open pull request is a secondary button. The branch line never shortens
+  the start branch's name: where the line is too narrow, the commits move
+  under the name, and a longer name wraps. Call 2302 of Milestone 48 replaced
+  the earlier tooltip, which a phone does not show.
 - The Paused pill shows the short SHA of the publication on the stage.
 - The limit refusal shows on a message to a paused branch. The composer keeps
   the message, and the refusal's rows are not links.
@@ -3446,6 +3449,49 @@ each one. The review's findings 1 to 6 give the reasons in full.
   no Open pull request. The sign-in notice is the tab's one sign-in prompt.
   Reason: a press then can only fail, and the tab would ask twice for one
   sign-in (finding 2).
+
+**Calls from the mockups of Milestone 48**
+
+My calls of 2026-12-09, under rule 185, numbered for Cal from 2300. Cal can
+reverse each one. None of this is on `origin/main`.
+
+- 2300: the sign-in notice says "Your GitHub sign-in has ended", and the
+  no-login notice says "Keep going with your own Claude login". Each keeps
+  its one button, **Sign in with GitHub** or **Connect Claude**, and the
+  no-login notice keeps its line of why. Reason: `product-copy.md` treats a
+  title and its button as one message, so the title states the fact or the
+  way on, and the button the action. The words "to send a message" also
+  named the wrong step for a reader who does not run the session (2305).
+- 2301: while its request runs, Open pull request keeps its place and says
+  "Opening…" with the busy spinner, and a screen reader hears "Opening the
+  pull request". The new screen `agent/pull-request/opening` draws it,
+  because the `agent/pull-request` drawing already has five. Reason: the
+  Write in progress rule of `folio-chrome.md`.
+- 2302: the branch line never shortens the start branch's name, on any
+  viewport. Where the line is too narrow, the commits and Open pull request
+  move under the name, at the line's end, and a name wider than the line
+  wraps. Reason: a phone shows no tooltip, and a title attribute reaches no
+  keyboard or screen reader either. The head grows by one line only where
+  the name needs it.
+- 2303: the refusal at the workspace's limit takes the Write failure rule,
+  with the composer as the control: the cause "Two branches are running
+  turns in this workspace. Try again when a turn ends." above it as an
+  alert, then the rows of the running branches, the composer with the
+  message, and Details with the reference beneath it. Send keeps its arrow
+  and is named Try again, because the same send passes once a turn ends.
+  The rows stand between the cause and the composer, because they name the
+  branches that the cause counts. Reason: the merged rule reports each
+  refused write beside its control, with a reference.
+- 2304: the New branch dialog shows the sign-in notice in place of its field
+  and its foot, as it shows the spent notice, in the new variant
+  `agent/new-branch/sign-in`. The branch control then leads nowhere, because
+  each drawing of Start from holds the field.
+- 2305: in a session that another member runs, the sign-in notice stands
+  over the line "{starter} runs this session.". The line stays. Reason: the
+  reader still adds sessions and opens the pull request with the token, and
+  without the notice the missing Open pull request has no reason. The
+  notice does not take the line's place, because the line says why no
+  composer shows. The new variant `agent/sign-in/reader` draws it.
 
 **Calls from Milestone 35 (decision 175 C)**
 
@@ -4140,6 +4186,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
       sign-in link for `github-sign-in-required`; and no Open pull request
       while the API cannot use the reader's GitHub token (design call 1500 F
       and the calls from the mockups of Milestone 47).
+- [ ] Build the Agent tab as Milestone 48 draws it: the titles of the
+      sign-in and no-login notices, Open pull request's working word while
+      its request runs, a branch line that wraps the start branch's name, the
+      refusal at the workspace's limit around the composer by the Write
+      failure rule, and the sign-in notice in the New branch dialog and over
+      the line of another member's session (calls 2300 to 2305).
 
 ## Milestone 14: Publish to the branch
 
@@ -4972,21 +5024,27 @@ Depends on: none
 The review of Milestone 47 on 2026-12-09 found these problems in the Agent
 tab's drawings outside its scope. None of them is on `origin/main`.
 
-- [ ] Give the sign-in notice ("Sign in with GitHub again to send a
+- [x] Give the sign-in notice ("Sign in with GitHub again to send a
       message") and the no-login notice ("Connect Claude to send a message")
-      titles that do not repeat their buttons, as `product-copy.md` asks.
-- [ ] Draw Open pull request while its request runs, with the working word
-      and the spinner of the Write in progress rule of `folio-chrome.md`.
-- [ ] Show the start branch's whole name on a phone. The branch line
+      titles that do not repeat their buttons, as `product-copy.md` asks
+      (call 2300). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+- [x] Draw Open pull request while its request runs, with the working word
+      and the spinner of the Write in progress rule of `folio-chrome.md`
+      (call 2301). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+- [x] Show the start branch's whole name on a phone. The branch line
       shortens it and gives the whole name only as a tooltip, which a phone
-      does not show.
-- [ ] Draw the refusal at the workspace's limit (`LimitNotice`) by the Write
-      failure rule, as an alert with Details and the request reference.
-- [ ] Draw the New branch dialog with the sign-in notice, which
-      `viewer-chrome-agent.md` gives it.
-- [ ] Say and draw where a member who does not start the shown session reads
+      does not show (call 2302). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+- [x] Draw the refusal at the workspace's limit (`LimitNotice`) by the Write
+      failure rule, as an alert with Details and the request reference
+      (call 2303; the component is now `LimitRefusal`). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+- [x] Draw the New branch dialog with the sign-in notice, which
+      `viewer-chrome-agent.md` gives it (call 2304). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+- [x] Say and draw where a member who does not start the shown session reads
       the sign-in notice. That member's composer place says "{starter} runs
-      this session.".
+      this session." (call 2305). Branch: `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`.
+
+The calls from the mockups of Milestone 48 give the design. The screenshots
+and the check logs are in `.context/agents-panel/m48/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

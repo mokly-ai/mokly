@@ -174,8 +174,13 @@ function signInOffers(page: DrawnPage): (string | undefined)[] {
 
 test("each refusal of Open pull request draws its cause directly above the branch line, which still offers the press", () => {
   assert.ok(pullRequest !== undefined);
+  // The folder also holds the press while its request runs, which
+  // `agent-writes.test.ts` checks.
   const drawn = agentPanelSituations.filter(
-    (situation) => "parent" in situation && situation.parent === pullRequest,
+    (situation) =>
+      "parent" in situation &&
+      situation.parent === pullRequest &&
+      situation.name !== "opening",
   );
   assert.deepEqual(
     drawn.map((situation) => situation.name),

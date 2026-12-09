@@ -14,6 +14,7 @@ import {
   pushedHead,
 } from "./agent-branch-panel";
 import type { ClipState } from "./agent-composer";
+import { RunsLine } from "./agent-notices";
 import { AgentLog, PanelState } from "./agent-panel";
 import {
   AlexTurn,
@@ -200,11 +201,7 @@ export function ReaderPanel({
         tabs: [{ session: "wider" }, { session: "dark", running: true }],
         current: 1,
       }}
-      footer={
-        <p className="fo-agent-aside">
-          {agentCopy.runs(sessions.dark.starter)}
-        </p>
-      }
+      footer={<RunsLine starter={sessions.dark.starter} />}
     >
       <AgentLog>
         <AlexTurn />
@@ -228,11 +225,7 @@ export function ReviewerPanel({
     <BranchPanel
       viewport={viewport}
       head={{ ...pushedHead(screen), pullRequest: "none", newSession: false }}
-      footer={
-        <p className="fo-agent-aside">
-          {agentCopy.runs(sessions.wider.starter)}
-        </p>
-      }
+      footer={<RunsLine starter={sessions.wider.starter} />}
     >
       <AgentLog>
         <FinishedTurn who={sessions.wider.starter} />

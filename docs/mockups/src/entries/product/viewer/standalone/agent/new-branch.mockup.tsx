@@ -4,6 +4,7 @@ import {
   AgentNewBranchAttachScreen,
   AgentNewBranchListScreen,
   AgentNewBranchScreen,
+  AgentNewBranchSignInScreen,
   AgentNewBranchSpentScreen,
 } from "../../../../../screens/product/viewer/agent-new-branch";
 
@@ -13,6 +14,7 @@ const screens = {
   "start-from": AgentNewBranchListScreen,
   attach: AgentNewBranchAttachScreen,
   spent: AgentNewBranchSpentScreen,
+  "sign-in": AgentNewBranchSignInScreen,
 };
 
 const relatedDocs = [
@@ -33,7 +35,9 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "start-from", "attach", "spent"] },
+      state: {
+        enum: ["default", "start-from", "attach", "spent", "sign-in"],
+      },
     },
   } as const,
   props: { state: "default" },
@@ -65,6 +69,14 @@ export default defineScreen({
         "Agent — Cal opened the New branch dialog while his Team workspace gets no new sandbox time. The top row stays, and the spent notice with Open billing stands where the message field and the foot would stand, so no message can be sent.",
       tags: ["product", "canvas", "viewer", "agent", "spent"],
       props: { state: "spent" },
+    },
+    {
+      slug: "sign-in",
+      title: "Agent · New branch · Sign in with GitHub again",
+      description:
+        "Agent — Cal opened the New branch dialog while Mokly cannot use his GitHub token. The top row stays, and the sign-in notice stands where the message field and the foot would stand, as it does in the Agent tab.",
+      tags: ["product", "canvas", "viewer", "agent", "sign-in"],
+      props: { state: "sign-in" },
     },
   ],
 });

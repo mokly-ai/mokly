@@ -84,6 +84,26 @@
   margin-top: var(--mk-space-2);
 }
 
+/* A refused send stands around the composer, through the write-failure
+   fragment: the cause and the rows that it counts above the composer, at
+   the composer's side inset, and Details beneath it. The composer inside
+   keeps its box and gives its own inset to the refusal. */
+[data-color-scheme] .fo-agent-refusal {
+  flex: none;
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
+}
+[data-color-scheme] .fo-agent-refusal > .fo-write-failure {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: var(--mk-space-2);
+}
+[data-color-scheme] .fo-agent-refusal .fo-agent-composer {
+  padding: 0;
+}
+[data-color-scheme] .fo-agent-refusal .fo-error-details {
+  margin-top: 0;
+}
+
 /* The composer: one box on the surface that holds the message field over
    its foot, under the log. */
 [data-color-scheme] .fo-agent-composer {
@@ -161,6 +181,11 @@
 }
 [data-color-scheme] .fo-agent-aside {
   border-top: 1px solid var(--mk-color-border);
+}
+/* In a session that the reader does not run, a notice over the line keeps
+   the gap that it keeps over the composer. */
+[data-color-scheme] .fo-agent-block + .fo-agent-aside {
+  margin-top: var(--mk-space-3);
 }
 [data-color-scheme] .fo-agent-starts {
   padding-bottom: 0;
