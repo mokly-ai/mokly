@@ -54,7 +54,7 @@
   - On 2026-11-03 the user chose to check the read model once, where it
     enters from outside, with the core's own Rust readers.
     - `@mokly/viewer` keeps only the format version gates, the delivery
-      fences, and its URL rules. It trusts the content.
+      fences, and its URL rules. It trusts the content. One exception holds at the head on 2026-12-09: the viewer fails a detail file with a record position that names no record, or with a cycle of positions, as a fetch fails, under `docs/protocol/mokly-viewer.md:48-54`. It throws `DetailPositionError` of `packages/viewer/src/catalogue/detail_positions.ts:14` for it.
     - A document of a supported version that the viewer cannot render shows
       the viewer's error and retry state.
   - The same day the user chose that the core no longer checks its own
@@ -163,10 +163,10 @@
     options. Those stay producer rules of the core.
   - `crates/mokly-model/README.md` gives these context rules:
     - A structural detail read alone cannot validate the relationships that
-      need the index, at lines 172-173.
+      need the index, at lines 175-176.
     - `detail_context::read` reads a current family file and validates it
       against its installed index, and `FamilyValidation` validates the read
-      family files of one publication, at lines 145-161. They reject a file
+      family files of one publication, at lines 148-164. They reject a file
       whose identity or revision differs from the index, or that has a
       snapshot id.
     - So a check against the current index accepts current family files
@@ -174,10 +174,10 @@
       `validate_fence` at `crates/mokly-model/src/detail_context.rs:103-117`
       rejects it.
     - Historical callers supply the component schemas of the base catalogue,
-      at lines 171-172. An upload carries no base catalogue.
+      at lines 174-175. An upload carries no base catalogue.
     - `UsageSchemas` compiles each used component schema once per
       publication. `FamilyValidation::new` builds one `UsageSchemas` for
-      every family file of the publication, at lines 175-179.
+      every family file of the publication, at lines 178-182.
   - In release `v0.24.0`, current details live under `mokly-viewer/entries/`, one for
     each entry. Removed details live under
     `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison
@@ -226,7 +226,7 @@
     inspection branch on 2026-12-04, the same readers still checked only the
     version, then index version 10 and entry detail version 4. After the
     merge of that branch, they require index version 11 and entry detail
-    version 5 (`index_reader.ts:25-28` and `detail_reader.ts:45-48`).
+    version 5 (`index_reader.ts:25-28` and `detail_reader.ts:51-54`).
   - The app embeds the workspace `@mokly/viewer` of this repository, 0.24.0
     at `packages/app/package.json:23` at commit `cf50a84bd`, with these
     readers.
@@ -285,7 +285,7 @@
      `readers::index_lenient`. It rejects a current record with both
      `detailId` and `variantOf`, which the cloud receiver accepts today,
      through `public_validation::check_id_placement`, called at
-     `crates/mokly-model/src/readers.rs:67`.
+     `crates/mokly-model/src/readers.rs:73`.
   3. Read each current detail file once with `readers::detail_lenient`. Then
      check it with `validate_family` of one
      `mokly_model::family_validation::FamilyValidation` for the upload, which
@@ -551,7 +551,7 @@
     waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): code that this work runs. The receiver check of an upload would run `usage_references::validate`, whose slot name check scans the declared slots of each component. Neither item waits for the other.
   - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md): the same switch point. Step 10 and **Needs** here copy the point at which the required publish smoke changes from the workspace CLI to the newest npm release. Options B and C there move that point, so they also change those lines here. Neither item waits for the other.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 145-161, 171-173 and 175-179. The branch that lands second updates the citations. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 148-164, 174-176 and 178-182. The branch that lands second updates the citations. Neither item waits for the other.
   - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items, and step 11 here removes only the receiver clause. Its option F adds a receiver check of each select in the Rust read-model reader, which this task would then run on each upload. This task treats select options as a producer rule. Neither item waits for the other.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md) and [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same status line. `docs/protocol/mokly-catalogue-serialization.md:3` names this item and both of them, and step 11 here removes only the receiver clause. Each of them removes its own clause. Neither item waits for the other.
   - [readers-build-checked-positions.md](./readers-build-checked-positions.md): code that this task runs. In `readers::detail` and `readers::detail_lenient`, each position site checks its own positions. That item makes each reader build checked positions, with the same refusals. Neither item waits for the other.

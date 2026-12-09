@@ -31,7 +31,7 @@
   check modules `crates/mokly-model/src/detail_view_check.rs`,
   `crates/mokly-model/src/family_validation.rs`,
   `crates/mokly-model/src/detail_context.rs`,
-  `crates/mokly-model/src/usage_references.rs`,
+  `crates/mokly-model/src/usage_references.rs`, with `validate` at `:57`,
   `crates/mokly-model/src/detail_records.rs`, with `RecordTable::check_view`
   at `:93-112` and `positions()` at `:116-143`,
   `crates/mokly-model/src/detail_keys.rs`, with `Keys::instance_key` and
@@ -467,7 +467,7 @@
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. That item changes the slot name check, which rejects with `UsageReference`, and A or D here needs a rejected document for that rule. Neither item waits for the other.
   - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a gap that A or D here does not close. The family check is the only check of a component variant's own props in a read file, at `crates/mokly-model/src/detail_context.rs:161-166`. `UsageProps` and `PropsSchema` each already have a rejected document, so the table of A or D still passes when that variant branch goes. That item makes the structural readers the one check of member props. Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same rules. That item adds a core check of a historical file against its removed index record, which refuses with `ContractViolation::DetailFence`. A table here then needs a historical case of that violation. Neither item waits for the other.
-  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` and the key walk of `crates/mokly-model/src/detail_records.rs`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` of `crates/mokly-model/src/detail_records.rs` and the key walk `detail_keys::compute` at `crates/mokly-model/src/detail_keys.rs:57`, beside `key_at`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [variant-one-segment-rule-untested.md](./variant-one-segment-rule-untested.md): the same tests and violations. Its option A adds a case of a variant two segments below its parent to `rejects_a_screen_variant_without_a_screen_parent_one_level_up` and `rejects_a_component_variant_without_a_component_parent_one_level_up`, so the five cases of each that the **Background** here counts become six. The branch that lands second updates the count. Neither item waits for the other.
   - `plans/follow-ups/tree-order-check-has-two-copies.md`: the same variants.

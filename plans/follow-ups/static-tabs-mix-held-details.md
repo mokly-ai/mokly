@@ -20,7 +20,7 @@
 - **Background:**
   - A static host can replace the catalogue and the preview pages at the same URLs while a reader keeps a tab open. `docs/protocol/mokly-export-delivery.md:92-93` says that a new deployment replaces them at the same paths.
   - `docs/protocol/mokly-export-delivery.md:140-141` says that an open tab keeps the deployment that it loaded for the page's lifetime.
-  - The viewer requests only the files that it does not hold, at `packages/viewer/src/shell/data_detail_loader.ts:84-91`. `docs/protocol/mokly-viewer.md:63-65` states that rule.
+  - The viewer requests only the files that it does not hold, at `packages/viewer/src/shell/data_detail_loader.ts:84-91`. `docs/protocol/mokly-viewer.md:62-64` states that rule.
   - The viewer makes a deployment check with each detail request of an in-shell navigation, at lines 94-99. `startDeploymentCheck` at `packages/viewer/src/shell/data_loading.ts:44` starts no check when the step requests no file.
   - The change that put each family into one family file lost the check on the first visit to a screen variant. The parent's file already held that variant, so the visit made no request. A review fix of 2026-12-02, commit `af84622d8`, brought the check back.
   - Since that fix, `heldScreenToCheck` at `packages/viewer/src/shell/data_detail_loader.ts:46-62` checks the deployment on the first in-shell visit to a screen whose family file arrived with another entry.

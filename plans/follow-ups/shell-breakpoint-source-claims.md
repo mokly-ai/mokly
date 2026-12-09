@@ -60,7 +60,7 @@
 - **Related:**
   - [shell-readme-length.md](./shell-readme-length.md): the same file. Each
     of its options can move the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md` at lines 462-466 that A here
+    `packages/viewer/src/shell/README.md` at lines 476-483 that A here
     rewords. The change that lands second moves or rewords that paragraph.
 - **Recommendation:** A. It corrects the docs without a code
   change.

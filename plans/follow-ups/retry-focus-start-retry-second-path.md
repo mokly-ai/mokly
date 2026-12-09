@@ -9,7 +9,7 @@
   - The Props section's `RetryFocus`: `packages/viewer/src/shell/workspace.tsx:131` (`propsRecovery`), passed as `recovery` at `:136` and as `propsFocus` at `:257`.
   - The start: `packages/viewer/src/shell/data_context.tsx:35-36` (`LiveEditingStart`, whose failed state carries `retry`), read through `useLiveEditingStart()` at `component_controls.tsx:85`.
   - The panel: `packages/ui/src/controls-panel/controls-panel.tsx:60` (the heading, with the `heading` ref) and `:193-201` (the "Preparing to edit props…" status, with the `notice` ref), and `packages/viewer/src/shell/component_controls_panel.tsx:60-65` (the alert of a failed render, with Try again).
-  - The requirement: `docs/protocol/mokly-component-controls-design.md:81-86`. The README sentence: `packages/viewer/src/shell/README.md:751-754`.
+  - The requirement: `docs/protocol/mokly-component-controls-design.md:81-86`. The README sentence: `packages/viewer/src/shell/README.md:948-951`.
   - The first-field path that only tests run: the comment at `packages/viewer/src/shell/component_controls.tsx:233-234`, the branch at `packages/viewer/src/shell/focus_after.ts:59-62` with its selector `FIELDS` at `:5-8` and its doc comment at `:12-13`, and its tests at `packages/viewer/tests/focus_after.test.ts:52-64` and `:90-127`.
 - **Reason:** The review that found it ran after the two fix rounds of the branch, so the fix rule gives it a follow-up item.
 

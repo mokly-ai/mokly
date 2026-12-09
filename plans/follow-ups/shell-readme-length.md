@@ -31,8 +31,8 @@
   `f93afcea`, and 557 lines after PR #249 of 2026-10-30. On 2026-12-08 it has
   1,018 lines on `main` at `0a83e6a0a` and 1,034 lines on the same branch. It
   has three section headings below the title: "Branch name", "Scope", and
-  "Key Code", at line 1026 on that branch. On 2026-12-09 it has 1,033
-  lines, with "Key Code" at line 1025. The repository link check reads
+  "Key Code", at line 1026 on that branch. On 2026-12-09 the change that removed the copied folder order from the index cut it to 1,033 lines, with "Key Code" at line 1025.
+  After the merge of `main` at `c11dea03e`, where the README has 1,408 lines, it has 1,422 lines, with "Key Code" at its line 1366. The repository link check reads
   `README.md` files in any folder, `docs/`, `plans/`, `AGENTS.md`, and the
   Markdown under the AGPL paths, at `tests/markdown_links.test.ts:20-30`.
 - **Problem:** The page mixes entry points, standalone mechanics, and
