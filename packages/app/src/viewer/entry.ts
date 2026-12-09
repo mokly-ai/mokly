@@ -13,6 +13,7 @@ import type {
   PagedItems,
   PublicationRef,
   ReferenceReads,
+  newestReadyPublication,
 } from "../data/publications";
 
 import { agentStageSource } from "./agent-stage";
@@ -31,10 +32,13 @@ type UnpublishedEntry = {
   fork: boolean;
 };
 
-type AgentBranchEntry = {
+type BuildEntry = { kind: "build"; buildId: string; route: boolean };
+type ReferenceEntry = PublicationEntry | UnpublishedEntry | BuildEntry;
+
+export type AgentBranchEntry = {
   kind: "agent-branch";
   branch: AgentBranch;
-  stage: PublicationEntry | UnpublishedEntry | { kind: "live" };
+  stage: ReferenceEntry | { kind: "live" };
 };
 
 /** What the route resolved the address to, before any URL state is read. */
@@ -48,7 +52,7 @@ export type ViewerEntry =
    * One build in the stage: the build address itself, or the build a
    * reference with nothing ready shows while it publishes or after it failed.
    */
-  | { kind: "build"; buildId: string; route: boolean }
+  | BuildEntry
   /** Expired, deleted or on another project: the switcher is the way back. */
   | { kind: "missing" }
   | { kind: "error"; error: ApiError };
@@ -78,6 +82,7 @@ export interface EntryReads extends ReferenceReads, AgentBranchReads {
     publicationId: string,
   ) => Promise<Publication>;
   everyBranch: (projectId: string) => Promise<PagedItems<Branch>>;
+  newestReadyPublication: typeof newestReadyPublication;
 }
 
 /**
@@ -136,7 +141,7 @@ async function withoutReady(
   reference: PublicationRef | undefined,
   row: ReferenceRow | undefined,
   reads: EntryReads,
-): Promise<ViewerEntry> {
+): Promise<ReferenceEntry> {
   const stage = referenceStage(row, address.publishingAllowed);
   if (stage.kind === "build") {
     return { kind: "build", buildId: stage.buildId, route: false };
@@ -156,33 +161,29 @@ async function withoutReady(
   };
 }
 
-/** Select what the agent branch shows after its first read or a notice. */
+/** Resolve the newest stage available at the agent branch's address. */
 export async function resolveAgentEntry(
-  projectId: string,
+  address: ViewerAddress,
   branch: AgentBranch,
   reads: EntryReads,
 ): Promise<AgentBranchEntry> {
-  const live = agentStageSource(branch, []);
+  const { projectId } = address;
+  const live = agentStageSource(branch);
   if (live.kind === "live")
     return { kind: "agent-branch", branch, stage: live };
 
-  const rows = await reads.everyBranch(projectId);
-  const source = agentStageSource(branch, rows.items);
-  const stage: AgentBranchEntry["stage"] =
-    source.kind === "publication"
-      ? {
-          kind: "publication",
-          publication: await reads.getPublication(
-            projectId,
-            source.publicationId,
-          ),
-        }
-      : {
-          kind: "unpublished",
-          reference: { kind: "branch", name: branch.name },
-          closed: undefined,
-          fork: false,
-        };
+  const [own, start] = await Promise.all([
+    reads.newestReadyPublication(projectId, branch.name),
+    reads.newestReadyPublication(projectId, branch.startBranch),
+  ]);
+  const source = agentStageSource(branch, own, start);
+  if (source.kind !== "unpublished") {
+    return { kind: "agent-branch", branch, stage: source };
+  }
+
+  const reference = { kind: "branch", name: branch.name } as const;
+  const row = await readReferenceRow(projectId, reference, reads, Infinity);
+  const stage = await withoutReady(address, reference, row, reads);
   return { kind: "agent-branch", branch, stage };
 }
 
@@ -210,7 +211,7 @@ export async function resolveEntry(
   if (ref !== undefined) {
     if (ref.kind === "branch") {
       const agent = await readAgentBranchByName(projectId, ref.name, reads);
-      if (agent) return resolveAgentEntry(projectId, agent, reads);
+      if (agent) return resolveAgentEntry(address, agent, reads);
     }
     const row = await referenceRow(projectId, ref, reads, routePulls);
     if (row && row.latestPublicationId !== null) {

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 
-import type { AgentBranch, PullRequest } from "../api/types";
+import type { PullRequest } from "../api/types";
 import { getAgentBranch, listAgentSessions } from "../data/agent-branches";
 import {
   everyBranch,
   getPublication,
   listBranches,
   listPullRequests,
+  newestReadyPublication,
 } from "../data/publications";
 import type { PagedItems } from "../data/publications";
 import {
@@ -17,9 +18,9 @@ import { isRefreshing, useResource } from "../data/use-resource";
 import type { Resource } from "../data/use-resource";
 import { useSettled } from "../data/use-settled";
 
-import { watchAgentBranch } from "./agent-branch-watch";
-import { resolveAgentEntry, resolveEntry } from "./entry";
+import { resolveEntry } from "./entry";
 import type { EntryReads, ViewerAddress, ViewerEntry } from "./entry";
+import { useAgentStage } from "./use-agent-stage";
 
 const apiReads: EntryReads = {
   getAgentBranch,
@@ -28,6 +29,7 @@ const apiReads: EntryReads = {
   everyBranch,
   listBranches,
   listPullRequests,
+  newestReadyPublication,
 };
 
 function addressKey(address: ViewerAddress): string {
@@ -54,22 +56,28 @@ export function useViewerEntry(
 ): {
   entry: ViewerEntry;
   reload: () => void;
+  onLatest?: () => void;
 } {
   const routePulls = useSettled(pullRequests);
   const { projectId } = address;
   const key = projectId + "|" + addressKey(address);
-  const lastAgent = useRef<{ key: string; branch: AgentBranch } | undefined>(
-    undefined,
+  const resource = useResource(
+    () => resolveEntry(address, apiReads, routePulls),
+    key,
   );
-  const resource = useResource(async () => {
-    const known = lastAgent.current;
-    if (known?.key === key) {
-      const branch = await getAgentBranch(projectId, known.branch.id);
-      return resolveAgentEntry(projectId, branch, apiReads);
-    }
-    return resolveEntry(address, apiReads, routePulls);
-  }, key);
   const { reload: reloadEntry } = resource;
+  const first: ViewerEntry =
+    resource.state.status === "loading"
+      ? { kind: "loading" }
+      : resource.state.status === "error"
+        ? { kind: "error", error: resource.state.error }
+        : resource.state.value;
+  const { entry, refresh, onLatest } = useAgentStage(
+    first.kind === "agent-branch" ? first : undefined,
+    projectId,
+    address.publishingAllowed,
+    apiReads,
+  );
   const invalidate = useInvalidateResources();
   const latest = useRef({ address, key, pullRequests });
   const pendingReload = useRef<
@@ -96,6 +104,10 @@ export function useViewerEntry(
     reloadEntry();
   });
   const reload = useCallback(() => {
+    if (refresh) {
+      refresh();
+      return;
+    }
     const current = latest.current;
     if (current.address.ref?.kind === "pull-request" && current.pullRequests) {
       pendingReload.current = {
@@ -106,26 +118,6 @@ export function useViewerEntry(
     } else {
       reloadEntry();
     }
-  }, [invalidate, reloadEntry]);
-  const entry: ViewerEntry =
-    resource.state.status === "loading"
-      ? { kind: "loading" }
-      : resource.state.status === "error"
-        ? { kind: "error", error: resource.state.error }
-        : resource.state.value;
-  const agent = entry.kind === "agent-branch" ? entry.branch : undefined;
-  const agentId = agent?.id;
-  useEffect(() => {
-    if (agent) lastAgent.current = { key, branch: agent };
-    else if (lastAgent.current?.key !== key) lastAgent.current = undefined;
-  }, [agent, key]);
-  useEffect(() => {
-    if (agentId === undefined) return;
-    return watchAgentBranch(
-      projectId,
-      () => lastAgent.current?.branch,
-      reloadEntry,
-    );
-  }, [agentId, key, projectId, reloadEntry]);
-  return { entry, reload };
+  }, [invalidate, refresh, reloadEntry]);
+  return { entry: entry ?? first, reload, onLatest };
 }

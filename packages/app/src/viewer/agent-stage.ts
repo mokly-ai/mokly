@@ -1,13 +1,14 @@
-import type { AgentBranch, Branch } from "../api/types";
+import type { AgentBranch, Publication } from "../api/types";
 
 type AgentStageSource =
   | { kind: "live" }
-  | { kind: "publication"; publicationId: string }
+  | { kind: "publication"; publication: Publication }
   | { kind: "unpublished" };
 
 export function agentStageSource(
   branch: AgentBranch,
-  rows: readonly Branch[],
+  agentPublication?: Publication,
+  startPublication?: Publication,
 ): AgentStageSource {
   const { state, link } = branch.sandbox;
   if (
@@ -17,10 +18,8 @@ export function agentStageSource(
   ) {
     return { kind: "live" };
   }
-  const ready = (name: string) =>
-    rows.find((row) => row.name === name)?.latestPublicationId;
-  const publicationId = ready(branch.name) ?? ready(branch.startBranch);
-  return publicationId === undefined || publicationId === null
+  const publication = agentPublication ?? startPublication;
+  return publication === undefined
     ? { kind: "unpublished" }
-    : { kind: "publication", publicationId };
+    : { kind: "publication", publication };
 }

@@ -200,12 +200,28 @@ owns what the panel shows and does.
 ## The Live Stage
 
 - The stage shows the live screens of an agent branch while its sandbox starts
-  or runs, its link is online and serve is ready. Otherwise it shows the
-  newest ready publication of the agent branch, else that of its start branch,
-  else the card of a branch with no ready publication, as
-  [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
-  says. The [session host](./catalogue-session-host.md) serves the live
-  screens.
+  or runs, its link is online and Serve is ready. The
+  [session host](./catalogue-session-host.md) serves the live screens.
+- When the branch opens without live screens or live screens stop, the stage
+  chooses the newest ready publication of the agent branch, then of its start
+  branch. For each branch, it uses the first ready row with a catalogue URL
+  from that branch's publication history, across all pages.
+- If neither branch has a ready publication, use the agent branch's
+  [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication).
+  A queued or running build shows its build card. When it publishes, the
+  stage resolves again at the same branch address.
+- While the tab is visible and live screens are absent, refresh the
+  publication candidates every 60 seconds. If a poll, notice, or resync
+  finds a newer publication, keep the current publication and selection
+  and offer **View latest**, as
+  [Viewer address state](./viewer-address-state.md#panels-settings-and-history)
+  says. **View latest** resolves the stage again at the branch address and
+  keeps the selection. A card switches when a publication is ready. Live
+  screens replace the current stage as soon as they are ready.
+- A failed background read keeps the last good stage and its notice
+  subscription. While the tab is visible, retry after one second and double
+  the delay after each failure, up to 60 seconds. A failed first branch read
+  shows **Try again**.
 - On an agent branch, the publication pill names the branch. It says
   Starting while the sandbox starts, resumes or starts again, until serve is
   ready. It says Live while the stage shows the live screens, and Paused
@@ -219,9 +235,5 @@ owns what the panel shows and does.
   branch's screens, dimmed, with the note "Screens of {start branch} until
   the live screens start". Once serve is ready, the stage shows the live
   screens.
-- While the sandbox is paused or lost, the stage shows the newest publication
-  of the agent branch, or of its start branch when the agent branch has
-  none. Reason: such a sandbox serves no screens, and the branch's own
-  publication is its newest pushed state.
 - When a paused or lost sandbox resumes or starts again, the stage keeps
   that publication until serve is ready, and then shows the live screens.

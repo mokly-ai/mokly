@@ -76,7 +76,7 @@ export function ViewerScreen({
   // triggers from it, More its rows, and a dismissed overlay its focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const { entry, reload } = useViewerEntry(
+  const { entry, reload, onLatest } = useViewerEntry(
     {
       projectId: project.id,
       publicationId,
@@ -88,7 +88,8 @@ export function ViewerScreen({
   );
   const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
   const { publication } = catalogue;
-  const member = memberAccess(session, project);
+  const member =
+    entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
   const address = useViewerAddressState(entry, publication, build.published);
   const { pathname, search, state, corrected, defaults, panel } = address;
@@ -224,12 +225,13 @@ export function ViewerScreen({
     onPanel: openPanel,
     account,
     onLatest:
-      entry.kind === "publication" && latest
+      onLatest ??
+      (entry.kind === "publication" && latest
         ? () =>
             router.push(
               publicationPath(project.workspaceSlug, project.slug, latest),
             )
-        : undefined,
+        : undefined),
   };
   const stage = (
     <ViewerHost

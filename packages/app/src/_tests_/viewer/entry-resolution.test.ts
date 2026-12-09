@@ -45,6 +45,7 @@ function reads(rows: { branches?: Branch[]; pulls?: PullRequest[] } = {}): {
       calls.push("everyBranch");
       return paged(rows.branches ?? []);
     },
+    newestReadyPublication: async () => undefined,
     listBranches: async () => {
       calls.push("listBranches");
       return { items: rows.branches ?? [], nextCursor: null };

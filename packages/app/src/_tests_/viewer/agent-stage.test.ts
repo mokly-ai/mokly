@@ -5,10 +5,12 @@ import type { AgentBranch } from "../../api/types";
 import { agentStageSource } from "../../viewer/agent-stage";
 
 import { agentBranch } from "./agent-fixtures";
-import { branch } from "./fixtures";
+import { publication } from "./fixtures";
 
 type Sandbox = AgentBranch["sandbox"];
 const online = { id: "link", online: true, serve: "ready" } as const;
+const own = publication({ id: "agent-ready", branch: "agent/topic" });
+const start = publication({ id: "start-ready", branch: "main" });
 
 function withSandbox(
   state: Sandbox["state"],
@@ -20,21 +22,16 @@ function withSandbox(
 for (const state of ["starting", "running"] as const) {
   test(`a ${state} sandbox with an online ready link takes the live stage`, () => {
     const agent = withSandbox(state);
-    const rows = [branch(agent.name, "agent-ready")];
-    assert.deepEqual(agentStageSource(agent, rows), { kind: "live" });
+    assert.deepEqual(agentStageSource(agent, own), { kind: "live" });
   });
 }
 
 for (const state of ["paused", "lost"] as const) {
   test(`a ${state} sandbox takes the agent branch publication`, () => {
     const agent = withSandbox(state);
-    const rows = [
-      branch(agent.name, "agent-ready"),
-      branch(agent.startBranch, "start-ready"),
-    ];
-    assert.deepEqual(agentStageSource(agent, rows), {
+    assert.deepEqual(agentStageSource(agent, own, start), {
       kind: "publication",
-      publicationId: "agent-ready",
+      publication: own,
     });
   });
 }
@@ -48,29 +45,22 @@ for (const [name, link] of [
 ] as const) {
   test(`a starting sandbox with ${name} keeps its publication`, () => {
     const agent = withSandbox("starting", link);
-    const rows = [branch(agent.name, "agent-ready")];
-    assert.deepEqual(agentStageSource(agent, rows), {
+    assert.deepEqual(agentStageSource(agent, own), {
       kind: "publication",
-      publicationId: "agent-ready",
+      publication: own,
     });
   });
 }
 
 test("the stage takes the start branch publication when the agent branch has none", () => {
   const agent = withSandbox("paused");
-  const rows = [
-    branch(agent.name, null),
-    branch(agent.startBranch, "start-ready"),
-  ];
-  assert.deepEqual(agentStageSource(agent, rows), {
+  assert.deepEqual(agentStageSource(agent, undefined, start), {
     kind: "publication",
-    publicationId: "start-ready",
+    publication: start,
   });
 });
 
 test("the stage is unpublished when neither branch has a ready publication", () => {
   const agent = withSandbox("lost");
-  assert.deepEqual(agentStageSource(agent, [branch(agent.startBranch, null)]), {
-    kind: "unpublished",
-  });
+  assert.deepEqual(agentStageSource(agent), { kind: "unpublished" });
 });
