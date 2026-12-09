@@ -1,9 +1,11 @@
 //! Hold the largest cost of a model request on the Mokly credits of its payer.
 //!
-//! A hold counts against the credits that are left until the request's
-//! answer ends it or it expires. It takes at most the credits that are left,
-//! so the requests that run at once for one payer pass the payer's credits
-//! by at most one request.
+//! A hold takes the whole largest cost of its request, and counts against the
+//! credits that are left until the request's answer ends it or it expires. A
+//! request starts only while the payer's other holds leave a credit. An end
+//! or a charge never raises the sum of the holds, so in any order of starts,
+//! ends and charges the requests that run at once for one payer pass the
+//! payer's credits by less than one request's largest cost.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_domain::ids::{OrganizationId, UserId};
@@ -46,15 +48,16 @@ pub struct CreditHoldRequest {
 pub enum CreditHold {
     /// Mokly holds this many nanocents for the request.
     Held(i64),
-    /// The payer's other requests hold each Mokly credit that is left.
+    /// The payer's other holds leave no Mokly credit.
     Busy,
     /// The payer's Mokly credits are spent.
     Spent,
 }
 
 impl DatabaseEntitlements {
-    /// Hold the largest cost of `request` under the lock of its workspace,
-    /// and on Free under the lock of its payer's trial credit.
+    /// Hold the whole largest cost of `request` under the lock of its
+    /// workspace, and on Free under the lock of its payer's trial credit,
+    /// while the payer's other holds leave a credit.
     pub(crate) fn hold(
         &self,
         queries: &mut dyn Queries,
@@ -84,11 +87,10 @@ impl DatabaseEntitlements {
         if available <= 0 {
             return Ok(CreditHold::Spent);
         }
-        let left = available.saturating_sub(held);
-        if left <= 0 {
+        if held >= available {
             return Ok(CreditHold::Busy);
         }
-        let nanocents = request.largest_cost_nanocents.clamp(1, left);
+        let nanocents = request.largest_cost_nanocents.max(1);
         queries
             .prune_agent_credit_holds(request.organization, request.at - EXPIRED_HOLD_KEPT)
             .context("prune expired holds")?;

@@ -13,6 +13,14 @@ fn a_text_request_costs_its_bytes_and_the_overhead_at_the_highest_input_price() 
 }
 
 #[test]
+fn whitespace_between_the_json_values_adds_no_cost() {
+    let padded = "{\n  \"model\": \"claude-sonnet-5-5\",\n\t\"max_tokens\": 1000,\r\n  \"messages\": [ { \"role\": \"user\", \"content\": \"Say \\\"hi there\\\" twice.\" } ]\n}";
+    // The compact form has 112 bytes, the spaces of the text included:
+    // (112 + 10 000) × 400 000 plus 1 000 × 1 000 000.
+    assert_eq!(largest_request_cost(padded.as_bytes()), Ok(5_044_800_000));
+}
+
+#[test]
 fn an_image_costs_its_token_cap_in_place_of_its_inline_data() {
     let body = concat!(
         r#"{"model":"claude-sonnet-5-5","max_tokens":1000,"messages":["#,

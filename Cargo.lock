@@ -2828,6 +2828,7 @@ dependencies = [
  "mkc-store-interface",
  "serde",
  "serde_json",
+ "stats_alloc",
  "thiserror",
  "tracing",
  "unimock",
@@ -5061,7 +5062,7 @@ dependencies = [
 [[package]]
 name = "runner-protocol"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=fa5d81c22e26998fb3dae2108ae1c1fb963a1279#fa5d81c22e26998fb3dae2108ae1c1fb963a1279"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=ee58a2d042b150a5a563afc177205a4cb9d68d62#ee58a2d042b150a5a563afc177205a4cb9d68d62"
 dependencies = [
  "http",
  "serde",
@@ -5073,7 +5074,7 @@ dependencies = [
 [[package]]
 name = "runner-receiver"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=fa5d81c22e26998fb3dae2108ae1c1fb963a1279#fa5d81c22e26998fb3dae2108ae1c1fb963a1279"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=ee58a2d042b150a5a563afc177205a4cb9d68d62#ee58a2d042b150a5a563afc177205a4cb9d68d62"
 dependencies = [
  "async-trait",
  "runner-protocol",
@@ -5088,7 +5089,7 @@ dependencies = [
 [[package]]
 name = "runner-sidecar"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=fa5d81c22e26998fb3dae2108ae1c1fb963a1279#fa5d81c22e26998fb3dae2108ae1c1fb963a1279"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=ee58a2d042b150a5a563afc177205a4cb9d68d62#ee58a2d042b150a5a563afc177205a4cb9d68d62"
 dependencies = [
  "aho-corasick",
  "async-trait",
@@ -5118,7 +5119,7 @@ dependencies = [
 [[package]]
 name = "runner-transport"
 version = "0.1.0"
-source = "git+https://github.com/Firna-AI/agent-runner.git?rev=fa5d81c22e26998fb3dae2108ae1c1fb963a1279#fa5d81c22e26998fb3dae2108ae1c1fb963a1279"
+source = "git+https://github.com/Firna-AI/agent-runner.git?rev=ee58a2d042b150a5a563afc177205a4cb9d68d62#ee58a2d042b150a5a563afc177205a4cb9d68d62"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

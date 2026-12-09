@@ -59,9 +59,11 @@ async fn a_request_waits_while_its_payers_other_requests_hold_each_credit_that_i
     to_bytes(next.into_body(), 1024).await.unwrap();
     replica.gateway.finish().await;
 
-    // The first request held the last cent, and its answer cost 0.7 cents.
-    // The next request held the 0.3 cents that were left, and its answer
-    // ran past them by 0.4 cents: less than the largest cost of one request.
+    // The first request started while one cent was left, and its hold of
+    // its whole largest cost kept the second one waiting. Its answer cost 0.7
+    // cents. The next request started while 0.3 cents were left, and its
+    // answer ran past them by 0.4 cents: less than the largest cost of one
+    // request.
     assert_eq!(upstream.finish().len(), 2);
     assert_eq!(charges(&fixture).len(), 2);
     assert_eq!(trial_spent(&fixture, Reader::Owner), TRIAL_CREDIT);

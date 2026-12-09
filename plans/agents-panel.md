@@ -3476,9 +3476,12 @@ the design notes are in `.context/m46/`.
   output and for each input token at the highest input price of the model
   (the 1-hour cache write), with fast mode and US-only inference when the
   body asks for them, and the highest price of the Claude models for an
-  unknown model. The input is the body's bytes without the inline data of
-  its images, plus 5,000 tokens for each image and 10,000 tokens for each
-  request. Reason: each token of text takes at least one byte; a real
+  unknown model. The input is the body's bytes without the whitespace
+  between its JSON values and without the inline data of its images, plus
+  5,000 tokens for each image and 10,000 tokens for each request (the
+  whitespace rule from the check of review 1900). Reason: each token of text
+  takes at least one byte, and no model reads the whitespace between values,
+  so padding cannot hold every credit of a workspace; a real
   screenshot has about 100 times more bytes than tokens, while a crafted
   small image can have more tokens than bytes, so neither side of an image
   follows its bytes; the allowance covers the provider's prompts of tool use.
@@ -3488,14 +3491,17 @@ the design notes are in `.context/m46/`.
   text editor, computer, memory and tool search, an MCP server, a container,
   and a body that is not a readable Claude message request. Reason: the
   provider adds input or fees outside the body, so a crafted request with a
-  small hold would bring back the unbounded cost of finding 1600; the agent's
-  web tools stay off and v1 has no attachments. Left out: a hold of the
-  model's whole context, because its size is not known for every model, and
-  a hold of 1 million tokens would take a whole trial credit for one
-  request.
+  small hold would bring back the unbounded cost of finding 1600. A session
+  whose conversation contains such an input, such as a PDF that Claude's Read
+  tool sent, can go on with a personal or a workspace login. Review 1902
+  found that cost, and `plans/follow-ups/pdf-reads-end-mokly-credit-sessions.md`
+  asks Cal whether a hold of the model's whole context replaces the refusal
+  before Mokly credits are turned on. Left out: a hold of the model's whole
+  context, because its size is not known for every model, and a hold of 1
+  million tokens would take a whole trial credit for one request.
 - Spent credits refuse each request of the turn with 403
   `request_refused`, and the API stops the turn (Milestone 11). When the
-  payer's other holds take each credit that is left, the request gets 429
+  payer's other holds leave no credit, the request gets 429
   `request_busy`, which Claude Code retries with its backoff, and the turn
   goes on. Reason: a held credit comes back when its request ends, and a
   stop there would end turns that still have credits. A store failure gets
@@ -3516,6 +3522,18 @@ the design notes are in `.context/m46/`.
   serialization conflicts. A hold keeps no foreign key to the turn, so a
   project delete keeps it. Reason: the record of a late answer must still
   find its payer.
+- A hold keeps the whole largest cost of its request, and a request starts
+  only while the payer's other holds leave a credit. Reason: review 1900
+  found that a hold of only the credits that are left gives room back when
+  another hold ends early, so a second request could start past the
+  credits; with whole holds, an end or a charge never raises the sum of the
+  holds, so the requests that run at once pass the credits by less than one
+  request in any order. Option E of its check, chosen over C, a marker on
+  each capped hold, because E needs no extra column and keeps each hold
+  equal to its request's largest cost. Cost: while one request whose largest
+  cost passes the credits runs, the payer's other requests wait.
+- The reader of the body counts as it parses and keeps no list of blocks, so
+  its memory depends on the nesting depth of the body (review 1901).
 - A hold stops counting 2 hours after its request starts. Its row stays one
   more day, so that a late record still finds its payer, and each new hold of
   the workspace prunes the older rows. Reason: 2 hours covers the longest
@@ -4761,37 +4779,42 @@ forwards it. Mokly credits stay off until this milestone is complete, because
 no plan work reaches `main` before the plan's pull request, and both stable
 overlays keep `moklyCredits.enabled` false.
 
-- [ ] Give `runner-sidecar` a request-start hook and a request-end hook for
+- [x] Give `runner-sidecar` a request-start hook and a request-end hook for
       a backend, in a pull request in `Firna-AI/agent-runner`, and move the
       pin to its merge. The start hook sees the request ID, the turn token's
       claims, the route and the body, and it can refuse the request. The end
       hook sees the status of the answer and whether a usage record follows,
       and each usage record carries its request ID. A request that the start
-      hook refused gives no end call. Branch (agent-runner):
-      `calummoore/m46-runner-sidecar-request-hooks-mni3`. Branch:
+      hook refused gives no end call. Merged as
+      [PR #29](https://github.com/Firna-AI/agent-runner/pull/29),
+      `ee58a2d`, on 2026-12-08, and CI on agent-runner `main` passed. Branch
+      (agent-runner): `calummoore/m46-runner-sidecar-request-hooks-mni3`.
+      Branch:
       `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
-- [ ] Hold the largest cost of each metered request of a turn on Mokly
+- [x] Hold the largest cost of each metered request of a turn on Mokly
       credits for its payer, in Postgres, before the gateway forwards it.
       The largest cost is the list price of the body's model for its input
-      and for `max_tokens` of output. A hold takes at most the credits that
-      are left, so the payer keeps the last credits, and only one request at
-      a time can run past them. Refuse the request when no credits are left
-      after the payer's other holds. The end hook ends a hold of a failed
-      answer, and the usage record ends the hold of a 2xx answer. An expiry
-      ends the hold of a lost record. The Git route and `count_tokens` take
-      no hold. Branch: `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
-- [ ] Charge each answer to the payer that its hold names, so that a
+      and for `max_tokens` of output. A hold keeps the whole largest cost,
+      and a request starts only while the payer's other holds leave a credit,
+      so the payer can use the last credits, and the requests that run at
+      once pass them by less than one request. Refuse the request when no
+      credits are left after the payer's other holds. The end hook ends a
+      hold of a failed answer, and the usage record ends the hold of a 2xx
+      answer. An expiry ends the hold of a lost record. The Git route and
+      `count_tokens` take no hold. Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
+- [x] Charge each answer to the payer that its hold names, so that a
       project delete during the answer still charges it. Keep the refusal
       of each request of a turn whose Mokly credits are spent, its Git
       requests and `count_tokens` included, as `model-gateway.md`
       "Metering" states (review 1606). Whether the start hook or the
       revocation store refuses them is a design call of this milestone.
       Branch: `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
-- [ ] Tests: parallel requests of one payer never pass the credits that are
+- [x] Tests: parallel requests of one payer never pass the credits that are
       left by more than one request, a failed answer ends its hold, and an
       answer that ends after its project was deleted is charged. Branch:
       `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
-- [ ] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
+- [x] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
       that link this milestone. Branch:
       `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
 
@@ -4923,6 +4946,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `read-cleanup-guard-has-no-probe-case.md`,
   `billing-test-reads-built-by-hand.md` and
   `read-billing-comment-omits-agent-pool.md`.
+- From the review of Milestone 46: `pdf-reads-end-mokly-credit-sessions.md`
+  (1902), which must land before Mokly credits are turned on, and
+  `claude-web-tools-stay-on-in-turns.md`, a problem outside its scope. The
+  wider fix C of 1903 stays in `agent-runner-doc-links-at-older-pin.md`.
 
 ## Post-merge follow-up (non-blocking)
 

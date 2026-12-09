@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a new problem that the finding check of review item 1600 found in round 1.
-- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:51-56` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:68-71` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at the pin `30e0f6b`; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
+- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:53-58` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:68-71` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, which `Cargo.toml:40-42` pins, and the same at `30e0f6b`, the pin when this item was written; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
 - **Reason:** No production path starts a turn yet, so no turn token exists outside the tests, and nobody can send a model request to the gateway today.
 
 - **Terms:**
@@ -14,7 +14,7 @@
   - Neither the gateway nor the API limits how many gateway requests run at once.
   - Each API pod has a memory limit of 1,536 MiB. `docs/ops/environment.md`, "API Upload Memory Sizing", gives about 100 MiB for the runtime and the process baseline, and about 1.4 GiB at the peak of the publication upload and index read.
   - The API already bounds the memory of upload bodies: a process-wide budget of `MKC_UPLOAD_MEMORY_BYTES` (`uploadMemoryBytes: 536870912` at `infra/helm/mokly-cloud/values.yaml:71`, enforced in `crates/mkc-upload-memory`), which refuses at once and does not queue, and at most two plan requests at a time (`crates/mkc-api/src/publishing.rs:115`).
-  - Milestone 46 of `plans/agents-panel.md`, "Hold the cost of each request on Mokly credits", adds a request-start hook to agent-runner, and its fallback is a Mokly layer around the gateway router. Both read the body of a request before the gateway forwards it.
+  - The request hooks of agent-runner, merged at `ee58a2d042b150a5a563afc177205a4cb9d68d62` and pinned by `Cargo.toml:40-42`, let the API hold the largest cost of each Claude message request on Mokly credits. The start hook reads the whole body before the gateway forwards the request (`crates/mkc-api/src/model_gateway/credit_hooks.rs`).
 - **Problem:** One turn token can send many requests of nearly 100 MB at once. 15 bodies take about 1,431 MiB, so about 16 pass the pod's limit on an idle pod, and two pass it at the publication peak. Kubernetes then kills the pod, and each request, socket and worker of that pod ends. A reading of the code found this. Nobody has run it.
 - **Impact if no action:** Once turns run, code in a member's sandbox, or a prompt injection that steers the agent, can stop API pods at will. A repeat can stop each replica in turn.
 - **Root question:** How does the API keep the memory of the gateway's request bodies within the pod's limit, whatever a turn sends?
@@ -25,10 +25,11 @@
   - **D.** Serve the gateway from a Deployment of its own, so that a killed gateway pod stops no REST route. It adds a workload, its Helm values and its network rules, and `docs/protocol/cloud/model-gateway.md` changes where the API serves the gateway. Effort: Large.
 - **Left out:**
   - A higher memory limit for the pod alone, because it bounds nothing: a sender sends more bodies.
-  - A gateway that streams the body to the provider and never buffers it whole, because the hold of each request on Mokly credits reads the price inputs of the whole body before the gateway forwards the request (`docs/protocol/cloud/agent-credit-holds.md`), and the Codex route parses the body as JSON (`upload.rs:48-54`).
+  - A gateway that streams the body to the provider and never buffers it whole, because the hold of each Claude message request on Mokly credits reads the price inputs of the whole body before the gateway forwards the request (`docs/protocol/cloud/agent-credit-holds.md`), and the Codex route parses the body as JSON (`upload.rs:48-54`).
 - **Wider fix:** B. A budget bounds the memory of the bodies whatever their count and size, so it still holds when a later route or a larger limit comes.
 - **Previous examples:** The upload memory budget of `MKC_UPLOAD_MEMORY_BYTES` and the admission of two plan requests at a time bound the same pod's memory for upload bodies.
 - **Related:**
+  - `plans/follow-ups/pdf-reads-end-mokly-credit-sessions.md`: the same bodies; its option G would rewrite them in the start hook.
   - `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`: the same 100 MB bodies, but another question, whether the deployed path carries them.
   - `plans/follow-ups/api-pod-stop-cuts-model-answers.md`: its option C, a Deployment of its own for the gateway, is option D here.
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same 1.5 GiB limit of the API, whose sizing leaves out the gateway's bodies.

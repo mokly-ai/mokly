@@ -11,8 +11,8 @@
   - `crates/mkc-api/src/model_gateway/token_source.rs:19`, `GatewayTokenSource`.
   - `crates/mkc-api/src/agent_sessions/_tests_/pull_request_doubles.rs:207`, the token source double, and `crates/mkc-api/src/agent_sessions/_tests_/pull_request_answer_tests.rs:29`, the test of the answers after a token failure.
   - `Firna-AI/agent-runner` at `30e0f6be998e4d3e049f0318bc14d904916dfee2`: `crates/runner-sidecar/src/oauth/rotation.rs:76-89` (`OAuth::github`, which turns every select error into `LoginUnavailable`) and `:190-193` (a refused refresh starts the report and returns), `crates/runner-sidecar/src/oauth/report.rs:9-16` (the report runs in the background), `crates/runner-sidecar/src/error.rs:31-35` (the `LoginUnavailable` doc), `crates/runner-sidecar/src/gateway.rs:128` (`Gateway::github_token`), `docs/credential-sidecar.md:254-256` and `docs/sidecar-stores.md:164-165`.
-  - `Cargo.toml:40-42`, which pins `runner-receiver`, `runner-sidecar` and `runner-protocol` together at that commit.
-  - `crates/mkc-api/README.md:269-270`, which says that a failed token source for a usable grant gives `unavailable`.
+  - `Cargo.toml:40-42`, which pins `runner-receiver`, `runner-sidecar` and `runner-protocol` together at one commit. It pinned `30e0f6b` when this item was written, and it now pins `ee58a2d`, where `gateway.rs:128` is at `:148` and `credential-sidecar.md:254-256` is at `:256-258`.
+  - `crates/mkc-api/README.md:313-314`, which says that a failed token source for a usable grant gives `unavailable`.
 - **Reason:** The fix needs a change of `Firna-AI/agent-runner` and a new pin, and normal use rarely meets the case.
 
 - **Terms:**

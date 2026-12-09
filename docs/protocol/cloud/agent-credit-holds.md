@@ -1,17 +1,19 @@
 # Agent Credit Holds
 
+Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent.
+
 Mokly holds the largest cost of each model request of a turn on Mokly credits
 before the [model gateway](./model-gateway.md) forwards it. This page owns
 the holds: what a hold takes, when the gateway refuses a request, and when a
 hold ends. [Agent usage](./agent-usage.md) owns the pools, the meter and the
 payer of a turn, and the agent-runner
-[request hooks](https://github.com/Firna-AI/agent-runner/blob/e880eb4587c0498f5a0045af76ba01f549b31963/docs/request-hooks.md)
+[request hooks](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/request-hooks.md)
 page owns the gateway's calls at the start and the end of each request.
 
 ## Terms
 
-- **Hold:** an amount of a payer's Mokly credits that one running request
-  takes, until its answer ends.
+- **Hold:** the largest cost of one running request, kept aside on its
+  payer's Mokly credits until its answer ends.
 - **Largest cost:** the most that one request can cost at the provider's list
   price.
 
@@ -24,17 +26,22 @@ page owns the gateway's calls at the start and the end of each request.
   takes fast mode and US-only inference when the body asks for them. A model
   with no known price costs the highest price of the Claude models.
 - The input of the largest cost is the size of the body in bytes, without the
-  inline data of its images. Each image adds a fixed number of tokens,
-  whatever its data, and each request adds a fixed number of tokens for the
-  prompts that the provider adds. Reason: each token of text takes at least
-  one byte, and the provider gives one image at most a fixed number of
-  tokens.
+  whitespace between its JSON values and without the inline data of its
+  images. Each image adds a fixed number of tokens, whatever its data, and
+  each request adds a fixed number of tokens for the prompts that the
+  provider adds. Reason: each token of text takes at least one byte, and the
+  provider gives one image at most a fixed number of tokens.
 - On Team, a hold takes the workspace's Mokly credits and overage room. On
   Free, it takes the payer's trial credit, in each Free workspace of the
   payer.
-- A hold takes at most the Mokly credits that are left after the payer's
-  other holds. So the requests that run at once for one payer pass the
-  payer's credits by at most one request.
+- A hold keeps the whole largest cost of its request. A request starts only
+  while the payer's other holds leave a Mokly credit. So the requests that
+  run at once for one payer pass the payer's credits by less than the
+  largest cost of one request, in any order of starts and ends.
+- Decision: a hold of the whole largest cost, rather than a hold of only the
+  credits that are left, because such a smaller hold gives room back when
+  another hold ends early, and a second request could then start past the
+  credits.
 - Decision: a hold before each request, rather than a check of the credits
   alone, because code in the sandbox can start many requests at once, and
   each of them would pass the check.
@@ -45,17 +52,19 @@ page owns the gateway's calls at the start and the end of each request.
   of the turn, its token counts and its Git credential requests included, and
   the API stops the turn, as [Agent usage](./agent-usage.md#spent-pools)
   says. Such a request takes no hold.
-- When the payer's other holds take each Mokly credit that is left, the
-  gateway refuses the request as a request that must wait. The agent sends it
+- When the payer's other holds leave no Mokly credit, the gateway refuses the
+  request as a request that must wait. The agent sends it
   again later, and the turn goes on. Decision: the request waits, rather than
   the turn stopping, because a held credit comes back when its request ends.
 - On Mokly credits, the gateway refuses a request whose cost its body does not
   bound: a PDF, a document from a URL or a file, a tool that the provider
   runs, an MCP server that the provider calls, a container, and a body that is
   not a readable Claude message request. A personal or a workspace login
-  serves such a request. Decision: a refusal, rather than a hold of the
-  model's whole context, because the provider adds input or fees that no hold
-  can bound, and the agent of a session uses none of them.
+  serves such a request, so a session whose conversation contains such an
+  input, such as a PDF that the agent read, can go on with one. Decision: a
+  refusal, rather than a hold of the model's whole context, because the
+  provider adds input or fees that no hold bounds, and a whole context costs
+  more than a trial credit.
 
 ## The End Of A Hold
 

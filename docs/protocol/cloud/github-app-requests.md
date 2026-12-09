@@ -44,7 +44,7 @@ with `git` and `gh` in its branch sandbox.
   starter. The runner's Git credential helper asks the Git credential route
   of the [model gateway](./model-gateway.md#github-logins) for it with the
   turn token, as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
   say.
 - The route answers the starter's user token only while the turn runs. It
   refuses an ended or an unknown turn.
@@ -62,7 +62,7 @@ with `git` and `gh` in its branch sandbox.
   member has access. It can push only where both the App and the member can
   write.
 - The agent-runner
-  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#accepted-risks)
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#accepted-risks)
   apply: each process of the agent user in the sandbox can get the GitHub
   token of a running turn, and a copy works until GitHub expires it.
 - Decision: Claude pushes with `git`, `gh` and the starter's own token,
@@ -112,7 +112,7 @@ with `git` and `gh` in its branch sandbox.
   message. Mokly cuts the title to 256 characters, GitHub's limit of a title.
 - Mokly gets the member's user token from the
   [model gateway](./model-gateway.md#github-logins), as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
   say for a request of the backend outside a turn. The gateway refreshes the
   token under the same rotation as the Git requests of a turn.
 - Decision: the token comes through the gateway, rather than through a

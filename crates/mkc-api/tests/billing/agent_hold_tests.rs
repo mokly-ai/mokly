@@ -1,5 +1,6 @@
 //! Holds of Mokly credits against the migrated Postgres store: parallel holds
-//! of one payer, a spent pool, and the expiry of a hold.
+//! of one payer, holds that end early, separate trial and pool credits, a
+//! spent pool, and the expiry of a hold.
 
 use std::sync::{Arc, Barrier};
 use std::thread;
@@ -15,8 +16,6 @@ use uuid::Uuid;
 
 use super::agent_usage_support::{Ledger, model, time, verified_policy};
 
-/// One editor's Team credits, 8 US dollars, in nanocents.
-const TEAM_POOL: i64 = 800_000_000_000;
 /// A new account's trial credit, 5 US dollars, in nanocents.
 const TRIAL: i64 = 500_000_000_000;
 /// The largest cost of each request of these tests, 3 US dollars.
@@ -33,8 +32,25 @@ fn request(organization: OrganizationId, payer: UserId, at: DateTime<Utc>) -> Cr
     }
 }
 
+/// A request whose largest cost is `dollars` US dollars.
+fn costing(dollars: i64, organization: OrganizationId, payer: UserId) -> CreditHoldRequest {
+    CreditHoldRequest {
+        largest_cost_nanocents: dollars * 100_000_000_000,
+        ..request(organization, payer, time(6))
+    }
+}
+
 fn hold(db: &Ledger, policy: &DatabaseEntitlements, request: &CreditHoldRequest) -> CreditHold {
     db.transaction(|queries| policy.hold_mokly_credits(queries, request).unwrap())
+}
+
+/// End the hold of `request`, as the end of a failed answer does.
+fn end(db: &Ledger, request: &CreditHoldRequest) {
+    db.transaction(|queries| {
+        queries
+            .delete_agent_credit_hold(request.request_id)
+            .unwrap()
+    });
 }
 
 /// Run one hold of each request at once, each in its own transaction.
@@ -78,7 +94,7 @@ fn hold_at_once(
 }
 
 #[test]
-fn parallel_holds_of_one_team_take_the_credits_that_are_left_and_no_more() {
+fn parallel_holds_of_one_team_start_only_while_a_credit_is_left() {
     let Some(db) = Ledger::open() else { return };
     let (team, payer) = db.workspace(Plan::Team);
     let policy = Arc::new(verified_policy());
@@ -86,16 +102,56 @@ fn parallel_holds_of_one_team_take_the_credits_that_are_left_and_no_more() {
 
     let outcomes = hold_at_once(&db.store, &policy, requests);
 
-    // 8 dollars hold 3, 3 and the last 2, so only the last request can run
-    // past the pool, by at most 1 dollar; the other two wait.
+    // Of 8 dollars, the third hold of 3 starts while 2 dollars are left, so
+    // the three pass the pool by 1 dollar, less than one request; the other
+    // two wait.
     assert_eq!(
         outcomes,
         [
             CreditHold::Held(LARGEST),
             CreditHold::Held(LARGEST),
-            CreditHold::Held(TEAM_POOL - 2 * LARGEST),
+            CreditHold::Held(LARGEST),
             CreditHold::Busy,
             CreditHold::Busy,
+        ]
+    );
+}
+
+#[test]
+fn a_hold_that_ends_early_lets_no_second_request_past_the_credits() {
+    let Some(db) = Ledger::open() else { return };
+    let (team, payer) = db.workspace(Plan::Team);
+    let policy = verified_policy();
+    let small = costing(3, team, payer);
+    let large = costing(20, team, payer);
+    let second_large = costing(20, team, payer);
+    let fitting = costing(2, team, payer);
+
+    let held_small = hold(&db, &policy, &small);
+    let held_large = hold(&db, &policy, &large);
+    end(&db, &small);
+    let waiting_large = hold(&db, &policy, &second_large);
+    let waiting_fit = hold(&db, &policy, &fitting);
+    end(&db, &large);
+    let after_end = hold(&db, &policy, &second_large);
+
+    // The large request starts while 5 of the 8 dollars are left, and its
+    // hold keeps its whole cost of 20 dollars after the small one ends. So
+    // nothing else starts until it ends.
+    assert_eq!(
+        [
+            held_small,
+            held_large,
+            waiting_large,
+            waiting_fit,
+            after_end
+        ],
+        [
+            CreditHold::Held(LARGEST),
+            CreditHold::Held(2_000_000_000_000),
+            CreditHold::Busy,
+            CreditHold::Busy,
+            CreditHold::Held(2_000_000_000_000),
         ]
     );
 }
@@ -108,12 +164,13 @@ fn a_trial_hold_counts_in_each_free_workspace_of_its_payer() {
     db.member(second, payer, Role::Member);
     let policy = verified_policy();
 
-    let held = hold(&db, &policy, &request(first, payer, time(6)));
-    let capped = hold(&db, &policy, &request(second, payer, time(6)));
+    let first_hold = hold(&db, &policy, &request(first, payer, time(6)));
+    let second_hold = hold(&db, &policy, &request(second, payer, time(6)));
     let waiting = hold(&db, &policy, &request(first, payer, time(6)));
 
-    assert_eq!(held, CreditHold::Held(LARGEST));
-    assert_eq!(capped, CreditHold::Held(TRIAL - LARGEST));
+    // The second hold starts while 2 of the 5 dollars are left.
+    assert_eq!(first_hold, CreditHold::Held(LARGEST));
+    assert_eq!(second_hold, CreditHold::Held(LARGEST));
     assert_eq!(waiting, CreditHold::Busy);
 }
 
@@ -127,7 +184,9 @@ fn a_members_trial_holds_and_team_holds_take_separate_credits() {
     let mut whole_trial = request(free, member, time(6));
     whole_trial.largest_cost_nanocents = TRIAL;
 
-    let on_team = hold(&db, &policy, &request(team, member, time(6)));
+    let whole_team_pool = costing(16, team, member);
+
+    let on_team = hold(&db, &policy, &whole_team_pool);
     let on_trial = hold(&db, &policy, &whole_trial);
     db.transaction(|queries| {
         let mut workspace = queries.organization(free).unwrap().unwrap();
@@ -136,13 +195,17 @@ fn a_members_trial_holds_and_team_holds_take_separate_credits() {
         queries.save_organization(&workspace).unwrap();
     });
     whole_trial.request_id = Uuid::now_v7();
-    let after_upgrade = hold(&db, &policy, &whole_trial);
+    let first_on_new_pool = hold(&db, &policy, &whole_trial);
+    whole_trial.request_id = Uuid::now_v7();
+    let second_on_new_pool = hold(&db, &policy, &whole_trial);
 
-    // The Team hold leaves the member's trial credit whole, and after the
-    // upgrade the trial hold leaves the new pool of 8 dollars whole.
-    assert_eq!(on_team, CreditHold::Held(LARGEST));
+    // The Team hold of 16 dollars leaves the member's trial credit whole.
+    // After the upgrade, the trial hold of 5 dollars leaves the new pool of 8
+    // dollars whole, so a second request starts while 3 dollars are left.
+    assert_eq!(on_team, CreditHold::Held(2 * 800_000_000_000));
     assert_eq!(on_trial, CreditHold::Held(TRIAL));
-    assert_eq!(after_upgrade, CreditHold::Held(TRIAL));
+    assert_eq!(first_on_new_pool, CreditHold::Held(TRIAL));
+    assert_eq!(second_on_new_pool, CreditHold::Held(TRIAL));
 }
 
 #[test]
