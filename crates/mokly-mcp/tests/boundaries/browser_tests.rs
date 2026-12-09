@@ -8,7 +8,8 @@ use std::ffi::OsString;
 
 use mokly_mcp::browser::{BrowserCapture, ServerProcess};
 
-use super::fake_browser::{Ending, FakeBrowser, LAST_LINE, request, server};
+use super::endings::{Ending, LAST_LINE};
+use super::fake_browser::{FakeBrowser, request, server};
 
 #[tokio::test]
 async fn a_browser_that_stops_early_gives_its_last_error_line_and_leaves_nothing() {

@@ -62,6 +62,7 @@ async fn at_most_two_pictures_run_at_a_time_and_a_later_call_waits() {
                             width: 390,
                             height: 844,
                             cut: false,
+                            serve_only: false,
                         })
                     })
                 })),

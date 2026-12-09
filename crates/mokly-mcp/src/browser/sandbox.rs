@@ -8,12 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_platform::processes::ProcessGroups;
 use serde::de::IgnoredAny;
+use url::Url;
 
 use super::capture::{CaptureError, ServerProcess};
 use super::cdp::CdpError;
 use super::commands::Command;
 use super::environment::browser_environment;
-use super::launch::{self, Sandbox, Started};
+use super::launch::{self, Started};
+use super::switches::Sandbox;
 
 /// The cause of the warning when the server runs as root.
 const AS_ROOT: &str = "the server runs as root";
@@ -53,7 +55,8 @@ impl Launcher {
         }
     }
 
-    /// Start a browser that has answered its first DevTools command.
+    /// Start a browser for the picture of `document` that has answered its
+    /// first DevTools command.
     ///
     /// The browser starts in the sandbox, unless the server runs as root or
     /// the sandbox is off for the run. When a browser in the sandbox stops
@@ -61,15 +64,20 @@ impl Launcher {
     /// When that one answers, the sandbox is off for the rest of the run, and
     /// the server writes one warning with the cause. When it stops too, the
     /// picture fails with its error line, and the next picture tries the
-    /// sandbox again.
-    pub(super) async fn start(&self, program: &Path) -> Result<Started, CaptureError> {
+    /// sandbox again. A browser without the sandbox reaches only the origin
+    /// of `document`.
+    pub(super) async fn start(
+        &self,
+        program: &Path,
+        document: &Url,
+    ) -> Result<Started, CaptureError> {
         let sandbox = self.sandbox();
-        let cause = match self.answer(program, sandbox).await? {
+        let cause = match self.answer(program, sandbox, document).await? {
             Start::Answered(started) => return Ok(*started),
             Start::Stopped(line) if sandbox == Sandbox::On => line,
             Start::Stopped(line) => return Err(stopped(program, line)),
         };
-        match self.answer(program, Sandbox::Off).await? {
+        match self.answer(program, Sandbox::Off, document).await? {
             Start::Answered(started) => {
                 self.turn_off(cause.as_deref().unwrap_or(STOPPED));
                 Ok(*started)
@@ -99,15 +107,25 @@ impl Launcher {
         }
     }
 
-    /// Start one browser and send it its first DevTools command.
-    async fn answer(&self, program: &Path, sandbox: Sandbox) -> Result<Start, CaptureError> {
-        let Started { mut cdp, run } =
-            launch::start(program, &self.groups, &self.environment, sandbox)?;
-        match cdp.call::<IgnoredAny>(None, &Command::Version {}).await {
-            Ok(IgnoredAny) => Ok(Start::Answered(Box::new(Started { cdp, run }))),
-            Err(CdpError::Closed) => Ok(Start::Stopped(run.end().await)),
+    /// Start one browser for the picture of `document`, and send it its first
+    /// DevTools command.
+    async fn answer(
+        &self,
+        program: &Path,
+        sandbox: Sandbox,
+        document: &Url,
+    ) -> Result<Start, CaptureError> {
+        let mut started =
+            launch::start(program, &self.groups, &self.environment, sandbox, document)?;
+        match started
+            .cdp
+            .call::<IgnoredAny>(None, &Command::Version {})
+            .await
+        {
+            Ok(IgnoredAny) => Ok(Start::Answered(Box::new(started))),
+            Err(CdpError::Closed) => Ok(Start::Stopped(started.run.end().await)),
             Err(source) => {
-                run.end().await;
+                started.run.end().await;
                 Err(CaptureError::Picture { source })
             }
         }

@@ -11,6 +11,7 @@ mod launch;
 mod lookup;
 mod picture;
 mod sandbox;
+mod switches;
 
 pub use capture::{
     BrowserCapture, CaptureError, ChromiumCapture, Frame, Layout, Picture, PictureRequest,

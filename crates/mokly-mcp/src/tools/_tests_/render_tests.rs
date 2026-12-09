@@ -153,14 +153,14 @@ async fn a_document_that_serve_does_not_give_ends_the_call() {
 #[tokio::test]
 async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
     let framed = Layout::Frame { full_page: false };
-    for (arguments, route, frame, scheme, layout, size, line) in [
+    for (arguments, route, frame, scheme, layout, taken, line) in [
         (
             json!({"path": "shop/cart"}),
             routes::view("shop/cart", Viewport::Mobile, ColorScheme::Light),
             Frame::Mobile,
             ColorScheme::Light,
             framed,
-            (390, 844, false),
+            (390, 844, false, false),
             "shop/cart · Mobile · Light · 390 × 844 · revision 7",
         ),
         (
@@ -169,8 +169,8 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Desktop,
             ColorScheme::Dark,
             Layout::Frame { full_page: true },
-            (1280, 4000, true),
-            "shop/cart · Desktop · Dark · 1280 × 4000 · revision 7 · cut at 4,000 pixels",
+            (1280, 4000, true, true),
+            "shop/cart · Desktop · Dark · 1280 × 4000 · revision 7 · cut at 4,000 pixels · without content from other sites",
         ),
         (
             json!({"path": "kit/button"}),
@@ -178,7 +178,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Desktop,
             ColorScheme::Light,
             Layout::Component,
-            (148, 88, false),
+            (148, 88, false, false),
             "kit/button · Desktop · Light · 148 × 88 · revision 7",
         ),
         (
@@ -187,7 +187,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Desktop,
             ColorScheme::Dark,
             Layout::Component,
-            (4000, 86, true),
+            (4000, 86, true, false),
             "kit/button · Desktop · Dark · 4000 × 86 · revision 7 · cut at 4,000 pixels",
         ),
         (
@@ -196,7 +196,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Mobile,
             ColorScheme::Light,
             framed,
-            (390, 844, false),
+            (390, 844, false, false),
             "guide/start · Mobile · Light · 390 × 844 · revision 7",
         ),
         (
@@ -205,7 +205,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Reading,
             ColorScheme::Light,
             framed,
-            (760, 800, false),
+            (760, 800, false, false),
             "guide/start · Reading · Light · 760 × 800 · revision 7",
         ),
         (
@@ -214,11 +214,11 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             Frame::Reading,
             ColorScheme::Dark,
             framed,
-            (760, 800, false),
-            "guide/notes · Reading · Dark · 760 × 800 · revision 7",
+            (760, 800, false, true),
+            "guide/notes · Reading · Dark · 760 × 800 · revision 7 · without content from other sites",
         ),
     ] {
-        let (width, height, cut) = size;
+        let (width, height, cut, serve_only) = taken;
         let documents = Arc::new(Mutex::new(Vec::new()));
         let requests = Arc::new(Mutex::new(Vec::new()));
         let picture = Picture {
@@ -226,6 +226,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             width,
             height,
             cut,
+            serve_only,
         };
         let tools = tools(
             serve(Ok(200), documents.clone()),

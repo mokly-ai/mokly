@@ -23,6 +23,9 @@ line follows the picture:
 - The line of a component names Desktop.
 - The line ends with " · cut at 4,000 pixels" when the server cut a side of
   the picture.
+- The line ends with " · without content from other sites" when the browser
+  ran without the sandbox of Chromium, as [Browser](#browser) says. This part
+  comes after the cut part.
 
 ## View Choice
 
@@ -134,14 +137,20 @@ the sandbox, the server writes one warning line to standard error:
 with the sandbox. Without an error line, it is "the browser in the sandbox
 stopped before it answered".
 
+A browser without the sandbox loads only the serve origin. Each request to
+another origin fails, also a request to another port or another name of the
+same machine. Such a picture can lack an image, a font or a frame that the
+member's frame shows.
+
 Decision: the sandbox first, because a document can load images, fonts and
 frames from other sites, and the sandbox keeps their parsers away from the
 rights of the server's user. A refusal of the picture without the sandbox was
-rejected, because the sandbox cannot start as root and on many hosts. A
-browser without the sandbox that loads only serve was not chosen, because its
-picture then differs from the member's frame. Decision: a browser that also
-stops without the sandbox turns nothing off, because its cause is not the
-sandbox.
+rejected, because the sandbox cannot start as root and on many hosts.
+Decision: a browser without the sandbox loads only serve, because its
+renderers parse each image, font and frame with the rights of the server's
+user. A picture that shows each site, as the member's frame does, was
+rejected for that reason. Decision: a browser that also stops without the
+sandbox turns nothing off, because its cause is not the sandbox.
 
 The browser gets only the variables of the server's environment that it needs:
 `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`, `XDG_` and

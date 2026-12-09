@@ -7,7 +7,18 @@ import {
   SCRIPTED_SCREEN,
   ScriptedFramesServe,
 } from "./mokly_mcp_frames.js";
-import { McpProcess, pngSize, type ToolResult } from "./mokly_mcp_process.js";
+import { McpProcess } from "./mokly_mcp_process.js";
+import {
+  entries,
+  lineEnd,
+  pictureSize,
+  SERVE_ONLY,
+  text,
+} from "./mokly_mcp_results.js";
+import {
+  NO_SANDBOX_LINE,
+  UnsandboxedBrowser,
+} from "./mokly_mcp_unsandboxed.js";
 import { canvasFrame } from "./workspace_actions.js";
 
 const WELCOME = "example/screens/welcome";
@@ -18,57 +29,25 @@ const TOUR = "example/tour";
 /**
  * Run the steps with a `mokly mcp` process that reads the serve at `origin`,
  * by default the example serve of this worker, and makes its pictures with
- * Playwright's Chromium. The process must exit 0 when its input ends, and
- * write only answers.
+ * `browser`, by default Playwright's Chromium. The process must exit 0 when
+ * its input ends, and write only answers. Give its error output.
  */
 async function withServer(
   steps: (server: McpProcess) => Promise<void>,
   origin = ownExampleServerUrl(),
-): Promise<void> {
+  browser = chromium.executablePath(),
+): Promise<string> {
   if (!origin)
     throw new Error("The browser suite gives this worker no example serve");
-  const server = new McpProcess(origin, chromium.executablePath());
+  const server = new McpProcess(origin, browser);
   try {
     await steps(server);
     expect(await server.close(), server.stderr).toBe(0);
     expect(server.noise).toEqual([]);
+    return server.stderr;
   } finally {
     server.kill();
   }
-}
-
-/** The one text of a tool result. */
-function text(result: ToolResult): string {
-  const texts = result.content.flatMap((part) =>
-    part.type === "text" ? [part.text] : [],
-  );
-  expect(texts).toHaveLength(1);
-  return texts[0] ?? "";
-}
-
-/** The size of the PNG of a picture result, after its checks. */
-function pictureSize(result: ToolResult): { width: number; height: number } {
-  expect(result.isError, text(result)).toBe(false);
-  const [image] = result.content;
-  if (image?.type !== "image")
-    throw new Error("The result starts with no image");
-  expect(image.mimeType).toBe("image/png");
-  return pngSize(image.data);
-}
-
-/** The entries of a `list_entries` result. */
-function entries(result: ToolResult): { path: string }[] {
-  expect(result.isError).toBe(false);
-  const listed: unknown = JSON.parse(text(result));
-  if (typeof listed !== "object" || listed === null || !("entries" in listed))
-    throw new Error("The entry list has no entries");
-  const found: unknown = listed.entries;
-  if (!Array.isArray(found)) throw new Error("The entries are not a list");
-  return found.map((entry: unknown) => {
-    if (typeof entry !== "object" || entry === null || !("path" in entry))
-      throw new Error("An entry has no path");
-    return { ...entry, path: String(entry.path) };
-  });
 }
 
 test("mokly mcp initializes and lists both read-only tools", async () => {
@@ -125,18 +104,23 @@ test("list_entries lists the example entries, and a query narrows them", async (
 });
 
 test("render_entry pictures a screen in the frame of each viewport", async () => {
-  await withServer(async (server) => {
+  let line = "";
+  const stderr = await withServer(async (server) => {
     await server.initialize();
     const [desktop, mobile] = await Promise.all([
       server.call("render_entry", { path: WELCOME, viewport: "desktop" }),
       server.call("render_entry", { path: WELCOME, viewport: "mobile" }),
     ]);
     expect(pictureSize(desktop)).toEqual({ width: 1280, height: 800 });
-    expect(text(desktop)).toMatch(
-      /^example\/screens\/welcome · Desktop · Light · 1280 × 800 · revision \d+$/,
-    );
+    line = text(desktop);
     expect(pictureSize(mobile)).toEqual({ width: 390, height: 844 });
   });
+  expect(line).toMatch(
+    new RegExp(
+      `^${WELCOME} · Desktop · Light · 1280 × 800 · revision \\d+${lineEnd(stderr)}$`,
+      "u",
+    ),
+  );
 });
 
 test("render_entry pictures a component at the size of its frame in the viewer", async ({
@@ -166,40 +150,81 @@ test("render_entry pictures a component at the size of its frame in the viewer",
     .toBe(true);
   const { width, height } = await nominal();
   const size = { width: Math.ceil(width), height: Math.ceil(height) };
-  await withServer(async (server) => {
+  let line = "";
+  const stderr = await withServer(async (server) => {
     await server.initialize();
     const picture = await server.call("render_entry", {
       path: MEMBER,
       colorScheme: "light",
     });
     expect(pictureSize(picture)).toEqual(size);
-    expect(text(picture)).toMatch(
-      new RegExp(
-        `^${MEMBER} · Desktop · Light · ${size.width} × ${size.height} · revision \\d+$`,
-        "u",
-      ),
-    );
+    line = text(picture);
   });
+  expect(line).toMatch(
+    new RegExp(
+      `^${MEMBER} · Desktop · Light · ${size.width} × ${size.height} · revision \\d+${lineEnd(stderr)}$`,
+      "u",
+    ),
+  );
 });
 
 test("render_entry runs no script of the document or of its frames", async () => {
   const frames = await ScriptedFramesServe.start();
   try {
+    let line = "";
     await withServer(async (server) => {
       await server.initialize();
-      pictureSize(
-        await server.call("render_entry", {
-          path: SCRIPTED_SCREEN,
-          viewport: "desktop",
-        }),
-      );
+      const picture = await server.call("render_entry", {
+        path: SCRIPTED_SCREEN,
+        viewport: "desktop",
+      });
+      pictureSize(picture);
+      line = text(picture);
     }, frames.origin);
-    // The frame from another site loaded, and no script asked for its path.
-    expect(frames.requests).toContain("/frame.html");
+    // Where Chromium's sandbox cannot start, such as on a CI runner without
+    // user namespaces, the browser loads only serve, and the line of its
+    // picture says so. So the frame from another site loads only in the
+    // sandbox. In both, no script asks for its path.
+    expect(
+      frames.requests.includes("/frame.html"),
+      frames.requests.join(" "),
+    ).toBe(!line.endsWith(SERVE_ONLY));
     expect(frames.requests.filter((path) => path.startsWith(BEACON))).toEqual(
       [],
     );
   } finally {
+    await frames.close();
+  }
+});
+
+test("render_entry without Chromium's sandbox loads only serve and says so", async () => {
+  const frames = await ScriptedFramesServe.start();
+  const browser = await UnsandboxedBrowser.write(chromium.executablePath());
+  try {
+    const stderr = await withServer(
+      async (server) => {
+        await server.initialize();
+        const picture = await server.call("render_entry", {
+          path: SCRIPTED_SCREEN,
+          viewport: "desktop",
+        });
+        expect(pictureSize(picture)).toEqual({ width: 1280, height: 800 });
+        expect(text(picture)).toBe(
+          `${SCRIPTED_SCREEN} · Desktop · Light · 1280 × 800 · revision 1${SERVE_ONLY}`,
+        );
+      },
+      frames.origin,
+      browser.program,
+    );
+    expect(frames.requests).not.toContain("/frame.html");
+    expect(frames.requests.filter((path) => path.startsWith(BEACON))).toEqual(
+      [],
+    );
+    expect(stderr).toBe(
+      `! The picture browser runs without Chromium's sandbox: ${NO_SANDBOX_LINE}.\n`,
+    );
+  } finally {
+    await browser.remove();
     await frames.close();
   }
 });

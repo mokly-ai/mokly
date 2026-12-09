@@ -2633,10 +2633,7 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     parsers away from the rights of the server's user. Serve runs the
     checkout's code, not content from other sites (finding 2250 and its
     check). Not chosen: a refusal of the picture without the sandbox,
-    because the sandbox cannot start as root and on many hosts. Open: item
-    2279 asks Cal whether a browser without the sandbox blocks other sites,
-    or runs as a separate user as root, in
-    [its follow-up item](./follow-ups/mcp-unsandboxed-browser-loads-other-sites.md).
+    because the sandbox cannot start as root and on many hosts.
   - The browser gets only the variables of the server's environment that it
     needs, such as `HOME`, `PATH` and the locale, font and proxy variables,
     so that content from other sites cannot read a credential of the agent
@@ -2649,6 +2646,24 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     because the server otherwise drops them (finding 2253). The warning of a
     browser without the sandbox is one sentence with its cause, as each
     warning in the list of `mokly-connect.md` is.
+- The orchestrator's call of 2026-12-09 under rule 185, for item 2279 of the
+  review of Milestone 33, which Cal can reverse: a picture browser without
+  Chromium's sandbox loads only the serve origin. Its proxy is a dead address
+  on a privileged loopback port, and only the serve origin bypasses that
+  proxy. The answer line of its picture ends with " · without content from
+  other sites". Reason: a renderer without the sandbox parses each image,
+  font and frame that it loads with the rights of the server's user, and in
+  the branch sandbox that user holds the tokens of the turn. Cost: on a host
+  where the sandbox cannot start, an image, a font or a frame from another
+  site is missing from the picture. Not chosen:
+  - Change nothing, because the exposure then stays on each host where the
+    sandbox cannot start.
+  - A refusal unless a setting allows the browser without the sandbox,
+    because pictures then fail on such a host.
+  - A bound on the age of the Chromium pin of the template, because it
+    protects only the branch sandbox, and only against known bugs.
+  - A separate user as root, because its tests need a root host, and it does
+    nothing for a host where the server does not run as root.
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -5279,6 +5294,9 @@ depend on Mokly and Mokly never depends on the cloud.
         the MCP stdio protocol, `list_entries` and `render_entry`, as the
         design calls of 2026-12-09 say.
         Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
+  - [x] Make a picture browser without Chromium's sandbox load only the
+        serve origin, and say so in the answer line, as the call for item
+        2279 says. Branch: `calummoore/agents-panel-m33-mcp-fallback-serve-only`.
   - [ ] Read serve's build errors as decision 2200 answers. The serve pages
         that the answer can change, `mokly-connect.md`, `mokly-serve-host.md`
         and `mokly-terminal-errors.md`, changed on `origin/main` in #783 and

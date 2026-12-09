@@ -14,65 +14,37 @@ use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree, Unatta
 use tempfile::TempDir;
 use tokio::net::unix::pipe;
 use tokio::task::{self, JoinHandle};
+use url::Url;
 
 use super::capture::CaptureError;
 use super::cdp::Cdp;
 use super::error_output::{error_line, tail};
 use super::frames::MAX_MESSAGE;
+use super::switches::{Sandbox, arguments};
 
 /// The descriptor that the browser reads the commands from.
 const BROWSER_READS: RawFd = 3;
 /// The descriptor that the browser writes the answers and the events to.
 const BROWSER_WRITES: RawFd = 4;
 
-/// The switches of Playwright's default headless Chromium that the picture
-/// needs, after the pipe and the profile folder, except its `--no-sandbox`.
-/// `scriptEnabled=false` turns scripts off in each renderer process from its
-/// start, so a frame in another process, such as a frame from another site or
-/// a sandboxed frame, runs no script either.
-const SWITCHES: [&str; 16] = [
-    "--hide-scrollbars",
-    "--mute-audio",
-    "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4,scriptEnabled=false",
-    "--force-color-profile=srgb",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-networking",
-    "--disable-component-update",
-    "--disable-default-apps",
-    "--disable-dev-shm-usage",
-    "--disable-extensions",
-    "--disable-sync",
-    "--disable-breakpad",
-    "--metrics-recording-only",
-    "--password-store=basic",
-    "--use-mock-keychain",
-];
-
-/// A started browser: its DevTools connection and the guard of its processes.
+/// A started browser: its DevTools connection, the guard of its processes,
+/// and whether it runs in the sandbox of Chromium.
 pub(super) struct Started {
     pub(super) cdp: Cdp,
     pub(super) run: BrowserRun,
-}
-
-/// Whether a browser starts in the sandbox of Chromium.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Sandbox {
-    /// The sandbox of Chromium holds each renderer process.
-    On,
-    /// The browser starts with `--no-sandbox`.
-    Off,
+    pub(super) sandbox: Sandbox,
 }
 
 /// Start `program` in its own process group with a private profile folder,
-/// with only the variables of `environment`.
+/// with only the variables of `environment`, for the picture of `document`.
 pub(super) fn start(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
     environment: &[(OsString, OsString)],
     sandbox: Sandbox,
+    document: &Url,
 ) -> Result<Started, CaptureError> {
-    match spawn(program, groups, environment, sandbox) {
+    match spawn(program, groups, environment, sandbox, document) {
         Ok(started) => Ok(started),
         Err(source) => Err(CaptureError::Start {
             program: program.to_owned(),
@@ -86,6 +58,7 @@ fn spawn(
     groups: &Arc<dyn ProcessGroups>,
     environment: &[(OsString, OsString)],
     sandbox: Sandbox,
+    document: &Url,
 ) -> Result<Started, Box<dyn StdError + Send + Sync>> {
     let profile = tempfile::Builder::new()
         .prefix("mokly-mcp-browser-")
@@ -98,7 +71,7 @@ fn spawn(
     let mut child = {
         let mut command = Command::new(program);
         command
-            .args(arguments(profile.path(), sandbox))
+            .args(arguments(profile.path(), sandbox, document))
             .env_clear()
             .envs(environment.iter().map(|(name, value)| (name, value)))
             .stdin(Stdio::null())
@@ -142,26 +115,8 @@ fn spawn(
     Ok(Started {
         cdp: Cdp::new(Box::new(input), Box::new(output), MAX_MESSAGE),
         run,
+        sandbox,
     })
-}
-
-fn arguments(profile: &Path, sandbox: Sandbox) -> Vec<OsString> {
-    let mut profile_switch = OsString::from("--user-data-dir=");
-    profile_switch.push(profile);
-    let mut arguments: Vec<OsString> = [
-        "--headless",
-        "--remote-debugging-pipe",
-        "--no-startup-window",
-    ]
-    .into_iter()
-    .map(OsString::from)
-    .collect();
-    arguments.push(profile_switch);
-    if sandbox == Sandbox::Off {
-        arguments.push("--no-sandbox".into());
-    }
-    arguments.extend(SWITCHES.into_iter().map(OsString::from));
-    arguments
 }
 
 /// The processes and the profile folder of one browser. Its drop ends them,

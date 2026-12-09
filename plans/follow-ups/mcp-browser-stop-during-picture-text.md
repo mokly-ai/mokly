@@ -25,7 +25,5 @@
 - **Left out:** None.
 - **Wider fix:** None, because one function maps each failure of the picture browser to its text.
 - **Previous examples:** None found.
-- **Related:**
-  - `plans/follow-ups/mcp-unsandboxed-browser-loads-other-sites.md`: the same errors. Both items change the errors that `Launcher::start` and `ChromiumCapture::capture` give, and the error table of the section "Browser" of the pictures page. One branch can change the table for both.
 - **Recommendation:** B. The first command already tells the two cases apart, so the text can say which one happened, and the error line stays.
 - **Action:** decide after merge, because B and C change a tool error text that `docs/protocol/mokly-mcp-pictures.md` states, and B adds the fact "during the picture", so the user decides the change of that stated text.
