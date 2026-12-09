@@ -85,7 +85,9 @@
     `folder-evidence-line-pointers.md` records 70 more in 27 items. Each
     branch that moves lines adds more.
   - `follow-up-protocol-pointers-by-section.md` asks the user for a rule for
-    doc pointers only. Its option D says "Code keeps its path and line".
+    doc pointers. Its option D says "Code keeps its path and line". Its
+    option G, and its recommended option I, also name code by path and
+    symbol with no line, the form of D here.
   - The `testing` skill puts plans under "What never gets a test". Only a
     link check and a drift check of generated files stay. So no test can
     resolve the cited lines of an item.
@@ -94,11 +96,11 @@
     branch above corrected them on 2026-12-09. Five texts in three other
     items stay false, and `follow-up-text-errors-2026-12-03.md` records
     them for a fix:
-    - `vite-items-stale-facts.md:296-299` and
-      `base-sidecar-index-items-stale-facts.md:233-236` say that the
+    - `vite-items-stale-facts.md:296-298` and
+      `base-sidecar-index-items-stale-facts.md:242-244` say that the
       `documentation` skill is the rule in force for code lines that move.
     - `vite-items-stale-facts.md:294-295` and
-      `base-sidecar-index-items-stale-facts.md:231-232` leave out code
+      `base-sidecar-index-items-stale-facts.md:240-241` leave out code
       pointers with no line, because "no open item proposes that
       convention". Option D here proposes it.
     - `closure-read-items-stale-facts.md:235-236` says "For line pointers
@@ -164,8 +166,9 @@
     symbol of B anyway.
   - A wider question in `follow-up-protocol-pointers-by-section.md`: that
     item asks about doc pointers, whose form differs, because a README
-    paragraph has no symbol. One pull request to the skills repository can
-    still carry both rules.
+    paragraph has no symbol. Its option G asks about code pointers too, in
+    the form of D here. One pull request to the skills repository can still
+    carry both rules.
 - **Wider fix:** B. Its symbol is structural for a move inside a file: the
   symbol stays true, and no branch has to remember a step. Its moved-symbol
   search covers a rename and a move to another file, but each branch must
@@ -190,9 +193,10 @@
     Its option B is the form of B here for its own pointers. Its **Wider
     fix** names B here. Neither item waits for the other.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same
-    four places in the shared skills, for doc pointers. One pull request to
-    the skills repository can carry both rules. Neither item waits for the
-    other.
+    four places in the shared skills, for doc pointers. Its option G names
+    code by path and symbol with no line, which is D here and conflicts with
+    B here. One pull request to the skills repository can carry both rules.
+    Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-03.md`: the same false
     texts. It corrects the five texts above. Neither item waits for the
     other.

@@ -27,7 +27,7 @@
   - `detail-view-match-copies.md:11` and `:101`.
   - `pass-holds-head-usage-until-closing.md:46`.
   - `validation-identity-holds-input-lock.md:20`, `:71`, and `:135`.
-  - `follow-up-text-errors-2026-12-03.md:206`.
+  - `follow-up-text-errors-2026-12-03.md:228`.
   - `coalesce-document-composition.md:28`.
   - `sidecar-limit-named-core-count.md:7` and `:47`.
   - `compare-readme-copies-lead-read-rules.md`: its pointer to the section

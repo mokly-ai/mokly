@@ -32,8 +32,8 @@
   - `vite-replaced-settings-act-as-inputs.md:252-253`.
   - `validation-identity-holds-input-lock.md:10-23`.
   - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
-  - `vite-items-stale-facts.md:294-295` and `:296-299`.
-  - `base-sidecar-index-items-stale-facts.md:231-232` and `:233-236`.
+  - `vite-items-stale-facts.md:294-295` and `:296-298`.
+  - `base-sidecar-index-items-stale-facts.md:240-241` and `:242-244`.
   - `closure-read-items-stale-facts.md:235-236`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
@@ -240,12 +240,12 @@
     - Line 97 still says: "The grade is Medium, not the High of the source
       finding." That sentence predates the grade of 2026-12-07.
   - The rule for moved code lines, in three items:
-    - `vite-items-stale-facts.md:296-299` and
-      `base-sidecar-index-items-stale-facts.md:233-236`, in **Wider fix**,
+    - `vite-items-stale-facts.md:296-298` and
+      `base-sidecar-index-items-stale-facts.md:242-244`, in **Wider fix**,
       say that for code lines that move, the `documentation` skill is the
       rule in force.
     - `vite-items-stale-facts.md:294-295` and
-      `base-sidecar-index-items-stale-facts.md:231-232`, in **Left out**,
+      `base-sidecar-index-items-stale-facts.md:240-241`, in **Left out**,
       leave out code pointers with no line, because "no open item proposes
       that convention".
     - `closure-read-items-stale-facts.md:235-236`, in **Wider fix**, says
