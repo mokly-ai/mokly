@@ -11,11 +11,11 @@ use crate::publication_support::fixture_details;
 use super::{DetailEncoder, EncodedDetails};
 
 #[test]
-fn reports_a_detail_size_warning_when_encoding_a_large_screen() {
-    let mut screen = fixture_details().remove("product/browse/home").unwrap();
-    let detail = Arc::make_mut(&mut screen);
-    detail.entry.path = "home".into();
-    detail.details.description = "a".repeat(32 * 1024 * 1024);
+fn reports_the_parent_component_when_a_large_variant_passes_the_limit() {
+    let mut details = fixture_details();
+    let parent = details.remove("components/action").unwrap();
+    let mut variant = details.remove("components/action/default").unwrap();
+    Arc::make_mut(&mut variant).details.description = "a".repeat(32 * 1024 * 1024);
     let reports = Arc::new(Mutex::new(Vec::new()));
     let documents: Arc<dyn Documents> = Arc::new(Unimock::new(
         DocumentsMock::report
@@ -25,13 +25,15 @@ fn reports_a_detail_size_warning_when_encoding_a_large_screen() {
                 move |_, warnings, failed| reports.lock().unwrap().push((warnings.to_vec(), failed))
             })),
     ));
-    EncodedDetails.encode(&mut [screen], &documents).unwrap();
+    EncodedDetails
+        .encode(&mut [parent, variant], &documents)
+        .unwrap();
     assert_eq!(
         *reports.lock().unwrap(),
         [(
             vec![Warning {
                 code: "detail-size",
-                subject: WarningSubject::Entry("home".into()),
+                subject: WarningSubject::Component("components/action".into()),
                 message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
             }],
             false
