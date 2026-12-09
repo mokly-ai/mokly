@@ -36,10 +36,11 @@ contract.
 
 Session hosts use `s-{agent branch ID}` on the same wildcard domain. They
 exchange one-use API grants for partitioned cookies at `POST /_access` and
-check project membership on each screen request. The server finds the
-branch's current online link and streams the replica's response. It uses
-allow lists for request and response fields. Session responses use
-`no-store`, and the session router answers credentialed preflights.
+check project membership on each screen request. The server streams screens
+from the current online link of the branch's unpaused sandbox. It uses allow
+lists for request and response fields and sends only same-origin redirects
+as absolute URLs. The session router refuses service worker scripts, applies
+`no-store` and answers credentialed preflights.
 [Session host](../../docs/protocol/cloud/catalogue-session-host.md) defines these rules.
 
 The frame probe path `mokly-viewer/client/frame-probe.js` is the one

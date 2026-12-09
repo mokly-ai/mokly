@@ -40,8 +40,9 @@ Secret-bearing records have no serialization derives, and every query trait
 has a unimock API for service unit tests.
 
 [`ScreenGrants`](./src/screen_grants.rs) stores one-use grants by digest
-and deletes them on exchange or expiry. It also resolves a session host's
-branch to its project.
+and deletes them on exchange or expiry. Consumption returns the reader ID
+only when the deadline is still in the future after the row lock. The
+trait also resolves a session host's branch to its project.
 
 [`AgentLogins`](./src/agent_logins.rs) exposes metadata-only reads and whole
 sealed credential replacements. Each replacement reserves a new ID. The

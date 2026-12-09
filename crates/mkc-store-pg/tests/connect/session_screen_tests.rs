@@ -1,6 +1,9 @@
 //! Postgres boundaries for session screen grants and replica routing.
 
+use chrono::{DateTime, TimeDelta, Utc};
+use diesel::dsl::sql;
 use diesel::prelude::*;
+use diesel::sql_types::Timestamptz;
 use mkc_db::schema::connect::connect_replicas;
 use mkc_db::schema::screen_grants::screen_grants;
 use mkc_domain::ids::UserId;
@@ -20,10 +23,16 @@ fn screen_grants_delete_only_on_valid_use_or_expiry() {
     let store = store.as_ref();
     let branch = sandbox_branch(SANDBOX);
     let user_id = UserId(Uuid::from_u128(8));
-    let expiry = time("2026-12-04T12:01:00Z");
+    let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
+    let database_now = diesel::select(sql::<Timestamptz>("clock_timestamp()"))
+        .get_result::<DateTime<Utc>>(&mut connection)
+        .unwrap();
+    let expired = database_now - TimeDelta::hours(1);
+    let later = database_now + TimeDelta::hours(1);
     let fresh = "a".repeat(64);
     let expiring = "b".repeat(64);
     let retained = "c".repeat(64);
+    let prunable = "d".repeat(64);
     assert_eq!(
         read(store, |q| q.screen_branch_project(branch)),
         Some(PROJECT)
@@ -38,9 +47,10 @@ fn screen_grants_delete_only_on_valid_use_or_expiry() {
         })
     });
     for (digest, expires_at) in [
-        (&fresh, expiry),
-        (&expiring, expiry),
-        (&retained, time("2026-12-04T12:02:00Z")),
+        (&fresh, later),
+        (&expiring, expired),
+        (&retained, later),
+        (&prunable, expired),
     ] {
         write(store, |q| {
             q.insert_screen_grant(&ScreenGrant {
@@ -52,16 +62,14 @@ fn screen_grants_delete_only_on_valid_use_or_expiry() {
         });
     }
 
-    let consume =
-        |digest: &str, branch, at| write(store, |q| q.consume_screen_grant(digest, branch, at));
+    let consume = |digest: &str, branch| write(store, |q| q.consume_screen_grant(digest, branch));
     let outcomes = [
-        consume(&fresh, Uuid::nil(), now()),
-        consume(&fresh, branch, now()),
-        consume(&fresh, branch, now()),
-        consume(&expiring, branch, expiry),
+        consume(&fresh, Uuid::nil()),
+        consume(&fresh, branch),
+        consume(&fresh, branch),
+        consume(&expiring, branch),
     ];
-    write(store, |q| q.prune_screen_grants(expiry));
-    let mut connection = PgConnection::establish(schema.scoped_url()).unwrap();
+    write(store, |q| q.prune_screen_grants(database_now));
     let remaining = screen_grants::table
         .select(screen_grants::digest)
         .order(screen_grants::digest)
@@ -103,11 +111,17 @@ fn session_screen_route_requires_current_sandbox_link_and_fresh_replica() {
         q.claim_connect_socket(SECOND_LINK, REPLICA, address(), fresh)
     });
     let replacement = route();
+    assert!(write(store, |q| q.pause_agent_branch_sandbox(
+        SANDBOX,
+        fresh,
+        Uuid::from_u128(701)
+    )));
+    let paused = route();
     end_sandbox(store, SANDBOX, fresh);
     let ended = route();
 
     assert_eq!(
-        (offline, online, stale, replaced, replacement, ended),
+        (offline, online, stale, replaced, replacement, paused, ended),
         (
             None,
             Some(SessionScreenRoute {
@@ -120,6 +134,7 @@ fn session_screen_route_requires_current_sandbox_link_and_fresh_replica() {
                 link_id: SECOND_LINK,
                 address: address()
             }),
+            None,
             None,
         )
     );

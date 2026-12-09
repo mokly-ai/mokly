@@ -9,20 +9,39 @@ use axum::response::Response;
 use futures_util::future::BoxFuture;
 use http_body_util::BodyExt;
 use mkc_domain::client_origins::AdmittedOrigins;
+use mkc_session_host::BodyError;
 use mkc_session_host::access::ScreenAccess;
 use mkc_session_host::access_error::AccessError;
 use mkc_session_host::replica_client::ReplicaScreenClient;
 use mkc_session_host::screen_request::ScreenRequest;
-use mokly_link::channel::BodyError;
 
 use crate::error::{Error, ErrorResultExt, Result};
-use crate::http::{Handler, read_grant};
+use crate::http::{Handler, decode_grant, read_grant_bytes};
 use crate::response;
-use crate::routes::SessionBranch;
+use crate::routes::SessionHost;
 use crate::session_response::{self, SCREEN_COOKIE};
 
+const ACCESS_PATH: &str = "/_access";
 const RENDER_PATH: &str = "/mokly-viewer/components/render";
 const RENDER_BODY_LIMIT: usize = 64 * 1024;
+
+pub(crate) fn admits(request: &Request) -> bool {
+    let headers = request.headers();
+    if headers
+        .get_all("service-worker")
+        .iter()
+        .any(|value| value.as_bytes().eq_ignore_ascii_case(b"script"))
+    {
+        return false;
+    }
+    let path = request.uri().path();
+    match *request.method() {
+        Method::OPTIONS => headers.contains_key(header::ACCESS_CONTROL_REQUEST_METHOD),
+        Method::POST => matches!(path, ACCESS_PATH | RENDER_PATH),
+        Method::GET | Method::HEAD => path != ACCESS_PATH,
+        _ => false,
+    }
+}
 
 pub(crate) struct SessionHandler {
     pub(crate) access: Arc<dyn ScreenAccess>,
@@ -43,30 +62,33 @@ impl Handler for SessionHandler {
 
 impl SessionHandler {
     async fn dispatch(&self, request: Request) -> Result<Response> {
-        let branch = request
+        let host = request
             .extensions()
-            .get::<SessionBranch>()
-            .ok_or(Error::NotFound)?
-            .0;
+            .get::<SessionHost>()
+            .ok_or(Error::NotFound)?;
+        let branch = host.branch;
+        let mut request_url = host.origin.clone();
         let (parts, body) = request.into_parts();
         let access = self.access.clone();
-        if parts.uri.path() == "/_access" {
-            let grant = read_grant(&parts, body, &self.origins).await?;
+        if parts.uri.path() == ACCESS_PATH {
+            let bytes = read_grant_bytes(&parts, body, &self.origins).await?;
+            if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) != Some(&b'{') {
+                return Err(Error::InvalidRequest);
+            }
+            let grant = decode_grant(&bytes)?;
             let cookie = tokio::task::spawn_blocking(move || access.exchange(branch, &grant))
                 .await
                 .context("dispatch screen grant exchange")??;
             return session_response::exchanged(&cookie);
         }
 
-        let body = match parts.method {
-            Method::GET | Method::HEAD => body,
-            Method::POST if parts.uri.path() == RENDER_PATH => {
-                match to_bytes(body, RENDER_BODY_LIMIT).await {
-                    Ok(bytes) => Body::from(bytes),
-                    Err(_) => return Err(Error::InvalidRequest),
-                }
+        let body = if parts.method == Method::POST {
+            match to_bytes(body, RENDER_BODY_LIMIT).await {
+                Ok(bytes) => Body::from(bytes),
+                Err(_) => return Err(Error::InvalidRequest),
             }
-            _ => return Err(Error::InvalidRequest),
+        } else {
+            body
         };
         let head = parts.method == Method::HEAD;
         let cookie = screen_cookie(&parts.headers).map(str::to_owned);
@@ -80,6 +102,8 @@ impl SessionHandler {
             Err(error) => return Err(error.into()),
         };
 
+        request_url.set_path(parts.uri.path());
+        request_url.set_query(parts.uri.query());
         let request = Request::from_parts(parts, body)
             .map(|body| body.map_err(BodyError::from).boxed_unsync());
         let request = match ScreenRequest::new(request) {
@@ -91,7 +115,7 @@ impl SessionHandler {
             .send(route.address, route.link_id, request)
             .await
         {
-            Ok(response) => Ok(session_response::from_serve(response, head)),
+            Ok(response) => Ok(session_response::from_serve(response, head, &request_url)),
             Err(_) => Err(Error::Unavailable),
         }
     }

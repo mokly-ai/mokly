@@ -12,6 +12,68 @@ use crate::test_support::{ID, locations};
 use super::session_fixture::{APP, BRANCH, COOKIE, FOREIGN, RENDER, build_router, request};
 
 #[tokio::test]
+async fn session_refuses_unlisted_requests_before_health_and_cors() {
+    let router = build_router(Unimock::new(()), Unimock::new(()));
+    for (method, path, worker_script, preflight) in [
+        (Method::OPTIONS, RENDER, false, false),
+        (Method::POST, "/_health", false, false),
+        (Method::GET, "/_access", false, false),
+        (Method::HEAD, "/_access", false, false),
+        (Method::PUT, RENDER, false, false),
+        (Method::GET, "/_health", true, false),
+        (Method::OPTIONS, RENDER, true, true),
+    ] {
+        for origin in [APP, FOREIGN] {
+            let mut input = request(method.clone(), path)
+                .header(header::ORIGIN, origin)
+                .header("x-request-id", "reader-id");
+            if worker_script {
+                input = input.header("service-worker", "script");
+            }
+            if preflight {
+                input = input.header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST");
+            }
+            let response = router
+                .clone()
+                .oneshot(input.body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(
+                response.status(),
+                StatusCode::BAD_REQUEST,
+                "{method} {path}"
+            );
+            let fields = response.headers();
+            assert_eq!(fields[header::CACHE_CONTROL], "no-store");
+            assert!(fields.contains_key(header::CONTENT_SECURITY_POLICY));
+            assert_eq!(fields[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+            assert_eq!(fields[header::REFERRER_POLICY], "no-referrer");
+            assert!(fields.contains_key("permissions-policy"));
+            assert_eq!(fields[header::VARY], "Origin, Cookie, Accept-Encoding");
+            assert_eq!(fields["x-request-id"], "reader-id");
+            assert_eq!(
+                fields
+                    .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                    .map(|value| value.to_str().unwrap()),
+                (origin == APP).then_some(APP),
+            );
+            assert_eq!(
+                fields
+                    .get(header::ACCESS_CONTROL_ALLOW_CREDENTIALS)
+                    .map(|value| value.to_str().unwrap()),
+                (origin == APP).then_some("true"),
+            );
+            assert_eq!(fields.get(header::SET_COOKIE), None);
+            if method != Method::HEAD {
+                let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+                let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                assert_eq!(body["error"]["reason"], "validation-failed");
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn session_preflight_grants_render_cors_without_changing_publication_preflights() {
     let router = build_router(Unimock::new(()), Unimock::new(()));
     let options = |builder: axum::http::request::Builder, origin| {
@@ -111,6 +173,27 @@ async fn session_exchange_sets_the_partitioned_host_cookie_only_for_the_app() {
         answer.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN),
         None
     );
+}
+
+#[tokio::test]
+async fn session_exchange_refuses_a_json_array_before_consuming_the_grant() {
+    let router = build_router(Unimock::new(()), Unimock::new(()));
+    let response = router
+        .oneshot(
+            request(Method::POST, "/_access")
+                .header(header::ORIGIN, APP)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(r#"["grant"]"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response.headers().get(header::SET_COOKIE), None);
+    assert_eq!(response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], APP);
+    let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["error"]["reason"], "validation-failed");
 }
 
 #[tokio::test]

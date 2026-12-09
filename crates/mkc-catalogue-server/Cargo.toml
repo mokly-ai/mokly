@@ -20,7 +20,6 @@ mkc-file-store-local = { workspace = true }
 mkc-file-store-gcs = { workspace = true }
 mkc-publications = { workspace = true }
 mkc-session-host = { workspace = true }
-mokly-link = { workspace = true }
 mkc-auth = { workspace = true }
 mkc-config = { workspace = true }
 mkc-db = { workspace = true }

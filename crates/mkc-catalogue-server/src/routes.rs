@@ -4,6 +4,7 @@ use axum::http::uri::Authority;
 use mkc_domain::ids::PublicationId;
 use mkc_publications::locations::Locations;
 use percent_encoding::percent_decode_str;
+use url::Url;
 use uuid::Uuid;
 
 use crate::error::{Error, Result};
@@ -15,9 +16,12 @@ pub(crate) enum Host {
     Session(Uuid),
 }
 
-/// Agent branch selected by the outer host router.
-#[derive(Clone, Copy)]
-pub(crate) struct SessionBranch(pub(crate) Uuid);
+/// Branch and validated public origin selected by the outer host router.
+#[derive(Clone)]
+pub(crate) struct SessionHost {
+    pub(crate) branch: Uuid,
+    pub(crate) origin: Url,
+}
 
 pub(crate) fn host(value: &str, locations: &Locations) -> Result<Host> {
     let authority: Authority = match value.parse() {

@@ -177,7 +177,7 @@ impl ConnectSockets for PgQueries<'_> {
              JOIN connect_links AS link
                ON link.sandbox_id = sandbox.id AND link.project_id = sandbox.project_id
              JOIN connect_replicas AS replica ON replica.id = link.replica_id
-             WHERE sandbox.agent_branch_id = $1 AND sandbox.state <> 'ended'
+             WHERE sandbox.agent_branch_id = $1 AND sandbox.unpaused_at IS NOT NULL
                AND link.online AND link.replaced_at IS NULL AND link.ended_at IS NULL
                AND replica.heartbeat_at > $2 AND replica.address IS NOT NULL",
         )

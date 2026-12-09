@@ -3,13 +3,13 @@
 use std::pin::Pin;
 use std::task::{Context, Poll, ready};
 
+use crate::{BodyError, LinkBody};
 use bytes::Bytes;
 use http::header::{self, HeaderName, HeaderValue};
 use http::uri::PathAndQuery;
 use http::{Method, Request, Uri};
 use http_body_util::BodyExt;
 use hyper::body::{Body, Frame, SizeHint};
-use mokly_link::channel::{BodyError, LinkBody};
 use thiserror::Error;
 
 /// Render credential that the session host admits in CORS preflights.

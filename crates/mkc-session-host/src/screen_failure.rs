@@ -1,8 +1,8 @@
 //! Routing failures carried in internal screen responses.
 
+use crate::LinkBody;
 use http::{HeaderValue, Response, StatusCode};
 use http_body_util::{BodyExt, Empty};
-use mokly_link::channel::LinkBody;
 
 use crate::error::ScreenError;
 use crate::wire::ERROR_HEADER;

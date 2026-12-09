@@ -18,7 +18,8 @@ the request fields and wire format with the API.
 The catalogue server uses the same store and signing key for its session
 hosts. The screen access service consumes a grant and issues a signed
 capability for one reader and branch. A verified cookie and current
-project membership allow the service to look up the branch's online route.
+project membership allow the service to look up the online route of the
+branch's unpaused sandbox.
 
 ## Quick Start
 

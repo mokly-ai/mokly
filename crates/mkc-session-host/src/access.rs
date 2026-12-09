@@ -27,7 +27,7 @@ pub trait ScreenAccess: Send + Sync {
 pub struct ScreenAccessService {
     /// Queries and transaction boundary.
     pub store: Arc<dyn Store>,
-    /// Time source for grant, cookie and replica deadlines.
+    /// Time source for cookie and replica deadlines.
     pub runtime: Arc<dyn Runtime>,
     /// Signature and verification for screen-exclusive claims.
     pub capabilities: ScreenCapabilities,
@@ -47,7 +47,7 @@ impl ScreenAccess for ScreenAccessService {
         let mut reader = Err(AccessError::Unauthorized);
         self.store
             .transaction(&mut Callback(&mut |queries| {
-                reader = exchange_grant(queries, branch, &digest, now)?;
+                reader = exchange_grant(queries, branch, &digest)?;
                 Ok(())
             }))
             .context("exchange session screen grant")?;
@@ -81,12 +81,11 @@ fn exchange_grant(
     queries: &mut dyn Queries,
     branch: Uuid,
     digest: &str,
-    now: DateTime<Utc>,
 ) -> error::Result<Result<UserId>> {
     let Some(project) = queries.screen_branch_project(branch)? else {
         return Ok(Err(AccessError::NotFound));
     };
-    let Some(user) = queries.consume_screen_grant(digest, branch, now)? else {
+    let Some(user) = queries.consume_screen_grant(digest, branch)? else {
         return Ok(Err(AccessError::Unauthorized));
     };
     Ok(if member_has_access(queries, project, user)? {

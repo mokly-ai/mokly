@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::body::{Body, to_bytes};
+use axum::body::{Body, Bytes, to_bytes};
 use axum::extract::Request;
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName, Method, header};
@@ -111,11 +111,15 @@ impl Dispatch for CatalogueHandler {
     }
 }
 
-pub(crate) async fn read_grant(
+async fn read_grant(parts: &Parts, body: Body, origins: &AdmittedOrigins) -> Result<String> {
+    decode_grant(&read_grant_bytes(parts, body, origins).await?)
+}
+
+pub(crate) async fn read_grant_bytes(
     parts: &Parts,
     body: Body,
     origins: &AdmittedOrigins,
-) -> Result<String> {
+) -> Result<Bytes> {
     if parts.method != Method::POST
         || parts.uri.query().is_some()
         || text_header(&parts.headers, header::CONTENT_TYPE) != Some("application/json")
@@ -128,11 +132,14 @@ pub(crate) async fn read_grant(
     {
         return Err(Error::Forbidden);
     }
-    let bytes = match tokio::time::timeout(Duration::from_secs(10), to_bytes(body, 1024)).await {
-        Ok(Ok(bytes)) => bytes,
-        _ => return Err(Error::InvalidRequest),
-    };
-    match serde_json::from_slice::<GrantBody>(&bytes) {
+    match tokio::time::timeout(Duration::from_secs(10), to_bytes(body, 1024)).await {
+        Ok(Ok(bytes)) => Ok(bytes),
+        _ => Err(Error::InvalidRequest),
+    }
+}
+
+pub(crate) fn decode_grant(bytes: &[u8]) -> Result<String> {
+    match serde_json::from_slice::<GrantBody>(bytes) {
         Ok(body) => Ok(body.grant),
         Err(_) => Err(Error::InvalidRequest),
     }

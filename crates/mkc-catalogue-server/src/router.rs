@@ -14,11 +14,13 @@ use tower::ServiceExt;
 use tower_http::cors::{AllowCredentials, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
+use url::Url;
 
 use crate::error::{ErrorResultExt, Result};
 use crate::http::Handler;
 use crate::response;
-use crate::routes::{self, Host, SessionBranch};
+use crate::routes::{self, Host, SessionHost};
+use crate::{session_http, session_response};
 
 pub(crate) trait RouterBuilder {
     fn build(&self) -> Result<Router>;
@@ -52,37 +54,54 @@ impl RouterBuilder for RouterFactory {
             .allow_origin(origins.clone())
             .allow_methods([Method::GET, Method::HEAD, Method::POST])
             .expose_headers([request_id.clone()]);
-        let publication = stack(
-            self.handler.clone(),
-            cors.clone()
-                .allow_credentials(true)
-                .allow_headers([header::CONTENT_TYPE, request_id.clone()]),
+        let publication = answer_fields(
+            stack(
+                self.handler.clone(),
+                cors.clone()
+                    .allow_credentials(true)
+                    .allow_headers([header::CONTENT_TYPE, request_id.clone()]),
+            ),
             csp.clone(),
         );
 
         let Some(sessions) = &self.sessions else {
             return Ok(publication);
         };
-        let session = stack(
-            sessions.handler.clone(),
-            cors.allow_credentials(AllowCredentials::predicate(move |origin, _| {
-                origins.contains(origin)
-            }))
-            .allow_headers([header::CONTENT_TYPE, RENDER_TOKEN_HEADER, request_id]),
+        let refusal_origins = origins.clone();
+        let session = session_fields(
+            stack(
+                sessions.handler.clone(),
+                cors.allow_credentials(AllowCredentials::predicate(move |origin, _| {
+                    origins.contains(origin)
+                }))
+                .allow_headers([
+                    header::CONTENT_TYPE,
+                    RENDER_TOKEN_HEADER,
+                    request_id,
+                ]),
+            ),
+            csp.clone(),
+        );
+        let refused = session_fields(
+            Router::new().fallback(move |request: Request| async move {
+                let origin = request
+                    .headers()
+                    .get(header::ORIGIN)
+                    .filter(|origin| refusal_origins.contains(origin));
+                session_response::refused(origin)
+            }),
             csp,
-        )
-        .layer(SetResponseHeaderLayer::overriding(
-            header::CACHE_CONTROL,
-            HeaderValue::from_static("no-store"),
-        ));
+        );
 
         let locations = sessions.locations.clone();
         Ok(Router::new().fallback(move |mut request: Request| {
-            let selected = if let Some(branch) = session_branch(&request, &locations) {
-                request.extensions_mut().insert(branch);
-                session.clone()
-            } else {
-                publication.clone()
+            let selected = match session_host(&request, &locations) {
+                Some(host) if session_http::admits(&request) => {
+                    request.extensions_mut().insert(host);
+                    session.clone()
+                }
+                Some(_) => refused.clone(),
+                None => publication.clone(),
             };
             async move {
                 match selected.oneshot(request).await {
@@ -94,20 +113,20 @@ impl RouterBuilder for RouterFactory {
     }
 }
 
-fn session_branch(request: &Request, locations: &Locations) -> Option<SessionBranch> {
+fn session_host(request: &Request, locations: &Locations) -> Option<SessionHost> {
     let mut hosts = request.headers().get_all(header::HOST).iter();
     let host = hosts.next()?.to_str().ok()?;
     if hosts.next().is_some() {
         return None;
     }
-    match routes::host(host, locations).ok()? {
-        Host::Session(branch) => Some(SessionBranch(branch)),
-        Host::Publication(_) | Host::Branch(_) => None,
-    }
+    let Host::Session(branch) = routes::host(host, locations).ok()? else {
+        return None;
+    };
+    let origin = Url::parse(&format!("{}://{host}", locations.catalogue_scheme)).ok()?;
+    Some(SessionHost { branch, origin })
 }
 
-/// Keep the publication and session router's security fields in the same order.
-fn stack(handler: Arc<dyn Handler>, cors: CorsLayer, csp: HeaderValue) -> Router {
+fn stack(handler: Arc<dyn Handler>, cors: CorsLayer) -> Router {
     Router::new()
         .route(
             "/_health",
@@ -118,6 +137,18 @@ fn stack(handler: Arc<dyn Handler>, cors: CorsLayer, csp: HeaderValue) -> Router
             async move { handler.handle(request).await }
         })
         .layer(cors)
+}
+
+fn session_fields(router: Router, csp: HeaderValue) -> Router {
+    answer_fields(router, csp).layer(SetResponseHeaderLayer::overriding(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    ))
+}
+
+/// Keep the publication and session router's security fields in the same order.
+fn answer_fields(router: Router, csp: HeaderValue) -> Router {
+    router
         .layer(SetResponseHeaderLayer::overriding(
             header::VARY,
             HeaderValue::from_static("Origin, Cookie, Accept-Encoding"),

@@ -8,16 +8,18 @@ use axum::http::{HeaderMap, Method, Response, StatusCode, Uri, header};
 use futures_util::poll;
 use http_body::Frame;
 use http_body_util::{BodyExt, Full, StreamBody};
+use mkc_session_host::LinkBody;
 use mkc_session_host::error::ScreenError;
 use mkc_session_host::replica_client::ReplicaScreenClientMock;
-use mokly_link::channel::LinkBody;
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::wrappers::ReceiverStream;
 use tower::ServiceExt;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::test_support::locations;
+
 use super::session_fixture::{
-    ADDRESS, APP, COOKIE, FOREIGN, LINK, RENDER, authorized, build_router, request,
+    ADDRESS, APP, BRANCH, COOKIE, FOREIGN, LINK, RENDER, authorized, build_router, request,
 };
 
 fn body(bytes: &'static [u8]) -> LinkBody {
@@ -105,7 +107,6 @@ async fn session_proxy_copies_only_allowed_request_and_response_fields() {
         ("etag", r#"W/"screens""#),
         ("last-modified", "Thu, 10 Dec 2026 00:00:00 GMT"),
         ("retry-after", "4"),
-        ("location", "/mokly-viewer/deployment.json"),
         ("cache-control", "no-store"),
         ("x-content-type-options", "nosniff"),
         ("referrer-policy", "no-referrer"),
@@ -118,6 +119,13 @@ async fn session_proxy_copies_only_allowed_request_and_response_fields() {
     ] {
         assert_eq!(fields[name], value, "{name}");
     }
+    assert_eq!(
+        fields[header::LOCATION],
+        format!(
+            "{}/mokly-viewer/deployment.json",
+            locations().session(BRANCH)
+        ),
+    );
     for name in [
         "access-control-allow-origin",
         "access-control-allow-credentials",
@@ -137,7 +145,7 @@ async fn session_proxy_copies_only_allowed_request_and_response_fields() {
 }
 
 #[tokio::test]
-async fn session_proxy_drops_nonlocal_locations_and_preserves_head_status() {
+async fn session_proxy_normalizes_local_locations_and_preserves_head_status() {
     let replica = Unimock::new(
         ReplicaScreenClientMock::send
             .some_call(matching!(_, _, _))
@@ -149,6 +157,9 @@ async fn session_proxy_drops_nonlocal_locations_and_preserves_head_status() {
                         .header(header::LOCATION, "https://other.example/")
                         .header(header::LOCATION, "//other.example/")
                         .header(header::LOCATION, r"/\other.example/")
+                        .header(header::LOCATION, "/\t/other.example/")
+                        .header(header::LOCATION, "/..//other.example/")
+                        .header(header::LOCATION, "worker.js?mode=screen#example")
                         .body(body(b"reply"))
                         .unwrap())
                 })
@@ -158,7 +169,7 @@ async fn session_proxy_drops_nonlocal_locations_and_preserves_head_status() {
     let response = router
         .clone()
         .oneshot(
-            request(Method::HEAD, "/nested/")
+            request(Method::HEAD, "http://127.0.0.1:8080/nested/")
                 .header(header::COOKIE, COOKIE)
                 .body(Body::empty())
                 .unwrap(),
@@ -166,11 +177,50 @@ async fn session_proxy_drops_nonlocal_locations_and_preserves_head_status() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
-    assert_eq!(response.headers().get(header::LOCATION), None);
+    let origin = locations().session(BRANCH);
+    assert_eq!(
+        response
+            .headers()
+            .get_all(header::LOCATION)
+            .iter()
+            .map(|value| value.to_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            format!("{origin}//other.example/"),
+            format!("{origin}/nested/worker.js?mode=screen#example"),
+        ],
+    );
     assert_eq!(response.headers()[header::CONTENT_LENGTH], "5");
     assert_eq!(
         to_bytes(response.into_body(), 1024).await.unwrap(),
         Bytes::new()
+    );
+}
+
+#[tokio::test]
+async fn session_proxy_allows_ordinary_workers() {
+    let replica = Unimock::new(
+        ReplicaScreenClientMock::send
+            .some_call(matching!(&ADDRESS, &LINK, _))
+            .answers(&|_, _, _, request| {
+                assert_eq!(request.path_and_query().as_str(), "/worker.js");
+                Box::pin(async { Ok(Response::new(body(b"script"))) })
+            }),
+    );
+    let response = build_router(authorized(), replica)
+        .oneshot(
+            request(Method::GET, "/worker.js")
+                .header(header::COOKIE, COOKIE)
+                .header("sec-fetch-dest", "worker")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        to_bytes(response.into_body(), 1024).await.unwrap(),
+        "script"
     );
 }
 

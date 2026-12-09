@@ -2,12 +2,12 @@
 
 use std::net::SocketAddr;
 
+use crate::{BodyError, LinkBody};
 use http::Uri;
 use http::header::{HeaderName, HeaderValue};
 use http::uri::PathAndQuery;
 use http_body_util::BodyExt;
 use hyper::body::Incoming;
-use mokly_link::channel::{BodyError, LinkBody};
 use uuid::Uuid;
 
 const LINKS_PREFIX: &str = "/links/";

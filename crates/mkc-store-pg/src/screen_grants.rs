@@ -1,7 +1,9 @@
 //! Store for one-use screen grants.
 
 use chrono::{DateTime, Utc};
+use diesel::dsl::sql;
 use diesel::prelude::*;
+use diesel::sql_types::{Nullable, Uuid as SqlUuid};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_db::schema::screen_grants::screen_grants;
 use mkc_domain::ids::{ProjectId, UserId};
@@ -35,23 +37,20 @@ impl ScreenGrants for PgQueries<'_> {
         Ok(())
     }
 
-    fn consume_screen_grant(
-        &mut self,
-        digest: &str,
-        branch: Uuid,
-        now: DateTime<Utc>,
-    ) -> Result<Option<UserId>> {
+    fn consume_screen_grant(&mut self, digest: &str, branch: Uuid) -> Result<Option<UserId>> {
+        // RETURNING reads the live clock after DELETE acquires the row lock.
         let user = diesel::delete(
             screen_grants::table
                 .find(digest)
-                .filter(screen_grants::agent_branch_id.eq(branch))
-                .filter(screen_grants::expires_at.gt(now)),
+                .filter(screen_grants::agent_branch_id.eq(branch)),
         )
-        .returning(screen_grants::user_id)
-        .get_result::<Uuid>(self.connection)
+        .returning(sql::<Nullable<SqlUuid>>(
+            "CASE WHEN expires_at > clock_timestamp() THEN user_id END",
+        ))
+        .get_result::<Option<Uuid>>(self.connection)
         .optional()
         .context("consume screen grant once")?;
-        Ok(user.map(UserId))
+        Ok(user.flatten().map(UserId))
     }
 
     fn prune_screen_grants(&mut self, now: DateTime<Utc>) -> Result<()> {

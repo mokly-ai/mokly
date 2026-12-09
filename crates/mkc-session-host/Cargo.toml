@@ -12,7 +12,6 @@ internal-error = { workspace = true }
 mkc-auth = { workspace = true }
 mkc-domain = { workspace = true }
 mkc-store-interface = { workspace = true }
-mokly-link = { workspace = true }
 bytes = "1.12.1"
 chrono = "0.4.45"
 futures-util = "0.3.34"

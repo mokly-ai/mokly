@@ -30,10 +30,11 @@ screens.
    is used also when this check refuses its reader.
 4. The host answers 204 with `Cache-Control: no-store` and the screen cookie.
 
-The exchange keeps the input rules of the catalogue exchange in
+The exchange keeps the path, size, timing and origin rules of
 [Private Access](./catalogue-hosting.md#private-access). The path is exact,
-with no query. The body is JSON of at most 1 KiB, received within ten
-seconds. The Origin is an admitted origin.
+with no query. The body is a JSON object of at most 1 KiB, received within
+ten seconds. The Origin is an admitted origin. The host checks the grant
+deadline when it consumes the grant.
 
 The screen cookie is:
 
@@ -60,24 +61,28 @@ address. Safari before 26.2 cannot keep the cookie.
   with the clearing cookie. The clearing cookie has the attributes of the
   screen cookie and `Max-Age=0`.
 - A request for an unknown agent branch gets 404.
-- While the sandbox of the branch has no online link, a request gets 503
-  `unavailable`.
+- A request gets 503 `unavailable` unless an unpaused sandbox has an online
+  link on a replica with an address and a fresh heartbeat.
 
 Decision: the answers of a private catalogue, because the app starts the
 exchange on 401. A paused sandbox gets 503, because a pause is not a refusal.
 
 ## Requests
 
-- The host takes GET and HEAD on every path.
-- The host takes POST only on the
-  [render route](../mokly-component-controls.md#rendering-boundary), with a
-  body of at most 64 KiB.
-- Another method, a POST on another path and a larger body get 400
-  `validation-failed`, as an invalid catalogue request does.
-- The host answers each CORS preflight itself. It admits credentials for the
-  admitted origins only, the app origin and an admitted desktop origin. It
-  admits the request fields `Content-Type` and `X-Mokly-Render-Token`.
-- No preflight reaches the sandbox.
+The host admits these request kinds:
+
+- An OPTIONS preflight with `Access-Control-Request-Method`. The host answers
+  it directly and admits the request fields `Content-Type` and
+  `X-Mokly-Render-Token`.
+- POST to `/_access` for grant exchange.
+- POST to the [render route](../mokly-component-controls.md#rendering-boundary)
+  with a body of at most 64 KiB.
+- GET and HEAD on paths other than `/_access`.
+
+The host answers other request kinds with 400 `validation-failed`. It also
+answers 400 to requests that carry `Service-Worker: script`. This prevents
+screens from registering a service worker on the session origin. Ordinary
+workers stay available.
 
 Every answer to an admitted origin carries that exact origin in
 `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`.
@@ -96,7 +101,9 @@ of serve:
 
 - `Content-Type`, `Content-Encoding`, `Content-Length`, `ETag`,
   `Last-Modified` and `Retry-After`
-- `Location`, when it is a path on the same host
+- `Location`, serialized as an absolute URL if it resolves against the
+  request URL to the same origin. The request URL uses the validated
+  session host and the configured catalogue scheme.
 
 The host adds these fields:
 
@@ -114,10 +121,11 @@ Decision: `no-store`, so that no shared cache keeps a private screen.
 
 ## Deployment
 
-A request for the event stream of serve, `/mokly-viewer/events`, can stay
-open for up to 3,600 seconds in every environment, and no proxy holds back
-its messages. Every other path of the catalogue domain keeps the limit of the
-catalogue's other requests.
+Only the exact event stream path of serve, `/mokly-viewer/events`, gets
+a 3,600-second timeout in every environment. The preview event Ingress
+disables response buffering. Other paths use the 30-second catalogue
+backend timeout in stable environments and the 300-second read timeout of
+the main Ingress in PR previews.
 
 Decision: a route for the path of the event stream alone, rather than a
 longer limit for every catalogue request, so that publication hosts keep

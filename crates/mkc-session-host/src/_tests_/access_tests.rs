@@ -71,11 +71,11 @@ fn exchange_refuses_an_unconsumable_grant_for_its_branch_or_another_branch() {
                     Ok(Some(PROJECT))
                 })),
             ScreenGrantsMock::consume_screen_grant
-                .some_call(matching!(_, _, _))
+                .some_call(matching!(_, _))
                 .answers_arc(Arc::new({
                     let digest = digest.clone();
-                    move |_, seen, audience, at| {
-                        assert_eq!((seen, audience, at), (digest.as_str(), branch, now()));
+                    move |_, seen, audience| {
+                        assert_eq!((seen, audience), (digest.as_str(), branch));
                         Ok(None)
                     }
                 })),
@@ -102,7 +102,7 @@ fn exchange_consumes_the_grant_but_refuses_a_reader_who_lost_membership() {
             .some_call(matching!(&BRANCH))
             .returns(Ok(Some(PROJECT))),
         ScreenGrantsMock::consume_screen_grant
-            .next_call(matching!(_, &BRANCH, _))
+            .next_call(matching!(_, &BRANCH))
             .returns(Ok(Some(USER))),
         ProjectsMock::project
             .next_call(matching!(&PROJECT))
@@ -187,7 +187,7 @@ fn a_valid_grant_yields_a_cookie_that_routes_a_current_reviewer() {
     };
     let queries = Unimock::new((
         ScreenGrantsMock::screen_branch_project.each_call(matching!(&BRANCH)).answers(&|_, _| Ok(Some(PROJECT))),
-        ScreenGrantsMock::consume_screen_grant.some_call(matching!(_, &BRANCH, _)).returns(Ok(Some(USER))),
+        ScreenGrantsMock::consume_screen_grant.some_call(matching!(_, &BRANCH)).returns(Ok(Some(USER))),
         ProjectsMock::project.each_call(matching!(&PROJECT)).answers(&|_, _| Ok(Some(project()))),
         MembersMock::members.each_call(matching!(&WORKSPACE)).answers(&|_, _| Ok(Vec::new())),
         GrantsMock::grants.each_call(matching!(&PROJECT)).answers(&|_, _| Ok(vec![reviewer_grant()])),

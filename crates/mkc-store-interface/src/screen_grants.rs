@@ -25,13 +25,8 @@ pub trait ScreenGrants {
     fn screen_branch_project(&mut self, branch: Uuid) -> Result<Option<ProjectId>>;
     /// Store a grant by digest.
     fn insert_screen_grant(&mut self, grant: &ScreenGrant) -> Result<()>;
-    /// Delete a matching, unexpired grant and return the reader's ID.
-    fn consume_screen_grant(
-        &mut self,
-        digest: &str,
-        branch: Uuid,
-        now: DateTime<Utc>,
-    ) -> Result<Option<UserId>>;
+    /// Delete a matching grant. Return the reader's ID only before its deadline.
+    fn consume_screen_grant(&mut self, digest: &str, branch: Uuid) -> Result<Option<UserId>>;
     /// Delete grants at or past their deadlines.
     fn prune_screen_grants(&mut self, now: DateTime<Utc>) -> Result<()>;
 }

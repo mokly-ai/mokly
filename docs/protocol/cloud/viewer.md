@@ -115,6 +115,8 @@ Publication HTML never comes from the app or API origin. Screen frames use
 catalogue host differs from the app and every other publication. Do not allow
 top navigation, popups, downloads or forms by default. External actions that
 need these capabilities belong in app chrome or a separately authorized flow.
+All sandboxes and revisions of a branch share one session origin, where the
+[session host refuses service worker scripts](./catalogue-session-host.md#requests).
 The app's Content Security Policy names the catalogue domain, which is the
 wildcard `*.<catalogue domain>` of
 [Catalogue hosting](./catalogue-hosting.md#origins-and-routes): `frame-src` for
