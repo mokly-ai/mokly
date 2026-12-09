@@ -7,12 +7,15 @@ import { repositoryRoot } from "../helpers/fixture.js";
 
 import { test } from "./browser_test.js";
 import { registerCanvasCases } from "./design_canvas_cases.js";
-import { designFileUrl } from "./design_fixture.js";
+import { builtCatalogueDelivery, designFileUrl } from "./design_fixture.js";
 import { CATALOGUE_LINKS } from "./design_links_cases.js";
 import { registerSheetPanCases } from "./design_sheet_pan_cases.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
-/** Run the same assertions against each catalogue delivery. */
+/**
+ * Run the same assertions against each catalogue delivery, except the checks
+ * whose result does not depend on the delivery, which Serve alone runs.
+ */
 export function registerDesignPortable() {
   test.beforeEach(({ allowBrowserError, baseURL }) => {
     documentFavicon(allowBrowserError, baseURL!);
@@ -27,7 +30,9 @@ export function registerDesignPortable() {
       ),
     ).href;
   registerCanvasCases(test, design);
-  registerSheetPanCases(test, design);
+  // The pan of a phone's sheet is the documents' own layout, which does not
+  // depend on the delivery, so Serve alone checks it.
+  if (!builtCatalogueDelivery()) registerSheetPanCases(test, design);
 
   test("desktop: the selected catalogue row keeps its full hit area and color as a portable link", async ({
     page,
