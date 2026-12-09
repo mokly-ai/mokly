@@ -1,0 +1,48 @@
+# Merge audit misses lost text of main
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `scripts/audit-merge.sh` of the shared `git-merge` skill, in the shared skills repository `Firna-AI/skills`, outside this repository. The cases are in `crates/mokly-cli/src/_tests_/static_build/mocks.rs`, `crates/mokly-static/src/detail_files.rs`, `crates/mokly-static/src/identity.rs` and `crates/mokly-compare/README.md`.
+- **Reason:** The fix changes the shared skills, which every repository uses, so the user decides.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Merge base:** the last commit that both parents of a merge share. `git merge-base` gives it.
+  - **Remerge diff:** the output of `git show --remerge-diff`. It shows how a merge commit differs from the result that Git would make alone, so each conflict resolution and each edit of a one-sided file shows.
+  - **Merge audit:** the step "After each merge commit" of the `git-merge` skill. Its script `audit-merge.sh` checks that the merge has two parents and prints the list of paths of the remerge diff. The person then reads the remerge diff of each path.
+- **Background:**
+  - The repository rules forbid a removal or an override of functionality on `main` without the user's approval. The `git-commit` skill counts tests, mocks and docs as functionality.
+  - The merge audit prints only the list of paths. It does not say which lines of `main` the merge removed or undid. On a large merge the person reads every path by hand.
+  - The merge of `main` at `585a476ee` on 2026-12-08, into the branch `calummoore/json-optimisation-plan-4bg8`, had a remerge diff of 76 paths. The review of that merge did not see the losses below, and the merge notes do not name them.
+- **Problem:** The merge audit does not show the text of `main` that a merge resolution lost or undid, so a merge can drop it unseen. The one merge `585a476ee` gave three cases, which the fix round of 2026-12-09 restored or fixed:
+  - It lost the head-only check `matching!(_, _, None)` of the static build mocks in `crates/mokly-cli/src/_tests_/static_build/mocks.rs`. On `main`, the head-only `assemble` mock accepted only a call with no base reference. The merge wrote `matching!(_, _, _)`. The line sat inside a conflict block.
+  - It kept two copies of three helpers: `page_index` and `page_detail` in `crates/mokly-static/src/_tests_/identity_tests.rs`, which #744 on `main` had moved to `identity_support.rs`, and `static_result` in both `crates/mokly-cli/src/static_build.rs` and `static_build_stage.rs`. No text of `main` was lost in this case.
+  - It dropped the doc comments of `main` of the static detail writer in `crates/mokly-static/src/detail_files.rs`, on `Encodings`, `Slot`, `State`, `Writes` and `write`, and part of the comment on `finalize` in `crates/mokly-static/src/identity.rs`. It also added back the clause "so a kept base view needs no document restore" to `crates/mokly-compare/README.md`, which #734 on `main` had removed.
+- **Impact if no action:** The next large merge of `main` can drop a check, a doc comment or a removal of `main` again, and only a later review finds it. A lost test check lets a regression pass the gate.
+- **Root question:** How does the author of a merge see each text of `main` that the merge resolution removed or undid, before the push?
+- **Options:**
+  - **A.** Change nothing. The person reads the remerge diff of each path, as the merge audit asks. Cost: on `585a476ee` that reading missed all three cases. Effort: Small.
+  - **B.** Add a rule to the `git-merge` skill: after a merge, read the removed lines of the remerge diff once more, for comments and prose. Cost: it is still a manual read of every path, which missed the cases above. Effort: Small.
+  - **C.** Extend `scripts/audit-merge.sh` of the `git-merge` skill. Effort: Medium.
+    - For each merge, it prints the prose and doc comment lines that the resolution removed.
+    - It also prints the lines that `main` removed since the merge base and that the result still holds.
+    - Read-only scans of `585a476ee`, outside `plans/`, give 33 removed lines in 12 files. These include each lost comment of `detail_files.rs` and `identity.rs`. The other lines are planned word changes. The only line that `main` removed and the result still holds is the README clause of `crates/mokly-compare/README.md`.
+    - It is a report, not a gate. A person still judges each line.
+    - It does not catch the lost mock check, because that line sat inside a conflict block and is code. It does not catch the copied helpers, because no text of `main` was lost.
+    - Cost: it changes the shared skills repository, which every repository uses.
+  - **D.** C, and the report also lists the code lines on the `main` side of each conflict block that the result does not hold. It then also catches the lost `matching!(_, _, None)`. Cost: a merge that changes code on purpose lists many more lines for the person to judge, and the same change of the shared skills. Effort: Medium.
+- **Left out:**
+  - A gate that fails a merge with removed lines of `main`. It cannot tell a planned change from a loss, so a person must still judge each line, and a new gate needs the user for no gain over C.
+  - A check in this repository's `xtask`. The merge procedure lives in the shared `git-merge` skill, so a check here reaches only this repository. C is better on every point.
+  - A check for two copies of one helper after a merge. It is another class. The remerge diff review of the `git-merge` skill covers it, and none of these options do.
+- **Wider fix:** C. It lists each lost or undone line of prose and doc comments of `main` without knowledge of the file or the words. It is a detection fix outside this repository. D widens it to code inside conflict blocks.
+- **Previous examples:**
+  - `plans/follow-ups/docs-merge-removals-await-approval.md`: the two merges of `main` on 2026-10-21 in the old cloud repository dropped edits that `main` had made to docs.
+  - A related case: the merge of `main` at `bb1ff176b` on 2026-12-02 added a skip of the upgrade guide `start/upgrade` to `apps/site/tests/docs_package.test.ts`, which neither parent had. The fix round of 2026-12-09 removed it. C does not catch an added line, but the remerge diff shows it.
+- **Related:**
+  - [docs-merge-removals-await-approval.md](./docs-merge-removals-await-approval.md): the same class, an earlier case. That item asks the user to approve removals that two merges of `main` made. C here would have listed those removed lines at the merge. Neither item waits for the other.
+  - [doc-splits-have-no-removal-audit.md](./doc-splits-have-no-removal-audit.md): the same class in another kind of change. That item asks for a removal audit when text moves between documents. Its Left out says that a tool cannot tell a moved rule from a dropped one, so C here stays a report that a person judges. One answer can cover both, if the user wants one audit for merges and document moves. Neither item waits for the other.
+- **Recommendation:** C. It shows each line of prose and doc comments that a merge lost or undid, at Medium effort, and it would have shown the README clause and every lost comment of `585a476ee`. D also catches a lost code line inside a conflict, but at the cost of many planned code lines in each report.
+- **Action:** ask the user, because C changes the shared skills repository `Firna-AI/skills`, which every repository uses, and no recorded decision covers that change.

@@ -1,0 +1,48 @@
+# No core check binds a historical file to its index
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:**
+  - The core fence: `crates/mokly-model/src/detail_context.rs:81-96`, the function `validate_fence`, which `FamilyValidation::validate_family` calls at `crates/mokly-model/src/family_validation.rs:62-67`.
+  - The viewer's fence of a historical file: `packages/viewer/src/catalogue/detail_fences.ts:68-83`, in `fenceDetail`.
+  - The rules: `docs/protocol/mokly-shell-fences.md:55-58`, and `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content.
+  - The receiver work: step 4 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Reason:** The merge base with `main`, `b561a50c6`, has the same gap, and no receiver runs the core readers yet.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Historical file:** the detail file of a removed entry, a family of one, at `{comparisonUrl}entries/{path}.json` in the comparison generation that the index names. It holds a `snapshotId` and no `revision`.
+  - **Removed record:** the index record of a removed entry, in `removedEntries` of the catalogue index, with its `snapshotId` and the `detailId` of its historical file.
+  - **Fence:** the check that binds one detail file to the installed index, so that a file of another catalogue or build does not show.
+  - **Receiver:** a catalogue service that accepts the uploads of `mokly publish`, such as Mokly Cloud.
+- **Background:**
+  - `docs/protocol/mokly-shell-fences.md:55-58` says: "A historical file is accepted only when its `identity` equals the index, its `path` selects the index's removed record, and its `kind`, `snapshotId` and `detailId` equal that record; it has no `revision`." The viewer applies this rule in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:68-83`. A refused file shows the entry's unavailable state with Try again.
+  - `docs/protocol/mokly-upload-validation.md:103-112` says that a receiver checks the index and every entry detail of the upload, current and removed, with the core's readers. Its decision: the receiver runs these readers, not a second copy of their rules, "because two copies drift, and a viewer then cannot read a catalogue that the receiver accepted." Since 2026-10-10, a cloud requirement says that the cloud never accepts an upload that the viewer refuses.
+  - `validate_fence` at `crates/mokly-model/src/detail_context.rs:81-96` requires the identity and the revision of the index and no snapshot id. So it refuses every historical file. `FamilyValidation::validate_family` and `detail_context::validate_with` call it, so the core checks only current family files against the index.
+  - The structural read `detail_decode::read` at `crates/mokly-model/src/detail_decode.rs:41-90` checks a historical file alone: its path rule, its head, its record table and its entries. It does not read the index. `crates/mokly-model/src/removed_validation.rs` checks the removed records of the index, not their files.
+  - Step 4 of the receiver task reads each historical file with `readers::detail_lenient`, and it says: "Add no rule that the readers do not apply."
+  - `crates/mokly-model/README.md` says that historical callers supply the component schemas of the base catalogue. An upload carries no base catalogue.
+- **Problem:** No core function checks a historical file against its removed index record. So the planned receiver accepts a historical file whose identity, path, kind, snapshot id or detail id differs from its removed record, or that holds a `revision`. The viewer's fence refuses that file.
+- **Impact if no action:** A receiver can publish an upload whose removed entry the viewer cannot open. The viewer shows the unavailable state, and Try again cannot fix it. This breaks the decision of the section Catalogue Content.
+- **Root question:** How does a receiver refuse a historical file that the viewer's fence refuses?
+- **Options:**
+  - **A.** Add one core function to `crates/mokly-model/src/detail_context.rs` that checks a read historical file against the index. It finds the removed record by the file's path and snapshot id. It requires the index identity, no revision, and the record's kind and detail id, as the viewer's fence does. It refuses with `ContractViolation::DetailFence`. Step 4 of the receiver task calls it, and the model README names it. Add one rejecting test for each field. Effort: Small.
+  - **B.** Do A. Also check the historical member against its removed record, as `validate_member_record` at `detail_context.rs:100` does for a current member: the reasons, `before`, the exact views, the view evidence and the schema owner. Leave out each check that needs the component schemas of the base catalogue, because an upload carries none. Cost: the viewer applies only the fence, so B refuses more than the viewer refuses. Effort: Medium.
+  - **C.** Put the check of A into the one core check of a whole upload that option B of `plans/follow-ups/upload-misses-family-files.md` proposes. That check already reads the historical file of each removed record at its path. One call then checks that each file is present, at its path, and bound to its record. Cost: it waits for the answer of that item. Effort: Medium.
+- **Left out:**
+  - Change nothing. It fails the goal, because a receiver then accepts an upload that the viewer refuses.
+  - A copy of the fence in the cloud crate `mkc-mokly-contract`. It breaks the decision of the section Catalogue Content, which stays: the receiver runs the core readers, not a second copy of their rules.
+  - Let the viewer's fence accept such a file. It fails the goal. The section Snapshot Identity of `docs/protocol/mokly-catalogue-serialization.md:60-68` requires a stale or cross-catalogue selection to fail closed rather than retarget content.
+- **Wider fix:** C. One core call checks a whole upload, so a receiver cannot leave out one of its checks. A and B add the missing check but leave each receiver to call it.
+- **Previous examples:**
+  - `plans/follow-ups/rust-readers-accept-position-cycles.md`: the viewer refuses a cycle of record positions that the Rust structural read accepts in a historical file.
+  - `plans/follow-ups/upload-misses-family-files.md`: no receiver rule requires the family file of each family or the historical file of each removed record.
+- **Related:**
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that waits for the answer. Its step 4 reads each historical file with `readers::detail_lenient` only. Under A or B, step 4 also calls the new function. Under C, steps 2 to 5 become the one core call.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file kind, another check. Its left-out approaches name a context check of a historical file against its removed record, and point here. Neither item waits for the other.
+  - [upload-misses-family-files.md](./upload-misses-family-files.md): the same code and a shared wider fix. C here extends its option B, the one core check of a whole upload, so C waits for its answer. Under its option A, step 4 of the receiver task gets its rule, beside the call of A here. The options do not conflict.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): the same rules. It asks for one rejected document for each `ContractViolation`. A here adds a historical case of `ContractViolation::DetailFence`. Neither item waits for the other.
+- **Recommendation:** A. It refuses exactly what the viewer's fence refuses, at Small effort, and it does not wait for another answer. C best protects the codebase, because one call then holds every check of an upload.
+- **Action:** ask the user, because A adds a rejection to the core readers of an upload, and only the user approves a new rejection. The receiver task also says to add no rule that the readers do not apply.

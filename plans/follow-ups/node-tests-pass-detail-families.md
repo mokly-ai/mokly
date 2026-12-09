@@ -1,0 +1,61 @@
+# Node tests pass the detail family by hand
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:**
+  - The two shared test helpers: `currentDetail` at `tests/helpers/detail_files.ts:37-39`, and `builtDetail` at `tests/helpers/static_changes.ts:110-112`. The model for the change: `completed` at `tests/helpers/mokly_serve.ts:163-169`.
+  - The calls that pass a literal family, outside the fix round's edits: `tests/storybook_failures.test.ts:84` and `:123`, `tests/storybook_strict_build.test.ts:77` and `:103`, `tests/sidecar_story_suspense.test.ts:118-122`, and `tests/unsafe_integer_props.test.ts:132`.
+  - The calls that the fix round added or changed, which pass a family from the viewer's builder or a literal: `tests/storybook_renderer_styles.test.ts:227-231`, `tests/static_changes_classification.test.ts:167-171`, and `tests/control_order.test.ts:68-69` and `:75`.
+  - The typed detail addresses that the fix round did not move: `tests/comparison_record_bytes.test.ts:43` and `:67-70`, and `tests/mokly_serve_runtime.test.ts:110` and `:133`.
+  - A test of a test helper: `tests/mokly_serve_readiness.test.ts:14-96`, which tests `completed`.
+- **Reason:** The wider fix changes two shared test helpers and the callers outside the fix round's edits that pass a family, beyond the purpose of the fix round, which applied the direct fix.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Family file:** the one detail file of a current family, a parent entry and its variants, at `mokly-viewer/entries/{parent path}.json`.
+  - **Viewer's builders:** the functions of `@mokly/viewer` that name an entry's detail. `entryDetailRequest` in `packages/viewer/src/catalogue/detail_fences.ts:16` gives the family of an entry, `familyDetailPath` in `packages/viewer/src/catalogue/delivery_paths.ts:31` gives the family file address, `removedEntryDetailPath` at `:39` gives a historical file address, and `detailKey` gives the held-file key.
+  - **Historical file:** the detail file of a removed entry, at `{comparisonUrl}entries/{path}.json` in the comparison generation that the index names.
+- **Background:**
+  - The `testing` skill says: "Read internal paths, file names, URL patterns, and file formats through the product's readers and builders, or through one test helper. Do not copy them into the test as literals."
+  - `currentDetail(root, member, family = member)` reads one member of the family file at `familyDetailPath(family)`. `builtDetail(root, entry, familyPath = entry)` calls it under `mokly-static`. So a caller that reads a variant must pass its parent path as the family.
+  - `completed` in `tests/helpers/mokly_serve.ts` already finds the member's record in the index with `currentEntry`, and takes its family from `entryDetailRequest(record, true).path`.
+  - The fix round applied the direct fix on 2026-12-08. The copies of the detail layout or key in `tests/control_order.test.ts`, `tests/storybook_renderer_styles.test.ts`, `tests/static_changes_classification.test.ts`, `tests/large_render.test.ts`, `tests/helpers/served_design.ts`, `packages/viewer/tests/data_controller_publication.test.ts` and `packages/viewer/tests/frame_generation.test.ts` now use the viewer's builders. The publication test reads the held member with `heldEntryDetail`, so it names neither the family nor the key.
+  - At the base commit `adaad80a8`, seven calls passed a literal family. The fix round changed the call in `storybook_renderer_styles.test.ts` to take the family from `entryDetailRequest`. So six calls in four files still pass a literal family.
+  - `tests/static_changes_state.test.ts:39-43` takes the address from `familyDetailPath(entryDetailRequest(entry, true).path)`, which is the form that the builders give.
+- **Problem:**
+  - Each call that reads a variant restates the family rule: a current variant reads its parent's file. The six calls with a literal family are at the lines that the Location names, for example `currentDetail(output, "Portal/Working", "Portal")` at `tests/storybook_failures.test.ts:123` and `builtDetail(root, entryPath, "Button")` at `tests/storybook_strict_build.test.ts:77`. The fix round's calls pass `entryDetailRequest(entry, true).path` or the literal `"button"`.
+  - Four typed addresses stay outside the builders. `tests/comparison_record_bytes.test.ts:67-70` reads `"mokly-viewer/entries/home.json"`, and its line 43 fetches `` `${index.comparisonUrl}entries/${entry.path}.json` ``. `tests/mokly_serve_runtime.test.ts:110` and `:133` fetch `mokly-viewer/entries/button.json` and `mokly-viewer/entries/home.json`. The base already typed these addresses.
+  - `tests/mokly_serve_readiness.test.ts:14-96` tests the test helper `completed`, and its lines 42 and 82 type the family address `` `/entries/${parent}.json` ``. The `testing` skill lists "The internals of the test harness. A helper is tested through the tests that use it." under "What never gets a test".
+- **Impact if no action:** A change of the family rule or of the file layout must edit each call and each typed address. A missed copy fails loudly with a missing file or a missing member, so the cost is upkeep, not a false pass.
+- **Root question:** How does each Node test reach an entry's detail, in the build output or over Serve, without restating which file serves the entry or where that file lives?
+- **Options:**
+  - **D.** Check the order in `tests/control_order.test.ts` through the viewer's join. Effort: Small.
+    - Add a helper of about ten lines to `tests/helpers/detail_files.ts`. It holds the family file of each record of a built index, with `entryDetailRequest`, `familyDetailPath`, `holdDetail` and `detailKey`.
+    - Build `shellCatalogueModel(index, details)`. Check each entry's `props` value, and `controlEntries` of that value, against the expected order. Read the raw members for the placement checks at lines 76-90 with `heldEntryDetail`. The owner lookup at lines 71-75 and the second file read go.
+    - Since the fix round, the Props target extends the shell model's `VisualProps`, so D passes the `props` value to `controlEntries` with no guard.
+    - Cost: the build test then also covers the viewer's join, which is the path that Props reads. It fixes only one test file, and the other calls keep their family. `plans/follow-ups/props-order-lives-in-two-fields.md` and `plans/follow-ups/story-variants-lose-control-hints.md` edit the same lines.
+  - **E.** Add a local lint rule under `scripts/eslint/` for the Node and viewer tests, outside `tests/browser/`. It refuses a string or template literal whose text names a `.json` file under `entries/`, or that starts with `current:`. Effort: Medium.
+    - `scripts/eslint/no-artifact-path-literals.mjs` already refuses snapshot path literals in production code, and E can follow its form.
+    - Each expected value of a layout or key check takes an inline exemption with its reason, for example `packages/viewer/tests/detail_fences.test.ts:57` and `tests/static_resources.test.ts:255`.
+    - Cost: a new lint needs the user's approval. The rule must know today's text, so a change of the layout also changes the rule.
+  - **F.** Make `currentDetail` and `builtDetail` find the member's record in the built index and take its family from `entryDetailRequest`, as `completed` does. Effort: Medium.
+    - Drop the family argument. No Node test then passes a family: not the six calls with a literal family, and not the fix round's calls.
+    - Move the typed addresses of the Location to the builders: `currentDetail` or `familyDetailPath` for the family files, and `removedEntryDetailPath` for the historical file at `tests/comparison_record_bytes.test.ts:43`.
+    - Remove `tests/mokly_serve_readiness.test.ts` with the steps of `references/removing-tests.md` of the `testing` skill, because it tests the internals of the test harness. First move each assertion that checks the product to a test of its requirement. The tests that call `completed` keep testing it.
+    - Cost: one index read for each call, and the test of each caller to rerun. The build, Serve and Storybook tests that use the helpers are slow to rerun.
+- **Left out:**
+  - Pass the family from `entryDetailRequest` at each call, as the fix round did at three calls. It keeps one builder call at each caller, so each caller still knows that a family exists. F is better on every point.
+  - No change. It fails the goal, because the `testing` rule stays broken at each call and address of the Location.
+  - A product reader of a built directory. Only tests would call it, so the product would keep a path that it never runs, which the `git-commit` skill treats as dead code.
+  - A public export of the builders. It changes no copy, and `plans/follow-ups/viewer-data-hides-detail-paths.md` already asks the user.
+- **Wider fix:** F. It is structural: each Node test passes only the member path, and one helper takes the family from the viewer's builders, so a change of the family rule or the layout edits no test. E is a detection fix, because it must know today's text, and it waits for the user's approval.
+- **Previous examples:** `plans/follow-ups/browser-specs-type-viewer-addresses.md`: the review of pull request #767 found copied addresses in two browser specs, and its fix moved them to the viewer's builders.
+- **Related:**
+  - [browser-specs-type-viewer-addresses.md](./browser-specs-type-viewer-addresses.md): the same cause in the browser specs, with the same builders. Its rule for a read at a typed address also sorts the copies here: each copy here reads content, so each takes the builder. E here covers only the Node and viewer tests. An extension of E to `tests/browser/` waits for option E of that item, which moves the browser specs to the builders. Otherwise neither item waits for the other.
+  - [viewer-data-hides-detail-paths.md](./viewer-data-hides-detail-paths.md): the same code, the same builders. Its option B exports `familyDetailPath` from `@mokly/viewer/data`, so the tests could then import it from that entry point. Neither item waits for the other.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): the same code. Both items edit `tests/control_order.test.ts`. F here changes the `builtDetail` calls at lines 69 and 75, and D there replaces the `controlEntries` call at lines 93-100. Edit the test in one pass when both apply. No options conflict.
+  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): the same code. The owner lookup at `tests/control_order.test.ts:71-75` and the placement checks at `:76-90` restate where a component variant's controls live, which that item asks about. Its answer can change both. F and E change only the read calls there, so they do not wait for that item. D rewrites those lines, so apply D and the fix of that item in one pass when both apply.
+- **Recommendation:** F. It removes the family argument from every Node test at Medium effort, and it needs no new check.
+- **Action:** fix after merge, apply F, because F changes two shared test helpers and the six calls outside the fix round's edits that pass a family.

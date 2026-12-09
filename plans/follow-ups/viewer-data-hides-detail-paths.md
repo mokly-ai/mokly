@@ -33,5 +33,6 @@
   - `plans/follow-ups/cloud-removed-detail-source.md` checks the same `detailUrl` of the cloud app, which option B here changes.
   - `plans/follow-ups/detail-position-error-not-exported.md`: the same entry, under its option D only. That option exports one base class for the public errors of `@mokly/viewer` from `@mokly/viewer/data` too, where B here adds exports. When both apply, make the two edits in one pass.
   - `plans/follow-ups/browser-specs-type-viewer-addresses.md`: the same builders. Its browser specs import `familyDetailPath` and `removedEntryDetailPath` from `packages/viewer/src`, because `@mokly/viewer/data` does not export them. With B here, they can import it from the entry. Neither item waits for the other.
+  - `plans/follow-ups/node-tests-pass-detail-families.md`: the same builders. Its Node test helpers import `familyDetailPath` and `entryDetailRequest` from `packages/viewer/src`. With B here, they can import `familyDetailPath` from `@mokly/viewer/data`. Neither item waits for the other.
 - **Recommendation:** B. The host then uses the rules that the viewer uses.
 - **Action:** ask the user, because B adds exports to the public API of `@mokly/viewer`, which no requirement covers.

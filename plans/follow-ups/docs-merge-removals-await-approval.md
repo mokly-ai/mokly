@@ -26,7 +26,7 @@
 - **Left out:** Restore every dropped edit in the protocol docs. That breaks decision 1, which stays in force.
 - **Wider fix:** None. `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the audit rule for document moves.
 - **Previous examples:** Decision 1 itself approved the same classes of removal for the audited passages.
-- **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md`, same class.
+- **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md`, same class. [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md), same class: it names this item as an earlier case, and its recommended merge audit report would list the lines of `main` that a merge removes, such as the edits here. Neither item waits for the other.
 - **Recommendation:** A. The dropped edits are history, evidence and case lists, the classes that decision 1 removed.
 - **Action:** ask the user, because condition 3 holds: the option concerns the removal of content from `origin/main`.
 

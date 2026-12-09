@@ -7,21 +7,22 @@
   finding 7. Its option B also holds option C of finding 8 of the same
   round, a removed record shape that cannot carry `story`.
 - **Location:**
-  - `crates/mokly-model/src/public_decode/records.rs:39`, `:84`, `:110`, and
-    `:136`, the reject lists of the screen, page, document, and use-case
-    decoders.
+  - `crates/mokly-model/src/public_decode/records.rs:35-42`, `:109-123`,
+    `:135-148`, and `:161-175`, the reject lists of the screen, page,
+    document, and use-case decoders.
   - `crates/mokly-model/src/removed_validation.rs:38`, the check of a removed
     component record.
-  - `crates/mokly-model/src/public_records.rs:119`, the `story` field of
-    `CatalogueComponent`.
+  - `crates/mokly-model/src/public_visual.rs:130`, the `story` field of
+    `CatalogueComponentFields`, which both the current `CatalogueComponent`
+    and the removed `RemovedCatalogueComponent` hold.
   - `crates/mokly-compare/src/projection_removed.rs:34`, where the projection
     of removed records clears `story`.
-  - `packages/viewer/src/shell/selection.ts:167`, where the route reveal reads
+  - `packages/viewer/src/shell/selection.ts:172`, where the route reveal reads
     `story` on any record.
   - `crates/mokly-model/src/_tests_/reader_union_tests.rs:9`, the reader test
     `index_modes_reject_fields_from_other_record_variants`, and
     `crates/mokly-model/src/read_contract.rs:7`, `ContractViolation`.
-- **Reason:** Every option adds a rejection to the version 10 index readers,
+- **Reason:** Every option adds a rejection to the index 11 readers,
   which the always-on rules allow only with the user's approval.
 
 - **Source:** Review.
@@ -51,14 +52,17 @@
     lists of the other kinds do not name `story`. So the strict reader
     rejects it there as an unknown field, and the lenient reader drops it
     without an error.
-  - A removed component record has the same `CatalogueComponent` type, and
-    `removed_validation.rs` does not check `story`. So both readers accept
-    and keep `story` on a removed component.
+  - A removed component record has its own type, `RemovedCatalogueComponent`
+    in `crates/mokly-model/src/public_removed.rs:28`. It holds the same
+    `CatalogueComponentFields` as a current component, `story` included. Its
+    decoder reads them with the same `component` function, at
+    `records.rs:194-198`, and `removed_validation.rs` does not check `story`.
+    So both readers accept and keep `story` on a removed component.
   - Before track G, the strict reader rejected `story` everywhere as an
     unknown field. So only the lenient half of each rejection is new against
     the base branch.
   - The viewer reads `story` on any record that a route resolves. At
-    `selection.ts:167` it passes the record to `searchRow`, which reads
+    `selection.ts:172` it passes the record to `searchRow`, which reads
     `story.name`. So a misplaced `story` can steer the search reveal of a
     route, and a `name` that is not a string makes `rowMatchesQuery` throw.
   - The projection of removed records sets `story` to `None`. On 2026-11-28
@@ -86,15 +90,16 @@
     - Reject `story` on a removed record in `removed_validation.rs`.
     - Add a screen case to `index_modes_reject_fields_from_other_record_variants`,
       and a reader case for a removed component.
-  - **B.** Give a removed component record its own type, with no `story`
-    field. Effort: Large.
+  - **B.** Give the removed component record `RemovedCatalogueComponent` its
+    own fields, with no `story` field. Today it holds the
+    `CatalogueComponentFields` of a current component. Effort: Large.
     - The readers decode a removed record with that type. The record shapes
       then drive the field ownership checks.
     - The projection of removed records builds that type, so it cannot
       publish `story`. The same review proposed this shape for the output of
       removed records too.
-    - Cost: a new public type, its generated TypeScript, and each caller and
-      test that builds a removed record.
+    - Cost: a new public field type, its generated TypeScript, and each
+      caller and test that builds a removed component record.
   - **C.** Give each union decoder one field table that drives both its reads
     and its reject lists. A new field then needs one table edit, which gives
     its read on its own kind and its rejection on the others. Effort:
@@ -115,15 +120,20 @@
 - **Related:**
   - `plans/follow-ups/index-readers-accept-any-story-url.md`: the same decode
     of `story`, and the same kind of decision, a new rejection in the
-    version 9 readers. Answer the two items together.
+    index readers. Answer the two items together.
   - `plans/follow-ups/receiver-read-model-validation.md`: Mokly Cloud runs no
     core reader yet. The rejection of A, B, or C reaches Cloud uploads only
     after that task.
   - `plans/follow-ups/contract-violation-table-test.md`: the same reader
     contract. It asks for one rejected document for each `ContractViolation`,
     so a new variant of A adds a case there.
+  - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
+    the same code and the same wider fix. Its option A removes five moved
+    fields from the reject lists to which A here adds `story`. Its option B
+    is C here, and it waits for the answer here. The two A options do not
+    conflict.
 - **Recommendation:** A. It closes both paths with the reader rules that
   exist, at Small effort. B best protects the format over time, because the
   type then cannot hold the field.
 - **Action:** ask the user, because each option adds a rejection to the
-  version 9 readers, which needs the user's approval.
+  index 11 readers, which needs the user's approval.

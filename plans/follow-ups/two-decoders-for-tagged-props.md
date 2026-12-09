@@ -34,6 +34,7 @@
 - **Related:**
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same class in `crates/mkc-mokly-contract`. Neither fix covers the other.
   - `plans/follow-ups/receiver-read-model-validation.md` and `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: each would make the cloud API decode tagged props with the `mokly-model` readers, so option A then changes code that the cloud runs on every upload.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same class in another crate. The Rust readers and the viewer's decoder of a detail file disagree on which cycles of record positions they refuse. That item names this one as a previous example. The two fixes share no code. Neither item waits for the other.
   - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md): the same tag rules. Its option C adds kinds to the tagged values, which both decoders here implement. The branch that lands second applies the new kinds in the decoder that remains. Neither item waits for the other.
 - **Recommendation:** A. It keeps every result and the generated types and leaves one set of rules to keep. The speed gain is measured on the streaming path only.
 - **Action:** `fix after merge, apply A`, because it changes the derived `Deserialize` of `ComponentWireValue`, which the branch that found it kept out of its scope.

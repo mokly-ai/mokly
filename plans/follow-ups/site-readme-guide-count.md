@@ -1,0 +1,32 @@
+# Site README gives the wrong guide count
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `apps/site/README.md:235-236`, the sentence "The site expects the 34 guides of the workspace `@mokly/mokly` package", in the section Content Boundaries. `apps/site/tests/docs_package.test.ts:18-54`, the `EXPECTED` list, and `:108`, the test "the installed package supplies the exact 35-guide reading order".
+- **Reason:** The merge base with `main`, `b561a50c6`, has the same README text and the same test, and the branch that found the problem did not change the README.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Background:**
+  - The Astro site under `apps/site` renders the guides of the workspace `@mokly/mokly` package as its package-owned docs sections. The site README says what the site expects of those guides.
+  - `apps/site/tests/docs_package.test.ts:18-54` lists the 35 guide ids in reading order in `EXPECTED`. The test at line 108 requires that the installed package supplies exactly these guides, in this order, and no other guide file. `docs/guides` holds 35 guide files.
+  - Commit `e7631becf` of 2026-12-03, "feat(storybook): support Storybook projects and the Vite adapter (#664)", added `authoring/vite` to the list and renamed the test from "34-guide" to "35-guide". It did not change the README.
+- **Problem:** `apps/site/README.md:236` says that the site expects "the 34 guides" of the package, but the site test requires 35. The README count is a hand copy of the length of `EXPECTED`, and it drifted at the last added guide.
+- **Impact if no action:** A reader of the README expects one guide fewer than the test requires. The next added or removed guide can make the copy wrong again.
+- **Root question:** How does the site README say which guides the site expects, and stay true when a guide is added or removed?
+- **Options:**
+  - **A.** Change "34" to "35". The next change of the guide list must edit the README again. Effort: Small.
+  - **B.** Remove the count. Say that the site expects the guides of the workspace `@mokly/mokly` package in the reading order of `EXPECTED` in `apps/site/tests/docs_package.test.ts`, and link the test file. A change of the guide list then needs no README edit. Effort: Small.
+- **Left out:**
+  - A test that compares the README count with the length of `EXPECTED`. The `testing` skill says that doc prose never gets a test.
+  - Change nothing. It fails the goal, because the README then states a wrong count.
+  - Fewer than three approaches are real, because the README either copies the count or does not.
+- **Wider fix:** B. It removes the copy, so a change of the guide list cannot leave the README wrong.
+- **Previous examples:**
+  - `plans/follow-ups/xtask-readme-browser-sidecar-count.md`: `xtask/README.md` gives a sidecar count that differs from the test helper.
+  - `plans/follow-ups/docs-copy-ci-shard-totals.md`: docs copy the CI shard totals by hand, and one copy stayed wrong through two changes.
+- **Related:**
+  - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same file. That item splits `apps/site/README.md` and moves the section Content Boundaries, which holds the sentence here. The branch that lands second edits the sentence at its new place. Neither item waits for the other.
+- **Recommendation:** B. It fixes the count at Small effort and removes the copy that drifted.
+- **Action:** fix after merge, apply B, because the sentence is older than the branch that found it, and that branch did not change the site.

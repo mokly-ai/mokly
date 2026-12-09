@@ -1,0 +1,47 @@
+# Readers skip a component variant's own props
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `crates/mokly-model/src/detail_decode.rs:91-97`, with the filter at line 95, `crates/mokly-model/src/detail_context.rs:140-145`, `crates/mokly-model/README.md:91-98` and `:134-135`, `crates/mokly-model/src/_tests_/family_validation_tests.rs:189-196` and `crates/mokly-model/src/_tests_/detail_head_tests.rs:10`.
+- **Reason:** The recommended option makes the structural readers alone refuse files that they read today, and only the user can approve a new rejection.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`. They decode one detail file and check it without the index.
+  - **Family check:** `FamilyValidation` and `detail_context::validate_member_record` in `mokly-model`. They check a detail file against its index record.
+  - **Head schema:** the `propSchema` that the head of a screen or component family file holds once for the family.
+  - **Owner of the head fields:** a member that `owns_head_fields` at `crates/mokly-model/src/detail_placement.rs:13-15` accepts: each screen member, and the parent of a component family.
+- **Background:**
+  - On `main`, each index record carried its schema, and the index reader checked each variant's props against it, at `public_validation.rs:217-236` of `b561a50c6`.
+  - Index 11 moved the props into the family file, and the head holds the family's schema once.
+  - The structural readers check the props of each owner of the head fields against the head schema, with `PropsSchema`. They skip a component variant, because only an owner gets the validator, at `crates/mokly-model/src/detail_decode.rs:95`.
+  - The family check validates a component variant's props against its parent's schema, at `crates/mokly-model/src/detail_context.rs:140-145`. `crates/mokly-model/README.md:134-135` states this rule.
+  - The fix round already gave that check a test. `UsageSchemas::validate_member` in `crates/mokly-model/src/usage_schemas.rs` now reports `PropsSchema` for such props, as the readers do for every other member and as the index readers of `main` did.
+  - The test `a_family_check_rejects_each_usage_fence_and_member_defect` holds the case at `crates/mokly-model/src/_tests_/family_validation_tests.rs:189-196`. It sets the props of the variant `components/action/default` to `{"label":["boolean",true]}`. Before the fix the case gave `UsageProps`. Without lines 140-145 it gives `Ok`.
+- **Problem:** The family check is the only check of a component variant's own props in a read file. The structural readers check only the entries that own the head fields, at `crates/mokly-model/src/detail_decode.rs:95`. So one rule of a read file has two owners, chosen by the place of the member in its family.
+- **Impact if no action:** A caller that runs only a structural read accepts a component variant whose props break the head schema, and it refuses the same props on a screen member. A later change to the member rules must update both checks, and a missed one drifts.
+- **Root question:** Which check owns the rule that each member of a read family file has props that its family's schema accepts?
+- **Options:**
+  - **A.** Keep the family check as the only check of a component variant's props. The test of the fix round keeps the rule from being removed unseen. Cost: the two owners and the gap of a structural read alone stay. Effort: Small.
+  - **B.** The readers also check each component variant. Remove the owner filter at `crates/mokly-model/src/detail_decode.rs:95`, so that both readers check every member of a screen or component file against the head schema, with `PropsSchema`. Add a reader test. Keep the variant branch of the family check. Cost: the readers refuse files that they read today, and the rule keeps two owners. Effort: Small.
+  - **C.** B, and the readers become the one check of member props in a read file. Effort: Small.
+    - Remove the owner filter at `crates/mokly-model/src/detail_decode.rs:95`. Both readers then check every member of a screen or component file against the head schema, with `PropsSchema`, as the index readers of `main` did.
+    - Move the variant branch of `crates/mokly-model/src/detail_context.rs:140-145` out of the shared `validate_member_record` into the in-memory `validate_with`, the only path without the schema. Give that path its own case.
+    - Move the rule of `crates/mokly-model/README.md:134-135` into the detail validation paragraph at lines 91-98.
+    - Add a component variant case for both readers to `screen_family_compiles_one_schema_and_checks_every_members_props` in `crates/mokly-model/src/_tests_/detail_head_tests.rs:10`. The case of the family test at `family_validation_tests.rs:189-196` moves to that reader test.
+    - A receiver that follows the README example refuses no new upload, because its family check already refuses such a current file. A valid build writes no such file, because the family schema is declared, or inferred from the props of every variant.
+    - Cost: the readers alone then refuse files that they read today.
+- **Left out:**
+  - One refused document for each contract violation, the table test of `plans/follow-ups/contract-violation-table-test.md`. It fails the goal. `UsageProps` and `PropsSchema` each already have a refused document, at `family_validation_tests.rs:162-168` and `detail_head_tests.rs:32`, so that table still passes when the variant branch goes.
+  - A mutation run, options E and F of `plans/follow-ups/contract-violation-table-test.md`. It fails the goal for this case. That item says that a mutation run misses a removed call inside a function that other tests still run, and lines 140-145 are such a call inside `validate_member_record`.
+  - One `mokly-model` resolver that gives a family member its effective schema and controls, which the readers and Serve call. It waits for the answer of `plans/follow-ups/story-variants-lose-control-hints.md`, and C gives the same one reader check now. The resolver can later take over the check of C.
+- **Wider fix:** C. It removes the variant branch for read files, so one reader check runs for every member, and a later change must add a new branch to skip a member. A table of refused documents is no wider fix here, because it still passes when the branch goes.
+- **Previous examples:** `plans/follow-ups/contract-violation-table-test.md` names the family check, which had no refusing test until 2026-12-08, and the duplicate-tag check, which has none.
+- **Related:**
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a detection fix that does not cover this gap. Its table holds one refused document for each contract violation, and it still passes when the variant branch at `crates/mokly-model/src/detail_context.rs:140-145` goes. Neither item waits for the other.
+  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): a shared wider fix. Its option D adds one resolver for the schema and the controls of each family member. A reader check of member props through that resolver also removes the variant branch here. This item does not wait for that answer, because no option there gives a variant its own schema.
+  - [serve-finds-variant-schema-at-parent.md](./serve-finds-variant-schema-at-parent.md): a shared wider fix. Serve finds a component variant's schema at its parent with its own lookup, as the family check does here. A shared resolver would own the same rule for both. Neither item waits for the other.
+- **Recommendation:** C. One reader check then covers every member of a read file at Small effort, and the rule gets one owner, as on `main`.
+- **Action:** ask the user, because under C the structural readers alone refuse files that they read today, and a new rejection needs the user.

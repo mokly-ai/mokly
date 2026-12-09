@@ -1,0 +1,71 @@
+# Storybook variants lose their own control hints
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `crates/mokly-server/src/render_request.rs:110-144`. The cause is at `crates/mokly-model/src/projection_details.rs:103-112` and `crates/mokly-model/src/detail_encoding.rs:192-205`. The viewer reads the parent's controls at `packages/viewer/src/catalogue/shell_model.ts:91-98` and `:145-154`.
+- **Reason:** Every way back either removes a Storybook behaviour that `main` ships, adds a field to entry detail 5 that no requirement covers, or adds a build stop, so the user chooses.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Control hints:** the options, bounds, step, label and help text that a story's composed `argTypes` give a control. `crates/mokly-catalogue/src/provided_entries.rs:61-102` applies them to each entry.
+  - **Story variant:** a story of a Storybook file after the first one. The first story is the parent page of the component, and each later story is a component variant of it.
+  - **Family file:** the one current detail file of a parent and its variants, at `mokly-viewer/entries/{parent path}.json`. Its head holds the fields of the family once.
+  - **Props panel:** Inspect › Props in the viewer, which shows the controls of an entry and sends live edits to Serve.
+- **Background:**
+  - On `main`, each index record carries its own `controls`, also the record of a component variant. Serve checked a live edit against the record of the requested entry, at `crates/mokly-server/src/render_request.rs:107-133` of `main` at `b561a50c6`.
+  - #664 on `main` gives each story variant the hints of its own story. `docs/protocol/mokly-storybook.md:155-157` requires this, also "during live validation". The shipped guide promises it at `docs/guides/authoring/storybook.md:312-314`.
+  - This branch writes the controls once, in the head of the family file. `pending_details` at `crates/mokly-model/src/projection_details.rs:103-112` gives a current component variant no controls. The shared encoder rejects a component variant that has controls, at `crates/mokly-model/src/detail_encoding.rs:192-205`.
+  - Commit `6aae9c8bb` of 2026-12-01 built the rule that a variant holds no controls. #664 merged two days later, when the code already gave each story variant its own hints.
+  - The merge of `main` at `68a6f6904` brought #664 into the branch, and put Storybook entries on family files. No rule and no user answer covers the hints of a story variant. `docs/protocol/mokly-variants.md:165` now says that a variant uses its parent's controls.
+  - Serve now checks a component variant's live edit against its parent's controls, at `crates/mokly-server/src/render_request.rs:110-144`. The Props panel also takes the parent's controls, at `packages/viewer/src/catalogue/shell_model.ts:91-98` and `propsFrom` at `:145-154`.
+  - The user's answer of 2026-11-28 says: "prop schema for components should be in their own component file, avoid duplicating things into multiple files". The option text behind that answer says that a variant holds no controls. The user's words ask only for no copies.
+  - Each variant copies its parent's schema and control order in memory, at `crates/mokly-catalogue/src/prepare_entry.rs:195-198`.
+- **Problem:** A current story variant loses the control hints of its own story. Props shows the options, bounds and labels of the parent page. Serve accepts or rejects a live edit against the parent's bounds and options. A removed story variant keeps its own hints in its historical file. The build still warns against each variant's own bounds.
+- **Screenshot:** Inspect › Props of the `WithoutSize` story variant, in Serve, for a Storybook catalogue made from `tests/fixtures/sidecar/story-controls.stories.tsx`. The box marks the `size` control, whose label is not `Optional size`. The picture showed the `size` control of `WithoutSize` with the parent page's label, although the story sets `WithoutSize.argTypes = { size: { name: "Optional size" } }` at line 20 of that file.
+- **Impact if no action:** Each story variant whose story sets its own `argTypes` shows and checks the wrong controls. An optional field is additive under the same format number, so the options that add a field can still land after entry detail 5 ships.
+- **Root question:** Which control hints does a Storybook story variant use, so that Props, the live checks of Serve, the build warnings and the historical file of a removed variant agree? The question does not presume that the variant keeps its own hints, so A and E answer it too.
+- **Options:**
+  - **A.** Change the Storybook rule: a story variant uses the controls of its parent page. Effort: Small.
+    - Update the Controls section of `docs/protocol/mokly-storybook.md` and the guide lines at `docs/guides/authoring/storybook.md:312-314`.
+    - Check the saved args of variants against the parent's hints in the build warnings.
+    - Cost: this removes a behaviour that `main` ships.
+  - **B.** Give a component variant entry of the family file an optional `controls` field. Write it only when the variant's controls differ from the head's. Effort: Medium.
+    - The Rust readers, `FamilyValidation`, the viewer's decoder and shell model, and `render_request` then use a member's own controls when they exist, else the head's.
+    - Update the entry details, variants and serialization pages, `docs/protocol/mokly-component-controls.md:27-29`, the generated types and the fixtures.
+  - **C.** Write the controls of every component variant in its own entry, as the index did. Readers then need no fallback rule. Cost: every ordinary variant repeats its parent's controls, against the no-copies intent of the user's answer of 2026-11-28. Effort: Medium.
+  - **D.** B, plus one resolver in `mokly-model` that gives a family member its effective prop schema and controls. The Rust readers and `render_request` call it, and the viewer gets one matching function. Effort: Medium.
+  - **E.** A, and a build warning for each story variant whose own `argTypes` give a hint that differs from the parent page's, which A then ignores. Effort: Small.
+    - It works as `storybook-parameter-ignored` does for an ignored `mokly` parameter. The author then learns that Props and Serve use the hints of the parent page.
+    - Like A, it changes the guide lines at `docs/guides/authoring/storybook.md:312-314`.
+    - Cost: `--strict` fails for each stories file that overrides a hint in a later story, and the new warning needs the user's approval.
+  - **F.** B, and no step leaves out a value of a variant unseen. Effort: Medium.
+    - Before the projection leaves out the prop schema and the control order of a current component variant, it compares each with its parent's in the model. When one differs, it fails with the internal `Placement` error.
+    - `Placement` exists for typed fields that a file cannot hold without data loss, at `crates/mokly-model/src/detail_encoding.rs:55-57`. The encoder already refuses such a difference for screen members, at `:192-205`.
+    - B already needs one comparison of the variant's controls with its parent's, and F adds the schema and the order to it. The same check also fits A and E.
+    - Cost: a lookup of the parent for each variant, and a new internal failure. No authored input reaches it today, because each variant copies its parent's schema and order at `crates/mokly-catalogue/src/prepare_entry.rs:195-198`.
+  - **G.** B, and the catalogue model holds the prop schema, the controls and the control order of a family once, on the parent. Effort: Large.
+    - A story variant holds only the controls that its own hints change, as an explicit override, and the projection writes exactly that override.
+    - A variant then cannot hold another schema or order, and the projection has no copy to drop.
+    - Cost: each core reader of a variant's fields, such as the build warnings, the story hints and the historical projection, gets them through the parent, with its tests.
+- **Left out:**
+  - Serve checks against the variant's model controls, and the format stays as it is. It fails the goal, because Props still offers the parent's choices, and Serve then rejects values that Props offers.
+  - One merged set of hints in the head. The options and bounds of two stories can conflict, so one control cannot be right for both.
+  - Change nothing. It fails the goal, because `docs/protocol/mokly-storybook.md:155-157` and `docs/protocol/mokly-variants.md:165` then contradict each other, and the build warns against other bounds than Props shows and Serve checks.
+  - A family file of its own for a story variant with its own hints. B is better on every point. It needs no index field, no second fetch for the parent page that shows its variants, and no exception to the one family file of each parent, which the user chose with the 64 MiB file ceiling.
+  - The controls of a story variant back in its index record, as on `main`. B is better on every point. Props waits for the family file in any case, and the index keeps out the fields that the user's answer of 2026-11-28 moved.
+  - The raw story hints in the family file, which each reader applies. B is better on every point. With overrides of single controls it stores the result in about as many bytes, and the hint rules, such as the select builder of `plans/follow-ups/select-option-builder.md`, stay in the core alone.
+- **Wider fix:** G. The hints vanish in the projection before any reader sees the file, so the resolver of D, which unifies the readers, would not have caught this loss. D stays the wider fix of the reader class of `plans/follow-ups/serve-finds-variant-schema-at-parent.md`. G removes the copies that the projection must drop, so no variant value can vanish when a later field or source changes shape. F is the detection fix of the same class.
+- **Previous examples:**
+  - The design call of the plan `plans/smaller-catalogue-json.md` that moved `controlOrder` into the family file checked that variants share their parent's order. It did not check their controls.
+  - The plan of the earlier research said: "The sidecar adds Storybook `argTypes` to the derived controls, so the read model must carry the result". The projection then dropped that result for story variants.
+- **Related:**
+  - [select-option-builder.md](./select-option-builder.md): the same code at `crates/mokly-catalogue/src/provided_entries.rs:72-85`. Under B, D, F or G here, its builder also makes the select of each story variant. Neither item waits for the other.
+  - [serve-finds-variant-schema-at-parent.md](./serve-finds-variant-schema-at-parent.md): the same code, a shared wider fix, and work that waits for this answer. The wider fix of Serve's variant lookup, a resolver or the schema fields on each member, follows the rule that this answer chooses. Under B, D, F or G, its test also needs a story variant whose own controls differ, because no other test then covers the new fallback of Serve.
+  - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): the same code, the member loop at `crates/mokly-model/src/detail_decode.rs:91-97`. A reader check of member props through the resolver of D here would also remove the variant branch of the family check, as that item's recommendation does without a resolver. That item does not wait for this one, because no option here gives a variant its own schema.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): the same code, `propsFrom` at `packages/viewer/src/catalogue/shell_model.ts:145-154`. No conflict, because `VisualProps` keeps its four fields under every option.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md): the same guide section. That item corrects the sentence at `docs/guides/authoring/storybook.md:309-310`, just before the lines 312-314 that A and E change. One pass can make both edits. The options do not conflict.
+  - [node-tests-pass-detail-families.md](./node-tests-pass-detail-families.md): the same code. The owner lookup at `tests/control_order.test.ts:71-75` and the placement checks at `:76-90` restate where a component variant's controls live, so the answer here can change both. Its options E and F change only the read calls there and do not wait. Its option D rewrites those lines, so apply it and the fix here in one pass when both apply.
+- **Recommendation:** F. F keeps the per-story hints that `main` ships, that `docs/protocol/mokly-storybook.md:155-157` requires and that the guide promises, as B does, and at the same Medium effort it makes a later variant value that the file cannot hold stop the build instead of vanishing. G best protects the codebase, at a Large cost.
+- **Action:** ask the user, because every option either removes a Storybook behaviour that `main` ships, adds a field to entry detail 5 that no requirement covers, or adds a build stop.

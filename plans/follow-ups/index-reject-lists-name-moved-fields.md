@@ -1,0 +1,42 @@
+# Index reject lists name fields that index 11 moved
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `crates/mokly-model/src/public_decode/records.rs:39-40`, `:56-57`, `:111-113`, `:121`, `:136-138`, `:146`, `:163-165` and `:173-174`, the five moved names in the reject lists of the screen, component, page, document and use-case decoders. `crates/mokly-model/src/_tests_/reader_union_tests.rs:20-21`, two rows of the test `index_modes_reject_fields_from_other_record_variants`. `crates/mokly-model/src/_tests_/reader_lenient_tests.rs:10`, the test `lenient_index_ignores_additive_fields_at_every_record_depth`.
+- **Reason:** The lenient reader refuses only a hand-made index today, and no receiver runs it yet, so the fix can wait for a later branch. It must land before the receiver task of `plans/follow-ups/receiver-read-model-validation.md`, or with it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Reject list:** the fields that a record decoder of `crates/mokly-model/src/public_decode/records.rs` refuses, because they belong to another record kind. The decoder calls `raw.reject(&[...])` with the list.
+  - **Strict reader:** `readers::index` in `crates/mokly-model/src/readers.rs:54`. It refuses every unknown field with `ContractViolation::UnknownField`, at `readers.rs:176-181`.
+  - **Lenient reader:** `readers::index_lenient` in `crates/mokly-model/src/readers.rs:60`. A receiver of uploads runs it. It ignores unknown fields, but it refuses a field of a reject list.
+- **Background:**
+  - Each index record decoder refuses the fields of the other record kinds. Both index readers apply these lists, the lenient reader included.
+  - The removed records use the same lists. A removed screen and a removed component read their fields with the same `screen` and `component` functions, at `records.rs:189-198`. A removed page, document and use case use the same decoders, at `records.rs:199-201`.
+  - Index 11 moved `propSchema`, `props` and `controls` to the family file. It moved a page's `documentKey` and a document's `documentKeys` to the detail files. Commit `6aae9c8bb` of 2026-12-01 made the move. It left these lists in the index 10 shape.
+  - The section Versions of `docs/protocol/mokly-catalogue-serialization.md`, at lines 151-154, says that a receiver's check ignores each field that its version does not define. A field that contradicts its own record's kind stays invalid.
+  - The version gate already refuses an index of each earlier version. So only a hand-made index or a newer writer of index 11 can send these five names.
+  - The fix round deleted the unused `CatalogueRecord` decoder, which followed these lists at the end of `records.rs`. The lines of the lists did not move. The same fix round also corrected the model README, which still placed the moved fields in the index.
+- **Problem:** The reject lists of the screen, component, page, document and use-case decoders still name the five moved fields, at the lines that the Location gives. No index 11 record kind defines them. So `readers::index_lenient` refuses a record that carries one, and the test `index_modes_reject_fields_from_other_record_variants` pins two of these cases: `("/documents/0", "props")` and `("/useCases/0", "documentKey")`, at `reader_union_tests.rs:20-21`.
+- **Impact if no action:** A receiver refuses an index that holds one of these names as an additive field. It accepts `propSchema` on a screen, whose list does not name it, but it refuses `propSchema` on a page, so the rule depends on the kind.
+- **Root question:** Which fields must the lenient index reader refuse on each index 11 record?
+- **Options:**
+  - **A.** Remove the five names from the reject lists. Change the two test rows to fields that another index 11 kind defines, such as `steps` on a document and `colorSchemes` on a use case. Add a lenient case that reads a page with `propSchema` and ignores the field. The strict reader still refuses the five names as unknown fields. Effort: Small.
+  - **B.** Use one field table for each record decoder, to drive its reads and its reject list, as option C of `plans/follow-ups/index-readers-accept-misplaced-story.md` proposes. Each list then names exactly the fields of the other kinds. It also adds the `story` rejections that that item waits on. Effort: Medium.
+- **Left out:** More approaches exist, but each one fails a test, so the options stay at two.
+  - Keep the names. It breaks the additive-field rule at `docs/protocol/mokly-catalogue-serialization.md:151-154`, which stays.
+  - Refuse the five names on every kind, so that the rule does not depend on the kind. It breaks the same rule at lines 151-153, and it adds rejections. Only a hand-made index or a newer writer can send these names, and the rule must accept the newer writer.
+  - Remove the placement rule from the lenient reader, so that no list stays. It breaks the rule at lines 153-154, which stays, and the reason of that rule holds.
+  - Make the lists from serialized samples of the record types. Each sample must set each optional field by hand, so a new optional field drifts, as `story` did. B is better on every point, because its table also drives the reads.
+  - A test for the class that compares each list with the kinds. It needs the lists in one table, which is the change of B, and then it only detects what B prevents. A test for the class also needs the user's approval.
+  - A format that puts the fields of each kind under the name of that kind. It needs a new index version and a change to each reader and writer, for the protection that B gives at Medium effort.
+- **Wider fix:** B. It waits for the answer of `plans/follow-ups/index-readers-accept-misplaced-story.md`, whose option C is B here.
+- **Previous examples:** `plans/follow-ups/index-readers-accept-misplaced-story.md`: the same lists miss `story`.
+- **Related:**
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md): the same code and the same wider fix, because its option C is B here, and B waits for its answer. Its option A adds `story` to the lists that A here shortens. The two do not conflict.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that waits. Its step 2 runs `readers::index_lenient` on each upload, and from then on a receiver refuses these five names. So A must land before that task, or with it.
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md): the same cause. The move to index 11 left a moved field in the viewer tests' index edits and in the cloud index corpus too. Its options check only test inputs, so they do not conflict with A, which makes the lenient Rust reader ignore such fields.
+- **Recommendation:** A. It restores the additive-field rule at Small effort, it adds no rejection, and it does not wait for the open `story` decision. Add its lenient case to `lenient_index_ignores_additive_fields_at_every_record_depth`, at `crates/mokly-model/src/_tests_/reader_lenient_tests.rs:10`, which is the existing test of the additive rule, as the `testing` skill asks. That case fails today. B best protects the codebase.
+- **Action:** fix after merge, apply A, because the lenient reader refuses only hand-made indexes, and no receiver runs it yet. A lands before the receiver task of `plans/follow-ups/receiver-read-model-validation.md`, or with it.
