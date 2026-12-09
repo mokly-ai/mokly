@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/ui/src/highlight-label/highlight-label.css:3-5`: `.mbk-highlight-label` sets `pointer-events: auto` on every label.
   - `packages/ui/src/highlight-label/highlight-label.tsx:148` (`interactive`), `:164` (`pointerEvents`), and `:188-192`, where a label with `interactive={false}` draws a `span`.
-  - `packages/viewer/src/viewer/inspection_element_highlight.tsx:137-144`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
+  - `packages/viewer/src/viewer/inspection_element_highlight.tsx:141-148`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx:163`: the workspace's labels that only draw, which pass `pointerEvents: "none"`.
   - `packages/ui/README.md:494-497`: the sentence on `HighlightLabel`.
   - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 135-140: the element highlight rule.

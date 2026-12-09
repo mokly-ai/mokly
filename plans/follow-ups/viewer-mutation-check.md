@@ -140,7 +140,7 @@
       `packages/viewer/src/shell/use_label_measures.ts:129-149`, so that a
       host's layer misses a move of the canvas selection. And a dropped
       `marks` argument in the `frameHighlightMask` call of
-      `packages/viewer/src/viewer/inspection_element_highlight.tsx:128`,
+      `packages/viewer/src/viewer/inspection_element_highlight.tsx:132`,
       which compiles because `clear` is optional.
     - Finding 103: a dropped `focus` in the dependencies of the presentation
       effect of `packages/viewer/src/shell/workspace_inspection.tsx`, and a
