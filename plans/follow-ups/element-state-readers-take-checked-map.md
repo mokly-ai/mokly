@@ -16,7 +16,7 @@
   - `packages/viewer/src/shell/frame_element_session.ts:101-106`,
     `matchesRevision`, which says whether an element session still belongs
     to the frame's usage revision.
-  - `packages/viewer/src/shell/frame_element_details.ts:55-61`,
+  - `packages/viewer/src/shell/frame_element_details.ts:49-55`,
     `checkedElements`, and `:67-76`, `sessionCheckedElements`, which calls
     `checkedElements` with the session's usage and state.
   - The six readers of the raw ready state, under `packages/viewer/src`:
@@ -76,8 +76,8 @@
     `element_box_model.ts:40` and `:49`, and `use_selected_element.ts:64`.
     These call `checkedElements` with a usage and a state that they read
     first: `canvas_hover_targets.ts:197`, `canvas_escape_step.ts:98`,
-    `layers_model.ts:103`, and `elementDetailsLine` at
-    `frame_element_details.ts:83`.
+    `layers_model.ts:98`, and `elementDetailsLine` at
+    `frame_element_details.ts:82`.
   - The decision names six of these readers: the clicks, the hover, Escape,
     the Layers model, the element box, and the element-details line. The
     reader of the selected element at `use_selected_element.ts:64` also

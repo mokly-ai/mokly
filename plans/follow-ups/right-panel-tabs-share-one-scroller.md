@@ -10,7 +10,7 @@
   - `packages/ui/src/panel-tabs/panel-tabs.tsx:161-185`, `PanelTabBody`, the element that holds one tab's content.
   - `docs/mockups/src/screens/product/viewer/published-panel.tsx`, the cloud mockup of the published viewer, which composes `FloatingPanel` with `scroll` and `PanelTabBody`, so option B changes it too.
   - `packages/viewer/src/shell/workspace_inspect.tsx`, where `WorkspaceInspect` scrolls its Selection section to its top on each reveal request, with `scrollToStartWithin` of `packages/viewer/src/shell/scroll_within.ts`, which now finds the details region as the nearest scroller.
-  - `docs/protocol/mokly-component-inspector-design.md:115-116`, the rule that a new selection scrolls the details to Selection.
+  - `docs/protocol/mokly-component-inspector-design.md:117-118`, the rule that a new selection scrolls the details to Selection.
 - **Reason:** The fix changes the scroll model of `FloatingPanel` and of the phone sheet, which the tabs Browse and Changes share.
 
 - **Terms:**

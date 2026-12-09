@@ -5,7 +5,7 @@
 - **Added:** 2026-12-03, from the branch
   `calummoore/element-inspection-mockups-m16-a9kk`: a problem outside the
   scope that the check of finding 17 of its second review found.
-- **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:82-88`
+- **Location:** `docs/protocol/mokly-viewer-selection-presentation.md:84-90`
   (section "Selected Instance") and
   `docs/protocol/mokly-viewer-element-selection.md:139-144` (section
   "Selected Element"), the rules that clear a selection; and the product in
@@ -29,7 +29,7 @@
   - The canvas selection presentation clears a selected instance when its
     frame is replaced, and when the instance leaves its frame's ready usage.
     On a variant set, each of these two clears leaves the instance's frame
-    selected (`docs/protocol/mokly-viewer-selection-presentation.md:82-88`).
+    selected (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`).
   - The element selection page clears an element selection when its frame is
     replaced, when its frame's usage stops being ready, when the frame's map
     is not available, and when a runtime check of its frame fails
@@ -85,7 +85,7 @@
     same reducer. That item was deleted on 2026-12-04, because the pages now
     state its rule: on a variant set, a replacement or an instance that
     leaves the ready usage clears the instance and keeps its frame selected
-    (`docs/protocol/mokly-viewer-selection-presentation.md:82-88`). A here
+    (`docs/protocol/mokly-viewer-selection-presentation.md:84-90`). A here
     adds its rule to the same paragraphs, beside that rule.
   - [The item `control-preview-map-has-no-address.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/control-preview-map-has-no-address.md):
     the same rule text. Cal chose option E there, with the path of its

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-09, from the branch
   `calummoore/element-inspection-layers-tree-m19-igr2`, finding 2 of the
   benchmark of the Layers tree in Milestone 19 of the element inspection plan.
-- **Location:** `packages/viewer/src/shell/layers_rows.ts:137-172`
+- **Location:** `packages/viewer/src/shell/layers_rows.ts:138-173`
   (`layersRows`, which lists every row under an open row) and
   `packages/ui/src/layers-tree/layers-rows.tsx:161-210`, which draws each
   listed row as an `li` of the `role="tree"` list.

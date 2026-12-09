@@ -8,7 +8,7 @@
   fixed the finding itself with its option A.
 - **Location:** `docs/protocol/mokly-format-versions.md:96-118` (Comparison
   Generation Layout), `docs/protocol/mokly-viewer-namespace.md:86-91`
-  (Version Gates), and `docs/guides/start/upgrade.md:379-388`.
+  (Version Gates), and `docs/guides/start/upgrade.md:382-391`.
 - **Reason:** The fix adds a requirement for each later layout change, and no
   recorded user decision covers it.
 
@@ -75,10 +75,10 @@
       `EmbeddedDocuments::contains`, at `:31-33`, then keeps every held
       document.
     - The snapshots of moved, renamed, and removed entries, as
-      `docs/guides/start/upgrade.md:370-374` says.
+      `docs/guides/start/upgrade.md:373-377` says.
   - The first docs of that change said that an earlier viewer fails for
     every comparison. The review corrected that on 2026-12-02.
-    `docs/guides/start/upgrade.md:379-388` now ties the failure to a request
+    `docs/guides/start/upgrade.md:382-391` now ties the failure to a request
     for an omitted snapshot. It names the comparisons that still load, which
     are those of removed components and variants. It tells embedders to
     upgrade `@mokly/viewer` with the CLI.
