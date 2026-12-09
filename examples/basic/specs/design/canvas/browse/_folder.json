@@ -1,0 +1,4 @@
+{
+  "title": "Browse",
+  "order": ["link", "highlight", "variant", "page", "selection"]
+}

@@ -1,0 +1,4 @@
+{
+  "title": "Element selection",
+  "order": ["selected", "hover", "outside", "path", "unavailable"]
+}

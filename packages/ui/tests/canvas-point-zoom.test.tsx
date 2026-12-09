@@ -70,7 +70,7 @@ test("the handle pans the section by a distance and keeps the zoom", () => {
     <CanvasStage canvasRef={laidOut} ref={handle} section={SECTION} />,
   );
   assert.equal(placed(container), "translate(330px, 16px)");
-  act(() => handle.current?.panBy(-30, 40));
+  act(() => handle.current?.panBy(-30, 40, "reader"));
   assert.equal(placed(container), "translate(300px, 56px)");
   assert.equal(zoomText(), "38%");
 });

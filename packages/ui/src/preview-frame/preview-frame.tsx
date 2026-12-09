@@ -71,6 +71,7 @@ export function FrameOutdated() {
 export function PreviewIframe({
   busy = false,
   data,
+  inert = false,
   ref,
   scrollable = true,
   src,
@@ -84,6 +85,13 @@ export function PreviewIframe({
    * the order that the frame carries them. An undefined value is left out.
    */
   data?: Readonly<Partial<Record<DataAttribute, string | undefined>>>;
+  /**
+   * Whether the frame's document takes no input: no press, click, hover,
+   * key, wheel, swipe, or move of focus by the reader reaches it. The
+   * pointer's input over the frame then reaches what lies under it, such as
+   * the canvas.
+   */
+  inert?: boolean;
   /** Receives the `<iframe>` element. */
   ref?: Ref<HTMLIFrameElement> | undefined;
   /**
@@ -102,6 +110,7 @@ export function PreviewIframe({
       aria-busy={busy ? true : undefined}
       className="mbk-frag mbk-reset"
       {...data}
+      inert={inert}
       ref={ref}
       sandbox="allow-same-origin"
       scrolling={scrollable ? undefined : "no"}

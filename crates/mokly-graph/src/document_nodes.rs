@@ -37,6 +37,7 @@ pub(crate) enum FlatNode {
 }
 
 /// Flatten a tree in authored order with explicit child counts.
+#[cfg(test)]
 pub(crate) fn flatten(nodes: &[Node]) -> Vec<FlatNode> {
     flatten_observed(nodes, None)
 }
@@ -143,6 +144,7 @@ pub(crate) fn restore(nodes: Vec<FlatNode>) -> Result<Vec<Node>> {
                 origin,
                 navigation: navigation.map(Reference::from),
                 source: source.map(SourceLocation::from),
+                link_control_source: None,
                 name,
                 namespace,
                 attributes: attributes.into_iter().map(Attribute::from).collect(),

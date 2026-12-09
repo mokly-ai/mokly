@@ -74,6 +74,11 @@
   on `inside_repository` in `crates/mokly-compare/src/locations.rs`: its
   option D keeps the Git scratch in the cache stage, which that check keeps
   outside the repository.
+  [backslash-conversions-split-file-names.md](./backslash-conversions-split-file-names.md)
+  has the same class, one rule for platform paths in more than one copy. Its
+  option B gives the conversion of a native path to a repository path one
+  public helper in `mokly-source-interface`, the crate where B here puts the
+  verbatim prefix helper. No option of either item depends on the other.
 - **Recommendation:** B. One helper keeps the two checks on one rule with a
   small change.
 - **Action:** fix after merge, apply B, because it changes

@@ -174,6 +174,7 @@ fn historical_details_use_base_plans_without_inventing_workspace_or_view_evidenc
         RenderGenerationMock::render
             .next_call(matching!("removed/index.desktop.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: b"historical bytes".to_vec(),
                 content_type: "text/html".into(),
                 fragment: None,

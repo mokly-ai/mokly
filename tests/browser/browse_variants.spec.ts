@@ -27,12 +27,12 @@ test.beforeEach(async ({ page, allowBrowserError }) => {
   await routeNavigationNestedFrame(page);
 });
 
-/** Inspect's Variants list. */
+/** The Variants list. */
 function variants(page: Page) {
   return page.getByRole("region", { name: "Variants" });
 }
 
-test("the tree lists no variants, and Inspect opens one with its parent's row current", async ({
+test("the tree lists no variants, and the Variants list opens one with its parent's row current", async ({
   page,
 }) => {
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);

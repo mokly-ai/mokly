@@ -1,5 +1,7 @@
 # Paths, Roots, And Identity
 
+Status: On Windows, the base folder of a part, a configured root, or a `main.*` stories directory of a base commit whose Git name has a part with a drive prefix, such as `specs/c:archive`, fails the base with `config-invalid` before discovery runs, so the matched files below it get no `invalid-source-path` issue yet. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) reports them as Linux and macOS do. On Linux and macOS, some code still turns a backslash in a file or directory name into `/`, until [the backslash conversions item](../../plans/follow-ups/backslash-conversions-split-file-names.md) keeps each character of the name.
+
 ## Identity
 
 Every entry has exactly one path. A path is one or more segments joined with
@@ -68,8 +70,8 @@ is a build error; give the file a `path`.
 
 A declared `path`, on an entry or in document front matter, replaces the
 derived path completely. It is validated as a path and participates in every
-collision rule. File and directory names are not validated for that entry; this
-allows a file that cannot be renamed to declare its path. Any explicitly supplied
+collision rule. The [segment grammar](#segment-grammar) says which name checks
+a declared path skips and which still apply. Any explicitly supplied
 slug still follows the segment grammar, and variants still require a slug.
 A declared path is always complete. Index-ness comes from the `index` slug or an
 index document's `README.md`/`index.md` name; the declared path says where that
@@ -105,7 +107,7 @@ A file or directory name used in derivation, an explicitly supplied slug, a
 declared path, root prefix, or transparent name outside this grammar fails the
 build under [diagnostics](#diagnostics). A declared path bypasses file and directory
 grammar only for that entry; other entries using derivation in the same module
-still validate their names. Mokly does not
+still validate their names. This lets a file whose file or directory name breaks this grammar, and that cannot be renamed, declare its path. The source path rule of [diagnostics](#diagnostics) still applies to that file. Mokly does not
 rewrite names, so `Getting Started.md` is rejected rather than normalised, and
 no segment is percent-encoded when written. `@mokly/viewer/data` exports
 `isPathSegment`, `isEntryPath`, and `isWindowsDeviceName` as the shared
@@ -144,14 +146,15 @@ beneath `view/`, `static/`, and comparison generations, and the
 
 ## Diagnostics
 
-Every message below is a build failure attributed to the files it names. A
-location is a repository-relative POSIX path, followed by ` export <name>` for
-an entry module export.
+Every message below is a build failure attributed to the files it names. In a
+base commit, the same failures make Changes unavailable under the [comparison contract](./mokly-comparison.md#javascript-package-selection). A location is a
+repository-relative POSIX path, followed by ` export <name>` for an entry module export.
 
 | Code                  | Exact text                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `invalid-segment`     | `<location>: <field> <json> is not a valid path segment; use letters, digits, hyphens and underscores` |
 | `invalid-path`        | `<location>: <field> <json> is not a valid path`                                                       |
+| `invalid-source-path` | `<location>: the path has a backslash or a colon; rename the file or its directory`                    |
 | `duplicate-path`      | `path <path> is defined twice:` then one `  <location>` line per definition                            |
 | `case-collision`      | `paths <path> and <path> differ only by letter case:` then one `  <location>` line per definition      |
 | `root-index`          | `<location> has no folder to be the index of; give it a path`                                          |
@@ -172,6 +175,53 @@ and column. The CLI inserts the source code after that location under the
 Folder record diagnostics live in the
 [folder contract](./mokly-folders.md#diagnostics); export collection
 diagnostics live in the [entry module contract](./mokly-entry-modules.md).
+
+The build fails with `invalid-source-path` for each matched file whose
+repository path breaks the
+[source path rule](./mokly-instances.md#optional-invocation-source). The
+check covers a file that a folder record excludes too, but no folder record.
+
+The build also fails with `invalid-source-path` for each defining module of a
+JavaScript entry whose repository path breaks the rule. The defining module is
+the module that calls the definition function, such as `defineScreen`. Its
+path is the published `sourcePath` of the entry, under the
+[export collection](./mokly-entry-modules.md#export-collection). So the check
+also covers a helper module that no root matches. It covers no other module
+of the bundle.
+
+The repository path keeps each character of each file and directory name. In
+the working tree, only the path separators of the platform become `/`. In a
+base commit, the repository path is the Git name of the file: its path in the
+Git tree of that commit. A backslash or a colon in a Git name stays a
+character of a file or directory name on every platform. A file name of the
+working tree can hold a backslash and a colon on Linux and macOS, and neither
+on Windows. A Git name can hold both on every platform. On Windows, the
+extraction of a base commit skips a module whose Git name holds a backslash or
+a colon, under the
+[source archive reads](./mokly-git.md#tree-blob-and-source-archive-reads), so
+the check of the defining modules does not see such a module.
+
+Each issue names the file by its repository path alone, with no export, line,
+or column. In its build failure, each check lists one issue for each such
+file, in the UTF-16 order of the repository path. When another discovery check
+fails, the build reports that failure and none of these issues. The build
+checks the defining modules only when discovery passes.
+
+Decision: such a file fails the build, because a published source path is the
+literal repository path, and the source path rule forbids a backslash and a
+colon in it. Rejected: a path rule that allows a colon inside a segment,
+because a first segment such as `my:specs` reads as a URL scheme, and an
+escaped published path, because it is no longer the literal repository path.
+Rejected: a skip of such a base file on Windows, because Changes would then
+compare against an incomplete base with no diagnostic.
+
+Decision by Cal on 2026-12-05: the build also checks each defining module,
+because its path is the published `sourcePath` of its entry, and discovery
+does not see a helper module that no root matches. Rejected: a check of every
+module of the bundle, because it also fails a build for a module whose path
+the build never publishes. Rejected: the path of the exporting entry module in
+place of such a defining module, because the `sourcePath` would then name a
+file that does not define the entry.
 
 ## Related Docs
 

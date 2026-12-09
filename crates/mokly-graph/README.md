@@ -15,6 +15,7 @@ writes no files.
   graph. Compute these keys in full for each generation.
 - Keep rendered artifacts in a byte-bounded LRU process cache, with a compact
   tier for evicted documents.
+- Keep canonical element map bytes with rendered screen and component views.
 - Encode documents losslessly for the compact tier, the comparison capture,
   and the render store, and identify their exact codec input.
 - Read stored documents after a render cache miss and offer fresh documents
@@ -64,6 +65,7 @@ let cache: Arc<dyn RenderCache> = Arc::new(MemoryCache::new(16 * 1024 * 1024, 4 
 let key = key(NodeKind::Document, &[b"entry-source", b"light"]);
 cache.insert(key.clone(), Arc::new(Artifact {
     bytes: b"<!doctype html>".to_vec(),
+    elements: None,
     document: None,
     fragment: None,
     content_type: "text/html; charset=utf-8".into(),
@@ -152,11 +154,13 @@ retention disabled.
   Storybook root directories and globs.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
-  tiers.
+  tiers. `RenderCache::contains` checks every tier without a restore.
 - [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
   renderer a handle on the shared cache. In a build with Changes, the base
   checks head entries first and keeps its own renders in separate entries.
   Stylesheets share cache entries by prepared output identity.
+- [`src/rendering.rs`](./src/rendering.rs) finishes a document and attaches
+  the canonical element map when the view has one.
 
 See [render graph modules](./code.md) for more entry points.
 
@@ -169,6 +173,7 @@ See [render graph modules](./code.md) for more entry points.
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md) and its
   [background pass](../../docs/protocol/mokly-on-demand-background.md).
 - [Render store](../../docs/protocol/mokly-render-store.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Rendering](../../docs/protocol/mokly-rendering.md).
 - [Render input keys in Serve](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph).
 - [Final logical link validation](../../docs/protocol/mokly-link-validation.md).

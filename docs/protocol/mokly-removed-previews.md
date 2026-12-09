@@ -1,5 +1,7 @@
 # Removed Content Previews
 
+Status: A previous version read whose body cancel never settles still keeps the loading state, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) shows the failure state.
+
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the
@@ -12,9 +14,9 @@ and the quiet label `Showing previous version`. In the compact layout, the
 entry bar shows that label on a second line. The entry offers no compare mode,
 not even Current, and no Refresh. No Props editing, current inspector
 bindings, or current usage or comment markers appear. The right panel stays,
-and Inspect keeps the base commit's record. A removed screen's Highlight
-components switch is unavailable, and its reason reads
-`This preview is unavailable.` The
+and its [Browse tab](./mokly-component-inspector-design.md#browse) holds the
+base commit's record. A removed screen's Highlight components switch is
+unavailable, and its reason reads `This preview is unavailable.` The
 [Changes tab](./mokly-changes-controls.md#changes-tab) gives its Compared rail.
 
 A removed screen's section holds one canvas frame for each historical view,

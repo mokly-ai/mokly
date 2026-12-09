@@ -110,7 +110,7 @@ test("all 295 inventory pages render both widths and schemes with their stable i
         );
         rendered += 1;
       }
-  assert.equal(rendered / 4, 296);
+  assert.equal(rendered / 4, 295);
 });
 
 test("a state child that repeats its canonical drawing says why", () => {

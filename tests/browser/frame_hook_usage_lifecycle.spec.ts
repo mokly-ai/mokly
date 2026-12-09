@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -181,4 +182,54 @@ test("a later evidence update retries a current update failure", async ({
   expect(
     await page.evaluate(() => window.frameHookHarness.ready("retry")),
   ).toBe("ready");
+});
+
+test("a native load ends its built-in session and later usage stays ready", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    window.frameHookHarness.start("native-ended", { builtIn: true }),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 1, status: "ready" });
+
+  const frame = page.locator("#native-ended iframe");
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.location.assign("/static/unowned.html"),
+    ),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({
+      sessionStatus: undefined,
+      sessions: 0,
+      status: "ready",
+    });
+  await expect(frame.contentFrame().getByText("Unowned action")).toBeVisible();
+
+  await page.evaluate(() =>
+    window.frameHookHarness.renderUsage("native-ended", "pending"),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 0, status: "ready", usageStatus: undefined });
+
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.history.back(),
+    ),
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
+    )
+    .toMatchObject({ sessions: 1, status: "ready" });
 });

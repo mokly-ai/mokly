@@ -91,10 +91,10 @@ export function lightOnlyTermsFrames(dark: boolean): CanvasFrameSpec[] {
 }
 
 /**
- * Inspect of Payment terms on this branch: its head alone, as every
+ * Browse of Payment terms on this branch: its head alone, as every
  * document's, without the Moved from row, because it did not move here.
  */
-export function LightOnlyTermsInspect() {
+export function LightOnlyTermsBrowse() {
   return (
     <InspectHead
       description="When an invoice is due, and what happens once it is late."

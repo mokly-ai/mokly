@@ -150,7 +150,7 @@ test("an entry's previous and next changes are the entries around it, at the add
       entryId: "account/profile/locked",
       snapshotId: locked.snapshotId,
       // The tree lists no variants, so the removed variant has no row; its
-      // address is the one that Inspect's Variants list links.
+      // address is the one that the Variants list links.
       href: `/view/account/profile/locked/?snapshot=${locked.snapshotId}`,
     },
     next: {

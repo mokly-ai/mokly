@@ -3,9 +3,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
-use axum::http::HeaderValue;
+use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
-use mokly_content_types::delivered_content_type;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
 use mokly_model::usage::CatalogueUsage;
@@ -16,12 +15,12 @@ use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
 pub use crate::backend_render::RenderState;
 use crate::backend_render::Renders;
+use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
 use crate::diagnostics::{FailureText, NoFailureText};
 use crate::error::{Result, ServerError};
 use crate::host_origin::HostHeaders;
 use crate::public_read::PublicReader;
-use crate::validator::Fingerprint;
 use crate::warnings::RenderWarnings;
 
 /// Encoded preview data before bounded memory admission.
@@ -32,6 +31,8 @@ pub struct PreviewDocument {
     pub document: String,
     /// Rendered usage, always ready.
     pub usage: CatalogueUsage,
+    /// Canonical map bytes of the temporary document, when available.
+    pub elements: Option<Arc<[u8]>>,
 }
 
 /// Graph work; HTTP runs IO outside its event loop.
@@ -43,6 +44,8 @@ pub trait Documents: Send + Sync {
     }
     /// Read a declared generated document.
     fn generated(&self, route: &str) -> Result<Option<File>>;
+    /// Read a generated document's map through the same foreground render.
+    fn element_map(&self, route: &str) -> Result<Option<Bytes>>;
     /// Read a rendered stylesheet and prepare its validator.
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>>;
     /// Reserve shared storage with no IO before foreground worker admission.
@@ -81,15 +84,8 @@ pub struct GraphDocuments {
     pub(crate) renders: Arc<Renders>,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
-    stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
+    pub(crate) stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
     authored_assets: AuthoredAssets,
-}
-
-type StylesheetSlot = Arc<Mutex<Option<StylesheetRecord>>>;
-
-struct StylesheetRecord {
-    fingerprint: Fingerprint,
-    etag: HeaderValue,
 }
 
 impl GraphDocuments {
@@ -145,6 +141,12 @@ impl Documents for GraphDocuments {
     fn generated(&self, route: &str) -> Result<Option<File>> {
         self.render(route, true, |artifact| self.document_file(route, artifact))
     }
+    fn element_map(&self, route: &str) -> Result<Option<Bytes>> {
+        Ok(self
+            .render(route, true, |artifact| Ok(artifact.elements.clone()))?
+            .flatten()
+            .map(Bytes::from_owner))
+    }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)
     }
@@ -191,59 +193,6 @@ impl Documents for GraphDocuments {
     }
 }
 
-impl GraphDocuments {
-    fn read_stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
-        let slot = {
-            let mut files = self
-                .stylesheets
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            if let Some(slot) = files.get(route) {
-                slot.clone()
-            } else if self.has_resource(route) {
-                files.entry(route.to_owned()).or_default().clone()
-            } else {
-                return Ok(None);
-            }
-        };
-        let Some(file) = self.read_resource(route)? else {
-            return Ok(None);
-        };
-        let fingerprint = Fingerprint::of_bytes(&file.bytes);
-        let mut current = slot.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(record) = current.as_ref()
-            && record.fingerprint == fingerprint
-        {
-            return Ok(Some(Stylesheet {
-                file,
-                etag: record.etag.clone(),
-            }));
-        }
-        let stylesheet = Stylesheet::new(file)?;
-        *current = Some(StylesheetRecord {
-            fingerprint,
-            etag: stylesheet.etag.clone(),
-        });
-        Ok(Some(stylesheet))
-    }
-
-    fn has_resource(&self, route: &str) -> bool {
-        self.generation
-            .resource_routes()
-            .iter()
-            .any(|known| known == route)
-    }
-
-    fn read_resource(&self, route: &str) -> Result<Option<File>> {
-        match self.generation.resource(route) {
-            Ok(bytes) => Ok(bytes.map(|bytes| File {
-                bytes: bytes.into(),
-                content_type: delivered_content_type(route),
-            })),
-            Err(source) => Err(ServerError::Render { source }),
-        }
-    }
-}
 #[cfg(test)]
 #[path = "_tests_/backend_tests.rs"]
 mod backend_tests;

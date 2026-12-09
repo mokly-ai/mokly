@@ -44,6 +44,7 @@ fn artifact() -> Arc<Artifact> {
         content_type: "text/html".into(),
         fragment: None,
         document: None,
+        elements: None,
     })
 }
 

@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Removed detail:** the entry detail of a removed entry. It lives in the comparison generation that the index's `comparisonUrl` names.
-  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:59-74`.
+  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:60-75`.
 - **Background:**
   - On 2026-11-01 the user chose that a removed screen's preview takes its views from the removed detail that the route loads and fences. The preview no longer reads that detail itself.
   - `docs/protocol/mokly-removed-previews.md` states the rule. An embedded viewer takes that detail from its host's `detail` source, which the viewer calls with the entry path and the removed record's `snapshotId`.
@@ -24,4 +24,6 @@
 - **Impact if no action:** A removed screen's preview in Mokly Cloud can show the unavailable state, while the standalone shell shows it.
 - **Needs:** A catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud already runs a viewer release that contains this change, 0.19.0.
 - **Done when:** A removed screen's preview renders in Mokly Cloud, and the host's `detail` source answers removed records.
-- **Related:** [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.
+- **Related:**
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade and the same removed details. That task reads each removed detail of an upload with `readers::detail_lenient` before Complete, and this task checks that the host's `detail` source serves those details. Neither item waits for the other.

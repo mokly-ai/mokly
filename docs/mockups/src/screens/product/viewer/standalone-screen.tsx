@@ -196,22 +196,6 @@ export function ViewerStandaloneCatalogueErrorScreen({
   );
 }
 
-/** A private comparison failure with the current catalogue as its fallback. */
-export function ViewerStandaloneComparisonScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  return (
-    <StandalonePage
-      viewport={viewport}
-      state="default"
-      screen="product/viewer/standalone/catalogue/comparison"
-      comparisonBlocked
-    />
-  );
-}
-
 /** The unpublished branch as a reader who cannot publish it sees it. */
 export function ViewerStandaloneReaderScreen({
   viewport,

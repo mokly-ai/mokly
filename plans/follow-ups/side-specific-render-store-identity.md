@@ -13,9 +13,9 @@
   `packages/mokly/src/sidecar/config-inputs.ts:118-133`,
   `packages/mokly/src/sidecar/physical-inputs.ts:87-95`,
   `docs/protocol/mokly-sidecar-recipes.md:12-17`, and
-  `docs/protocol/mokly-render-store.md:56-61`. The line numbers are those of
-  the working tree of the branch `calummoore/mokly-config-parts-jx9q` on
-  2026-12-08.
+  `docs/protocol/mokly-render-store.md:57-62`. The line numbers are those of
+  the working tree of the branch `calummoore/json-data-views-mm0d` on
+  2026-12-09, after its merge of `main`.
 - **Reason:** Option A waits for a user decision on a protocol rule, and the
   open branch `calummoore/remote-cache-feature-jkjb` changes the render store
   code now.
@@ -54,7 +54,7 @@
   - The contract shares stored documents one way, from the head to the
     base: "A head read never takes a document that the base stored. A base
     read of an equal key takes the stored head document first."
-    (`docs/protocol/mokly-render-store.md:56-61`). Cal chose one-way sharing
+    (`docs/protocol/mokly-render-store.md:57-62`). Cal chose one-way sharing
     in Serve on 2026-12-05, answer A of item 1 of that day, and #746
     (`dd92c9bca`) wrote it on the page. Before, the page said that the two
     sides share a stored document when both keys are equal.
@@ -65,7 +65,7 @@
     the gap as lost reuse, not as wrong output. The head part of the one-way
     rule is not built yet, under the status line of the page, and
     `plans/follow-ups/serve-head-reads-base-renders.md` builds it.
-  - The decision at `docs/protocol/mokly-render-store.md:62-67` keeps the
+  - The decision at `docs/protocol/mokly-render-store.md:63-68` keeps the
     sidecar inputs in the identity, because a short list of inputs could serve
     an older document.
   - `docs/protocol/mokly-sidecar-recipes.md:12-17` lists the identity files:
@@ -147,7 +147,7 @@
   - Change nothing: it fails the goal.
   - Drop the sidecar inputs from the store key: it fails the goal, because a
     stored document could then come from other compilation inputs, as the
-    decision at `docs/protocol/mokly-render-store.md:62-67` says.
+    decision at `docs/protocol/mokly-render-store.md:63-68` says.
   - Stop the candidate walk at the repository root on both sides: it hides
     a present `tsconfig.json` above the checkout, which the identity covers
     on purpose.

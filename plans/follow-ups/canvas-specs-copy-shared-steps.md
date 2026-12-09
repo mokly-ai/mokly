@@ -1,0 +1,31 @@
+# Canvas specs on main copy shared steps
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5: problems outside the scope of finding 802, which its check and its fix found.
+- **Location:**
+  - `tests/browser/canvas_active_frame.spec.ts:7-9`, its own `section` helper, and `:54`, its inline `sectionY`.
+  - `tests/browser/component_explorer_navigation.spec.ts:59` and `tests/browser/right_panel_tabs.spec.ts:144`, two inline locators of any drawn selection, `page.getByRole("img", { name: / selected, / })`.
+  - The shared steps in `tests/browser/canvas_selection_actions.ts`: `sectionY` and `anyDrawnSelection` at line 38.
+- **Reason:** The three specs are on `main`, and the branch that found the copies did not change them.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Background:**
+  - Browser specs of the canvas share some steps. One reads the place of the canvas's section on the page, `[data-mokly-stage] .mbk-canvas-section`, to see whether a wheel or a drag panned the canvas. Another finds the canvas's drawing of any selection, an image whose accessible name holds `selected,`.
+  - Review round 5 of the element inspection branch found these steps written in several specs. Its fix of finding 802, on 2026-12-09, gave each step one home in `tests/browser/canvas_selection_actions.ts`: `sectionY(page)` beside `emptyCanvasPoint`, and `anyDrawnSelection(scope)`, which returns `scope.getByRole("img", { name: /selected, /u })`. The specs of that branch import them from there.
+  - Three specs on `main` keep their own copies:
+    - `tests/browser/canvas_active_frame.spec.ts` keeps its own `section` helper at lines 7-9 and its own `sectionY` closure at line 54, which reads the same place.
+    - `tests/browser/component_explorer_navigation.spec.ts:59` and `tests/browser/right_panel_tabs.spec.ts:144` each write the locator of any drawn selection inline, with the pattern `/ selected, /`.
+  - The `typescript` skill says: define a value in its owner module and import it from there.
+- **Problem:** Three specs on `main` keep their own copies of two shared canvas steps. A change of the canvas markup, such as the class of the section or the name of the selection's drawing, needs an edit in each copy too.
+- **Impact if no action:** A later change of the markup can fix the shared step and leave a copy reading nothing. A pan check then fails or waits for its time limit, and a count of zero drawn selections can pass for the wrong reason.
+- **Root question:** Where do the shared canvas steps of these three specs live?
+- **Options:**
+  - **A.** Import `sectionY` and `anyDrawnSelection` from `canvas_selection_actions.ts` in the three specs, and delete the spec's own `section` helper where only this step uses it. Keep each check's count as it is. Effort: Small.
+  - **B.** Move `sectionY`, `emptyCanvasPoint`, and `anyDrawnSelection` into `tests/browser/workspace_actions.ts`, which holds the canvas steps of any entry, such as `canvasFrame` and `zoomToTags`, and import them from there in every spec. `workspace_actions.ts` already has 245 lines, past its 200-line target, and it grows further. Effort: Small.
+- **Left out:** Change nothing, because the copies drift. Fewer than three approaches are real, because each step lives either in one of the two helper modules or in the spec.
+- **Wider fix:** None. The rule of the `typescript` skill is in force, and each copy needs a home, which is the direct fix.
+- **Previous examples:** Finding 802 of review round 5 of the element inspection branch: `sectionY` in `tests/browser/canvas_element_escape.spec.ts` and `tests/browser/inspect_input_hold.spec.ts`, two locators of any drawn selection, `selection` of `tests/browser/sheet_pan_actions.ts` and `drawnSelections` of `tests/browser/canvas_clicks_by_tab.spec.ts`, and `selected`, a copy of `drawnSelection`, in two specs.
+- **Recommendation:** A. Three imports end the last copies, and each step keeps the home that its other specs use.
+- **Action:** fix after merge, apply A, because the specs are on `main` and outside the scope of the review that found them.

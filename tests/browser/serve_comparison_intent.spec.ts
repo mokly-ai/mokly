@@ -33,7 +33,7 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   await page.setViewportSize({ width: 1280, height: 900 });
   const requests = selectedRequests(page);
   const changesTab = page.getByRole("tab", { name: "Changes", exact: true });
-  const inspectTab = page.getByRole("tab", { name: "Inspect", exact: true });
+  const browseTab = page.getByRole("tab", { name: "Browse", exact: true });
   await page.goto(`/view/${changes.paths.component}/`);
   const link = (await openInspectFold(page, "usage"))
     .locator('[data-usage-section="affected"]')
@@ -56,7 +56,7 @@ test("a watched update keeps Current after an Affected link opened Side by side"
   expect(requests).toHaveLength(1);
 
   await chooseMode(page, "Current");
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
 
   await changes.edit(
     STABLE_SOURCE,
@@ -69,12 +69,12 @@ test("a watched update keeps Current after an Affected link opened Side by side"
     "Stable renamed",
   );
   // The address still holds the intent; the update must not apply it again,
-  // so Inspect stays selected and the canvas shows no comparison.
+  // so the Browse tab stays selected and the canvas shows no comparison.
   await expect(page).toHaveURL(/[?&]comparison=side(?:&|$)/u);
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",
   );
-  await expect(inspectTab).toHaveAttribute("aria-selected", "true");
+  await expect(browseTab).toHaveAttribute("aria-selected", "true");
   await expect(compareState(page)).toBeHidden();
   await expect(comparisonFrames(page)).toHaveCount(0);
   await openPanelTab(page, "Changes");

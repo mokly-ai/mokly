@@ -51,7 +51,6 @@ export function StandalonePage({
   subject = publication.branch,
   reference,
   unnamed = false,
-  comparisonBlocked,
   macApp,
 }: {
   state: ScreenState;
@@ -87,8 +86,6 @@ export function StandalonePage({
    * as its placeholder, and the heading names the project alone.
    */
   unnamed?: boolean;
-  /** Recovery the published viewer reports over its own stage. */
-  comparisonBlocked?: boolean;
   /** Whether the page draws the Mac app window around the viewer. */
   macApp?: boolean;
 }) {
@@ -111,7 +108,6 @@ export function StandalonePage({
       <ViewerScreen
         {...shared}
         published
-        comparisonBlocked={comparisonBlocked}
         publishedSubject={{
           label: name,
           detail: current.detail,

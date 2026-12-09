@@ -127,6 +127,19 @@
   - Commit `673edf8c5` added assertions for the pnpm and Yarn hook guards of
     private base installs. Before it, no test asserted those guard variables.
     Four temporary guard mutations then failed the new assertions.
+  - On 2026-12-08, the finding checks of review round 2 of pull request #732
+    ran one-line breaks of the element pick, element highlight, and element
+    map read rules of `packages/viewer` in memory. All 968 viewer Node tests
+    passed under each break, and the branch then added a case for each rule.
+    Option F of findings 153, 154, and 155 there is a mutation-testing check,
+    such as StrykerJS with the Node test runner, over the changed viewer
+    files: the TypeScript form of C here, so one answer can cover both.
+- **Related:**
+  - `plans/follow-ups/contract-violation-table-test.md`: a shared tool. Its
+    option E adds a `cargo-mutants` suite for the map reader modules, as
+    option C here adds a mutation-testing gate, so one approval can serve
+    both. Neither item waits for the other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the same kind of tool. That item proposes a mutation run over the changed files of `packages/viewer/src` and `packages/ui/src`, for one-line breaks that no viewer test catches, as option C here proposes a mutation-testing gate for the tests of a gate. One approval can serve both. Neither item waits for the other.
 - **Recommendation:** A. It puts the missing step where authors read before
   they write a gate test, and it adds no gate.
 - **Action:** ask the user, because A changes the shared `testing` skill, a

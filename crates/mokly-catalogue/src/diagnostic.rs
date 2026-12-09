@@ -55,6 +55,8 @@ pub enum Code {
     InvalidSegment,
     /// Invalid complete path.
     InvalidPath,
+    /// Authored file path fails the repository path rule.
+    InvalidSourcePath,
     /// Two entries or a leaf and folder have one identity.
     DuplicatePath,
     /// Identities differ only in ASCII case.
@@ -119,6 +121,7 @@ impl Code {
             Self::ConfigInvalid => "config-invalid",
             Self::InvalidSegment => "invalid-segment",
             Self::InvalidPath => "invalid-path",
+            Self::InvalidSourcePath => "invalid-source-path",
             Self::DuplicatePath => "duplicate-path",
             Self::CaseCollision => "case-collision",
             Self::RootIndex => "root-index",
@@ -176,6 +179,24 @@ impl Issue {
     pub fn at(mut self, source: SourceLocation) -> Self {
         self.location = Some(source);
         self
+    }
+}
+
+/// Build the shared diagnostic for an authored file outside the repository path rule.
+pub(crate) fn invalid_source_path(path: &str) -> Issue {
+    Issue {
+        code: Code::InvalidSourcePath,
+        message: format!(
+            "{path}: the path has a backslash or a colon; rename the file or its directory"
+        ),
+        location: Some(SourceLocation {
+            path: path.into(),
+            line: 0,
+            column: 0,
+            export: None,
+        }),
+        entry_path: None,
+        message_has_location: true,
     }
 }
 

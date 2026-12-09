@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:127-130`.
-- **Location:** `crates/mokly-cli/src/static_runtime.rs:86-92`, where the build opens the output admission, `:111-155`, where `prepare` runs the setup and then `expand`, `:207-236`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
+- **Location:** `crates/mokly-cli/src/static_runtime.rs:86-92`, where the build opens the output admission, `:111-155`, where `prepare` runs the setup and then `expand`, `:207-236`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:128-131`, section "Output Transaction".
 - **Reason:** Only an output path inside a source directory that Storybook's `main.*` selects meets the bug, and the build still refuses to install there.
 
 - **Source:** Review.
@@ -112,6 +112,12 @@
     [configured-sidecar-storybook-term-unused.md](./configured-sidecar-storybook-term-unused.md):
     the same file. They cite lines of `static_runtime.rs` that move when B
     splits it. The branch that applies B updates those lines.
+  - `plans/follow-ups/publish-config-path-checked-late.md`: the same code.
+    Its option C checks the configuration path of `publish` in `open`,
+    before the reservation at `static_admission.rs:61-64`, and gives `open`
+    the Git root. B here also moves a check before the reservation. The
+    branch that applies the second fix keeps the check of the first before
+    the reservation. Neither item waits for the other.
 - **Recommendation:** B. It keeps the source protection rule and the
   existing output lock, and it makes the sentence of `mokly-export.md` true.
 - **Action:** fix after merge, apply B, because it is a Medium and Rare

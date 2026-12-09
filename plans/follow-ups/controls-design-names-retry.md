@@ -1,0 +1,33 @@
+# The Props design names Retry for Try again
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
+- **Location:** `docs/protocol/mokly-component-controls-design.md:65-67`, section "Controls Panel". The label in force: line 56 of the same page and `packages/viewer/src/shell/component_controls_copy.ts:50`.
+- **Reason:** No milestone of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) changes the controls design page.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Props:** the section of Inspect where a reader edits the values that a component preview renders.
+  - **Try again:** the action of the alert of a failed render in Props. It renders the same edit again, through a pending view.
+- **Background:**
+  - The controls design page says: "Rendering failure also retains that preview, with Try again and Reset actions." (`docs/protocol/mokly-component-controls-design.md:56`). The viewer gives that action the label "Try again" (`component_controls_copy.ts:50`).
+  - Nine lines later, the page describes the design walkthrough of that action: "Retry leads back through the pending design state of the same edit: `design/canvas/props/states/later-pending` keeps the later edit in the fields and the earlier edit in the frames." (lines 65-67).
+  - The only Retry of the viewer is the recovery of a removed entry's previous version, "Previous version unavailable" with Retry (`docs/protocol/mokly-removed-previews.md`, section "Frames And Lifecycle", and `packages/viewer/src/previews/copy.ts:6`).
+- **Problem:** Line 65 names Retry for the action that line 56 and the viewer call Try again.
+- **Impact if no action:** A reader who checks the walkthrough against the page looks for a Retry button that the Props alert does not have. A later edit can copy the wrong label into the mockups or the product.
+- **Root question:** How does the controls design page name the recovery action of a failed render?
+- **Options:**
+  - **A.** Replace Retry with Try again at line 65. Effort: Small.
+  - **B.** Name no label at line 65, as in "The recovery action of the alert leads back through the pending design state of the same edit". Line 56 then holds the label alone. Effort: Small.
+- **Left out:**
+  - Rename the action Retry, because it changes text that users see, and the viewer keeps Retry for previous versions only.
+  - Only two approaches exist, because the item chooses one word in one line.
+- **Wider fix:** None, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill already covers this class.
+- **Previous examples:** The shell design page named Retry among the controls of a loading comparison, whose recovery is Try again. The first review fix round of Milestone 17 removed that sentence and deleted [its follow-up item](https://github.com/mokly-ai/mokly/blob/0bca588b732b44e09adc3b568f2ab0f3c5863c84/plans/follow-ups/shell-design-names-retry-for-comparisons.md).
+- **Related:**
+  - [props-edit-attempt-records.md](./props-edit-attempt-records.md): the same lines. Its option C quotes the rule "Retry leads back through the pending design state", so a fix here changes the words that it quotes. Neither answer depends on the other.
+  - [removed-preview-retry-focus.md](./removed-preview-retry-focus.md): the same label. It covers the one Retry of the viewer, and this item relies on that Retry staying the only one.
+- **Recommendation:** A. The page then names the action as its own line 56 and the alert name it, nine lines apart in one section.
+- **Action:** fix after merge, apply A, because the line is outside the scope of the review that found it.

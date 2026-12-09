@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { ProfileInspect } from "../parts/inspect_entries.js";
+import { ProfileBrowse } from "../parts/inspect_entries.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, profileFrames } from "../parts/sketches.js";
@@ -11,7 +11,8 @@ import { CanvasStage } from "../parts/stage.js";
 
 /**
  * Profile, which the canonical branch did not modify, so its right panel has
- * the Inspect tab alone. On a phone, the panel sheet is open with that tab.
+ * Browse and Inspect, and no Changes tab. On a phone, the panel sheet is open
+ * on Browse.
  */
 function Unchanged({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.profile;
@@ -21,8 +22,9 @@ function Unchanged({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.unchanged}
       entry={entry}
-      panel={<ProfileInspect />}
+      panel={<ProfileBrowse />}
       sheet="panel"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.profile}
     >
@@ -34,7 +36,7 @@ function Unchanged({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasUnchangedScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "An unmodified screen: the right panel has the Inspect tab alone. Profile renders in Light only, so its stage holds the Light frames and the Dark toggle names that. On a phone, the panel opens as a sheet with its one tab.",
+    "An unmodified screen: the right panel has Browse and Inspect, and no Changes tab. Profile renders in Light only, so its stage holds the Light frames and the Dark toggle names that. On a phone, the panel opens as a sheet on Browse.",
   ...artboards({
     desktop: <Unchanged viewport="desktop" />,
     mobile: <Unchanged viewport="mobile" />,

@@ -8,6 +8,10 @@
   `calummoore/mokly-storybook-integration`, Milestone 38 review round 2 of
   `plans/storybook-support.md`: the wider fix D of finding 556, here option
   C, for the status lines that link an item.
+- **Answered:** On 2026-12-03, Cal chose A for the earlier
+  [item-field question](https://github.com/mokly-ai/mokly/blob/b99d4b84f9e007b97fca0934b2e998dafd6b102a/plans/follow-ups/item-fields-after-added-facts.md).
+  The decision keeps the existing item-field and link checks. The question
+  about the status lines that link an item stays open.
 - **Location:** `skills/plans/references/follow-up-items.md`, the sections
   "Writing an item" and "Keeping an item current", and
   `skills/documentation/SKILL.md`, the section "Status lines", in the
@@ -117,13 +121,13 @@
   again, and a later branch can start from a field that the item's own facts
   contradict. A reader of a protocol page can miss a gap that an item
   records, or think that a working case fails.
-- **Root question:** How does a change that adds facts to a follow-up item
-  keep every field, cause, and link of that item true, and each status line
-  that links the item?
+- **Root question:** How does a change to a follow-up item keep each status
+  line that links the item accurate?
 - **Options:**
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Effort: Small.
-  - **B.** Add a rule to "Keeping an item current": a change that adds a fact
+  - **B.** Earlier item-field proposal, declined on 2026-12-03. Add a rule
+    to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
     item that owns the same problem and gives both items a **Related** line,
     re-checks each item that names the changed item or waits for it, and
@@ -138,8 +142,9 @@
     item, name each case that the item still owns, and check the line again
     in each change that edits the cases of the item. Cost: it covers the
     status lines only, not the other fields of the item. Effort: Small.
-  - **D.** Do B and C in one pull request to the skills repository. Cost: two
-    shared skills change. Effort: Small.
+  - **D.** Do B and C in one pull request to the skills repository. This
+    would reopen the choice of 2026-12-03. Cost: two shared skills change.
+    Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: a status line names each gap at the level of the
     page rule that it breaks, and it leaves the exact cases to the item.
@@ -148,9 +153,8 @@
 - **Left out:** A check over item text or over status lines, because the
   `testing` skill says plans never get a test apart from the link check, and
   no test asserts the words of a protocol page.
-- **Wider fix:** D. B gives every writer who adds a fact one rule to keep
-  the item current, so reviews need not find the same gaps again. C keeps
-  each status line that links the item true.
+- **Wider fix:** E. It keeps the status line accurate when the exact cases
+  in its follow-up item change.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -179,10 +183,15 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
-- **Recommendation:** D. One change to the skills keeps both the fields of an
-  item and the status lines that link it true. B covers every case from the
-  reviews of the 2026-11-22 change. E keeps the lines short, but each reader
-  of the page then needs the item.
-- **Action:** ask the user, because D changes the shared skills of every
-  repository that uses them, and no recorded user decision covers that
-  change.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md):
+    the same class, a status line that does not show the state of the work,
+    and the same page, `skills/plans/references/follow-up-items.md`. That item
+    adds a rule for a moved finding to that page and to the
+    `implementation-review` skill, and options C and E here add a rule to the
+    section "Status lines" of the `documentation` skill. One pull request to
+    the skills repository can carry both.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. It asks which step of the shared skills catches an item that breaks a rule of the item layout, and this item asks how an item keeps a rule of its fields. Neither answer depends on the other.
+- **Recommendation:** E for the open question. It gives readers the gap in
+  the rule and keeps exact cases in the follow-up item.
+- **Action:** ask the user, because the open question concerns a change to
+  the shared documentation skill.

@@ -15,6 +15,14 @@ pub mod deployment;
 pub mod detail_context;
 mod detail_validation;
 pub mod diagnostic;
+pub mod element_map;
+mod element_map_decode;
+mod element_map_encoding;
+#[doc(hidden)]
+pub mod element_map_memory;
+mod element_map_seed;
+mod element_map_validation;
+mod element_map_wire;
 pub mod error;
 pub mod evidence;
 pub mod host_origin;

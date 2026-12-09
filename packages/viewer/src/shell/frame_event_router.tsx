@@ -39,14 +39,14 @@ function routeNavigation(
     store.navigateFrame(href, navigation);
     return;
   }
+  // A modified or a middle click opens a new tab, whatever target the link
+  // requests. An unmodified click opens a named target in its named context,
+  // and `_self`, `_top` and `_parent` take the outer route.
   const target = navigation.target;
-  if (
-    target.kind === "blank" ||
-    target.kind === "named" ||
-    (target.kind === "self" && navigation.activation !== "primary")
-  ) {
-    store.openFrame(href, target.kind === "named" ? target.name : "_blank");
-  } else store.navigateFrame(href, navigation);
+  if (target.kind === "blank" || navigation.activation !== "primary")
+    store.openFrame(href, "_blank");
+  else if (target.kind === "named") store.openFrame(href, target.name);
+  else store.navigateFrame(href, navigation);
 }
 
 /** Resolve one logical frame destination without consulting delivery aliases. */

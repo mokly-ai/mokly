@@ -26,8 +26,8 @@ const FAILED: PendingDetails = { status: "failed", retry: P.propsLoading };
  * frames, with no zoom controls, and Props and Usage wait without counts,
  * because the details carry the declared order of the fields and the usage.
  * After a failure, the stage says that the component could not be shown,
- * and it, Props, and Usage each offer Try again. While the details load or
- * failed, no artboard shows Disabled, so it is a picture.
+ * and it, Props, and Usage each offer Try again. No frame mounts, so the
+ * Layers tree waits for the component preview.
  */
 function Loading({
   details,
@@ -52,7 +52,6 @@ function Loading({
           details={details}
           frame={frame}
           props={{ body: <PendingProps details={details} /> }}
-          variants={{ default: design }}
         />
       }
       viewport={viewport}
@@ -63,7 +62,7 @@ function Loading({
 export const canvasPropsLoadingScreen = defineScreen({
   ...propsDesignMetadata,
   description:
-    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields, and Usage waits too, both without a count. Highlight components waits for the component preview.",
+    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields, and Usage waits too, both without a count. The Layers tree waits for the component preview.",
   ...artboardStates(
     {
       state: "loading",
@@ -75,7 +74,7 @@ export const canvasPropsLoadingScreen = defineScreen({
       propsState(
         "failed",
         "Props failed to load",
-        "The route's details could not be loaded: the stage says that the component could not be shown, Props reads Props couldn’t be loaded. and Usage reads Usage couldn’t be loaded., and each Try again loads the details again, which opens Loading props. Highlight components keeps waiting for the component preview.",
+        "The route's details could not be loaded: the stage says that the component could not be shown, Props reads Props couldn’t be loaded. and Usage reads Usage couldn’t be loaded., and each Try again loads the details again, which opens Loading props. The Layers tree keeps waiting for the component preview.",
         (viewport) => <Loading details={FAILED} viewport={viewport} />,
       ),
     ],

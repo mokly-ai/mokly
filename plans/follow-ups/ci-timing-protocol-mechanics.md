@@ -28,7 +28,7 @@
     isolated budget.
   - Commit `89c12ef1` of PR #218, on 2026-10-27, removed most of this. The
     function names and the fixture list left the page.
-    `tests/browser/README.md:235-238` now names `fixture_timing.ts`.
+    `tests/browser/README.md:236-239` now names `fixture_timing.ts`.
 - **Problem:** The page still names the duration helper by its path twice.
   The Duration Reporting section, at lines 44-47, names it as the only
   module that subtracts clock reads. The ESLint Guard section, at line 68,

@@ -36,8 +36,8 @@ Removed-content requests are limited to the generation that the index's
 removed page or document, and the snapshot documents beneath that
 generation's permitted sides. There is no parallel vanilla Browse or preview runtime.
 
-The frame probe is `client/frame-probe.js`: React-free, at the 13,312-byte cap
-of the [frame probe contract](./mokly-frame-probe.md), and built by the
+The frame probe is `client/frame-probe.js`: React-free, within the script
+budget of the [frame probe contract](./mokly-frame-probe.md), and built by the
 [frame package](./mokly-frame-package.md). It runs inside consumer documents
 under the [frame adapter](./mokly-frame-adapter.md) and shares nothing with the
 shell bundle. No server module, watcher entry, or live-host module enters the
@@ -58,8 +58,9 @@ hashes the current documents was rejected, because it would no longer name the
 files under its root. The separate `deploymentId` identifies every installed file
 except the ownership marker, the deployment file, and the publication metadata
 that `publish` declares. Identity-participating files
-include the stubs, the index, the details, the rendered documents, public
-files, CSS, client modules, fonts, and every generation file. Publish declares
+include the stubs, the index, the details, the rendered documents, the
+[element maps](./mokly-element-map-routes.md), public files, CSS, client
+modules, fonts, and every generation file. Publish declares
 only `mokly-upload.json` as publication metadata.
 
 The marker is excluded because it is derived from the finalized paths and

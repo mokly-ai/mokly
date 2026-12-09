@@ -4,15 +4,17 @@
  * rule, and every label keeps the width of its bold form, so a change of tab
  * moves nothing. ArrowLeft and ArrowRight select the tab before and after
  * and wrap, and Home and End select the first and the last tab; focus
- * follows. The host holds the selected tab and receives each choice. In a
- * static depiction that runs no script, the strip is a group named `Panel`
- * whose tabs are pictures of themselves, and the selected one is current.
+ * follows. The host holds the selected tab and receives each choice, and it
+ * can hold a ref of the selected tab's button, such as to move focus there.
+ * In a static depiction that runs no script, the strip is a group named
+ * `Panel` whose tabs are pictures of themselves, and the selected one is
+ * current.
  */
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 /** A tab of the right panel. */
-export type PanelTab = "changes" | "inspect";
+export type PanelTab = "browse" | "changes" | "inspect";
 
 /** One tab of the strip: its name and its label. */
 export interface PanelTabItem {
@@ -81,6 +83,7 @@ export function PanelTabs({
   onSelect,
   panelId,
   selected,
+  selectedRef,
   tabId,
   tabs,
 }: {
@@ -97,11 +100,12 @@ export function PanelTabs({
   /** The id of the panel that each tab controls. */
   panelId(tab: PanelTab): string;
   selected: PanelTab;
+  /** Receives the button of the selected tab. */
+  selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
   tabId(tab: PanelTab): string;
   tabs: readonly PanelTabItem[];
 }) {
-  const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
   if (!interactive)
     return (
       <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
@@ -113,7 +117,10 @@ export function PanelTabs({
     if (!next) return;
     event.preventDefault();
     onSelect(next.id);
-    buttons.current.get(next.id)?.focus();
+    // The next tab's button stands in the tab list that heard the key.
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-panel-tab="${next.id}"]`)
+      ?.focus();
   };
   return (
     <div
@@ -133,10 +140,7 @@ export function PanelTabs({
             id={tabId(tab.id)}
             key={tab.id}
             onClick={() => onSelect(tab.id)}
-            ref={(element) => {
-              if (element) buttons.current.set(tab.id, element);
-              else buttons.current.delete(tab.id);
-            }}
+            ref={chosen ? selectedRef : undefined}
             role="tab"
             tabIndex={chosen ? 0 : -1}
             type="button"

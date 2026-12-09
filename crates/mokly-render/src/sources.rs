@@ -251,6 +251,10 @@ impl SourceTree for SideTree {
         let (tree, physical, _) = self.selected(path)?;
         tree.children(&physical)
     }
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
+        let (tree, physical, _) = self.selected(path)?;
+        tree.non_native_paths(&physical)
+    }
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         let (tree, physical, _) = self.selected(path)?;
         let bytes = tree.read(&physical)?;

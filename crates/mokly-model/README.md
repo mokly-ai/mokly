@@ -18,6 +18,8 @@ depends on it. It has no internal crate dependency and performs no file IO.
 - Own the review result, change snapshot, in-memory comparison records, and
   removed-preview shape.
 - Generate the TypeScript declarations of the `@mokly/model` package.
+- Read and check element maps within the memory budget of one element
+  reference lookup.
 - Own the host origin rule that Serve's `--host-origin` option, the
   `hostOrigin` of the link's exchange answer, and the origin check of the
   `mkc-config` cloud configuration share.
@@ -88,6 +90,9 @@ defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
+The [element maps](./element-maps.md) page covers the checked map reader, its
+checks, and the memory budget of one element reference lookup.
+
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
 relationships, and union field placement. They ignore additive unknown
@@ -137,7 +142,7 @@ actual-instance `implementation` reason does not alter own view states.
 
 `material` owns the catalogue, historical snapshot, props, instance, and slot digest preimages.
 `routes` owns Rust artifact routes and portable relative URL operations,
-including comparison generation, snapshot-side, and removed-preview paths.
+including element maps, comparison generations, snapshot sides, and removed previews.
 
 `inference::infer` builds a closed schema from one list of
 [complete prop sets](../../docs/protocol/mokly-entry-props.md#one-model). A
@@ -254,6 +259,10 @@ with the `test-support` feature in their dev-dependencies.
   rebuild, view, and diagnostic records.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
+- [`src/paths.rs`](./src/paths.rs) provides `is_repository_path`, which checks
+  invocation, element, and entry source paths.
+- [`src/routes.rs`](./src/routes.rs) derives the element map path from a
+  document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
@@ -295,10 +304,15 @@ with the `test-support` feature in their dev-dependencies.
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.
 
+The [element maps](./element-maps.md#key-code) page names the entry points of
+the element map reader and its memory budget.
+
 ### Related Docs
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
+- [Element map validity](../../docs/protocol/mokly-element-map-validity.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

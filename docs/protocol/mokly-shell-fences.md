@@ -1,5 +1,7 @@
 # Shell Fetch And Fences
 
+Status: A read through the host transport whose body cancel never settles still never settles, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until [the transport final URL item](../../plans/follow-ups/transport-metadata-skips-final-url-check.md) checks it.
+
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each entry detail.
 
@@ -51,7 +53,9 @@ when a new index lists the same `detailId`; a current detail also keeps its
 
 Every fetch uses ordinary GET without custom headers. The standalone shell
 sends `credentials: "same-origin"` with every read, and an embedded viewer
-sends `credentials: "omit"`. Decision: the standalone shell reads only the
+sends `credentials: "omit"`. An embedded viewer whose host gives a
+[host transport](#host-transport) passes its element map, comparison, and
+previous-version reads to the transport instead. Decision: the standalone shell reads only the
 stub's origin, which can need its cookie, for example behind a private preview
 proxy; `omit` was rejected because such a proxy then rejects every read after
 the page loads.
@@ -59,6 +63,43 @@ URL sources use HTTP(S) without userinfo or fragments. Fetches stay same-origin
 and reject cross-origin redirects. In Serve the index, the details, and the live descriptor use `Cache-Control: no-store`. The files of a comparison generation follow the [comparison serving contract](./mokly-comparison-serving.md#generation-and-serving).
 Static hosts may cache the immutable index and details under the [static revalidation rules](./mokly-export-delivery.md#headers-caching-and-revalidation).
 The shell keeps the index and the details for the page's lifetime.
+
+## Host Transport
+
+A React host can give the viewer one optional `transport`, which the
+[viewer API](./mokly-viewer-api.md) types. With a transport, the viewer passes
+each of these reads to it, with the read's URL, its abort signal, and its
+kind:
+
+- the [element maps](./mokly-element-map.md#reads), kind `element-map`;
+- the documents of a comparison, kind `comparison`;
+- a previous version: the preview metadata of a removed page or document and
+  the historical documents, kind `previous-version`.
+
+The transport returns the `Response` of its read, and it chooses the
+credentials of the read. The index and the details from URL sources, and the
+deployment file, keep the fetch rules above. A new `transport` is not a source
+change, so it remounts nothing: the viewer passes each later read to the
+transport of its latest props, and keeps what it has read. Without a
+transport, an embedded viewer keeps `credentials: "omit"` on every read, and
+the standalone shell, which takes no transport, keeps
+`credentials: "same-origin"`.
+
+The viewer checks a response from the transport as it checks the response of
+its own fetch: the final URL, the status, the content type, and the size
+limit of the read's contract. A response that fails a check fails the read.
+Decision: the checks stay in the viewer, so that a transport cannot weaken
+them.
+
+Decision: one optional transport for every read in the list, because the
+private maps, comparisons, and previous versions of a host then stay readable
+for a whole session, the host renews its own access, and the package holds no
+credential. It also serves an access that is not a cookie, such as a token. A
+credentials setting was rejected, because the viewer cannot renew a host's
+access, such as a cookie that lives 300 seconds. A source for maps only was
+rejected, because private comparisons would stay broken. Maps in the entry
+details were rejected, because the publications of released versions would
+stop loading until they are built again.
 
 ## Fail-Closed Rules
 

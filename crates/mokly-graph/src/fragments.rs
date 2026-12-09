@@ -96,6 +96,7 @@ impl FragmentRenderer for MemoFragments {
                         key.clone(),
                         Arc::new(Artifact {
                             bytes: Vec::new(),
+                            elements: None,
                             document: None,
                             fragment: Some(fragment.clone()),
                             content_type: "text/html; charset=utf-8".into(),

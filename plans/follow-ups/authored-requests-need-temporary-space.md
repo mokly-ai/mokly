@@ -154,7 +154,7 @@
     goes. B here removes the copy from bodyless requests.
   - `plans/follow-ups/event-stream-head-content-length.md`, a weak link, the
     same code: the step of `dispatch` that drops the body of a HEAD answer,
-    at `crates/mokly-server/src/application.rs:111-113`. Its options A and B
+    at `crates/mokly-server/src/application.rs:112-114`. Its options A and B
     change that step, so that the HEAD answer of the event stream keeps a
     body of unknown size until axum drops it. B here lets an authored HEAD
     skip its staged body. Neither item waits for the other.

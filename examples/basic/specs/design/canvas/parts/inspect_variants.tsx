@@ -5,7 +5,7 @@ import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { CanvasDestination } from "./destinations.js";
 import { InspectSection } from "./inspect.js";
 
-/** A saved variant in Inspect's list: the shown one, a link, or a picture. */
+/** A saved variant in the Variants list: the shown one, a link, or a picture. */
 export interface InspectVariant {
   label: string;
   /** The variant is the shown one, or the one of the selected frame. */
