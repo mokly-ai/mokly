@@ -31,7 +31,6 @@
 - **Related:**
   - `plans/follow-ups/connect-member-banner.md`, `plans/follow-ups/connect-agent-version-rule.md` and `plans/follow-ups/connect-codex-agent.md`: the same page. Each adds lines to the section "Output" of `docs/protocol/mokly-connect.md`, which has 250 lines, its cap. The banner of the first item prints as warning lines, which the typed list of C would hold.
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same cause. The warning layer adds each tracing warning of a Mokly library as one input part at `crates/mokly-cli/src/connect/warnings.rs:71`, so a short code changes its words. That item covers the warnings of the libraries. This item covers the command's own warning.
-  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It also changes the warning list of the same page, for the `agent runner stopped` warning, so the two edits share the free lines of the page.
   - `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`: a weak link. It is the other `connect` line whose own words a short code still changes, there a status line.
   - `plans/follow-ups/connect-refusal-names-no-wsl.md`, `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links. Each adds text to the same page near its cap.
 - **Recommendation:** C. It is the structural wider fix, so it ranks before the direct fix A on the merits, and it gives the warnings of the items above one place.

@@ -36,7 +36,6 @@
 - **Needs:** The later work for members' own machines.
 - **Done when:** `connect` prints the banner before the link opens, and `docs/protocol/mokly-connect.md` states it.
 - **Related:**
-  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-member-link.md`: the banner prints before the member's link of that item opens. It tells the member that project members can read the session.
   - `plans/follow-ups/connect-members-guide.md`: the guide explains the facts of the banner.
   - `plans/follow-ups/connect-agent-version-rule.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the `agent` lines follow the banner.

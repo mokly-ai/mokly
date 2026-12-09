@@ -182,8 +182,8 @@ the runner stops before the command ends. Its `<seconds>` is the delay before
 the runner starts again. The `local serve origin`, `MCP server`, `runner files`
 and `runner filter` warnings come when the command cannot open its origin,
 register the server, or prepare the files or the output filter of the runner,
-as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
-stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
+as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner stopped` warning, `<reason>`
+is the error of the runner, or `it exited` when the runner ends with no error. In the `runner filter` warning, it is the error of the runner.
 In the other warnings, it is the error of the operating system, or a short
 fixed cause in the `MCP server` warning. The command redacts the input of each
 warning as [Secrets](#secrets) says, and escapes the control characters of that input.

@@ -38,7 +38,6 @@
 - **Needs:** The session template, and the Codex choice of sessions with its logins in the model gateway of `mkc-api`. The agents panel work builds them.
 - **Done when:** A branch sandbox offers Codex at its pin in its `hello`, and `connect` prints the Codex `agent` line.
 - **Related:**
-  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-agent-version-rule.md`: on a member's machine, its rule decides which Codex versions agent-runner offers.
   - `plans/follow-ups/connect-machine-logins.md`: decision 15 D lets the machine login serve both agents.
   - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, on a page near its cap of 250 lines.

@@ -58,7 +58,6 @@
 - **Wider fix:** None. Option E of decision 18 was the wider fix, and Cal did not choose it.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-codex-agent.md`: the rule covers Codex on a member's machine too. In a branch sandbox, Codex keeps the exact pin.
   - `plans/follow-ups/connect-machine-states-in-panel.md`: draw the warning of the panel with the machine screens.
   - `plans/follow-ups/connect-machine-logins.md`: the machine's own programs of this rule read the machine login of that item.
