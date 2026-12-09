@@ -1,18 +1,18 @@
 # Model Gateway
 
-Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn. No request waits for a hold yet. The [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) makes the gateway forward a request on Mokly credits only after Mokly holds its largest cost, and charges each answer to the payer of its hold.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the
 API serves. The agent-runner
-[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md)
+[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md)
 page owns the turn credential, the format of the turn token, the checks of
 each request and the gateway routes. Its
-[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md)
+[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md)
 page owns the refresh of logins, turn revocation and the guarantees of a
 store, and its
-[model usage](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/model-usage.md)
+[model usage](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/model-usage.md)
 page owns the usage records: the token counts, the provider's raw usage, and
 the read of an answer that the agent leaves. This page holds only Mokly's
 rules.
@@ -34,7 +34,7 @@ turns.
 - The gateway reads Mokly's own API key from the secret store of the API's
   environment. Every API replica reads the same key.
 - Its login store and its revocation store keep each
-  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md#guarantees-of-a-store)
+  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
 
 ## Subscription Tokens
@@ -50,7 +50,7 @@ turns.
 
 - The gateway reports to Mokly each refusal of a personal or a workspace
   login that lasts until the owner of the login acts, as agent-runner's
-  [login refusals](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md#login-refusals)
+  [login refusals](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md#login-refusals)
   define.
 - Such a refusal is a 401 to a model request with an API key, the key of an
   own endpoint, or a subscription token.
@@ -79,7 +79,7 @@ turns.
   [GitHub sign-in](./github-sign-in.md#web-flow) keeps it.
 - A turn token names no GitHub login. So the gateway's Git route, which the
   agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
   define, answers no token to a turn.
 - A turn's Git requests go to Mokly's own Git credential route. It answers
   the GitHub token of the turn, as
@@ -97,7 +97,7 @@ turns.
 
 - The API signs one turn token for each turn with an Ed25519 key, in the
   format of the agent-runner
-  [turn token](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#the-turn-token).
+  [turn token](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#the-turn-token).
 - A turn token expires a little after the 2-hour cap of a turn, which
   [Agent sessions](./agent-sessions.md#turns) gives, so a turn never outlives
   its token.
@@ -129,7 +129,7 @@ turns.
 - The usage sink names the logins that it meters: Mokly's own keys. For those
   logins only, the gateway reads an answer of a metered route to its end,
   also when the agent leaves it, for example after a Stop, as
-  [answers that the agent leaves](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/model-usage.md#answers-that-the-agent-leaves)
+  [answers that the agent leaves](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/model-usage.md#answers-that-the-agent-leaves)
   says. For every other login, it cancels the upstream request at once. So a
   stopped turn on Mokly credits pays for the rest of its current answer, and
   a stopped turn on a personal or a workspace login pays for nothing more.
@@ -142,9 +142,11 @@ turns.
   [Agent usage](./agent-usage.md#spent-pools) defines when the credits are
   spent.
 - The API's Git credential route refuses each Git request of such a turn by
-  the same rule, as
+  the same rule and with the same answer, as
   [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
   says.
-- The gateway forwards a model request of a turn on Mokly credits only after
-  Mokly holds the largest cost of the request, as
-  [Agent usage](./agent-usage.md#spent-pools) says.
+- The API gives the gateway the
+  [request hooks](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/request-hooks.md)
+  of agent-runner. With them, the gateway forwards a model request of a turn
+  on Mokly credits only after Mokly holds the largest cost of the request, as
+  [Agent credit holds](./agent-credit-holds.md) says.

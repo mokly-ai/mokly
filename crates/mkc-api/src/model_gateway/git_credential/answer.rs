@@ -2,7 +2,8 @@
 //!
 //! A token answer is `200` with `{"token": ...}` and `Cache-Control:
 //! no-store`. A turn with no grant gets `204`. The refusals repeat the
-//! gateway's bodies: `401 turn_token_invalid` and `403 login_unavailable`.
+//! gateway's bodies: `401 turn_token_invalid`, `403 request_refused` and
+//! `403 login_unavailable`.
 
 use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};
@@ -55,6 +56,17 @@ pub(super) fn invalid_turn() -> Response {
         "authentication_error",
         "turn_token_invalid",
         "The turn token is invalid.",
+    )
+}
+
+/// `403 request_refused`: the turn runs on Mokly credits that are spent, the
+/// answer of the gateway's start hook to such a turn.
+pub(super) fn request_refused() -> Response {
+    refusal(
+        StatusCode::FORBIDDEN,
+        "permission_error",
+        "request_refused",
+        "The turn may not start this request.",
     )
 }
 

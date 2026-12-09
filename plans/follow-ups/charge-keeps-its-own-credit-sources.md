@@ -1,0 +1,34 @@
+# The charge keeps its own credit sources
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, the wider fix C of review finding 1909, split off.
+- **Location:** `crates/mkc-billing/src/agent_usage/pool.rs:150-166` (`mokly_credits_left`, which the hold and the credit check share); `crates/mkc-billing/src/agent_usage/hold.rs:75-83` (the hold's choice of the holds to sum, by plan); `crates/mkc-billing/src/agent_usage/charge.rs:97-105` (the charge's own choice of the trial credit or the pool) and `:131-149` (`allocate`, which splits a cost over the trial credit or the pool, then the overage room).
+- **Reason:** The fix changes the money path of the charge, outside the diff of the branch that found it, in a fix round that no review follows.
+
+- **Terms:**
+  - **Mokly credits:** model use that Mokly's own Anthropic key pays for: a Team workspace's pool and overage room, or a Free member's trial credit.
+  - **Hold:** the largest cost of one running request, kept aside on its payer's Mokly credits until its answer ends.
+  - **Credit check:** the refusal of a request of a turn whose Mokly credits are spent, such as a Git request, which takes no hold (`mokly_credits_available` in `crates/mkc-billing/src/entitlements.rs`).
+- **Background:**
+  - The hold and the credit check read the credits that are left from one function, `PoolSnapshot::mokly_credits_left`: the trial credit on Free, and the pool's credits and overage room on Team.
+  - The hold also chooses which holds to sum with its own match on the plan: the payer's trial holds on Free, and the workspace's pool holds on Team.
+  - The charge of an answer chooses the trial credit or the pool with its own match on the plan, then splits the cost over them in `allocate`.
+  - Today the three matches agree.
+- **Problem:** The sources of Mokly credits are written in three places: the shared function, the hold's choice of the holds to sum, and the charge. A new source, such as a credit grant, can reach one place and not the others.
+- **Impact if no action:** A source that the hold counts and no charge spends lets requests start past the credits, and Mokly absorbs their cost; a source that the charge spends and the hold does not count refuses requests while credits are left.
+- **Root question:** How do the hold, the credit check and the charge get a payer's Mokly credits from one definition, so that a change of the credit sources reaches all three?
+- **Options:**
+  - **A.** Keep the shared function of the hold and the check, and leave the other two matches as they are. Effort: Small.
+  - **D.** One `DatabaseEntitlements` function loads the pool snapshot, reads or locks the trial credit, and returns the credits that are left and whether they are the trial credit; the hold and the check call it. The charge loads its own snapshot, so it stays outside. Effort: Small.
+  - **B.** The credit check calls the hold with a probe that inserts no hold. Each Git and token-count request then takes the workspace lock in a read-write transaction with retries, and the charge stays outside. Effort: Medium.
+  - **C.** One value of the payer's credits in the order in which a charge takes them, for example `MoklyCredits` in `pool.rs`: the trial credit on Free or the pool on Team, then the overage room, with the trial spend that the charge writes back, and the kind of holds that count against it. `PoolSnapshot` builds it with a reader of the trial spend that only Free calls. The hold sums it and sums the holds of its kind, the check tests the sum, and `record_charge` and `allocate` split a model cost over it; the sandbox charge stays as it is. Add no test: the change keeps the behaviour, and the existing tests assert exact splits, holds and refusals. Effort: Medium.
+- **Left out:** A test that runs the three paths over a table of plans and credits and checks that they agree, because it is a test for the class, which waits for the user, and C removes the copies that it would watch.
+- **Wider fix:** C. One value that each user of the credit sources reads, so a new source cannot reach only one user.
+- **Previous examples:** The branch that found this item gave the hold and the credit check one function in place of two matches on the plan.
+- **Related:**
+  - `plans/follow-ups/running-holds-leave-their-credits.md`: its options B and E change the hold's choice of the holds to sum, and its D changes the split of the charge; one change can make both.
+  - `plans/follow-ups/workspace-delete-drops-running-holds.md`: its options A and C change `record_charge` and `allocate`, which C here rewrites.
+  - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`, a weak link: it changes `PoolSnapshot` in `pool.rs`, where C adds the value.
+- **Recommendation:** C. It removes the last copies, and the charge then takes exactly the credits that a hold counts.
+- **Action:** fix after merge, apply C, because it reaches the charge outside the diff of the branch that found it, and the three paths agree today.

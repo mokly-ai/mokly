@@ -72,19 +72,19 @@ with `git` and `gh` in its branch sandbox.
 - The member's user token never enters a sandbox.
 - The runner's Git credential helper asks Mokly's Git credential route for
   the token with the turn token, as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
   say for the helper. The route is Mokly's own, not the Git route of the
   [model gateway](./model-gateway.md#github-logins).
 - The route answers only while the turn runs. It takes the request and gives
   the answer bodies in the forms of the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials).
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials).
   Mokly's rules give the conditions of its answers:
   - 200 with the token and `Cache-Control: no-store`.
   - 204 when the turn's starter has no user token that Mokly can use. A new
     sign-in or connection that replaced the kept user token also gives 204.
   - 401 `turn_token_invalid` for an unknown, revoked, ended or expired turn.
-  - 401 `turn_token_invalid` also for a turn on Mokly credits whose credits
-    are spent, by the rule of
+  - 403 `request_refused` for a turn on Mokly credits whose credits are
+    spent, the answer of the gateway, by the rule of
     [Model gateway: Metering](./model-gateway.md#metering).
   - 403 `login_unavailable` when Mokly makes no token or answers no token.
 - Mokly makes the token at the turn's first Git request, and it answers the
@@ -124,7 +124,7 @@ with `git` and `gh` in its branch sandbox.
 - [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a
   member's user token.
 - The agent-runner
-  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#accepted-risks)
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#accepted-risks)
   apply in this form: each process of the agent user in the sandbox can get
   the GitHub token of a running turn. A copy works in the repository of the
   branch until the turn ends, or until GitHub expires it after a failed
@@ -166,7 +166,7 @@ with `git` and `gh` in its branch sandbox.
   message. Mokly cuts the title to 256 characters, GitHub's limit of a title.
 - Mokly gets the member's user token from the
   [model gateway](./model-gateway.md#github-logins), as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
   say for a request of the backend outside a turn. The gateway refreshes the
   token under the same rotation as the Git requests of a turn.
 - Decision: the token comes through the gateway, rather than through a

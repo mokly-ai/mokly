@@ -21,5 +21,8 @@ serde_json = "1.0.151"
 tracing = "0.1.44"
 uuid = { version = "1.26.1", features = ["v5", "v7"] }
 
+[dev-dependencies]
+stats_alloc = "0.1.10"
+
 [lints]
 workspace = true

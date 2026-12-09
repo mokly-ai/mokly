@@ -213,8 +213,9 @@ holds the preview lifecycle requirements.
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md),
   [Names and tabs](../protocol/cloud/agent-sessions-names-and-tabs.md),
   [Agent logins](../protocol/cloud/agent-logins.md),
-  [Model gateway](../protocol/cloud/model-gateway.md), and
-  [Agent usage](../protocol/cloud/agent-usage.md).
+  [Model gateway](../protocol/cloud/model-gateway.md),
+  [Agent usage](../protocol/cloud/agent-usage.md), and
+  [Agent credit holds](../protocol/cloud/agent-credit-holds.md).
 - [REST API](../protocol/cloud/rest-api.md),
   [Live channel](../protocol/cloud/live-channel.md),
   [Platform model](../protocol/cloud/platform-model.md),

@@ -45,9 +45,10 @@ pub(crate) enum Credential {
     Token(Secret),
     /// The turn runs with no grant, so Git gets no credential.
     NoGrant,
-    /// The bearer token names no running turn, or the turn's Mokly credits
-    /// are spent.
+    /// The bearer token names no running turn.
     InvalidTurn,
+    /// The turn runs on Mokly credits that are spent.
+    Refused,
     /// The route makes no token for the turn.
     Unavailable,
 }
@@ -89,12 +90,15 @@ impl GitCredentials for DatabaseGitCredentials {
             };
             let allowed =
                 credits_allow_turn(queries, entitlements.as_ref(), turn.id, &turn.login_id, now)?;
-            Ok(allowed.then_some(turn))
+            Ok(Some((turn, allowed)))
         })
         .await;
-        let Ok(Some(turn)) = log_and_convert(READ_TURN, read, ()) else {
+        let Ok(Some((turn, allowed))) = log_and_convert(READ_TURN, read, ()) else {
             return Credential::InvalidTurn;
         };
+        if !allowed {
+            return Credential::Refused;
+        }
         let Some(grant) = turn.github_grant_id else {
             return Credential::NoGrant;
         };

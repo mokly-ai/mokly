@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+pub mod agent_credit_holds;
 pub mod agent_logins;
 pub mod agent_overage_delivery;
 pub mod agent_sessions;

@@ -115,6 +115,15 @@ most one token that is not retired. A row stays until the revoke loop settles
 its token, and the loop then deletes the row. A row outlives its turn, also
 when a deletion of the turn's project or workspace removes the turn.
 
+Each running model request of a turn on Mokly credits has at most one
+`agent_credit_holds` row, keyed by the gateway's ID of the request. The row
+names the workspace, the payer and the turn, and holds the amount, the start
+and the expiry. The model gateway writes the row before it forwards the
+request. The charge of the answer, or the end of a request with no usage
+record, deletes it, as [Agent credit holds](./agent-credit-holds.md) says.
+Deleting the workspace deletes its holds. A project delete keeps them, so
+that the charge of a late answer still finds its payer.
+
 Each member has at most one `github_user_tokens` row. The row holds the
 member's kept GitHub user token, its refresh token and its expiry, sealed with
 the keys of agent logins. The GitHub sign-in and connection write the row and
