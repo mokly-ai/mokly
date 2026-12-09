@@ -648,8 +648,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `BundleCapture`, `Full` by default or `ServeEdit`, the optional
   request-only `plan` of a Serve edit, the optional request-only
   `preparation`, and the request-only `end_service` flag. A request with
-  `end_service` asks the sidecar to end its esbuild service when its process
-  keeps no build context. The wire omits the flag when it is false, so a
+  `end_service` asks the sidecar to end its idle esbuild service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. The wire omits the flag when it is false, so a
   request without it keeps its bytes.
   [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
   defines that `PostcssPreparation`, which names one context and each distinct

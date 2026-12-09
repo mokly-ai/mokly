@@ -6,11 +6,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
+use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_compare::cache_types::Lease;
 use mokly_compare::dependency_types::{Resolved, Tier};
 use mokly_model::material::digest;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::methods::Call;
+use mokly_sidecar::methods::{BundleRequest, Call};
 use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::results::Module;
 use mokly_sidecar::wire::MethodResult;
@@ -185,4 +186,23 @@ pub(super) fn serve_head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
 /// The base runtime that `parent` makes over a leased base side.
 pub(super) fn base(parent: &Runtime) -> Runtime {
     parent.for_base(Arc::new(Unimock::new(())), "test".into(), Some(base_side()))
+}
+
+/// The `bundle` requests that one description of `config` by `runtime` sends, as its pool records
+/// them in `calls`.
+pub(super) fn bundle_requests(
+    runtime: &Runtime,
+    calls: &Mutex<Vec<Call>>,
+    config: &ResolvedConfig,
+) -> Vec<BundleRequest> {
+    runtime.describe(config, &[]).unwrap();
+    calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|call| match call {
+            Call::Bundle(request) => Some(request.clone()),
+            _ => None,
+        })
+        .collect()
 }

@@ -83,8 +83,7 @@ A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
 sidecar uses a fixed V8 heap growth factor when its Node supports it. Their
-runtime marks each `bundle` request with `end_service`, so a sidecar ends
-its esbuild service after the request when it keeps no build context.
+runtime marks each `bundle` request with `end_service`.
 Serve uses `CommandProfile::Serve`. Its
 pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
 heap growth, its early renders run on the capture pool, and its `bundle`

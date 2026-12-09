@@ -199,9 +199,11 @@
   - An end of the service of Storybook's TypeScript loader on Node's hook
     thread by Mokly: no code of Mokly runs on that thread, so only a change
     in Storybook can end it.
-  - A count of esbuild calls in flight in the sidecar: the other users of
-    esbuild load their own module, so the count would see only some
-    callers.
+  - A count of esbuild calls in flight in the sidecar: the worker threads,
+    the child processes, and the hook thread load their own module, so the
+    count would see only some callers. The Vite adapter uses the module of
+    the sidecar thread, as the Background says, but no Vite work continues
+    after its request.
   - Go collector settings for esbuild: the section "Kept Build Context" of
     `docs/protocol/mokly-sidecar-kept-context.md` rejects a lower collector
     target, because the first build of a process took about 120 ms longer.

@@ -10,9 +10,9 @@
   - `packages/mokly/src/sidecar.ts:73`, where the request loop stops after
     the `shutdown` reply, and `:89-100`, which destroys the input, disposes
     the session, and closes the input. The file calls no `process.exit()`.
-  - `packages/mokly/src/sidecar/session.ts:280-285`, the `shutdown` request,
-    which disposes the Vite servers, the kept esbuild context, and the
-    PostCSS workers.
+  - `packages/mokly/src/sidecar/session.ts:276-281`, the `shutdown` request
+    in the `case "shutdown"` of `Session.call`, which disposes the Vite
+    servers, the kept esbuild context, and the PostCSS workers.
   - `tests/sidecar_vite_storybook_fonts.test.ts:91-96`, `stopSidecar`, which
     sends `shutdown`, checks the `null` reply, and then sends `SIGKILL`.
     Lines 178 and 191 call it.
@@ -161,7 +161,8 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/vite-server-close-failures.md`: the same code, the
-    `shutdown` request at `packages/mokly/src/sidecar/session.ts:280-285`. A
+    `shutdown` request at `packages/mokly/src/sidecar/session.ts:276-281`, the
+    `case "shutdown"` of `Session.call`. A
     rejected Vite server close there skips the later disposes, which can
     leave a handle open. In the run of this item the reply was `null`, so
     every dispose finished. B ends the process in both cases, and the fixes

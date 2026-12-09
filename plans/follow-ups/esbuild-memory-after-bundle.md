@@ -10,8 +10,9 @@
   `calummoore/build-esbuild-memory-after-config-parts-nfgj`, which ends the
   idle service of `build` and `publish`.
 - **Location:**
-  - `packages/mokly/src/sidecar/session.ts:166`, where a `bundle` request
-    with `endService` and without `vite` calls `endIdleService`.
+  - `packages/mokly/src/sidecar/session.ts:162`, the call
+    `this.kept.endIdleService()`, where a `bundle` request with `endService`
+    and without `vite` ends the idle service.
   - `packages/mokly/src/sidecar/kept-context.ts:134`, `endIdleService`,
     which stops the service when the process keeps no build context.
   - `crates/mokly-cli/src/render_runtime.rs:74`, `Services::with_profile`,

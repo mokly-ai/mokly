@@ -57,13 +57,16 @@
     `crates/mokly-render/src/bundle_attempt.rs:48-57`. So it stores records
     only before it publishes its head
     (`crates/mokly-cli/src/serve_services.rs:227-231`,
-    `crates/mokly-cli/src/entry_serve.rs:236`). Each later edit compile looks
+    `crates/mokly-cli/src/entry_serve.rs:239`, the call
+    `services.head_published()`). Each later edit compile looks
     up the record of its resolution settings, at `bundle_attempt.rs:66-81`.
     The serialized settings of each record count against the 8 MiB bound of
     the kept records, at `edit_plans.rs:74`.
   - A Vite request goes to `ViteCompiler.bundle` without the plan, at
-    `packages/mokly/src/sidecar/session.ts:132-133`. Only the esbuild path gets
-    the plan, at `:145`. A Vite result carries no plan, at
+    `packages/mokly/src/sidecar/session.ts:128-129`, the call
+    `this.vite.bundle(params, this.compile, capture)`. Only the esbuild path
+    gets the plan, at `:141`, the `plan` argument of `bundle`. A Vite result
+    carries no plan, at
     `packages/mokly/src/sidecar/vite-compiler.ts:119`, so Serve stores no
     record from a Vite compile.
   - `viteInputs` is absent without the Vite adapter, at

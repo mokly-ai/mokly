@@ -22,8 +22,8 @@ plan?: ResolutionPlan,
  */
 preparation?: PostcssPreparation,
 /**
- * After this request, the sidecar ends its esbuild service when its process keeps no build
- * context. One-shot commands set it. Omission keeps the service.
+ * Asks the sidecar to end its idle esbuild service after this request; see
+ * docs/protocol/mokly-sidecar-kept-context.md#idle-service-end for the rule and its limits.
  */
 endService?: boolean,
 /**

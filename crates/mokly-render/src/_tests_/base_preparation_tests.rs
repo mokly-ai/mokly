@@ -4,13 +4,14 @@ use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
-use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 
 use crate::runtime::Runtime;
 
-use super::bundle_preparation_support::{base, base_side, config, head, serve_head};
+use super::bundle_preparation_support::{
+    base, base_side, bundle_requests, config, head, serve_head,
+};
 
 /// The preparation of each `bundle` request that one description of `config` sends.
 fn preparations(
@@ -18,15 +19,9 @@ fn preparations(
     calls: &Mutex<Vec<Call>>,
     config: &ResolvedConfig,
 ) -> Vec<Option<PostcssPreparation>> {
-    runtime.describe(config, &[]).unwrap();
-    calls
-        .lock()
-        .unwrap()
-        .iter()
-        .filter_map(|call| match call {
-            Call::Bundle(request) => Some(request.preparation.clone()),
-            _ => None,
-        })
+    bundle_requests(runtime, calls, config)
+        .into_iter()
+        .map(|request| request.preparation)
         .collect()
 }
 

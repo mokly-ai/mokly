@@ -58,11 +58,17 @@ My calls, 2026-12-09:
 2. `KeptContext` owns the end of the service, with an injectable `stop`. The
    kept context is the one thing in a process that needs the service between
    requests, and tests already inject a `KeptContext` into `Session`.
-3. No counter of calls in flight. The sidecar serves one request at a time, a
-   `bundle` request settles each esbuild call that it starts, and the other
-   users of esbuild load their own copy in a worker thread or a child process.
-   A doc comment names these modules and functions. A counter would see only
-   some of the callers.
+3. No counter of calls in flight. The sidecar serves one request at a time,
+   and a `bundle` request settles each esbuild call that it starts. The
+   Storybook `main.*` loader and the PostCSS modules load their own copy of
+   esbuild in a worker thread or a child process. The Vite adapter shares the
+   esbuild module of the sidecar thread, but no Vite work continues after its
+   request, because the adapter's Vite servers run with no watcher, no
+   dependency optimizer, and no pre-transform requests. A doc comment names
+   these modules and functions. A counter would see only some of the callers.
+   On 2026-12-09, the review of this branch corrected the reason: the first
+   text said that every other user of esbuild loads its own copy, which is
+   false for the Vite adapter.
 4. The request-only value is `endService`, omitted when false, so the
    requests of Serve keep their bytes.
 

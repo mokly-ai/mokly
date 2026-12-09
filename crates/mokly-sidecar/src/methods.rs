@@ -109,8 +109,8 @@ pub struct BundleRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub preparation: Option<PostcssPreparation>,
-    /// After this request, the sidecar ends its esbuild service when its process keeps no build
-    /// context. One-shot commands set it. Omission keeps the service.
+    /// Asks the sidecar to end its idle esbuild service after this request; see
+    /// docs/protocol/mokly-sidecar-kept-context.md#idle-service-end for the rule and its limits.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub end_service: bool,

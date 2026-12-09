@@ -410,10 +410,11 @@ view after the edit and counts real process starts and hello calls.
   `bundle_capture` field holds the `BundleCapture` of each core `bundle`
   request: `Full` by default, and `ServeEdit` when Serve prepares its head
   after the first published state. Its `end_service` field marks each core
-  `bundle` request, so that the sidecar ends its esbuild service after the
-  request when its process keeps no build context. Build and publish set it,
-  and Serve leaves it off. `Runtime::with_serve_edit_plans` gives
-  the head runtime of Serve its plan record owner and the shared weak
+  `bundle` request, which then asks the sidecar to end its idle esbuild
+  service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. Build and publish set it, and Serve leaves it off.
+  `Runtime::with_serve_edit_plans` gives the head runtime of Serve its plan record owner and the shared weak
   reference to its latest render input keys. A base runtime never gets
   either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
   mapping for a runtime without a `BaseSide`. Serve calls it for its working

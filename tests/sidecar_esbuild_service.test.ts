@@ -3,16 +3,8 @@ import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
-import * as esbuild from "esbuild";
-
-import type { BundleRequest } from "../packages/mokly/src/generated/sidecar/BundleRequest.js";
-import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
-import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
-import { KeptContext } from "../packages/mokly/src/sidecar/kept-context.js";
-import { unmeasured } from "../packages/mokly/src/sidecar/measurements.js";
-import { Session } from "../packages/mokly/src/sidecar/session.js";
-
 import { differingFields } from "./helpers/kept_context.js";
+import { countedSession } from "./helpers/kept_session.js";
 import { matureMetadata } from "./helpers/mature_metadata.js";
 import {
   fingerprint,
@@ -20,50 +12,7 @@ import {
   nativeRoot,
   write,
 } from "./helpers/native_resolution.js";
-import { planCapture } from "./helpers/plan_capture.js";
-
-/**
- * A session after `hello`, whose kept context counts each build context that
- * it creates and each end of the esbuild service. Each end calls esbuild's
- * real `stop`. `request` sends one `bundle` request and gives its reply and
- * whether the request compiled with esbuild.
- */
-async function countedSession(context: TestContext) {
-  const counts = { created: 0, stopped: 0 };
-  const kept = new KeptContext(
-    (options) => {
-      counts.created += 1;
-      return esbuild.context(options);
-    },
-    async () => {
-      counts.stopped += 1;
-      await esbuild.stop();
-    },
-  );
-  const operations: string[] = [];
-  const session = new Session(
-    "test",
-    () => {},
-    esbuild.build,
-    (operation) => operations.push(operation),
-    unmeasured,
-    () => {},
-    undefined,
-    undefined,
-    kept,
-  );
-  context.after(() => session.dispose());
-  await session.call({ id: 0, method: "hello", params: {} });
-  const request = async (id: number, params: BundleRequest) => {
-    const before = operations.length;
-    const reply = await session.call({ id, method: "bundle", params });
-    return {
-      reply: reply as BundleResult,
-      compiled: operations.slice(before).includes("esbuild"),
-    };
-  };
-  return { session, counts, request };
-}
+import { guardedFixture } from "./helpers/plan_capture.js";
 
 /** A fixture whose entry module exports one constant. */
 async function plainRoot(context: TestContext): Promise<string> {
@@ -102,28 +51,9 @@ test("a bundle request with endService ends the esbuild service, and a later com
 });
 
 test("a bundle request with endService keeps the esbuild service while the process keeps a build context", async (context) => {
-  matureMetadata(context);
-  const root = await nativeRoot(context);
-  // esbuild resolves the extensionless "./screen" itself in a guarded attempt.
-  await write(path.join(root, "screen.js"), 'export const label = "one";');
-  await write(
-    path.join(root, "entry.mjs"),
-    'export { label } from "./screen";',
-  );
-  const params = nativeParams(root);
-  const captured = await bundle(
-    params,
-    esbuild.build,
-    undefined,
-    planCapture(root),
-  );
-  assert.ok(captured.result.plan, "the captured compile must return its plan");
+  const { params, plan } = await guardedFixture(context);
   const { counts, request } = await countedSession(context);
-  await request(1, {
-    ...params,
-    capture: "serveEdit",
-    plan: captured.result.plan,
-  });
+  await request(1, { ...params, capture: "serveEdit", plan });
   const full = await request(2, { ...params, endService: true });
   assert.deepEqual(
     {
@@ -164,4 +94,47 @@ test("a Vite bundle request with endService keeps the esbuild service", async (c
     { code: "bundle-failed" },
   );
   assert.equal(counts.stopped, 0);
+});
+
+test("endService is no bundle setting: a request with it reuses a restored generation of the plain settings", async (context) => {
+  const params = nativeParams(await plainRoot(context));
+  const source = await countedSession(context);
+  const stored = (await source.request(1, params)).reply;
+  const { session, request } = await countedSession(context);
+  // A warm build installs the stored recipe, then sends its bundle request.
+  await session.call({
+    id: 1,
+    method: "restoreGeneration",
+    params: {
+      generation: "restore:stored",
+      params,
+      compiled: stored.compiled,
+      modules: stored.modules,
+    },
+  });
+  const warm = await request(2, { ...params, endService: true });
+  assert.deepEqual(
+    { reply: warm.reply, compiled: warm.compiled },
+    {
+      reply: {
+        generation: stored.generation,
+        restoredGeneration: "restore:stored",
+      },
+      compiled: false,
+    },
+  );
+});
+
+test("endService is no bundle setting: a later request without it reuses the generation of a request with it", async (context) => {
+  const params = nativeParams(await plainRoot(context));
+  const { request } = await countedSession(context);
+  const first = await request(1, { ...params, endService: true });
+  const second = await request(2, params);
+  assert.deepEqual(
+    {
+      generation: second.reply.generation,
+      compiled: [first.compiled, second.compiled],
+    },
+    { generation: first.reply.generation, compiled: [true, false] },
+  );
 });

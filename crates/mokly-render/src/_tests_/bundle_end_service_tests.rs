@@ -3,12 +3,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_sidecar::methods::Call;
 
 use crate::runtime::Runtime;
 
-use super::bundle_preparation_support::{base, config, head, serve_head};
+use super::bundle_preparation_support::{base, bundle_requests, config, head, serve_head};
 
 /// A head runtime as build and publish mark it.
 fn one_shot_head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
@@ -21,17 +20,9 @@ fn one_shot_head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
 /// `runtime` sends.
 fn end_service(runtime: impl FnOnce(Arc<Mutex<Vec<Call>>>) -> Runtime) -> Vec<bool> {
     let calls = Arc::new(Mutex::new(Vec::new()));
-    runtime(calls.clone())
-        .describe(&config(false), &[])
-        .unwrap();
-    calls
-        .lock()
-        .unwrap()
+    bundle_requests(&runtime(calls.clone()), &calls, &config(false))
         .iter()
-        .filter_map(|call| match call {
-            Call::Bundle(request) => Some(request.end_service),
-            _ => None,
-        })
+        .map(|request| request.end_service)
         .collect()
 }
 

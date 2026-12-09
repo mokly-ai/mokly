@@ -33,10 +33,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/session.ts`](./session.ts) holds `Session`, which
   dispatches each sidecar request to its method. It passes the params of a
   `prepareContext` request to `PostcssWorkers.prepare` and answers without
-  waiting for the child. It removes the request-only
-  `capture`, `plan`, `preparation`, and `endService` values of a `bundle`
-  request before the reuse check, the compile, the identity, and the restore
-  see the settings. A
+  waiting for the child. It splits each `bundle` request with
+  `splitBundleRequest` and gives only the settings to the reuse check, the
+  compile, the identity, and the restore. A
   `bundle` request starts no PostCSS child. When the bundle fails, the session disposes
   the context of its `preparation` before it returns the error. It gives a
   `CaptureDurability` only to a `full` esbuild request. It ignores a
@@ -65,6 +64,12 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   request of a Vite recipe, and each request on a Vite generation. So each
   Vite request defaults `NODE_ENV` to `development`, also after a recipe
   restore, and an inherited value takes precedence.
+- [`src/sidecar/bundle-request.ts`](./bundle-request.ts) holds
+  `splitBundleRequest`, which splits a `bundle` request into its bundle
+  settings and its request-only `capture`, `plan`, `preparation`, and
+  `endService` values. An omitted `capture` selects `full`. The type check
+  fails when the request has a key that is neither a setting nor one of these
+  values, so a new request-only value cannot reach the settings.
 - [`src/sidecar/transport.ts`](./transport.ts) splits and decodes
   the binary's typed requests and limits the size of each response. Its
   `encodeResponse` encodes each response with `jsonText` from
