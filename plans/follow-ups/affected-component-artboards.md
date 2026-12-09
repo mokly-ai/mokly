@@ -86,6 +86,9 @@
     the same section. Option B here adds components to the Affected lists of
     Usage, and the heading count of those lists depends on the answer of
     that item.
+  - [usage-rows-link-only-the-title.md](usage-rows-link-only-the-title.md):
+    the same part. That item makes the whole usage row the link in the
+    shipped `UsageList`, which the new artboards here draw.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
 - **Action:** ask the user, because B lists components under Affected in the
   design, while `docs/protocol/mokly-component-design.md:77-84` lists only

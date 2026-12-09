@@ -169,6 +169,14 @@
     file. Its options B and C move or rewrite the text of
     `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
     a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Use the
+    Storybook Vite setup", which the **Location** here names, to a new page,
+    such as `authoring/storybook-setup.md`. Option B here changes the text of
+    that section, and that text then goes to the page that takes the section.
+    The branch that lands second updates the path. Neither item waits for the
+    other.
 - **Recommendation:** A. At Small effort, it gives Next.js modules the server
   values of `typeof window` and `process.browser`, which every other compile
   path of Mokly already gives. C best protects the codebase, but it waits

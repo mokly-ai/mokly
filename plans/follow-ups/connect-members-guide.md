@@ -72,6 +72,7 @@
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. Its option C reads the code from stdin or from an inherited file descriptor in place of `MOKLY_CONNECT_CODE`, a variable that the guide describes.
   - `plans/follow-ups/connect-codex-agent.md`: a weak link. Codex adds an agent that the guide names.
   - `plans/follow-ups/connect-machine-logins.md`: a weak link. The guide says which login a turn uses on a member's machine.
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md): a weak link, the same section "Writing And Verification Rules" of `docs/protocol/mokly-guides.md`. Its option A and options A and B here each add a rule to it. The branch that lands second updates the line numbers that it cites. Neither item waits for the other.
 - **Recommendation:** C. When members run `connect`, it is a public command like `serve`, so users find it in `mokly --help`, and the guide tests and the guide rules hold with no exception for hidden commands.
 - **Action:** ask the user, because each option changes a protocol page that no recorded user decision covers: C the exact top-level help of `docs/protocol/mokly-terminal-help.md:16-45` and the command list of `docs/protocol/mokly-package.md:75-84`, and A and B the guide rules of `docs/protocol/mokly-guides.md:207-211`.
 - **Task:**

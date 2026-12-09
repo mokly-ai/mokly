@@ -74,6 +74,16 @@
     same template at other placeholders. Its option B gives the **Terms** slot
     the cap of five and adds a **Done when** rule. One pull request to the
     skills repository can carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same template at other placeholders. Its option C
+    changes the **Action** placeholder of the template, and B here changes the
+    body and **Reason** placeholders. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+    a weak link, the same template at other placeholders. Its options B, D and
+    E change the **Options** placeholder of the template, and B here changes
+    the body and **Reason** placeholders. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

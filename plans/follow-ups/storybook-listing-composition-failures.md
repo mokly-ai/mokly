@@ -164,6 +164,13 @@
     a weak link, the same failed views. Under B here, a story whose listing
     fails gets failed views, but a link to an anchor of such a story still
     stops the build until that item has an answer.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "When a
+    story cannot render", which the **Location** here names, to a new page, such
+    as `authoring/story-rendering.md`. Option B here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** B, on the composition path of each story that the
   branch built, changed from the review's A by its check. It keeps the
   user's promise of a failed view for an error while Mokly lists the

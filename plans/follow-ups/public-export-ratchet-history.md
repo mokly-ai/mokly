@@ -95,6 +95,12 @@
   on `origin/main`. The repository rules of `AGENTS.md` already name a
   similar preparation step: fetch `origin/main` before
   `cargo xtask source-file-length-lint`.
+- **Related:**
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    the same cause. Its option B adds a field check that compares with the
+    newest release tag, as the export ratchet does, so a clone without the
+    newest tags gets false findings there too. The answer here applies to
+    that check too. Neither item waits for the other.
 - **Recommendation:** A. It names the missing preparation step
   where contributors look for it, with no new failure mode and no network
   dependency in the gate. C best protects the codebase, at the cost of

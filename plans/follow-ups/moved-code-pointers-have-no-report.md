@@ -57,6 +57,7 @@
     - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): its option B prints the outcome of each **Action** beside the Kind.
     - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): its option B changes how the script scores and marks the likelihood.
     - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): its option C reads the effort of the option that the **Recommendation** names.
+    - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): its option D adds two warnings, for an **Action** that skips the **Wider fix** and for option efforts that fall.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds three reverse links to the **Related** slot here.
 - **Recommendation:** C. The change that moves a pointer gets the list of moved pointers with their new lines, so no review has to find them.
 - **Action:** ask the user, because C changes a script and a rule of the shared skills that every repository uses.

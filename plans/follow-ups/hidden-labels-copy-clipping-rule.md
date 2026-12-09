@@ -276,6 +276,10 @@
     this item is a case of that class. Its list of copies missed the three
     copies that came after 2026-11-29, as **Previous examples** says. That
     item's option B would give the list its pattern and its command.
+  - `plans/follow-ups/compare-controls-cover-small-frames.md`: the same files.
+    Its option C lets a frame label and its tags run past the edge of a narrow
+    frame, in `packages/ui/src/canvas-frame/canvas-frame.css` and
+    `frame-label.tsx`, where C here changes the clipping of hidden labels.
 - **Recommendation:** C. Every view loads the one rule before its component
   stylesheets. So each hidden label stays out of sight, also in a view that
   misses a component stylesheet.

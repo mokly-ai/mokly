@@ -163,6 +163,10 @@
     the same code. Its option C removes the `replaced` check of
     `comparisonEligibilityKnown` at `comparison_intent.ts:24`, the function
     whose answer the effect here waits for. Neither item waits for the other.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`:
+    the same code. That item asks for the address of each entry link in an
+    embedded viewer. The app address of its option B has no key for the
+    `comparison` key that usage links add at `workspace_usage.tsx:36-37`.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
 - **Action:** ask the user, because each option adds a tab precedence that the

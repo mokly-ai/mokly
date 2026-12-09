@@ -44,5 +44,6 @@
   - [stage-overlay-has-no-static-mode.md](./stage-overlay-has-no-static-mode.md): the same mockup drawing. It changes how `docs/mockups/src/screens/product/viewer/published-slots.tsx` draws the stage overlay, and C here redraws the overlay of that file. When both apply, edit the drawing in one pass.
   - [preview-sample-project-needs-log-access.md](./preview-sample-project-needs-log-access.md): a weak link, the same cause. Its private sample project shows this overlay in its Changes, because of the same private artifact limit. A change of the overlay here changes what a reviewer of a preview sees. Neither item waits for the other.
   - `plans/follow-ups/private-comparison-after-read-unchecked.md`: its browser step finds the card that covers the stage after a private comparison fails, which the options here change. Neither item waits for the other.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: a weak link, the same `packages/app/src/viewer/published.web.tsx`, where its option B passes a new host option to `MoklyViewer`.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
 - **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:49-60`, and no recorded user decision covers that change.
