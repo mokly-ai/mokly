@@ -75,10 +75,10 @@
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     paragraph. Its option D rewords the position sentence at
-    `crates/mokly-model/README.md:93-96`, in the paragraph at lines 56-106,
-    whose lines 97-102 this item edits. Make both
+    `crates/mokly-model/README.md:113-116`, in the paragraph at lines 62-126,
+    whose lines 117-122 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 91-106 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 62-126 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the
   README wrong again.

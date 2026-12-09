@@ -35,7 +35,7 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Option B here adds one stored-index parse for each current-only publication, of the kind that that item sizes.
   - `plans/follow-ups/older-index-screen-list-logs-error.md`: the same 503, for a publication whose stored index has an older version. That item decides how the API logs `operation-unavailable`. Option B here lists the screens of a publication without a comparison, so fewer requests get that 503.
   - `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`: a weaker link, the same rules at `docs/protocol/cloud/viewer-read-model.md:190-206`. Option B here lets the screens list of a publication without a comparison fail too, so the failure state that that item draws can then show for such a publication.
-  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: a weak link, the same section. Its fix 5 edits the screens section of `docs/protocol/cloud/viewer-read-model.md` at lines 204-209, inside the lines 190-206 that this item cites. Neither item waits for the other.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: a weak link, the same section. Its fix 5 edits the screens section of `docs/protocol/cloud/viewer-read-model.md` at lines 204-209, which overlap the lines 190-206 that this item cites. Neither item waits for the other.
 - **Recommendation:** B. The metadata exists in every current index, and the adoption removes a 503 that readers meet.
 - **Action:** ask the user, because B replaces the 503 requirement of `docs/protocol/cloud/viewer-read-model.md`, and no recorded decision covers that change.
 

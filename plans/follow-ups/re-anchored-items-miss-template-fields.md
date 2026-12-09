@@ -8,7 +8,7 @@
   - `current-only-screen-list-unavailable.md:3`, `:26-27`, `:29`, `:31` and `:35`.
   - `foundation-old-commit-reruns-not-refused.md:32`.
   - `github-identity-403-lacks-typed-reason.md:6`, `:26` and `:33`.
-  - `pr-39-doc-fixes-still-apply.md:6`, `:28-29` and `:41`.
+  - `pr-39-doc-fixes-still-apply.md:6` and `:28-29`.
   - `rollout-skips-secret-shape-checks.md:31`.
   - `foundation-approval-reason-rule-differs-from-policy.md:30`.
   - `foundation-reset-test-omits-instance.md:24` and `:31`.
@@ -27,12 +27,12 @@
     - `current-only-screen-list-unavailable.md`: the item is a product bug, at `:9`, and its grades at `:3` give no likelihood. The **Wider fix**, at `:29`, is "None." with no reason. Options A and B, at `:26-27`, have no cost or risk. The **Action**, at `:35`, cites "condition 3" with the reason "B is Large". The **Related** slot, at `:31`, has no link to `screens-read-fails-on-old-index.md`, which covers the same Screens read of `crates/mkc-api/src/viewer/service.rs:92-99`. A weaker link is `stored-index-blocking-adapter.md`, which covers the wait of stored-index reads.
     - `foundation-old-commit-reruns-not-refused.md`: the **Action**, at `:32`, cites "condition 3".
     - `github-identity-403-lacks-typed-reason.md`: the **Action**, at `:33`, cites "condition 3" with the reason "B is Large". Its pointers `docs/protocol/cloud/auth-callbacks.md:183-190`, at `:6`, and `:176-186`, at `:26`, hold the text of the section "GitHub Installation Setup". The GitHub callback recovery table is at lines 149-159 of the section "GitHub Callback". The item has no **Related** slot, and no link to `github-return-states-lack-mockups.md`, which records GitHub return states of `packages/app/src/screens/account/github-callback-screen.tsx:81-108` that no mockup draws. Option B here adds a state with its own drawing to the same screen.
-    - `pr-39-doc-fixes-still-apply.md`: the **Location**, at `:6`, ends with "The list below gives the other places", so it points to the body. The **Action**, at `:41`, cites "condition 1". Options C and D, at `:28-29`, have no cost or risk.
+    - `pr-39-doc-fixes-still-apply.md`: the **Location**, at `:6`, ends with "The list below gives the other places", so it points to the body. Options C and D, at `:28-29`, have no cost or risk.
     - `rollout-skips-secret-shape-checks.md`: the **Action**, at `:31`, cites "condition 3". The item has no **Related** slot, and no link to `unusable-preview-verifier-stops-the-api.md`, another secret value that stops the API at its start. A weak link is `foundation-reset-test-omits-instance.md`, which covers another check of `infra/scripts/rollout.sh` in `infra/tests/test_rollout.py`.
     - `foundation-approval-reason-rule-differs-from-policy.md`: the **Action**, at `:30`, cites "condition 1".
     - `foundation-reset-test-omits-instance.md`: the **Action**, at `:31`, cites "condition 6", and the decision test has no sixth condition. Option A, at `:24`, has no cost or risk.
     - `follow-up-protocol-pointers-by-section.md`: option E, at `:154-156`, has no cost or risk. The **Related** slot lists `follow-up-copies-of-changed-protocol-sections.md` twice, at `:333` and `:340`.
-- **Problem:** Nine open items lack slots or reasons that the item layout asks for. Eight **Action** lines cite a condition of the decision test by a number, one of them a number that does not exist, and two give the size of an option as the condition.
+- **Problem:** Nine open items lack slots or reasons that the item layout asks for. Seven **Action** lines cite a condition of the decision test by a number, one of them a number that does not exist, and two give the size of an option as the condition.
 - **Impact if no action:** A reader of these items cannot tell which condition holds without the skill, and cannot weigh options that give no cost. Items with a missing link can be fixed apart, so that one fix undoes or repeats the other.
 - **Root question:** How do these nine items meet the item layout?
 - **Options:**
