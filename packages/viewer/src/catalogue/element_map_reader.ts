@@ -2,16 +2,13 @@ import type { ElementMapV1 } from "@mokly/model";
 
 import { record } from "../components/data.js";
 
-import { mapFields, scanElementMapKeys } from "./element_map_json.js";
+import { scanElementMapKeys } from "./element_map_json.js";
 import {
   checkElementMapContent,
   ElementMapContentError,
   type ElementMapContentRule,
 } from "./element_map_validation.js";
-import {
-  hasElementMapWireShape,
-  type ElementMapWire,
-} from "./element_map_wire.js";
+import { hasElementMapWireShape } from "./element_map_wire.js";
 
 export const MAX_ELEMENT_MAP_BYTES = 64 * 1024 * 1024;
 
@@ -57,10 +54,17 @@ export function readElementMap(bytes: Uint8Array): ElementMapReadResult {
   };
 }
 
-/** Drop additive wire fields before the map enters the cache. */
-function keepMapFields(value: ElementMapWire): ElementMapV1 {
-  const fields = Object.keys(mapFields) as (keyof ElementMapV1)[];
-  return Object.fromEntries(
-    fields.map((field) => [field, value[field]]),
-  ) as ElementMapV1;
+/**
+ * Drop additive wire fields before the map enters the cache. The copy names
+ * each field of the format, so the compiler checks it against the map type.
+ */
+function keepMapFields({
+  schemaVersion,
+  count,
+  tagChecksum,
+  strings,
+  regions,
+  rows,
+}: ElementMapV1): ElementMapV1 {
+  return { schemaVersion, count, tagChecksum, strings, regions, rows };
 }
