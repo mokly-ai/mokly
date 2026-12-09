@@ -139,9 +139,10 @@ impl Services {
             capacity: Arc::new(PoolCaptureCapacity { pool: pool.clone() }),
         });
         let (workers, counts) = capture_reporting(workers, phases);
-        let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
+        let mut runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
+        runtime.end_service = one_shot;
         Ok(Self {
-            runtime,
+            runtime: Arc::new(runtime),
             pool,
             reporter,
             counts,
@@ -200,8 +201,8 @@ fn runtime(
     workers: Arc<dyn RenderWorkers>,
     cancellation: Arc<dyn Cancellation>,
     cache: Arc<dyn RenderCache>,
-) -> Arc<Runtime> {
-    Arc::new(Runtime::new(
+) -> Runtime {
+    Runtime::new(
         tree.clone(),
         tree,
         Arc::new(SystemPhysicalInputs),
@@ -213,7 +214,7 @@ fn runtime(
         }),
         VERSION.into(),
         None,
-    ))
+    )
 }
 
 fn sidecar_entry(cwd: &Path) -> PathBuf {

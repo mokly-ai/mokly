@@ -127,6 +127,7 @@ fn bundle_compile_counts_reset_and_include_each_compiler_event() {
                             module_resolution: Default::default(),
                         },
                         capture: None,
+                        end_service: false,
                     }),
                 },
                 1000,

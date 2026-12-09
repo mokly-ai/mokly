@@ -105,6 +105,7 @@ pub fn bundle(pool: &Pool, root: &Path) -> results::Bundle {
             module_resolution: Default::default(),
         },
         capture: None,
+        end_service: false,
     }))
     .unwrap()
     .into_bundle()

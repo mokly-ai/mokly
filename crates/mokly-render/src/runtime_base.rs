@@ -1,4 +1,5 @@
-//! Build and Serve base runtimes derive their cache access from the command profile.
+//! Build and Serve base runtimes derive their cache access and their `end_service` mark from the
+//! command profile.
 
 use std::sync::Arc;
 
@@ -41,7 +42,7 @@ impl Runtime {
     /// The runtime of one base preparation over `tree`. It shares the dependency reader, physical
     /// inputs, sidecar pool, render cache, workers, and style memo of this runtime. It starts its
     /// own stores and reads the original head's stylesheet store only through a weak reference.
-    /// It records whether this runtime is a Serve head.
+    /// It records whether this runtime is a Serve head, and it keeps the `end_service` mark.
     pub fn for_base(
         &self,
         tree: Arc<dyn SourceTree>,
@@ -60,6 +61,7 @@ impl Runtime {
             self.style_references.clone(),
         );
         runtime.render_cache_mode = self.render_cache_mode.for_base();
+        runtime.end_service = self.end_service;
         runtime.document_store = self.document_store.clone();
         runtime.from_serve_head = self.serve_head();
         runtime.watch_stylesheets = false;

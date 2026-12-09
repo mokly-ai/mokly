@@ -91,6 +91,7 @@ pub(super) fn bundle(pool: &Pool, source: &Path) -> results::Bundle {
                 module_resolution: Default::default(),
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap()
         .into_bundle();
@@ -127,6 +128,7 @@ pub(super) fn edit(
                 repository_roots: vec![],
                 module_resolution: Default::default(),
             },
+            end_service: false,
         }))
         .unwrap()
         .into_bundle();

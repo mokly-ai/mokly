@@ -6,8 +6,8 @@
   the implementation review of the branch
   `calummoore/storybook-track-d-finish-nkpi`, which put the two older fields
   outside the scope.
-- **Location:** The `bundle` row of the methods table in
-  `docs/protocol/mokly-sidecar.md`,
+- **Location:** The `bundle` row of the methods table, at
+  `docs/protocol/mokly-sidecar.md:66`,
   `packages/mokly/src/generated/sidecar/BundleRequest.ts`, and
   `packages/mokly/src/generated/sidecar/BundleResult.ts`.
 - **Reason:** The missing fields are older than the branch that found the
@@ -45,7 +45,12 @@
   - On 2026-11-25 the `transformViteCss` row of the same table started to
     link its generated params and result types. It keeps in prose only what
     the types cannot show.
-  - The page had 222 of its 250 allowed lines on 2026-11-25.
+  - Since 2026-12-09, the row also names the request-only `endService`
+    value, with a link to its home, the section "Idle Service End" of
+    `docs/protocol/mokly-sidecar-kept-context.md`.
+  - On `main` the page had 245 of its 250 allowed lines on 2026-11-25.
+    `xtask/protocol-document-caps.json` gives the page no exact cap, so the
+    cap of 250 lines applies. On 2026-12-09 the page has 241 lines.
 - **Problem:** The `bundle` row lists its fields by hand. It omits the
   optional `evaluation` and `plan` request fields. Its result cell omits the
   optional `plan` and `unmappedDependencyDirectories` result fields.
@@ -60,7 +65,7 @@
   - **B.** Link the generated `BundleRequest` and `BundleReply` types from the
     row, as the `transformViteCss` row does. Keep in prose only what the
     types cannot show, such as the short result and the links to the homes
-    of `capture`, `preparation`, and `viteInputs`. Effort: Small.
+    of `capture`, `preparation`, `endService`, and `viteInputs`. Effort: Small.
   - **C.** Apply B to every row of the methods table. Each row names its
     generated params and result types, with a link to each file. Each row
     keeps in prose only what the types cannot show, such as a default, the
@@ -80,7 +85,10 @@
   needs no edit of the row. Make both changes in one edit when both items
   are open. `plans/follow-ups/sidecar-process-css-row-fields.md` records the
   same omission in the `processCss` row. C here closes both items in one
-  edit.
+  edit. `plans/follow-ups/follow-up-text-errors-2026-12-03.md` recorded on
+  2026-12-03 that this item gave a wrong line count of the page. On
+  2026-12-09 this item got the count of `main`, and that item dropped the
+  entry.
 - **Recommendation:** B. The generated types then supply the field list, so a
   field change needs no edit of the row, and the row matches the
   `transformViteCss` row.

@@ -99,6 +99,7 @@ fn bundle(id: u64) -> Request {
             capture: None,
             plan: None,
             preparation: None,
+            end_service: false,
         }),
     )
 }

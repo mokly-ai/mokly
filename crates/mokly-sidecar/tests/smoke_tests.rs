@@ -113,6 +113,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
                 repository_roots: Vec::new(),
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap();
     let MethodResult::Bundle(bundled) = bundled else {

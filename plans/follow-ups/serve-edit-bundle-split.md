@@ -6,17 +6,18 @@
   branch `calummoore/mokly-edit-bundle-path-kv2o`, on `main` at `377111494`,
   PR #463.
 - **Location:**
-  - `packages/mokly/src/sidecar/bundle.ts:177`: `bundleAttempt`, which runs
-    the guarded compile at line 252.
+  - `packages/mokly/src/sidecar/bundle.ts:164`: `bundleAttempt`, which runs
+    the guarded compile at lines 242 to 243 and the guarded import proof,
+    the `relative.verify` call, at line 253.
   - `packages/mokly/src/sidecar/kept-context.ts`: `KeptContext`, the esbuild
     build context that each sidecar process keeps for its guarded compiles.
-  - `packages/mokly/src/sidecar/plugins.ts:46` and `:181`: the file load
+  - `packages/mokly/src/sidecar/plugins.ts:54` and `:194`: the file load
     callback and the resolve callback of each compile.
-  - `packages/mokly/src/sidecar/native-plan.ts:128`: `plannedResult`, which
+  - `packages/mokly/src/sidecar/native-plan.ts:166`: `plannedResult`, which
     answers a planned resolve during the compile.
   - `packages/mokly/src/sidecar/planned-relative.ts:27`:
     `PlannedRelative.create`, the setup of the guarded attempt.
-  - `packages/mokly/src/sidecar/bundle-recipe.ts:43`: `bundleRecipe`, the
+  - `packages/mokly/src/sidecar/bundle-recipe.ts:50`: `bundleRecipe`, the
     phases after the compile.
   - `crates/mokly-render/src/plan_inputs.rs:16`: the plan check, `current`.
 - **Reason:** Two changes of 2026-11-22 took four options of this record. The
@@ -28,6 +29,10 @@
 - **Source:** Implementation.
 - **Category:** Performance.
 - **Terms:**
+  - **Cal:** the maintainer of Mokly, `calummoore` on GitHub, who decides
+    the performance work and its open decisions.
+  - **Performance orchestrator:** the agent session that runs the official
+    performance checks and the merges of the performance work for Cal.
   - **Warm edit:** a one-line edit in a running Serve session after the first
     ready Changes. The measured edit changes the `title:` text on line 35 of
     `docs/mockups/src/screens/product/settings/slug-editor.tsx` in mokly-cloud.
@@ -114,8 +119,14 @@
     gained nothing. Stopping the other services lowered only startup peaks:
     cold mokly-cloud without edits went from 2,716 to 2,132 MiB. A first edit
     on the startup head process then paid a cold service, 91 to 134 ms more
-    compile, as on examples/basic with 2 sidecars. It needs the pool, a
-    request field, and a new decision. Effort: Large.
+    compile, as on examples/basic with 2 sidecars. It needs the pool and a
+    new decision. When this record was written, it also needed a request
+    field. On 2026-12-09 the performance orchestrator for Cal chose "end the service only in commands without
+    Serve edits", under the section "Idle Service End" of
+    `docs/protocol/mokly-sidecar-kept-context.md`. That section rejects an
+    end after each bundle in a Serve process that keeps no build context, for
+    the same first-edit cost. Its request-only `endService` value now
+    exists, but Serve sets it on no request. Effort: Large.
   - **J.** Install the plan once in each sidecar and send only a reference
     after that. It removes the transfer and the parse of the 2.3 MB plan, 11
     to 14 ms for each edit. It reverses the decision of the section "Kept
@@ -172,7 +183,22 @@
   - [esbuild-memory-after-bundle.md](./esbuild-memory-after-bundle.md) holds
     the memory that each esbuild service keeps after a bundle. The kept
     context of E lives in a service that the edit process keeps anyway, and it
-    held no more memory than an idle service. I depends on its option B.
+    held no more memory than an idle service. Option I here stops the service
+    of every process except the head process after its bundle, which is the
+    shape of option D of that item. The section "Idle Service End" of
+    `docs/protocol/mokly-sidecar-kept-context.md` rejects both B and D of
+    that item in Serve.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md)
+    waits for the user on the kind and the home of experiment records, this
+    record included. Until that answer, this record keeps the kind "Closed
+    experiment record" and the **Action** "No action".
+  - [experiment-records-related-lines.md](./experiment-records-related-lines.md):
+    this record is one of the four older records whose **Related** line had
+    no link to the kind item. The link above adds it here.
+  - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md):
+    the same goal. That item splits the background pass that comes after
+    the edit bundle of each warm mokly-cloud edit. Neither item waits for
+    the other.
   - [release-recipe-encode-under-pool-lock.md](./release-recipe-encode-under-pool-lock.md)
     holds the encode of each released recipe under the pool lock, which the
     change of 2026-11-22 did not cover.

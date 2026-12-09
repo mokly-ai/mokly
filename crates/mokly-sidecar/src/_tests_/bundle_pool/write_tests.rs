@@ -130,6 +130,7 @@ fn failed_bundle_requests_never_publish_the_unserved_live_recipe() {
         plan: None,
         params: super::params(),
         capture: None,
+        end_service: false,
     }));
     assert!(matches!(
         result,
@@ -193,6 +194,7 @@ fn edit_requests_never_offer_even_captured_results_and_full_requests_still_offer
             plan: None,
             params: super::params(),
             capture: Some(BundleCapture::ServeEdit),
+            end_service: false,
         }))
         .unwrap()
         .into_bundle();
