@@ -7,11 +7,12 @@ use mkc_github_interface::pull_requests::{
     Comment, CreateOutcome, CreateRefusal, Created, HeadPullRequests, NewPullRequest, PullRequest,
     PullRequests, Review, State, UserPullRequests,
 };
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
-use crate::client::{GitHub, json, repository_owner_and_path, repository_path};
+use crate::client::{
+    GitHub, branch_name, escaped, json, repository_owner_and_path, repository_path,
+};
 use crate::response;
 
 /// The body of GitHub's 422 answer to a create. Only the `field` of each
@@ -129,31 +130,24 @@ impl UserPullRequests for GitHub {
         query: &HeadPullRequests,
     ) -> Result<Vec<PullRequest>> {
         let (owner, root) = repository_owner_and_path(repository)?;
-        if query.head.is_empty() || query.base.as_deref() == Some("") {
-            return Err(Error::InvalidRequest);
-        }
-        let head = format!("{owner}:{}", query.head);
+        let head = branch_name(&query.head)?;
+        let base = query.base.as_deref().map(branch_name).transpose()?;
         let mut path = format!(
-            "{root}/pulls?state={}&head={}",
+            "{root}/pulls?state={}&head={}%3A{head}",
             state_name(query.state),
-            escaped(&head)
+            escaped(owner)
         );
-        if let Some(base) = &query.base {
-            path = format!("{path}&base={}", escaped(base));
+        if let Some(base) = base {
+            path = format!("{path}&base={base}");
         }
         response::decode(self.user_request(token, format!("{path}&per_page=100"))?)
     }
 
     fn ahead_by(&self, token: &Secret, repository: &str, base: &str, head: &str) -> Result<u64> {
         let root = repository_path(repository)?;
-        if base.is_empty() || head.is_empty() {
-            return Err(Error::InvalidRequest);
-        }
-        let path = format!(
-            "{root}/compare/{}...{}?per_page=1",
-            escaped(base),
-            escaped(head)
-        );
+        let base = branch_name(base)?;
+        let head = branch_name(head)?;
+        let path = format!("{root}/compare/{base}...{head}?per_page=1");
         let comparison: Comparison = response::decode(self.user_request(token, path)?)?;
         Ok(comparison.ahead_by)
     }
@@ -186,13 +180,6 @@ fn refusal(body: &[u8]) -> CreateRefusal {
     } else {
         CreateRefusal::Neither
     }
-}
-
-/// `value` with every byte other than an ASCII letter or digit escaped, for
-/// one path segment or one query value. A branch name can hold `/`, `+`, `#`,
-/// `&` and `%`.
-fn escaped(value: &str) -> String {
-    utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
 }
 
 fn state_name(state: State) -> &'static str {

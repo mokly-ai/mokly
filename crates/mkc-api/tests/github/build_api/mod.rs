@@ -3,6 +3,7 @@
 mod access_tests;
 mod branch_page_tests;
 mod cancellation_tests;
+mod dot_branch_tests;
 mod failure_cause_tests;
 mod fork_tests;
 mod history_tests;
