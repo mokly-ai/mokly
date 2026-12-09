@@ -41,7 +41,7 @@
     and [Publish](../../docs/protocol/mokly-export.md#publish).
   - `docs/protocol/mokly-runtime.md:103`, `docs/protocol/mokly-package.md:92`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:227-228`, and
+  - `examples/basic/specs/design/library/README.md:228-229`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:19-20`, which says that
     warnings must be fixed in source under `--strict`.
   - The CLI help in `crates/mokly-cli/src/grammar.rs:111` and `:137`. The

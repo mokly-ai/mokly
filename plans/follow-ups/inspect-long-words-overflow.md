@@ -24,12 +24,12 @@
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
     `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
     Browse tab in the viewer, and
-    `packages/viewer/src/shell/workspace_inspect.tsx:78`, the sections of
+    `packages/viewer/src/shell/workspace_inspect.tsx:79`, the sections of
     Inspect.
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
-  - `packages/ui/README.md:221-222`, the sentence of `InspectPanel`, in the
-    paragraph at lines 215-250.
+  - `packages/ui/README.md:220-221`, the sentence of `InspectPanel`, in the
+    paragraph at lines 214-249.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -43,7 +43,9 @@
     shell, which `InspectPanel` of `packages/ui/src/inspect-panel` draws. The
     right panel has the tabs Browse, Inspect, and Changes. The Browse tab
     shows the selected entry's title, its Details rows, and its variants.
-    Inspect shows the selection, Props, Usage, and Components.
+    Inspect shows the Layers tree of `@mokly/ui/layers-tree` above the
+    selection, Props, and Usage. A Layers row never wraps: its region scrolls
+    sideways.
   - **Details:** The rows below the title in the Browse tab, such as Source,
     Story, and Storybook. `MetadataRow` draws each row as a label column and a value
     column.
@@ -92,8 +94,8 @@
   - In the viewer, two files put these sections in the Inspect panel:
     - `workspace_browse.tsx`, from line 39, puts the head with its Details
       rows, the evidence, the variant list, and Frames in the Browse tab;
-    - `workspace_inspect.tsx`, from line 78, puts Selection and the folds
-      Props, Usage, and Components in Inspect.
+    - `workspace_inspect.tsx`, from line 78, puts the Layers tree above
+      Selection and the folds Props and Usage in Inspect.
   - The cloud mockup `published-browse.tsx` draws the Browse tab with the
     package Inspect panel.
     Its view, `published-viewer.tsx:7`, loads `@mokly/ui/styles.css`, which

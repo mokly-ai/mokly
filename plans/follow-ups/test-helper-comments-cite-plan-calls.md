@@ -8,7 +8,7 @@
   code on the same day, and the check of this item, added the other
   comments.
 - **Location:**
-  - `tests/helpers/`: `design_layers.ts:134` and `:206`,
+  - `tests/helpers/`: `design_layers.ts:139` and `:211`,
     `design_label_places.ts:27`, `:118`, and `:161`, and
     `branch_point_sources.ts:26`.
   - `tests/`: `static_base_secrets.test.ts:91`.
@@ -51,28 +51,33 @@
   - Five comments in two design check helpers cite design calls of
     `plans/element-inspection.md`. That plan is deleted when its pull
     request merges.
-    - `tests/helpers/design_layers.ts:134`: "The line of the design call of
+    - `tests/helpers/design_layers.ts:139`: "The line of the design call of
       2026-12-04 while element details load."
-    - `tests/helpers/design_layers.ts:206`: "draws otherwise than the design
+    - `tests/helpers/design_layers.ts:211`: "draws otherwise than the design
       calls of 2026-12-04 on item 127 say". Item 127 of the plan is
-      `plans/follow-ups/inspect-first-click-before-map.md`.
+      [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md).
+      Milestone 19 of the element inspection plan built its answer on
+      2026-12-09 and deleted the item.
     - `tests/helpers/design_label_places.ts:27`: "under the design calls of
       2026-12-04 on item 123". Item 123 of the plan is
-      `plans/follow-ups/nested-highlight-tags-overlap.md`.
+      [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md).
+      Milestone 19 of the element inspection plan built its answer on
+      2026-12-09 and deleted the item.
     - `tests/helpers/design_label_places.ts:118` and `:161`: "otherwise than
       the design calls say".
-    - Commit `e974f7b0f` of 2026-12-04 wrote `design_layers.ts:134` and
-      `:206` and `design_label_places.ts:27`. Commit `e82e9a1de` of the same
-      day wrote `design_label_places.ts:118` and `:161`.
+    - Commit `e974f7b0f` of 2026-12-04 wrote the comments that now stand at
+      `design_layers.ts:139` and `:211` and at `design_label_places.ts:27`.
+      Commit `e82e9a1de` of the same day wrote `design_label_places.ts:118`
+      and `:161`.
   - What the five design calls say, so that a branch can reword each
     comment without the plan:
-    - `design_layers.ts:134`: while a frame's element details load, the
+    - `design_layers.ts:139`: while a frame's element details load, the
       head of the Layers tree shows the line `Loading element details…` as
       a polite status, in the place of the unavailable line. The line reads
       as the product's other loading lines read, such as `Loading props…`.
       The section "Head" of `docs/protocol/mokly-viewer-layers.md` states
       it.
-    - `design_layers.ts:206`: while element details load, the tree lists the
+    - `design_layers.ts:211`: while element details load, the tree lists the
       component rows alone, with no element row and no slot row. The section
       "Frames Without Element Details" of
       `docs/protocol/mokly-viewer-layers.md` states it. A selection marks
@@ -216,16 +221,6 @@
     writes "the Billing plan's Milestone 1 review" into the comment, which C
     here rules out. Its option E drops the clause and agrees with C here.
     The user decides that item, so its comment waits for that answer.
-  - `plans/follow-ups/inspect-first-click-before-map.md`: the same facts.
-    It records the design calls of 2026-12-04 that
-    `tests/helpers/design_layers.ts:134` and `:206` cite as item 127.
-    **Background** here copies what they say, so this item does not depend
-    on that item. Neither answer depends on the other.
-  - `plans/follow-ups/nested-highlight-tags-overlap.md`: the same facts. It
-    records Cal's answer C of 2026-12-04 that
-    `tests/helpers/design_label_places.ts:27` cites as item 123.
-    **Background** here copies what it says. Neither answer depends on the
-    other.
   - `plans/follow-ups/settings-skip-link-outside-open-modal.md`: the same
     lines. Its location names the link rule of
     `docs/mockups/src/_tests_/responsive.spec.ts:61-76`, which holds the

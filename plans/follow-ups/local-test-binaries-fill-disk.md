@@ -30,5 +30,6 @@
   - `scripts/verification/rust-test-weights.mjs:139-141` sets `CARGO_INCREMENTAL`, `CARGO_PROFILE_DEV_DEBUG`, and `CARGO_PROFILE_TEST_DEBUG` to `0` for its local timing build, and `scripts/large/acceptance_build.ts:66-67` sets `CARGO_PROFILE_DEV_DEBUG` and `CARGO_INCREMENTAL` to `0` for its build. Both are the form of B for one script.
 - **Related:**
   - [native-ci-timeout-headroom.md](./native-ci-timeout-headroom.md): a weak link. The fewer test binaries of C also cut the link time of the native CI jobs, whose 60-minute guard that item decides. Neither item waits for the other.
+  - [large-benchmark-release-build-limit.md](./large-benchmark-release-build-limit.md): a weak link. The release build of the large benchmark, whose settings this item names, took 541 s and 1.4 GB of disk under `target/release-native`. Neither item waits for the other.
 - **Recommendation:** A. One profile line shrinks every local build and keeps the file and line of each panic.
 - **Action:** fix after merge, apply A, because it changes only the local build profile and the configuration parts change does not need it.

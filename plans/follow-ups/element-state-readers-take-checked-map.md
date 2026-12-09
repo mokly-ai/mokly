@@ -16,7 +16,7 @@
   - `packages/viewer/src/shell/frame_element_session.ts:101-106`,
     `matchesRevision`, which says whether an element session still belongs
     to the frame's usage revision.
-  - `packages/viewer/src/shell/frame_element_details.ts:55-61`,
+  - `packages/viewer/src/shell/frame_element_details.ts:49-55`,
     `checkedElements`, and `:67-76`, `sessionCheckedElements`, which calls
     `checkedElements` with the session's usage and state.
   - The six readers of the raw ready state, under `packages/viewer/src`:
@@ -75,9 +75,9 @@
     `packages/viewer/src/shell`: `use_canvas_clicks.ts:68`,
     `element_box_model.ts:40` and `:49`, and `use_selected_element.ts:64`.
     These call `checkedElements` with a usage and a state that they read
-    first: `canvas_hover_targets.ts:148`, `canvas_escape_step.ts:98`,
-    `layers_model.ts:103`, and `elementDetailsLine` at
-    `frame_element_details.ts:83`.
+    first: `canvas_hover_targets.ts:197`, `canvas_escape_step.ts:98`,
+    `layers_model.ts:98`, and `elementDetailsLine` at
+    `frame_element_details.ts:82`.
   - The decision names six of these readers: the clicks, the hover, Escape,
     the Layers model, the element box, and the element-details line. The
     reader of the selected element at `use_selected_element.ts:64` also
@@ -174,11 +174,12 @@
     measurement, and B and C here give the `prepare` read of that class the
     same check, or A moves it. One change of that class can serve both.
     Neither item waits for the other.
-  - `plans/follow-ups/inspect-first-click-before-map.md`: the same code and
-    state. It shows the pending element state in the Selection line and the
-    Layers head through `elementDetailsLine` of `frame_element_details.ts`,
-    and B and C here return that pending state for a map of another usage
-    revision. Neither item waits for the other.
+  - [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md):
+    the same code and state. Milestone 19 of `plans/element-inspection.md`
+    built its answer on 2026-12-09 and deleted the item. The Selection line
+    and the Layers head now show the pending element state through
+    `elementDetailsLine` of `frame_element_details.ts`, and B and C here
+    return that pending state for a map of another usage revision.
   - `plans/follow-ups/viewer-mutation-check.md`: the same evidence. The
     one-line changes of the checked reads in **Problem** passed every viewer
     test, the class of break that a mutation check reports. Neither item

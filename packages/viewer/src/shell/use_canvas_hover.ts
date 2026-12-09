@@ -4,8 +4,10 @@
  * Inspect, or the element under the pointer during a host's element pick, on
  * one of the canvas's frames, with its name and its box; none where nothing
  * shows. The container passes the canvas's frames, its selection, the canvas
- * mode that its clicks read, and the titles of the components. The hook reads
- * the layout itself, so the compact layout draws no outline on any canvas.
+ * mode that its clicks read, the titles of the components, and what a press
+ * of the Layers row under the pointer selects, which takes the place of the
+ * frame's hover. The hook reads the layout itself, so the compact layout
+ * draws no outline on any canvas.
  */
 
 import {
@@ -16,6 +18,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import type { CanvasHoverTarget } from "./canvas_hover.js";
 import {
   CanvasHoverReader,
   type CanvasHoverOutline,
@@ -30,12 +33,15 @@ import {
 
 export function useCanvasHover({
   mode,
+  row,
   selected,
   sessions,
   titles,
 }: {
   /** The canvas mode of the shown tab, which the canvas's clicks read. */
   mode: CanvasMode;
+  /** What a press of the Layers row under the pointer selects, if any. */
+  row?: CanvasHoverTarget | undefined;
   selected: CanvasSelected | undefined;
   /** The mounted session of each canvas frame, by the frame's key. */
   sessions: ReadonlyMap<string, ShellFrameSession>;
@@ -58,8 +64,8 @@ export function useCanvasHover({
   // Before the paint, so an outline that a new selection changes never
   // shows for one frame.
   useLayoutEffect(
-    () => reader?.update({ mode, selected, sessions, titles, wide }),
-    [mode, reader, selected, sessions, titles, wide],
+    () => reader?.update({ mode, row, selected, sessions, titles, wide }),
+    [mode, reader, row, selected, sessions, titles, wide],
   );
   return outline;
 }

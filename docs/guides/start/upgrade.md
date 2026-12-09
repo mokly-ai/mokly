@@ -182,6 +182,9 @@ subpaths and exports:
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
   takes `list`, because the catalogue tree lists no variants. The
   Browse tab's Variants list opens them.
+- The subpath `@mokly/ui/instance-tree`, with `InstanceTree`, `InstanceNode`,
+  `InstanceViewport`, and `InstanceTreeUsage`. Inspect lists a frame's
+  component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
 
 ## Republish hosted catalogues
 

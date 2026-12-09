@@ -60,12 +60,12 @@ export async function openPanelTab(
 }
 
 /**
- * Open one of Inspect's folded sections, Props, Usage or Components, and
- * return its content; a press on an open section's head would fold it.
+ * Open one of Inspect's folded sections, Props or Usage, and return its
+ * content; a press on an open section's head would fold it.
  */
 export async function openInspectFold(
   scope: Page | Locator,
-  name: "components" | "props" | "usage",
+  name: "props" | "usage",
 ): Promise<Locator> {
   const section = scope.locator(`[data-inspect-section="${name}"]`);
   const head = section.locator(":scope > summary");

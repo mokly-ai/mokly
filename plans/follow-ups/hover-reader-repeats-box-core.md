@@ -6,9 +6,9 @@
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 2:
   finding 207, with option E of its check, which is option B here.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_hover_reader.ts:48-64` (the value, the
+  - `packages/viewer/src/shell/canvas_hover_reader.ts:51-67` (the value, the
     listeners, the flags, the request count, `snapshot`, and `subscribe`)
-    and lines 123-165 (`publish` and `measure`).
+    and lines 136-178 (`publish` and `measure`).
   - `packages/viewer/src/shell/frame_box_reader.ts:52-57` (the same fields),
     lines 85-90 (`snapshot` and `subscribe`), and lines 160-209 (`publish`,
     `refresh`, and `measure`).
@@ -49,7 +49,7 @@
   - The `apply` closures differ. The box reader also drops a result when the
     session's status is not `ready` or its mount changed (lines 187-199). The
     hover reader checks only the request, the target, and the capture fence
-    (lines 139-148).
+    (lines 152-161).
   - The difference shows no behaviour today. Each status change calls
     `registry.changed()` at once, and the hover then counts a new request,
     which drops the late result. `frame_mount_hook.ts:210` sets the mount
@@ -59,8 +59,12 @@
     request with `limit` while 16 requests wait, as
     `docs/protocol/mokly-frame-probe-wire.md` says.
   - Two design calls of 2026-12-08 for the hover outline stay. A `geometry`
-    event of its frame ends the outline until the next hover, where the box
-    reader measures again. The hover's measurements never go through the
+    event of its frame ends the outline of a frame hover until the next
+    hover, where the box reader measures again. Since Milestone 19 of the
+    element inspection plan (2026-12-09), the outline of a Layers row under
+    the pointer is the exception: a `geometry` event of the row's frame
+    measures that outline again, because the row still names the same layer
+    (`packages/viewer/src/shell/canvas_hover_reader.ts:122-133`). The hover's measurements never go through the
     requests of a host pick (`registry.elements.inspect`), because a failed
     request can end an active pick.
   - Two tests of `packages/viewer/tests/canvas_hover_rules.test.tsx` guard
@@ -97,10 +101,12 @@
   - **C.** Measure the hover box with a third subclass of `FrameBoxReader`,
     which the hover reader holds and gives each new target. `FrameBoxReader`
     takes the reading type as a type parameter. Cost: the base measures
-    again at each `geometry` event and selects again at each registry change,
-    and the hover must do neither. So the base needs two hooks that only the
-    hover uses, or the hover depends on the order of the listeners. Effort:
-    Medium.
+    again at each `geometry` event and selects again at each registry change.
+    A row's outline measures again at a `geometry` event, as the base does,
+    but a frame hover's outline must not, and the hover must not select again
+    at a registry change. So the base needs two hooks that only the hover
+    uses, one of them for a frame hover alone, or the hover depends on the
+    order of the listeners. Effort: Medium.
   - **D.** Derive the hover reader from `FrameBoxReader`, with hooks for the
     hover events and the claim. Cost: the base class grows hooks that one
     reader uses, and the same `geometry` conflict as C. Effort: Medium.
@@ -127,6 +133,7 @@
   held its own copy of the core, which that commit took out into
   `frame_box_reader.ts`.
 - **Related:**
+  - [layers-row-outline-outlives-row.md](./layers-row-outline-outlives-row.md): the same hover reader, `canvas_hover_reader.ts`, which a held Layers row feeds. Neither item waits for the other.
   - `plans/follow-ups/probe-error-withholds-geometry.md`: the same code. Its
     Terms entry points at `FrameBoxReader.connect` at
     `frame_box_reader.ts:92`. Under A and B, `connect` stays in
@@ -140,7 +147,7 @@
     are. Neither item waits for the other.
   - `plans/follow-ups/viewer-mutation-check.md`: the same code. One of its
     surviving changes of round 2 breaks the own-frame test of the `geometry`
-    event in `hear` (`canvas_hover_reader.ts:116`), which C and D move. Its
+    event in `hear` (`canvas_hover_reader.ts:122-126`), which C and D move. Its
     gap 4 lists rules of the hover reader that the two tests above guard.
     Neither item waits for the other.
   - `plans/follow-ups/element-pick-outline-waits-for-pointer.md`: the same

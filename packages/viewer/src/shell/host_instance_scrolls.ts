@@ -2,8 +2,10 @@
  * The host's scrolls of a frame's page to an instance. The canvas selection
  * hears each scroll only after it resolved, with the session whose page
  * moved, so the selected instance can take the copy that the scroll brought
- * into view. A scroll that fails tells no listener. A scroll of Inspect's own
- * instance list does not pass through here.
+ * into view. A scroll that fails tells no listener. Only the host's
+ * `scrollToInstance` passes through here, so it is the one scroll that moves
+ * the chosen copy. The shell's own scroll to an instance names its copy, and
+ * the selection keeps it.
  */
 
 import type { InstanceRef } from "../host/types.js";

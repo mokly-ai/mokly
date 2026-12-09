@@ -10,6 +10,15 @@ import { HighlightMask } from "@mokly/ui/highlight-mask";
 import { visibleFrameBox } from "./component_geometry.js";
 import { frameInspectionMask } from "./frame_inspection_mask.js";
 import type { ShellFrameSession } from "./frame_registry.js";
+import {
+  frameDrawing,
+  highlightedInstances,
+  labelArea,
+  LABEL_MIN_WIDTH,
+  overlaps,
+  placeLabel,
+  type Area,
+} from "./highlight_label_places.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
 export interface WorkspaceHighlightLabel {
@@ -24,66 +33,80 @@ export interface WorkspaceHighlightLabel {
   top: number;
 }
 
+/** A frame of the highlight: its boundary list and the keys of its depth. */
+export interface MeasuredHighlightFrame {
+  boundaries: readonly InstanceBoundary[];
+  keys: readonly string[];
+  session: ShellFrameSession;
+}
+
+/** The drawn widths of the labels, and what makes a label give way. */
+export interface WorkspaceLabelRules {
+  /** The drawn width of a label with the text. */
+  width?: ((text: string) => number) | undefined;
+  /**
+   * The instance that Inspect draws selected, on its frame, with its chosen
+   * copy: the label of that copy draws no chip, above its box or below it.
+   */
+  selected?:
+    { copy: string; key: string; session: ShellFrameSession } | undefined;
+  /** The drawn area of the selection's name tag: a label under it draws no chip. */
+  nameTag?: Area | undefined;
+}
+
 /**
- * Translate authenticated inner-frame boxes into outer viewport labels. A
- * frame drawn below the canvas's tag zoom draws no label, under the one rule
- * for the fixed-size tags on a frame: its highlight's outlines stay. A label
- * stands at the first box of the first range of its key that has a box, and
- * it names that range as its copy.
+ * Translate authenticated inner-frame boxes into outer viewport labels, at
+ * the places of the label rule in `highlight_label_places.ts`. A frame drawn
+ * below the canvas's tag zoom draws no label, under the one rule for the
+ * fixed-size tags on a frame: its highlight's outlines stay. A label whose
+ * copy's first box lies outside the frame's shown part draws nothing, and a
+ * label keeps to the right of the window's left edge. A label also draws no
+ * chip where it gives way to the selection's name tag under `rules`.
  */
 export function workspaceHighlightLabels(
   data: WorkspaceData,
-  measured: readonly {
-    boundaries: readonly InstanceBoundary[];
-    keys: readonly string[];
-    session: ShellFrameSession;
-  }[],
+  measured: readonly MeasuredHighlightFrame[],
+  rules: WorkspaceLabelRules = {},
 ): readonly WorkspaceHighlightLabel[] {
   return measured.flatMap(({ boundaries, keys, session }) => {
-    const viewport = session.identity.viewport;
     const usage = session.usage;
-    const frame = session.element;
-    const visible = visibleFrameBox(frame);
-    if (
-      !viewport ||
-      usage.status !== "ready" ||
-      !visible ||
-      !frame.offsetWidth ||
-      !frame.offsetHeight
-    )
-      return [];
-    const rectangle = frame.getBoundingClientRect();
-    const scaleX = rectangle.width / frame.offsetWidth;
-    const scaleY = rectangle.height / frame.offsetHeight;
-    if (!canvasTagsShown(scaleX)) return [];
-    return keys.flatMap((key) => {
-      const boundary = boundaries.find((item) => item.key === key);
-      const range = boundary?.ranges.find((item) => item.boxes.length > 0);
-      const box = range?.boxes[0];
+    const visible = visibleFrameBox(session.element);
+    const drawing = frameDrawing(session.element);
+    if (!session.identity.viewport || usage.status !== "ready") return [];
+    if (!visible || !drawing || !canvasTagsShown(drawing.scaleX)) return [];
+    const instances = highlightedInstances(drawing, boundaries, keys);
+    return instances.flatMap((highlighted) => {
+      const { key } = highlighted;
       const instance = usage.instances.find((item) => item.key === key);
-      if (!range || !box || !instance) return [];
-      const left = rectangle.left + (box.x + frame.clientLeft) * scaleX;
-      const top = rectangle.top + (box.y + frame.clientTop) * scaleY;
-      if (
-        left + box.width * scaleX <= visible.left ||
-        top + box.height * scaleY <= visible.top ||
-        left >= visible.right ||
-        top >= visible.bottom
-      )
-        return [];
+      if (!instance) return [];
       const component = data.components.find(
         (item) => item.path === instance.componentId,
       );
+      const text = `${component?.title ?? "Component"} · ${instance.id}`;
+      const width = rules.width?.(text) ?? LABEL_MIN_WIDTH;
+      const place = placeLabel(highlighted, instances, width);
+      if (!place) return [];
+      const { first } = place;
+      if (
+        first.right <= visible.left ||
+        first.bottom <= visible.top ||
+        first.left >= visible.right ||
+        first.top >= visible.bottom
+      )
+        return [];
+      const left = Math.max(0, place.left);
+      const selected = rules.selected;
+      if (
+        (selected?.session === session &&
+          selected.key === key &&
+          selected.copy === place.copy) ||
+        (rules.nameTag &&
+          overlaps(rules.nameTag, labelArea({ left, top: place.top }, width)))
+      )
+        return [];
+      const id = JSON.stringify([session.generation, key]);
       return [
-        {
-          copy: range.id,
-          id: JSON.stringify([session.generation, key]),
-          key,
-          left: Math.max(0, left),
-          session,
-          text: `${component?.title ?? "Component"} · ${instance.id}`,
-          top: Math.max(0, top - 22),
-        },
+        { copy: place.copy, id, key, left, session, text, top: place.top },
       ];
     });
   });
@@ -92,36 +115,48 @@ export function workspaceHighlightLabels(
 /**
  * Keep label buttons declarative while their positions come from frame
  * geometry. Without `onSelect`, each label only draws, and the pointer passes
- * through it to the page.
+ * through it to the page. Each label carries its id, so its drawn width can
+ * be measured. The layer carries the mark of the selection whose depth its
+ * labels show, which the sheet pan reads. Each mask leaves the canvas
+ * selection's marks clear of its scrim.
  */
 export function WorkspaceInspectionOverlay({
+  clear,
+  depth,
   labels,
   layerRef,
   measured,
   onSelect,
 }: {
+  /** The areas of the selection's marks, in CSS pixels from the viewport. */
+  clear?: readonly Area[] | undefined;
+  /** The mark of the selection whose depth the labels show, if any. */
+  depth?: string | undefined;
   labels: readonly WorkspaceHighlightLabel[];
   /** Receives the layer that holds the labels. */
   layerRef?: Ref<HTMLDivElement> | undefined;
-  measured: readonly {
-    boundaries: readonly InstanceBoundary[];
-    keys: readonly string[];
-    session: ShellFrameSession;
-  }[];
+  measured: readonly MeasuredHighlightFrame[];
   onSelect?: ((label: WorkspaceHighlightLabel) => void) | undefined;
 }) {
   const masks = measured.flatMap(({ session, boundaries, keys }) => {
-    const mask = frameInspectionMask(session, boundaries, keys);
+    const mask = frameInspectionMask(
+      session,
+      boundaries,
+      keys,
+      undefined,
+      clear,
+    );
     return mask ? [mask] : [];
   });
   if (!labels.length && !masks.length) return null;
   return (
     <>
-      <LabelLayer placement="viewport" ref={layerRef}>
+      <LabelLayer depth={depth} placement="viewport" ref={layerRef}>
         {labels.map((label) => (
           <HighlightLabel
             instanceKey={label.key}
             key={label.id}
+            labelKey={label.id}
             left={label.left}
             {...(onSelect
               ? { onSelect: () => onSelect(label) }

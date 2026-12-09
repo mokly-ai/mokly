@@ -119,6 +119,49 @@
     - `workspace_selection_modes.test.tsx`: "the hover outline under a
       resting pointer shows in Inspect, and a new render in the Browse tab,
       then in Changes, shows none", for the last two changes.
+  - Review round 1 of pull request #797, on the branch
+    `calummoore/element-inspection-layers-tree-m19-igr2` on 2026-12-09, found
+    more one-line breaks that passed every test at commit `bc42e859b`:
+    - Finding 104: in the `geometry` branch of `hear` in
+      `packages/viewer/src/shell/canvas_hover_reader.ts:122-133`, a change
+      back to `event.type === "geometry" && own`, so that a `geometry` event
+      no longer measures a Layers row's outline again. And a deletion of
+      `claim === "pick"` in `rowHoverTarget` at
+      `packages/viewer/src/shell/canvas_hover.ts:120`, so that a row's
+      outline shows during a host's pick. Also no test checked that a row's
+      outline stays under a host's `highlight` claim or the `workspace`
+      claim of Highlight components, so a guard widened to every claim
+      passed too.
+    - Finding 105: `watch: false` for a host's layer, or a deleted
+      `MutationObserver` in `useDrawnSelection` at
+      `packages/viewer/src/shell/use_label_measures.ts:118-138`, so that a
+      host's layer misses a move of the canvas selection. And a dropped
+      `marks` argument in the `frameHighlightMask` call of
+      `packages/viewer/src/viewer/inspection_element_highlight.tsx:126`,
+      which compiles because `clear` is optional.
+    - Finding 103: a dropped `focus` in the dependencies of the presentation
+      effect of `packages/viewer/src/shell/workspace_inspection.tsx`, and a
+      `mark` without `generation` or `holder` in the memo of
+      `useHighlightFocus` in `packages/viewer/src/shell/highlight_focus.ts`,
+      both at commit `bc42e859b`.
+    - The fix round of that review added a test that fails under each of
+      these breaks, in `packages/viewer/tests`:
+      - `workspace_layers_hover.test.tsx`: "a geometry event of the row's
+        frame measures the row's outline again at the moved box", and "a
+        host's pick hides the row's outline, and a host's instance highlight
+        and Highlight components keep the outline on the row's element",
+        for finding 104.
+      - `highlight_mask_clear.test.tsx`: "a host's instance highlight follows
+        a move of the canvas selection that renders apart from it, and keeps
+        its marks clear of the scrim", and the same case for a host's element
+        highlight, for finding 105.
+      - For finding 103, the fix removed the hand-made `mark`: the keys of
+        each shown frame's depth, from `highlightDepths` in
+        `highlight_focus.ts`, now start the presentation.
+        `workspace_focus_claim.test.tsx`: "a selection under another holder
+        presents the frame again at the new depth, under the workspace's own
+        claim", and `workspace_highlight_press.test.tsx` checks a Layers row
+        press under the highlight, which fail when the effect drops its keys.
 - **Problem:** A one-line break of a viewer rule can pass every viewer test,
   and only a reviewer who runs breaks by hand finds it. Two review rounds of
   one branch found the six gaps and the six more changes above.

@@ -8,19 +8,19 @@
   - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
     getter, the set gate, and the shown tab. The canvas mode of that tab
     comes from `useWorkspaceSelection` at
-    `packages/viewer/src/shell/workspace_selection_view.tsx:98`, and line 158
+    `packages/viewer/src/shell/workspace_selection_view.tsx:102`, and line 158
     of `workspace.tsx` writes it to the ref.
   - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
     takes `mode` and returns the canvas's frames.
   - `packages/viewer/src/shell/use_canvas_clicks.ts:58-80`, the frame click
     of `useCanvasClicks`, which `useCanvasSelection` runs. Line 69 asks the
     getter.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:165-174`, `escape` of
+  - `packages/viewer/src/shell/use_canvas_selection.ts:170-179`, `escape` of
     `useCanvasSelection`: the Escape step, which asks the getter.
   - `packages/viewer/src/shell/canvas_active_frame.ts:79-81`, the canvas's
     one Escape listener, through `useCanvasEscape` of
     `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
-    `packages/viewer/src/shell/workspace_selection_view.tsx:164` gives as
+    `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
     `onEscape`.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
@@ -30,7 +30,7 @@
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:131-137`, section "Clicks By Tab": the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:129-135`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 
@@ -86,7 +86,7 @@
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
     set gate. At line 158 it writes to a ref, `mode`, the canvas mode of the
     shown tab, which `useWorkspaceSelection` computes at
-    `workspace_selection_view.tsx:98`. A removed entry gets the mode of Changes in every tab
+    `workspace_selection_view.tsx:102`. A removed entry gets the mode of Changes in every tab
     (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
     77-78 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`

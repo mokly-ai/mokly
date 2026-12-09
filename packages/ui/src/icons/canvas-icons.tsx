@@ -4,10 +4,10 @@
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
 // Swipe's divider, and the parts of the right panel: the Frames filter's
 // toggles and switch, the chip of a selected frame, and the arrow of a link
-// that leaves the catalogue, and the glyphs of what a selection names: an
-// element's tag and the entry's screen. They stroke at 1.5 units in
-// `currentColor`, as the Canvas design library draws them, and the icons
-// entry exports them.
+// that leaves the catalogue, the glyphs of what a selection names: an
+// element's tag and the entry's screen, and the slot glyph of a Layers row.
+// They stroke at 1.5 units in `currentColor`, as the Canvas design library
+// draws them, and the icons entry exports them.
 
 import type { ReactNode } from "react";
 
@@ -33,6 +33,7 @@ export type CanvasIconName =
   | "light"
   | "mobile"
   | "screen"
+  | "slot"
   | "zoom-in"
   | "zoom-out";
 
@@ -135,6 +136,17 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <rect height={10.8} rx={1.6} width={12.4} x={1.8} y={2.6} />
       <path d="M1.8 5.8h12.4" />
     </>
+  ),
+  // A dashed box: content that another region passes into a slot.
+  slot: () => (
+    <rect
+      height={9.2}
+      rx={2}
+      strokeDasharray="2.2 1.9"
+      width={11.2}
+      x={2.4}
+      y={3.4}
+    />
   ),
   "zoom-in": () => <path d="M8 3.5v9M3.5 8h9" />,
   "zoom-out": () => <path d="M3.5 8h9" />,

@@ -12,6 +12,7 @@ import { render } from "@testing-library/react";
 import { WorkspaceInspect } from "../src/shell/workspace_inspect.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
+import { layersInput } from "./layers_input_fixture.js";
 
 /** Inspect inside a scroller, with the request count and the shown flag. */
 function inspect(reveal: number, shown: boolean) {
@@ -19,7 +20,7 @@ function inspect(reveal: number, shown: boolean) {
     <div data-scroller="" style={{ overflowY: "auto" }}>
       <WorkspaceInspect
         model={{
-          frame: undefined,
+          layers: layersInput(undefined),
           props: { body: null },
           reveal,
           selection: { kind: "none" },

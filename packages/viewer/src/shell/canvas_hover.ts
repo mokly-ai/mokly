@@ -13,6 +13,12 @@
  * [element pick](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick),
  * in every tab, it shows the element under the pointer that the pick
  * offers, and the canvas's own outline shows during no host pick.
+ *
+ * A row of the Layers tree under the pointer shows what a press of the row
+ * selects: the row's own copy, or the first copy before the frame's check
+ * passes, or its element. Highlight components plays no part, because the
+ * row's press ignores it. The row keeps the hover's own rules: no outline in
+ * the compact layout, during a host pick, or over what is selected already.
  */
 
 import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
@@ -87,4 +93,31 @@ export function canvasHoverTarget({
     selected,
   });
   return target && !sameSelection(target, selected) ? target : undefined;
+}
+
+/**
+ * The target of the hover outline of a Layers row: what a press of the row
+ * selects, if the outline shows it. The row stands in Inspect, so another
+ * tab, which hides the tree, draws none.
+ */
+export function rowHoverTarget({
+  claim,
+  map,
+  mode,
+  row,
+  selected,
+  wide,
+}: {
+  /** What a press of the row selects: an instance with its copy, or an element. */
+  row: CanvasHoverTarget;
+  selected: CanvasSelected | undefined;
+  /** The checked map of the row's frame, which names an element row's element. */
+  map: ElementMapV1 | undefined;
+  mode: CanvasMode;
+  wide: boolean;
+  claim: ShellInspectionKind | undefined;
+}): CanvasHoverTarget | undefined {
+  if (!wide || mode !== "inspect" || claim === "pick") return undefined;
+  if (row.kind === "element" && !map?.rows[row.element]) return undefined;
+  return sameSelection(row, selected) ? undefined : row;
 }

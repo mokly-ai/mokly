@@ -103,16 +103,11 @@ export function useSheetPan(
         .catch(() => undefined)
         .then(() => {
           if (ticket !== next.current) return;
-          if (!registry || target.kind !== "instance") {
+          if (!registry || target.kind === "frame") {
             scrolled(undefined);
             return;
           }
-          reading.current = readBox(
-            registry,
-            scroll.session,
-            target.key,
-            target.copy,
-          );
+          reading.current = readBox(registry, scroll.session, target);
           void reading.current.box.then(scrolled);
         });
     },

@@ -59,7 +59,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--cv-line-strong) transparent;
+  scrollbar-color: var(--cv-border-strong) transparent;
   scrollbar-width: thin;
 }
 

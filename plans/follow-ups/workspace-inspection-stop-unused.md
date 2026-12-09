@@ -4,8 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: a problem outside the scope of area C (the canvas rules of each tab and the highlight).
 - **Location:**
-  - `packages/viewer/src/shell/workspace_inspection_runtime.ts:55`, the method `stop(): void` of `WorkspaceInspectionResult`.
-  - `packages/viewer/src/shell/workspace_inspection.tsx`, `useWorkspaceInspection`, which builds `stop` (line 135 on 2026-12-08) and returns it (line 271).
+  - `packages/viewer/src/shell/workspace_inspection_runtime.ts:66`, the method `stop(): void` of `WorkspaceInspectionResult`.
+  - `packages/viewer/src/shell/workspace_inspection.tsx`, `useWorkspaceInspection`, which builds `stop` (line 135 on 2026-12-08, line 136 on 2026-12-09) and returns it (line 271).
 - **Reason:** The dead code predates the branch that found it, and that branch did not change it.
 
 - **Source:** Review.

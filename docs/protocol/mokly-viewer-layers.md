@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: The tree does not show yet, and Inspect still lists the view's components in its Components section. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) shows the tree at the top of Inspect, with its head lines, its rows, its keys, and the line in its head that says that element details are loading. It also deletes the Components section.
+Status: A row's outline can stay on the canvas after its row goes, or names a layer that the row no longer names, while the pointer rests. [The follow-up item for the row outline](../../plans/follow-ups/layers-row-outline-outlives-row.md) ends it.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The
@@ -19,9 +19,10 @@ that hides the element rows.
 
 ## Place And Size
 
-The [Layers tree layout](./mokly-viewer-layers-layout.md#place-and-size)
-defines the place and the size of the tree in Inspect, and the separator that
-splits Inspect's height between the tree and the details.
+The [Layers tree layout](./mokly-viewer-layers-layout.md) defines the place
+and the size of the tree in Inspect, the separator that splits Inspect's
+height between the tree and the details, and the indent, the guides, and the
+sideways scroll of the rows.
 
 ## Head
 
@@ -63,13 +64,10 @@ it shows these lines below its own head.
 
 Decision of the element inspection orchestrator on 2026-12-04: the loading
 line reads `Loading element details…`, as the product's other loading lines
-read, such as `Loading props…` and `Loading usage…`. It stands in the place of
-the unavailable line, because the head and the Selection section both show
-the loading, and the unavailable line already has a place in both.
-Decision of the element inspection orchestrator on 2026-12-04: the loading
-line ends when the read of the map and any runtime check after it settle,
-whatever the result, not only when a check passes, so that the line shows only
-while the viewer reads the frame's map or runs its checks.
+read, and stands in the place of the unavailable line, which already has a
+place in the head and in Selection. It ends when the read and the checks
+settle, whatever the result, not only when a check passes, so that it shows
+only while the viewer reads the frame's map or runs its checks.
 
 ## Rows
 
@@ -176,19 +174,33 @@ A row under the pointer takes a hover fill. On a component row or an element
 row, the canvas then draws the hover outline and the tag of the row's
 component or element, as a hover on the frame does, so the reader finds the
 layer on the page. A slot row has no component or element, so the pointer on
-it draws no outline on the canvas.
+it draws no outline on the canvas. The outline shows what a press of the row
+selects, also while Highlight components is on. As on the frame, the compact
+layout and a host's pick draw no such outline, and a row of what is selected
+already draws none. Decision of the element inspection orchestrator on
+2026-12-09: a row's outline follows the row's press, which ignores the
+highlight, because the outline shows what a selection would be. An outline
+that follows the click rule of the highlight was rejected, because it would
+show a component where the row selects an element.
 
 The tree is a tree widget with one tab stop. Up and Down move between the
-rows, Right opens a row, Left closes it or moves to its parent, and Enter does
-what a press on the row does. Decision of the element inspection orchestrator
-on 2026-12-02: one tab stop for the tree, not one for each row, because a view
-of the example catalogue holds a median of 261 elements.
-
-## Indent And Width
-
-The [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
-defines the indent of the rows, their guides, and the sideways scroll of the
-tree's region.
+rows, and Home and End move to the first and the last row. Right opens a
+closed row, and on an open row it moves to the row's first child. Left closes
+an open row, and on any other row it moves to its parent. Enter does what a
+press on the row does. The tab stop is the row that the reader last moved to
+or pressed, else the selection's row, else the first row, and a new selection
+takes the tab stop. While a row holds the focus, a new selection's row takes
+the focus too, and a selection without a row, such as a cleared selection,
+leaves the focus and the tab stop on the focused row. Decision of the element inspection orchestrator on
+2026-12-02: one tab stop for the tree, not one for each row, because a view
+of the example catalogue holds a median of 261 elements. Decision of the
+element inspection orchestrator on 2026-12-09: Home, End, and the moves of
+Right and Left follow the WAI-ARIA tree pattern, because a long tree needs
+them. A Right that does nothing on an open row was rejected. Decision of the
+element inspection orchestrator on 2026-12-09: the focus follows a new
+selection's row, so that the focus, the tab stop, and the keys act on one
+row. Keys that act from the tab stop while another row holds the focus were
+rejected.
 
 ## Frames Without Element Details
 

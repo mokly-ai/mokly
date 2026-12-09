@@ -252,8 +252,10 @@
   Inspect copy, and did not take C. So no check covers the phone sheet rules
   over every artboard, and no such check reads the sheet that E here makes
   explicit. Neither answer depends on the other.
-  [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-  the same props. Cal chose its option C on 2026-12-04, and Milestone 30 of
+  [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
+  the same props. Milestone 19 of `plans/element-inspection.md` built its
+  answer in the product on 2026-12-09 and deleted the item. Cal chose its
+  option C on 2026-12-04, and Milestone 30 of
   `plans/element-inspection.md` redrew the phone artboards that drew a
   selection under an open sheet. The redraw removed the `expanded` prop of
   nine states and kept their `sheet` prop, so no value that E here checks
@@ -264,12 +266,14 @@
   review of pull request #727 on 2026-12-04. The panned artboard of
   `browse/variant.tsx:33` sets its `sheet`. The failed story states set
   theirs at `stories/parts/artboard.tsx:51`, and they pan under Cal's
-  answer A to `selection-taller-than-sheet-strip.md`. The wider fix in the
-  Background, which passes the open panel sheet into the canvas, changes how
+  answer A to the item `selection-taller-than-sheet-strip.md`. The wider
+  fix in the Background, which passes the open panel sheet into the canvas, changes how
   the mockups draw the pan of C there. Neither answer depends on the other.
-  [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-  the same artboard. That item sets which part of a selection taller than
-  the strip above the compact sheet the pan shows: Cal chose A there on
+  [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md):
+  the same artboard. Milestone 19 of `plans/element-inspection.md` built its
+  answer in the product on 2026-12-09 and deleted the item. That item set
+  which part of a selection taller than the strip above the compact sheet
+  the pan shows: Cal chose A there on
   2026-12-05, and Milestone 30 of `plans/element-inspection.md` drew
   `design/canvas/stories/failed` under it. That artboard sets `sheet` at
   `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
@@ -278,11 +282,13 @@
   the canonical branch, in the same way as G here gives it the open panel
   sheet. One branch can add both values. Neither answer depends on the
   other.
-  [nested-highlight-tags-overlap.md](nested-highlight-tags-overlap.md): the
-  same mockup, `NestedHighlight` in `layers/parts/highlight.tsx`, whose
-  `sheet` and `sheetPan` props at lines 166-167 E and G change. Its option C
-  redraws the labels of the same artboard's nested regions. Neither answer
-  depends on the other.
+  [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
+  the same mockup, `NestedHighlight` in `layers/parts/highlight.tsx`, whose
+  `sheet` and `sheetPan` props at lines 166-167 E and G change. Cal chose
+  its option C, which redraws the labels of the same artboard's nested
+  regions. Milestone 19 of `plans/element-inspection.md` built it in the
+  product on 2026-12-09 and deleted the item. Neither answer depends on the
+  other.
 - **Recommendation:** E, which G joins. Each artboard then states its phone
   sheet in the code, so a dropped panel shows in the typecheck and in review,
   and the pan reads the same sheet. F best serves a reader of a narrow

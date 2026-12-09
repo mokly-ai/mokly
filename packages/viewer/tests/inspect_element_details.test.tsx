@@ -20,7 +20,10 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
-import { frameLayersSources, layersModel } from "../src/shell/layers_model.js";
+import {
+  layersModel,
+  sessionLayersSources,
+} from "../src/shell/layers_model.js";
 import { WorkspaceInspect } from "../src/shell/workspace_inspect.js";
 
 import { canvasPlans, registerDom } from "./canvas_frame_fixture.js";
@@ -32,6 +35,7 @@ import {
   origin,
 } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
+import { layersInput } from "./layers_input_fixture.js";
 
 const LOADING = "Loading element details…";
 const UNAVAILABLE = "Element details aren’t available for this frame.";
@@ -85,7 +89,7 @@ function renderInspect(
       <Probe />
       <WorkspaceInspect
         model={{
-          frame,
+          layers: layersInput(frame),
           props: { body: null },
           reveal: 0,
           selection,
@@ -168,7 +172,7 @@ test("Selection takes the note from the head's rule: a frame that waits for its 
     });
     assert.equal(registry!.elements.getState(session).kind, "idle");
     const { head } = layersModel({
-      ...frameLayersSources(registry!, session),
+      ...sessionLayersSources(registry!, session),
       entryTitle: "Home",
       titles: new Map(),
     });

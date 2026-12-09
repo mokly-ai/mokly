@@ -25,13 +25,12 @@ test("an Escape that steps the selection up keeps its frame active, and the Esca
   };
   // A Toolbar whose slot holds an Action, whose button is element 3.
   const page = checkedPage();
-  const [toolbar, action] = page.usage.instances.map(({ key }) => key);
+  const [, action] = page.usage.instances.map(({ key }) => key);
   const host = await elementHost(t, { mounted, page, tab: "Inspect" });
-  /** The instance that Inspect's Components list marks selected. */
-  const pressed = () =>
-    host.rendered.container
-      .querySelector('.mbk-instance-select[aria-pressed="true"]')
-      ?.getAttribute("data-instance-key") ?? undefined;
+  /** The row of the selection, which Inspect's Layers tree marks. */
+  const marked = () =>
+    host.rendered.queryByRole("treeitem", { selected: true })?.textContent ??
+    undefined;
   const step = async (event: Parameters<typeof host.emit>[0]) => {
     host.emit(event);
     await act(flush);
@@ -39,19 +38,20 @@ test("an Escape that steps the selection up keeps its frame active, and the Esca
   const escape = () => step({ type: "canvas-key", key: "escape" });
 
   await step({ type: "click", key: action!, boxes: [], element: 3 });
-  assert.equal(pressed(), action);
+  assert.equal(marked(), "Action · save");
   assert.deepEqual(scrolls, [false]);
   await step({ type: "click", key: action!, boxes: [], element: 3 });
-  assert.equal(pressed(), undefined);
+  assert.equal(marked(), "button.action");
   // The button is a top element of the Action, which holds it.
   await escape();
-  assert.equal(pressed(), action);
+  assert.equal(marked(), "Action · save");
   assert.deepEqual(scrolls, [false]);
   // The Toolbar holds the Action through its slot.
   await escape();
-  assert.equal(pressed(), toolbar);
+  // The catalogue has no Toolbar entry, so the row names its path.
+  assert.equal(marked(), "components/toolbar · top");
   assert.deepEqual(scrolls, [false]);
   await escape();
-  assert.equal(pressed(), undefined);
+  assert.equal(marked(), undefined);
   assert.deepEqual(scrolls, [false, true]);
 });

@@ -6,7 +6,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { openInspectFold, openPanelTab } from "./panel_actions.js";
+import { openPanelTab } from "./panel_actions.js";
 
 /** The gap that the pan leaves between the lowest mark and the sheet. */
 const GAP = 8;
@@ -168,12 +168,6 @@ export async function openInspectSheet(page: Page): Promise<void> {
     .getByRole("button", { name: /^(Browse|Inspect)$/u })
     .click();
   await openPanelTab(page, "Inspect");
-}
-
-/** Choose an instance in Inspect's Components list. */
-export async function chooseInstance(page: Page, name: string): Promise<void> {
-  const list = await openInspectFold(page, "components");
-  await list.getByRole("button", { name, exact: true }).click();
 }
 
 /**

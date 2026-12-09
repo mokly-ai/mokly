@@ -7,13 +7,13 @@
   option E of the check of finding 206, the wider fix that the fix round
   split off.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_hover_targets.ts:76-126`,
-    `CanvasHoverTargets.find`: the key `from` at lines 93-103, the compare at
-    lines 106-108, and the call of the rule at lines 109-122. The file header
-    at lines 1-9 describes the cache.
-  - `packages/viewer/src/shell/canvas_hover.ts:44-89`, `canvasHoverTarget`,
+  - `packages/viewer/src/shell/canvas_hover_targets.ts:87-137`,
+    `CanvasHoverTargets.find`: the key `from` at lines 104-114, the compare at
+    lines 117-119, and the call of the rule at lines 120-133. The file header
+    at lines 1-11 describes the cache.
+  - `packages/viewer/src/shell/canvas_hover.ts:50-95`, `canvasHoverTarget`,
     the rule whose argument the cache would keep.
-  - `packages/viewer/src/shell/canvas_hover_targets.ts:155-169`,
+  - `packages/viewer/src/shell/canvas_hover_targets.ts:204-218`,
     `sameFoundTarget`, which compares the evidence of two found targets.
 - **Reason:** The change keeps the behaviour, and the branch that found it
   had no review round left after its second fix round, so the change waits
@@ -39,7 +39,10 @@
   - `CanvasHoverReader` in `canvas_hover_reader.ts` calls
     `CanvasHoverTargets.find` at each `hover` event. It calls it again when
     the selection, the shown tab, the layout, the claim, or the frame's usage
-    or element state changes while the pointer rests.
+    or element state changes while the pointer rests. While the pointer
+    rests on a Layers row, it calls `CanvasHoverTargets.findRow` in place of
+    `find`. `findRow` applies the row rule `rowHoverTarget` of
+    `canvas_hover.ts` at each call and keeps no target cache.
   - `find` keeps the last target with an array `from` of nine values: the
     frame, the key, the element, the evidence, the claim, the pick, the mode,
     the selection, and the layout. When each value is the same by `===`, it
@@ -49,7 +52,7 @@
     element map of the frame (`canvas_click_copy.ts:55`), and the pointer's
     moves over one element send many `hover` events.
   - The evidence is the session's usage and checked map, which `evidenceOf`
-    keeps (lines 128-151) with its own hand-listed key, because the session
+    keeps (lines 177-200) with its own hand-listed key, because the session
     changes in place.
   - On 2026-12-08 a reviewer of the branch above changed one line at a time
     in a scratch copy at commit `9d6b9f536`. With the claim left out of
@@ -127,11 +130,11 @@
     other.
   - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same
     code. Its options B and C change what `registry.elements.getState`
-    returns. `evidenceOf` keeps its evidence on that state (line 137) and
-    calls `checkedElements` at line 148, so a fix there changes the evidence
+    returns. `evidenceOf` keeps its evidence on that state (line 186) and
+    calls `checkedElements` at line 197, so a fix there changes the evidence
     of the key. Neither item waits for the other.
   - `plans/follow-ups/valid-frame-usage-throws.md`: a weak link. `evidenceOf`
-    reads the usage guard at line 140, and that item changes `frameUsage`
+    reads the usage guard at line 189, and that item changes `frameUsage`
     under the guard, not the key here. Neither item waits for the other.
 - **Recommendation:** A. It puts each input that the rule reads into the key,
   and it keeps the cache that saves the walks of `clickCopy`.

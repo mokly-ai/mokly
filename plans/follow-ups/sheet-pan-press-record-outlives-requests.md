@@ -24,7 +24,7 @@
   - A design call of 2026-12-08 on the phone pan says: "A history step is no press, so it carries no mark and does not pan."
   - The case needs a controlled embedded host, a press in the open phone sheet whose route the host has not installed yet, and a history step to that route, so it is rare.
   - In a controlled embedded root, a panel press asks the host for its route, and the record waits until the host installs it. A frame link and a host's history step are requests that skip `pressRoute`, so they do not forget the waiting record.
-  - The shell takes the record at each route installation, and it pans only when the installed route is the pressed route (`packages/viewer/src/shell/use_sheet_pan.ts:137-140`). So the record cannot outlive an installation of another route. It pans a later installation only when that installation brings the pressed route.
+  - The shell takes the record at each route installation, and it pans only when the installed route is the pressed route (`packages/viewer/src/shell/use_sheet_pan.ts:132-135`). So the record cannot outlive an installation of another route. It pans a later installation only when that installation brings the pressed route.
   - The host's later installation of that route then pans, against the design call and against the doc comment of `pressRoute` ("a press elsewhere forgets the last one").
   - The embedded store already keeps each request as a `PendingNavigation` until the host's matching commit, and that object carries the request's fragment and frame navigation.
   - The record lives in `ShellElements`, not in the request, because `store_host.ts` stood at its 300-line cap when the branch built it.
@@ -42,7 +42,7 @@
 - **Related:**
   - [sheet-pan-for-caused-selections.md](./sheet-pan-for-caused-selections.md): the same pan and the same requests. The design call of 2026-12-08 chose its option C, one rule for every press in the open sheet, which also changes the press record, so B here goes into the same branch as that C.
   - [sheet-pan-labels-before-page-scroll.md](./sheet-pan-labels-before-page-scroll.md): the same `use_sheet_pan.ts`. Neither fix depends on the other.
-  - [phone-selection-under-open-sheet.md](./phone-selection-under-open-sheet.md) and [frame-scroll-follows-smooth-scroll-behavior.md](./frame-scroll-follows-smooth-scroll-behavior.md): the same `use_sheet_pan.ts`. No answer depends on another.
+  - [frame-scroll-follows-smooth-scroll-behavior.md](./frame-scroll-follows-smooth-scroll-behavior.md): the same `use_sheet_pan.ts`. Neither answer depends on the other.
   - [route-reveal-one-visibility-rule.md](./route-reveal-one-visibility-rule.md), [root-route-announcements.md](./root-route-announcements.md), [root-missing-link-destination.md](./root-missing-link-destination.md), [late-comparison-intent-overrides-reader-tab.md](./late-comparison-intent-overrides-reader-tab.md), [tag-picker-ignores-frame-input.md](./tag-picker-ignores-frame-input.md), and [private-frames-break-after-cookie-expiry.md](./private-frames-break-after-cookie-expiry.md): they name lines of `store_host.ts` or `store_routes.ts`, which B splits or changes, so the branch that applies B corrects their line numbers. Neither answer depends on the other.
 - **Recommendation:** B. It removes the waiting record and with it the forget rule, so no kind of request can leave a stale mark.
 - **Action:** fix after merge, apply B, together with option C of `plans/follow-ups/sheet-pan-for-caused-selections.md`, because both change the press record.

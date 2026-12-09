@@ -97,17 +97,27 @@ function selectionKinds(section: HtmlElement): SelectionKind[] {
 function markedRows(layers: HtmlElement): number {
   return subtree(layers).filter(
     (element) =>
-      hasClass(element, "cv-layer") &&
-      attribute(element, "data-cv-state") === "selected",
+      hasClass(element, "mbk-layer") &&
+      attribute(element, "data-layer-marked") !== undefined,
   ).length;
 }
 
 /** Whether an element is the section of a Layers tree. */
-function isLayersTree(element: HtmlElement): boolean {
+function isLayersSection(element: HtmlElement): boolean {
   return (
     element.tagName === "section" &&
     attribute(element, "aria-label") === "Layers" &&
-    hasClass(element, "cv-layers")
+    hasClass(element, "mbk-layers")
+  );
+}
+
+/**
+ * Whether an element is the tree's part of the mockups' split of Inspect,
+ * which holds the section of a Layers tree.
+ */
+function isLayersTree(element: HtmlElement): boolean {
+  return (
+    hasClass(element, "cv-layers") && subtree(element).some(isLayersSection)
   );
 }
 

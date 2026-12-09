@@ -9,7 +9,10 @@
 import type { ElementMapV1 } from "@mokly/model";
 
 import type { FrameElementState } from "../src/shell/frame_element_session.js";
-import { layersModel, type LayersTree } from "../src/shell/layers_model.js";
+import {
+  layersModel,
+  type LayersTreeModel,
+} from "../src/shell/layers_model.js";
 import { DEFAULT_OPEN_ROWS } from "../src/shell/layers_open_rows.js";
 import {
   layersRows,
@@ -78,7 +81,7 @@ export function checked(map: ElementMapV1): FrameElementState {
 }
 
 /** Every row of a tree, with each row that holds rows open. */
-export function openRows(tree: LayersTree): LayersRow[] {
+export function openRows(tree: LayersTreeModel): LayersRow[] {
   let state = DEFAULT_OPEN_ROWS;
   for (;;) {
     const rows = layersRows(tree, state, undefined);
@@ -88,13 +91,14 @@ export function openRows(tree: LayersTree): LayersRow[] {
   }
 }
 
-export const allRows = (tree: LayersTree): string[] => lines(openRows(tree));
+export const allRows = (tree: LayersTreeModel): string[] =>
+  lines(openRows(tree));
 
 /** The tree of a page in one element state. */
 export function treeOf(
   page: { usage: ReadyUsage; map: ElementMapV1 },
   elements: FrameElementState = checked(page.map),
-): LayersTree {
+): LayersTreeModel {
   const { tree } = layersModel({
     usage: page.usage,
     elements,

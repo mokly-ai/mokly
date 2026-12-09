@@ -1,7 +1,5 @@
 # Viewer Semantic Palette
 
-Status: The shell still draws the component tree of Inspect's Components section, whose selected instance keeps a `--chrome-border` hairline. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) deletes that tree.
-
 The shell draws in Canvas, the look of a design file: a dot-grid canvas,
 white frames and panels with hairlines, near-black ink, one signal green, and
 Geist with Geist Mono. Dark uses neutral graphite with a lighter signal green.
@@ -181,8 +179,10 @@ Unmodified keeps `--chrome-ink-2` without a fill, and every status badge draws
 
 `--chrome-border`, `--chrome-border-strong` and `--mbk-guide` are decorative
 hairlines separating adjacent surfaces, not control boundaries, so they are not
-held to 3:1. Every control outline, grip, field border and focus ring uses
-`--chrome-control-edge` or `--mbk-accent-deep` instead. A control that marks its
+held to 3:1. Every control outline, grip, field border and focus ring, and
+each scroll thumb that the shell draws in its own colour, uses
+`--chrome-control-edge` or `--mbk-accent-deep` instead. A scroller that keeps
+the browser's own scrollbar is outside this rule. A control that marks its
 hovered, selected or checked state with a boundary draws it in
 `--mbk-accent-deep`.
 

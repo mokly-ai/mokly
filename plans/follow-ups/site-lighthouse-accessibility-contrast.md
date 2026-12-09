@@ -9,7 +9,7 @@
   `packages/ui/src/palette/palette.ts:104` and `:128` (`signalFill`), the home
   demo depiction's `.site-acme-*` rules under `apps/site/src/styles/`,
   `apps/site/src/lighthouse.ts:110` (`SKIPPED_AUDITS`),
-  `docs/protocol/mokly-viewer-palette.md:64-72`,
+  `docs/protocol/mokly-viewer-palette.md:62-70`,
   `docs/protocol/cloud/site-design.md:85-92`
 - **Reason:** Part of the cause is a user decision, and Cal chose on
   2026-11-24 to keep it open as a follow-up item.

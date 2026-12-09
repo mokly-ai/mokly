@@ -34,8 +34,8 @@
       `examples/basic/specs/design/canvas/evidence/ignored.tsx:30`.
   - `tests/browser/comparison_page_evidence.spec.ts:189`, a spec that opens a
     page's evidence in the Browse tab.
-  - `packages/ui/README.md:202-212`, the paragraph of `ComparisonEvidence`, and
-    `examples/basic/design-library/README.md:99-103`, the paragraph that says
+  - `packages/ui/README.md:201-211`, the paragraph of `ComparisonEvidence`, and
+    `examples/basic/design-library/README.md:101-105`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
   Browse evidence, which the file cards did not need.

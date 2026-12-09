@@ -16,10 +16,10 @@
     `watchPick`.
   - `packages/viewer/src/viewer/picking.ts:61-66`, in `Picking.start`, which
     calls that function at line 64, just before `onPickStart` at line 65.
-  - `packages/viewer/src/shell/canvas_hover_targets.ts:91`, where the hover
-    reads `picksElements`, and `packages/viewer/src/shell/canvas_hover.ts:75-78`,
+  - `packages/viewer/src/shell/canvas_hover_targets.ts:102`, where the hover
+    reads `picksElements`, and `packages/viewer/src/shell/canvas_hover.ts:81-84`,
     the hover rule under the claim `pick`.
-  - `packages/viewer/src/shell/canvas_hover_reader.ts:66-84`, `connect`,
+  - `packages/viewer/src/shell/canvas_hover_reader.ts:69-87`, `connect`,
     which names the listeners of the hover reader.
   - `docs/protocol/mokly-viewer-element-host-features.md`, section "Element
     Pick", lines 65-70: the pick draws the outline of the element under the
@@ -111,10 +111,10 @@
     outline right after that restart too.
   - `plans/follow-ups/hover-reader-repeats-box-core.md`: the same reader. Its
     options C and D move the listeners of the hover reader
-    (`canvas_hover_reader.ts:66-84`) into `FrameBoxReader`, so the start
+    (`canvas_hover_reader.ts:69-87`) into `FrameBoxReader`, so the start
     trigger of A moves with them. Neither item waits for the other.
   - `plans/follow-ups/escape-under-host-highlight-untested.md`: the same
-    code. Both items name the pick branch of `canvas_hover.ts:75-78`. Its
+    code. Both items name the pick branch of `canvas_hover.ts:81-84`. Its
     option B moves that branch onto a typed record of each claim kind, and B
     here moves the pick's frames into the claim. Neither item waits for the
     other.

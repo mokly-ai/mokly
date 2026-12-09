@@ -246,9 +246,12 @@
     That check must hold for the rebuilt copy too. Each copy that A here adds
     for a picked frame of a variant set shows a selected frame, so its tree
     must mark no row. Neither answer depends on the other.
-  - [inspect-first-click-before-map.md](inspect-first-click-before-map.md):
-    the same cleared copy. The pending views of that item include the copy
-    of Inspect with the selection cleared, in `ScreenInspect` at
+  - The same cleared copy shows the pending state of element details, under
+    Cal's answer A of 2026-12-04 to
+    [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md).
+    Milestone 19 of the element inspection plan built the last part of that
+    answer on 2026-12-09 and deleted the item. The pending views include the
+    copy of Inspect with the selection cleared, in `ScreenInspect` at
     `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`.
     That copy keeps the loading line and the rows that open
     `loading-selected` while element details load, through the `loadingTo`
@@ -270,24 +273,24 @@
     the same per-frame rules of the compact picker. Its option D makes the
     checked picker option the one source of the shown pair in both layouts,
     so A here and that option change the same rules and must agree.
-  - [phone-selection-under-open-sheet.md](phone-selection-under-open-sheet.md):
-    the same artboards. Cal chose its option C on 2026-12-04: on a phone,
-    the canvas pans a selection above the open sheet. That item names
+  - The same artboards take the phone pan. Cal chose option C of
+    [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md)
+    on 2026-12-04: on a phone, the canvas pans a selection above the open
+    sheet. Milestones 18 and 19 of the element inspection plan built it, and
+    Milestone 19 deleted the item on 2026-12-09. That item named
     `design/canvas/browse/variant` and `design/canvas/stories/failed` among
     the artboards with a frame selected under the open sheet. Since
     Milestone 30 of `plans/element-inspection.md`, the canvas pans the frame
     of `browse/variant` above the sheet. Under Cal's answer A of 2026-12-05
-    to `plans/follow-ups/selection-taller-than-sheet-strip.md`, it pans the
-    frame of `stories/failed` until the frame's label meets the bottom of
-    the entry bar.
+    to
+    [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md),
+    it pans the frame of `stories/failed` until the frame's label meets the
+    bottom of the entry bar. Milestone 19 deleted that item too. The section
+    "Compact Layout" of `docs/protocol/mokly-shell-device-chrome.md` states
+    both rules. A selection that does not fit pans until the top of its name
+    tag, or of a selected frame's label, meets the bottom of the entry bar.
     Under A here, the selected frame follows the frame picker, so the pan
     must place the selection of each picked frame.
-  - [selection-taller-than-sheet-strip.md](selection-taller-than-sheet-strip.md):
-    the same artboard. That item sets which part of a selection taller than
-    the strip above the compact sheet the pan shows, such as the selected
-    frame of `design/canvas/stories/failed`: Cal chose A there on
-    2026-12-05. Under A here, the pan places each picked frame, so a tall
-    picked frame takes the rule of that item.
   - [inspect-body-owns-selection-section.md](inspect-body-owns-selection-section.md):
     the same part. Its option D gives `InspectBody` in
     `examples/basic/specs/design/canvas/parts/inspect_layers.tsx` a required

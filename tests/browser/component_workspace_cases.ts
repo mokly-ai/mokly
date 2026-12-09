@@ -22,7 +22,7 @@ const COMPONENTS = {
 
 /** The component rows of a Canvas artboard's Layers tree. */
 function componentRows(page: Page) {
-  return page.locator('.cv-layers .cv-layer[data-cv-kind="component"]');
+  return page.locator('.mbk-layers .mbk-layer[data-layer-kind="component"]');
 }
 
 /** Unchanged entries, also with temporary edits, which offer no comparison. */
@@ -74,7 +74,7 @@ export function registerComponentWorkspace() {
               "desktop",
             ),
           );
-          await expect(page.locator(".cv-layers-head")).toContainText(
+          await expect(page.locator(".mbk-layers-head")).toContainText(
             "No registered components are used in this view.",
           );
           await expect(componentRows(page)).toHaveCount(0);

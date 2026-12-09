@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the F18 review of 2026-10-20.
 - **Location:** `packages/viewer/src/shell/layout_breakpoint.ts:10-12`,
-  `packages/viewer/src/shell/README.md:464-468` (the paragraph on `layout_breakpoint.ts`), and
+  `packages/viewer/src/shell/README.md:469-473` (the paragraph on `layout_breakpoint.ts`), and
   `packages/ui/src/embedded-layout/embedded-layout.css:164`.
 - **Reason:** A viewer review found the false claim in files that its
   change did not touch, so a separate branch corrects it.

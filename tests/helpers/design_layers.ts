@@ -49,18 +49,23 @@ export function layersHeadLines(
   view: ServedView,
   copy: InspectCopy = "shown",
 ): string[] {
-  return byClass(view, "cv-layers-line", copy).map((line) =>
+  return byClass(view, "mbk-layers-line", copy).map((line) =>
     textContent(line).trim(),
   );
 }
 
+/** The Layers tree's root inset and its step for each level, in pixels. */
+const ROOT_INSET = 8;
+const INDENT_STEP = 12;
+
 /** A drawn row: its kind, its depth, which its indent reads, and its name. */
 function layersRow(row: HtmlElement): LayersRow {
+  const indent = Number(
+    /padding-left:\s*(\d+)px/u.exec(attribute(row, "style") ?? "")?.[1],
+  );
   return {
-    kind: attribute(row, "data-cv-kind") ?? "",
-    depth: Number(
-      /--cv-depth:\s*(\d+)/u.exec(attribute(row, "style") ?? "")?.[1],
-    ),
+    kind: attribute(row, "data-layer-kind") ?? "",
+    depth: (indent - ROOT_INSET) / INDENT_STEP,
     name: textContent(row).trim(),
   };
 }
@@ -73,7 +78,7 @@ export function layersRows(
   view: ServedView,
   copy: InspectCopy = "shown",
 ): LayersRow[] {
-  return byClass(view, "cv-layer", copy).map(layersRow);
+  return byClass(view, "mbk-layer", copy).map(layersRow);
 }
 
 /**
@@ -84,9 +89,9 @@ export function selectedLayersRows(
   view: ServedView,
   copy: InspectCopy = "shown",
 ): LayersRow[] {
-  const elements = byClass(view, "cv-layer", copy);
+  const elements = byClass(view, "mbk-layer", copy);
   const at = elements.findIndex(
-    (row) => attribute(row, "data-cv-state") === "selected",
+    (row) => attribute(row, "data-layer-marked") !== undefined,
   );
   if (at === -1) return [];
   const rows = elements.map(layersRow);
@@ -110,7 +115,7 @@ function inspectLine(element: HtmlElement): InspectLine {
 
 /** The lines under the title of a view's Layers head, with their roles. */
 function layersHead(view: ServedView, copy: InspectCopy): InspectLine[] {
-  return byClass(view, "cv-layers-line", copy).map(inspectLine);
+  return byClass(view, "mbk-layers-line", copy).map(inspectLine);
 }
 
 /**

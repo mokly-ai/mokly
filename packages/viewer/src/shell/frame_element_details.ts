@@ -12,6 +12,7 @@
  */
 
 import type { CatalogueUsage, ElementMapV1 } from "@mokly/model";
+import type { ElementDetailsStatus } from "@mokly/ui/inspect-selection";
 
 import { elementMapMatchesUsage } from "../catalogue/element_map_usage.js";
 
@@ -26,13 +27,6 @@ type ReadyUsage = Extract<CatalogueUsage, { status: "ready" }>;
 
 /** A frame's checked map, with the mount whose runtime check passed. */
 export type CheckedElements = Extract<FrameElementState, { kind: "ready" }>;
-
-/**
- * The element-details line of a frame while its usage is ready: loading
- * until the frame has its checked map, unavailable for a frame without
- * element details, and none for a frame with them or without ready usage.
- */
-export type ElementDetailsLine = "loading" | "unavailable" | undefined;
 
 /** Whether each map matched each usage, so a hover reads each pair once. */
 const matches = new WeakMap<ElementMapV1, WeakMap<ReadyUsage, boolean>>();
@@ -75,11 +69,16 @@ export function sessionCheckedElements(
   );
 }
 
-/** The element-details line of a frame's usage and element state. */
+/**
+ * The element-details line of a frame's usage and element state, while its
+ * usage is ready: loading until the frame has its checked map, unavailable
+ * for a frame without element details, and none for a frame with them or
+ * without ready usage.
+ */
 export function elementDetailsLine(
   usage: CatalogueUsage,
   elements: FrameElementState,
-): ElementDetailsLine {
+): ElementDetailsStatus | undefined {
   if (usage.status !== "ready" || checkedElements(usage, elements))
     return undefined;
   return elements.kind === "unavailable" || elements.kind === "unsupported"

@@ -8,6 +8,7 @@
 import { expect, type FrameLocator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { layersHead } from "./layers_actions.js";
 import { showProps } from "./live_props.js";
 import {
   canvasFrame,
@@ -65,8 +66,9 @@ test("desktop: the example's React action renders live edits and lists its Usage
       ".example-toolbar",
     ),
   ).toHaveCSS("border-radius", "12px");
-  const nested = await openInspectFold(page, "components");
-  await expect(nested.locator("[data-instance-key]")).toHaveCount(2);
+  // The Layers tree counts the Actions that the Toolbar's view nests.
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toContainText("2 instances · 1 component");
   // The switch stands in the Browse tab.
   await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {
@@ -119,17 +121,18 @@ test("below the layout breakpoint, each frame of a component renders its desktop
   await expectComponentViews(page);
 });
 
-test("Inspect folds Props and Usage, and only a composed component lists its nested components", async ({
+test("Inspect holds the Layers tree above Selection and folds Props and Usage", async ({
   page,
 }) => {
-  // A leaf component folds Props and Usage, and has no Components section.
+  // A leaf component's tree says that its view uses no registered
+  // component, and Inspect folds only Props and Usage.
   await page.goto(ACTION);
   await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toContainText(
+    "No registered components are used in this view.",
+  );
   const folds = page.locator(".mbk-inspect-fold > summary");
   await expect(folds).toHaveText([/^Props\b/u, /^Usage\b/u]);
-  await expect(page.locator('[data-inspect-section="components"]')).toHaveCount(
-    0,
-  );
   const usage = page.locator('[data-inspect-section="usage"]');
   await expect(usage).not.toHaveAttribute("open", "");
   await usage.locator(":scope > summary").click();
@@ -137,9 +140,4 @@ test("Inspect folds Props and Usage, and only a composed component lists its nes
   await expect(usage.locator("[data-usage-section]").first()).toBeVisible();
   await usage.locator(":scope > summary").click();
   await expect(usage).not.toHaveAttribute("open", "");
-  // A composed component also lists its nested components.
-  await page.goto("/view/example/components/toolbar/");
-  await expect(
-    page.locator('[data-inspect-section="components"] > summary'),
-  ).toHaveText(/^Nested components\b/u);
 });

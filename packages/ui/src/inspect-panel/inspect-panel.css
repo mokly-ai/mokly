@@ -245,18 +245,12 @@ h3.mbk-inspect-section-head > .mbk-inspect-count {
 }
 
 /* The folded sections set the shipped panels that they hold in the panel's
-   type: the usage list's headings, the instance tree's rows, and the props
-   form in the panel's width. */
+   type: the usage list's headings and the props form in the panel's width. */
 .mbk-inspect-fold-body [data-usage-section] > h3 {
   margin: 0 0 4px;
   color: var(--cv-text);
   font-size: 12px;
   font-weight: 560;
-}
-
-.mbk-inspect-fold-body .mbk-instance-select {
-  padding: 5px 8px;
-  font-size: 12.5px;
 }
 
 .mbk-inspect-fold-body .mbk-control-field {

@@ -19,6 +19,11 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import {
+  highlightKeys,
+  type HighlightCanvas,
+  type HighlightFocus,
+} from "./highlight_focus.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
 
@@ -39,6 +44,12 @@ export interface WorkspaceInspectionInput extends WorkspaceInspectionContext {
    * the highlight returns focus to the switch.
    */
   browse: boolean;
+  /**
+   * The canvas selection of the shown tab. In Inspect it focuses its frame's
+   * highlight, the label of its copy gives way to its name tag, and every
+   * label that its name tag covers gives way.
+   */
+  canvas: HighlightCanvas;
   /**
    * Receives a press of a highlight's label, which names its instance and
    * the copy at whose box it stands. Without it, as in an entry without
@@ -64,6 +75,8 @@ export interface InspectionAvailability {
 interface PresentationInput {
   /** The claim of the presentation, which owns its frames' mode. */
   claim: ShellInspectionClaim;
+  /** The nested depth of one frame's highlight, if the selection focuses one. */
+  focus?: HighlightFocus | undefined;
   registry: ShellFrameRegistry;
   sessions: readonly ShellFrameSession[];
 }
@@ -131,7 +144,8 @@ export function endsHighlight(availability: InspectionAvailability): boolean {
 /**
  * Serialize one complete mask and geometry presentation. Its frames take
  * mode `pick`, and mode `off` while the Browse tab shows, through the
- * registry's highlight modes.
+ * registry's highlight modes. Each frame highlights the instances of its
+ * depth: the focus's on the focused frame, else the outermost.
  */
 export async function presentWorkspaceInspection(
   input: PresentationInput,
@@ -152,7 +166,7 @@ export async function presentWorkspaceInspection(
   const selected = new Map(
     input.sessions.map((session, index) => [
       session,
-      { keys: workspaceInspectionKeys(session), mounted: ready[index]! },
+      { keys: highlightKeys(session, input.focus), mounted: ready[index]! },
     ]),
   );
   for (const session of input.registry.values()) {
@@ -179,16 +193,6 @@ function checkPresentation(
     captures.some((capture) => !currentFrameCapture(registry, capture))
   )
     throw new Error("Inspection superseded.");
-}
-
-/** The instances that a frame's highlight draws: those its view owns. */
-export function workspaceInspectionKeys(
-  session: ShellFrameSession,
-): readonly string[] {
-  if (session.usage.status !== "ready") return [];
-  return session.usage.instances
-    .filter((instance) => instance.owner.kind === "entry")
-    .map((instance) => instance.key);
 }
 
 /**

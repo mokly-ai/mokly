@@ -127,7 +127,7 @@ function Workspace({
       ) : null}
       <WorkspaceInspect
         model={{
-          frame: views.instances.frame,
+          layers: views.layers,
           onSelectHolder: views.selectHolder,
           props: { body: null },
           reveal: picks.state.reveal,

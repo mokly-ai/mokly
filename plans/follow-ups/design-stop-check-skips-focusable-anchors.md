@@ -47,7 +47,7 @@
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
-    `docs/protocol/mokly-design-component-library.md:128-131` say that the static
+    `docs/protocol/mokly-design-component-library.md:129-131` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
   - `keyboardStopViolations` checks each served design screen. The test at
     `tests/design_catalogue.test.ts:239` runs it over one Serve of the example.
@@ -62,10 +62,11 @@
     view, at `tests/helpers/design_rules.ts:33` and `:64`.
   - No design screen has such an anchor today. In
     `examples/basic/specs/design`, `examples/basic/design-library`, and
-    `packages/ui/src`, only two elements set `tabIndex={0}`, and neither is an
+    `packages/ui/src`, only three elements set `tabIndex={0}`, and none is an
     anchor. They are the slider at
-    `packages/ui/src/swipe-divider/swipe-divider.tsx:156` and the separator at
-    `packages/ui/src/catalogue-navigation/navigation-resize.tsx:138`.
+    `packages/ui/src/swipe-divider/swipe-divider.tsx:156`, the separator at
+    `packages/ui/src/catalogue-navigation/navigation-resize.tsx:138`, and the
+    Layers separator at `packages/ui/src/layers-tree/layers-separator.tsx:245`.
   - The test at `tests/design_link_rule.test.ts:16` builds a
     `ServedCatalogue` from a parsed snippet, with no Serve, so a regression
     case can do the same. That file has 57 lines, so a second hand-made

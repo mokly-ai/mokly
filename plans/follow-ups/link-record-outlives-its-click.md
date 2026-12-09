@@ -20,7 +20,7 @@
     back only the selection of its own click: after a click that keeps the
     selection, or that a host pick takes, the earlier click's selection
     stays".
-  - `docs/protocol/mokly-viewer-selection-canvas.md:166-167`, the rule that a
+  - `docs/protocol/mokly-viewer-selection-canvas.md:164-165`, the rule that a
     selection made in Inspect stays while the Browse tab or Changes shows.
   - `docs/protocol/mokly-frame-elements.md:95-98`, section "Element Under The
     Pointer": in mode `highlight` or `pick`, a click outside the highlighted
@@ -116,7 +116,7 @@
     `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal, the
     maintainer who answers the decisions of `plans/element-inspection.md`,
     can answer it. It also needs a probe build, a check of the probe's script
-    budget (`docs/protocol/mokly-frame-probe.md:100-105`), and new contract
+    budget (`docs/protocol/mokly-frame-probe.md:99-108`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C
@@ -145,11 +145,14 @@
     and C here changes when the probe sends a `click` event. If both items
     take a probe change, one probe change can serve both. Neither item waits
     for the other.
-  - `plans/follow-ups/inspect-first-click-before-map.md`: the same cause.
-    Before the runtime check passes, a click outside every component sends
-    no event (`runtime.ts:169-170`). Its option E, like C here, changes the
-    version 6 click event. One wire change can serve both. Neither item
-    waits for the other.
+  - The same cause, without an open item: before the runtime check passes,
+    a click outside every component sends no event (`runtime.ts:169-170`).
+    For that click, Cal chose option A of
+    [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md)
+    on 2026-12-04: Inspect shows that element details are loading. He did
+    not choose its option E, which changed the version 6 click event, as C
+    here does. Milestone 19 of the element inspection plan built the last
+    part of A on 2026-12-09 and deleted the item.
   - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same code.
     Its **Location** names `use_canvas_clicks.ts:58-80`, the listener that B
     changes. Neither item waits for the other.

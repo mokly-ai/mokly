@@ -55,6 +55,7 @@ export function createInitialShellState(
     disclosures,
     filterBaseline: undefined,
     frames: BOTH_SCHEMES,
+    inspectShare: initial?.inspectShare,
     navigationMaximum: initial?.navigationMaximum ?? 480,
     navigationWidth: initial?.navigationWidth,
     navScroll: 0,

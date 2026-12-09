@@ -1,12 +1,14 @@
 /**
  * The requests of the compact layout's sheet pan: which selection a request
- * waits for, the read of an instance's box after a page scroll, and whether
- * a waiting request may place the canvas.
+ * waits for, the read of an instance's or an element's box after a page
+ * scroll, and whether a waiting request may place the canvas.
  */
 
 import type { Box } from "@mokly/frame";
 
 import type { CanvasSelected } from "./canvas_selection.js";
+import { ElementBoxModelReader } from "./element_box_model.js";
+import type { BoxReading, FrameBoxReader } from "./frame_box_reader.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -17,7 +19,10 @@ import { InstanceBoxModelReader } from "./instance_box_model.js";
 export interface SheetPanRequest {
   /** The selection that the request waits for. */
   target: CanvasSelected;
-  /** The scroll of the frame's page to the instance, which the pan waits for. */
+  /**
+   * The scroll of the frame's page to the instance or the element, which the
+   * pan waits for.
+   */
   scroll?: { done: Promise<unknown>; session: ShellFrameSession } | undefined;
 }
 
@@ -35,22 +40,58 @@ export interface BoxRead {
   stop(): void;
 }
 
+/** A selection that the canvas draws with a box: an instance or an element. */
+export type BoxTarget = Extract<
+  CanvasSelected,
+  { kind: "instance" | "element" }
+>;
+
 /**
- * The instance's box, with its chosen copy, in a read that starts now, such
- * as after a page scroll: the same read that the selection draws from.
- * `stop` ends a read that has not given a box yet.
+ * The reader of a target's box: the same reader that the selection draws
+ * from, the chosen copy of an instance or an element.
+ */
+function boxReader(
+  registry: ShellFrameRegistry,
+  session: ShellFrameSession,
+  target: BoxTarget,
+): {
+  reader: FrameBoxReader<unknown>;
+  read(): BoxReading | undefined;
+  select(): void;
+} {
+  if (target.kind === "instance") {
+    const reader = new InstanceBoxModelReader(registry);
+    const { copy, key } = target;
+    return {
+      reader,
+      read: () => reader.read(session, key, copy),
+      select: () => reader.select(session, key, copy),
+    };
+  }
+  const reader = new ElementBoxModelReader(registry);
+  const { element } = target;
+  return {
+    reader,
+    read: () => reader.read(session, element),
+    select: () => reader.select(session, element),
+  };
+}
+
+/**
+ * The box of an instance, with its chosen copy, or of an element, in a read
+ * that starts now, such as after a page scroll: the same read that the
+ * selection draws from. `stop` ends a read that has not given a box yet.
  */
 export function readBox(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
-  key: string,
-  copy: string | undefined,
+  target: BoxTarget,
 ): BoxRead {
-  const reader = new InstanceBoxModelReader(registry);
+  const { reader, read, select } = boxReader(registry, session, target);
   let stop = () => {};
   const box = new Promise<Box | undefined>((resolve) => {
     const unsubscribe = reader.subscribe(() => {
-      const reading = reader.read(session, key, copy);
+      const reading = read();
       if (!reading) return;
       stop();
       resolve(reading.box);
@@ -60,7 +101,7 @@ export function readBox(
       unsubscribe();
       disconnect();
     };
-    reader.select(session, key, copy);
+    select();
   });
   return { box, stop: () => stop() };
 }

@@ -1,6 +1,6 @@
 # Component Pages And Screen Inspection
 
-Status: The Layers tree is not built yet. Until [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, the highlight's nested focus, and the places of the labels and the name tag, Inspect lists the instances in its Components section. A use case offers no Highlight components yet, so its labels, which only draw, do not show. The [use case highlight item](../../plans/follow-ups/use-case-highlight-unavailable.md) adds it.
+Status: A use case offers no Highlight components yet, so its labels, which only draw, do not show. The [use case highlight item](../../plans/follow-ups/use-case-highlight-unavailable.md) adds it.
 
 ## Catalogue And Component Pages
 
@@ -205,7 +205,16 @@ moves to the selected tab of the right panel, because the label goes with the
 highlight. Decision of the element inspection orchestrator on 2026-12-08: the
 selected tab takes that focus, because it names the mode that the label press
 opened. Focus that falls to the page body, and a label press that moves focus
-to Selection, were rejected. Selection is exposed through the Layers tree so neither
+to Selection, were rejected.
+
+When a press on a focused label selects its instance in Inspect, the label
+gives way to the selection's name tag, so focus moves to the selected tab of
+the right panel too. Decision of the element inspection orchestrator on
+2026-12-09: the selected tab takes that focus, because it names the tab that
+the press opened, as after an Escape. Focus that falls to the page body, a
+focused label that keeps its chip, and focus to Selection were rejected.
+
+Selection is exposed through the Layers tree so neither
 hover nor pointer precision is required. Labels must not rely on colour alone.
 
 Turning off highlighting removes all masks and listeners and returns the

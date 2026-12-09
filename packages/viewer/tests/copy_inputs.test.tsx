@@ -1,10 +1,9 @@
 /**
  * The chosen copy from each input that gives one, in a viewer with a map
- * read: a frame click, the host's `scrollToInstance`, and a press on a
- * highlight label; and a press on a row of the Components section, which
- * keeps it. Each test reads the outline that the canvas draws for the chosen
- * copy. The Badge renders in a Panel's slot as copy `r-3` and in a Frame's
- * slot as copy `r-6`.
+ * read: a frame click, the host's `scrollToInstance`, a press on a
+ * highlight label, and a press on a row of the Layers tree. Each test reads
+ * the outline that the canvas draws for the chosen copy. The Badge renders
+ * in a Panel's slot as copy `r-3` and in a Frame's slot as copy `r-6`.
  */
 
 import assert from "node:assert/strict";
@@ -20,6 +19,7 @@ import {
   checkedCopiesPage,
   FRAME,
   PANEL,
+  textCopyPage,
 } from "./copies_fixture.js";
 import { flush } from "./data_fakes.js";
 import { elementHost } from "./frame_element_host_fixture.js";
@@ -61,20 +61,24 @@ async function copiesHost(
   list: () => readonly InstanceBoundary[],
   {
     check = async () => undefined,
+    page = checkedCopiesPage(),
     scrollTo = async () => undefined,
   }: {
     check?: () => Promise<void>;
+    page?: ReturnType<typeof checkedCopiesPage>;
     scrollTo?: (key: string) => Promise<void>;
   } = {},
 ) {
-  const scrolls: string[] = [];
+  const scrolls: (string | number)[] = [];
   const mounted = elementMount(check);
   mounted.listInstanceBoundaries = async () => list();
   mounted.scrollTo = async (key) => {
     scrolls.push(key);
     await scrollTo(key);
   };
-  const page = checkedCopiesPage();
+  mounted.scrollToElement = async (element) => {
+    scrolls.push(element);
+  };
   const host = await elementHost(t, { mounted, page, tab: "Inspect" });
   /** The box of the instance outline that the canvas draws. */
   const outline = (): Box | undefined => {
@@ -164,22 +168,38 @@ test("a host scrollToInstance that fails rejects and leaves the chosen copy as i
   assert.deepEqual(host.outline(), LATER);
 });
 
-test("a press on an instance's row in the Components section scrolls the frame once and keeps the chosen copy, though the page then shows only the later copy", async (t) => {
-  const host = await copiesHost(t, () => boundaries(false, true));
-  const row = () =>
-    host.rendered.container.querySelector<HTMLElement>(
-      `.mbk-instance-select[data-instance-key="${BADGE}"]`,
-    );
-  assert.ok(row());
+test("a press on the Layers row of a later copy that holds no element selects that copy and scrolls the page to the element after its place", async (t) => {
+  const host = await copiesHost(t, () => boundaries(true, true), {
+    page: textCopyPage(),
+  });
+  const { rendered } = host;
+  /** Open a row of the tree with its disclosure, as a press there does. */
+  const open = async (name: RegExp) => {
+    const row = rendered.getByRole("treeitem", { name });
+    const disclosure = row.querySelector("[data-layer-disclosure]");
+    assert.ok(disclosure);
+    await act(async () => {
+      fireEvent.click(disclosure);
+      await flush();
+    });
+  };
+  // The default depth closes every component row. The catalogue has no
+  // entry of these components, so each row names its path.
+  await open(/card · main/);
+  await open(/frame · inner/);
+  // The Panel stays closed, so the one Badge row is the Frame's copy.
+  const badge = rendered.getByRole("treeitem", { name: /badge · new/ });
   await act(async () => {
-    fireEvent.click(row()!);
+    fireEvent.click(badge);
     await flush();
   });
-  assert.equal(row()?.getAttribute("aria-pressed"), "true");
-  assert.deepEqual(host.scrolls, [BADGE]);
-  // The chosen copy stays the first copy, which shows no box, so the canvas
-  // draws no outline.
-  assert.equal(host.outline(), undefined);
+  assert.equal(
+    rendered.getByRole("treeitem", { selected: true }).textContent,
+    "components/badge · new",
+  );
+  // The `i` that the Frame's slot holds after the copy, element 4.
+  assert.deepEqual(host.scrolls, [4]);
+  assert.deepEqual(host.outline(), LATER);
 });
 
 test("a press on the highlight label of a key whose first copy shows no box selects the later copy at whose box the label stands", async (t) => {

@@ -1,5 +1,7 @@
 # Component Inspection Boundary
 
+Status: A highlight's scrim still dims the hover outline's marks. [The follow-up item for the hover tag](../../plans/follow-ups/hover-tag-dims-under-highlight.md) leaves them clear.
+
 This continues the
 [component pages and screen inspection contract](./mokly-component-explorer.md#highlight-components).
 It fixes how the shell draws the masks of a highlight and where their bounds
@@ -14,6 +16,28 @@ inserts layout wrappers, or alters its computed styles. Component pixels,
 layout, and original opacity stay intact. The shell draws the mask above the
 preview frame, also over a cross-origin frame, so consumer CSS cannot paint
 over it or restyle it.
+
+Every highlight mask, of Highlight components and of a host's highlight,
+leaves the marks of the
+[canvas selection](./mokly-viewer-selection-presentation.md#selected-instance)
+clear: the ring of its outline, its handles, its name tag, its size tag, and
+its padding value. The page inside the selected box keeps the look that the
+highlight gives it. Decision of the element inspection orchestrator on
+2026-12-09: the selection's marks read crisp over the scrim, because the
+selection's name tag takes the place of the selected instance's label, and a
+dimmed name tag does not read there. Dimmed marks were rejected for that
+reason. A clear area for the whole selected box was rejected, because it
+would undim a selected element that no highlighted instance holds.
+
+Every highlight mask also leaves the marks of the
+[hover outline](./mokly-viewer-selection-presentation.md#hover-outline)
+clear: the ring of its outline and its name tag. Decision of the element
+inspection orchestrator on 2026-12-09: the hover's name tag names what the
+next click selects, so it reads crisp over the scrim, as the selection's name
+tag does. A dimmed hover tag was rejected, because under the scrim its text
+reads at about 1.5:1, under the 4.5:1 that the
+[appearance contract](./mokly-viewer-appearance.md#palette-and-ownership) asks
+of text.
 
 Bounds come from the active composed document, support multi-root and text
 ranges, and follow scroll, nested scroll containers, frame resize, pan and

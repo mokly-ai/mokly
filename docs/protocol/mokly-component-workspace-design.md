@@ -1,7 +1,5 @@
 # Component Workspace Design
 
-Status: The Layers tree and the label that moves below its box are not built yet, and a clamp still holds a label at the top edge of its layer. [Milestone 19 of the element inspection plan](../../plans/element-inspection.md#milestone-19-the-layers-tree) adds the Layers tree, which shows the components that a component renders, and the label that moves below its box, and it removes the clamp.
-
 ## Frames Filter And Highlighting
 
 The [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) in the Browse
@@ -122,8 +120,7 @@ where they sit on the page of one frame, under the
 `design/canvas/stage/component-set/toolbar` shows the Toolbar's variant set
 with the Browse tab selected. The Layers tree of
 `design/canvas/stage/component-set/toolbar-inspect` shows the Toolbar's two
-nested Actions, and its Inspect has no Components section and no Nested
-components section. A leaf component, such as Action, renders no registered
+nested Actions. A leaf component, such as Action, renders no registered
 component, so its tree lists elements alone. On a screen page and on a
 component page, the [head of the Layers tree](./mokly-viewer-layers.md#head)
 holds the count line and the explicit waiting, empty, loading, and unavailable

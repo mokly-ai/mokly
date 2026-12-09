@@ -9,6 +9,7 @@ import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
 
 import type { CanvasSelected } from "../src/shell/canvas_selection.js";
 import { measureSheetPan } from "../src/shell/canvas_sheet_pan.js";
+import { selectionDepth } from "../src/shell/highlight_focus.js";
 
 import { registerDom } from "./canvas_frame_fixture.js";
 
@@ -26,8 +27,18 @@ const BOXES: Record<string, { top: number; bottom: number }> = {
   toolbar: { top: 330, bottom: 349 },
 };
 
-/** The drawn selection, and the highlight layer that labels one depth. */
-function drawn(t: TestContext) {
+const TOOLBAR: CanvasSelected = {
+  kind: "instance",
+  frame: "f",
+  key: "toolbar",
+  copy: undefined,
+};
+
+/**
+ * The drawn selection, and the highlight layer whose labels show the depth
+ * of `depthOf`, the selected outermost Toolbar by default.
+ */
+function drawn(t: TestContext, depthOf: CanvasSelected = TOOLBAR) {
   registerDom(t);
   t.mock.method(
     Element.prototype,
@@ -58,7 +69,7 @@ function drawn(t: TestContext) {
         ref={selection}
         size={{ width: 120, height: 26 }}
       />
-      <LabelLayer ref={layer}>
+      <LabelLayer depth={selectionDepth(depthOf)} ref={layer}>
         <HighlightLabel
           instanceKey="navigation"
           left={0}
@@ -94,10 +105,13 @@ test("an outermost selection counts the highlight labels, which the layer draws 
   const { marks, unmount } = drawn(t);
   try {
     // The labels widen the marks; the selection's own top stays the anchor.
-    assert.deepEqual(
-      marks({ kind: "instance", frame: "f", key: "toolbar", copy: undefined }),
-      { anchor: 200, bottom: 349, top: 150 },
-    );
+    // A request names no copy, and the chosen copy does not change the depth.
+    assert.deepEqual(marks(TOOLBAR), { anchor: 200, bottom: 349, top: 150 });
+    assert.deepEqual(marks({ ...TOOLBAR, copy: "r-4" }), {
+      anchor: 200,
+      bottom: 349,
+      top: 150,
+    });
   } finally {
     unmount();
   }
@@ -110,6 +124,44 @@ test("a nested selection counts no highlight label of the outermost depth", (t) 
       marks({ kind: "instance", frame: "f", key: "action", copy: undefined }),
       { anchor: 200, bottom: 250, top: 200 },
     );
+  } finally {
+    unmount();
+  }
+});
+
+test("a nested selection whose own label gives way to its name tag counts the labels of its depth", (t) => {
+  // The layer draws the nested depth of the selected Action, whose own label
+  // gives way, so no label names the selected instance.
+  const action: CanvasSelected = { ...TOOLBAR, key: "action" };
+  const { marks, unmount } = drawn(t, action);
+  try {
+    assert.deepEqual(marks(action), { anchor: 200, bottom: 349, top: 150 });
+    // The same instance on another frame stands at another depth.
+    assert.deepEqual(marks({ ...action, frame: "g" }), {
+      anchor: 200,
+      bottom: 250,
+      top: 200,
+    });
+  } finally {
+    unmount();
+  }
+});
+
+test("a selected element counts the labels of the depth that it focuses, and a selected frame counts none", (t) => {
+  const element: CanvasSelected = { kind: "element", frame: "f", element: 7 };
+  const { marks, unmount } = drawn(t, element);
+  try {
+    assert.deepEqual(marks(element), { anchor: 200, bottom: 349, top: 150 });
+    assert.deepEqual(marks({ ...element, element: 8 }), {
+      anchor: 200,
+      bottom: 250,
+      top: 200,
+    });
+    assert.deepEqual(marks({ kind: "frame", frame: "f" }), {
+      anchor: 200,
+      bottom: 250,
+      top: 200,
+    });
   } finally {
     unmount();
   }

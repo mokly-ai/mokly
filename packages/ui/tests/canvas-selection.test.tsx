@@ -10,6 +10,8 @@ import {
   CanvasHoverOutline,
   CanvasSelection,
   canvasSelectionBoxes,
+  canvasSelectionMarkAreas,
+  canvasSelectionNameTag,
 } from "../src/canvas-selection/canvas-selection.js";
 import { CanvasIcon, type CanvasIconName } from "../src/icons/canvas-icons.js";
 
@@ -166,4 +168,68 @@ test("the selection's reader gives the boxes of its outline and its handles, and
     canvasSelectionBoxes(selection.current).map(({ top }) => top),
     [200, 196, 197, 198, 199, 200, 201, 202, 203],
   );
+});
+
+/** A box as its left, top, width, and height. */
+const place = (box: DOMRect | undefined) =>
+  box && [box.left, box.top, box.width, box.height];
+
+test("the name tag's reader gives the box of the selection's name tag, and none for a hidden tag or a frame", () => {
+  const instance = createRef<HTMLDivElement>();
+  const frame = createRef<HTMLDivElement>();
+  render(
+    <>
+      <CanvasSelection
+        box={{ x: 0, y: 0, width: 120, height: 26 }}
+        kind="instance"
+        name="Action"
+        ref={instance}
+        size={{ width: 120, height: 26 }}
+      />
+      <CanvasSelection
+        kind="frame"
+        name="welcome · Mobile · Light"
+        ref={frame}
+        size={{ width: 390, height: 844 }}
+      />
+    </>,
+  );
+  assert.ok(instance.current && frame.current);
+  // The canvas hides the tags below 60% zoom, so they have no box, as
+  // happy-dom gives each element by default.
+  assert.equal(canvasSelectionNameTag(instance.current), undefined);
+  screen.getByText("Action").getBoundingClientRect = () =>
+    new DOMRect(99, 174, 70, 20);
+  assert.deepEqual(
+    place(canvasSelectionNameTag(instance.current)),
+    [99, 174, 70, 20],
+  );
+  // A selected frame has no name tag: its own label names it.
+  assert.equal(canvasSelectionNameTag(frame.current), undefined);
+});
+
+test("the marks' reader gives the ring of the outline around the box and each mark that shows, and not the box itself", () => {
+  const selection = createRef<HTMLDivElement>();
+  render(
+    <CanvasSelection
+      box={{ x: 0, y: 0, width: 120, height: 26 }}
+      kind="instance"
+      name="Action"
+      ref={selection}
+      size={{ width: 120, height: 26 }}
+    />,
+  );
+  assert.ok(selection.current);
+  selection.current.getBoundingClientRect = () =>
+    new DOMRect(100, 200, 120, 26);
+  screen.getByText("Action").getBoundingClientRect = () =>
+    new DOMRect(99, 174, 70, 20);
+  // The ring stands 2px wide outside the box, and only the name tag shows.
+  assert.deepEqual(canvasSelectionMarkAreas(selection.current).map(place), [
+    [98, 198, 124, 2],
+    [98, 226, 124, 2],
+    [98, 200, 2, 26],
+    [220, 200, 2, 26],
+    [99, 174, 70, 20],
+  ]);
 });

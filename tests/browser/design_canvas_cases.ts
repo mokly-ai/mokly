@@ -104,7 +104,7 @@ export function registerCanvasCases(
     // selection: the tree lists the picked frame's page, and Selection
     // holds its hint.
     await page.goto(design("design/canvas/layers/sheet", "mobile"));
-    const selected = page.locator('.cv-layer[data-cv-state="selected"]');
+    const selected = page.locator(".mbk-layer[data-layer-marked]");
     const hint = page.getByText("Click an element on a frame to inspect it.");
     await expect(named("Mobile · Light")).toBeVisible();
     await expect(selected.locator("visible=true")).toHaveCount(1);

@@ -61,6 +61,11 @@ export interface WorkspaceCanvasSelection {
   reveal(): void;
   /** The selection that the shown route names, which its installation makes. */
   routeNamed(): CanvasSelected | undefined;
+  /**
+   * Select an element on a frame, such as from its Layers row; `reveal`
+   * scrolls Inspect to Selection.
+   */
+  selectElement(frame: string, element: number, reveal: boolean): void;
   /** Select a frame of a variant set. */
   selectFrame(frame: string): void;
   /**
@@ -183,6 +188,13 @@ export function useCanvasSelection({
           ? { kind: "instance" as const, ...named.instance, copy: undefined }
           : { kind: "frame" as const, frame: named.frame };
       },
+      selectElement: (frame, element, reveal) =>
+        dispatch({
+          type: "select",
+          generation: sessions.get(frame)?.generation,
+          selected: { kind: "element", frame, element },
+          reveal,
+        }),
       selectFrame: (frame: string) =>
         dispatch({
           type: "select",

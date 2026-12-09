@@ -5,7 +5,9 @@ This continues the
 lists the parts of the Canvas viewer in the design library. The
 [Canvas screens](./mokly-shell-canvas-inventory.md) compose them. The
 `@mokly/ui` package does not provide these parts, so each part implements its
-own markup and its own stylesheet. The
+own markup and its own stylesheet. The Layers tree, a part of the Canvas
+viewer that renders the package tree, is in the
+[library inventory](./mokly-design-component-library.md#components-and-saved-examples). The
 [design components contract](./mokly-design-components.md) gives the rules
 that every library component follows.
 
@@ -15,21 +17,20 @@ Each row defines parent `design/library/{group}/{slug}` and its variant entries
 under the same rules as the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples).
 
-| Group / slug              | Variant names                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `component`, `document`, `swipe`, `before`                                |
-| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                                                 |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                                                     |
-| canvas / pointer          | `mouse`, `touch`                                                                                          |
-| canvas / swipe-divider    | `centred`, `moved`                                                                                        |
-| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                                             |
-| panels / panel-tabs       | `changed`, `unchanged`, `document`                                                                        |
-| panels / phone-dock       | `browse`, `inspect`, `home`                                                                               |
-| panels / change-stepper   | `first`, `second`                                                                                         |
-| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                                               |
-| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                                        |
-| inspector / box-model     | `action`, `toolbar`                                                                                       |
-| inspector / layers-tree   | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet` |
+| Group / slug              | Variant names                                                              |
+| ------------------------- | -------------------------------------------------------------------------- |
+| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `component`, `document`, `swipe`, `before` |
+| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                  |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                      |
+| canvas / pointer          | `mouse`, `touch`                                                           |
+| canvas / swipe-divider    | `centred`, `moved`                                                         |
+| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                              |
+| panels / panel-tabs       | `changed`, `unchanged`, `document`                                         |
+| panels / phone-dock       | `browse`, `inspect`, `home`                                                |
+| panels / change-stepper   | `first`, `second`                                                          |
+| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                |
+| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                         |
+| inspector / box-model     | `action`, `toolbar`                                                        |
 
 The samples render light only, in the Canvas palette of `@mokly/ui`, as the
 root of a Canvas artboard declares it. A static sample runs no script, so each
@@ -117,26 +118,6 @@ its switch are native controls that work in place.
 12. **Box model:** the padding of each side and the content width and height.
     Controls: each side, the content width and the content height. It is one
     image whose name gives the same numbers in words.
-13. **Layers tree:** the frame that the tree lists, or each frame of a
-    phone's frame picker, each with an id and a label; the tree's state; a
-    separator flag; and an optional share of the panel's height, from 20 to
-    80 percent. The state is waiting, unavailable, or a list with its status
-    `elements/components/loading`, the instance and component counts, and the
-    rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
-    name, an optional detail, an optional disclosure `open/closed`, an
-    optional state `selected/hover`, and an optional destination. Control:
-    separator. The head names one frame and shows the lines that the
-    [Head](./mokly-viewer-layers.md#head) and
-    [Frames Without Element Details](./mokly-viewer-layers.md#frames-without-element-details)
-    sections of the Layers page give. A row draws its disclosure, the glyph of
-    its kind, and its name, which the
-    [Rows](./mokly-viewer-layers.md#rows) section of that page gives. The rows
-    indent, scroll, and fill as the
-    [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
-    says. A row links to the artboard that shows its component or element
-    selected, or is a picture of itself. The separator is a picture of its
-    grip under the tree. With a share, the tree takes up to that share of the
-    panel's height.
 
 ## Related Docs
 

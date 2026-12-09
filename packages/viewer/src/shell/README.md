@@ -265,15 +265,17 @@ with `@mokly/ui/tag-picker` and each tag chip of the Details rows with
 `target_panel.tsx`, and `inspect_head.tsx` render the Browse tab and Inspect
 with `@mokly/ui/inspect-panel`,
 `@mokly/ui/metadata-row`, and `@mokly/ui/inspect-selection`, and
-`inspect_frames.tsx` renders `@mokly/ui/frames-filter`.
+`inspect_frames.tsx` renders `@mokly/ui/frames-filter`. `workspace_inspect.tsx`
+renders Inspect's split and `workspace_layers.tsx` its Layers tree with
+`@mokly/ui/layers-tree`.
 `selection_overlay.tsx` draws the canvas selection and the hover outline
 with `@mokly/ui/canvas-selection`, and `workspace_selection_view.tsx` the
 compact layout's pill with `@mokly/ui/selection-pill`. `views.tsx` and
 `workspace.tsx` render the status beside a title with
-`@mokly/ui/change-status`. Inspect's Props, Usage, and Components render
+`@mokly/ui/change-status`. Inspect's Props and Usage render
 `@mokly/ui/prop-field`,
 `@mokly/ui/controls-panel`, `@mokly/ui/props-panel`, `@mokly/ui/usage-list`,
-`@mokly/ui/instance-tree`, and `@mokly/ui/comparison-evidence`, from records
+and `@mokly/ui/comparison-evidence`, from records
 that their containers build, and the preview shows the status of an edit's
 render with `@mokly/ui/edit-status`. The controls' wording of
 `component_controls_copy.ts` reaches them as props. The preview's containers
@@ -309,7 +311,10 @@ throws passes on to the host. Both
 inspection layers
 draw one `@mokly/ui/highlight-mask` over each highlighted frame from the same
 boundary snapshot as their labels, for same-origin and cross-origin frames.
-The mask clips to the visible frame.
+The mask clips to the visible frame. Each mask, through
+`frame_inspection_mask.ts`, leaves the areas of the canvas selection's marks
+clear of its scrim, so the selection's outline, handles, and tags read as
+the canvas draws them.
 A local ESLint rule
 rejects every intrinsic JSX element in `packages/viewer/src`, so a container
 renders only package components, fragments, providers, and portals. Text
@@ -478,13 +483,20 @@ catalogue's sheet and keeps the right panel's sheet while an entry shows,
 and a sheet's close control returns focus to the dock's control that opens
 it. The catalogue's width is the reader's choice or the starting width of
 `canvas_layout.ts`, 252px or 224px below the panel step, and a double click
-on the separator forgets the choice. `nav.tsx` passes the index's `base` to
+on the separator forgets the choice. The store also holds Inspect's split,
+the share of the panel's body that the Layers tree may take, which
+`store_inspect_split.ts` keeps in the same way: a standalone shell stores it
+for its origin, `standalone/preferences.ts` reads it before the first render,
+a double click on the Layers separator forgets it, and an embedded root keeps
+it in its state while it stays mounted. `nav.tsx` passes the index's `base` to
 the catalogue's foot. A target view puts its tabs in the right panel of
 `right_panel.tsx`: Browse always, Inspect where the entry has something to
 inspect, and Changes where the entry has it, in that order. The Browse tab
 of `workspace_browse.tsx` shows the entry: the head, the evidence of an entry
 without Changes, Variants, and Frames. Inspect of `workspace_inspect.tsx`
-shows the selection: Selection, Props, Usage, and Components. A page, a
+shows the Layers tree of `workspace_layers.tsx` at its top and, under the
+tree's separator, the details, which scroll apart from it: Selection, Props,
+and Usage. A page, a
 Markdown document, a use case, and a removed screen's previous version have
 no Inspect. `target_panel.tsx` gives a page, a document, and a use case, also
 a removed one, the Browse tab, with Changes while the Changes filter lists the
@@ -511,9 +523,9 @@ for a selection that the reader makes in the open sheet, or over which the
 reader opens it, in the Browse tab and in Inspect, as the
 [compact layout](../../../../docs/protocol/mokly-shell-device-chrome.md#compact-layout)
 says. `workspace_selection_view.tsx` requests the pan from the sheet's own
-controls: a set's own example row in Variants, an instance of Inspect's
-Components list, and the chip in Selection that names a selected element's
-holding component. A press on a link in the right panel, such as a saved
+controls: a set's own example row in Variants, a row of Inspect's Layers
+tree, through `workspace_layers_input.ts`, and the chip in Selection that
+names a selected element's holding component. A press on a link in the right panel, such as a saved
 variant's row in Variants or a Used by link, records its route in the
 shell root's `ShellElements` (`pressRoute`, from the click handlers of both
 roots), and the installation of that route requests the pan of the
@@ -524,14 +536,17 @@ nothing. The hook also requests the pan whenever the panel sheet opens over
 a drawn selection, from the pill or the dock, so no opener needs its own
 call; Changes draws no selection, so it takes none. A request lowers an
 expanded sheet to its compact height at once. Once the selection is drawn,
-and after a page scroll to an instance once the drawn box is the box that a
-read after the scroll gives, the canvas moves once, by whole pixels, because
+and after a page scroll to an instance or an element once the drawn box is
+the box that a read after the scroll gives, the canvas moves once, by whole pixels, because
 the canvas draws its section on whole pixels, and as the host, so the move
 does not carry to the next entry as the reader's view. `canvas_sheet_pan.ts`
 measures the parts through the refs that `ShellElements` keeps, the entry
 bar, the right panel, the drawn selection, the selected frame's label, and
-the highlight labels at the selection's depth, which count only for an
-instance that the highlight labels and never for a frame, with `canvasSelectionBoxes` and `labelLayerBoxes` of
+the highlight labels at the selection's depth, which count when the label
+layer marks the selected instance or element as the selection whose depth
+its labels show, also where the selected copy's own label gives way to its
+name tag, and never for a frame, with `canvasSelectionBoxes`,
+`labelLayerBoxes`, and `labelLayerDepth` of
 `@mokly/ui` and the sheet's compact top from `compactSheetTop`, and
 `sheetPanDistance` gives the move: the least that puts marks that fit 8px
 above the sheet, none for marks that already stand there, and for marks that
@@ -865,8 +880,8 @@ and the selected instance after the host's `scrollToInstance`, take the first
 copy that shows a box in the frame's next boundary list, under
 `canvas_shown_copy.ts` and `use_shown_copy.ts`. The host bridge reaches the
 selection through the registry's `hostScrolls` of `host_instance_scrolls.ts`,
-which tells it only after the scroll resolves. A failed host scroll, and the
-scroll of a row of Inspect's instance list, keep the copy. A ready
+which tells it only after the scroll resolves. A failed host scroll keeps the
+copy, and a press on a Layers row selects the row's own copy. A ready
 usage that no longer gives the chosen copy to the key gives the first copy. A
 frame's session tells the selection when its document is replaced or the
 instance leaves its ready usage. An element selection stays while the viewer
@@ -890,7 +905,11 @@ element state changes while the pointer rests, and `canvas_hover_reader.ts`
 measures it with `canvas_hover_box.ts`: an instance's chosen copy from the
 frame's boundary list, or the event's boxes for a key with one copy, and an
 element's boxes. A hover exit and a `geometry` event of the frame end the
-outline until the next hover. A workspace reads the outline through
+outline until the next hover. A Layers row under the pointer takes the place
+of the frame's hover: `canvas_hover.ts` gives what a press of the row
+selects, its own copy or its element, whatever Highlight components does,
+under the hover's own rules, and a `geometry` event of the row's frame
+measures it again, because the row still names the same layer. A workspace reads the outline through
 `workspace_element.ts`, in the canvas mode that its clicks read, and draws it
 over its frame beside the selection, cut to the frame's edges.
 `selected_element.ts` gives what Selection says of a selected element: its
@@ -963,15 +982,33 @@ tab, whose button `PanelTabs` gives to the root's `panelTab` ref. A highlight
 label selects its instance and selects Inspect. A label without a handler
 only draws and lets the pointer through to the page, under the
 [label rule](../../../../docs/protocol/mokly-component-explorer.md#highlight-components).
+`highlight_focus.ts` gives each frame's highlight its depth: the instances
+that the frame's entry owns, as `frameEntryKeys` gives them, or, in
+Inspect, the nested depth that the canvas selection focuses on its own
+frame. A change of a frame's keys presents the highlight again, under the
+claim that the switch took, so it starts no new inspection operation and
+cancels no page scroll of a Layers row. Both label layers, the workspace's and a host's
+inspection, place their labels with `highlight_label_places.ts`, under the
+[label places](../../../../docs/protocol/mokly-component-workspace-design.md#frames-filter-and-highlighting),
+and a label gives way where the canvas selection's name tag covers it, under
+the [selected instance](../../../../docs/protocol/mokly-viewer-selection-presentation.md#selected-instance)
+rules. Only the workspace's highlight gives the label of the selected copy
+to the name tag. Only the workspace's layer keeps a label to the right of
+the window's left edge and draws no label for a box outside the frame's
+shown part. `use_label_measures.ts` reads the drawn width of each label, and
+the drawn selection's name tag and the areas of its marks, after each
+commit, and a change asks for one more render before the page paints. A
+host's layers also read the selection after each change of the shell's
+page, because the canvas selection does not render them.
 The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
 waits for its first read moment. In Inspect, pending can start while a frame
 with ready usage waits for its mount. `elementDetailsLine` of
 `frame_element_details.ts` gives the element-details line of the Layers head
-from the frame's usage and element state, and `element_details_line.ts` gives
-the same line of the frame that Inspect lists to `workspace_inspect.tsx`, so
-Selection shows `Loading element details…` exactly while the head does: also
+from the frame's usage and element state, and `use_frame_layers.ts` gives
+`workspace_inspect.tsx` the Layers model of the frame that Inspect lists
+once, whose line the Layers head and Selection both show, so Selection shows `Loading element details…` exactly while the head does: also
 before the first read, and while a map of another usage revision waits. A
 frame without a session shows no line. `frame_element_cache.ts`
 shares reads at the catalogue origin by document key or control render id.
@@ -1011,10 +1048,12 @@ focus, and the first frame takes focus once its page takes input.
 
 `layers_model.ts` builds the model of one frame's
 [Layers tree](../../../../docs/protocol/mokly-viewer-layers.md) from the frame's
-usage and its element state, which `frameLayersSources` reads from a registry
-session. While the frame's page loads, its usage waits until the mount adopts
-it. The model gives the head's usage line and element-details line as
-states, not copy; the element-details line and the checked map come from
+usage and its element state, which `frameLayersSources` reads for a canvas
+frame: from its newest session, else pending usage while the frame's plan
+holds a page and unavailable usage while it holds none. While the frame's
+page loads, its usage waits until the mount adopts it. The model gives the
+head's usage line and element-details line as the records of
+`@mokly/ui/layers-tree`, states and not copy; the element-details line and the checked map come from
 `frame_element_details.ts`. While the usage is ready, its tree holds the
 element, component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which
@@ -1026,8 +1065,9 @@ canvas selection, and lists the rows under open rows, at a cost that follows
 the number of rows that show. `layers_open_rows.ts` holds the rows that the
 reader or a selection opened or closed on one canvas frame, by row id, so they
 stay when the element rows join or leave the tree and across a new document of
-that frame. Another frame starts at the default depth. No container draws the
-tree yet.
+that frame. Another frame starts at the default depth. `workspace_layers.tsx`
+draws the tree and keeps its open rows while its frame stays, and
+`workspace_layers_input.ts` gives its rows' press and hover.
 `selection_box_model.ts` gives the box of the canvas selection, which the
 canvas outline, Selection, the pill, and the sheet pan read.
 `instance_box_model.ts` owns the selected instance's box model reader, and
@@ -1051,7 +1091,8 @@ measures an element highlight before the host bridge displays it and sends
 scroll requests to the frame. `copy_scroll.ts` scrolls a frame's page to a
 chosen copy for a Layers row: by key for the first copy and on a frame without
 a checked map, else by element to the copy's first element or to the element
-beside its recorded place. No control calls it yet. A usage revision supersedes any unresolved
+beside its recorded place. A press on a component row of the Layers tree
+calls it. A usage revision supersedes any unresolved
 measurement before the viewer reads fresh evidence. The navigation's resize drag state stays on the
 owning shell root so independent embedded viewers cannot alter the host page or
 each other. Embedded roots also own their flex containment, and
@@ -1310,6 +1351,13 @@ frame adapter.
 - [`canvas_modes.ts`](./canvas_modes.ts) gives the rules of the canvas
   selection in each tab: what a click selects, what the canvas draws and
   clears, and where a frame's label selects its frame.
+- [`highlight_focus.ts`](./highlight_focus.ts) gives each frame's highlight
+  the instances of its depth, and the nested depth that the canvas
+  selection focuses.
+- [`highlight_label_places.ts`](./highlight_label_places.ts) gives the place
+  of each highlight label, which both label layers share, and
+  [`use_label_measures.ts`](./use_label_measures.ts) the drawn widths of the
+  labels, the place of the selection's name tag, and the areas of its marks.
 - [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
   of the highlight that shows the frame mode of the shown tab.
 - [`frame_element_controller.ts`](./frame_element_controller.ts) gives the
@@ -1341,6 +1389,13 @@ frame adapter.
   frame's checked map.
 - [`copy_scroll.ts`](./copy_scroll.ts) scrolls a frame's page to the chosen
   copy of an instance.
+- [`workspace_layers.tsx`](./workspace_layers.tsx) draws Inspect's Layers
+  tree, [`workspace_layers_input.ts`](./workspace_layers_input.ts) gives it
+  the press and the hover of a row, and
+  [`use_frame_layers.ts`](./use_frame_layers.ts) the Layers model of the frame
+  that Inspect lists.
+- [`store_inspect_split.ts`](./store_inspect_split.ts) gives the store
+  Inspect's split and keeps it for a standalone shell's origin.
 - [`comparison_selection.ts`](./comparison_selection.ts) derives pane
   addresses from each row's view axes and entry paths. In pinned delivery, the
   after pane and a marked before pane share the current document as their

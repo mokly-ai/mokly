@@ -35,8 +35,12 @@ export interface ShellStore {
   ): void;
   openFrame(href: string, target: string): void;
   persistNavigationWidth(value?: number): void;
+  /** Keep Inspect's split for the origin, in a standalone shell. */
+  persistInspectShare(value: number): void;
   /** Forget the chosen catalogue width, so the starting width applies. */
   resetNavigationWidth(): void;
+  /** Forget Inspect's chosen split, so the starting share applies. */
+  resetInspectShare(): void;
   /**
    * Expand and focus one section's folder row without changing the content
    * area, clearing only the filters that would hide it.
@@ -60,6 +64,8 @@ export interface ShellStore {
   setSheet(sheet: ShellSheet | undefined): void;
   setSheetExpanded(expanded: boolean): void;
   setNavigationWidth(value: number): void;
+  /** Show Inspect's split at a share of the panel's body, from 0 to 1. */
+  setInspectShare(value: number): void;
   setNavigationMaximum(value: number): void;
   setNavScroll(value: number): void;
   setSearch(value: string): void;
