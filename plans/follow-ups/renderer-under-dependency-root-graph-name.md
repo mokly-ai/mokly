@@ -8,7 +8,9 @@
 - **Location:** `crates/mokly-graph/src/styles.rs:259`,
   `crates/mokly-render/src/bundle_styles.rs:127`,
   `crates/mokly-graph/src/render_preparation.rs:108`, and
-  `docs/protocol/mokly-configuration.md:78`.
+  `docs/protocol/mokly-configuration.md:93-94`
+  ([Shape](../../docs/protocol/mokly-configuration.md#shape): "Resolving
+  symbolic links matches the paths of ...").
 - **Reason:** The renderer lookup is older than the branch that found the
   problem, and that branch fixed only the same lookup for Storybook previews.
 
@@ -27,7 +29,9 @@
     entry modules a precise render key.
   - The graph names a file under a selected dependency root by its logical
     `node_modules/...` name, not by its repository path.
-  - `docs/protocol/mokly-configuration.md:78` says that resolved paths match
+  - `docs/protocol/mokly-configuration.md:93-94`
+    ([Shape](../../docs/protocol/mokly-configuration.md#shape): "Resolving
+    symbolic links matches the paths of ...") says that resolved paths match
     the sidecar graph.
   - Finding 304 of the same branch had this mismatch for Storybook previews.
     Its fix stores the logical name from the compiler's own edge in the
@@ -46,7 +50,9 @@
   - **B.** The bundle result reports the graph name of each root module that
     the virtual entry imports, including the renderer, from the compiler's own
     edge. The core finds the renderer only through that name. Correct
-    `docs/protocol/mokly-configuration.md:78`. Effort: Medium.
+    `docs/protocol/mokly-configuration.md:93-94`
+    ([Shape](../../docs/protocol/mokly-configuration.md#shape): "Resolving
+    symbolic links matches the paths of ..."). Effort: Medium.
 - **Left out:** Rejecting a renderer under a package root: it adds a new
   build error and breaks setups that render today without CSS.
 - **Wider fix:** B, because the compiler's own name serves every remap.

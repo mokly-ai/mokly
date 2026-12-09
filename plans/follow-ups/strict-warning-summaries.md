@@ -129,8 +129,17 @@
     item waits for the user. This item does not wait for it.
   - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md):
     a weak link, the same page. Its option A relies on the rule of
-    `docs/guides/cli/options-and-exit-status.md:51-52` that `--strict` fails
+    `docs/guides/cli/options-and-exit-status.md:52-53` that `--strict` fails
     on warnings. Neither item waits for the other.
+  - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: the same
+    paragraph of `docs/protocol/mokly-package.md`, and the same kind of
+    problem, a short summary that disagrees with the rule that it sums up.
+    That item corrects the count "`serve` and `build` are the two verbs." at
+    line 91, the sentence before the summary at line 92. Neither item waits
+    for the other.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
+    and its task change the options table of
+    `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

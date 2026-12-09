@@ -21,6 +21,8 @@
 - **Previous examples:** `plans/follow-ups/app-test-files-pass-300-lines.md` and `plans/follow-ups/mockups-readme-passes-300-lines.md` record the same class.
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix.
+  - `plans/follow-ups/ratchet-test-passes-the-file-cap.md`, shared wider fix: its option C makes the gate run the length audit on every file on each run. If the CSS check of option C here joins that audit, the gate reads every CSS file on each run. Seven tracked CSS files pass 300 lines today, this file included, so the CSS check then needs a cap table or splits first. Both items wait for the same reason: the file was already past 300 lines on `origin/main`.
+  - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same cause, a file type that the length audit does not read, and the same wider fix.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`, the same file. Options B to E of that item add a header comment to `docs/mockups/styles/components.css`, and A here splits that file. The change that lands second adapts: after the split, each part gets its own header.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): a weak link, the same class, a file past the 300-line split limit. It splits `crates/mokly-model/README.md`. Each item splits its own files, so neither waits for the other.
 - **Recommendation:** A. One move restores the target, and it changes no rule's effect.

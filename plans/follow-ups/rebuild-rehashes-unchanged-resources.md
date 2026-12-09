@@ -334,6 +334,11 @@
     store file. Its options A and F change
     `crates/mokly-render/src/stylesheet_store.rs`, which B here can reach.
     Neither item waits for the other.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`:
+    options that conflict. Its option E puts the host policy of Serve into
+    each asset `ETag`. A tag then stops being the SHA-256 of the sent bytes,
+    which the shared assumptions here name. Choose E there and the options
+    here together.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

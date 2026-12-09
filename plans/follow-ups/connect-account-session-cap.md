@@ -1,0 +1,73 @@
+# Connect account cap lost its offline rule
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:**
+  - The rule: the section "Limits" at `docs/protocol/cloud/connected-machines.md:222-246`, whose decision at `:241-246` applies no cap for each user account to branch sandboxes.
+  - The count: `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:29-120`.
+  - The end of a link: `end_sandbox_connect_links` at `crates/mkc-store-pg/src/connect_replica.rs:74-84`.
+  - The refusal on the machine: the refusal line at `crates/mokly-cli/src/connect/exchange.rs:49-52`, the answer classes at `:154-162`, and the answers of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:76-92`.
+  - A new reason: `crates/mkc-api/src/connect_error.rs`, `crates/mkc-api/src/contract/reasons.rs:8-10`, `packages/app/src/api/reasons.ts:64-66`, the section "Connect Routes" at `docs/protocol/cloud/rest-api.md:54-77`, its row in the section "Reason Catalogue" at `:93-157`, which `cargo xtask openapi-lint` checks as `:179-184` of that section says, the data rule of that section at `:186-190`, and `docs/api/openapi.json`.
+  - The rule for the message on the machine: `docs/protocol/mokly-connect-link.md`, which has 250 lines, its cap.
+  - A new setting, beside the cap of each process: `crates/mkc-config/src/connect.rs:7-47`, `crates/mkc-config/README.md:83`, `infra/helm/mokly-cloud/values.yaml:63`, `infra/helm/mokly-cloud/templates/_runtime.tpl:43-44`, `infra/helm/mokly-cloud/values.schema.json:249` and `:260`, the section "Connect Routing" of `infra/helm/mokly-cloud/README.md:109-111`, and `docs/ops/environment.md:211`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so the cap for members' machines waits.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Link:** the one outbound connection of `mokly connect` to the API, which a one-use connect code opens and its link token reopens.
+  - **Offline link:** a link that has not ended and has no open socket, so its machine can open a new socket with the same link token.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch and starts `mokly connect`.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - Decision 19 E, Cal, 2026-12-03, answers one question. How does the API keep the load of connected machines within its capacity? One member or one script must not take that capacity from the others. The decision has three parts:
+    - A cap on the links of each `mkc-api` process, as a deployment setting.
+    - At most 5 active connected sessions for each user account, across all its workspaces. The count is made after an exchange ends the earlier session of its checkout. A sixth exchange is refused with a message that names the open sessions. A deployment setting holds the number.
+    - Rate windows on code creation and on the exchange: at most 20 attempts for each peer IP in 60 seconds, then 429 `rate-limited` with `Retry-After`.
+  - Cal did not choose option F of 19 E: E, where a full cap first ends the oldest offline session of the member. Cal gave no reason for E.
+  - A design call of 2026-12-03 under 19 E: an offline session counts toward the cap until it ends. Its reason was the inactivity end of decision 31 C.
+  - That end closed a session after 30 minutes with no turn and no member in its panel. So a machine that was gone freed its slot without F.
+  - Decision 175 C of 2026-12-04 replaced 31 C: no session ends. So the reason of that design call is gone.
+  - v1 keeps the cap of each process and the window of the exchange. The cap of 5 waits, because decision 154 B of 2026-12-04 allows at most two unpaused branch sandboxes in a workspace.
+  - Design call D16 of the Mokly connect plan, 2026-12-02: "Members' own machines use no sandbox minutes and do not count toward the limit of two active sessions." In v1 that limit of two counts unpaused branch sandboxes, by decision 154 B.
+  - Design call D17 of 2026-12-02 ends the session of a member's machine when `connect` stops. The API builds no such end yet. Today only the end of a sandbox ends a link record, and a goodbye only records its time.
+  - `plans/follow-ups/connect-member-link.md` builds the end of a member's link on its goodbye. A machine that crashes or is lost sends no goodbye. Its link stays offline until a new exchange of the same checkout replaces it.
+  - `connect` reads no text from a refused exchange. It prints only "The host refused the exchange with status {status}." So a message that names the open sessions needs a new rule in `docs/protocol/mokly-connect-link.md`.
+  - That page has 250 lines, its cap. So the new rule needs other text of the page to move.
+  - `connect` retries after 429 with `Retry-After`, after 503, and after 500, 502 or 504. So the refusal of the cap must use another answer.
+  - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:74-77` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
+  - No reason of the catalogue means a full account cap. So the refusal gets a new reason, which the later work names. The design of 2026-12-03 planned to ask the user for this reason, before decision 201 D set the pattern.
+  - The new reason needs a row in the section "Reason Catalogue" of `docs/protocol/cloud/rest-api.md`. `cargo xtask openapi-lint` checks the OpenAPI document against that table. It also rejects a mention of a reason that the table does not list, in a description or in protocol prose.
+  - A refusal that names the open sessions in its `data` needs a data type of its own, by the rule of the section "Reason Catalogue" at `docs/protocol/cloud/rest-api.md:186-190`.
+  - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
+  - Every option below counts the open links of a member, not sessions. This assumption treats one link of a member's machine as one active session.
+  - Its source is design call D14 of 2026-12-02 in its first form: "One connected checkout runs one active session at a time." A host keeps one link for each checkout.
+  - On 2026-12-04, decision 180 changed D14 for branch sandboxes only. There, one link carries every session of its branch, each as a thread of the runner.
+  - No rule yet says how many sessions the link of a member's machine carries. If the later plan lets it carry more than one, each option counts active sessions instead, and keeps its letter.
+- **Problem:** The recorded rule counts an offline link until it ends. No rule now ends the link of a machine that is gone, so such a link holds a slot for ever.
+- **Impact if no action:** A member who loses five machines without a goodbye can never connect another one. If the later work drops the cap instead, one member can fill the link slots of every API process.
+- **Root question:** How does the cap of 5 connected sessions for each account free the slot of a machine that is gone?
+- **Options:**
+  - **A.** Option F of decision 19 E. When the cap of a member is full, the exchange first ends the oldest offline link of that member. It refuses only when all five links are online. A laptop that slept then needs a new code. Effort: Large.
+  - **B.** Count only online links. An offline link keeps its token but holds no slot. Its reconnect must wait or be refused while five other links are online, which adds a rule to the link upgrade. Effort: Large.
+  - **C.** End the link of a member's machine after a set time offline, such as 24 hours. A laptop that sleeps longer needs a new code, also when the cap has room. Effort: Large.
+  - **D.** Add an end action for each machine in the panel. The refusal names the open links, and the member ends one of them. It adds a route, a screen and mockups. Effort: Large.
+- **Left out:**
+  - The design call of 2026-12-03 as it stands. A machine that is gone holds its slot until the member connects the same checkout again, which may never happen. It fails the goal.
+  - No cap for each account. Decision 19 E chose the cap, and the cap of each process alone lets one member fill every replica.
+- **Wider fix:** None. The question is the rule of one cap, not a class of defects.
+- **Previous examples:** The inactivity end of decision 31 C freed such slots until decision 175 C removed it on 2026-12-04.
+- **Related:**
+  - `plans/follow-ups/connect-member-link.md`: the cap counts the links of each member, which that item ties to members. It also builds the end of a member's link on its goodbye. The cap waits for it.
+  - `plans/follow-ups/connect-a-machine.md`: its rate window on code creation is the other part of decision 19 E that waits. Both items change the exchange.
+  - `plans/follow-ups/connect-machine-states-in-panel.md`: the panel lists the open links that the refusal names. It also shows the end that options C and D add.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: it holds the cap of each process of decision 19 E, in the same section "Limits" of `docs/protocol/cloud/connected-machines.md`.
+  - Cal's answer of 2026-12-08 to the deleted item `connect-exchange-checks-body-before-version.md`, option C, applied in PR #750: a weak link, the same page and code. It changed the section "Versions" of `docs/protocol/mokly-connect-link.md`, the page that needs the new rule for the refusal message here. Its 426 answer relies on the answer classes at `crates/mokly-cli/src/connect/exchange.rs:154-162`, which this work changes: 426 prints the update hint, and each other refusal prints its status.
+  - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same code. Its option E changes `Registry::admit`, and option B here adds a rule to the link upgrade, so one change of the admission can carry both.
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same rule. Its option B reopens the limits decision of 2026-12-03, whose account cap this item holds.
+- **Recommendation:** A. It frees a slot only when the member needs one, and it never ends an online link.
+- **Action:** ask the user, because option A changes decision 19 E of 2026-12-03, where Cal chose E over F, and no later decision covers that.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [decision 19 E](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L179-L228), [decision 175 C](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L87-L90), [decision 201 D](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L272-L302), [design call D16](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L943-L944) and [design call D17](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L945-L947), and [the limits before v1](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L431-L438) at commit `6000e269b`.

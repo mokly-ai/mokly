@@ -1,4 +1,42 @@
 ---
+# Source: mokly-cloud/templates/network-connect.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-connect-ingress
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: api }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, catalogue]
+      ports: [{ protocol: TCP, port: 8090 }]
+
+---
+# Source: mokly-cloud/templates/network-connect.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-connect-egress
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [api, catalogue]
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: api }
+      ports: [{ protocol: TCP, port: 8090 }]
+
+---
 # Source: mokly-cloud/templates/network-policy.yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -22,7 +60,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
     - from:
         - podSelector:
             matchLabels: { app.kubernetes.io/name: catalogue }
@@ -42,7 +80,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
 
 ---
 # Source: mokly-cloud/templates/network-preview.yaml
@@ -58,7 +96,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: { kubernetes.io/metadata.name: mkc-preview-system }
-      ports: [{ protocol: TCP, port: 8080 }]
+      ports: [{ protocol: TCP, port: http }]
   egress:
     - to:
         - podSelector:
@@ -294,11 +332,19 @@ spec:
               drop: [ALL]
           ports:
             - { name: http, containerPort: 8080 }
+            - { name: connect, containerPort: 8090 }
           env:
             - name: MALLOC_ARENA_MAX
               value: "2"
             - name: MKC_BIND
               value: "0.0.0.0:8080"
+            - name: MKC_POD_IP
+              valueFrom:
+                fieldRef: { fieldPath: status.podIP }
+            - name: MKC_CONNECT_INTERNAL_ADDRESS
+              value: "$(MKC_POD_IP):8090"
+            - name: MKC_CONNECT_LINKS_PER_PROCESS
+              value: "14"
             - name: MKC_ENV
               value: preview
             - name: MKC_DATABASE_URL
@@ -348,10 +394,10 @@ spec:
             periodSeconds: 20
           resources:
             limits:
-              memory: 1536Mi
+              memory: 2048Mi
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 2048Mi
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             - { name: secrets, mountPath: /var/run/mokly-secrets, readOnly: true }
@@ -881,6 +927,13 @@ spec:
                   value: "2"
                 - name: MKC_BIND
                   value: "0.0.0.0:8080"
+                - name: MKC_POD_IP
+                  valueFrom:
+                    fieldRef: { fieldPath: status.podIP }
+                - name: MKC_CONNECT_INTERNAL_ADDRESS
+                  value: "$(MKC_POD_IP):8090"
+                - name: MKC_CONNECT_LINKS_PER_PROCESS
+                  value: "14"
                 - name: MKC_ENV
                   value: preview
                 - name: MKC_DATABASE_URL
@@ -997,6 +1050,28 @@ spec:
       http:
         paths:
           - path: /v1/live/
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port: { name: http }
+
+---
+# Source: mokly-cloud/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mokly-cloud-connect
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: mkc-preview
+  rules:
+    - host: "pr-42.preview.api.example.invalid"
+      http:
+        paths:
+          - path: /v1/connect/
             pathType: Prefix
             backend:
               service:

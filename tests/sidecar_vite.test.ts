@@ -143,7 +143,7 @@ test("Vite rejects a module outside selected roots with a logical diagnostic", a
         sidecar.call("bundle", {
           ...params,
           entryFiles: ["escape.mockup.js"],
-          renderer: null,
+          parts: [{}],
         }),
         (error: unknown) => {
           assert.ok(error instanceof Error && "code" in error);

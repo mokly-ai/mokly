@@ -18,6 +18,7 @@ use tokio::net::TcpListener;
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::check_runtime::CheckDelivery;
+use crate::connect::link::LinkListener;
 use crate::dispatch::Dispatcher;
 use crate::error::Result;
 use crate::github_providers::{GitHubProviderFactory, SystemGitHubProviderFactory};
@@ -87,6 +88,7 @@ pub(crate) struct ApiApplication {
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
+    pub(crate) link_listener: Arc<dyn LinkListener>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
     pub(crate) intervals: WorkerIntervals,

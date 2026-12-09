@@ -258,6 +258,12 @@
     `static-stage-frame-deployment-mix.md` and
     `static-tabs-mix-held-details.md`, so a branch asks the user before it
     applies either fix.
+  - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md):
+    the same probe map. Its option C adds a host field to the map, at
+    `crates/mokly-static/src/frame_probe.rs:14-20`, and changes the key count
+    of `readMetadata`, at `packages/frame/src/probe/metadata.ts:46-50`, as
+    option B here does. Both spend the same 13,312-byte probe budget, so the
+    first change to land reduces the bytes left for the second.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

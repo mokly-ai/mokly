@@ -23,6 +23,7 @@
 - **Related:**
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`, same measurement. That task records the pressure and restart cadence that this choice waits for, and it makes no choice.
   - [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover) defines what happens on each API deploy. A clean stop requeues work dropped before takeover without charging an attempt. A worker can continue publish after takeover.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: the same sizing, because the option G of that item refuses a link upgrade while the memory of the API container, the build worker included, passes a threshold.
 - **Recommendation:** B, only if the measurement shows API pressure or harmful build restarts. Decide after that measurement. Until then, the build worker stays in the API process.
 - **Action:** ask the user, because B needs new infrastructure: a new workload, its Helm values, its identity, and its smoke.
 

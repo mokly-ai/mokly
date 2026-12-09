@@ -14,6 +14,7 @@ import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
+import type { SetupFolders } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { viteSetupEnvironment } from "./vite-setup-environment.js";
 import { ConfigReads } from "./vite-setup-input.js";
@@ -30,11 +31,14 @@ import { envFiles, ViteEnv } from "./vite-working-env.js";
 
 const { mode, command } = viteSetupEnvironment;
 
-/** Load the app setup without writing a config bundle or starting a watcher. */
+/**
+ * Load the setup of `folders` without writing a config bundle or starting a
+ * watcher. `directory` is the configuration directory.
+ */
 export async function viteSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
-  folder: string | undefined,
+  folders: SetupFolders,
   current: () => ViteInputs,
   lookup: ViteLookup,
   css: ViteCssTransform,
@@ -62,7 +66,7 @@ export async function viteSetup(
       loadSetup(
         vite,
         directory,
-        folder,
+        folders,
         inputs?.config,
         [
           pluginReports.resolvePlugin(current),
@@ -102,7 +106,7 @@ export async function viteSetup(
 async function loadSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
-  folder: string | undefined,
+  folders: SetupFolders,
   optional: string | undefined,
   plugins: Plugin[],
   lookup: ViteLookup,
@@ -115,7 +119,7 @@ async function loadSetup(
   const { config, root, main } = await loadViteProjectConfig(
     vite,
     directory,
-    folder,
+    folders,
     optional,
     lookup,
     configuration,

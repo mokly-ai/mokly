@@ -30,6 +30,7 @@ pub(super) fn settings_url(
     github: &str,
 ) -> Settings {
     Settings {
+        connect: Default::default(),
         trusted_proxies: Default::default(),
         database_url: database.to_owned(),
         bind,

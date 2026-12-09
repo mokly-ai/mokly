@@ -86,7 +86,9 @@
 - **Background:**
   - Under the Vite adapter, Mokly loads Storybook's merged setup for each
     Storybook folder. Unless the setup sets a root, its Vite root is the
-    parent of the folder (`docs/protocol/mokly-vite-adapter.md:77-79`). The
+    parent of the folder (`docs/protocol/mokly-vite-adapter-setups.md:56-58`
+    ([Command, Mode, And Root](../../docs/protocol/mokly-vite-adapter-setups.md#command-mode-and-root):
+    "Unless the setup sets a root, the ...")). The
     Storybook setup page says that this is as in the folder's own Storybook
     (`docs/protocol/mokly-vite-adapter-storybook.md:21-22`).
   - Storybook does the same. Its Vite builder sets `root` to the parent of
@@ -121,13 +123,18 @@
     the Next.js dotenv files follows the directory of the plugins.
   - The Storybook setup page says that, under `@storybook/nextjs-vite`,
     Next.js loads dotenv files for the setup of each folder
-    (`docs/protocol/mokly-vite-adapter-storybook.md:78-81`). Its decision
+    (`docs/protocol/mokly-vite-adapter-storybook.md:79-82`
+    ([Storybook Env Values](../../docs/protocol/mokly-vite-adapter-storybook.md#storybook-env-values):
+    "Under `@storybook/nextjs-vite`, Next.js loads dotenv files for ...")). Its
+    decision
     rejects one set of values from the source root for every folder (lines
     83-87). Since 2026-11-29, its status line names the two cases of this
     item as not available yet.
   - The font plugin of the same package reads `process.cwd()` itself (line
     269). Mokly's setup uses Vite's mode `development`
-    (`docs/protocol/mokly-vite-adapter.md:74`). In that mode, the font
+    (`docs/protocol/mokly-vite-adapter-setups.md:53-54`
+    ([Command, Mode, And Root](../../docs/protocol/mokly-vite-adapter-setups.md#command-mode-and-root):
+    "Mokly loads each setup with Vite's command ...")). In that mode, the font
     plugin joins `process.cwd()` with the importer's path (lines 273 and 282
     to 286). It writes the result into the font CSS as `url(/@fs/{path})`,
     and it reads no font file (lines 164 and 170).
@@ -258,7 +265,9 @@
     that folder. That rule also holds for `app()`, the setup that
     loads the Vite config of that parent. Before it, the root was the
     configuration directory. The rule is at
-    `docs/protocol/mokly-vite-adapter.md:77-79`.
+    `docs/protocol/mokly-vite-adapter-setups.md:56-58`
+    ([Command, Mode, And Root](../../docs/protocol/mokly-vite-adapter-setups.md#command-mode-and-root):
+    "Unless the setup sets a root, the ...").
   - The review of the branch
     `calummoore/storybook-track-h-storybook-setup-on-mc34` found the same
     class for a relative `viteConfigPath` on 2026-11-29. Mokly resolved it

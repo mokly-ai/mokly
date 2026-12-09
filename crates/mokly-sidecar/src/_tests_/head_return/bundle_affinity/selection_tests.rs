@@ -21,8 +21,7 @@ fn head_bundles_prefer_the_newest_idle_compiler() {
 fn head_vite_stylesheets_prefer_the_newest_idle_compiler() {
     let harness = three();
     let call = Call::TransformViteCss(TransformViteCss {
-        storybook_folder: None,
-        root_storybook_folder: None,
+        owner: None,
         setup: Bundle {
             vite: true,
             vite_inputs: None,
@@ -32,8 +31,8 @@ fn head_vite_stylesheets_prefer_the_newest_idle_compiler() {
             entry_files: Vec::new(),
             stories_files: Vec::new(),
             instance_name_props: None,
-            storybook_folders: Default::default(),
-            renderer: None,
+            parts: Vec::new(),
+            file_parts: Default::default(),
             repository_roots: Vec::new(),
             module_resolution: Default::default(),
         },

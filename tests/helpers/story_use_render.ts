@@ -4,7 +4,7 @@ import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/Bu
 import type { RenderResult } from "../../packages/mokly/src/generated/sidecar/RenderResult.js";
 import { viteFixture } from "../fixtures/vite/support.js";
 
-import { installBindings, startSidecar } from "./sidecar.js";
+import { firstPart, installBindings, startSidecar } from "./sidecar.js";
 import { write } from "./static_changes.js";
 
 export async function storyUseFixture(
@@ -65,19 +65,28 @@ export async function storyUseFixture(
     async compile(
       vite: boolean,
       stories: boolean | string[] = true,
-      renderer: string | null = null,
+      renderer?: string,
     ) {
       const sidecar = await start();
-      const settings = {
-        ...params,
-        vite,
-        renderer,
+      const files = {
         entryFiles,
         storiesFiles: Array.isArray(stories)
           ? stories
           : stories
             ? storyFiles
             : [],
+      };
+      const settings = {
+        ...params,
+        vite,
+        parts: [
+          {
+            storybook: ".storybook",
+            ...(renderer === undefined ? {} : { renderer }),
+          },
+        ],
+        ...files,
+        fileParts: firstPart(files),
       };
       const bundle = await sidecar.call<BundleResult>("bundle", settings);
       const { generation } = bundle;

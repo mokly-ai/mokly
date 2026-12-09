@@ -18,5 +18,6 @@
 - **Left out:** A static comparison of page data formats does not prove that the frames mount.
 - **Wider fix:** C. A fixture that does not come from the current build keeps both sources of the probe apart.
 - **Previous examples:** `plans/follow-ups/json-gzip-route-test-gaps.md`: a route test could pass when the server returned the wrong representation.
+- **Related:** `plans/follow-ups/frame-probe-script-follows-an-authored-base.md`: a weak link. It uses the same `dogfood.tar.gz`. After its option D, exports from older CLIs keep the old script position, which the pinned older export of this item would test.
 - **Recommendation:** C. It tests the requirement at the level where it shows.
 - **Action:** fix after merge, apply C, because it changes the separate desktop smoke test.

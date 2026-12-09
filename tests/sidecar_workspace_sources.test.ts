@@ -41,7 +41,7 @@ async function workspace(context: TestContext) {
       repositoryRoots: [head],
       entryFiles: [entry],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       moduleResolution: {
         ...bundleParams().moduleResolution,
         packageRoots: [modules],

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::compiled::{CompiledGeneration, ReuseEvidence};
 use mokly_sidecar::methods::{Bundle, ModuleResolution};
 use mokly_sidecar::results;
@@ -58,10 +59,14 @@ pub(super) fn params(source_root: &str) -> Bundle {
         vite_inputs: None,
         evaluation: Some(format!("evaluation of {source_root}")),
         entry_files: vec![format!("{source_root}-entries")],
-        renderer: Some("renderer.tsx".into()),
+        parts: vec![BundlePart {
+            renderer: Some("renderer.tsx".into()),
+            storybook: None,
+            dir: String::new(),
+        }],
+        file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(physical("/work/repo")),
             package_roots: vec![physical("/work/repo")],
@@ -80,10 +85,14 @@ pub(super) fn params_at(root: &str) -> Bundle {
         vite_inputs: None,
         evaluation: Some(format!("evaluation of {root}")),
         entry_files: vec![format!("{root}/specs/entries")],
-        renderer: Some("renderer.tsx".into()),
+        parts: vec![BundlePart {
+            renderer: Some("renderer.tsx".into()),
+            storybook: None,
+            dir: String::new(),
+        }],
+        file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(root.clone()),
             package_roots: vec![format!("{root}/examples/basic"), root.clone()],
@@ -143,10 +152,14 @@ pub(super) fn cache_params(root: &str, namespace: &str) -> Bundle {
         vite_inputs: None,
         evaluation: Some("evaluation".into()),
         entry_files: vec!["specs/entries".into()],
-        renderer: Some("renderer.tsx".into()),
+        parts: vec![BundlePart {
+            renderer: Some("renderer.tsx".into()),
+            storybook: None,
+            dir: String::new(),
+        }],
+        file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(dependency_root.clone()),
             package_roots: vec![format!("{dependency_root}/node_modules")],

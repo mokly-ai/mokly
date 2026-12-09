@@ -35,7 +35,7 @@
   - Option D, split only the docs that pass 250 lines. Since 2026-11-17 the gate caps every protocol page at 250 lines, so no page can stay longer.
 - **Wider fix:** B. One audit under the current skill aligns every passage of the class.
 - **Previous examples:** PR #51 aligned about 910 passages of the same classes.
-- **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the audit rule for document splits that B would use.
+- **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the audit rule for document splits that B would use. `plans/follow-ups/table-ownership-omits-two-build-tables.md`: the same page. It adds two rows to the ownership list of `persistence-boundaries.md`, which option B here can rewrite.
 - **Recommendation:** B. It was the recommendation on 2026-10-21. It applies one rule to every protocol doc.
 - **Action:** ask the user, because condition 4 holds: the options trade documentation quality against a Large docs change, and the 2026-10-21 decision is still unanswered.
 

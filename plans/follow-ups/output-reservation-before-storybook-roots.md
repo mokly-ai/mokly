@@ -9,9 +9,15 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Root from `main.*`:** a root that names a Storybook folder and has no
-    `dir`. Its source directories come from the `stories` field of that
-    folder's `main.*`, which Mokly runs in Node.
+  - **Part:** one product of a catalogue, with its own base folder, roots,
+    and Storybook folder. A flat configuration is one part. The user chose
+    parts on 2026-12-03, option E, "parts as the unit of setup", and moved the
+    `storybook` field from each root to the part.
+  - **Root from `main.*`:** a root without `dir` in a part that sets
+    `storybook`. Its source directories come from the `stories` field of the
+    `main.*` of the part's Storybook folder, which Mokly runs in Node. The
+    section "Roots From `main.*`" of `docs/protocol/mokly-root-discovery.md`
+    states the rule.
   - **Output boundary:** the root directories and the protected inputs that
     the output must not contain and must not be inside.
   - **Output reservation:** the lock directory
@@ -33,8 +39,9 @@
     output boundary and the ownership marker, and reserves the output,
     before it resolves Git or renders.
   - The user chose on 2026-11-20 that a sidecar runs `main.*` before
-    discovery, only for a root that names a Storybook folder and has no
-    `dir`. So only that Node run gives the directories of such a root.
+    discovery, only for a root without `dir`. Since option E of 2026-12-03,
+    such a root takes the Storybook folder of its part. So only that Node run
+    gives the directories of such a root.
   - `Boundary::catalogue` keeps such a root out of the boundary roots, at
     `location.rs:43-48`, because its directories are not known yet.
   - The admission opens at `static_runtime.rs:92`, and it opens the output
@@ -44,7 +51,7 @@
   - The setup then pins the base through Git, at `static_setup.rs:34`, and
     starts the sidecar. Only after that, `expand` reads `main.*` and adds its
     roots to the boundary with `protect_roots`, at `static_runtime.rs:207-237`.
-  - On a refusal, `reservation::cleanup`, at `reservation.rs:88-102`, removes
+  - On a refusal, `reservation::cleanup`, at `reservation.rs:88-103`, removes
     only the lock directory.
     The namespace and the parent directories stay.
 - **Problem:**
@@ -81,9 +88,9 @@
       double at `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`.
     - Add a regression case with an output inside a root from `main.*`,
       which checks that the build leaves no new directory.
-    - Split `crates/mokly-cli/src/static_runtime.rs` into modules, because it
-      has 299 lines and `cargo xtask rust-file-length-lint` caps Rust files
-      at 300.
+    - Split `crates/mokly-cli/src/static_runtime.rs` into modules when the
+      change takes it past 300 lines. It has 269 lines, and
+      `cargo xtask rust-file-length-lint` caps Rust files at 300.
     - Effort: Medium.
 - **Left out:**
   - Clean up after a refusal. It still writes into a protected root for a

@@ -21,7 +21,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "kind": "text"
       }
     },
-    "detailId": "bbcf0d5a316b6ea836b5e7712ec73683db7ddcdcc0f3c888e4e0bab9ac3140c9",
+    "detailId": "fdf2c2ac966ed7dc7a34a216f5ae0e37be5847829ff5181553d1a140906179d9",
     "entries": [
       {
         "details": {
@@ -58,7 +58,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "views": [
           {
             "colorScheme": "light",
-            "documentKey": "f637216d9eadaedb7fccb453a35544b20df040632c66da685af936169d37fdef",
+            "documentKey": "b369d12e4848ad28dbbd4358f641e8203214f986b1747700ac04962d2bcb247d",
             "usage": {
               "status": "pending"
             },
@@ -66,7 +66,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "bc342472c01fa42aac04886e3a9172d9df73017acda75b71d309b5646b64e350",
+            "documentKey": "83c58cff6530cc6ac7aa8210d07c5c1218e9b6776dfec5b1540d7d790196ae8b",
             "usage": {
               "status": "pending"
             },
@@ -74,7 +74,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "light",
-            "documentKey": "619f1539f0badcd3045addb7cec1e106e605394a4524b8999edada6e472211c8",
+            "documentKey": "23d2d2eca14bf2abd4a6f29de11b17431bc621436f9366151c3319ffc578192a",
             "usage": {
               "status": "pending"
             },
@@ -82,7 +82,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "bbbe4a116a3308a328cf329dfe818a2fbb9a45eb00b0b7271d0f9508e5c8360b",
+            "documentKey": "9863f25d798cc1b01411945cb5533bc6c099bd44dfa353d5aa4d12abd9e9257a",
             "usage": {
               "status": "pending"
             },
@@ -125,7 +125,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "views": [
           {
             "colorScheme": "light",
-            "documentKey": "0b58dc5de093278b251aaaea8a96c514c2f26ef87c8642017843c3dc6f84c56d",
+            "documentKey": "a4ed087cfc7dbfeefc42942bf7c48c7e3cc2cba53f3d8304ef3025bd7abcf206",
             "usage": {
               "status": "pending"
             },
@@ -133,7 +133,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "ba39b62b44a152a06d4fd4d781306f86447055718ff741865771a2cfc5c83754",
+            "documentKey": "4f4bc6c3532a081b5a8dd4c104da6c90755eaafa9a5cbffe7277ea88061446b1",
             "usage": {
               "status": "pending"
             },
@@ -141,7 +141,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "light",
-            "documentKey": "f802c0cc19ad447c64ceafde0a3843cd28d3c7c12b2d86e588f9be6a51838d2c",
+            "documentKey": "db69d27ba05f0ce29895e0e9e1dd27f13fc15180f5109c75aa5bef8ecd6ccbb8",
             "usage": {
               "status": "pending"
             },
@@ -149,7 +149,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "ddbe21c8d3843e0bf41b2de1fdefe412161629ef62d82b5d9ee821118ac8c64c",
+            "documentKey": "1b2214db808c86763b0a78a0ad83bf57fe1680efbf3a9f8de193924deb4b30d8",
             "usage": {
               "status": "pending"
             },
@@ -215,7 +215,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "kind": "text"
       }
     },
-    "detailId": "8b0d6dfc2e5699c75461e8cb4a716e6a1f927b07b9139378d47e1803e776816c",
+    "detailId": "362da3d99e0d3b355427b3358df866fa242baa8a9c4f970a3e032f28a41f9d25",
     "entries": [
       {
         "details": {
@@ -236,7 +236,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "views": [
           {
             "colorScheme": "light",
-            "documentKey": "4c9e6464e25ff15514997b6cec4e1667ac3333b50df90fff61a10c380e8048fb",
+            "documentKey": "09e694460effe9e4f5d46bc1412f4250a12f571211a3b41a6cf9497d97c4ccec",
             "usage": {
               "status": "pending"
             },
@@ -244,7 +244,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "1e6307c3a148b9ad831b7b60001dfa95ba7796271fe254282594e7a7c0a97fcd",
+            "documentKey": "539addf1dedeff9923a6a4e5db681d35183e0af6eea4d91108b5d8e26ff32f03",
             "usage": {
               "status": "pending"
             },
@@ -252,7 +252,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "light",
-            "documentKey": "21dd54e1d553bd120993dfe52095aeed7afdb0b48c7b68b2133a760650054994",
+            "documentKey": "d0e21be0d2176611823840e1fbce59e4a0daa516b846b23d981cb534eb126787",
             "usage": {
               "status": "pending"
             },
@@ -260,7 +260,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "58b96c25bd1cbf34bb7cc5c2d53335d7ecd359ffcaeb218af9a98dc5208d1bba",
+            "documentKey": "8ac2842375436a2d73a58e9623e564308bca390348dce28e4a0cf467ff093bb1",
             "usage": {
               "status": "pending"
             },
@@ -299,7 +299,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
     "schemaVersion": 5
   },
   "guide": {
-    "detailId": "096d777d9c7eff519fd39a93d58b844337a04b6058b3d8bf8cd4f921d5af33d5",
+    "detailId": "f180df9a6f7e896280e8b7376810240cfbe1251d09e1693fb9ba21dfee2c9cfe",
     "entries": [
       {
         "details": {
@@ -309,11 +309,11 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "documentKeys": [
           {
             "colorScheme": "light",
-            "documentKey": "e80a0b45eea96928c7ca0e3e6cb2d39cef5469e0ccf9d105071fe61ba1047ec0"
+            "documentKey": "6e36db5a9bbea6068cb2728b6f397bacca57c50aff660ad5fca576b5d9eb5d10"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "3b2907f6f7e917554080cebbbff8d898c7fe54abacfe1be006b94726f3fe1d36"
+            "documentKey": "66c4a05f0e8070cc8e5425cf671be87d7a11f382841f8e74ab593b9658fc1b82"
           }
         ],
         "path": "guide",
@@ -351,7 +351,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "kind": "boolean"
       }
     },
-    "detailId": "64db271c98532e1b87219a6899c71a1176a70023044cd42e696f3982194974ec",
+    "detailId": "523aa97a5287ce835a44731a79fb7f710c8131a50d17fd95a9334f0ede65e041",
     "entries": [
       {
         "details": {
@@ -388,7 +388,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "views": [
           {
             "colorScheme": "light",
-            "documentKey": "2fced9b6ad4ab81683d47b5624f436eadb3abe45dd6ef370bcda6047c57b02b8",
+            "documentKey": "9e74cb7520b60d2156c63b31523dce3514e14bdf55943d732c972f17f3771819",
             "usage": {
               "status": "pending"
             },
@@ -396,7 +396,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "b53c86ed5f6c28cd4c98a01155c064bc6ca9a07701ae5980e2e9b5ca68150639",
+            "documentKey": "a4945ee3ff13c9a443dd07782500f9c916c31a1c753e11520041ed158d62479b",
             "usage": {
               "status": "pending"
             },
@@ -404,7 +404,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "light",
-            "documentKey": "5697d94bda456dd1794695f61df5da38abc7695b4e54b845442cf240499c4d7e",
+            "documentKey": "bb00baeb7e69efc48b82a7e73ce80d6a5adb32e2e81e03ab80b330d88f3dc44d",
             "usage": {
               "status": "pending"
             },
@@ -412,7 +412,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "dcb7ea9e81fa2faae9db67c5bd0837fa7837817dd0df4776bcf962908de36ba2",
+            "documentKey": "39c0deda82c6f8bac5035fffde46c3fb600839286fd2056db3d924e45aa92b85",
             "usage": {
               "status": "pending"
             },
@@ -455,7 +455,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
         "views": [
           {
             "colorScheme": "light",
-            "documentKey": "da65dbc010bfb9c8d2894281dc500afe0a7e8fcc87cf5cbdd7a76c62661d2188",
+            "documentKey": "6ca61304f6b2a3b75f14a65c7d7a8c5ee305f6c813835ea40322e2ed7be93902",
             "usage": {
               "status": "pending"
             },
@@ -463,7 +463,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "9262ec4538e50e92ea7b0a228d1a0d7c9802ae9fc1e2339f4c0e1ff1d0eb400a",
+            "documentKey": "d558726c70a824a426f681887956dc1f9ab0792aa65a85208fa901af36843ca9",
             "usage": {
               "status": "pending"
             },
@@ -471,7 +471,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "light",
-            "documentKey": "8c037825bd533671ebd4bc94ca2f195dd87d82d2bb33bb667f6dc3b9262334ed",
+            "documentKey": "f20b76bddf932ebb4f1ee17ef1b5854d47bf3c62bb6ca31bdf6d3173d7029a7b",
             "usage": {
               "status": "pending"
             },
@@ -479,7 +479,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
           },
           {
             "colorScheme": "dark",
-            "documentKey": "17277bfa18df0a1b12bf026c950556bd8a7945af968aa7bcb73979ce940a4985",
+            "documentKey": "c8878a15e785c1ac6b7a4ad3cd1de8a2527c9c9e35705281e95773fa981db489",
             "usage": {
               "status": "pending"
             },
@@ -536,14 +536,14 @@ expression: "canonical_view::pretty(&details).unwrap()"
     "schemaVersion": 5
   },
   "page": {
-    "detailId": "5288c1ea5c65e32cd65c5b79d42763d3eb3e31ebc791e9e363041648cc695259",
+    "detailId": "546a29a1d0279b8bedb5fea565c8d6481c2bd9ee0b8826e761d3ccaaa440eda1",
     "entries": [
       {
         "details": {
           "description": "",
           "relatedDocs": []
         },
-        "documentKey": "e8bbd800fa9fe5c6e5b743ece57be53facb1bb0c0158ad12637d594d07d0b493",
+        "documentKey": "e4e07ef1641407215fa2d218cff18e841abdcdf046403e9ad268db029cb9560d",
         "path": "page",
         "views": []
       }

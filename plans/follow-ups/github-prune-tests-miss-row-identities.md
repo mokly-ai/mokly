@@ -82,6 +82,8 @@ before the batch limit. Leaving the test unchanged does not meet the goal.
 `plans/follow-ups/gc-continuations-lack-independent-regressions.md` records a
 different condition mutation that existing tests miss. The fixes use separate
 test files and can share one test-only change.
+`plans/follow-ups/prune-deletes-lack-planner-checks.md` covers the same GitHub
+planner check, and its option A adds a sort check to that test.
 
 **Action:** Fix after merge in separate work requested by the user. Confirm
 the approach when that work starts. Do not change tests or SQL in the current

@@ -39,7 +39,7 @@ Serve, `build`, publish, watch, and the base side of a comparison compute the
 same sorted unique authored closure from the same inputs: the composed
 documents of a generation, the pending bundled stylesheets and assets of the
 [imported stylesheet contract](./mokly-imported-styles.md), the resources
-that the renderer declared, and the policy above. In watched Serve, the
+that the renderers declared, and the policy above. In watched Serve, the
 repair of an invalid target starts another pass.
 
 References are read from the composed tree, including inside embedded

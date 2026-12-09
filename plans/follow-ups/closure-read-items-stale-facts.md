@@ -86,9 +86,11 @@
     - A Vite bundle has a class map only for a top-level CSS Module of its
       root, at `crates/mokly-css/src/vite.rs:91-100`. So an entry keeps a CSS
       Module that the renderer reaches only through `@import`.
-    - `docs/protocol/mokly-vite-adapter-styles.md:68-71`,
-      `docs/guides/authoring/styles.md:35-38`, and
-      `docs/guides/authoring/vite.md:178-181` state this rule. The test at
+    - `docs/protocol/mokly-vite-adapter-styles.md:67-71`
+      ([Imports Inside Stylesheets](../../docs/protocol/mokly-vite-adapter-styles.md#imports-inside-stylesheets):
+      "Mokly removes each renderer stylesheet only from ..."),
+      `docs/guides/authoring/styles.md:43-46`, and
+      `docs/guides/authoring/vite.md:215-218` state this rule. The test at
       `tests/storybook_preview_module_styles.test.ts:103` covers it for a
       Storybook preview.
     - So the change of option A is in force. The cost of A names the cases
@@ -141,16 +143,25 @@
       `tests/vite_stylesheets.test.ts:119`. `:87`, at line 104 → the assertion
       that B reverses, at `tests/vite_stylesheets.test.ts:138`.
     - `docs/protocol/mokly-rendering.md:135`, at line 54 → the order of the
-      renderer and entry links at `docs/protocol/mokly-rendering.md:133` and
-      `:142-143`.
+      renderer and entry links at
+      `docs/protocol/mokly-renderer-stylesheets.md:24-28`
+      ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+      "The bundled stylesheet of the renderer of ...") and
+      `:33-34`
+      ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+      "The entry's bundled stylesheet, when the entry ...").
     - `docs/protocol/mokly-imported-styles.md:72`, at line 55 → the list of
-      delivery roots at `docs/protocol/mokly-imported-styles.md:125-136`.
+      delivery roots at `docs/protocol/mokly-imported-styles.md:105-119`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "The delivery roots are each configured or ...").
       `:94`, at line 57 → "nothing is pruned by selector or by emitted text"
-      at `docs/protocol/mokly-imported-styles.md:158-159`.
+      at `docs/protocol/mokly-imported-styles.md:148-149`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "Before a preview root or an entry ...").
     - `docs/guides/authoring/styles.md:59`, at line 50 → "The class names
-      match the delivered CSS" at `docs/guides/authoring/styles.md:74-75`.
+      match the delivered CSS" at `docs/guides/authoring/styles.md:89-90`.
     - `docs/guides/authoring/vite.md:102` to line 105, at line 108 → the
-      pruning text at `docs/guides/authoring/vite.md:171-176`.
+      pruning text at `docs/guides/authoring/vite.md:208-213`.
   - `css-bundling-global-pool.md`, the direct compile calls:
     - Lines 82 to 91 name two call sites that compile outside
       `RenderWorkers::stylesheets`. One is the class-map pass, at

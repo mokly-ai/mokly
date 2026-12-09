@@ -1,4 +1,4 @@
-# Sixteen follow-up items hold stale facts
+# Fifteen follow-up items hold stale facts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -21,9 +21,7 @@
   - `prepare-only-describe.md:10`.
   - `postcss-source-handoff.md:9-13`, `:30`, `:34`, `:38`, and `:71`.
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
-  - `config-keys-hash-written-values.md:17`, `:24-26`, `:59-61`, `:80-82`,
-    `:106-107`, and `:120-122`.
-  - `vite-replaced-settings-act-as-inputs.md:246-247`.
+  - `vite-replaced-settings-act-as-inputs.md:250-251`.
   - `validation-identity-holds-input-lock.md:10-23`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
@@ -41,7 +39,11 @@
     through the project's own Vite setup.
 - **Background:**
   - Each entry names an item, the text that is wrong, and the fact that holds.
-    The line numbers hold on 2026-12-03, at the head of the branch above.
+    The line numbers hold on 2026-12-03, at the head of the branch above,
+    except in the two groups on the stylesheet record key and on
+    `vite-replaced-settings-act-as-inputs.md`. The code pointers of those
+    two groups hold on 2026-12-08, in the working tree of the branch
+    `calummoore/mokly-config-parts-jx9q`.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
@@ -133,7 +135,7 @@
       `Response::decode_result` at `crates/mokly-sidecar/src/wire.rs:168`.
     - `postcss-source-handoff.md:9` and line 30:
       `crates/mokly-css/src/types.rs:92` → `CssProcessor` at
-      `crates/mokly-css/src/types.rs:140`.
+      `crates/mokly-css/src/types.rs:169`.
     - `postcss-source-handoff.md:10` and line 34:
       `crates/mokly-css/src/compiler.rs:146` → the `process` call at
       `crates/mokly-css/src/compiler.rs:159-162`.
@@ -145,47 +147,43 @@
       `crates/mokly-css/src/_tests_/compiler_tests.rs:149` → the
       `CssProcessorMock::process` expectation at
       `crates/mokly-css/src/_tests_/compiler_tests.rs:247`.
-  - The stylesheet record key after #664, in three items:
+  - The stylesheet record key after #664, in two items. The code pointers of
+    this group hold on 2026-12-08:
     - Since #664 on 2026-12-03, `stylesheets::attempt` builds the key from
       `config.render_key_settings()`, at
-      `crates/mokly-render/src/stylesheets.rs:52`.
-    - That function, at `crates/mokly-catalogue/src/storybook_links.rs:38-51`,
+      `crates/mokly-render/src/stylesheets.rs:66`.
+    - That function, at `crates/mokly-catalogue/src/storybook_links.rs:57-69`,
       copies the authored configuration. It replaces the `storybook` setting
-      of each configured root with the effective Storybook folder of that
-      root.
+      of the flat shape, and of each part of the parts shape, with the
+      effective Storybook folder of that part. A part is one product of a
+      catalogue. The user chose parts on 2026-12-03, option E, and moved the
+      `storybook` setting from each root to the part.
     - The same function feeds the render and comparison keys, for example at
-      `crates/mokly-graph/src/config_key.rs:10` and
+      `crates/mokly-graph/src/config_key.rs:11` and
       `crates/mokly-render/src/bundle_inputs.rs:120`.
     - Under the Vite adapter, `attempt` also appends `:vite:`, the source
       root, and the `Debug` text of `side.vite_inputs`, at
-      `crates/mokly-render/src/stylesheets.rs:59-63`. It then appends the
-      `Debug` text of `transform.standalone_roots()`, at line 108.
+      `crates/mokly-render/src/stylesheets.rs:73-77`. The key holds no list
+      of the standalone stylesheet roots since 2026-12-08: each such root
+      carries its owner part, and the stylesheet node key holds that part.
   - `stylesheet-key-unread-settings.md`, against that key:
     - Lines 16 to 17 say that `attempt` builds the key from `config.input`,
       the whole authored configuration of the side.
-    - The list at lines 17 to 22 leaves out the two Vite parts above.
+    - The list at lines 17 to 22 leaves out the Vite part above.
     - The **Related** entry at line 48 says that on 2026-11-28 the key still
       holds `storybook.url`. Since #664, a `url` edit no longer moves the key,
-      because the folder replaces the root's `storybook` setting.
+      because the folder replaces the part's `storybook` setting.
     - The **Problem**, at line 27, and option F, at line 32, still name the
       whole authored configuration and `config.input`. The fields `review`,
       `watch`, and `schema` still enter the key.
-  - `config-keys-hash-written-values.md`, against that key:
-    - Lines 24 to 26 call `stylesheets::attempt` a key site that does not read
-      `render_key_settings`, and say that it formats `config.input` at line 52. Lines 59 to 61 say that its string holds the whole `config.input`.
-    - Lines 80 to 82 say that on 2026-11-28 a `url` edit still moves the
-      stylesheet record keys and the PostCSS context identity. Line 17 and
-      lines 106 to 107 count five sites that read the projection.
-    - Since #664 all six key sites read `render_key_settings`, and a `url`
-      edit moves no stylesheet key. Option D, at lines 120 to 122, still asks
-      the stylesheet site to read the identity, "not `config.input`".
-  - `vite-replaced-settings-act-as-inputs.md:246-247` names four sites that
-    "read `config.input` directly":
+  - `vite-replaced-settings-act-as-inputs.md:250-251` names four sites that
+    "read `config.input` directly". The code pointers of this group hold on
+    2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
     - `stylesheets.rs:61` and `config_key.rs:10` → since #664,
-      `crates/mokly-render/src/stylesheets.rs:52` and
-      `crates/mokly-graph/src/config_key.rs:10` read
-      `config.render_key_settings()`. Line 61 now appends the source root.
+      `crates/mokly-render/src/stylesheets.rs:66` and
+      `crates/mokly-graph/src/config_key.rs:11` read
+      `config.render_key_settings()`. Line 68 now appends the source root.
     - That copy of `config.input` keeps the settings that the Vite adapter
       replaces, so the point of the sentence holds. Its pointers and the word
       "directly" do not.
@@ -209,10 +207,10 @@
       `crates/mokly-compare/src/validation_pass.rs:21`, at lines 169 to 170.
     - `crates/mokly-compare/src/reuse_optional.rs`, at line 171. Its rule for
       borrowed arenas is the doc comment at line 1.
-- **Problem:** Sixteen items hold facts that the code, a merge, or another
+- **Problem:** Fifteen items hold facts that the code, a merge, or another
   item contradicts, and line pointers that miss their targets. Some facts can
   mislead a fix. Two items count free lines on a sidecar page that has none,
-  three items describe a stylesheet key that #664 changed, and one item counts
+  two items describe a stylesheet key that #664 changed, and one item counts
   one render worker per core.
 - **Impact if no action:** A later branch can plan a page edit with no free
   line, build on a stylesheet key rule that no longer holds, use a wrong
@@ -224,7 +222,7 @@
     leave the line pointers. Cost: readers still open wrong lines. Effort:
     Small. The facts:
     - The thread count, the page length in two items, and the limit term.
-    - The stylesheet record key in three items.
+    - The stylesheet record key in two items.
     - The repository names, the `AGENTS.md` lines, and the condition number.
       Add `doc-splits-have-no-removal-audit.md` to the **Location**, the count,
       and option A of `skills-repository-name.md`. When that item is closed,
@@ -282,6 +280,10 @@
     the same class and fix for other items, and both items edit
     `follow-up-list-approval-state.md` and
     `follow-up-list-hides-item-choices.md`, so one branch can fix both.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same cause and fix, because it records stale line pointers of items,
+    the pointer at line 54 here among them, and its option D keeps doc
+    pointers as section links.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

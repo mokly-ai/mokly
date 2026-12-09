@@ -12,6 +12,7 @@ import type { startSidecar } from "../helpers/sidecar.js";
 import {
   app,
   appStory,
+  folderParts,
   renderGraphStory,
   uiStory,
 } from "./storybook_folder_graphs.js";
@@ -128,13 +129,12 @@ export async function ownerAliasSidecar(
     sourceRoot: root,
     vite: true,
     entryFiles: [],
-    renderer: null,
     storiesFiles: [appStory, uiStory],
-    storybookFolders: { [appStory]: app, [uiStory]: ui },
-    viteInputs: {
-      rebuildFiles: [],
-      storybookFolders: [app, ui, ...additionalOwners],
-    },
+    ...folderParts([app, ui, ...additionalOwners], {
+      [appStory]: app,
+      [uiStory]: ui,
+    }),
+    viteInputs: { rebuildFiles: [] },
   });
   return {
     root,
@@ -157,7 +157,7 @@ export async function ownerAliasSidecar(
     transformStylesheet: (stylesheet: string) =>
       worker.sidecar.call<ViteCssResult>("transformViteCss", {
         setup: params,
-        storybookFolder: app,
+        owner: { kind: "graph", name: app },
         stylesheet,
         file: path.join(root, stylesheet),
       }),

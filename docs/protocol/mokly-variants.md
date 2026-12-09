@@ -74,7 +74,7 @@ unknown field regardless of TypeScript inference.
 
 A variant's document routes derive from its own path under the
 [artifact path contract](./mokly-artifact-paths.md); the parent's path is the
-prefix and plays no other part.
+prefix and has no other effect.
 
 A variant's `title` is its own. Its `description`, `tags`, `relatedDocs`, and
 `colorSchemes` default to the parent's, and a screen variant's `address` does

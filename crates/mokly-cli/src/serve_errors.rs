@@ -7,7 +7,7 @@ use mokly_server::error::{InternalError, ServerError};
 use crate::codes::Code;
 use crate::output::{Mode, Style};
 use crate::redaction::Redactor;
-use crate::{build_output, changes_diagnostics};
+use crate::{build_output, changes_diagnostics, static_errors};
 
 const METADATA_TOO_LARGE: &str = "Comparison data exceeds the 64 MiB limit.";
 
@@ -27,6 +27,7 @@ pub fn failure(style: &Style, error: &ServerError, redactor: &Redactor) -> Strin
         ServerError::Render { source } => {
             return build_output::render_diagnostics(style, source, redactor);
         }
+        ServerError::FrameProbe { source } => (Code::BuildInvalid, static_errors::detail(source)),
         ServerError::InvalidAssets => (
             Code::ViewerUnavailable,
             "The matching viewer assets are missing or invalid.".into(),
@@ -70,6 +71,9 @@ pub fn failure(style: &Style, error: &ServerError, redactor: &Redactor) -> Strin
 
 fn internal(error: &InternalError) -> String {
     match error {
+        InternalError::MissingDocument { route } => {
+            format!("Serve could not read the rendered document {route}. Restart Serve.")
+        }
         InternalError::Detail { .. } | InternalError::MissingDetail { .. } => {
             "Serve could not publish catalogue data. Restart Serve.".into()
         }

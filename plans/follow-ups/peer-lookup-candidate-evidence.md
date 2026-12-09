@@ -7,7 +7,9 @@
   finding 305.
 - **Location:** `packages/mokly/src/sidecar/paths.ts:53`, the `lookup` of
   `consumerRequire`. `docs/protocol/mokly-sidecar-recipes.md:171` and
-  `docs/protocol/mokly-watch.md:174`, the Serve edit omission.
+  `docs/protocol/mokly-watch.md:166`
+  ([Watch Targets And Readiness](../../docs/protocol/mokly-watch.md#watch-targets-and-readiness):
+  "A Serve edit compilation records none of ..."), the Serve edit omission.
 - **Reason:** The fix changes the Serve edit reuse rule for peer packages
   that are already on the primary branch, so it needs a user decision.
 
