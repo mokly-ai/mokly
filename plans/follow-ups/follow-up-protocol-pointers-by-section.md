@@ -118,7 +118,10 @@
     fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` then
     cited `crates/mokly-cli/README.md:705` for the sentences on the term of
     `configured_sidecar`. #790, commit `3a7df65c5`, changed that pointer to
-    `:739` to line 744. On 2026-12-09 the sentences start at line 744, with
+    `:739` to line 744, and #786, commit `4eb670d7f`, changed it to `:744`
+    to line 749. On 2026-12-09, after the merge of #786 into the branch
+    `calummoore/build-esbuild-memory-after-config-parts-nfgj`, the sentences
+    start at line 749, with
     "`configured_sidecar` in the source phase tells whether one configuration
     needs a sidecar". `follow-up-line-references-drift.md` re-anchors that
     pointer.
@@ -191,8 +194,9 @@
     pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     57 line pointers into code that moved, in 13 items, at its first check.
-    After its widening of 2026-12-05, it recorded 61 in 21 items. On
-    2026-12-09 it records 70 in 27 items.
+    After its widening of 2026-12-05, it recorded 61 in 21 items, and after
+    its two widenings of 2026-12-08, 104 in 40 items. On 2026-12-09 it
+    records 102 in 39 items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
@@ -335,9 +339,8 @@
     option A here. Later on 2026-12-09 that sentence became history with the
     current line beside it, so that item leaves the pointer here.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same cause and fix. It corrects stale facts and pointers of
-    seventeen items in one pass, and one of its pointers is among the 12
-    above.
+    the same cause and fix. It corrects stale facts and pointers of eighteen
+    items in one pass, and one of its pointers is among the 12 above.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     an earlier case of the class in one item. Its own fix stays separate.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):

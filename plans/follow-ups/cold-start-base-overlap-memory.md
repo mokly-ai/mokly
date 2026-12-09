@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-18, from the closed branch `calummoore/mokly-startup-base-overlap-rae7`, after the performance orchestrator closed its product change without a merge.
-- **Location:** `crates/mokly-server/src/background.rs:44-86`, `crates/mokly-server/src/changes_background.rs:68-81`, `crates/mokly-cli/src/serve_gate.rs:62-83` and `:111-178`, `crates/mokly-sidecar/src/pool_admission.rs:29-107`, `crates/mokly-cli/src/render_runtime.rs:133`, and the Default Admission section of `docs/protocol/mokly-sidecar-memory.md`.
+- **Location:** `crates/mokly-server/src/background.rs:44-86`, `crates/mokly-server/src/changes_background.rs:68-81`, `crates/mokly-cli/src/serve_gate.rs:64-85` and `:113-180`, `crates/mokly-sidecar/src/pool_admission.rs:29-107`, `crates/mokly-cli/src/render_runtime.rs:130`, and the Default Admission section of `docs/protocol/mokly-sidecar-memory.md`.
 - **Reason:** A further attempt needs a new memory rule for early base work, and only the user can choose that rule.
 
 - **Source:** Implementation.
@@ -23,9 +23,9 @@
     - HTTP is the time of one view render that a browser requests during usage.
     - A byte proof compares the published Changes bytes of both arms.
   - Current main runs the accepted Ready-only eager base preparation of `docs/protocol/mokly-eager-base-preparation.md`. Serve can prepare the base beside the usage pass when the configured sidecar size is at least three. At a configured size of one or two, Serve prepares the base after usage. Discovery without a complete extraction lease waits for the first readiness of Serve. Base capture and comparison still start after usage. `UsagePass` renders current usage, then runs Changes, at `crates/mokly-server/src/background.rs:44-86`. Changes and its one-second reference poll start after usage, at `crates/mokly-server/src/changes_background.rs:68-81`.
-  - On main, a base sidecar call of the classification waits while a foreground lease is held, at `crates/mokly-cli/src/serve_gate.rs:141`. One eager sidecar call at a time shares the pool. It uses only a spare claim and an empty or base-root slot, and it waits for every queued head call and every whole HTTP render.
+  - On main, a base sidecar call of the classification waits while a foreground lease is held, at `crates/mokly-cli/src/serve_gate.rs:143`. One eager sidecar call at a time shares the pool. It uses only a spare claim and an empty or base-root slot, and it waits for every queued head call and every whole HTTP render.
   - On 2026-11-21 the performance orchestrator, under the delegation of the user, accepted that Ready-only policy on the `mokly-cloud` catalogue against main `36cfd7cf7`. Cold first Changes came 0.72 s sooner. The cold ten-edit peak was 3,166 MiB against 3,171 MiB, within the 2% limit of that change. That acceptance does not reopen the closed startup candidate below or change its 5% memory record. Any more startup overlap than the Ready-only bounds stays a new user decision.
-  - Main has live memory admission for default-size sidecar pools, at `crates/mokly-sidecar/src/pool_admission.rs:29-107`, wired at `crates/mokly-cli/src/render_runtime.rs:133`.
+  - Main has live memory admission for default-size sidecar pools, at `crates/mokly-sidecar/src/pool_admission.rs:29-107`, wired at `crates/mokly-cli/src/render_runtime.rs:130`.
     - Each sidecar slot reservation has a 1 GiB budget.
     - A further reservation needs host headroom for its budget, the unused budgets of the other reservations, the budgets that live claims hold, and 1 GiB of spare memory for the binary and native helpers.
     - It reads live memory at each growth, so it sees core memory that is already in use. It reserves none ahead for base work.

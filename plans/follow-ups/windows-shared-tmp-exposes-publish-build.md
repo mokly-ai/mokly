@@ -11,7 +11,7 @@
     requests mode 0700 only under `cfg(unix)`.
   - `docs/protocol/mokly-upload.md:59-61`: the contract sentences on the mode
     of the private directory, for Unix only.
-  - `crates/mokly-platform/Cargo.toml:18`: the `windows-sys` features of the
+  - `crates/mokly-platform/Cargo.toml:19`: the `windows-sys` features of the
     crate that C and D extend.
 - **Reason:** Each option except A adds a Windows rule to the upload contract,
   and no requirement covers access on Windows today.

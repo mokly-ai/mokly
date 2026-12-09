@@ -21,7 +21,10 @@
   items. Widened on 2026-12-08 by the branch
   `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8`, whose review
   found 11 more stale pointers in 8 items. They were already wrong at its
-  base `205ef13e7`.
+  base `205ef13e7`. Widened again on 2026-12-08 from the branch
+  `calummoore/mokly-connect-472-475-c-and-476-g-opja`, the follow-up pass of
+  item 476 G, whose checks and those of the item 501 task found 33 more
+  stale pointers in 15 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -43,15 +46,29 @@
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:67`, and
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:72` and line 73,
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
   `plans/follow-ups/eager-base-warm-readiness-cost.md:12` and line 87,
   `plans/follow-ups/serve-ready-delta-after-snapshot-reads.md:6`, line 10,
   and line 20, `plans/follow-ups/timing-reason-names-shared-list.md:39`,
-  `plans/follow-ups/serve-sidecar-prestart.md:58`, and
-  `plans/follow-ups/vite-replaced-settings-act-as-inputs.md:110`.
+  `plans/follow-ups/serve-sidecar-prestart.md:58`,
+  `plans/follow-ups/vite-replaced-settings-act-as-inputs.md:110`,
+  `plans/follow-ups/sidecar-heap-growth-startup-untested.md:36`,
+  `plans/follow-ups/macos-plain-group-test-timeout.md:67`,
+  `plans/follow-ups/publish-supervisor-record-waits-for-escaped-pipes.md:13`,
+  `plans/follow-ups/base-batch-error-path.md:42`, lines 73 and 78,
+  `plans/follow-ups/base-batch-fallback-processes.md:30` and line 49,
+  `plans/follow-ups/base-extraction-committed-links.md:154`, lines 158, 216,
+  and 240, `plans/follow-ups/base-link-target-batch-reads.md:9`, lines 38,
+  81, 89, and 113, `plans/follow-ups/changes-diff-refreshes-index.md:6`,
+  lines 16 and 17,
+  `plans/follow-ups/same-document-skip-comment-names-bytes-only.md:28`,
+  lines 30 and 52, `plans/follow-ups/vite-recipe-shared-module-copies.md:45`,
+  `plans/follow-ups/git-helpers-outlive-commands.md:11`, lines 32 and 34, and
+  `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md:6` and
+  line 17.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -60,7 +77,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item under
-    `plans/follow-ups/` that names a place in the code.
+    `plans/follow-ups/` that names a place in the code or in a doc.
   - **Frozen check:** the read-only check of 2026-11-20 below. It ran on the
     frozen source of the folder evidence branch, against the merge base
     `a2f61eb53`, before the branch merged `origin/main` at `a16a623e6`.
@@ -238,7 +255,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 67 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 73 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to
@@ -290,6 +307,92 @@
     - `vite-replaced-settings-act-as-inputs.md:110` cites `entry_serve.rs:42`
       for the render cache that lives for the whole command. The line
       `let cache = render_runtime::cache();` is at line 46.
+  - On 2026-12-08, the follow-up pass of item 476 G on the branch
+    `calummoore/mokly-connect-472-475-c-and-476-g-opja` moved the pointers
+    that its changes shifted. The one exception is the `Cargo.lock` pointers
+    of `runner-pin-adds-unmaintained-yaml-parser.md`, which the task of item
+    501 on the same branch moves. Its checks and those of the item 501 task
+    found 33 more pointers in 15 items that were already wrong at
+    `205ef13e7`, before that pass. Each line below
+    is the line at the commit of this branch that deletes item 476, unless
+    it names `205ef13e7`:
+    - `capture-totals-use-extra-handoff.md:6` cites
+      `crates/mokly-cli/src/render_runtime.rs:67` for `Services.counts`.
+      Line 67 is blank. The field is at line 65 at `205ef13e7`. Its range
+      `:133` to `:154`, recorded above, now meets the call
+      `capture_reporting(workers, phases)` at line 141, the `counts` field
+      of the returned `Services` at line 147, and `fn capture_reporting` at
+      lines 152 to 166.
+    - `follow-up-text-errors-2026-12-03.md:57` cites
+      `crates/mokly-cli/src/render_runtime.rs:138-140` for
+      `std::thread::available_parallelism()`, which is at line 134.
+    - `sidecar-heap-growth-startup-untested.md:36` cites
+      `crates/mokly-cli/src/render_runtime.rs:109` for
+      `.with_heap_growth(one_shot)`, which is at line 107 at `205ef13e7`.
+    - `large-benchmark-sampling-cleanup.md:35`, recorded above, cites
+      `crates/mokly-sidecar/src/process_factory.rs:107`. The call
+      `self.groups.configure(&mut command)` is now at line 136.
+    - `macos-plain-group-test-timeout.md:67` cites line 132 of
+      `crates/mokly-sidecar/src/process_factory.rs` for the attach of the
+      guard. Line 132 is an argument of `process_environment::apply`. The
+      call `self.groups.attach(process)` is at line 156.
+    - `publish-supervisor-record-waits-for-escaped-pipes.md:13` cites
+      `crates/mokly-sidecar/src/process_factory.rs:103-105` for the piped
+      stdio of a sidecar. Those lines return an error. The three
+      `Stdio::piped()` calls are at lines 126 to 128.
+    - `base-batch-error-path.md:42`, lines 73 and 78, and
+      `base-batch-fallback-processes.md:30` and line 49 cite
+      `docs/protocol/mokly-git.md:106` for the conversion of each file of a
+      failed batch alone. Line 106 is in the rule for changed paths. The
+      rule, "When a batch conversion fails", is at lines 158 to 161.
+    - `base-extraction-committed-links.md:152` and line 214 cite
+      `docs/protocol/mokly-git.md:151` for the extraction sentence,
+      "Extraction preserves executable files", at lines 154 to 155. Its line
+      156 cites `:127` for "A base file read requires exact regular-file
+      mode", at lines 130 to 132. Its line 238 cites `:142` to line 166 for
+      the extraction requirements, at lines 145 to 169.
+    - `base-link-target-batch-reads.md:9`, lines 38, 89, and 113 cite
+      `docs/protocol/mokly-git.md:142` for the batch decision, "One Git
+      process converts each bounded batch", at lines 145 to 149. Its line 81
+      cites `:151` for the extraction sentence, at lines 154 to 155.
+    - `base-sidecar-index-items-stale-facts.md` records the pointers of
+      `base-batch-fallback-processes.md`, `base-extraction-committed-links.md`,
+      and `base-link-target-batch-reads.md` above with their lines at
+      `4a2abae9f`.
+    - `changes-diff-refreshes-index.md:6` and line 16 cite
+      `docs/protocol/mokly-git.md:91` for "No Git command refreshes the index
+      through optional locks." Line 91 is blank. The sentence is at lines 96
+      to 97. Its line 6 and line 17 cite
+      `crates/mokly-git/src/repository_command.rs:52` for
+      `--no-optional-locks`, which is at line 81 at `205ef13e7`.
+    - `same-document-skip-comment-names-bytes-only.md:28` and line 52 cite
+      `crates/mokly-compare/README.md:468-471` for the condition of
+      `DocumentComparison::same_document`, at lines 473 to 474. Its line 30
+      cites `:535-536` for the Key Code entry of `src/comparison_types.rs`,
+      whose sentence on `DocumentComparison` is at lines 540 to 541.
+    - `vite-recipe-shared-module-copies.md:45` cites
+      `crates/mokly-sidecar/README.md:671-672` for the fetch records of
+      `ViteRecipe`. Those lines are in the text on the decode of a `bundle`
+      result, and the text of `src/draft_props.rs` is at lines 676 to 679.
+      The recipe text starts at line 688, and its fetch records are at lines
+      690 to 692.
+    - `timing-reason-names-shared-list.md:39` cites
+      `crates/mokly-cli/tests/serve_process_tests.rs:203` for the test that
+      exercises `no-record`. Its assertion on `no-record` is at line 153.
+    - `git-helpers-outlive-commands.md:32` cites line 72 of
+      `crates/mokly-git/src/system.rs` for the attach of the owner. Line 72
+      ends the match that configures the child. The call
+      `self.groups.attach(child)` is at line 80 at `205ef13e7`. Its line 34
+      and its **Location** at line 11 cite `system.rs:165` for the
+      `group.kill()` after every command. Line 165 is in the stop loop of
+      the command. The kill after every command is at line 199 at
+      `205ef13e7`.
+    - `live-relay-ignores-tls-and-libpq-url-settings.md:6` and line 17 cite
+      `crates/mkc-config/src/settings.rs:139-141` for the check that
+      `MKC_DATABASE_URL` starts with `postgres://` or `postgresql://`. Those
+      lines read `MKC_ENV` for the deployment capabilities. The check is at
+      lines 142 to 145 at `205ef13e7`, and at lines 143 to 146 after the
+      change of item 501 on the same branch.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -310,16 +413,24 @@
   `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
   widening of 2026-12-05 adds 11 pointers in 4 items, and the widening of
   2026-12-08 adds 11 pointers in 8 items, 7 of them new here, so 72
-  pointers in 28 items stayed wrong. On 2026-12-09 the rewrite of
-  `esbuild-memory-after-bundle.md` resolved its 2 pointers, so 70 pointers
-  in 27 items stay wrong.
+  pointers in 28 items stayed wrong. The second widening of 2026-12-08 adds
+  33 pointers in 15 items. Two of these items,
+  `capture-totals-use-extra-handoff.md` and
+  `follow-up-text-errors-2026-12-03.md`, were on the list before both
+  widenings of 2026-12-08. A third, `timing-reason-names-shared-list.md`,
+  came with the first widening, which also found its pointer at line 39. So
+  the second widening adds 32 new pointers in 12 new items, and 104 pointers
+  in 40 items stayed wrong. Twenty of the pointers of the second widening
+  cite a protocol page or a crate README. On 2026-12-09 the rewrite of
+  `esbuild-memory-after-bundle.md` resolved its 2 pointers, so 102 pointers
+  in 39 items stay wrong.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 27 items get true source pointers again
+- **Root question:** How do these 39 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 70 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 102 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -356,7 +467,10 @@
     `follow-up-code-pointer-symbols.md` asks for it. One branch can fix the
     code pointers here and
     the protocol pointers of the same items under that answer. Neither item
-    waits for the other.
+    waits for the other. The widening of 2026-12-08 adds pointers into
+    protocol pages and crate READMEs, and that item covers those doc
+    pointers. Option B here, a symbol beside each pointer, fits code
+    pointers, not protocol pages.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
     the same class and the same fix, for 16 other items and more. Their
@@ -370,9 +484,9 @@
     lines 11, 12, 50, and 55 here. One branch can fix both items and read
     each of these two items once. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same pointer. Its line 67 cites `entry.rs:77`, which the
-    **Location** here holds, and its option B also corrects that pointer.
-    One branch can fix both.
+    the same pointers. Its lines 72 and 73 cite `render_runtime.rs:138-140`
+    and `entry.rs:77`, which the **Location** here holds, and its option B
+    also corrects those pointers. One branch can fix both.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
     the same class of stale facts and pointers in other items. One branch
     can fix both. Neither item waits for the other.
@@ -381,7 +495,7 @@
     in an item carries a symbol beside its line, as a rule of the shared
     `plans` skill. Option B here is that form for the pointers of this
     item. Neither item waits for the other.
-- **Recommendation:** B. It fixes the 70 remaining pointers and keeps them
+- **Recommendation:** B. It fixes the 102 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

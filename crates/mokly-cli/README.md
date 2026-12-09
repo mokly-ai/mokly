@@ -94,8 +94,10 @@ owns the recycle and heap growth rules, and the
 own the end of the esbuild service.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
-development ancestors, and uses `node` from `PATH` when the shim has not
-supplied `MOKLY_NODE_EXECUTABLE`. The
+development ancestors for the sidecar entry. Node is the
+`MOKLY_NODE_EXECUTABLE` value, or else `node`, and each sidecar start finds it
+by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). The
 [sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
 say when a catalogue starts a sidecar. A catalogue that starts none needs no
 package lookup result. A configured
@@ -535,7 +537,9 @@ changed.
   command. It adds the bundle store to the pool and returns the command's
   cache reporter for the Changes of `build` and `publish`. It also composes
   the host and process-limit estimate for default sidecar admission, and it
-  wraps the render workers of the command in `CaptureWorkers`.
+  wraps the render workers of the command in `CaptureWorkers`. It puts the
+  Node that `node_executable::selected` of `mokly-compare` gives in
+  `Launch.node`, and the sidecar factory resolves that value at each start.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
   the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
   `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
@@ -674,6 +678,7 @@ changed.
   [`src/serve_keyboard_unix.rs`](./src/serve_keyboard_unix.rs) reads the
   terminal and [`src/serve_keyboard_keys.rs`](./src/serve_keyboard_keys.rs)
   decodes its keys. On Windows, `serve_controls.rs` reads Crossterm key events.
+  Its `open` finds the browser opener with `mokly_platform::programs::find`.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
@@ -959,7 +964,8 @@ changed.
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
-  state and MCP paths. It builds the runner `Settings` from `Prepared`.
+  state and MCP paths. `PathClaude::find` finds `claude` with
+  `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
   `RunnerInputs::delete` removes that folder and returns the error when the
   removal fails.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
@@ -1024,6 +1030,7 @@ changed.
   [serve](../../docs/guides/cli/serve.md), [build](../../docs/guides/cli/build.md),
   and [publish](../../docs/guides/cli/publish.md) guides.
 - [Package contract](../../docs/protocol/mokly-package.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Terminal help](../../docs/protocol/mokly-terminal-help.md).
 - [Terminal output](../../docs/protocol/mokly-terminal-output.md),
   [cache output](../../docs/protocol/mokly-terminal-cache.md), and
@@ -1042,7 +1049,8 @@ changed.
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
-- [Mokly Connect](../../docs/protocol/mokly-connect.md), the
+- [Mokly Connect](../../docs/protocol/mokly-connect.md), its
+  [output](../../docs/protocol/mokly-connect-output.md), the
   [connect link](../../docs/protocol/mokly-connect-link.md), and the
   [connect agents](../../docs/protocol/mokly-connect-agents.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

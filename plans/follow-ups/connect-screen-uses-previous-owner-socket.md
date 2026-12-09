@@ -50,5 +50,6 @@
   - `plans/follow-ups/connect-member-link.md`: a weak link, the same check. That item adds a role check of the member to the link's own check in `crates/mkc-api/src/connect/link/check.rs`, whose timing options D and E here change.
   - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same code, the socket claim. Its option C thins the `connect-link` notices that option D here reads, and its options D and E delay the claim.
   - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same file, `crates/mkc-api/src/connect/link/registry.rs`. Its option E changes `admit`.
+  - `plans/follow-ups/flaky-mkc-api-link-shutdown-close.md`: the same file `crates/mokly-link/src/host/link.rs` and the same close deadline. Its option B makes the host wait for the close frame of the machine before it drops a socket, so a closing socket stays longer in the registry of its replica. That widens the window that this item describes.
 - **Recommendation:** D. It ends the registry entry of the earlier socket as soon as the link moves, with no Postgres read for each screen request. B was the first recommendation.
 - **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` before the agents panel adds its session host.

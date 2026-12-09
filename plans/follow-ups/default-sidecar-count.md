@@ -63,7 +63,7 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:132-135` (`Services::with_profile`).
+    `crates/mokly-cli/src/render_runtime.rs:129-132` (`Services::with_profile`).
   - A build without Changes first renders its head views into the head
     capture, an in-memory store of at most 256 MiB. Its assembly, in
     `crates/mokly-static/src/assembly.rs`, then writes the output files to
@@ -72,7 +72,7 @@
     window of twice the worker count, under
     the section "Window" of `docs/protocol/mokly-build-pass.md`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
+    `crates/mokly-cli/src/render_runtime.rs:133-135` (`Services::with_profile`). A
     lower default limit does not change it.
   - In that assembly, a view that neither the head capture nor the render
     cache holds renders again. The render cache is the separate in-memory

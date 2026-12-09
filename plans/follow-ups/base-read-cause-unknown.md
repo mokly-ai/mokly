@@ -121,7 +121,7 @@
       "A fatal failure inside a grouped attempt ..."): a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:156-157`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
     - `docs/protocol/mokly-root-discovery.md:30` to line 32
       ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):

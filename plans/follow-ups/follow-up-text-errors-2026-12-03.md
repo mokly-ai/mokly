@@ -1,11 +1,15 @@
-# Seventeen follow-up items hold stale facts
+# Eighteen follow-up items hold stale facts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from rounds 1 and 2 of the review of the branch
   `calummoore/conductive-recover-the-storybook-merge-s-7o3q`, their finding
   checks, and the fresh checks of its follow-up item fixes: problems outside
-  the scope. Widened on 2026-12-09 from round 2 of the review of the branch
+  the scope. Widened on 2026-12-08 from the branch
+  `calummoore/mokly-connect-472-475-c-and-476-g-opja`, the follow-up pass of
+  item 476 G, whose fresh check found two grades that disagree in
+  `empty-tmpdir-puts-scratch-in-checkout.md`. Widened on 2026-12-09 from
+  round 2 of the review of the branch
   `calummoore/build-esbuild-memory-after-config-parts-nfgj`, the check of its
   finding 5, and the fresh item check after it: stale texts in three more
   items. The same branch fixed the parts of this item on
@@ -27,6 +31,7 @@
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
   - `vite-replaced-settings-act-as-inputs.md:252-253`.
   - `validation-identity-holds-input-lock.md:10-23`.
+  - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
   - `vite-items-stale-facts.md:294-295` and `:296-299`.
   - `base-sidecar-index-items-stale-facts.md:231-232` and `:233-236`.
   - `closure-read-items-stale-facts.md:235-236`.
@@ -54,7 +59,8 @@
     targets, the moved item lines, and the group added on 2026-12-09 hold on
     2026-12-09, in the working tree of the branch
     `calummoore/build-esbuild-memory-after-config-parts-nfgj` after its
-    commit `06d2e4a6e`. Only that branch holds `06d2e4a6e`.
+    commit `06d2e4a6e` and its merge of #786, commit `4eb670d7f`. Only that
+    branch holds `06d2e4a6e`.
   - A file name that ends in `.md` and has no directory is an item under
     `plans/follow-ups/`. A pointer that starts with a colon is in the file of
     the pointer before it.
@@ -66,7 +72,7 @@
       `crates/mokly-cli/src/render_runtime.rs:138-140`. The same count sets the
       default sidecar limit, at `crates/mokly-cli/src/entry.rs:77` and
       `crates/mokly-cli/src/options.rs:50`. At the branch head above, the
-      two calls are at `render_runtime.rs:137` and `entry.rs:111`.
+      two calls are at `render_runtime.rs:134` and `entry.rs:111`.
     - That function counts the logical CPUs that the process can use. On
       Linux it also applies the affinity mask and the cgroup CPU quota of the
       process.
@@ -224,6 +230,15 @@
       `crates/mokly-compare/src/validation_pass.rs:21`, at lines 169 to 170.
     - `crates/mokly-compare/src/reuse_optional.rs`, at line 171. Its rule for
       borrowed arenas is the doc comment at line 1.
+  - `empty-tmpdir-puts-scratch-in-checkout.md`, its grade. This entry came on
+    2026-12-08, and its line numbers hold at the commit of the branch
+    `calummoore/mokly-connect-472-475-c-and-476-g-opja` that deletes
+    item 476. They also hold at the branch head above:
+    - Line 3 grades the severity High. Its **Action** says that the severity
+      is High since 2026-12-07, because the run folder of `connect` holds the
+      credential file of each running turn.
+    - Line 97 still says: "The grade is Medium, not the High of the source
+      finding." That sentence predates the grade of 2026-12-07.
   - The rule for moved code lines, in three items:
     - `vite-items-stale-facts.md:296-299` and
       `base-sidecar-index-items-stale-facts.md:233-236`, in **Wider fix**,
@@ -244,7 +259,7 @@
       and its option D drops the line. So each of these five texts is false.
     - The fix names that item in place of each false text, and it keeps each
       other fact of these fields.
-- **Problem:** Seventeen items hold facts that the code, a merge, or another
+- **Problem:** Eighteen items hold facts that the code, a merge, or another
   item contradicts, and line pointers that miss their targets. Some facts can
   mislead a fix. One item says that a sidecar page has no free line, and the
   page has 9. Two items describe a stylesheet key that #664 changed, and one
@@ -321,9 +336,10 @@
     `configured-sidecar-storybook-term-unused.md`, at its lines 118 to 120,
     so B here no longer edits that item.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
-    the same pointer. Its **Location** holds the pointer `entry.rs:77` at
-    line 67 here, which B here also corrects. One branch can fix both.
-    Neither item waits for the other.
+    the same pointers. Its **Location** holds the pointers
+    `render_runtime.rs:138-140` and `entry.rs:77`, at lines 72 and 73 here,
+    which B here also corrects. One branch can fix both. Neither item waits
+    for the other.
   - [sidecar-bundle-row-fields.md](./sidecar-bundle-row-fields.md): the same
     fact. On 2026-12-09 that item got the line count of `main` for
     `docs/protocol/mokly-sidecar.md`, so B here needs no fix of it, and this

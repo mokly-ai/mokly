@@ -13,7 +13,7 @@ use mokly_cli::render_counts::CaptureCounts;
 use mokly_cli::static_build::Phases;
 use mokly_cli::version::VERSION;
 use mokly_compare::cache_types::Reporter;
-use mokly_compare::node_executable::{NodeExecutable, SystemNodeExecutable};
+use mokly_compare::node_executable;
 use mokly_graph::cache::{MemoryCache, RenderCache};
 use mokly_graph::error::Result;
 use mokly_graph::workers::{RenderWorkers, ThreadWorkers};
@@ -109,10 +109,7 @@ impl Services {
             clock,
             Launch {
                 capture_durability: false,
-                node: SystemNodeExecutable.resolve().unwrap_or_else(|_| {
-                    env::var_os("MOKLY_NODE_EXECUTABLE")
-                        .map_or_else(|| PathBuf::from("node"), PathBuf::from)
-                }),
+                node: node_executable::selected(),
                 entry: sidecar_entry(cwd),
                 repository: repository.to_owned(),
                 version: VERSION.into(),
