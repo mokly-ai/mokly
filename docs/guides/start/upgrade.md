@@ -412,7 +412,10 @@ one.
   family. Move variants to another entry, or pass less nested data. The upload
   and the receiver apply the same 64 MiB limit to each file. `mokly serve`
   warns and still delivers a larger file. `build`, `publish`, and `serve` give
-  the `detail-size` warning when a family file is larger than 32 MiB.
+  the `detail-size` warning when a family file is larger than 32 MiB. The
+  warning names a component family as `component` and every other family as
+  `entry`, with the path of the family's parent, for example
+  `component "ui/action"`.
 - With Changes enabled, the Changes row of a current screen or component
   compares when its entry detail has `workspace.comparisonEligible: true`. It
   also compares when the index gives its component record, or one of its

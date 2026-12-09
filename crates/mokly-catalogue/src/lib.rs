@@ -22,6 +22,7 @@ mod declared_controls;
 #[path = "_tests_/declared_controls_tests.rs"]
 mod declared_controls_tests;
 pub mod definition_provider;
+pub mod detail_warnings;
 pub mod diagnostic;
 pub mod discovery;
 mod discovery_folders;

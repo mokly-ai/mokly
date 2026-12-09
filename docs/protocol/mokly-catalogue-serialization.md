@@ -110,6 +110,8 @@ repeat their parent's controls, each reader would merge two maps, and the hints
 of two stories can conflict. Each screen family file holds its own copy of a
 schema that other screens share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
 
+## Family File Size
+
 A family file that `build` or `publish` writes must fit the 64 MiB file
 ceiling of the [export contract](./mokly-export.md#assembly-and-installation),
 which the upload and the receiver apply too. `build`, `publish` and Serve warn
@@ -122,6 +124,18 @@ one file within the ceiling, because the largest measured family file is
 about 1% of it, and a rare build failure costs less than a second file
 layout. A split of an oversized family into more files, part files, and a
 manifest for each family were rejected for that reason.
+
+The size warning is a [build warning](./mokly-build-warnings.md#record) with
+the code `detail-size`. Its subject names the parent of the family: `component`
+for a component family and `entry` for every other family, each with the path
+of the parent. Its message is:
+`Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.`
+Decision: the subject follows the kind of the parent, so a component family
+prints `component "{path}"`, as `props-unsafe-integer`, `props-control-bounds`
+and `html-foster-parented` do.
+The `entry` subject for every family and a new `family` subject kind were
+rejected, because the first breaks that match and the message already says
+"Family detail".
 
 ## Deployment Identity And Revision
 

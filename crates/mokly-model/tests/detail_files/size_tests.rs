@@ -12,8 +12,8 @@ fn build_and_serve_warn_for_a_family_over_half_the_limit() {
     detail.details.description = "x".repeat(32 * 1024 * 1024);
     for output in [FamilyOutput::Build, FamilyOutput::Serve] {
         let warnings = RefCell::new(Vec::new());
-        let encoded = family(&[&detail], output, &|path| {
-            warnings.borrow_mut().push(path.to_owned())
+        let encoded = family(&[&detail], output, &|parent| {
+            warnings.borrow_mut().push(parent.path.clone())
         })
         .unwrap();
         assert_eq!(warnings.into_inner(), ["nested/above-half"]);
@@ -40,8 +40,8 @@ fn build_refuses_an_oversized_family_with_its_path_and_recovery() {
         "Family \"nested/above-limit\" exceeds the 64 MiB detail file limit. Move variants to another entry, or pass less nested data."
     );
     let warnings = RefCell::new(Vec::new());
-    let served = family(&[&detail], FamilyOutput::Serve, &|path| {
-        warnings.borrow_mut().push(path.to_owned())
+    let served = family(&[&detail], FamilyOutput::Serve, &|parent| {
+        warnings.borrow_mut().push(parent.path.clone())
     })
     .unwrap();
     assert_eq!(warnings.into_inner(), ["nested/above-limit"]);
