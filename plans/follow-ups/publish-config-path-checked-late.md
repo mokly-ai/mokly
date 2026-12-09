@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review, finding 5, with the check of that finding.
 - **Location:**
-  - `crates/mokly-cli/src/static_build.rs:193-200`, where `publish` builds its `PublicationInput`, with `config_path: relative(&request.config.file, request.repository)` at line 198.
+  - `crates/mokly-cli/src/static_build.rs:195-202`, where `publish` builds its `PublicationInput`, with `config_path: relative(&request.config.file, request.repository)` at line 198.
   - `crates/mokly-catalogue/src/config.rs:199-208` (`relative`).
   - `crates/mokly-model/src/output/upload.rs:20-29` (`BuildInventory`), lines 74-95 (`Publication::metadata`), and line 115 (the check of `configPath`).
   - `crates/mokly-model/src/output/validation.rs:39-53` (`portable_path`).
@@ -20,10 +20,10 @@
   - **Git root:** the top directory of the Git checkout, which `publish` reads before the build.
 - **Background:**
   - `mokly publish` loads the configuration, renders the catalogue, writes the static output with its upload metadata, and then uploads it.
-  - `docs/protocol/mokly-upload.md:200-203` requires that `configPath` is the slash-separated path from the Git repository root to the resolved config, and that it follows the portable-path grammar of the ownership marker. `docs/protocol/cloud/publication-upload.md:37` asks Mokly Cloud for a safe repository-relative path.
+  - `docs/protocol/mokly-upload.md:213-216` requires that `configPath` is the slash-separated path from the Git repository root to the resolved config, and that it follows the portable-path grammar of the ownership marker. `docs/protocol/cloud/publication-upload.md:37` asks Mokly Cloud for a safe repository-relative path.
   - `portable_path` applies that grammar. It gives `FormatError::TooLarge` for more than 1024 bytes. It gives `FormatError::InvalidBundle` for an empty path, a control character, a `\`, a `:`, or an empty, `.`, or `..` segment.
   - `publish` takes `configPath` from `relative`. Since 2026-12-04, `relative` splits the path at the separators of the platform and joins the parts with `/`, so on Linux and macOS a `\` in a name stays. When the configuration file is not below the Git root, `relative` keeps its whole absolute path.
-  - The assembly checks `configPath` only when it builds the metadata, after the render. The error has the code `export-invalid`, and `crates/mokly-cli/src/static_errors.rs:84` prints only the text of the error, without its tags.
+  - The assembly checks `configPath` only when it builds the metadata, after the render. The error has the code `export-invalid`, and `crates/mokly-cli/src/static_errors.rs:95` prints only the text of the error, without its tags.
   - Mokly Cloud cannot take such a path either. Its project rule `config_path` at `crates/mkc-domain/src/validation.rs:41-50` rejects a `\`, a `:`, a control character, an empty, `.`, or `..` segment, and more than 512 bytes. A publication must name the exact config path of its project (`docs/protocol/cloud/publication-ingest.md:21`).
   - `build` writes no upload metadata, so it accepts these paths. In a scratch run on 2026-12-04, `mokly build --config 'my:config.json' --out out --no-changes` wrote 17 files and exited 0.
 - **Problem:**
@@ -45,7 +45,7 @@
     - `BuildInventory.config_path` takes the type, so the metadata cannot hold an unchecked path.
     - For `publish`, `open` (`crates/mokly-cli/src/static_admission.rs:43-69`) builds the value after it loads the configuration and before it reserves the output at lines 61-64.
     - Today `open` receives only a `publication` flag. `static_runtime::run` already holds the Git root in `PublicationInput.repository` (`crates/mokly-cli/src/static_runtime.rs:50-53`), next to the call of `open` at line 91, so C passes that root to `open`. `publish` reads the root before the build (`crates/mokly-cli/src/publication/command.rs:85-112`). `static_runtime.rs` has 298 lines, and `cargo xtask rust-file-length-lint` caps a Rust file at 300 lines.
-    - `open` returns the error as `BuildError::Static`, as it returns a failed reservation at line 63, with a new variant of `mokly_static::error::Error` that holds the path and the reason. `crates/mokly-cli/src/publication/failure.rs:75` gives that error the category `export-invalid`. `crates/mokly-cli/src/build_output.rs:147` prints it through `static_errors::code`, whose default arm gives `export-invalid` (`crates/mokly-cli/src/static_errors.rs:22`), and through a new arm of `static_errors::detail` that names the path and the reason.
+    - `open` returns the error as `BuildError::Static`, as it returns a failed reservation at line 63, with a new variant of `mokly_static::error::Error` that holds the path and the reason. `crates/mokly-cli/src/publication/failure.rs:75` gives that error the category `export-invalid`. `crates/mokly-cli/src/build_output.rs:177-181` prints it through `static_errors::code`, whose default arm gives `export-invalid` (`crates/mokly-cli/src/static_errors.rs:25`), and through a new arm of `static_errors::detail` that names the path and the reason.
     - `build` does not build the value, so it does not change.
     - Add a regression test for each reason.
 - **Left out:**

@@ -95,7 +95,7 @@
       `crates/mokly-graph/src/types.rs:111` → `:132`, and `:98` and line 121 →
       119-120, 146, 151, 156, and 181-182. `document_composition.rs:16` →
       `:18`. `session_render.rs:47` → `:52`. `temporary.rs:114` → `:135`.
-      `static_build.rs:207` → `:204`.
+      `static_build.rs:209` → `:204`.
     - `index-room-under-file-ceiling.md`:
       `docs/protocol/mokly-catalogue-serialization.md:24-25` and `:24-32` →
       `:29-33`, section "Canonical Bytes".

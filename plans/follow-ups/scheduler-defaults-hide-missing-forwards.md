@@ -118,7 +118,7 @@
       session without slot reads forwards to its workers at `view_pass.rs:65`,
       and no build stream uses such a session. Another session forwards at
       `session.rs:212`.
-    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:178-183`),
+    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:179-184`),
       `CountedWorkers` (`crates/mokly-cli/src/capture_workers.rs:127-132`), and
       `CaptureWorkers` (`capture_workers.rs:68-73`) forward both to their inner
       workers.
@@ -130,7 +130,7 @@
   - `build` and `publish` always add `CountedWorkers`
     (`crates/mokly-cli/src/capture_workers.rs:98-155`), which wraps
     `CaptureWorkers` below `CancellableWorkers`, because they report progress:
-    `crates/mokly-cli/src/one_shot_runtime.rs:41` always gives them phases,
+    `crates/mokly-cli/src/one_shot_runtime.rs:42` always gives them phases,
     and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:155-169`
     adds the wrapper when phases are set.
   - The comparison and, since 2026-12-01 (#639, `d2155653a`), the static page
@@ -360,7 +360,7 @@
         `DeferredWorkers` (`crates/mokly-cli/src/serve_eager_workers.rs:47`),
         `CaptureWorkers` and `CountedWorkers`
         (`crates/mokly-cli/src/capture_workers.rs:49` and `:106`),
-        `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:155`),
+        `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:156`),
         and `SerialStylesheets` (`crates/mokly-cli/src/serial_stylesheets.rs:25`).
       - `RenderGeneration`: `Session` (`crates/mokly-graph/src/session.rs:100`),
         `FrozenResources` (`crates/mokly-server/src/comparison_graph.rs:92`),

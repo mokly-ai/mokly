@@ -239,7 +239,7 @@
     keeps the stop skip in that function.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same file,
     `crates/mokly-cli/src/cancelled_work.rs`. Its option A changes the
-    `capture_observer` forward of every wrapper, at `cancelled_work.rs:157`
+    `capture_observer` forward of every wrapper, at `cancelled_work.rs:158`
     here, and C wraps the scheduler methods of the same wrapper. A branch
     that does one should check the other.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same

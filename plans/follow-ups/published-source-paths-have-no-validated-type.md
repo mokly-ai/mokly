@@ -8,7 +8,7 @@
   - The writers: `location` at `crates/mokly-render/src/definition_input.rs:19-30`, the row source in `number_body` at `crates/mokly-html/src/element_map.rs:151-153`, the instance record source at `crates/mokly-html/src/components.rs:148-152`, and the invocation source copy at `crates/mokly-render/src/transport_values.rs:85-91`.
   - The 112-byte row slot at `crates/mokly-model/src/element_map_decode.rs:102`.
   - The path rule `is_repository_path` at `crates/mokly-model/src/paths.rs:34-39`.
-  - The two checks of today: `validate_paths` at `crates/mokly-catalogue/src/discovery_non_native.rs:119-131`, called from `crates/mokly-catalogue/src/discovery.rs:212-218`, and the check of the defining modules at `crates/mokly-catalogue/src/prepare_definitions.rs:77-82` and lines 184-186. Both build the issue with `invalid_source_path` at `crates/mokly-catalogue/src/diagnostic.rs:183-199`.
+  - The two checks of today: `validate_paths` at `crates/mokly-catalogue/src/discovery_non_native.rs:119-131`, called from `crates/mokly-catalogue/src/discovery.rs:212-218`, and the check of the defining modules at `crates/mokly-catalogue/src/prepare_definitions.rs:77-82` and lines 184-186. Both build the issue with `invalid_source_path` at `crates/mokly-catalogue/src/diagnostic.rs:185-201`.
   - The readers: `crates/mokly-model/src/public_validation.rs:170-172`, `crates/mokly-model/src/public_privacy.rs:87-92` and lines 119-124, `crates/mokly-model/src/element_map_validation.rs:64-69`, and `crates/mokly-model/src/usage_context.rs:79-86`.
   - `docs/protocol/mokly-paths.md`, section "Diagnostics".
 - **Reason:** The fix adds a build error at each writer, which only Cal can approve, and on 2026-12-05 he chose the narrower check of the defining modules.

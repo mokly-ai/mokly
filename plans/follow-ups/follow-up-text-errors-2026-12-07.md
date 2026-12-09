@@ -200,7 +200,7 @@
       `workers.rs` above.
     - Option C says "Only the stop of idle sidecars is new". A build that has
       Changes already ends idle sidecars after the strict check: it calls
-      `Pool::release_idle` at `crates/mokly-cli/src/static_build.rs:191-192`
+      `Pool::release_idle` at `crates/mokly-cli/src/static_build.rs:193-194`
       when preparation returns the views of a pass. A head-only build and Serve
       never call it, so the sentence holds only for them.
   - The same moved lines in eight more items:
