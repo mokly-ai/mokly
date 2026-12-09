@@ -117,6 +117,44 @@ test("a failed runtime check in Inspect clears a shown element highlight, and a 
   assert.deepEqual(afterPassingCheck, { checks: 3, masks: 0, labels: [] });
 });
 
+test("an element marker keeps its boxes while an element highlight of its frame shows and after the highlight clears", async (t) => {
+  const mounted = elementMount();
+  mounted.listElementBoundaries = async (numbers) =>
+    numbers.map((element) => ({ element, boxes: [visibleBox] }));
+  const host = await elementHost(t, { mounted });
+  // The marker measures first, so the highlight shares the frame's
+  // measurement that the marker holds.
+  host.update([
+    { id: "comment", element: host.element, content: <span>Comment</span> },
+  ]);
+  await settleGeometry();
+  const marker = () => {
+    const container = host.rendered.queryByText("Comment")?.parentElement;
+    return {
+      states: host.markerStates.at(-1),
+      left: container?.style.left ?? null,
+      top: container?.style.top ?? null,
+    };
+  };
+  const beforeHighlight = marker();
+  await act(() => host.handle().highlightElements([host.element]));
+  await settleGeometry();
+  const underHighlight = marker();
+  // The clear reads the instance geometry again, and the markers then read
+  // the frame's shared element measurement.
+  await act(() => host.handle().highlightElements([]));
+  await settleGeometry();
+  const atBox = {
+    states: [{ id: "comment", status: "visible" }],
+    left: "20px",
+    top: "30px",
+  };
+  assert.deepEqual(beforeHighlight, atBox);
+  assert.deepEqual(underHighlight, atBox);
+  assert.deepEqual(marker(), atBox);
+  assert.deepEqual(host.errors, []);
+});
+
 test("a check that fails while an element highlight measures rejects it with invalid-boundary and ends the element pick once with evidence", async (t) => {
   let checks = 0;
   const mounted = elementMount(async () => {

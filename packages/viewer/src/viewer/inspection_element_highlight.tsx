@@ -83,6 +83,10 @@ export function ViewerElementHighlight({
     if (!root) return;
     const release = geometry.acquireElements(owner.current, root, () => demand);
     const unsubscribe = geometry.subscribe(setCycle);
+    // The highlight empties its frames' shared measurements before it shows.
+    // Joining a scheduler that a marker already holds starts no read, so the
+    // layer reads its frames again, which also gives such a marker its boxes.
+    void geometry.refresh([...demand.keys()]).catch(() => undefined);
     return () => {
       unsubscribe();
       release();
