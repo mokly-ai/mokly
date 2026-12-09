@@ -99,10 +99,12 @@
   - `plans/follow-ups/items-quote-moved-crate-versions.md`: a weak link, the
     same file, `Cargo.lock`. The updates of this task move locked releases
     that items name. Under option C of that item, those sentences stay true.
-  - `plans/follow-ups/dependency-record-counts-miss-crate-growth.md`: a weak
-    link. When an update of this task adds a crate, its record gives the
-    packages that each crate gains. That item decides how to count them, so
-    the record of this task follows its answer.
+  - Cal's answer of 2026-12-09 to the deleted item
+    `dependency-record-counts-miss-crate-growth.md`: he fixed the shared
+    `dependencies` skill in skills commit `47be22c`, which measures the build
+    growth of each crate with its script `scripts/crate-growth.sh`. A weak
+    link: when an update of this task adds a crate, its record gives the
+    packages that each crate gains, as that script prints them.
   - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: a shared fix. The `cargo update` of step 3 moves the yanked `pin-project-lite` 0.2.17 to 0.2.19, which closes that item.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5445).
