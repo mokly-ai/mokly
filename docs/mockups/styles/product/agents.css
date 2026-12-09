@@ -1,6 +1,7 @@
 /* The agents panel, which only the drawings draw until the panel ships: the
    Agent tab of the viewer's right panel or its sheet, with its tab row, its
-   branch line and its log, and what the panel adds to the stage.
+   branch line, the line of a refused Open pull request and its log, and
+   what the panel adds to the stage.
    `agents-composer.css` holds what stands under the log. The drawing modules
    import this sheet, so Mokly bundles it into their own entries, and the
    application never loads it. Every rule is scoped to the renderer's
@@ -136,10 +137,49 @@
 }
 /* A branch's name reads in mono at the line's own size, which the base
    size of `code` would raise. */
-[data-color-scheme] .fo-agent-branch code {
+[data-color-scheme] :is(.fo-agent-branch, .fo-agent-branch-refusal) code {
   color: var(--mk-color-text);
   font-family: var(--mk-font-mono);
   font-size: inherit;
+}
+
+/* The line under the branch line after a refused Open pull request, in the
+   look of a skipped login's line: the problem glyph in the warning ink on
+   the first line of the words, which wrap where they must, and the
+   hairline under it, as the branch line has. A name keeps its whole on one
+   line. Sign in with GitHub ends the line of a refused sign-in, centred on
+   the words, and the line keeps 4px above and below it. */
+[data-color-scheme] .fo-agent-branch-refusal {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-2);
+  padding: var(--mk-space-2) var(--mk-space-3);
+  border-bottom: 1px solid var(--mk-color-border);
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-branch-refusal[data-action] {
+  padding-block: var(--mk-space-1);
+}
+[data-color-scheme] .fo-agent-branch-refusal-words {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+[data-color-scheme] .fo-agent-branch-refusal-words > svg {
+  flex: none;
+  margin-block: calc((var(--mk-type-ui-small-line) - 14px) / 2);
+  color: var(--mk-color-warning);
+}
+[data-color-scheme] .fo-agent-branch-refusal-words > span {
+  min-width: 0;
+}
+[data-color-scheme] .fo-agent-branch-refusal code {
+  white-space: nowrap;
 }
 
 /* The body: the log or a state scrolls between the head and what stays

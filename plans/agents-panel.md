@@ -3359,6 +3359,45 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     could read it. Every caller already classified the answer, so no shipped
     behaviour changes.
 
+**Calls from the mockups of Open pull request (Milestone 47)**
+
+My calls of 2026-12-09, under rule 185. Cal can reverse each one.
+
+- A 201 and a 200 answer look the same: the branch line links the pull
+  request in place of Open pull request. One drawing, `agent/pull-request`,
+  shows both. Reason: the member gets the same outcome, and the copy rules
+  ask for no narration of what Mokly found.
+- After a refusal, Open pull request stays, and one quiet line stands under
+  the branch line, in the tab's head. It is not a notice in the composer's
+  place. Reason: a refusal stops only the pull request, and any member who
+  can add a session can press, also one who is not the starter, whose place
+  of the composer says who runs the session.
+- `github-sign-in-required` gives the line "Sign in with GitHub again to open
+  the pull request", with **Sign in with GitHub**. The composer stays.
+  Reason: the route marks no grant, so the next turn can still use the
+  token, and the notice "to send a message" would name the wrong step.
+- `pull-request-no-commits` gives "This branch has no new commits on GitHub.
+  Ask Claude to commit and push its changes." Reason: Claude pushes only
+  when asked (decision 174 C), and the reason covers both a branch that
+  GitHub lacks and a branch with no commit that its base lacks.
+- `start-branch-missing` gives "{start branch} is no longer on GitHub.
+  Restore it to open the pull request." Reason: the route already moved to
+  the base of a merged pull request, so only a restored branch helps.
+- `permission-denied` gives "Your GitHub account cannot open pull requests
+  in {repository}. Ask a repository admin for access." Reason: at this route
+  the reason means that GitHub refused the member.
+- Any other refusal, such as `rate-limited`, `unavailable` or
+  `internal-error`, gives "Unable to open the pull request. Try again." in
+  the same line. It has no drawing of its own, because only its words
+  differ. Reason: each of these answers can pass on a second press.
+- The line stays until the next press, or until the branch line links a pull
+  request. Reason: the press is the member's only way to try again, and a
+  linked pull request ends the question.
+- The drawings show no state for a merged pull request. After a merge, the
+  line offers Open pull request again, and a press without a new commit
+  gets the line of `pull-request-no-commits`. Design call 1500 F chose this
+  over option G, so the mockups add no TODO for it.
+
 **Calls from Milestone 35 (decision 175 C)**
 
 My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
@@ -3940,10 +3979,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
-      link of a 200 answer, the sign-in notice for `github-sign-in-required`,
-      and a line for `pull-request-no-commits`, `start-branch-missing` and
-      `permission-denied`, which GitHub's refusal of the member gives
-      (design call 1500 F).
+      link of a 201 or a 200 answer, and a line under the branch line for
+      `github-sign-in-required`, `pull-request-no-commits`,
+      `start-branch-missing`, `permission-denied`, which GitHub's refusal of
+      the member gives, and any other refusal, with the words of
+      `viewer-chrome-agent.md` (design call 1500 F and the calls from the
+      mockups of Milestone 47).
 
 ## Milestone 14: Publish to the branch
 
@@ -4727,15 +4768,23 @@ Depends on: 34
 Design call 1500 F gives Open pull request three refusals of its own and a
 200 answer for an open pull request. No drawing shows them yet.
 
-- [ ] Draw the branch line of the Agent tab after each answer: the link
+- [x] Draw the branch line of the Agent tab after each answer: the link
       after a 200 answer, the sign-in notice after
       `github-sign-in-required`, and a line after `pull-request-no-commits`,
       after `start-branch-missing` and after `permission-denied` for
-      GitHub's refusal of the member, on desktop and on a phone.
-- [ ] State the words in `viewer-chrome-agent.md`, and check them against
-      `product-copy.md`.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+      GitHub's refusal of the member, on desktop and on a phone. The
+      `agent/pull-request` drawing serves the 201 and the 200 answer, and its
+      four variants draw the line of each refusal. Branch:
+      `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+- [x] State the words in `viewer-chrome-agent.md`, and check them against
+      `product-copy.md`. Branch: `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. The calls from the mockups of Milestone 47 give them, and
+      the Milestone 13 TODO of the answers now names the line under the
+      branch line. Branch: `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+
+The prompts, the check logs and the screenshots are in
+`.context/agents-panel/m47/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

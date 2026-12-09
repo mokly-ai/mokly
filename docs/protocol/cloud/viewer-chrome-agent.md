@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice and its line for a skipped login, and the pill's states.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login and its lines that answer Open pull request, and the pill's states.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -97,7 +97,26 @@ owns what the panel shows and does.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
   "{n} commits". Once the branch is on GitHub, **Open pull request** follows,
   as a secondary button. While the branch has an open pull request,
-  "Pull request #{number}" takes its place and links to it.
+  "Pull request #{number}" takes its place and links to it. After a press,
+  the line links the pull request that the
+  [pull request route](./agent-sessions-routes.md) answers, a new one or the
+  one that is open.
+- When the route refuses the press, Open pull request stays, and one line
+  under the branch line names what stops the pull request and the next step:
+  - `github-sign-in-required`: "Sign in with GitHub again to open the pull
+    request", with **Sign in with GitHub**.
+  - `pull-request-no-commits`: "This branch has no new commits on GitHub. Ask
+    Claude to commit and push its changes."
+  - `start-branch-missing`: "{start branch} is no longer on GitHub. Restore it
+    to open the pull request."
+  - `permission-denied`: "Your GitHub account cannot open pull requests in
+    {repository}. Ask a repository admin for access."
+  - Any other refusal: "Unable to open the pull request. Try again."
+- The line stays until the next press, or until the branch line links a pull
+  request. The composer stays.
+- Decision: a line under the branch line, rather than a notice in the
+  composer's place, because a refusal stops only the pull request, and any
+  member who can add a session can press, also one who is not the starter.
 - On a branch that Mokly did not make, the tab shows a draft: the composer,
   with the line "Starts a new branch from {branch}" above it. Its first
   message starts an agent branch from the shown branch. A reviewer's tab

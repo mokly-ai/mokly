@@ -44,7 +44,8 @@ function variantOf<const Screen extends string, const Name extends string>(
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
  * beside it: a changed file's open diff, a draft tab with its clip's popover
- * and on a spent pool, the session history, the opened pull request, the phone's closed sheet, a
+ * and on a spent pool, the session history, the opened pull request with
+ * each refusal of Open pull request, the phone's closed sheet, a
  * paused sandbox with the refusal at the workspace's limit, a lost sandbox,
  * stopped turns, another member's session, a reviewer's tab, no login, a
  * GitHub sign-in that Mokly cannot use and a turn that skipped a refused
@@ -75,7 +76,13 @@ const agentSessionSituations = [
   variantOf("draft", "attach"),
   variantOf("draft", "spent"),
   besideAgent("history"),
+  // The branch line links the pull request that Open pull request opened
+  // or found, and its variants draw the line of each refusal.
   besideAgent("pull-request"),
+  variantOf("pull-request", "sign-in"),
+  variantOf("pull-request", "no-commits"),
+  variantOf("pull-request", "start-branch-missing"),
+  variantOf("pull-request", "no-access"),
   // On a phone, the canonical branch with the tab's sheet closed, where the
   // dock names the Agent tab.
   besideAgent("closed"),

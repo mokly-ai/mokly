@@ -11,6 +11,8 @@ import type { ComposerState } from "./agent-composer";
 import { CreditNotice, SkippedLoginNotice } from "./agent-notices";
 import type { CreditLine } from "./agent-notices";
 import { AgentLog, AgentPanel } from "./agent-panel";
+import { PullRequestRefusedLine } from "./agent-pull-request";
+import type { PullRequestRefusal } from "./agent-pull-request";
 import { BranchLine, SessionTabs } from "./agent-tabs";
 import type { PullRequestOffer, SessionTab } from "./agent-tabs";
 import { FinishedTurn } from "./agent-turns";
@@ -39,6 +41,8 @@ export interface BranchHead {
   screen: string;
   commits: number;
   pullRequest: PullRequestOffer;
+  /** The refusal of the last press on Open pull request, if one stands. */
+  refusal?: PullRequestRefusal;
   /** Whether the reader can add a session, which draws the row's +. */
   newSession?: boolean;
   /** Whether the session history is open. */
@@ -46,9 +50,10 @@ export interface BranchHead {
 }
 
 /**
- * The Agent tab of an agent branch: the tab row and the branch line, then
- * the body, and under it the line of a skipped login, a credit line, a
- * notice and the composer, or what takes the composer's place.
+ * The Agent tab of an agent branch: the tab row and the branch line, with
+ * the line of a refused Open pull request under it, then the body, and
+ * under it the line of a skipped login, a credit line, a notice and the
+ * composer, or what takes the composer's place.
  */
 export function BranchPanel({
   viewport,
@@ -93,6 +98,7 @@ export function BranchPanel({
             history={head.history ?? false}
           />
           <BranchLine commits={head.commits} pullRequest={head.pullRequest} />
+          {head.refusal && <PullRequestRefusedLine refusal={head.refusal} />}
         </>
       }
       footer={
@@ -126,13 +132,15 @@ export function pushedHead(screen: string): BranchHead {
  * files. `shown` shows Alex's own session after his turn instead, for Alex as
  * the reader. `openDiff` names the file whose diff shows under the turn,
  * `after` adds what followed the turn in the log, `pullRequest` what the
- * branch line offers, and `skipped` the refused login that the turn skipped.
+ * branch line offers, `refusal` the line of a refused Open pull request
+ * under it, and `skipped` the refused login that the turn skipped.
  */
 export function FinishedPanel({
   viewport,
   screen,
   shown = "wider",
   pullRequest = "offered",
+  refusal,
   openDiff,
   after,
   skipped,
@@ -147,6 +155,7 @@ export function FinishedPanel({
   /** The session that the tab shows: Cal's first one, or Alex's. */
   shown?: "wider" | "dark";
   pullRequest?: PullRequestOffer;
+  refusal?: PullRequestRefusal;
   openDiff?: ChangedFile["name"];
   after?: ReactNode;
   skipped?: LoginScope;
@@ -163,6 +172,7 @@ export function FinishedPanel({
         ...pushedHead(screen),
         current: shown === "dark" ? 1 : 0,
         pullRequest,
+        ...(refusal === undefined ? {} : { refusal }),
       }}
       {...(skipped === undefined ? {} : { skipped })}
       {...(credits === undefined ? {} : { credits })}
