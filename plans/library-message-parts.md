@@ -1,6 +1,6 @@
 # Library messages keep their fixed words
 
-Status: Active. On branch `calummoore/mokly-connect-580-a-structured-7nau`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. It depends on [PR #790](https://github.com/mokly-ai/mokly/pull/790), the branch that it starts from, and on [PR #750](https://github.com/mokly-ai/mokly/pull/750), which #790 starts from.
+Status: Active. On branch `calummoore/mokly-connect-580-a-structured-7nau`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. PR #750, PR #783 and PR #790 (544 F) are squash-merged into `main`, and this branch has merged `main`, so it depends on no open pull request.
 
 The CLI builds each terminal line as a `Message` of fixed parts, computed
 parts and input parts, and redacts only the input parts. The text of a
@@ -372,8 +372,11 @@ Depends on: 9
 
 Depends on: every other milestone
 
-- [ ] Merge the newest head of the branch
-      `calummoore/mokly-connect-544-f-terminal-message-npqp`.
+- [x] Merge the newest head of the branch
+      `calummoore/mokly-connect-544-f-terminal-message-npqp` (its final head
+      `2b749f412`, the tree of the squash commit `3a7df65c5` on `main`).
+- [ ] Merge `origin/main` again before the pull request, and again before it
+      merges if PR #786 lands first.
 - [ ] Run the targeted tests and `cargo xtask check --suite repository`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the diff against the merged head of the 544 F branch with the
@@ -384,9 +387,10 @@ Depends on: every other milestone
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request into `main`. Its description says that it
-      depends on #790 and #750, starts with the `Needs an answer before
+      depends on no open pull request, starts with the `Needs an answer before
       merge` section, lists each changed line of shipped output with an
       example, and gives the decisions and the design calls of this plan
       with their dates, a permalink to this plan, and the follow-up items
       that the change adds.
-- [ ] After #790 lands, merge `main` and confirm CI.
+- [x] After #790 lands, merge `main` (merge `69610d2ea`).
+- [ ] Confirm CI of the pull request.
