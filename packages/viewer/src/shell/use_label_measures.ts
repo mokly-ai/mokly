@@ -96,26 +96,26 @@ function sameSelection(a: DrawnSelection, b: DrawnSelection): boolean {
  * `changed` also tells whether the page differs from the render. A reading
  * that differs asks for one more render.
  */
-export function useDrawnSelection({
-  changed = () => false,
+function useDrawnSelection({
+  changed,
   layer,
   selection,
-  watch = false,
+  watch,
 }: {
-  changed?: () => boolean;
+  changed: () => boolean;
   /** The layer of the labels, from whose corner the name tag is placed. */
-  layer?: RefObject<Element | null> | undefined;
+  layer: RefObject<Element | null>;
   /** The drawn canvas selection. */
   selection: RefObject<Element | null> | undefined;
-  watch?: boolean;
+  watch: boolean;
 }): DrawnSelection {
   const [, update] = useReducer((count: number) => count + 1, 0);
   const root = useShellRoot()?.elements.root;
-  const drawn = readSelection(selection?.current, layer?.current);
+  const drawn = readSelection(selection?.current, layer.current);
   const used = useRef(drawn);
   used.current = drawn;
   const differs = () => {
-    const now = readSelection(selection?.current, layer?.current);
+    const now = readSelection(selection?.current, layer.current);
     const moved = !sameSelection(now, used.current);
     return changed() || moved;
   };
