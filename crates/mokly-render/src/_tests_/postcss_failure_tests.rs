@@ -34,7 +34,11 @@ fn a_failed_input_fails_again_for_its_context_without_another_request() {
             .returns(()),
     )));
     let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let processor = shared.for_root(shared.tree.clone(), Arc::new(Unimock::new(())));
+    let processor = shared.for_root(
+        "postcss.mjs",
+        shared.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let first = processor
         .process("a.css", ".a {}", &BTreeSet::new())
         .unwrap_err();
@@ -83,7 +87,11 @@ fn waiting_requests_receive_a_lost_child_and_a_later_request_starts_again() {
             .returns(()),
     )));
     let processor = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let root = processor.for_root(processor.tree.clone(), Arc::new(Unimock::new(())));
+    let root = processor.for_root(
+        "postcss.mjs",
+        processor.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let first = root.clone();
     let lost = thread::spawn(move || process(first.as_ref(), "a.css").unwrap_err().to_string());
     called.recv_timeout(DEADLINE).unwrap();

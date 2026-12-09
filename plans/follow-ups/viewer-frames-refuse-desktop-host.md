@@ -3,7 +3,7 @@
 - **Severity:** High (estimate: without the proof, a broken release leaves every desktop user without previews). **Effort:** Small (estimate: two release merges, one dependency update and one manual check). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Narrowed on 2026-12-01, on the branch `calummoore/preview-could-not-be-loaded-baib`, which made the code change.
-- **Location:** `packages/frame/src/probe/values.ts:119` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/values.ts:123-124` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** The proof needs a released Mokly CLI, a released desktop shell, and a publication that the released CLI made, and all three come after the merge.
 
 - **Terms:**
@@ -29,4 +29,7 @@
 - **Impact if no action:** Nobody knows whether installed shells show previews.
 - **Needs:** The deploy, a desktop release with a version 5 adapter, and a Mac or Linux machine with the installed shell.
 - **Done when:** The installed desktop shell shows the screen frames of the smoke catalogue and of a catalogue that an older CLI published.
-- **Related:** [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): a weak link. It uses the same two release pull requests for the same class of cause: a viewer change reaches desktop installs only through a desktop release. The release steps here are done, because commit `b267fde0e` is in `v0.24.0` and in `desktop-v0.4.1`, so the orders of the two tasks do not conflict. The check of an installed shell here can run with that task. Neither item waits for the other.
+- **Related:**
+  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): a weak link. It uses the same two release pull requests for the same class of cause: a viewer change reaches desktop installs only through a desktop release. The release steps here are done, because commit `b267fde0e` is in `v0.24.0` and in `desktop-v0.4.1`, so the orders of the two tasks do not conflict. The check of an installed shell here can run with that task. Neither item waits for the other.
+  - [frame-probe-host-check-admits-invalid-origins.md](./frame-probe-host-check-admits-invalid-origins.md): a weak link. The same function, `hostOrigin` in `packages/frame/src/probe/values.ts:123-124`. That item corrects its comment, or makes it refuse more values. The desktop origin `mokly-app://desktop` must still pass it, and the check here shows that in an installed shell.
+  - [desktop-local-mode-needs-serve-contract.md](./desktop-local-mode-needs-serve-contract.md): work that waits. Local mode frames its screens in the desktop shell through the same frame probe rule, so this proof covers its frames too.

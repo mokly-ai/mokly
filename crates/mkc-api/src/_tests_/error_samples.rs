@@ -8,11 +8,13 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::build_error::BuildError;
+use crate::connect_error::ConnectError;
 use crate::error::{AgentSessionError, ApiError};
 use crate::error_data::{
     ActiveBuild, AgentMinutesSpent, BuildIneligible, DuplicateProject, IneligibleCause,
     PlanRequired, PublishedBuild, SlugConflict, SlugField, VersionConflict,
 };
+use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
 
 /// An error, and the component name of the data type its variant carries.
@@ -113,10 +115,10 @@ pub(crate) fn samples() -> Vec<Sample> {
             AgentSessionError::StartBranchMissing,
         )),
         plain(ApiError::CsrfRejected),
-        plain(ApiError::DesktopGrantInvalid),
-        plain(ApiError::MagicLinkInvalid),
-        plain(ApiError::MagicLinkExpired),
-        plain(ApiError::MagicLinkUsed),
+        plain(ApiError::SignIn(SignInError::DesktopGrantInvalid)),
+        plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),
+        plain(ApiError::SignIn(SignInError::MagicLinkExpired)),
+        plain(ApiError::SignIn(SignInError::MagicLinkUsed)),
         plain(ApiError::SessionExpired),
         plain(ApiError::TokenRevoked),
         plain(ApiError::InvitationExpired),
@@ -128,6 +130,9 @@ pub(crate) fn samples() -> Vec<Sample> {
         plain(ApiError::internal(values::Error::Role)),
         plain(ApiError::InvalidAnchor),
         plain(ApiError::ReviewClosed),
+        plain(ApiError::Connect(ConnectError::CodeInvalid)),
+        plain(ApiError::Connect(ConnectError::UnsupportedVersion)),
+        plain(ApiError::Connect(ConnectError::TokenInvalid)),
         plain(ApiError::Upload(UploadError::UnsupportedVersion)),
         plain(ApiError::Upload(UploadError::InvalidBundle)),
         plain(ApiError::Upload(UploadError::Unauthorized)),

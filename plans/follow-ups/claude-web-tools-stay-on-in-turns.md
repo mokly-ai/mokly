@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a new problem that the finding check of review item 1902 found.
-- **Location:** `docs/protocol/cloud/agent-sessions.md:69-70` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the agent-runner crates that `Cargo.toml:40-42` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
+- **Location:** `docs/protocol/cloud/agent-sessions.md:69-70` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the seven agent-runner crates that `Cargo.toml:37-43` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
 - **Reason:** No turn runs yet, and the setting of Claude's tools belongs to the start of turns, not to the hold of Mokly credits whose review found it.
 
 - **Terms:**
@@ -20,7 +20,7 @@
 - **Impact if no action:** On Mokly credits the agent wastes steps on a web search that always fails. On every login the agent can fetch web content that the session's rule says it never fetches.
 - **Root question:** How does a session start Claude with no web tools, as `agent-sessions.md` requires?
 - **Options:**
-  - **A.** Give the turn command a list of tools to remove, which the runner passes to Claude as `--disallowedTools`, and let Mokly send `WebSearch` and `WebFetch` in each turn command. It needs an agent-runner pull request. Two pins move: the runner that the sandbox template installs for `mokly connect`, and `Cargo.toml:40-42`, because `AgentChoice` is in `runner-protocol`. Effort: Medium.
+  - **A.** Give the turn command a list of tools to remove, which the runner passes to Claude as `--disallowedTools`, and let Mokly send `WebSearch` and `WebFetch` in each turn command. It needs an agent-runner pull request and a move of the pins of `Cargo.toml:37-43`, which hold at one commit the runner that `mokly connect` embeds and `runner-protocol`, where `AgentChoice` is. Effort: Medium.
   - **B.** Put a project settings file with a `permissions.deny` list for `WebSearch` and `WebFetch` in each sandbox's checkout, which `--setting-sources project` reads. A repository's own settings file can then conflict with it, and an agent can edit it. Effort: Medium.
   - **C.** A managed settings file in the sandbox template that denies both tools. Claude reads it whatever the setting sources, but it also binds every other use of `claude` in that template, and it waits for the template. Effort: Medium.
 - **Left out:**
@@ -31,5 +31,5 @@
 - **Previous examples:** None found.
 - **Related:** `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option A here moves the agent-runner pin, and that item's option C moves the pins and the doc links together.
 - **Recommendation:** A. It keeps the rule in the turn command, where Mokly already sets the agent's model and effort, and no file in the sandbox can undo it.
-- **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and two pin moves.
+- **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and a pin move.
 - **Done when:** Claude starts in every turn with no web tools, and the status line of `docs/protocol/cloud/agent-sessions.md` no longer names this item.

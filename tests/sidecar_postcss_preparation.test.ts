@@ -30,6 +30,31 @@ test("preparation starts one child without processing a stylesheet", async (cont
   });
 });
 
+test("a context keeps one prepared child for each module, which serves the requests of its module", async (context) => {
+  const { workers, children, messages, params } = controlledPostcss(context);
+  const docs = { ...params, postcss: "docs/postcss.mjs" };
+  const loaded = (module: string) => ({
+    context: "css",
+    postcss: path.resolve("repo", module),
+    sourceRoot: path.resolve("repo"),
+    moduleResolution: params.moduleResolution,
+    repositoryRoots: [],
+  });
+  await workers.prepare(params);
+  await workers.prepare(docs);
+  assert.deepEqual(messages, [
+    loaded("postcss.mjs"),
+    loaded("docs/postcss.mjs"),
+  ]);
+  await workers.process(docs);
+  await workers.process(params);
+  assert.equal(children.length, 2);
+  assert.deepEqual(
+    children.map((child) => child.exitCode),
+    [null, null],
+  );
+});
+
 test("a failed prepared child reaches its first request without a replacement", async (context) => {
   const { workers, children, params } = controlledPostcss(context);
   await workers.prepare(params);

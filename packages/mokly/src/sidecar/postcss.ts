@@ -27,7 +27,10 @@ interface Started {
   worker: PostcssProcess;
 }
 
-/** Children retain one module instance until their explicit context is disposed. */
+/**
+ * Children retain one module instance until their explicit context is disposed. A
+ * context keeps one prepared child for each of its modules.
+ */
 export class PostcssWorkers {
   private workers = new Map<string, PostcssProcess>();
   private preparations = new Map<string, Promise<Started>>();
@@ -44,10 +47,11 @@ export class PostcssWorkers {
   ) {}
 
   prepare(params: ContextParams): Promise<void> {
-    let preparation = this.preparations.get(params.context);
+    const key = preparationKey(params);
+    let preparation = this.preparations.get(key);
     if (!preparation) {
       preparation = this.start(params);
-      this.preparations.set(params.context, preparation);
+      this.preparations.set(key, preparation);
     }
     return preparation.then(
       () => {},
@@ -70,20 +74,21 @@ export class PostcssWorkers {
   }
 
   private async transform(params: ProcessCssParams): Promise<CssResult> {
-    const preparation = this.preparations.get(params.context);
-    this.preparations.delete(params.context);
+    const key = preparationKey(params);
+    const preparation = this.preparations.get(key);
+    this.preparations.delete(key);
     let started = await (preparation ?? this.start(params));
     if (preparation) {
       const file = await started.paths.resolve(
         path.resolve(started.paths.sourceRoot, params.postcss),
       );
       if (file !== started.file) {
-        const key = JSON.stringify([params.context, started.file]);
+        const prepared = JSON.stringify([params.context, started.file]);
         if (
           !this.used.has(started.worker) &&
-          this.workers.get(key) === started.worker
+          this.workers.get(prepared) === started.worker
         ) {
-          this.workers.delete(key);
+          this.workers.delete(prepared);
           await this.stop(started.worker);
         }
         started = await this.start(params);
@@ -174,8 +179,9 @@ export class PostcssWorkers {
         for (const owner of starting) owner.active = false;
         this.starting.delete(id);
       }
-    for (const id of this.preparations.keys())
-      if (context === undefined || id === context) this.preparations.delete(id);
+    for (const key of this.preparations.keys())
+      if (context === undefined || JSON.parse(key)[0] === context)
+        this.preparations.delete(key);
     const selected = [...this.workers].filter(
       ([key]) => context === undefined || JSON.parse(key)[0] === context,
     );
@@ -189,6 +195,11 @@ export class PostcssWorkers {
     worker.kill("SIGKILL");
     await exited;
   }
+}
+
+/** The preparation of one context and one PostCSS module, as the core names them. */
+function preparationKey({ context, postcss }: ContextParams): string {
+  return JSON.stringify([context, postcss]);
 }
 
 function stylesheetSource(paths: ModulePaths, source: string): string {

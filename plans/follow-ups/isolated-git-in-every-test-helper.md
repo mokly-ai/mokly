@@ -41,23 +41,24 @@
   one launcher, outside the purpose of the branches that found the class.
 
 - **Terms:**
-  - **Isolated Git:** a `git` process with `GIT_CONFIG_GLOBAL` set to
-    `/dev/null`, or `NUL` on Windows, and `GIT_CONFIG_NOSYSTEM=1`. It skips
-    the global and system configuration files of the user. It still reads
-    the default ignore file and the default attributes file.
-  - **Global Git settings:** the user's `~/.gitconfig`, the file
-    `$XDG_CONFIG_HOME/git/config`, and the system Git configuration. Every
-    `git` command reads them unless the caller turns them off.
-  - **Default ignore file:** the file that Git reads when no configuration
-    sets `core.excludesFile`: `$XDG_CONFIG_HOME/git/ignore`, or
-    `~/.config/git/ignore` when `XDG_CONFIG_HOME` is unset or empty. The
-    default attributes file, `git/attributes`, is in the same folder.
+  - **Isolated Git:** a `git` process that skips the global and system
+    configuration through `GIT_CONFIG_GLOBAL=/dev/null`, or `NUL` on Windows,
+    and `GIT_CONFIG_NOSYSTEM=1`.
+  - **Global Git settings:** the user's `~/.gitconfig`,
+    `$XDG_CONFIG_HOME/git/config` and the system Git configuration, which
+    every `git` command reads unless the caller turns them off.
+  - **Default ignore file:** `$XDG_CONFIG_HOME/git/ignore`, or
+    `~/.config/git/ignore` when that variable is unset or empty, which Git
+    reads when no setting names `core.excludesFile`.
   - **Test support module:** a shared module under the `tests/` directory of
-    a crate, such as `support` or `engine_support`. A test file includes it
-    with `mod`.
+    a crate, such as `support` or `engine_support`, which a test file
+    includes with `mod`.
   - **Pipe deadlock:** a stall in which the test blocks writing the standard
     input of Git, and Git blocks writing a full output pipe.
 - **Background:**
+  - Isolated Git still reads the default ignore file and the default
+    attributes file. The default attributes file, `git/attributes`, is in the
+    same folder as the default ignore file.
   - Rust tests start `git` with `Command::new("git")` to build fixture
     repositories. A search on 2026-11-27 found 33 such calls. One is the
     product Git runner, 13 are isolated test calls, 18 are test calls
@@ -272,6 +273,10 @@
     same child environment. It moves the `HOME` of fixture generation into
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
+  - [program-lookups-search-relative-entries.md](./program-lookups-search-relative-entries.md):
+    a weak link, the same function `git_command`. Its option G starts `git`
+    through an absolute-only lookup, and the default test entries of B here
+    reach the same function.
 - **Recommendation:** B. One launcher fixes the 19 calls and the Mokly runs
   from tests, and it stops new copies. The 2026-10-28 answer named one shared
   helper the structural fix. C best protects the codebase, but it needs the

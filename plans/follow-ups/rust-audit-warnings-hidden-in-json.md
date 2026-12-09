@@ -1,0 +1,36 @@
+# Rust audit warnings hide in one JSON line
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
+- **Location:**
+  - `runRustAudit` in `scripts/verification/rust-audit.mjs`. It runs the audit tool with `audit --json` at `:47-51` and writes its standard output as it is at `:52`. `scripts/verification/audit-rust.mjs` is the five-line entry of `npm run dependencies:check:rust`.
+  - The test `Rust audit uses locked metadata and the pinned tool's live audit, retaining informational warnings` in `tests/rust_audit.test.ts:80-98`, and its fixture with a `warnings` field at `:45`.
+  - The rule: "Informational warnings remain visible" in the section "Rust Advisory Audit" of `docs/protocol/dependency-security.md`, and the section "Rust advisory audit" of `scripts/verification/README.md`.
+- **Reason:** The audit script is on `origin/main` and outside the diff of the branch that found the problem.
+
+- **Terms:**
+  - **Rust audit:** `npm run dependencies:check:rust`, which runs a pinned `cargo-audit` against `Cargo.lock`. The repository suite, the daily dependency audit and the release verification run it.
+  - **Informational warning:** an entry of the `warnings` field of the audit report, such as an unmaintained, unsound or yanked crate. It does not fail the audit.
+- **Background:**
+  - The script needs the JSON report, because it checks the effective ignore list and filters of the tool from it.
+  - It writes the whole report to the log as the tool prints it, one JSON object on one line. On 2026-12-08 the review measured that line at 4,942 bytes. It held the warnings for the unmaintained crates `paste`, `chrono` and `unsafe-libyaml`.
+  - `dependency-security.md` says that informational warnings remain visible. The script meets that rule in its letter: the warnings are in the log, and nothing filters them. So the page needs no status line. The test above checks only that the advisory ID is somewhere in the output.
+- **Problem:** A reader of the gate log sees one long JSON line, not a list of warnings. The warnings are visible only to a reader who parses that line.
+- **Impact if no action:** A new unmaintained or yanked crate enters the lock, and nobody notices its warning, as happened with `unsafe-libyaml` until a review read the line.
+- **Root question:** How does a reader of the gate log see each informational warning of the Rust audit?
+- **Options:**
+  - **A.** After its checks, the script prints one plain line for each warning of the report: the kind, the crate, its version and the advisory ID when it has one. For example `Rust audit warning: unmaintained paste 1.0.15 (RUSTSEC-2024-0436)`. It keeps the JSON line for tools. The test asserts the line for its fixture warning. Effort: Small.
+  - **B.** A, and in GitHub Actions also print a `::warning::` annotation for each warning, so that each one shows on the summary of the run. Cost: the gate also runs outside GitHub Actions, and a remote run must pass the annotation through. Effort: Small.
+  - **C.** Change nothing. Effort: Small.
+- **Left out:**
+  - A second run of the audit tool without `--json` for a human report. It costs a second audit and a second database read, and A gives the same lines from the report already in hand.
+  - A failure on each warning. It is a new gate, and `plans/follow-ups/no-check-flags-new-unmaintained-crate.md` holds that choice.
+- **Wider fix:** A. One summary line for each warning keeps every later warning visible, whatever its crate.
+- **Previous examples:** `unsafe-libyaml`, RUSTSEC-2024-0449, came with the agent-runner pin of the Mokly connect plan and showed only inside the JSON line until a review read it.
+- **Related:**
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the same warning. Its crate is the previous example here, and its option H names the JSON line as a cost, which A removes.
+  - `plans/follow-ups/no-check-flags-new-unmaintained-crate.md`: the same output, which waits for the user. Its options rely on authors who see the warnings, and A makes them readable.
+  - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: the same report. `cargo-audit` reports a yanked release as a warning of the kind `yanked`, so A also prints such a release.
+- **Recommendation:** A. It makes the visible warnings readable for a person who reads the log, with one small change of the script and its test.
+- **Action:** fix after merge, apply A, because the script is outside the diff of the branch that found the problem, and no user meets it.

@@ -25,25 +25,23 @@ Change a doc only when a requirement or a decision changes.
   [generated files](./repository-generated-files.md) the ignore rules,
   untracked output trees and committed golden files.
 - [Publication upload](./publication-upload.md) — the exchange, envelope
-  versions, limits, errors and publication idempotency; the
-  [upload exchange](./publication-upload-exchange.md) owns the plan, blob and
-  completion wire contract and
-  [upload validation](./publication-upload-validation.md) the plan archive,
-  ownership marker and comparison checks, with the
-  [catalogue index](./publication-review.md) versions, entry paths, Changes
-  count and screens.
+  versions, limits, errors and publication idempotency; the [upload
+  exchange](./publication-upload-exchange.md) owns the plan, blob and completion
+  wire contract and [upload validation](./publication-upload-validation.md) the
+  plan archive, ownership marker and comparison checks, with the [catalogue
+  index](./publication-review.md) versions, entry paths, Changes count and
+  screens.
 - [Mokly artifact compatibility](./mokly-artifact-compatibility.md) — workspace
-  package boundary and drift checks;
-  [fixture regeneration](./mokly-fixture-regeneration.md) defines fixture
-  ownership, reproducible output, the moves and index corpus and the CLI
-  failure codes.
+  package boundary and drift checks; [fixture
+  regeneration](./mokly-fixture-regeneration.md) defines fixture ownership,
+  reproducible output, the moves and index corpus and the CLI failure codes.
 - [Deployment smoke checks](./deployment-smoke-checks.md) — health, build revision,
-  migration readiness, app serving and catalogue isolation after every rollout.
+  migration readiness, app serving, catalogue isolation and the connect routes
+  after every rollout, and the main-preview connect probe.
 - [Infrastructure promotion](./infrastructure-promotion.md) — the promotion
-  sequence, exact-plan apply, destructive-action approval and single-use
-  cleanup and recovery;
-  [foundation promotion](./foundation-promotion.md) owns the Foundation
-  workflow, its identities, the Deploy wait and the trust set.
+  sequence, exact-plan apply, destructive-action approval and single-use cleanup
+  and recovery; [foundation promotion](./foundation-promotion.md) owns the
+  Foundation workflow, its identities, the Deploy wait and the trust set.
 - [PR preview environments](./pr-preview-environments.md) — namespace/data/host
   contracts, [shared platform](./preview-platform.md),
   [script interfaces](./preview-scripts.md) and the
@@ -185,14 +183,14 @@ Change a doc only when a requirement or a decision changes.
 - [Viewer catalogue](./viewer-catalogue.md) — index and entry detail fetch,
   version gate, the package-owned read model and snapshot selection.
 - [Viewer chrome](./viewer-chrome.md) — slots, the bar's actions, overlays,
-  publication context and mockups;
-  [account menu](./viewer-chrome-account.md) owns the avatar trigger, the
-  account menu with Theme, Settings, Docs, Changelog and Sign out, and More's
-  account rows,
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
-  [agents panel](./viewer-chrome-agent.md) owns the + beside the branch
-  selector, the New branch dialog, the Agent tab of the right panel and the
-  live stage.
+  publication context and mockups; [account menu](./viewer-chrome-account.md)
+  owns the avatar trigger, the account menu with Theme, Settings, Docs,
+  Changelog and Sign out, and More's account rows,
+  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
+  [switcher search](./viewer-chrome-switcher.md) the switcher's search, rows
+  and keys, and [agents panel](./viewer-chrome-agent.md) the + beside the
+  branch selector, the New branch dialog, the Agent tab of the right panel and
+  the live stage.
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -236,6 +234,9 @@ Change a doc only when a requirement or a decision changes.
   to each model request, [agent usage](./agent-usage.md) the pools, the
   meter and the overage, and [agent credit holds](./agent-credit-holds.md)
   the hold of each request on Mokly credits.
+- [Connected machines](./connected-machines.md) — the host side of
+  `mokly connect` for branch sandboxes: codes, link tokens, the exchange and
+  the link upgrade, the online state, notices and limits.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

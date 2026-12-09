@@ -14,7 +14,10 @@ for (const vite of [false, true]) {
     await write(
       root,
       "mokly.config.json",
-      JSON.stringify({ vite, roots: [{ dir: "usage" }] }),
+      JSON.stringify({
+        compiler: vite ? "vite" : "mokly",
+        roots: [{ dir: "usage" }],
+      }),
     );
     await write(
       root,

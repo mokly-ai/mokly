@@ -21,8 +21,11 @@ For Mokly:
 For Mokly Cloud, the architecture doc, the protocol docs, the design mockups,
 and the operational runbooks:
 
-- [Architecture](./architecture/cloud.md) — the components, their responsibilities,
-  the boundaries between them, and the data flows across those boundaries.
+- [Architecture](./architecture/cloud.md), with its
+  [data flows](./architecture/cloud-data-flows.md) and its
+  [branch sandboxes](./architecture/cloud-branch-sandboxes.md) — the
+  components, their responsibilities, the boundaries between them, and the
+  data flows across those boundaries.
 - [Protocol docs](./protocol/cloud/README.md) — the requirements and the decisions
   in force for product behavior, API resources, artifacts, and boundaries.
 - [Mockup authoring guide](./mockups/README.md) — catalogue structure,

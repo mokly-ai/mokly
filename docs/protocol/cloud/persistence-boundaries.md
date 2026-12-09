@@ -81,6 +81,9 @@ name no user reads.
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
+| connect_codes               | mkc-store-pg | connect service in mkc-api                                 |
+| connect_links               | mkc-store-pg | connect service and link listener in mkc-api               |
+| connect_replicas            | mkc-store-pg | link listener in mkc-api                                   |
 
 Agent branch names are unique within each project. Each session belongs to
 an agent branch of the same project. A branch keeps its start branch and its

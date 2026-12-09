@@ -6,6 +6,7 @@ use std::result;
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config::relative;
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::protection::{ProtectedBy, SourcePolicy};
 use mokly_css::dependencies::PluginInput;
@@ -87,7 +88,10 @@ impl FilePolicy {
             imported_by,
             plugin_inputs: BTreeMap::new(),
             private,
-            vite: config.vite(),
+            vite: match config.compiler() {
+                CompilerName::Mokly => false,
+                CompilerName::Vite => true,
+            },
             decisions: Mutex::new(BTreeMap::new()),
         })
     }

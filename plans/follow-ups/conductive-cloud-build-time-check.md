@@ -36,7 +36,7 @@
     (`crates/mkc-build-sandbox/src/publish.rs:43-68`,
     `crates/mkc-build-sandbox/src/command.rs:36-55`).
   - With `CI=1`, the CLI selects its plain output
-    (`crates/mokly-cli/src/output.rs:19-28`). Before 0.25.0, plain output
+    (`crates/mokly-cli/src/output.rs:20-29`). Before 0.25.0, plain output
     printed no phase durations. Since #647 (`cb60de072`), first released in
     0.25.0, it prints each phase with its duration
     (`crates/mokly-cli/src/one_shot/phases.rs:26-38`).

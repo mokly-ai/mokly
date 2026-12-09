@@ -14,6 +14,7 @@
   - Foundation Terraform declares the Secret Manager ID `mkc-preview-sign-in-password` in project `mokly-508518`, readable by the deploy identity only.
   - On each preview deploy, the release job reads the latest version of that ID and copies a valid verifier into the namespace Secret `preview-sign-in`. When the ID has no version, the deploy writes a warning annotation, clears the verifier, and the preview accepts no password; reviewers then sign in with an email link through `infra/scripts/preview-link.py`.
   - A branch made before the merge still deploys a random 64-hex value from its older scripts; the new API entrypoint ignores that value with a warning, so the API starts without a password until the branch merges `main`.
+  - The same cause holds for the Helm chart. The release job installs the chart of `main` from its trusted checkout, so no chart change of a pull request runs in its own preview.
 - **Task:**
   1. Wait for the Foundation workflow to apply the new ID from `main`.
   2. Create the password with `python3 -c 'import secrets; print(secrets.token_urlsafe(24))'` and keep it in the team's password manager.
@@ -23,3 +24,7 @@
 - **Impact if no action:** Every preview deploy warns that the store has no verifier, and previews accept no password, so reviewers still need `kubectl` log access to sign in.
 - **Needs:** The merged change, operator access to Secret Manager in `mokly-508518`, and a labelled PR.
 - **Done when:** A labelled PR signs in with the stored password, refuses a wrong one, and accepts only the new password after one rotation.
+- **Related:**
+  - `plans/follow-ups/preview-proof-runs-not-recorded.md`: the same cause, because the release job runs the scripts and the chart of `main`. Its labelled-PR proof signs in with the password that this task stores.
+  - `plans/follow-ups/unusable-preview-verifier-stops-the-api.md`: the same Secret `preview-sign-in`. A value there that starts with `$scrypt$` but that the API refuses stops the whole preview, not only its password sign-in.
+  - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the command of step 3 trims white space unlike Sign in. The password of step 2 holds only URL-safe characters, so no trimming changes it.

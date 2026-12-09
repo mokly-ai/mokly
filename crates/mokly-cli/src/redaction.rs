@@ -1,9 +1,11 @@
 //! Token redaction and terminal control escaping before presentation.
 
+use std::cmp::Reverse;
+
 use mokly_publish::redaction::SecretMatcher;
 
 /// Secrets collected before parsing, so rejected arguments are also protected.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Redactor {
     secrets: Vec<SecretMatcher>,
 }
@@ -16,19 +18,28 @@ impl Redactor {
             secrets.push(SecretMatcher::new(token));
         }
         for (index, argument) in args.iter().enumerate() {
-            if let Some(value) = argument.strip_prefix("--token=") {
-                if !value.is_empty() {
-                    secrets.push(SecretMatcher::new(value));
+            let value = match argument.split_once('=') {
+                Some(("--token" | "--code", value)) => Some(value),
+                _ if matches!(argument.as_str(), "--token" | "--code") => {
+                    args.get(index + 1).map(String::as_str)
                 }
-            } else if argument == "--token"
-                && let Some(value) = args.get(index + 1)
-                && !value.is_empty()
-            {
+                _ => None,
+            };
+            if let Some(value) = value.filter(|value| !value.is_empty()) {
                 secrets.push(SecretMatcher::new(value));
             }
         }
-        secrets.sort_by_key(|secret| std::cmp::Reverse(secret.len()));
+        secrets.sort_by_key(|secret| Reverse(secret.len()));
         Self { secrets }
+    }
+
+    /// Add a secret supplied by the environment or received after parsing.
+    pub fn with_secret(mut self, value: Option<&str>) -> Self {
+        if let Some(value) = value.filter(|value| !value.is_empty()) {
+            self.secrets.push(SecretMatcher::new(value));
+            self.secrets.sort_by_key(|secret| Reverse(secret.len()));
+        }
+        self
     }
 
     /// Redact literal and encodeURIComponent forms, then escape unsafe controls.

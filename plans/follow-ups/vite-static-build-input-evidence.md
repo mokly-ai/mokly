@@ -64,7 +64,7 @@
     `crates/mokly-sidecar/src/pool_exchange.rs:104`). Its new digests then
     pass beside JavaScript from the old setup.
   - The base side reads untracked dotenv files from the working tree, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:131-134`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:139-142`, in the section
     [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
     `crates/mokly-render/src/bundle_finish.rs:23` records these reads only for
     the kept-base freshness check. So an edit between the head compile and

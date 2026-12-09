@@ -54,5 +54,10 @@
 - **Done when:** All three workflows build and run the `darwin-x64` binary
   on the new runner. The release-check workflow passes for that row. No
   workflow, protocol page, or test names the retired image.
+- **Related:** `plans/follow-ups/release-allows-any-shared-library.md`: the
+  same build matrix. A new runner can hold a library that a crate of the
+  build then links, and only option C of that item would catch it. Since
+  2026-12-07 the build compiles the bundled libgit2 and zlib, so a system
+  libgit2 or zlib of the new runner does not reach the binary.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5434).

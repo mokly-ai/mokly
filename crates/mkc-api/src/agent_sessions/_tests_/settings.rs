@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use mkc_config::connect::ConnectSettings;
 use mkc_config::github::GitHubSettings;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
@@ -44,6 +45,7 @@ pub(super) fn settings(
     let address = "127.0.0.1:0".parse().unwrap();
     Settings {
         bind: address,
+        connect: ConnectSettings::default(),
         database_url: database_url.into(),
         trusted_proxies: Default::default(),
         app_origin: ORIGIN.into(),

@@ -7,8 +7,8 @@ use super::responses::ErrorResponse;
 use super::session_cookie::SessionCookie;
 use super::{
     account, agent_branch_names, agent_logins, agent_pull_requests, agent_session_tabs,
-    agent_sessions, approvals, billing, builds, catalogue_access, comments, configuration, github,
-    grants, health, live, members, projects, publications, start_branches, tokens, uploads,
+    agent_sessions, approvals, billing, builds, catalogue_access, comments, configuration, connect,
+    github, grants, health, live, members, projects, publications, start_branches, tokens, uploads,
     workspaces,
 };
 
@@ -21,6 +21,7 @@ use super::{
         (name = "Health", description = "Public process identity and database readiness."),
         (name = "Configuration", description = "Public configuration of optional operations."),
         (name = "Account", description = "Sessions, identity and installation selection."),
+        (name = "Connect", description = "Code exchange for mokly connect."),
         (name = "Workspace", description = "Workspaces, projects, settings, billing and publications."),
         (name = "Review", description = "Screen threads and publication approvals."),
     ),
@@ -41,6 +42,7 @@ impl OpenApi for ApiDoc {
             configuration::Doc::openapi(),
             account::Doc::openapi(),
             agent_logins::Doc::openapi(),
+            connect::Doc::openapi(),
             github::Doc::openapi(),
             workspaces::Doc::openapi(),
             members::Doc::openapi(),

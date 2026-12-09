@@ -95,7 +95,7 @@ export default name === "fixture-framework" ? { name } : name;
       configurationDirectory: "tools",
       entryFiles: [],
       storiesFiles: [file],
-      storybookFolders: { [file]: folder },
+      parts: [{ storybook: folder }],
       ...(vite && {
         viteInputs: { rebuildFiles: [], config: appSetup },
       }),

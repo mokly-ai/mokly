@@ -20,20 +20,22 @@ Every invocation selects one reporter before command work starts:
 1. `--debug-timings` always selects plain mode.
 2. `MOKLY_OUTPUT=plain` selects plain mode.
 3. `MOKLY_OUTPUT=rich` selects rich mode, including through a pipe.
-4. A nonempty `CI` value selects plain mode.
-5. Otherwise, a TTY stdout selects rich mode and any other stdout selects plain.
+4. `MOKLY_OUTPUT=json` selects the [JSON reporter](./mokly-serve-host.md#json-reporter) when the command is Serve.
+5. A nonempty `CI` value selects plain mode.
+6. Otherwise, a TTY stdout selects rich mode and any other stdout selects plain.
 
-Unknown `MOKLY_OUTPUT` values have no effect. Mode selection does not control
+Unknown `MOKLY_OUTPUT` values have no effect. For the other commands, for help
+and version, and for a command line that fails to parse, `json` has no effect,
+like an unknown value. Mode selection does not control
 colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
 mode and render no progress. Plain mode is the automation contract. Rich mode is the interactive
 developer experience. Stdin is never claimed in plain mode.
 
 ## Colour, Glyphs, And Width
 
-Rich colour follows the terminal rules: styling is emitted only when the
-stream is a TTY that supports it, `NO_COLOR` disables it, and `FORCE_COLOR`
-enables it. Success glyphs are green when colour is supported and unstyled
-otherwise. Plain mode never emits styling.
+Rich styling is emitted only when the stream is a TTY that supports it.
+`NO_COLOR` disables it, and `FORCE_COLOR` enables it. Success glyphs are green
+when colour is supported and unstyled otherwise. Plain mode never emits styling.
 
 Modern terminals use these glyphs:
 
@@ -74,9 +76,8 @@ spinner with one durable line; failing or abandoning a phase clears it first.
 Shutdown always clears the timer and the current line. The `Comparing with <base>` and
 `Preparing catalogues` labels also name the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
 
-When output is forced rich through a non-TTY pipe, progress frames are not
-animated. The starting line and the durable completion lines stay observable
-and deterministic.
+Rich output forced through a non-TTY pipe animates no progress frames. Its
+starting line and durable completion lines stay observable and deterministic.
 
 Durations below one second use rounded milliseconds, such as `312ms`. Durations
 from one second through 59.9 seconds use one decimal place, such as `4.9s`.

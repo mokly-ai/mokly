@@ -25,7 +25,8 @@ pub(super) struct Fixture {
     pub(super) bindings: BTreeMap<String, ResolvedDefinition>,
     pub(super) entries: BTreeMap<String, RenderSource>,
     pub(super) declarations: BTreeMap<String, String>,
-    pub(super) renderer: Option<String>,
+    /// The renderer of each entry module, which belongs to the one part.
+    pub(super) renderers: BTreeMap<String, String>,
     pub(super) storybook_folders: BTreeMap<String, String>,
     workers: Arc<Unimock>,
     jobs: Arc<AtomicUsize>,
@@ -107,7 +108,7 @@ impl Fixture {
                     }
                 })),
         ));
-        Self {
+        let mut fixture = Self {
             generation,
             bindings,
             entries: BTreeMap::from([(
@@ -119,18 +120,28 @@ impl Fixture {
                 },
             )]),
             declarations: BTreeMap::from([(format!("{C}#default"), "lib/declared.ts".into())]),
-            renderer: Some(RENDERER.into()),
+            renderers: BTreeMap::new(),
             storybook_folders: BTreeMap::from([(STORY.into(), ".storybook".into())]),
             workers,
             jobs,
-        }
+        };
+        fixture.set_renderer(RENDERER);
+        fixture
+    }
+
+    /// Give every entry module the renderer of the one part.
+    pub(super) fn set_renderer(&mut self, renderer: &str) {
+        self.renderers = [A, B, C, STORY]
+            .into_iter()
+            .map(|module| (module.into(), renderer.into()))
+            .collect();
     }
 
     pub(super) fn inputs(&self) -> RenderInputs<'_> {
         RenderInputs {
             generation: &self.generation,
             bindings: &self.bindings,
-            renderer: self.renderer.as_deref(),
+            renderers: &self.renderers,
             entries: &self.entries,
             storybook_folders: &self.storybook_folders,
             declarations: &self.declarations,

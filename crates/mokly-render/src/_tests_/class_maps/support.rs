@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
+use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_css::error::Result;
 use mokly_css::types::{Bundle, StylesheetRoot};
 use mokly_css::watch_inputs::WatchInputs;
@@ -31,8 +32,21 @@ pub(super) fn roots(count: usize) -> Vec<StylesheetRoot> {
             excluded: BTreeSet::new(),
             vite_folder: None,
             local_css: false,
+            postcss: None,
         })
         .collect()
+}
+
+/// A flat configuration whose part names no renderer and no PostCSS module.
+pub(super) fn config() -> ResolvedConfig {
+    ResolvedConfig {
+        input: Config::default(),
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    }
 }
 
 pub(super) fn key(root: &StylesheetRoot) -> String {

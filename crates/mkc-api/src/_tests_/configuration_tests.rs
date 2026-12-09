@@ -115,6 +115,7 @@ fn router(
         viewer: Arc::new(Unimock::new(())),
         access: Arc::new(Unimock::new(())),
         preview_hash_slots: Default::default(),
+        connect: Arc::new(Unimock::new(())),
         github,
         billing,
     });

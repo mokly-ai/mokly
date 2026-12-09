@@ -1,6 +1,6 @@
 # Architecture
 
-Status: No agent branch has a branch sandbox, no session runs Claude, and no session host serves live screens yet. The [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) adds the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, and the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host.
+Status: No agent branch has a branch sandbox, no session runs Claude, and no session host serves live screens yet. The [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) adds the branch sandbox, the [sessions on the link milestone](../../plans/agents-panel.md#milestone-10-sessions-on-the-link) runs its agent sessions, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, and the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host that requests the live screens.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -16,20 +16,20 @@ requirements at every boundary live in the
 
 ## Components
 
-| Component        | Runs as                                                                                                         | Responsibility                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
-| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                              |
-| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                       |
-| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
-| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
-| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                          |
-| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
-| Branch sandbox   | An E2B sandbox per agent branch, from the branch sandbox template, paused while idle                            | Runs `mokly connect` with the agent runner, Mokly serve, the Mokly MCP server, `git` and `gh` on the agent branch           |
-| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
-| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
-| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP, Anthropic                                                       | Identity and check runs, payments, email delivery, sandboxes, DNS and edge delivery, the cluster, cloud storage, and models |
+| Component        | Runs as                                                                                                         | Responsibility                                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                                                                                                                 |
+| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                                                                        |
+| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                                                                                                                 |
+| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                                                                                 |
+| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater                                                                                                      |
+| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers                                                                                              |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                                                                                                                    |
+| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                                                                      |
+| Branch sandbox   | An E2B sandbox per agent branch, from the branch sandbox template, paused while idle                            | Runs `mokly connect` on the agent branch, which holds one outbound link to the API, serves the live screens with Mokly serve, and runs the agent sessions with the agent runner, the Mokly MCP server, `git` and `gh` |
+| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                                                                      |
+| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                                                                                                                |
+| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP, Anthropic                                                       | Identity and check runs, payments, email delivery, sandboxes, DNS and edge delivery, the cluster, cloud storage, and models                                                                                           |
 
 The producer and the viewer are the open-source Mokly packages of this
 repository, which the cloud uses from the workspace, not from published
@@ -64,6 +64,13 @@ state. Postgres joins them through `LISTEN` and `NOTIFY` on two channels:
 A replica that stops loses only its own sockets. Their readers reconnect to
 another replica and read again. The
 [live channel](../protocol/cloud/live-channel.md) holds the requirements.
+
+### The connect link
+
+A branch sandbox runs `mokly connect` for the checkout of one branch. It holds
+one outbound link to the API, which carries the agent sessions and the screen
+requests of the branch. [Branch sandboxes](./cloud-branch-sandboxes.md)
+describes the link and the flow of data across it.
 
 ### The catalogue server
 

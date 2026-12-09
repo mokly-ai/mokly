@@ -11,7 +11,7 @@
   - **Lease:** the rotation right of a grant. It is a random holder ID and an end five minutes after the take, kept on the grant's row.
   - **Model test:** a test that runs many seeded random orders of operations against the real store and a simple model. It compares the two after each step.
 - **Background:**
-  - The page `docs/sidecar-stores.md` of `Firna-AI/agent-runner`, at the commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`, where this item's citation was last checked, and the same at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, which `Cargo.toml:40-42` now pins, lists the guarantees of a login store. Each login has one refresh at a time across every gateway. A wait for the right of a gone login reports the login as superseded.
+  - The page `docs/sidecar-stores.md` of `Firna-AI/agent-runner`, at the commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`, where this item's citation was last checked, and the same at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, which `Cargo.toml:41-43` now pins, lists the guarantees of a login store. Each login has one refresh at a time across every gateway. A wait for the right of a gone login reports the login as superseded.
   - The lease code takes, releases and saves under conditions on the row: the holder, the end of the lease, and the refusal mark.
   - The review of 2026-12-08 found two of these conditions with no test. It added an example for each in `lease_tests.rs`.
   - The test at `lease_tests.rs:86` now also lets the older holder release after a take-over. It asserts that the newer holder keeps the lease.

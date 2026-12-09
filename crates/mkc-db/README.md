@@ -43,6 +43,11 @@ Agent branch, session and event triggers call it for the writes listed in
 [Agent session notices](../../docs/protocol/cloud/agent-sessions.md#notices).
 GitHub branch and pull request triggers send an `agent-branch` notice for
 each agent branch whose read a stored branch tip or pull request changes.
+Link triggers call `mkc_live_notice` on each link insert and on each update
+that raises `connect_links.notice_sequence`. They own that sequence: an insert
+sets 0, an update that changes a
+[link notice](../../docs/protocol/cloud/connected-machines.md#notices) value
+adds one, and a direct write has no effect.
 
 The agent branch table holds each project's unique branch names, start
 branches and creators. Session rows reference their project and agent branch,
@@ -136,6 +141,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_hidden_tabs \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_hidden_tabs.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs \
+  --only-tables connect_codes connect_links connect_replicas \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
 cargo xtask migration-immutability
 ```
 
@@ -169,7 +178,7 @@ the existing rows are preserved.
 - [migration.rs](./src/migration.rs) — `MigrationRunner`, which applies the embedded migrations under a Postgres advisory lock so concurrent starts serialize, and `MigrationStatus`, the readiness reader on its own one-connection pool.
 - [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the seventeen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
-- [Agent branch migration](./migrations/202612040256_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
+- [Agent branch migration](./migrations/202612041420_agent_branches/) and [schema](./src/schema/agent_sessions.rs) define agent branches, their sessions, message and stop events, and the index for branch session pages.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
@@ -178,12 +187,16 @@ the existing rows are preserved.
 - The [GitHub grant migration](./migrations/202612081300_github_user_tokens/) adds the `github_user_tokens` grants with their lease pair constraint, identity index and renewal index, and the nullable display `name` of `github_user_identities`; its rollback drops both. Their schema is in the [GitHub identity schema](./src/schema/github_identity.rs) group.
 - The [session title migration](./migrations/202612081900_agent_session_titles/) adds the `title_claimed_until` claim column and the `agent_sessions_untitled` partial index; its rollback drops both. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
-- [Runner receipt migration](./migrations/202612031336_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
+- [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
 - Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
 - Adds the agent branch, session and event notice triggers and their rollback. [Agent live notices migration](./migrations/202612051130_agent_live_notices/)
 - Adds the GitHub branch and pull request triggers of the `agent-branch` notices, the index on pull requests by repository and head ref, and their rollback. [Agent branch GitHub notices migration](./migrations/202612081530_agent_branch_github_notices/)
+- Adds `connect_links.notice_sequence`, the link notice triggers and their rollback. [Link notices migration](./migrations/202612041300_connect_link_notices/)
+- Adds the nullable `connect_replicas.address`, the address of the internal screen route of each replica, and its rollback. [Replica addresses migration](./migrations/202612041400_connect_replica_addresses/)
+- [connect schema](./src/schema/connect.rs) — the independent `connect_codes`, `connect_links` and `connect_replicas` group, generated with its separate `diesel print-schema` command above.
+- [migrations/202612041200_connect_links](./migrations/202612041200_connect_links/) — `connect_codes`, the SHA-256 digest of each one-use connect code with its opaque sandbox ID, project, branch, expiry and use time; `connect_links`, one row for each successful exchange with its token digest, machine description, replacement time and online state columns, and a partial unique index that keeps one current link for each sandbox; and `connect_replicas`, one heartbeat row for each API replica. Codes and links cascade with their project. `connect_codes_expiry_idx` and the partial `connect_links_retention_idx` serve the connect step of `mkc-api prune`. The link listener in `mkc-api` updates the online state, serve state, checkout branch, goodbye time and end time of links and upserts replica heartbeats. After the retention window, `mkc-api prune` deletes expired codes, replaced or ended links, and stale replica rows that no link references.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.
 - [publication schema](./src/schema/publication.rs), [publication event schema](./src/schema/publication_events.rs) and [screen selection schema](./src/schema/publication_screens.rs) — `publications`, `publication_files`, `blobs`, `publication_events`, `catalogue_grants`, `publication_branch_aliases` and `publication_screen_views`; expiry keeps the publication row and `publication_events` and deletes the files, grants and screen views that reference the publication.
 - [slug schema](./src/schema/slug.rs) — the workspace and project slug claim registries.
@@ -208,6 +221,7 @@ the existing rows are preserved.
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
 - [Agent sessions](../../docs/protocol/cloud/agent-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) — the connect codes, the links and the replica heartbeats that the connect tables hold.
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.

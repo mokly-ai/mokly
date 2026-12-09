@@ -1,30 +1,58 @@
-# Desktop local mode needs a serve contract
+# Desktop local mode waits for its stopped plan
 
-- **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
+- **Severity:** Low (estimate). **Effort:** Large (estimate: most milestones of the local mode plan remain). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
-- **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/mokly/src/index.ts`, `packages/desktop`, `docs/protocol/cloud/desktop-app.md:3-16` and the section "Local Mode", and `docs/product-direction.md:26-34`.
-- **Reason:** Local mode needs a host serve contract in `@mokly/mokly`, a new public interface that the owner must choose to start.
-- **Checked:** 2026-11-17, in the combined repository. The task is still open. `docs/protocol/cloud/desktop-app.md` still defers local mode, and `packages/mokly/src/index.ts` exports the authoring API only, with no host serve API.
+- **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Rewritten on 2026-12-08, on the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, after the Mokly connect change built the Serve host contract.
+- **Location:** `docs/protocol/cloud/desktop-app.md:3-16` and its section "Local Mode", `docs/product-direction.md:31-39`, `docs/protocol/mokly-serve-host.md`, `docs/guides/cli/serve.md`, `packages/desktop`, `packages/viewer`, `packages/app`, and `plans/desktop-local-mode.md` on the branch `calummoore/local-mode-desktop-support-3cij`.
+- **Reason:** The rest of local mode is the work of a plan on another branch, whose workspace is stopped, and the owner chooses when it resumes.
 
 - **Terms:**
-  - **Local mode:** The desktop feature that opens a checkout on the reader's computer, runs the Mokly CLI, and shows unpublished screens in the viewer.
-  - **Serve contract:** A public interface of `@mokly/mokly` that lets a host program start the CLI's serve and read its screens.
+  - **Local mode:** the desktop feature that lists the checkouts of a repository folder on the reader's computer, starts Serve in the selected one, and shows its unpublished screens in the cloud viewer.
+  - **Serve host contract:** `mokly serve --host-origin {origin}` with the JSON reporter, as `docs/protocol/mokly-serve-host.md` states it. A host program starts Serve, reads its state, and stops it with a signal.
+  - **Local mode plan:** `plans/desktop-local-mode.md`, 383 lines, added in commit `a165f4a4c` of 2026-11-26 on the branch `calummoore/local-mode-desktop-support-3cij`. Its status is Active, and its workspace is stopped.
+  - **`live` prop:** a planned optional prop of `MoklyViewer` in `@mokly/viewer`, which a planned `serveLiveSource({ origin })` builds, so that the viewer follows a Serve on another origin. `MoklyViewerProps` in `packages/viewer/src/host/types.ts` has no such prop yet.
 - **Background:**
-  - `docs/product-direction.md` names local mode as the reason for the desktop shell.
-  - PR #42 built everything that does not depend on the serve contract.
-  - On 2026-11-24 the owner chose full desktop releases. Each release becomes the latest release only after the asset check of both platforms. The owner also approved the public download page as its own later change, after that release change.
-  - The public entry of the workspace `@mokly/mokly`, `packages/mokly/src/index.ts`, exports the authoring API only. It has no host serve lifecycle.
-  - The cloud uses the workspace Mokly packages, so the serve contract and the desktop work can land in this repository with no release and no version bump. Mokly never depends on the cloud, as `docs/protocol/repository-layout.md` requires, so the contract must serve any host program, not only the desktop shell.
+  - `docs/product-direction.md:31-39`, the phase "Native", names local mode as the reason for the desktop shell. PR #42 built the parts of the shell that need no Serve.
+  - On 2026-11-24 the owner chose full desktop releases. Each release becomes the latest release only after the asset check of both platforms.
+  - On 2026-11-26 Cal answered three decisions of the local mode plan, and its agent made one call beside them:
+    - The cloud viewer reads a local Serve, not the own viewer of Serve, so that cloud and local work in the same way.
+    - The reader adds one repository folder. The app lists each checkout from `git worktree list --porcelain`, the worktrees of agent tools included. The agent's call of the same day adds a configuration path for each repository, which the app finds with `git ls-files`.
+    - Local Changes is the own Changes of Serve against the Git merge base, not a comparison with the published branch.
+  - On 2026-12-01 the user chose option A of PR #633, commit `b267fde0e`. The frame adapter and the frame probe accept a host origin of any scheme with an authority, so screen frames mount in the desktop origin `mokly-app://desktop`. That is the code of the plan's milestone "Frame probe accepts a non-HTTP host". `plans/follow-ups/viewer-frames-refuse-desktop-host.md` keeps its proof after the release.
+  - On 2026-12-04 Cal answered decision 200 of the Mokly connect plan with option F. The goal was "get the sandbox serve to show up in cloud browser and desktop".
+    - The connect change builds the plan's milestone "Serve admits a host origin", as written there. That is `--host-origin` with its CORS, `frame-ancestors` and render authorization, the frame probe in served documents, the JSON reporter of the listening, ready, failed and stopped states, its HTTP tests, the CLI README and `docs/guides/cli/serve.md`.
+    - The agents panel plan builds the plan's milestone "Hosted live source in the viewer": the `live` prop and `serveLiveSource`. That plan is `plans/agents-panel.md` on the branch `calummoore/adding-agents-panel-plan-brrd`, in its milestone "Session screens". No branch has built it yet.
+    - The local mode plan is not told now. Its orchestrator notes the change when its work resumes. This item carries that notice.
+  - The Serve host contract is a command-line contract of the `mokly` binary that `@mokly/mokly` ships, not a JavaScript export of `packages/mokly/src/index.ts`. The section "Hosts" of `docs/protocol/mokly-serve-host.md` says that it is host-neutral: it names no host and gives no origin a special case.
+  - The connect change made three calls that differ from the plan or add to it. The plan says `frame-ancestors {origin}`, and documents now carry `frame-ancestors 'self' {origin}`, so that the own Browse shell of Serve keeps framing them. The plan accepts render calls from the host origin, and such a call still needs the render token. The plan names no selector of the JSON reporter, and `MOKLY_OUTPUT=json` selects it.
+  - Local mode needs a release. The serve supervisor of the plan runs the `mokly` shim from the checkout's own `node_modules`, never from `PATH`. Its version floor is the first `@mokly/mokly` release with `--host-origin`, at lines 178-190 of the plan. On 2026-12-08 the workspace package is 0.26.0, and `origin/main` has no `--host-origin`.
+  - `docs/protocol/cloud/desktop-app.md:14-16` and its section "Local Mode" still say that local mode lands after Mokly gains a serve contract. That section gives one bridge method and a comparison with the published branch. The plan's documentation milestone rewrites both, with a wider bridge and the merge base.
 - **Task:** Do the steps below in order.
-  - Ask the owner whether to start local mode.
-  - If the owner agrees, create a `desktop-local-mode` plan with the `plans` skill.
-  - The plan covers the serve contract of `@mokly/mokly` and its protocol page, the bridge, the local source in the viewer host and the Local branch entry.
-  - It also covers the policy change for the loopback origin.
-- **Impact if no action:** The desktop shell stays without its main feature.
-- **Needs:** The owner's choice to start local mode. A new public interface of `@mokly/mokly` changes a requirement, so the owner approves the plan first.
-- **Done when:** The `desktop-local-mode` plan exists on a branch, or the owner drops local mode.
-
-The effort covers the plan only. The later contract, bridge and viewer work need their own grades in that plan.
+  - Ask the owner whether to resume local mode.
+  - When it resumes, update the local mode plan first. Mark its milestone "Serve admits a host origin" as built by the Mokly connect change, and remove its TODOs. Compare its design call "Host serve contract" with `docs/protocol/mokly-serve-host.md` and adopt the calls above.
+  - In the same update, make its milestone "Hosted live source in the viewer" wait for the milestone "Session screens" of the agents panel plan, or take it back when that plan drops it. Remove the frame probe TODOs that PR #633 built. Mark the TODO that adds `docs/protocol/mokly-serve-host.md` as done: the page exists, and `docs/protocol/mokly-on-demand.md` and `docs/protocol/README.md` link it, as that TODO asks.
+  - Then build the remaining work of the plan:
+    - the mockups of the local viewer, the Local group of the switcher, the first run, the serve states, and the signed-out and offline states
+    - the protocol and product pages, among them `docs/protocol/cloud/desktop-app.md`, `docs/protocol/cloud/desktop-bundle.md`, `docs/protocol/cloud/viewer-host.md`, `docs/protocol/cloud/viewer-address-state.md` and `docs/product-direction.md`
+    - the repository store, the configuration finder and the worktree list in `packages/desktop/src`
+    - the serve supervisor, with the version floor, the idle stop after 10 minutes and the stop at quit
+    - the bridge `window.moklyDesktop` through one preload script, for the main frame only
+    - the loopback page policy: `http://127.0.0.1:*` in the shell's CSP
+    - the local route `/local/:checkoutId` with no session, `local` in `APP_FIRST_SEGMENTS` of `crates/mkc-domain/src/slug.rs`, and the local source of the viewer host
+    - the checkout pill, the Local group, and the screens of each state
+    - the Electron smoke spec
+  - Ask the owner the open decision of the plan: which programs outside the app can select a checkout, and so start its Serve. The plan recommends no such entry point in this change.
+  - If the owner drops local mode, delete this item.
+- **Impact if no action:** The desktop shell stays without its main feature. An agent that resumes the stopped plan as written builds the Serve work again, or a second contract.
+- **Needs:** The owner's choice to resume local mode. A `@mokly/mokly` release with `--host-origin` before the supervisor can run the CLI of a checkout. The `live` prop from the agents panel plan, or a new owner for it.
+- **Related:**
+  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: a rule that local mode would follow. Its option C adds a Serve host rule that ends Serve when its host ends.
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the proof after the release that screen frames mount in the desktop shell. Local mode frames its screens through the same frame probe rule.
+  - `plans/follow-ups/windows-desktop-build-has-no-plan.md`: work that waits. Its recommended option writes the Windows plan after local mode exists. It names the same lines `docs/protocol/cloud/desktop-app.md:3-16`, and it comes from the same deleted plan.
+  - `plans/follow-ups/serve-host-page-names-a-null-origin-for-other-schemes.md`: the same contract. It corrects how the section "The Option" of `docs/protocol/mokly-serve-host.md` states that Serve keeps an origin such as `mokly-app://desktop`, which the supervisor of this task passes. The Task compares the plan with that page.
+  - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: a weak link. It changes the host origin rule that `mokly-app://desktop` passes.
+  - The deleted item `host-origin-serialization-can-stop-round-tripping.md`, option B, applied in PR #750 by a design call of 2026-12-08 that Cal can reverse: a weak link. The host origin rule now parses each serialized form a second time, and `mokly-app://desktop` passes that pass unchanged.
+  - `plans/follow-ups/desktop-app-local-mode-has-no-status-line.md`: the same page. That item adds the status line of the pending local mode behaviour, and the documentation milestone of the plan rewrites the section.
+- **Done when:** The local mode plan merges, which deletes this item, or the owner drops local mode.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.

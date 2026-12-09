@@ -22,3 +22,7 @@
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B builds a new type on `ViewAxes`, `Viewport` and `ColorScheme`, which this task replaces, so one branch should do both or the later one adapts.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
+  - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.
+  - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: the same class. The OpenAPI schema of the connect exchange copies the rules of the `mokly-link` parser by hand.
+  - The deleted item `crates-copy-private-rules-of-dependencies.md`: the same class, one home for each rule that two workspace crates need. Cal answered A on 2026-12-08: no rule for the class, so each copy is fixed where it is found.
+  - The deleted item `connect-api-grammar-copies-link-rules.md`, fixed in PR #750 when the API moved to the exchange parser of `mokly-link`: the same class. Its option C, which PR #750 did not apply, would have moved the `moklyVersion` check of the receiver at `crates/mkc-mokly-contract/src/manifest.rs:81-82` to the shared rule, which this task owns.

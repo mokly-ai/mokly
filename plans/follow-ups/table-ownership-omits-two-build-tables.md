@@ -1,0 +1,34 @@
+# Table ownership list omits two build tables
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
+- **Location:**
+  - The list: the section "Table Ownership" of `docs/protocol/cloud/persistence-boundaries.md`, and the paragraph after the list that starts "Cloud build tables use the same query owner", which names the owners of the build tables.
+  - `build_publish_launch_intents`: created by `crates/mkc-db/migrations/202612012008_build_publish_launch_intent/up.sql`, with its Diesel table in `crates/mkc-db/src/schema/build.rs`. Its queries are `record_launch_intent` and the takeover in `crates/mkc-store-pg/src/build/lease.rs`, and the clean-stop requeue in `crates/mkc-store-pg/src/build/requeue.sql`. The callers are in `crates/mkc-publications/src/build_worker/`.
+  - `legacy_build_failures`: created at `crates/mkc-db/migrations/202611011910_build_failure_causes/up.sql:3-8` and read and dropped by the `down.sql` of the same migration. No Rust code names it.
+- **Reason:** Both tables came to `origin/main` before the Mokly connect plan, so the review of that plan found the gap outside its diff.
+
+- **Terms:**
+  - **Launch intent:** the record that a build attempt reached the publish launch. A replacement worker may take over a running publish step only when the row matches the attempt operation of the build.
+  - **Ownership list:** the table under "Table Ownership" that names the query owner and the behaviour owner of each table. The query owner holds the SQL and the row mappings. The behaviour owner decides what a row means.
+- **Background:**
+  - `persistence-boundaries.md` says that each table has one query owner and one behaviour owner, and its list names them.
+  - Pull request #668 of 2026-12-03 added `build_publish_launch_intents`, which keeps running builds alive through API deploys. The build worker in `mkc-publications` records launch intent through `mkc-store-pg`. The takeover and the clean-stop requeue of a build read it. `docs/protocol/cloud/cloud-build-lifecycle.md`, section "Worker Stop And Takeover", gives its rule.
+  - The migration `202611011910_build_failure_causes` changed the old failure cause `stale-generated-output` to `exit`. It keeps the IDs of those builds in `legacy_build_failures`, so that its `down.sql` can restore the old cause. The rows cascade with their build. `crates/mkc-db/README.md` describes it.
+  - The same review found the three connect tables missing from the list, and that branch adds their rows. No other table of the migrations lacks a row.
+- **Problem:** The ownership list has no row for `build_publish_launch_intents` or for `legacy_build_failures`. A search of the migrations for `CREATE TABLE` on 2026-12-08 found no other table without a row, once the connect rows are in.
+- **Impact if no action:** A reader of the list cannot tell who owns the two tables. A later change can add a second writer of launch intent outside the build worker, or drop the rollback table, with no rule that says who decides.
+- **Root question:** How does the ownership list name an owner for every table of the database?
+- **Options:**
+  - **A.** Add two rows. `build_publish_launch_intents`: query owner `mkc-store-pg`, behaviour owner the build worker and scheduler in `mkc-publications`. `legacy_build_failures`: query owner and behaviour owner the migration `202611011910_build_failure_causes` in `mkc-db`, because only its rollback reads the table. In the paragraph after the list, which already gives the query owner of every build table in its first sentence, add `build_publish_launch_intents` to the tables that the build scheduler and worker own. Effort: Small.
+  - **B.** A, but leave the rollback table out of the list, and add one sentence that a table that only a migration reads has no row. Cost: it changes the rule that each table has one owner of each kind. Effort: Small.
+  - **C.** Change nothing. Effort: Small.
+- **Left out:**
+  - A test that compares the tables of the migrations with the rows of the list. It breaks the repository rule that no test asserts the words of a protocol page.
+  - A new migration that drops `legacy_build_failures`. It removes the rollback path of a merged migration, which is functionality on `origin/main`, and it does not answer the question for the launch intent table.
+- **Wider fix:** None. The `documentation` skill already asks each change to update the docs that describe it, and a check that reads the page breaks the repository rule above.
+- **Previous examples:** The three connect tables `connect_codes`, `connect_links` and `connect_replicas`, which the Mokly connect plan added with no row until its final review.
+- **Related:** `plans/follow-ups/docs-added-after-audit-keep-code-names.md`: the same page, a weak link, which waits for the user. Its option B aligns `persistence-boundaries.md`, whose list names crates, so that work can rewrite the rows of A.
+- **Recommendation:** A. It names both owners, keeps the rule of the page as it is, and needs only two rows.
+- **Action:** fix after merge, apply A, because the rows describe tables that are already on `origin/main`, and the fix changes no behaviour.

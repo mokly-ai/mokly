@@ -9,8 +9,8 @@
    parts, the labels, the people, the panels, the code panel, the document
    typography, the chrome, the menu and the footer. One area module each
    holds the files of the legal pages, the home, the documentation, the
-   changelog and pricing. Each area file holds only rules that its own area
-   uses.
+   changelog, pricing and the download page. Each area file holds only
+   rules that its own area uses.
 
    Site documents draw in the canvas palette, so the --mk-* roles hold the
    Canvas values and the sans and mono families are Geist and Geist Mono.

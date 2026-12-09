@@ -122,6 +122,10 @@
 - **Previous examples:** None found for a bodyless request that fails because
   the temporary storage is full.
 - **Related:**
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`, the
+    same code, `asset_response::deliver`. Its option B adds the media type to
+    the metadata of the same conditional answer that B here computes without
+    a staged body.
   - `plans/follow-ups/authored-file-failure-answer.md`, the same failure. That
     item decides the status, the reason, the text, and the terminal line of
     the answer when Serve cannot prepare an authored file. After B here, that
@@ -148,6 +152,12 @@
     the working directory, and in a read-only checkout it fails as this item
     describes for full temporary storage. That item fixes where the copy
     goes. B here removes the copy from bodyless requests.
+  - `plans/follow-ups/event-stream-head-content-length.md`, a weak link, the
+    same code: the step of `dispatch` that drops the body of a HEAD answer,
+    at `crates/mokly-server/src/application.rs:111-113`. Its options A and B
+    change that step, so that the HEAD answer of the event stream keeps a
+    body of unknown size until axum drops it. B here lets an authored HEAD
+    skip its staged body. Neither item waits for the other.
 - **Recommendation:** B. It removes the needless write from the bodyless path
   also in normal use, and it keeps the tag tied to the bytes of a GET. Each
   edit makes the reloaded frames revalidate their authored assets, so today

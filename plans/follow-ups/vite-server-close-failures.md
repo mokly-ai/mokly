@@ -37,9 +37,11 @@
 - **Terms:**
   - **Vite adapter:** The optional compile path that compiles a catalogue's
     JavaScript through the project's own Vite setup.
-  - **Folder graph:** The Vite server and the module graph of one Storybook
-    folder. A catalogue whose roots name several Storybook folders has one
-    folder graph for each folder.
+  - **Folder graph:** The Vite server and the module graph of one setup. Each
+    part of the configuration, one product of the catalogue, has one setup:
+    the merged setup of its Storybook folder, or else the app setup of its
+    base folder. A catalogue whose parts have several setups has one folder
+    graph for each setup.
   - **`closeServer` hook:** A Vite plugin hook that runs when a Vite server
     closes.
   - **Sidecar `diagnostic` event:** A transport event of the render sidecar,
@@ -141,7 +143,9 @@
     after a skipped dispose here. The fixes do not conflict.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
     message of C here follows the rule of
-    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    `docs/protocol/mokly-vite-adapter.md:139-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "No
+    Vite diagnostic or `diagnostic` event shows ...") that no Vite diagnostic
     shows a virtual module, and option C of that item changes that rule.
 - **Recommendation:** C. One close that cannot reject fixes every caller at
   once, at Small effort. It follows the rule to warn and continue, and it

@@ -21,3 +21,4 @@
 - **Related:**
   - `plans/follow-ups/database-connection-budget.md` covers the same flag in `main.tf`, the limit of 178 and the relay sessions. This task records its result there.
   - `plans/follow-ups/notice-trigger-column-coverage.md` names the same notice migrations. The agent rate above holds only while `agent_sessions` keeps `last_sequence` silent.
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same load. Connect links are a second source of notifying commits beside builds, and that item bounds them.

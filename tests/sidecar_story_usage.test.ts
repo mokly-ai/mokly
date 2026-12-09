@@ -55,7 +55,7 @@ for (const { name, vite, forceProductionJsx } of [
     const { generation } = await sidecar.call<BundleResult>("bundle", {
       ...params,
       vite,
-      renderer: null,
+      parts: [{}],
       entryFiles: ["usage/screen.mockup.tsx"],
       storiesFiles: [
         "usage/alias.stories.tsx",

@@ -42,5 +42,6 @@
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same class, a copied rule that drops a condition. Its **Previous examples** record the earlier copies of the lead buffer bound. Neither item waits for the other.
   - `plans/follow-ups/large-react-head-validation-timing.md` and `plans/follow-ups/same-document-skip-comment-names-bytes-only.md`: D here corrects their README cites. Neither item waits for this one.
   - `plans/follow-ups/default-sidecar-count.md` and `plans/follow-ups/early-base-capture-evicted-results.md`: a weak link, the same class. Each copies rules of the Lead Reads section. Neither item waits for this one.
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`: a weak link, the same class. `crates/mokly-cli/tests/README.md` copies the steps of tests, whose home is the tests. Neither item waits for the other.
 - **Recommendation:** D. For the same Small effort, it removes the copy that went stale and leaves one home for each rule. The review recommended A, and the finding check changed the recommendation to D on 2026-12-06.
 - **Action:** fix after merge, apply D, because the branch that found it had used its two fix rounds, and the stale sentence changes no behaviour.

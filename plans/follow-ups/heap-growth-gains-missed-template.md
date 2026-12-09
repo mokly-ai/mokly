@@ -193,7 +193,7 @@
     - The product commit sets `HEAP_GROWTH_PERCENT` to `"25"`. It also
       changes the doc comment at
       `crates/mokly-sidecar/src/process_environment.rs:7`, the text at
-      `crates/mokly-sidecar/README.md:313-314`, and the three tests that pin
+      `crates/mokly-sidecar/README.md:314-315`, and the three tests that pin
       `"50"`: `crates/mokly-sidecar/src/_tests_/process_environment_tests.rs:113`,
       `crates/mokly-sidecar/tests/process_factory_environment_tests.rs:37`,
       and `crates/mokly-cli/tests/changes_support/command_profile_tests.rs:89`.
@@ -219,7 +219,7 @@
       (`crates/mokly-cli/src/one_shot/mode.rs:29-31`). An untimed run prints
       the same plain lines only in plain mode: with `MOKLY_OUTPUT=plain`, in
       `CI`, or without a terminal, and without `MOKLY_OUTPUT=rich` and
-      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:19-31`,
+      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:20-32`,
       `crates/mokly-cli/src/one_shot/mode.rs:32-36`).
     - Compare the wall times, the intervals between those lines, the garbage
       collection totals, and the sidecar starts in both modes. Plain output

@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Effort:** Large (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestone F7 of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `crates/mkc-api/src/viewer/service.rs:92-110`, `crates/mkc-api/src/viewer/share_validation.rs:17-24`, `docs/protocol/cloud/viewer-read-model.md:191-204`, `docs/protocol/cloud/rest-api-surface.md:37-39` and `docs/ops/deploy.md:762-767`.
+- **Location:** `crates/mkc-api/src/viewer/service.rs:92-110`, `crates/mkc-api/src/viewer/share_validation.rs:17-24`, `docs/protocol/cloud/viewer-read-model.md:191-204`, `docs/protocol/cloud/rest-api-surface.md:37-39` and `docs/ops/deploy.md:773-780`, the paragraph that starts "This deployed proof" of [Publish Proof](../../docs/ops/deploy.md#publish-proof), from "A current-only publication is viewable".
 - **Reason:** The adoption is a Large API change that replaces the documented 503 requirement, so it needs the user's approval.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. `listScreens` and screen-specific Share still return `operation-unavailable` without a comparison. The pinned v5 catalogue already carries screens with paths, titles and views.
 - **Category:** Product bug.
@@ -15,7 +15,7 @@
   - Current-only `listScreens` and screen-specific Share return 503 `operation-unavailable`. Publication-level Share works.
   - The initial scope moved this work to the backlog on 2026-09-18, to run when Mokly released a current-screen artifact.
   - `docs/protocol/cloud/viewer-read-model.md:195-197` says that the catalogue index supplies the package's screen metadata, and that the API projects comparison-backed publications only.
-  - `docs/ops/deploy.md:762-767` says the API returns `operation-unavailable` until the cloud adopts the catalogue metadata for those operations.
+  - `docs/ops/deploy.md:773-780`, the paragraph that starts "This deployed proof" of [Publish Proof](../../docs/ops/deploy.md#publish-proof), from "A current-only publication is viewable", says the API returns `operation-unavailable` until the cloud adopts the catalogue metadata for those operations.
   - On 2026-10-31 the declarations of the pinned `@mokly/viewer` showed that the v5 catalogue already carried the screens, with their paths, titles and views.
   - On 2026-11-17 the cloud reads catalogue index version 9 of the workspace Mokly packages. Every upload carries the index, and its current screen records carry their paths, titles and views. The API projects screens from that index only for a publication with a comparison: the Screens arm in `crates/mkc-api/src/viewer/service.rs:92-110` answers `operation-unavailable` at line 93 when the publication has no comparison file.
   - So the missing Mokly artifact is no longer the blocker, and no Mokly change is needed for the metadata.
