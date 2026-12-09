@@ -51,7 +51,7 @@
   `plans/follow-ups/serve-ready-delta-after-snapshot-reads.md:6`, line 10,
   and line 20, `plans/follow-ups/timing-reason-names-shared-list.md:39`,
   `plans/follow-ups/serve-sidecar-prestart.md:58`, and
-  `plans/follow-ups/vite-replaced-settings-act-as-inputs.md:107`.
+  `plans/follow-ups/vite-replaced-settings-act-as-inputs.md:110`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -283,7 +283,7 @@
       call `ServeGit::new(Arc::new(SystemRunners))` is at line 124.
     - `serve-sidecar-prestart.md:58` cites `entry_serve.rs:86` for
       `ServeServices::new`. The call `ServeServices::new(` is at line 90.
-    - `vite-replaced-settings-act-as-inputs.md:107` cites `entry_serve.rs:42`
+    - `vite-replaced-settings-act-as-inputs.md:110` cites `entry_serve.rs:42`
       for the render cache that lives for the whole command. The line
       `let cache = render_runtime::cache();` is at line 46.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
