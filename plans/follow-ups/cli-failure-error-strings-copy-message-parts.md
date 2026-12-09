@@ -26,5 +26,6 @@
 - **Related:**
   - `plans/follow-ups/rust-unused-public-items-check.md`: a weak link, the same type. It lists the deleted `Failure::detail` as an example, and A brings its body back as a private text method.
   - `plans/follow-ups/viewer-hint-has-three-copies.md`: the same class, a CLI text kept in two places.
+  - `plans/follow-ups/library-texts-still-print-as-input.md`: the same class and fix. Its `RenderError` keeps `#[error]` texts that copy its parts, and its options give such types one `Display` from their parts.
 - **Recommendation:** A. It keeps `Failure` an error type and gives each text one source with little code.
 - **Action:** fix after merge, apply A, because the strings are outside the lines that the branch changed, and the fix costs the same after the merge.

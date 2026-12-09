@@ -1,0 +1,77 @@
+# Some Mokly texts still print as input
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/mokly-connect-580-a-structured-7nau`, the follow-up of the design call that kept these texts as one input part.
+- **Location:**
+  - Errors behind a boxed `std::error::Error`, whose whole `Display` text is one input part:
+    - `InternalError::Provider` of `crates/mokly-catalogue/src/error.rs:49`, its text at `:94`.
+    - `InternalError::Provider` of `crates/mokly-css/src/error.rs:109`, its text at `:170`.
+    - `InternalError::Provider` of `crates/mokly-html/src/error.rs:133`, its text at `crates/mokly-html/src/error_text.rs:81`.
+    - `InternalError::Provider` of `crates/mokly-graph/src/error.rs:115`, its text at `crates/mokly-graph/src/error_text.rs:88`.
+    - `Error::ViewOutput` of `crates/mokly-compare/src/error.rs:52`, its text at `crates/mokly-compare/src/error_text.rs:53`.
+    - `InternalError::Provider` of `crates/mokly-server/src/error.rs:83`, printed at `crates/mokly-cli/src/serve_errors.rs:94`.
+  - The concrete errors that reach the terminal inside those boxes, for example:
+    - `RenderError` of `crates/mokly-render/src/error.rs`, boxed at `crates/mokly-render/src/runtime_factories.rs:33`, `graph.rs:73`, `postcss.rs:101` and `fragments.rs:45`.
+    - The sidecar pool error of `mokly-sidecar`, boxed at `crates/mokly-cli/src/pool_drain.rs:45-47`.
+    - `CaptureError` of `crates/mokly-compare/src/capture_error.rs`, boxed at `:47-53`.
+    - The watch error of `mokly-watch`, boxed at `crates/mokly-cli/src/serve_watch.rs:253-257`.
+    - `io::Error::other` with Mokly's words, such as `crates/mokly-render/src/storybook_roots.rs:58`, and `crates/mokly-render/src/vite_stylesheets.rs:184-189`.
+  - The text of the crates that do not depend on `mokly-model`:
+    - The `base-conversion` warning: `crates/mokly-git/src/extraction.rs:83-86` and `crates/mokly-compare/src/git_failures.rs:30` write `base resource {path} is unavailable: {error}`. `SourceError::Unavailable` of `crates/mokly-source-interface/src/error.rs:17-24` carries it as a `String`. `crates/mokly-compare/src/git_failures.rs:69` and `crates/mokly-graph/src/closure_target.rs:116` add it to a warning as one input part.
+    - `GraphError::ResourceUnavailable`, built from the same `String` at `crates/mokly-graph/src/resource_access.rs:95-100`.
+    - The Git arm of `failure_detail` at `crates/mokly-cli/src/changes_diagnostics.rs:182` and the limit detail at `:121-133`, which add the `Display` text of a `mokly-git` error as input.
+    - The `mokly-platform` error, which `crates/mokly-static/src/error.rs:185` and `crates/mokly-compare/src/error.rs:130` hold.
+  - The `mokly-server` errors: `crates/mokly-cli/src/serve_errors.rs:94-96` and `changes_reason` at `:115`, which adds the `Display` text of a `ServerError` as input. The 20 `#[error]` texts are in `crates/mokly-server/src/error.rs`.
+  - The CLI's `BuildError` of `crates/mokly-cli/src/build.rs:51`: `cause` at `crates/mokly-cli/src/recovery_output.rs:89`, and the fallback branch of `command` at `crates/mokly-cli/src/publish_errors.rs:116`.
+  - The `MOKLY_DIAGNOSTIC=1` cause chain: `causes` in `crates/mokly-cli/src/command_diagnostics.rs:24-109`, which adds each line of each cause at `:105`.
+  - The library warnings of `connect`: `WarningLayer` at `crates/mokly-cli/src/connect/warnings.rs:73-87` and `Reporter::library_warning` at `crates/mokly-cli/src/connect/lines.rs:66-74`.
+  - The second copies of four `RenderError` sentences: the `#[error]` texts of `NestedImport`, `StylesheetPath`, `StylesheetPolicy` and `Input` at `crates/mokly-render/src/error.rs:17-19`, `:31-33`, `:41` and `:90`, beside their parts in `RenderError::diagnostic` at `crates/mokly-render/src/failures.rs:42-80`.
+  - The rule: the section "Token Exposure" of `docs/protocol/mokly-upload.md:107-131`.
+- **Reason:** Cal's answer of 2026-12-09 listed the producing crates of the diagnostics and errors that the CLI printed, and these texts are outside that list or behind an erased error type, so the branch that built the answer kept them as one input part.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **`MessageText`:** the type in `crates/mokly-model/src/message_text.rs` that holds the text of a diagnostic or an error as fixed parts and input parts.
+  - **Fixed part:** a `Fixed` of `crates/mokly-model/src/fixed.rs`, a string literal that only the `fixed!` macro builds. The terminal prints it unchanged.
+  - **Input part:** every other text. The redactor of the CLI, `Redactor::redact` in `crates/mokly-cli/src/redaction/redactor.rs`, hides each secret that overlaps an input part.
+  - **Secret:** a value that the CLI redacts: the `--token` and `--code` values, `MOKLY_TOKEN`, `MOKLY_CONNECT_CODE`, the code of the `connect` settings, and the link token.
+  - **Boxed error:** a field of type `Box{dyn std::error::Error + Send + Sync}`. The type of the error inside it is erased, so a reader sees only its `Display` text.
+- **Background:**
+  - The section "Token Exposure" of `docs/protocol/mokly-upload.md` says that fixed copy is the words that Mokly writes itself, also where another part of Mokly writes them. Input is every other text, including each value in an error, a warning, or a diagnostic of Mokly. Mokly redacts only input.
+  - Cal answered on 2026-12-09 with option A of the deleted item `library-diagnostics-reach-terminal-as-flat-text.md`: the producing crates give their diagnostics and errors as structured parts, through a small shared type in a lower crate. He rejected "change nothing", because a short secret keeps garbling each library message. He accepted that shipped output changes where a short secret garbled Mokly's words.
+  - The branch `calummoore/mokly-connect-580-a-structured-7nau` built that answer. `MessageText` and `Fixed` live in `mokly-model`. The warnings, catalogue issues, runtime and props diagnostics, and the errors of `mokly-catalogue`, `mokly-css`, `mokly-html`, `mokly-graph`, `mokly-static`, `mokly-compare`, `mokly-sidecar` and `mokly-model` give their parts. Each such error has `text()`, and its `Display` prints the joined text. The CLI maps the parts with `Message::text` and `Message::text_with` of `crates/mokly-cli/src/redaction/message_text.rs`.
+  - The orchestrator of that branch made a design call on 2026-12-09: the texts of the Location stay one input part. `mokly-git`, `mokly-source-interface`, `mokly-platform` and `mokly-watch` do not depend on `mokly-model`. The other texts are outside Cal's list or behind a boxed error. A tracing event carries formatted text, not parts.
+  - The same branch made a second design call on 2026-12-09: a number inside a producer sentence is an input part, because Cal's answer names two kinds of part. The CLI's own numbers are computed parts, which print unchanged.
+  - Two more design calls of 2026-12-09 hold for each new `text()`. A crate tag, such as `[mokly-compare/git] `, is always its own fixed part, so the CLI's tag rules `without_prefixes` and `without_leading_tag` of `crates/mokly-cli/src/tag_prefixes.rs` and `plain` of `crates/mokly-cli/src/changes_diagnostics.rs` work on the parts. The CLI maps each input part with the line-feed layout that the whole text had before, so each line without a secret keeps its bytes.
+  - `RenderError` reaches the terminal only through its runtime diagnostic or inside a boxed error. Its `#[error]` texts are a second copy of four sentences of `RenderError::diagnostic`.
+- **Problem:** A short secret still changes Mokly's words inside these texts. For example, with the secret `e`, a Git read that fails with the `mokly-git` error `[mokly-git/read] malformed Git output` prints `malform[redacted]d Git output`, because `failure_detail` adds that text as input at `crates/mokly-cli/src/changes_diagnostics.rs:182`. No secret leaks.
+- **Impact if no action:** A user with a short or placeholder token or code gets garbled words in these errors and warnings, when a clear message matters most. Each new boxed error or `String` message adds a case.
+- **Root question:** How does the remaining Mokly text that reaches the terminal as one input part keep its fixed words?
+- **Options:**
+  - **A.** Change nothing. Cost: the garbling of the Problem stays, which Cal rejected for the same garbling of library messages on 2026-12-09. The status line of `docs/protocol/mokly-upload.md` keeps this gap. Effort: Small.
+  - **B.** Downcast known types in the CLI. At each reader of a boxed error, the CLI tries `downcast_ref` for each Mokly error type that has `text()`, maps its parts, and adds any other error as input. Cost: the CLI keeps a list of types that must follow each new boxed error. It does not reach `RenderError`, `CaptureError`, `ServerError`, `BuildError`, the crates without `mokly-model`, or a `String` message. Effort: Medium.
+  - **C.** Give parts to the texts of the crates that already depend on `mokly-model`. Add a trait for errors with `text()`, for example `TextError: std::error::Error`, whose method `text` returns a `MessageText`. The provider variants hold a `Box{dyn TextError + Send + Sync}` and append its parts. Give `RenderError`, `CaptureError`, `ServerError` and `BuildError` a `text()` whose joined text is their `Display` text, and remove the second copies of the `RenderError` sentences. The cause chain maps the parts of each cause through the trait. Replace each `io::Error::other` with Mokly's words by a typed error. The crates without `mokly-model` and the library warnings of `connect` stay input. Cost: every boxing site and every boxed type change. Effort: Large.
+  - **D.** C, and move `Fixed`, `fixed!` and `MessageText` from `mokly-model` to a new crate without dependencies that every Mokly crate can use. `mokly-git`, `mokly-source-interface`, `mokly-platform` and `mokly-watch` then give their errors `text()`. `SourceError::Unavailable` carries a `MessageText`, so the `base-conversion` warning and `GraphError::ResourceUnavailable` keep their words. Cost: one more crate, the imports of every user of the moved types change, and four more crates change their error types. Effort: Large.
+  - **E.** D, and add a computed part kind to `MessageText` for a number that Mokly formats, such as a line, a column, a limit or a count. The CLI maps it to a computed part, so the number prints unchanged, as the CLI's own numbers do. Cost: it adds a third kind of part to Cal's two kinds, so it needs Cal. A secret that is a digit then no longer hides that digit inside these numbers. Effort: Large.
+- **Shared assumptions:**
+  - The text of a system error, a third-party library and a child process stays input: the section "Token Exposure" of `docs/protocol/mokly-upload.md`. It is a requirement, so every option keeps it.
+  - A number inside a producer sentence is input: the design call of 2026-12-09, from Cal's two kinds of part. It is not a requirement. E drops it.
+  - A fixed part is a string literal compiled into the binary: Cal's answer to item 582 with option B on 2026-12-09. Every option keeps it.
+- **Left out:**
+  - Map the library warnings of `connect` from `tracing` into parts. A tracing event gives each field as text at run time, not as a `&'static str`, so a fixed part from it breaks the rule that a fixed part is a string literal.
+  - Copy each sentence of these errors into the CLI as fixed text. Cal rejected CLI copies on 2026-12-09, because each copy must follow each change of the producer text, and it covers no `String` message.
+  - Redact Mokly's words with a minimum secret length or whole-word matching. The section "Token Exposure" rejects both, because a short value or a value in a path then prints.
+- **Wider fix:** D. Every Mokly crate can then build its text from fixed words and input values, so no Mokly error or diagnostic needs to reach the terminal as one input part. Two kinds of text stay input under D: the library warnings that `connect` reads from `tracing`, as Left out says, and each number inside a producer sentence, which only E makes computed.
+- **Previous examples:** The branch `calummoore/mokly-connect-580-a-structured-7nau` built the same change for the producing crates of Cal's list. The landed `WarningSubject::printed_kind` of `crates/mokly-catalogue/src/diagnostic.rs` and the `SubjectKind` computed part of `crates/mokly-cli/src/computed_labels.rs` were an earlier small case.
+- **Related:**
+  - `plans/follow-ups/restored-warnings-lose-fixed-words.md`: the same gap of the same rule. That item owns the warnings that Serve restores from its render store. The two items and `connect-bundled-serve-line-redacts-own-version.md` together own the status line of `docs/protocol/mokly-upload.md`. Neither item waits for the other.
+  - `plans/follow-ups/build-failure-detail-doc-claims-second-redaction.md`: the same reader at `crates/mokly-cli/src/publish_errors.rs:116`. Its option B deletes that dead branch, so this item then drops it from its Location.
+  - `plans/follow-ups/base-read-cause-unknown.md`: a weak link. Its option C keeps a typed `SourceError` inside a catalogue error. Option D here gives that error its parts.
+  - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: the same class and fix. Its `Failure` has `#[error]` strings that copy its parts, as the `RenderError` texts here do. One `Display` from the parts removes the copies in both.
+  - `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`: the same gap of the same rule. That item owns Mokly's own version in the bundled `serve` line of `connect`, and it changes `crates/mokly-cli/src/connect/lines.rs`, which holds `Reporter::library_warning` of this item. Neither item waits for the other.
+  - `plans/follow-ups/css-root-route-diagnostic.md`: a weak link. Its option B gives some stylesheet failures of `mokly-render` a runtime diagnostic, so they no longer reach the terminal inside a boxed error.
+- **Recommendation:** D. It gives the fixed words of every Mokly error and diagnostic one shared type, all but the `tracing` warnings of `connect`, and each new boxed error or `String` message makes the change more costly later. C is the choice when the shared type must stay in `mokly-model`.
+- **Action:** fix after merge, apply D, because Cal chose structured parts for Mokly's messages on 2026-12-09 and rejected "change nothing" for the same garbling, and this Rare bug of Low severity reaches many crates outside the diff of the branch that found it.
+- **Done when:** the status line of `docs/protocol/mokly-upload.md` no longer names these texts.

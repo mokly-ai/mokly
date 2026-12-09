@@ -5,12 +5,13 @@
 - **Added:** 2026-11-01, from the branch
   `conductor/rust-rebuild-150-process-tree-stops`. The root-cause trace of
   finding 8 found it.
-- **Location:** `crates/mokly-source-interface/src/error.rs:96` to line 114,
-  `crates/mokly-catalogue/src/config.rs:47` to line 63, in `Loader::load`,
-  `crates/mokly-compare/src/git_failures.rs:15` to line 55,
-  `crates/mokly-cli/src/changes_diagnostics.rs:31` to line 36, and
-  `crates/mokly-compare/tests/engine_support/mod.rs:176` to line 178, in
-  `prepare`.
+- **Location:** `crates/mokly-source-interface/src/error.rs:97` to line 114,
+  `crates/mokly-catalogue/src/config.rs:34` to line 61, in `Loader::load`,
+  and `:176` to line 182, in `source_failure`,
+  `crates/mokly-compare/src/git_failures.rs:16` to line 56,
+  `crates/mokly-cli/src/changes_diagnostics.rs:35` to line 40, and
+  `crates/mokly-compare/tests/engine_support/mod.rs:192` to line 202, in
+  `prepared_graph`, which `prepare` calls at line 180.
 - **Reason:** The code is older than the branch that found it, and the fix
   changes a diagnostic that a protocol page specifies.
 
@@ -26,78 +27,83 @@
   - **Conversion failure:** a checkout filter or conversion of a base file
     that fails, reaches its time limit, or passes a byte bound.
 - **Background:**
-  - `GitTree::failed`, at `crates/mokly-compare/src/git_failures.rs:15` to
-    line 55, turns each failed base read into a `SourceError`.
+  - `GitTree::failed`, at `crates/mokly-compare/src/git_failures.rs:16` to
+    line 56, turns each failed base read into a `SourceError`.
   - It turns a conversion failure into `SourceError::Unavailable`, with the
     safe message "base resource {path} is unavailable: {cause}". A conversion
     failure never becomes the stored failure.
   - It turns each other failure into `SourceError::Internal`, which wraps the
     typed Git error. It also keeps that failure as the stored failure.
-  - `SourceError::code`, at `crates/mokly-source-interface/src/error.rs:96` to
+  - `SourceError::code`, at `crates/mokly-source-interface/src/error.rs:97` to
     line 114, returns "unknown" for each error that is not `Io`.
-  - The config loader, `Loader::load`, formats the path and that code as a `config-invalid`
-    issue, at `crates/mokly-catalogue/src/config.rs:47` to line 53 and line
-    57 to line 63. So a failed base read gives "mokly.config.json: unknown".
+  - The config loader, `Loader::load`, passes each failed read at
+    `crates/mokly-catalogue/src/config.rs:57` and line 61 to
+    `source_failure`, at line 176 to line 182. It formats the path and that
+    code as a `config-invalid` issue. So a failed base read gives
+    "mokly.config.json: unknown".
   - The issue holds only that text, so its cause is lost.
   - More catalogue callers build the same text from `code()`:
-    - `project` at `config.rs:156-172` runs in each base load. It receives base Git failures.
-    - `validate_inputs` at `config_inputs.rs:157-162` and `confined`, through `confined_at` at `:211-215`, receive base Git failures only when
+    - `project` at `config.rs:154`, with the code at line 169, runs in each base load. It receives base Git failures.
+    - `validate_inputs` at `config_inputs.rs:43`, with the code at line 164, and `confined`, through `confined_at` at `:201`, with the code at line 225, receive base Git failures only when
       the base configuration has a setting that they check.
     - The first checks `watch.rules[].paths`. The second checks `renderer`,
       `moduleResolution.packageRoots`, and each local path of a `stylesheets`
       rule. A local path is not a URL and does not start with `$`.
-    - The error arm of `configuration_alias` at `config_paths.rs:206-212` receives no base read. `GitTree::project` returns
+    - The error arm of `configuration_alias` at `config_paths.rs:228-230` receives no base read. `GitTree::project` returns
       its input path unchanged, so `configuration_alias` returns at
-      `config_paths.rs:195-197` before any read.
-    - `find` at `config.rs:132` runs only without an explicit file. The base `loader.load` call in
-      `crates/mokly-cli/src/changes_base_sources.rs:101` passes one, so only the test
+      `config_paths.rs:217-219` before any read.
+    - `find` at `config.rs:136`, with its failed read at line 145, runs only without an explicit file. The base `loader.load` call in
+      `crates/mokly-cli/src/changes_base_sources.rs:102` passes one, so only the test
       fixture below reaches it.
-    - `crates/mokly-catalogue/src/discovery_walk.rs:90` and `:124` handle
+    - `crates/mokly-catalogue/src/discovery_walk.rs:90` and `:120` handle
       directory and file lookup failures.
-      `crates/mokly-catalogue/src/discovery_folders.rs:120` handles a
+      `crates/mokly-catalogue/src/discovery_folders.rs:122` handles a
       `_folder.json` read failure. Each can receive a base Git failure.
-    - `preparation.rs:126` and `:171` run in the base preparation. They
+    - `preparation.rs:128` and `:170` run in the base preparation. They
       receive base Git failures.
-    - `discovery.rs:114` reads only an output path. The base `discovery.discover` call at
-      `changes_base_sources.rs:126` passes none, so it receives no Git failure.
+    - `discovery.rs:116` reads only an output path. The base `discovery.discover` call at
+      `changes_base_sources.rs:127` passes none, so it receives no Git failure.
   - In a build, `crates/mokly-compare/src/base_classification.rs:134-145`
     reports the stored failure before the catalogue error. A genuine Git
     failure then fails the command as `git-failed`, with its cause.
   - A conversion failure is not the stored failure. In `build` and
-    `publish`, `crates/mokly-cli/src/changes_policy.rs:20` to line 25 then
+    `publish`, `crates/mokly-cli/src/changes_policy.rs:22` to line 27 then
     makes Changes unavailable with the reason "base validation failed".
-  - `crates/mokly-cli/src/changes_diagnostics.rs:31` to line 36 builds the
-    detail, and `crates/mokly-cli/src/changes_output.rs:139` to line 146
-    prints it: "base {commit}: [mokly/config-invalid] mokly.config.json:
+  - `crates/mokly-cli/src/changes_diagnostics.rs:35` to line 40 builds the
+    detail, and `diagnostics` at `crates/mokly-cli/src/changes_output.rs:132`
+    to line 165 prints it, with the detail line at line 149 to line 155: "base {commit}: [mokly/config-invalid] mokly.config.json:
     unknown". The safe conversion message is lost.
   - `build` and `publish` print that detail line with no hint, at
-    `changes_output.rs:126` to line 155. This follows
+    `changes_output.rs:132` to line 165. This follows
     `docs/protocol/mokly-base-preparation.md:108-110`
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "Internal failures remain comparison failures."), which makes
     base diagnostics detail lines.
   - Serve prints the same failure as a `review-invalid` error block, at
-    `crates/mokly-cli/src/serve_changes.rs:222` to line 235. Its detail holds
+    `crates/mokly-cli/src/serve_changes.rs:223` to line 236. Its detail holds
     the same "unknown" text.
   - In rich mode, that block ends with the hint "Fix the reported comparison
     input and retry.", the hint of `Code::ReviewInvalid` at
-    `crates/mokly-cli/src/codes.rs:112`.
+    `crates/mokly-cli/src/codes.rs:117`.
   - Serve rich mode also prints a `! Changes unavailable` line with that
-    detail, at `crates/mokly-cli/src/serve_output.rs:204` to line 212.
+    detail, through `changes_unavailable` at
+    `crates/mokly-cli/src/serve_output.rs:228` to line 237.
   - Serve gives no "base validation failed" reason. Only
     `crates/mokly-cli/src/build_changes.rs:79` and `:132` reach
     `changes_policy::unavailable`, through `changes_diagnostics::unavailable`,
-    which calls it at `crates/mokly-cli/src/changes_diagnostics.rs:94`.
+    which calls it at `crates/mokly-cli/src/changes_diagnostics.rs:98`.
   - That path shows no `base-conversion` warning, because
-    `base_classification.rs:230-233` adds those warnings only to a successful
+    `base_classification.rs:243-245` adds those warnings only to a successful
     result.
-  - `crates/mokly-cli/src/build_output.rs:216-222` prints a
+  - `crates/mokly-cli/src/build_output.rs:212-218` prints a
     `config-invalid` issue of the head build. Head reads use the working tree,
     so no base read reaches that output.
-  - The test fixture at `crates/mokly-compare/tests/engine_support/mod.rs:176`
-    to line 178, in `prepare`, loads a base `GitTree` without its stored
+  - The test fixture `prepared_graph`, at
+    `crates/mokly-compare/tests/engine_support/mod.rs:192` to line 202, which
+    `prepare` calls at line 180, loads a base `GitTree` without its stored
     failure. So a Git failure in a compare test shows only "unknown".
-  - The macOS CI of commit `3960484b` showed this in the test
+  - The macOS CI of commit `3960484b`, which is not in the local repository
+    at `4c31c0cb8`, showed this in the test
     `referenced_resource_edits_stay_ready_and_missing_targets_fail`. Its log
     held this error:
 
@@ -163,7 +169,7 @@
     its code.
     - In `build` and `publish`, the base path then reports a conversion
       failure as "base resource unavailable", with its safe message.
-    - `changes_policy.rs:17` to line 19 already gives that reason to a typed
+    - `changes_policy.rs:19` to line 21 already gives that reason to a typed
       conversion error. Serve never uses that reason policy.
     - A compare test then shows the Git cause in its error.
     - It changes the code and the reason that a user sees for a failed
@@ -195,9 +201,16 @@
     `changes_output::diagnostics`, which prints the detail line that loses its
     cause here. A change of the printer for one item must keep the other item
     true.
-  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: a
-    weak link. Its option A changes the message types of `CatalogueError`,
-    which option C here also changes. Plan the two changes together.
+  - `plans/follow-ups/cli-documents-no-minimum-git.md`: a weak link. That
+    item links this one: its options can use the typed cause that option C
+    here keeps for their reason.
+  - `plans/follow-ups/library-texts-still-print-as-input.md`: a weak link,
+    the same type. Since 2026-12-09, `CatalogueError::text` gives the text of
+    each catalogue error as fixed words and input values. Under option C
+    here, the typed `SourceError` inside a catalogue error still prints as
+    one input part, because `mokly-source-interface` does not depend on
+    `mokly-model`. Option D of that item gives `SourceError` its parts.
+    Neither item waits for the other.
 - **Recommendation:** C. It keeps the cause for users and tests, and it
   reports a failed conversion as the base preparation page asks.
 - **Action:** ask the user, because C changes the code and the reason that a

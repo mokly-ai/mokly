@@ -5,15 +5,15 @@
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8`, review round 1, outside the scope of that review.
 - **Location:**
   - `watcher_rescan` in `crates/mokly-cli/src/serve_reporter.rs:85-97`.
-  - `warnings` in `crates/mokly-cli/src/build_output.rs:22-37`.
+  - `warnings` in `crates/mokly-cli/src/build_output.rs:23-38`.
   - `open` in `crates/mokly-cli/src/serve_controls.rs:32-36`, its error branch at `:33-35`, which writes the line of `browser_warning` at `:67-78` when `start_browser` at `:38-65` fails.
   - `Warning::line` in `crates/mokly-cli/src/serve_lifeline.rs:70-89`.
   - `Reported::report` in `crates/mokly-cli/src/bundle_runtime.rs:113`, its prefix at `:118`.
   - `Reported::warning` in `crates/mokly-cli/src/render_store_runtime.rs:136`, its prefix at `:137`.
-  - `ServeDiagnostics::line` in `crates/mokly-cli/src/serve_diagnostics.rs:31-40`, which redacts each diagnostic line and bounds it in rich mode, and `ServeDiagnostics::emit` at `:25-27`, which passes the sidecar text to it as input.
-  - The shared prefix: `Mode::warning_prefix` in `crates/mokly-cli/src/output.rs:25-30`.
+  - `ServeDiagnostics::line` in `crates/mokly-cli/src/serve_diagnostics.rs:33-42`, which redacts each diagnostic line and bounds it in rich mode, and `ServeDiagnostics::emit` at `:27-29`, which maps the parts of a sidecar `MessageText` with `Message::text` and passes the line to it: the sentences of the sidecar host and of a sidecar error are fixed parts, and the text of the sidecar child process is input.
+  - The shared prefix: `Mode::warning_prefix` in `crates/mokly-cli/src/output.rs:25-32`.
   - The drifted line: `Gate::failed` in `crates/mokly-cli/src/serve_gate.rs:204`, its warning at `:217-219`.
-  - The shared helper of the other form: `warning_line` in `crates/mokly-cli/src/output.rs:232-272`.
+  - The shared helper of the other form: `warning_line` in `crates/mokly-cli/src/output.rs:234-274`.
   - The rules: `docs/protocol/mokly-terminal-output.md`, section "Serve Layout", and `docs/protocol/mokly-terminal-cache.md`, the paragraph after the table of cache warnings.
 - **Reason:** One shared helper changes five files outside the diff of that branch, which added only one copy, `Warning::line`.
 
@@ -30,6 +30,7 @@
   - `retained_publication` in `crates/mokly-cli/src/recovery_output.rs:30-51` writes the plain `[mokly/warning]` line of `publish` by hand too. Its rich branch calls `warning_line` and adds a recovery path line.
   - `mokly_cli::output::warning_line` already shares one form, the connect warning form. `connect` uses it. Serve uses it in `crates/mokly-cli/src/serve_output.rs` for `changes_unavailable` at `:228-236`, which writes nothing in plain mode, and for the accept warnings `accept_failure` and `accept_recovery` at `:239-251`. The terminal output page states the accept lines with `!`: "`! Serve cannot accept connections: {reason}. Retrying.`" and "`! Serve can accept connections again.`" So Serve writes two plain forms today, and the pages state both.
   - The copies differ in their redaction. `Warning::line` and `watcher_rescan` write only fixed text and redact nothing. `browser_warning` and `build_output::warnings` redact a message that holds input. `ServeDiagnostics::line` redacts each line that the cache functions and the gate pass to it. The redactor changes only the input parts of a message, so a short secret changes the words of none of these lines.
+  - Cal answered on 2026-12-08 that every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`. So `open` in `serve_controls.rs` starts the browser opener through `start_browser`, which finds it with `programs::find`. A missing opener reaches the same error branch of `open` as a failed start, so the warning form that this item changes covers both.
 - **Problem:** The Serve warning form has no helper for the whole line. Six functions copy the form around the shared prefix, and the lifeline change of 2026-12-08 added one copy. One line, the gate warning, has already drifted to the plain prefix in rich mode. A fix of one copy, such as colour for the rich `!`, misses the others.
 - **Impact if no action:** Each new Serve warning copies the choice again, and the copies can drift apart, as the gate warning did. Tests check each copy on its own.
 - **Root question:** How does each Serve warning get its form from one place?
@@ -46,7 +47,7 @@
   - The drift at `crates/mokly-cli/src/serve_gate.rs:217-219`: the gate warning writes the plain prefix in every mode, while the other Serve warnings write `  !` in rich mode.
   - `warning_line` in `crates/mokly-cli/src/output.rs`, which already shares the connect warning form among its callers.
 - **Related:**
-  - `plans/follow-ups/rich-base-diagnostics-width.md`: the same calls. Its option F stops the cut of every rich error, warning, and diagnostic line, so it changes the `bounded` calls of these copies and of `ServeDiagnostics::emit`.
-  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`. A weak link, the same function: `open` in `serve_controls.rs` now starts the browser opener through `start_browser`, which finds it with `programs::find`. A missing opener reaches the same error branch of `open` as a failed start, so the warning form that this item changes covers both.
+  - `plans/follow-ups/rich-base-diagnostics-width.md`: the same calls. Its option F stops the cut of every rich error, warning, and diagnostic line, so it changes the `bounded` calls of these copies and of `ServeDiagnostics::line`, at `crates/mokly-cli/src/serve_diagnostics.rs:36`.
+  - `plans/follow-ups/serve-rescan-warning-untested.md`: the same function. Its option A adds the first test of `watcher_rescan`, which option A here moves onto the shared helper. That test then checks the bytes that A here must keep.
 - **Recommendation:** A. It removes the four line copies at the lowest cost, and it keeps each output byte and each caller of `warning_line`.
 - **Action:** fix after merge, apply A, because it keeps every output byte, so no requirement changes and no condition of the decision test holds, and it changes five files outside the diff of the branch that found it.

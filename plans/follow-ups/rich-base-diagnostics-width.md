@@ -167,6 +167,12 @@
   - `plans/follow-ups/base-read-cause-unknown.md`: the same printer, which
     prints the detail line that loses its cause in that item. A change of the
     printer for one item must keep the other item true.
+  - `plans/follow-ups/serve-diagnostic-location-lines.md`: a weak link. F
+    here removes the rich width bound of each line, which that item keeps for
+    each watched row. A change for one item must keep the other item true.
+  - `plans/follow-ups/serve-warning-form-written-by-hand.md`: the same calls.
+    F here changes the `bounded` calls of the Serve warning copies that
+    option A of that item moves into one helper.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

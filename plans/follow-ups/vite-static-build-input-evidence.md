@@ -189,6 +189,10 @@
   `plans/follow-ups/static-evidence-callback-boundary.md` records a related
   gap of the evidence check.
 - **Related:**
+  - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: a weak link,
+    the same digest of each matched `rebuild` rule file, at
+    `crates/mokly-graph/src/watch_rules.rs:31`. Its option A adds a
+    cancellation check before that digest. Neither item waits for the other.
   - `plans/follow-ups/vite-outside-env-directory.md`: work that waits for the
     answer. If that item admits env files outside the repository, the rule
     here must say whether they take part. `capture` cannot hold them. D

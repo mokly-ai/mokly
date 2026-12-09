@@ -348,14 +348,14 @@ the status line, and the machine builds one milestone at a time.
       of each sentence for its runtime diagnostic.
 - [x] Move the CLI sinks and `serve_gate.rs`.
 - [x] Add the short-secret tests of a host sentence and a sidecar error.
-- [ ] Narrow the status line of `docs/protocol/mokly-upload.md` to the texts
+- [x] Narrow the status line of `docs/protocol/mokly-upload.md` to the texts
       that still print as input, and link the follow-up items that own them.
 
 ## Milestone 10: Follow-up items and READMEs
 
 Depends on: 9
 
-- [ ] Delete the item `library-diagnostics-reach-terminal-as-flat-text.md`,
+- [x] Delete the item `library-diagnostics-reach-terminal-as-flat-text.md`,
       and update each item that links it or that this change makes wrong:
       `list-diagnostic-authored-line-feeds.md`,
       `serve-diagnostic-location-lines.md`, `css-root-route-diagnostic.md`,
@@ -363,10 +363,10 @@ Depends on: 9
       `viewer-hint-has-three-copies.md`,
       `connect-bundled-serve-line-redacts-own-version.md` and
       `base-read-cause-unknown.md`.
-- [ ] Add the follow-up item of the texts that stay one input part. Add the
+- [x] Add the follow-up item of the texts that stay one input part. Add the
       item of question 590 while it waits for Cal.
-- [ ] Run the fresh check of the new and rewritten items.
-- [ ] Update the READMEs of the changed crates.
+- [x] Run the fresh check of the new and rewritten items.
+- [x] Update the READMEs of the changed crates.
 
 ## Milestone 11: Verification, commit, review, and pull request
 

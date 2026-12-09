@@ -8,15 +8,20 @@
   `plans/follow-ups/renderer-route-folder-path.md`.
   The primary orchestrator asked to record it, because `main` has the same
   gap.
-- **Location:** The line numbers are those of the working tree of the
-  branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
-  - `crates/mokly-render/src/failures.rs:20-61`, `RenderError::diagnostic`.
-    Lines 23-28 map only `CssError::Runtime`, `CssError::Transform`, and
-    `CssError::Asset`. Line 55 returns `None` for every other error.
-  - `crates/mokly-css/src/error.rs:23-30`, `CssError::RootRoute`, with its
-    message at line 25. Lines 31-52 hold `CssError::Import` and
-    `CssError::WorkspaceImport`, which also have no arm.
-  - `crates/mokly-css/src/compiler.rs:64-68`, `Compiler::prepare`, which
+- **Location:** The line numbers are those of the branch
+  `calummoore/mokly-connect-580-a-structured-7nau` at `4c31c0cb8`, on
+  2026-12-09.
+  - `crates/mokly-render/src/failures.rs:27-87`, `RenderError::diagnostic`.
+    Lines 36-41 map only `CssError::Runtime`, `CssError::Transform`, and
+    `CssError::Asset`. Line 81 returns `None` for every other error.
+  - `crates/mokly-css/src/error.rs:33-36`, `CssError::RootRoute`. Lines 38-52
+    hold `CssError::Import` and `CssError::WorkspaceImport`, which also have
+    no arm. `CssError::text` at lines 121-155 writes the text of each
+    variant once, as fixed words and input values, and `Display` prints its
+    joined text. Lines 129-134 hold the root route message, and
+    `unresolved_import` at line 185 holds the shared start of the two import
+    messages.
+  - `crates/mokly-css/src/compiler.rs:66-70`, `Compiler::prepare`, which
     returns `CssError::RootRoute`. `portable` and `portable_segment` in
     `crates/mokly-css/src/paths.rs` hold the segment check.
   - The places that wrap the error in `RenderError::Css`:
@@ -37,17 +42,18 @@
       `local_input_digest`. Line 214 calls `module_styles::prepare`, which
       calls `prepare_roots` at `crates/mokly-render/src/module_styles.rs:65`.
     - `crates/mokly-render/src/postcss.rs:97-101`, in the PostCSS step.
-  - `crates/mokly-catalogue/src/error.rs:38` and `:46`, the wrapper texts, and
-    `crates/mokly-cli/src/build_output.rs:231-233`, which prints the wrapped
+  - `crates/mokly-catalogue/src/error.rs:75` and `:94`, the wrapper texts, and
+    `crates/mokly-cli/src/build_output.rs:226-230`, which prints the wrapped
     text.
-  - `crates/mokly-cli/src/render_errors.rs:232-267`, `css`, a second copy of
-    each `CssError` message text. Lines 259-262 hold the copy of the root
-    route message.
+  - `crates/mokly-cli/src/render_errors.rs:253-267`, `css`, which prints the
+    text of a `CssError`. For `RootRoute`, `Import`, `WorkspaceImport`, and
+    `PostcssUnavailable`, lines 259-265 print the text of `CssError::text`
+    without its leading tag. The CLI holds no copy of these messages.
   - The Changes outcome of an internal error:
-    - `crates/mokly-cli/src/changes_policy.rs:22` and `:62` give an internal
-      catalogue error and an internal graph error no outcome. Line 67 names
-      the variant for the graph step.
-    - The `?` at `crates/mokly-cli/src/changes_diagnostics.rs:94` then returns
+    - `crates/mokly-cli/src/changes_policy.rs:24` and `:64` give an internal
+      catalogue error and an internal graph error no outcome. Line 68 gives
+      an internal stylesheet error of the graph step no outcome.
+    - The `?` at `crates/mokly-cli/src/changes_diagnostics.rs:98` then returns
       `None`, and `crates/mokly-cli/src/build_changes.rs:132-136` fails the
       build with
       `BuildError::Comparison`.
@@ -65,8 +71,8 @@
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "Historical runtime failures keep typed diagnostic codes ..."), the Changes
     outcome of a base failure.
-  - Test homes: `tests/static_imported_assets.test.ts:210-221` checks the
-    terminal text of a similar route failure for a file name with a space.
+  - Test homes: the test at `tests/static_imported_assets.test.ts:203-227`
+    checks, at lines 223-226, the exact terminal text of a similar route failure for a file name with a space.
     `crates/mokly-cli/src/_tests_/changes_policy_tests.rs` checks Changes
     outcomes.
 - **Reason:** The gap is on `main` from before the Storybook branch, it is a
@@ -128,7 +134,7 @@
     and the terminal then prints the catalogued text. An error without a
     diagnostic becomes an internal error.
   - The `mokly-graph` crate reports its own CSS failures as `GraphError::Css`,
-    and `crates/mokly-cli/src/render_errors.rs:232-267` prints them correctly.
+    and `crates/mokly-cli/src/render_errors.rs:253-267` prints them correctly.
     The test `hash_in_module_path_keeps_its_stylesheet_root_and_reports_route_error`
     in `crates/mokly-render/src/_tests_/graph_tests.rs:26` covers only that
     path. It calls the graph step directly and skips the describe step.
@@ -158,8 +164,9 @@
     `CssError::Internal`. No run reproduced these cases.
   - `main` has the same gap. Check it with
     `git show origin/main:crates/mokly-render/src/failures.rs`. On `main`,
-    the describe step bundles the roots in `class_maps` of
-    `crates/mokly-render/src/bundle.rs`.
+    the describe step is `prepare` at
+    `crates/mokly-render/src/bundle_styles.rs:137`, which bundles the roots
+    through its call of `class_maps` at line 189.
   - The renderer route of a later folder graph first showed this gap for a
     Storybook folder path, such as `packages/@acme/ui/.storybook`. On
     2026-12-01 the user chose to escape each folder segment of that route
@@ -181,10 +188,10 @@
     returns a runtime diagnostic with the category `RuntimeCode::Build` and
     the catalogued text. Add regression tests for the terminal text in the
     describe step and the graph step, and for the Changes outcome of a base
-    failure. Cost: the arm adds a third copy of the root route text, beside
-    `crates/mokly-css/src/error.rs:25` and
-    `crates/mokly-cli/src/render_errors.rs:259-262`. `CssError::Import` and
-    `CssError::WorkspaceImport` keep the gap. Effort: Small.
+    failure. Cost: the arm adds a second copy of the root route words, beside
+    `CssError::text` at `crates/mokly-css/src/error.rs:129-134`.
+    `CssError::Import` and `CssError::WorkspaceImport` keep the gap. Effort:
+    Small.
   - **B.** Add one method in `crates/mokly-css/src/error.rs`, such as
     `CssError::diagnostic`, that returns an optional runtime diagnostic:
     - It matches every variant, with no catch-all arm. So a new variant must
@@ -193,29 +200,31 @@
       `WorkspaceImport`, `Asset`, and `Transform` return `RuntimeCode::Build`
       and the catalogued text. `Internal` and `PostcssUnavailable` return
       `None`, because they have no catalogued row.
-    - Private text functions write the texts of `RootRoute`, `Import`, and
-      `WorkspaceImport` once. The `#[error]` attributes and the method call
-      them. `RenderError::Dependency` already uses this form: its `#[error]`
-      at `crates/mokly-render/src/error.rs:67` and its arm at
-      `crates/mokly-render/src/failures.rs:43` both call
-      `DependencyReason::message`.
+    - `CssError::text` at `crates/mokly-css/src/error.rs:121-155` already
+      writes the words of each message once, as a `MessageText` of fixed
+      words and input values, and `Display` prints its joined text. The
+      method takes each catalogued message from the same code without the
+      crate tag, for example from a private function that `text` and the
+      method share. `RenderError::Dependency` already uses this form: its
+      `#[error]` at `crates/mokly-render/src/error.rs:75-78` and its arm at
+      `crates/mokly-render/src/failures.rs:61-66` both call
+      `DependencyFailure::message`.
     - The `Self::Css` arms of `RenderError::diagnostic` call the method. So
       the describe step, the graph step, and the PostCSS step all report the
       catalogued text.
-    - `css` in `crates/mokly-cli/src/render_errors.rs` uses the method too.
-      It keeps its own text only for `Internal` and `PostcssUnavailable`.
-      Its copy of each catalogued text goes.
+    - `css` in `crates/mokly-cli/src/render_errors.rs:253-267` holds no copy
+      of a catalogued text. It prints the text of `CssError::text` without
+      its leading tag. It can stay, or print the diagnostic of the method
+      for the catalogued variants.
     - Add regression tests for a root route failure in the describe step and
       the graph step, for a missing `@import`, and for the Changes outcome of
       a base failure. Each terminal test checks the exact line, as
-      `tests/static_imported_assets.test.ts:210-221` does.
-    - Cost: `css` now prints each catalogued text as fixed parts of a
-      `Message`, with only the path, the stylesheet, the specifier and the
-      package as input parts. B replaces them with one diagnostic text, which
-      reaches the CLI as one input part. So a short secret, such as the
-      connect code `e`, changes the words of these texts again. The redactor
-      hides each secret only in input, as the section "Token Exposure" of
-      `docs/protocol/mokly-upload.md` says.
+      `tests/static_imported_assets.test.ts:223-226` does.
+    - The runtime diagnostic holds its message as a `MessageText`, so the
+      words of each catalogued text stay fixed parts. Only the path, the
+      stylesheet, the specifier, and the package are input. A short secret,
+      such as the connect code `e`, does not change the words.
+    - Cost: one more method, which each new variant of `CssError` must fill.
     - Effort: Small.
 - **Left out:**
   - Change nothing: `docs/protocol/mokly-imported-styles.md:95-101`
@@ -237,8 +246,8 @@
 - **Previous examples:** Commit `c345aa04a` of 2026-11-27 added
   `CssError::WorkspaceImport`. The exhaustive matches made it add the text
   copy in `crates/mokly-cli/src/render_errors.rs` and the Changes outcome in
-  `crates/mokly-cli/src/changes_policy.rs`. The catch-all arm at
-  `crates/mokly-render/src/failures.rs:55` let it skip
+  `crates/mokly-cli/src/changes_policy.rs`. The catch-all arm, now at
+  `crates/mokly-render/src/failures.rs:81`, let it skip
   `RenderError::diagnostic`. The `RootRoute` gap dates from commit
   `d935e6a66` of 2026-10-25, which rebuilt the backend in Rust.
 - **Related:**
@@ -246,24 +255,19 @@
     options B and D give every source path a route, so a root module could
     no longer fail the portable segment rule. Its answer can remove the root
     route failure. B here still covers the missing `@import` case.
-  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`:
-    the same function, `css` in `crates/mokly-cli/src/render_errors.rs`. That
-    item asks how the text of a producing crate keeps its fixed words when a
-    short secret is redacted. Its option C keeps the CLI's fixed copies, which
-    B here removes, and its option A gives the texts of `mokly-css` fixed
-    parts, which removes the cost of B. The answer to that item can change
-    the step of B that removes the copies in `css`.
+  - `plans/follow-ups/library-texts-still-print-as-input.md`: a weak link,
+    the same wrapped text. That item keeps the text of a boxed adapter
+    failure, such as `runtime adapter failed: [mokly-render] ...` in the
+    Problem here, as one input part. B here gives these stylesheet failures
+    a runtime diagnostic, so they no longer reach the terminal through that
+    boxed failure. Neither item waits for the other.
   - `plans/follow-ups/dot-route-loses-extension.md`: the same code. Both
     items read the route check of `Compiler::prepare`, at
-    `crates/mokly-css/src/compiler.rs:56-68`. Its option C changes the route
+    `crates/mokly-css/src/compiler.rs:53-70`. Its option C changes the route
     form that this check tests, and B here changes how a failure of the
     check reaches the terminal. Neither item waits for the other.
 - **Recommendation:** B. It fixes each catalogued stylesheet failure of the
   `mokly-render` crate and leaves one copy of each text.
 - **Action:** fix after merge, apply B, because the gap predates the
   Storybook branch on `main`, and a rare product bug of Medium severity
-  waits for a separate branch. Until the user answers
-  `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`,
-  skip the step of B that removes the copies in `css` of
-  `crates/mokly-cli/src/render_errors.rs`, so that a short secret does not
-  change the words of these texts again.
+  waits for a separate branch.

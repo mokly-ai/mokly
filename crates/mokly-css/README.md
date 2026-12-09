@@ -253,7 +253,9 @@ also fails when that exception no longer differs.
   `ReferenceCache` and `MemoryReferenceCache`, the byte-bounded cache of
   reference scans.
 - [`src/error.rs`](./src/error.rs) defines `CssError`, the typed stylesheet
-  failure with authored diagnostics.
+  failure with authored diagnostics. `CssError::text` gives its text as a
+  `MessageText` of `mokly-model`, with Mokly's words as fixed parts and each
+  value as an input part, and its `Display` prints the joined text.
 
 ### Related Docs
 

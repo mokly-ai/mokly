@@ -1,6 +1,6 @@
 # Catalogue Upload v3
 
-Status: Mokly's own words inside the message of a diagnostic or an error that another part of Mokly writes still print as input, so a secret can change them. [Milestone 9 of the library message plan](../../plans/library-message-parts.md#milestone-9-sidecar-host-sentences-and-errors) completes this behaviour.
+Status: Mokly's own words still print as input, so a secret can change them, in three cases. A warning that Serve restores from its render store holds its message as input, which the [restored warnings item](../../plans/follow-ups/restored-warnings-lose-fixed-words.md) owns. The bundled `serve` status line of `connect` prints Mokly's own version as input, which the [bundled serve line item](../../plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md) owns. Some other Mokly messages are input too, such as a wrapped adapter failure, a failed Git or base source read, a Serve error, or a build cause, which the [remaining texts item](../../plans/follow-ups/library-texts-still-print-as-input.md) owns.
 
 ## Boundary
 

@@ -8,13 +8,13 @@
   problem outside the scope that its check found in the watch-rules pass.
   Option F is the blocked wider fix of the class, finding 10 of the same
   round.
-- **Location:** `crates/mokly-graph/src/graph.rs:123-201` (the bundle
-  registration loop, which calls `StylesheetTexts::keep` at line 136),
-  `crates/mokly-graph/src/watch_rules.rs:112-160` (the walk of the watch
-  rules in `matches`, with the digest at line 30), `crates/mokly-graph/src/graph.rs:215-216`
+- **Location:** `crates/mokly-graph/src/graph.rs:126-206` (the bundle
+  registration loop, which calls `StylesheetTexts::keep` at line 139),
+  `crates/mokly-graph/src/watch_rules.rs:113-166` (the walk of the watch
+  rules in `matches`, with the digest at line 31), `crates/mokly-graph/src/graph.rs:220-221`
   (the call of that walk), `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`
-  (the check of each root job), `crates/mokly-graph/src/workers.rs:268-280`
-  (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:108-119` (the
+  (the check of each root job), `crates/mokly-graph/src/workers.rs:271-283`
+  (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:110-121` (the
   checks of the source tree), `crates/mokly-graph/src/_tests_/cancellation_tests.rs:132`,
   `crates/mokly-graph/src/_tests_/watch_rules_tests.rs`,
   `crates/mokly-graph/delivery.md:32-34`,
@@ -46,63 +46,63 @@
     path.
 - **Background:**
   - Graph preparation checks cancellation through `check_cancelled`, at
-    `crates/mokly-graph/src/workers.rs:268-280`. That function reads
+    `crates/mokly-graph/src/workers.rs:271-283`. That function reads
     `RenderWorkers::cancelled`. Its comment says: "Stop preparation before
     the next entry or stylesheet starts."
   - `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs` answers
-    that read, at lines 183-185. `build` and `publish` give it the
+    that read, at lines 185-187. `build` and `publish` give it the
     cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:210`.
     Serve gives it the lifetime of a base preparation, at
     `crates/mokly-cli/src/serve_eager_native.rs:166` and
     `crates/mokly-cli/src/serve_changes_native.rs:159`.
   - Preparation checks before each catalogue entry, at
-    `crates/mokly-graph/src/graph.rs:73-74`. Each root job checks before it
+    `crates/mokly-graph/src/graph.rs:76-77`. Each root job checks before it
     bundles its root, at `crates/mokly-graph/src/stylesheet_jobs.rs:15-17`.
     After a failed root, `ThreadWorkers::stylesheets` starts no later root.
   - After the root jobs return, the bundle registration loop at
-    `graph.rs:122-200` takes each bundle in root order, on the preparing
+    `graph.rs:126-206` takes each bundle in root order, on the preparing
     thread. For each root, it hashes each input file and the CSS into the
     stylesheet keys, at `crates/mokly-graph/src/stylesheet_keys.rs:16` and
-    `:69-71`.
-  - The loop then calls `StylesheetTexts::keep`, at line 135. That call
+    `:73-75`.
+  - The loop then calls `StylesheetTexts::keep`, at line 139. That call
     compresses the CSS with `Compression::fast()`, up to the space left in
     the 64 MiB bound, and hashes each text that fits. Then the loop inserts
-    the CSS into the render cache, at lines 136-144. The loop has no
+    the CSS into the render cache, at lines 140-148. The loop has no
     cancellation check.
   - The branch above added the kept text on 2026-12-03. On `origin/main` at
     `1a86f5182`, the same loop had no check either, and it already hashed the
     inputs and the CSS of each root after cancellation. The compression makes
     that work larger.
   - `watch_rules::inputs` runs next in every preparation, at
-    `graph.rs:214-215`. It returns at once when the configuration has no
-    watch rules, at `crates/mokly-graph/src/watch_rules.rs:88-95` and
-    `:33-35`. Otherwise the walk of `matches`, at `watch_rules.rs:112-160`,
+    `graph.rs:220-221`. It returns at once when the configuration has no
+    watch rules, at `crates/mokly-graph/src/watch_rules.rs:89-95` and
+    `:34-36`. Otherwise the walk of `matches`, at `watch_rules.rs:113-166`,
     reads each folder of the source tree from the repository root. It skips
     some folders, such as `node_modules`. `inputs` digests each file that a
-    rebuild or reload rule matches, at line 30. The walk has no cancellation
+    rebuild or reload rule matches, at line 31. The walk has no cancellation
     check either, also on `origin/main`.
   - `watch_rules::rebuild_files`, at `watch_rules.rs:43-60`, runs the same
     walk. Serve calls it after a head preparation, at
     `crates/mokly-cli/src/serve_services.rs:261`. The Vite setup of the
-    sidecar bundles calls it, at `crates/mokly-render/src/bundle_inputs.rs:29-30`.
-    It turns every error into an empty list, at `watch_rules.rs:54-57`.
+    sidecar bundles calls it, at `crates/mokly-render/src/bundle_inputs.rs:30-31`.
+    It turns every error into an empty list, at `watch_rules.rs:55-58`.
   - Each preparation reads through `CancellableTree`, with the cancellation of
     its workers. Its `digest` and `children` check that cancellation, at
-    `crates/mokly-cli/src/cancelled_work.rs:108-119`. So after cancellation,
+    `crates/mokly-cli/src/cancelled_work.rs:110-121`. So after cancellation,
     the walk ends at its next folder read that the source snapshot has not
     cached. That read fails, and the walk returns the error "watch inputs
-    could not be read", at `watch_rules.rs:114-117`.
+    could not be read", at `watch_rules.rs:118-123`.
   - The source snapshot, `SourceSnapshot` in
     `crates/mokly-graph/src/source_snapshot.rs`, keeps each folder list and
     digest that the preparation already read. It answers them with no check.
     A digest that fails after cancellation gives an empty hash, at
-    `watch_rules.rs:30`.
+    `watch_rules.rs:31`.
   - `build` and `publish` still report that error as a cancelled build.
     `pre_installation::settle` turns it into `BuildError::Interrupted`, at
     `crates/mokly-cli/src/pre_installation.rs:19-26`.
-    `crates/mokly-cli/src/build_output.rs:139-143` prints that error as
+    `crates/mokly-cli/src/build_output.rs:135-139` prints that error as
     `build cancelled`.
-  - The next check comes in `planning::documents`, which `graph.rs:224`
+  - The next check comes in `planning::documents`, which `graph.rs:230`
     calls. So a cancelled preparation returns its error only after the loop
     ends and the walk stops.
   - `docs/protocol/mokly-base-preparation.md:193-195`
@@ -121,7 +121,7 @@
     text holds about 12 MB. A cancelled preparation drops that text when it
     returns its error. Nobody measured the walk.
 - **Problem:** When cancellation comes after the last root job has passed its
-  check, the registration loop at `crates/mokly-graph/src/graph.rs:123-201`
+  check, the registration loop at `crates/mokly-graph/src/graph.rs:126-206`
   still compresses, hashes, and caches each root, 632 passes on
   Conductive #709. Neither that loop nor the walk calls `check_cancelled`.
   The walk stops only at its next folder read that the source snapshot has
@@ -139,7 +139,7 @@
       first in each pass. A root that already started its pass finishes it.
     - Pass the workers into `watch_rules::inputs`. Give `matches` a
       cancellation check as a closure. Call it before each folder read, at
-      `watch_rules.rs:114`, and before each `record` call, at line 158. The
+      `watch_rules.rs:115`, and before each `record` call, at line 164. The
       digest of `inputs` runs inside `record`.
     - `inputs` passes `check_cancelled` with its workers. `rebuild_files`
       passes a check that never fails. So its two callers and its test, at
@@ -266,7 +266,7 @@
     item waits for the other.
   - `plans/follow-ups/indexed-results-helper.md`: the same root jobs. Its
     option C moves `ThreadWorkers::stylesheets`, at
-    `crates/mokly-graph/src/workers.rs:231-256`, onto a helper with its own
+    `crates/mokly-graph/src/workers.rs:234-259`, onto a helper with its own
     cancellation skip. Options D and E here change the same root jobs and
     their scheduler. Neither item waits for the other.
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: option E
@@ -283,7 +283,7 @@
     `compress_within`, at `:99-107`. Option B here adds a check to the same two
     functions. Neither item waits for the other.
   - `plans/follow-ups/vite-static-build-input-evidence.md`: a weak link, the
-    same digest of each matched file, at `watch_rules.rs:30`. That item says
+    same digest of each matched file, at `watch_rules.rs:31`. That item says
     that a static build can miss an edit of a `rebuild` rule file between the
     Vite compile and that digest. A here adds a check before the same digest.
     Neither item waits for the other.

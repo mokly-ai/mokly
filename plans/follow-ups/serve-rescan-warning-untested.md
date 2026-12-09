@@ -23,6 +23,6 @@
 - **Left out:** A test of every warning writer of the CLI in one place. It is a test for the class, which only the user approves.
 - **Wider fix:** None. The warning prefix already has one home in `crates/mokly-cli/src/output.rs`, and the `testing` skill already asks for a test of each line at the lowest level.
 - **Previous examples:** The render store warnings of `crates/mokly-cli/src/render_store_runtime.rs` had no test until the review of the branch `calummoore/mokly-connect-544-f-terminal-message-npqp` added one, together with the shared warning prefix.
-- **Related:** `plans/follow-ups/serve-diagnostic-location-lines.md`: a weak link. Its fix changes another printer of `ServeLines` in the same file, `crates/mokly-cli/src/serve_reporter.rs`, and the same test file can hold both tests.
+- **Related:** `plans/follow-ups/serve-warning-form-written-by-hand.md`: the same function. Its option A moves `watcher_rescan` onto a shared warning helper, and the test of A here then checks that the helper keeps the bytes. `plans/follow-ups/serve-diagnostic-location-lines.md`: a weak link. Its fix changes another printer of `ServeLines` in the same file, `crates/mokly-cli/src/serve_reporter.rs`, and the same test file can hold both tests.
 - **Recommendation:** A. It checks both lines at the lowest level in a few lines, and B costs more for the same check.
 - **Action:** fix after merge, apply A, because the line is outside the lines that the branch changed, and the fix costs the same after the merge.

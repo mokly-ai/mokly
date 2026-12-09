@@ -711,7 +711,11 @@ changed.
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
   comment proves that its text holds no input, such as `MoklyVersion` for
   `VERSION`. An input part holds every
-  other text. `Redactor::redact` hides each secret occurrence that overlaps an
+  other text. `Message::text` and `Message::text_with` in
+  [`src/redaction/message_text.rs`](./src/redaction/message_text.rs) add the
+  `MessageText` of a diagnostic or an error that another Mokly crate writes:
+  each fixed part as fixed copy, with `Message::line_feed` for each of its
+  line feeds, and each input part as input. `Redactor::redact` hides each secret occurrence that overlaps an
   input part, in one pass over the original text, escapes the control
   characters of input, and returns `SafeText`. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
@@ -728,6 +732,12 @@ changed.
   [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
   newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
   which print the code labels and the warning subject kinds of other crates.
+- [`src/tag_prefixes.rs`](./src/tag_prefixes.rs) holds the rule that leaves
+  the implementation tags of Mokly's crates, such as
+  `[mokly-catalogue/config-missing] `, out of a terminal line.
+  `without_prefixes` applies it to the parts of a `MessageText`, and
+  `without_leading_tag` drops only the tag at the start of a producer's
+  text, so each value keeps its bytes.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

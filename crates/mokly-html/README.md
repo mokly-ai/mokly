@@ -309,6 +309,10 @@ aligned byte must equal its source byte or be an LF from a CR.
   hold the final Markdown allowlist and the URL policy of composed documents.
 - [`src/error.rs`](./src/error.rs) defines `HtmlError`, the typed composition
   failure with its authoring diagnostics.
+  [`src/error_text.rs`](./src/error_text.rs) gives `HtmlError::text` and the
+  text of its internal error as a `MessageText` of `mokly-model`: the crate
+  tag and Mokly's words are fixed parts, and each value is an input part.
+  Their `Display` prints the joined text.
 
 ### Related Docs
 
