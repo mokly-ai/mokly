@@ -4262,6 +4262,55 @@ the complete branch.
   element map route of Serve among the writers of usage. Reason: the route
   renders through `GraphDocuments::render` and runs no probe check, so the
   fix of that item after the merge must cover it too.
+- Design call (2026-12-09), round 6 of the review: commit `1327763c2`, the
+  fix of round 5, moved the element map rules that the frame and the viewer
+  both apply into `packages/model/src/catalogue/element_map.ts`. The file
+  holds the element limit `MAX_ELEMENT_COUNT`, the tag digest `tagDigest`,
+  the checksum step `extendTagChecksum` with its start value
+  `FNV1A_OFFSET_BASIS`, and the region key form `isRegionKey`. The root entry
+  of `@mokly/model` exports the five names. The checksum of the probe and its
+  element number checks import the checksum steps and the limit. The map
+  reader of the viewer imports all five. Reason: one home for each element map
+  rule that the frame and the viewer apply, under the decision of the section
+  "Package Boundary" of `docs/protocol/mokly-model-package.md`. This replaces
+  the call in the first TODO of Milestone 7: "The model package keeps only the
+  generated map types, because it holds only the rules that the frame package
+  and the viewer share."
+- Design call (2026-12-09), round 6 of the review: a correction of the
+  dependency record of the `serde_json` feature `float_roundtrip`, the record
+  of 2026-12-09 below the TODO of item 111 in Milestone 25. It replaces two
+  labels of that record:
+  - **Dependency:** `serde_json`, a crate, with the range `^1.0.154` of
+    `crates/mokly-model/Cargo.toml`, where the manifest says `1.0.154`. The
+    workspace `Cargo.lock` holds 1.0.157 since commit `45632e917` of #751, of
+    2026-12-07. The change turns on its feature `float_roundtrip` in
+    `mokly-model`.
+  - **Signals:** checked on crates.io and in the RustSec advisory database on
+    2026-12-09. The latest release is 1.0.157, of 2026-12-07, and the lock
+    holds it. The last commit of `serde-rs/json`, `fb0e0849a`, is of
+    2026-12-07. David Tolnay and the publish team of `serde-rs` own the crate.
+    It has about 1.79 billion downloads, and about 509 million in the last 90
+    days. RustSec has three advisories for `serde_json`. RUSTSEC-2026-0649: a
+    `RawValue` read from a `Map` skips the JSON check. RUSTSEC-2026-0650: a
+    `Value` parse of a crafted `RawValue` input can overflow the stack. Both
+    have a fix in 1.0.157. RUSTSEC-2026-0659: a map with a `bool` key can give
+    an error message that is not UTF-8. It has a fix in 1.0.156. All three
+    affect 1.0.154, and none affects 1.0.157. #751 moved the lock from
+    1.0.154 to 1.0.157 for the first two. The repository suite of the gate
+    audits the lock with `npm run dependencies:check:rust`
+    (`xtask/src/check/commands.rs:127` and
+    `scripts/verification/rust-audit.mjs`). The feature adds no package.
+
+  The six other labels stay, because they hold in 1.0.157. The float parse of
+  the default path and of the `float_roundtrip` path is the same in both
+  releases. The manifest of 1.0.157 has `float_roundtrip = []`, the same
+  sentence on the 2x cost, and `MIT OR Apache-2.0`. Reason: the record copied
+  1.0.154 from the round 5 check of its finding, which read the 1.0.154
+  source in the Cargo registry, but #751 had moved the lock to 1.0.157 on
+  2026-12-07. Its Signals label also gave none of the signals of the
+  template. The record sits below a checked TODO of a completed milestone,
+  which is history, so this call corrects it here, and the words of the
+  record stay.
 
 ### Size and cost
 
@@ -4631,6 +4680,9 @@ also checks a frame whose page changed while no check was due.
       package and the viewer share. The reader follows the format and the
       rules of Milestone 25. It passes the shared corpus with the result that
       Milestone 25 records for each case. The format and the rules are these:
+      Note of 2026-12-09: the call on the element map rules in
+      [Design calls of Milestone 12](#design-calls-of-milestone-12) replaced
+      the sentence on the model package.
       Branch: `calummoore/element-inspection-element-selection-m7-310o`.
   - [x] the tag checksum of one fixed-width digest for each distinct tag
         Branch: `calummoore/element-inspection-element-selection-m7-310o`.
