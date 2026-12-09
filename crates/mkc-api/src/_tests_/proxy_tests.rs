@@ -44,6 +44,7 @@ async fn rate_limit_boundary_receives_only_the_verified_client() {
             },
             dispatcher: Arc::new(ApiDispatcher {
                 preview_hash_slots: Default::default(),
+                connect: Arc::new(Unimock::new(())),
                 builds: Arc::new(Unimock::new(())),
                 agent_sessions: Arc::new(Unimock::new(())),
                 pull_requests: None,
@@ -58,6 +59,7 @@ async fn rate_limit_boundary_receives_only_the_verified_client() {
             }),
             upload: Arc::new(Unimock::new(())),
             live: Arc::new(Unimock::new(())),
+            link: Arc::new(Unimock::new(())),
             origins: AdmittedOrigins::new("https://app.example.com".into(), false),
             billing_configured: false,
         }

@@ -57,10 +57,10 @@ function rendererStyleProject(folders: string[]) {
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      renderer,
-      roots: folders.map((folder) => ({
-        dir: `${folder}/specs`,
+      compiler: "vite",
+      parts: folders.map((folder) => ({
+        renderer,
+        roots: [{ dir: `${folder}/specs` }],
         storybook: `${folder}/.storybook`,
       })),
       review: { base: "fixture-base" },
@@ -124,10 +124,10 @@ export function rendererRouteFiles(
   const files: Record<string, string> = {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      renderer,
-      roots: entries.map(([name, storybook]) => ({
-        dir: `specs/${name}`,
+      compiler: "vite",
+      parts: entries.map(([name, storybook]) => ({
+        renderer,
+        roots: [{ dir: `specs/${name}` }],
         storybook,
       })),
     }),
@@ -151,15 +151,11 @@ export async function replayRendererClasses(
   const params = bundleParams({
     vite: true,
     sourceRoot: root,
-    renderer,
+    parts: folders.map((storybook) => ({ renderer, storybook })),
     entryFiles: [webScreen, uiScreen],
     storiesFiles: [webStory, uiStory],
-    storybookFolders: { [webStory]: folders[0]!, [uiStory]: folders[1]! },
-    viteInputs: {
-      storybookFolders: folders,
-      entryFolders: { [webScreen]: folders[0]!, [uiScreen]: folders[1]! },
-      rebuildFiles: [],
-    },
+    fileParts: { [webScreen]: 0, [webStory]: 0, [uiScreen]: 1, [uiStory]: 1 },
+    viteInputs: { rebuildFiles: [] },
   });
   const worker = await viteFixtureWorker(context, root);
   const { generation, compiled, modules } =
@@ -170,7 +166,7 @@ export async function replayRendererClasses(
       "transformViteCss",
       {
         setup: { ...params, entryFiles: [], storiesFiles: [] },
-        storybookFolder: folder,
+        owner: { kind: "graph", name: folder },
         stylesheet: rendererModule,
         file: path.join(root, rendererModule),
       },

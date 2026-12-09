@@ -32,6 +32,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: options that conflict. Its leak rule ends a leaked value at its owner first, and a revocation of the Developer ID certificate stops every shipped macOS app, so that rule must keep this case apart.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link. Its option F can sign the `mokly` binaries with the same Developer ID certificate, so a rotation of that certificate also reaches them.
 - **Recommendation:** A. Apple's page confirms that apps signed with a valid certificate keep running after it expires, and that revocation stops them. B also covers a compromised key. The user has chosen neither.
 - **Action:** ask the user, because condition 1 holds: A changes the rotation step in force at `docs/ops/secrets.md:219`, and the source waits for the user's approval.
 

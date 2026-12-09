@@ -20,6 +20,7 @@ use tokio::net::TcpListener;
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::check_runtime::CheckDelivery;
+use crate::connect::link::LinkListener;
 use crate::dispatch::Dispatcher;
 use crate::error::Result;
 use crate::github_providers::{GitHubProviderFactory, SystemGitHubProviderFactory};
@@ -101,6 +102,7 @@ pub(crate) struct ApiApplication {
     pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
+    pub(crate) link_listener: Arc<dyn LinkListener>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,

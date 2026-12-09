@@ -12,16 +12,47 @@ use crate::render_preparation::{Common, Prepared};
 #[derive(Clone, Debug)]
 pub(crate) struct Facts {
     modules: Vec<(String, [u8; 32])>,
-    stories: Vec<(String, Option<String>)>,
+    /// The common closure root of each exporter, in module order.
+    commons: Vec<(String, CommonRoot)>,
     shared: [u8; 32],
-    renderer: [u8; 32],
-    previews: Vec<(String, [u8; 32])>,
+    /// The closure digest of each named renderer and preview root, in root order.
+    roots: Vec<(String, [u8; 32])>,
+}
+
+/// The owned common closure root of one exporter.
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum CommonRoot {
+    /// The renderer of the exporter's part, if its part names one.
+    Renderer(Option<String>),
+    /// The selected preview of a story, if present.
+    Preview(Option<String>),
+}
+
+impl CommonRoot {
+    fn new(common: Common<'_>) -> Self {
+        match common {
+            Common::Renderer(root) => Self::Renderer(root.map(str::to_owned)),
+            Common::Preview(root) => Self::Preview(root.map(str::to_owned)),
+        }
+    }
+
+    fn root(&self) -> Option<&str> {
+        match self {
+            Self::Renderer(root) | Self::Preview(root) => root.as_deref(),
+        }
+    }
+
+    fn heap_bytes(&self) -> usize {
+        match self {
+            Self::Renderer(root) | Self::Preview(root) => root.as_ref().map_or(0, String::capacity),
+        }
+    }
 }
 
 impl Facts {
     pub(crate) fn new(
         prepared: &Prepared<'_>,
-        renderer: &Parts<'_>,
+        renderers: &BTreeMap<&str, Parts<'_>>,
         previews: &BTreeMap<&str, Parts<'_>>,
     ) -> serde_json::Result<Self> {
         let records = &prepared.records;
@@ -30,22 +61,20 @@ impl Facts {
             .iter()
             .map(|(path, record)| ((*path).to_owned(), module(records, path, record)))
             .collect();
-        let stories = prepared
+        let commons = prepared
             .exporters()
-            .filter_map(|(module, closure)| match closure {
-                Common::Renderer => None,
-                Common::Preview(root) => Some((module.to_owned(), root.map(str::to_owned))),
-            })
+            .map(|(module, closure)| (module.to_owned(), CommonRoot::new(closure)))
             .collect();
+        let roots = renderers
+            .iter()
+            .chain(previews)
+            .map(|(&root, parts)| Ok((root.to_owned(), common(root, parts)?)))
+            .collect::<serde_json::Result<BTreeMap<_, _>>>()?;
         Ok(Self {
             modules,
-            stories,
+            commons,
             shared: Sha256::digest(prepared.shared.as_bytes()).into(),
-            renderer: common(prepared.renderer, renderer)?,
-            previews: previews
-                .iter()
-                .map(|(&root, parts)| Ok((root.to_owned(), common(Some(root), parts)?)))
-                .collect::<serde_json::Result<_>>()?,
+            roots: roots.into_iter().collect(),
         })
     }
 
@@ -95,25 +124,27 @@ impl Facts {
 
     /// The exporter must still use the same renderer or preview closure.
     pub(crate) fn same_common(&self, previous: &Self, module: &str, closure: Common<'_>) -> bool {
-        let old_story = previous
-            .stories
-            .binary_search_by(|(name, _)| name.as_str().cmp(module))
-            .ok();
-        match closure {
-            Common::Renderer => old_story.is_none() && self.renderer == previous.renderer,
-            Common::Preview(root) => {
-                old_story.is_some_and(|index| previous.stories[index].1.as_deref() == root)
-                    && root.is_none_or(|root| self.preview(root) == previous.preview(root))
-            }
-        }
+        let current = CommonRoot::new(closure);
+        previous.common(module) == Some(&current)
+            && current
+                .root()
+                .is_none_or(|root| self.root(root) == previous.root(root))
     }
 
-    fn preview(&self, root: &str) -> Option<[u8; 32]> {
+    fn common(&self, module: &str) -> Option<&CommonRoot> {
         let index = self
-            .previews
+            .commons
+            .binary_search_by(|(name, _)| name.as_str().cmp(module))
+            .ok()?;
+        Some(&self.commons[index].1)
+    }
+
+    fn root(&self, root: &str) -> Option<[u8; 32]> {
+        let index = self
+            .roots
             .binary_search_by(|(name, _)| name.as_str().cmp(root))
             .ok()?;
-        Some(self.previews[index].1)
+        Some(self.roots[index].1)
     }
 
     /// Heap capacities; the owning lazy cell accounts for the inline facts storage.
@@ -124,15 +155,15 @@ impl Facts {
                 .iter()
                 .map(|(path, _)| path.capacity())
                 .sum::<usize>()
-            + self.stories.capacity() * size_of::<(String, Option<String>)>()
+            + self.commons.capacity() * size_of::<(String, CommonRoot)>()
             + self
-                .stories
+                .commons
                 .iter()
-                .map(|(path, root)| path.capacity() + root.as_ref().map_or(0, String::capacity))
+                .map(|(path, root)| path.capacity() + root.heap_bytes())
                 .sum::<usize>()
-            + self.previews.capacity() * size_of::<(String, [u8; 32])>()
+            + self.roots.capacity() * size_of::<(String, [u8; 32])>()
             + self
-                .previews
+                .roots
                 .iter()
                 .map(|(root, _)| root.capacity())
                 .sum::<usize>()
@@ -157,7 +188,7 @@ fn module(records: &Records<'_>, path: &str, record: &[u8]) -> [u8; 32] {
 }
 
 /// The selected root participates even when two roots reach the same unchanged records.
-fn common(root: Option<&str>, parts: &Parts<'_>) -> serde_json::Result<[u8; 32]> {
+fn common(root: &str, parts: &Parts<'_>) -> serde_json::Result<[u8; 32]> {
     let empty = Parts::empty();
     let key = parts.key(&empty, "");
     Ok(Sha256::digest(to_vec(&(root, key.0))?).into())

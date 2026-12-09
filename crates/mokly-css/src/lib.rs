@@ -88,6 +88,10 @@ pub mod observation;
 mod attribution_tests;
 
 #[cfg(test)]
+#[path = "_tests_/attribution_prune_tests.rs"]
+mod attribution_prune_tests;
+
+#[cfg(test)]
 #[path = "_tests_/physical_ownership_tests.rs"]
 mod physical_ownership_tests;
 

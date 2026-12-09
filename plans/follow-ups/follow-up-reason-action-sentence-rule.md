@@ -48,5 +48,6 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
 - **Action:** ask the user, because B changes the shared skills of every repository that uses them.

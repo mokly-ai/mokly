@@ -12,8 +12,8 @@ inventory with each setting's deployment, default and limit.
 
 Validate deployment origins, the listener, the Postgres URL, the optional
 GitHub, billing, cloud build and preview sign-in settings, the desktop client
-flag, the explicit mail delivery selection, the catalogue origin and storage,
-trusted proxies and maintenance retention.
+flag, the connect link listener, the explicit mail delivery selection, the
+catalogue origin and storage, trusted proxies and maintenance retention.
 
 ## What This Crate Does
 
@@ -98,6 +98,13 @@ Optional `MKC_E2B_DENIED_DESTINATIONS` accepts at most 32 comma-separated IPs
 or CIDRs. Optional settings without the group also fail. Values have no
 Debug or serialization implementation.
 
+`Settings.connect` holds the `ConnectSettings` of the connect link listener.
+Optional `MKC_CONNECT_INTERNAL_ADDRESS` is the IP address and port of the
+internal screen listener, and it defaults to `127.0.0.1:0`, a free loopback
+port. A host name, a missing port and an unspecified IP such as `0.0.0.0` fail
+startup, because other replicas must reach the address. Optional
+`MKC_CONNECT_LINKS_PER_PROCESS` accepts 1–4096 and defaults to 14.
+
 `PublicationSettings` validates the catalogue origin, which must not share a
 registrable domain with the app origin (except `localhost` under the
 development capability), the 256-bit signing key and the explicit storage:
@@ -166,6 +173,7 @@ check compares the documented and the rendered settings in both directions.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
 - [title_key.rs](./src/title_key.rs) — `read_title_key`, `TitleKey` and `TitleSecret`, the optional key of the session title calls.
 - [mokly_keys.rs](./src/mokly_keys.rs) — `read_mokly_key`, `MoklyKey` and `MoklySecret`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.
+- [connect.rs](./src/connect.rs) — `ConnectSettings`, the internal screen address and the link cap of one API process, with their defaults.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.
@@ -178,6 +186,7 @@ check compares the documented and the rendered settings in both directions.
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md#api-and-catalogue-admission) — the desktop origin that `MKC_DESKTOP_CLIENT` admits.
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Billing](../../docs/protocol/cloud/billing.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md#limits) — the link cap of each API process.
 - [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md)
 - [REST trusted proxies](../../docs/protocol/cloud/rest-proxies.md)
 - [Publication storage](../../docs/protocol/cloud/persistence-publication-storage.md#object-prefixes) — object prefixes.

@@ -36,7 +36,7 @@ test("bundling hashes the source snapshot that esbuild compiles", async (context
     bundleParams({
       sourceRoot: root,
       entryFiles: ["entry.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
     build,
@@ -97,7 +97,7 @@ export default definePage({title:"Snapshot",description:"Snapshot",relatedDocs:[
       bundleParams({
         sourceRoot: root,
         entryFiles: ["entry.mjs"],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
       async (options) => {
@@ -135,7 +135,7 @@ test("bundling rejects a compiler file whose consumed bytes were not recorded", 
       bundleParams({
         sourceRoot: root,
         entryFiles: ["entry.mjs"],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
       (options) => build({ ...options, plugins: [] }),

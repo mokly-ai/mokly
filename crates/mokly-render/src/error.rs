@@ -57,6 +57,12 @@ pub enum RenderError {
         /// Original fail-closed error.
         source: Error,
     },
+    /// A renderer whose stylesheet copy a document links did not compile in its graph.
+    #[error("[mokly-render/bundle-failed] {message}")]
+    Renderer {
+        /// The compile diagnostic of the renderer in that graph.
+        message: String,
+    },
     /// A stylesheet could not be prepared before JavaScript evaluation.
     #[error("[mokly-render] {source}")]
     Css {
@@ -103,7 +109,7 @@ pub enum DependencyFailure {
 /// Infrastructure errors retain their original type.
 #[derive(Debug, Error)]
 pub enum InternalError {
-    /// A projected filesystem path cannot be encoded in a bundle cache key.
+    /// A request cannot be encoded in a bundle cache key or a PostCSS result key.
     #[error("JSON conversion failed: {source}")]
     Json {
         /// Original JSON failure.

@@ -19,7 +19,7 @@ pub(crate) fn reduce(
             let mut records = Vec::new();
             let mut examined = BTreeSet::new();
             for rule in &page.rules {
-                examined.insert(rule.stylesheet.clone());
+                examined.insert(&*rule.stylesheet);
                 for selector in &rule.selectors {
                     if !selector.unresolved && selector.matches.is_empty() {
                         continue;
@@ -42,7 +42,7 @@ pub(crate) fn reduce(
                     };
                     for owner in owners {
                         records.push(RuleEvidence {
-                            stylesheet: rule.stylesheet.clone(),
+                            stylesheet: str::to_owned(&rule.stylesheet),
                             selector: selector.selector.clone(),
                             status: if selector.unresolved {
                                 RuleStatus::Unresolved
@@ -59,7 +59,7 @@ pub(crate) fn reduce(
             for stylesheet in examined {
                 if !records.iter().any(|record| record.stylesheet == stylesheet) {
                     records.push(RuleEvidence {
-                        stylesheet,
+                        stylesheet: stylesheet.to_owned(),
                         selector: String::new(),
                         status: RuleStatus::Excluded,
                         owner: EvidenceOwner::Entry,

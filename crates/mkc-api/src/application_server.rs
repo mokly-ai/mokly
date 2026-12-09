@@ -14,6 +14,7 @@ use crate::application_shutdown::shutdown_signal;
 use crate::billing_runtime::{BillingWorkerLoop, OverageVerificationLoop, SeatWorkerLoop};
 use crate::build_runtime::{BuildReconciliationLoop, BuildWorkerLoop};
 use crate::check_runtime::{CheckWorkerLoop, TokioCheckClock};
+use crate::connect::link::InternalScreenServer;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
@@ -24,13 +25,10 @@ use crate::session_titles::runtime::TitleWorkerLoop;
 impl Application for ApiApplication {
     fn serve(&self) -> Pin<Box<dyn Future<Output = Result<()>> + Send + '_>> {
         Box::pin(async {
-            let live = self.live.start(&self.settings.database_url)?;
-            let router = self.build_router(live.clone())?;
             let listener = TcpListener::bind(self.settings.bind)
                 .await
                 .context("bind API listener")?;
-            self.serve_router(listener, router, live, Box::pin(shutdown_signal()))
-                .await
+            self.serve_on(listener).await
         })
     }
 
@@ -49,7 +47,13 @@ impl Application for ApiApplication {
         Box::pin(async move {
             let live = self.live.start(&self.settings.database_url)?;
             let router = self.build_router(live.clone())?;
-            self.serve_router(listener, router, live, shutdown).await
+            let internal = self
+                .link_listener
+                .bind_internal(self.settings.connect.internal_address)
+                .await
+                .context("bind connect internal listener")?;
+            self.serve_router(listener, router, live, internal, shutdown)
+                .await
         })
     }
 }
@@ -61,6 +65,7 @@ impl ApiApplication {
             dispatcher: self.dispatcher.clone(),
             upload: self.upload.clone(),
             live,
+            link: self.link_listener.clone(),
             origins: self.origins.clone(),
             billing_configured: self.settings.billing.is_some(),
         };
@@ -76,9 +81,11 @@ impl ApiApplication {
         listener: TcpListener,
         router: Router,
         live: Arc<LiveServer>,
+        internal: InternalScreenServer,
         signal: Pin<Box<dyn Future<Output = ()> + Send>>,
     ) -> Result<()> {
         tracing::info!(address = %listener.local_addr().context("read listener address")?, "API listening");
+        tracing::info!(address = %internal.address, "connect internal listener bound");
         let shutdown = BuildShutdown::default();
         let on_signal = shutdown.clone();
         let live_on_shutdown = live.clone();
@@ -90,6 +97,16 @@ impl ApiApplication {
             on_signal.wait().await;
             live_on_shutdown.shutdown();
         });
+        let servers = async {
+            tokio::try_join!(
+                async { server.into_future().await.context("serve API") },
+                async {
+                    internal.serve.await;
+                    Ok(())
+                },
+            )?;
+            Ok(())
+        };
         let worker = GitHubWorkerLoop {
             worker: self.github_worker.clone(),
             interval: self.intervals.github_delivery,
@@ -147,7 +164,7 @@ impl ApiApplication {
         let titles: &dyn WorkerLoop = &titles;
         let serving = async {
             let result = tokio::select! {
-                result = server.into_future() => result.context("serve API"),
+                result = servers => result,
                 () = worker.run() => Ok(()),
                 () = reconciliation.run() => Ok(()),
                 () = check_worker.run() => Ok(()),
@@ -157,9 +174,13 @@ impl ApiApplication {
                 () = seat_worker.run() => Ok(()),
                 () = renewal.run() => Ok(()),
                 () = titles.run() => Ok(()),
+                () = self.link_listener.maintain() => Ok(()),
             };
             live.shutdown();
             result
+        };
+        let close_links = async {
+            self.link_listener.shut_down().await;
         };
         let drain = async {
             live.wait().await;
@@ -167,18 +188,20 @@ impl ApiApplication {
                 model_gateway.gateway.finish().await;
             }
         };
-        serve_with_handoff(shutdown, signal, serving, builds.run(), drain).await
+        serve_with_handoff(shutdown, signal, serving, builds.run(), close_links, drain).await
     }
 }
 
-/// Serve until `signal`, stop the builds while HTTP drains, and wait for the
-/// build hand-off. Only then run `drain`, the stop work that needs the
-/// requests and the workers to be gone, and return after it ends.
+/// Serve until `signal`, stop the builds and close the links while HTTP
+/// drains, and wait for the build hand-off and the link closes. Only then run
+/// `drain`, the stop work that needs the requests and the workers to be gone,
+/// and return after it ends.
 async fn serve_with_handoff(
     shutdown: BuildShutdown,
     signal: impl Future<Output = ()>,
     serving: impl Future<Output = Result<()>>,
     builds: impl Future<Output = ()>,
+    close_links: impl Future<Output = ()>,
     drain: impl Future<Output = ()>,
 ) -> Result<()> {
     let serving = async {
@@ -194,7 +217,11 @@ async fn serve_with_handoff(
         shutdown.request();
         result
     };
-    let (result, ()) = tokio::join!(serving, builds);
+    let links = async {
+        shutdown.wait().await;
+        close_links.await;
+    };
+    let (result, (), ()) = tokio::join!(serving, builds, links);
     drain.await;
     result
 }

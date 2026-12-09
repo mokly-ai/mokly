@@ -40,3 +40,6 @@
   `preview` label.
 - **Done when:** A dated result names the pull request, the Preview workflow
   run, and the result of each of the three jobs.
+- **Related:** `plans/follow-ups/preview-proof-runs-not-recorded.md`: its labelled-PR run
+  also records the capture, the seed step and **Preview required**, so one run
+  can serve both items.

@@ -78,6 +78,11 @@ impl Operation {
         self == Self::OpenLiveChannel
     }
 
+    /// A bearer-authenticated connect upgrade handled outside JSON dispatch.
+    pub(crate) fn connect_link(self) -> bool {
+        self == Self::OpenConnectLink
+    }
+
     pub(crate) fn anonymous_read(self) -> bool {
         matches!(
             self,
@@ -105,6 +110,8 @@ impl Operation {
                 Self::GetHealth
                     | Self::GetConfiguration
                     | Self::OpenLiveChannel
+                    | Self::ExchangeConnectCode
+                    | Self::OpenConnectLink
                     | Self::UploadPublication
                     | Self::UploadPublicationBlob
                     | Self::CompletePublicationUpload

@@ -51,5 +51,6 @@
   - `plans/follow-ups/flaky-site-lighthouse-performance.md` cites README lines that the split moves. The split updates those citations.
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: the same class. Options B and E of the guide item move its Key Code, which holds the link that this item cites as `docs/development/cloud.md:286`, at line 308 now.
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md` has the same cause for protocol pages. Under Prettier's default `proseWrap: "preserve"`, one-line prose keeps 15 of them under their cap.
 - **Recommendation:** D. Of the options, it is the smallest that brings the README under the split limit, it keeps every fact, and it follows the sibling pages of `packages/app` and `docs/mockups`. E keeps each entry point closest to its code, at Medium effort.
 - **Action:** fix after merge, apply D, because the README passed the split limit before the branch of the Added line, and the move touches none of the site work of that branch.

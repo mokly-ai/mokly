@@ -11,11 +11,11 @@ browser from the catalogue index and the current route's details under the
 deliver one identical stub page per shell route and never render shell HTML.
 The [viewer contract](./mokly-viewer-selection.md#shell-tree-and-state) owns
 the tree, and the [shell design contract](./mokly-shell-design.md#layout) owns
-its parts. The [navigation contract](./mokly-navigation.md) owns routes, links,
+its layout. The [navigation contract](./mokly-navigation.md) owns routes, links,
 history, and the active-tree rule; the
 [variant navigation](./mokly-variant-navigation.md),
 [disclosure persistence](./mokly-disclosure-persistence.md), and
-[appearance](./mokly-viewer-appearance.md) contracts own their parts.
+[appearance](./mokly-viewer-appearance.md) contracts own their own rules.
 
 A screen embeds its rendered views inside package-owned frames; a use case
 renders ordered steps that reference those views; a page or document embeds

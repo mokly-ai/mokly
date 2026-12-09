@@ -97,6 +97,7 @@
   `posix_spawn`.
 
 - **Related:**
+  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: the same code, `configure` and its `pre_exec` hook. Its options B and E add a parent-death signal at the spawn of Serve, so the trampoline here decides where that signal is set.
 
   - [plain-git-fsmonitor-override.md](./plain-git-fsmonitor-override.md): a
     plain-group `check-attr` or `rev-parse` can start the user's filesystem

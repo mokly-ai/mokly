@@ -6,12 +6,16 @@ API Workload Identity and native Cloud SQL proxy sidecar. It mounts no mail,
 GitHub, signing or storage secrets. The link, desktop grant, session and
 counter deletes commit in separate batches of at most 1,000 rows. After 480
 seconds (eight minutes) of authentication cleanup, the command starts no new
-batch, so a large backlog takes more than one run. One more transaction then
-prunes finished
+authentication batch, so a large backlog takes more than one run. One more
+transaction then prunes finished
 [builds](../protocol/cloud/cloud-builds.md#retention-and-recovery), at most
 1,000 per run, after `MKC_BUILD_RETENTION_SECONDS` (default 2592000).
 Build pruning follows the
 [build and publication lock order](../protocol/cloud/persistence-publication-storage.md#build-and-publication-lock-order).
+A separate connect step then prunes the codes, links and replica heartbeats of
+[connected machines](../protocol/cloud/connected-machines.md#retention) after
+`MKC_AUTH_LINK_RETENTION_SECONDS`. Its deletes also commit in separate batches
+of at most 1,000 rows. The connect step starts no new batch after 30 seconds.
 
 ```sh
 MKC_DATABASE_URL=postgres://USER@HOST/DATABASE mkc-api prune
@@ -20,18 +24,21 @@ kubectl -n "mkc-$ENVIRONMENT" logs job/auth-prune-manual -c maintenance
 ```
 
 Use a unique manual Job name for subsequent runs. A successful command exits
-zero and reports link, desktop grant, session, counter and build counts.
-The end of the 480-second budget is not a failure. The command then reports
-the authentication rows that it committed, and later hourly runs delete the
-remaining rows. A failed command exits nonzero and keeps the batches that it
-committed before the failure. An authentication delete that runs longer than
-five seconds, for example while it waits for a lock, fails the command.
-Inspect database reachability, migration state and lock waits on the
-authentication tables before retrying.
+zero and reports link, desktop grant, session, counter and build counts, and
+connect code, connect link and replica counts.
+The end of the 480-second authentication budget or the 30-second connect
+budget is not a failure. The command then reports the rows that it committed,
+and later hourly runs delete the remaining rows. A failed command exits
+nonzero and keeps the batches that it committed before the failure. An
+authentication or connect delete that runs longer than five seconds, for
+example while it waits for a lock, fails the command. Inspect database
+reachability, migration state and lock waits on the authentication and
+connect tables before retrying.
 Never infer success from an empty count or a missing scheduled run.
 
 Retention settings are seconds after expiry, from zero through 31536000:
-`MKC_AUTH_LINK_RETENTION_SECONDS=604800` for links and desktop grants,
+`MKC_AUTH_LINK_RETENTION_SECONDS=604800` for magic links, desktop grants,
+connect codes, connect links and replica heartbeats,
 `MKC_AUTH_SESSION_RETENTION_SECONDS=86400`, and
 `MKC_AUTH_RATE_RETENTION_SECONDS=86400`. The chart owns the same auth defaults.
 The runtime setting `MKC_BUILD_RETENTION_SECONDS=2592000` uses the same

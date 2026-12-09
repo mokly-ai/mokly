@@ -20,6 +20,7 @@ struct Fixture {
     bindings: BTreeMap<String, ResolvedDefinition>,
     entries: BTreeMap<String, RenderSource>,
     declarations: BTreeMap<String, String>,
+    storybook_folders: BTreeMap<String, String>,
 }
 
 impl Fixture {
@@ -81,10 +82,14 @@ impl Fixture {
         )]);
         let mut entries = BTreeMap::new();
         let mut declarations = BTreeMap::new();
+        let mut storybook_folders = BTreeMap::new();
         for index in 0..48 {
             let story = index % 3 == 0;
             let suffix = if story { "stories" } else { "mockup" };
             let module = format!("specs/entry-{index:02}.{suffix}.tsx");
+            if story {
+                storybook_folders.insert(module.clone(), ".storybook".into());
+            }
             let handle = format!("{module}#default");
             let path = format!("entry-{index:02}");
             generation
@@ -121,6 +126,7 @@ impl Fixture {
             bindings,
             entries,
             declarations,
+            storybook_folders,
         }
     }
 }
@@ -161,12 +167,17 @@ fn many_exporters_keep_reference_keys_in_reverse_and_two_worker_scheduling() {
                 .resolution_digests
                 .insert(".storybook/preview.js".into(), "unnamed-preview".into());
         }
+        let renderers = fixture
+            .entries
+            .values()
+            .map(|source| (source.handle.replace("#default", ""), renderer.to_owned()))
+            .collect();
         let inputs = RenderInputs {
             generation: &generation,
             bindings: &fixture.bindings,
-            renderer: Some(renderer),
+            renderers: &renderers,
             entries: &fixture.entries,
-            storybook_folders: &BTreeMap::new(),
+            storybook_folders: &fixture.storybook_folders,
             declarations: &fixture.declarations,
         };
         let fallback = key(NodeKind::RenderInputs, &[b"whole bundle"]);

@@ -82,7 +82,7 @@
   - These other `is_err()` calls of the crate test a lock or a channel, not a
     typed error, so they stay: `src/_tests_/class_maps/order_tests.rs:32`,
     `src/_tests_/runtime_serialization_tests.rs:24`, and the `recv_timeout`
-    results at `src/_tests_/postcss_lock_tests.rs:38` and `:148`. The call at
+    results at `src/_tests_/postcss_lock_tests.rs:37` and `:148`. The call at
     `src/plan_directory.rs:44` is product code.
   - On 2026-12-03 the branch above fixed the same problem in
     `a_failed_renderer_closure_keeps_its_dependency_usage`, in

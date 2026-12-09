@@ -20,7 +20,8 @@ use mkc_domain::client_origins::AdmittedOrigins;
 
 use crate::contract::response_capture::checked;
 use crate::error::ApiError;
-use crate::router::{RouterBuilder, RouterFactory, body_error};
+use crate::router::{RouterBuilder, RouterFactory};
+use crate::router_body::body_error;
 
 #[tokio::test]
 async fn only_body_length_failures_report_payload_too_large() {
@@ -42,6 +43,7 @@ async fn stripe_signature_must_be_present_exactly_once_before_body_read() {
             dispatcher: Arc::new(unimock::Unimock::new(())),
             upload: Arc::new(unimock::Unimock::new(())),
             live: Arc::new(unimock::Unimock::new(())),
+            link: Arc::new(unimock::Unimock::new(())),
             origins: AdmittedOrigins::new("https://app.example.com".into(), false),
             billing_configured: true,
         }

@@ -105,8 +105,10 @@ from recorded offsets. Slot content keeps
 its supplier as owner and keeps the supplier's relative-link base. Relative
 links in the component body use the component entry's base, including when
 another entry renders it. A JavaScript component used from an HTML screen renders
-through the [sidecar](./mokly-sidecar.md); the binary reads the fragment's
-markers into the same regions.
+through the [sidecar](./mokly-sidecar.md), with the
+[renderer](./mokly-rendering.md#renderer-module) of its own part, also when
+the screen belongs to another part. The binary reads the fragment's markers
+into the same regions.
 
 A component's own page renders the component's own props and then each
 variant, each with the component as the root instance, at every viewport and

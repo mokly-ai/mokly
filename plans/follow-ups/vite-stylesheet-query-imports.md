@@ -7,7 +7,7 @@
   it outside the scope.
 - **Location:** `packages/mokly/src/sidecar/vite-plugin.ts:114`,
   `packages/mokly/src/sidecar/vite-plugin.ts:154`,
-  `packages/mokly/src/sidecar/vite-graph.ts:48`, and
+  `packages/mokly/src/sidecar/vite-graph.ts:127`, and
   `docs/guides/authoring/vite.md:47`.
 - **Reason:** The line came with merged Vite adapter code before the branch
   that found it, and the fix changes the module graph rule of the adapter.

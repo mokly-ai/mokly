@@ -56,7 +56,7 @@ export async function styleFixture(
       sourceRoot: root,
       configurationDirectory: "apps/web",
       entryFiles: [`apps/web/${entry}`],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       moduleResolution: {
         ...bundleParams().moduleResolution,

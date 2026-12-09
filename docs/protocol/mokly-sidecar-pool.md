@@ -9,10 +9,9 @@ A sidecar starts when the catalogue uses any of these inputs:
 
 - A JavaScript entry or registered JavaScript component.
 - A Storybook stories file.
-- A root that reads `main.*`
-  [before discovery](./mokly-storybook-main.md#reads-before-discovery).
-- A configured renderer module.
-- A stylesheet processed by a consumer PostCSS module.
+- A [read of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery).
+- The renderer module of a [part](./mokly-configuration-parts.md).
+- A stylesheet that the PostCSS module of a part processes.
 - A local stylesheet under the
   [Vite adapter](./mokly-vite-adapter-styles.md#catalogues-without-javascript).
 

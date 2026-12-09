@@ -5,7 +5,10 @@ import { test } from "node:test";
 
 import { act, render } from "@testing-library/react";
 
-import { CanvasStage } from "../src/canvas-stage/canvas-stage.js";
+import {
+  CanvasStage,
+  bindGestureScale,
+} from "../src/canvas-stage/canvas-stage.js";
 
 import { SECTION, laidOut, placed, zoomText } from "./canvas-stage-fixture.js";
 
@@ -78,4 +81,37 @@ test("a touch pinch that the pointers zoom takes no second zoom from Safari's ge
   assert.equal(zoomText(), "38%");
   touch("pointerup", 1);
   touch("pointerup", 2);
+});
+
+test("a target decides at a gesture's start, and the answer holds to its end", () => {
+  const target = new EventTarget();
+  let open = true;
+  const factors: number[] = [];
+  const release = bindGestureScale(target, {
+    accepts: () => open,
+    zoom: (factor) => factors.push(factor),
+  });
+  const send = (type: string, scale: number) => {
+    const event = new Event(type, { cancelable: true });
+    Object.assign(event, { scale });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  // A gesture that the target takes stays taken after `accepts` turns.
+  assert.equal(send("gesturestart", 1), true);
+  open = false;
+  assert.equal(send("gesturechange", 2), true);
+  assert.equal(send("gestureend", 2), true);
+  assert.deepEqual(factors, [2]);
+  // A gesture that it leaves stays left after `accepts` turns back.
+  assert.equal(send("gesturestart", 1), false);
+  open = true;
+  assert.equal(send("gesturechange", 3), false);
+  assert.equal(send("gestureend", 3), false);
+  assert.deepEqual(factors, [2]);
+  // The next gesture asks again, and starts from its own scale.
+  send("gesturestart", 1);
+  send("gesturechange", 1.5);
+  assert.deepEqual(factors, [2, 1.5]);
+  release();
 });

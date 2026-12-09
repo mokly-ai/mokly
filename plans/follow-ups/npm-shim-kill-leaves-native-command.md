@@ -1,0 +1,41 @@
+# A killed npm shim leaves the native command
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
+- **Location:**
+  - `executeNative` at `packages/mokly/src/execution.mjs:8-34`, which spawns the native binary with inherited standard streams and forwards `SIGINT`, `SIGTERM` and `SIGHUP` on POSIX.
+  - The spawn options and the environment of the binary in `systemRuntime` at `packages/mokly/src/runtime.mjs:40-60`, and the entry `packages/mokly/bin/mokly.mjs`.
+  - The tests of the forwarding: `tests/mokly_shim_signals.test.ts`.
+  - The rules: the section "Shutdown" of `docs/protocol/mokly-runtime.md`, and `docs/protocol/mokly-sidecar.md:36-38` for the same rule of the sidecars.
+- **Reason:** The diff of the Mokly connect plan does not change the shim, so its review found the problem outside its scope.
+
+- **Terms:**
+  - **npm shim:** the `mokly` executable of the `@mokly/mokly` package, `packages/mokly/bin/mokly.mjs`. It is a Node script that selects the platform package and spawns the native `mokly` binary.
+  - **Parent-death signal:** the Linux call `prctl(PR_SET_PDEATHSIG)`. The kernel sends the signal to a process when the thread that created it dies.
+- **Background:**
+  - Each `mokly` command that a user or a host program starts through `node_modules/.bin/mokly` runs as two processes: the shim and the native binary. The shim spawns the binary without `detached`, so both share one process group.
+  - On POSIX, the shim forwards `SIGINT`, `SIGTERM` and `SIGHUP` to the binary, and the binary runs its own stop. On Windows the binary shares the console and gets its signals directly.
+  - The section "Shutdown" of `mokly-runtime.md` says that no orphan process survives a normal shutdown, a failed startup, or an interruption.
+  - `mokly connect` starts the CLI of the checkout through this shim, when it has one. The sidecars of the binary already end when the binary dies, by pipe closure or parent death.
+- **Problem:** No process can forward a `SIGKILL`. When a process manager or the out-of-memory killer ends only the PID of the shim with `SIGKILL`, the native binary keeps running. The binary reads its stdin from the shim's own stdin, so it sees no end of file, and nothing else tells it that the shim is gone.
+- **Impact if no action:** After such a kill, a native `mokly serve` keeps its port, its file locks, its sidecars and its memory until someone ends it. A supervisor that starts the command again finds the port or the locks taken.
+- **Root question:** How does the native binary end when the npm shim that started it ends without a chance to forward a signal?
+- **Options:**
+  - **A.** Change nothing. A kill of the process group of the shim also reaches the binary, because both share one group. Effort: Small.
+  - **B.** On Linux, the binary sets its own parent-death signal to `SIGTERM` at startup when the shim starts it. The shim passes its PID in an environment variable. After the `prctl` call, the binary compares its parent PID with that value and stops at once when they differ, which closes the race of a shim that died first. The binary then runs its normal stop. A test kills the shim with `SIGKILL` and checks that the binary is gone, like `tests/browser_host_parent_death.test.ts`. Check that Node spawns the child from its main thread, which lives as long as the shim. Cost: macOS stays open, and it adds a reason for the binary to stop, a new requirement. Effort: Medium.
+  - **C.** A lifeline. The shim passes an extra pipe to the binary, as a fourth standard stream, and names it in an environment variable. The binary watches the pipe and runs its normal stop when the pipe closes. This covers Linux and macOS. Cost: it adds a reason for the binary to stop, a new requirement in the section "Shutdown" of `mokly-runtime.md`, and each command must watch the pipe. Effort: Medium.
+  - **D.** The binary polls its parent PID when the shim starts it, as the sidecar watchdog does, and stops when the parent changes. This covers Linux and macOS. Cost: a poll interval delays the stop, and it adds the same new requirement as C. Effort: Medium.
+  - **E.** On POSIX, the shim replaces its own process with the native binary through `process.execve`, with the same arguments and the environment that `systemRuntime` builds. No second process then exists to outlive. Node added `process.execve` in 22.15.0. The shim already refuses each Node below 22.15.0 and all of Node 23, in `assertNodeVersion` at `packages/mokly/src/version.mjs:17-35`, which `packages/mokly/src/shim.mjs:6` calls, and `docs/protocol/mokly-package.md:41-44` gives the supported range `>=22.15.0 <23.0.0 || >=24.0.0 <24.14.0 || >=24.19.0`. So each accepted Node has the call, and E needs no fallback and no new floor. Only the npm `engines` range says `>=22.14.0`. Windows keeps the spawn. The process keeps its parent-death signal across `execve` for a normal binary, so B and E of the related Serve item then also reach a checkout CLI. Cost: `process.execve` is an experimental Node API. The guide `docs/guides/cli/options-and-exit-status.md:49` says "Success exits `0`. A failure exits `1`." Today the shim maps each failed exit to 1, at `packages/mokly/src/execution.mjs:30-32`. With `execve`, a death by a signal shows as that signal, not as status 1. Effort: Medium.
+- **Left out:**
+  - A parent watch in the shim. The shim is the process that dies, so it fails the goal.
+  - A shell script as the npm `bin` that replaces itself with the binary. It does not run on Windows, which the package supports.
+  - A rule for each host to kill the process group of the shim. Only the hosts that read the rule follow it, and a kill by the out-of-memory killer names one PID. A states the same fact without a new rule.
+- **Wider fix:** E. It removes the second process on POSIX, so nothing is left to outlive the shim, whatever ends it. C is the wider fix by detection of the death: one lifeline ends the binary on every POSIX platform. It is the same mechanism that the sidecars use against their binary.
+- **Previous examples:** The sidecars of the binary, which `crates/mokly-sidecar/src/process_parent.rs` and `tests/browser_host_parent_death.test.ts` protect against the death of their binary.
+- **Related:**
+  - `plans/follow-ups/serve-outlives-a-killed-connect.md`: the same code, which waits for the user. Its option C gives Serve a lifeline from `connect`, and that lifeline must pass this shim to reach a checkout CLI. Its options B and E rely on a parent-death signal, which E here lets reach a checkout CLI, and its option E relies on the shim to forward `SIGTERM`. Decide the two items together.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: the same code, `executeNative` at `packages/mokly/src/execution.mjs:8-10` and the environment block at `packages/mokly/src/runtime.mjs:43-56`, which waits for the user. B, C and D here add a variable to that block, E passes the block to `execve`, and its option C changes the block.
+  - `plans/follow-ups/node-24-crash-workaround.md`: a weak link, which waits for the user. It holds the Node support rule in `packages/mokly/src/version.mjs` and the section "Node Support" of `docs/protocol/mokly-package.md`. E depends on a floor of at least 22.15.0 in that rule.
+- **Recommendation:** E. It removes the cause on Linux and macOS with no new stop rule, and it also lets the parent-death options of the related Serve item reach a checkout CLI. C is the choice if the user does not want an experimental Node API in the launcher. B is the smallest step on Linux.
+- **Action:** ask the user, because E puts an experimental Node API into the launcher of every command and changes the status that a death by a signal shows, while B, C and D add a new stop requirement, so no option is clearly best.

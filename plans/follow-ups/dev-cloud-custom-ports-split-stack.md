@@ -19,6 +19,6 @@
 - **Left out:** Widening the API's allowed origins. The app build and the email links stay on their old addresses.
 - **Wider fix:** C. The tests, the app build and the launcher then turn ports into addresses in one way.
 - **Previous examples:** The app browser suite gives its servers and its export one set of addresses in `packages/app/src/_tests_/origins.ts`.
-- **Related:** None.
+- **Related:** `plans/follow-ups/cloud-catalogue-http-app-origin-frames-https.md`: a weak link. Its option B moves the dev origins to `https:` in the same launch settings: `packages/app/scripts/dev.mjs:26-28`, `scripts/cloud/dev-publication-env.sh:6-7`, and `packages/app/scripts/build-web.mjs:23-26`. B here derives the same origins from the ports. Whichever lands second adapts to the first.
 - **Recommendation:** B. It aligns the addresses with the variables that the repository already uses, at Small effort.
 - **Action:** fix after merge, apply B, because it is a rare developer-only setup and the fix rule defers a Medium Rare product bug.
