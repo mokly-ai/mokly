@@ -1,7 +1,5 @@
 # Site Legal Documents
 
-Status: The Privacy Policy states operator access before the service has it. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds the operator access.
-
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.

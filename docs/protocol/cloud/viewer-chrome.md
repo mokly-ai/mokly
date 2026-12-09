@@ -1,7 +1,5 @@
 # Viewer Chrome
 
-Status: The account menu's **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
-
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its

@@ -56,6 +56,35 @@ test("the account's items run from Settings to Sign out, with the site's Docs an
   assert.deepEqual(pressed, ["settings", "leave", "leave", "sign out"]);
 });
 
+test("an operator's account items hold Operator beneath Settings, and only an operator's do", async () => {
+  const { accountItems } = await subjects();
+  const pressed: string[] = [];
+  const actions = {
+    onSettings: () => pressed.push("settings"),
+    onSignOut: () => pressed.push("sign out"),
+    onLeave: () => pressed.push("leave"),
+  };
+  const items = accountItems({
+    ...actions,
+    onOperator: () => pressed.push("operator"),
+  });
+  assert.deepEqual(rows(items), [
+    ["Settings", "action"],
+    ["Operator", "action"],
+    ["Docs", "link", "/docs/"],
+    ["Changelog", "link", "/changelog/"],
+    ["Sign out", "action"],
+  ]);
+  const operator = items[1];
+  assert.ok(operator?.kind === "action");
+  operator.onSelect();
+  assert.deepEqual(pressed, ["operator"]);
+  assert.equal(
+    accountItems(actions).some((item) => item.label === "Operator"),
+    false,
+  );
+});
+
 test("More's own rows are the project, History and Share, and Share waits for a publication", async () => {
   const { moreItems, barPlacement } = await subjects();
   const opened: PanelId[] = [];

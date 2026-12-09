@@ -66,7 +66,7 @@ export async function createProject(
 }
 
 /** Create one workspace with the slug the workspace step suggests for it. */
-async function createWorkspaceThroughApi(
+export async function createWorkspaceThroughApi(
   page: Page,
   name: string,
 ): Promise<string> {

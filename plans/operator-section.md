@@ -186,6 +186,21 @@ Design calls of 2026-12-09 from Milestone 5, each by its implementor:
 - The overview is `GET /v1/operator/overview` and takes no query. The history is part of its response: the newest 90 stored days, newest first, with the eight columns of the screen. Its `workspaces` column is the sum of the plans. A cursor page of the history was not chosen, because the screen draws no **Next page** for it. The plan totals are a list of every plan in catalogue order, so the screen labels each plan without a copy of the catalogue.
 - The `down.sql` reversal is a one-time proof, saved under `.context/operator-section/m5/down-proof/`, not a test, because a merged migration is frozen.
 
+Design calls of 2026-12-09 from Milestone 6, each by its implementor:
+
+- The section draws in the settings dialog's own frame and layer frame, which the app now shares between settings and the operator section, so the two cannot drift. Close, Escape and the backdrop open `/dashboard`, a new history entry, as a link does.
+- While the session read runs, an `/admin` route draws its own screen's wait, because an operator is the reader who arrives there, as every product route draws its destination's wait. The source of the section is public, so the wait reveals nothing that the not-found answer hides.
+- An overview or list read that the API refuses as `not-found` also draws the app's not-found screen, so a reader who stops being an operator after the session read still meets it.
+- A record read refused as `validation-failed` draws the record's unavailable state, as `not-found` does. The read takes only the ID, so the refusal can only mean an ID that names no record. No client-side ID check was added, because it would be a new rejection.
+- A search replaces the address's `search` 250 ms after the last keystroke and returns to the first page, so a typed word is one read. **Next page** pushes a history entry with the API's cursor. Clear search replaces the address.
+- The search field draws its waiting form only on the list's first read. A later read, for a search or a page, keeps the field live and focused and draws the list's placeholder row, because a field that turned read-only while the operator typed would lose the typing.
+- A list with no record and no search says "No users yet." or "No workspaces yet." in the muted line the records use. The mockups draw no such state, because the operator's own account is always a user, but a fresh environment has no workspace.
+- The lists send no `limit`, so a page holds the API's 50 records.
+- The workspace detail shows the seats for a workspace with a subscription only, as the mockups draw them. A suspended GitHub account says "Suspended" on its row's line. A project with no ready publication says "Not published". A publication before its envelope is accepted has empty reference and commit cells. A build's time is its scheduling time, the one time the read carries.
+- The Stripe customer link is `https://dashboard.stripe.com/customers/{id}`, the Dashboard's live path.
+- An instant reads as a day or a minute in the reader's time zone, and a stored day or a last-active date reads as its UTC calendar day, with English month abbreviations written out, as the billing facts do.
+- The browser suite's API names one fixed operator address in `MKC_OPERATOR_EMAILS`. Every other test signs in with a fresh address, so no other reader is an operator.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -254,8 +269,10 @@ Tags: ui
 
 Depends on: 1, 4, 5
 
-- [ ] Add the `/admin` routes, the account menu item, and the overview, users, and workspaces screens in `packages/app`, as the mockups draw them. Put the screens at `packages/app/src/operator/{overview,users,user,workspaces,workspace}.tsx`, the paths that `docs/mockups/src/_tests_/owners/operator.ts` names, or update that file.
-- [ ] Add the app tests and the browser specs.
+- [x] Add the `/admin` routes, the account menu item, and the overview, users, and workspaces screens in `packages/app`, as the mockups draw them. Put the screens at `packages/app/src/operator/{overview,users,user,workspaces,workspace}.tsx`, the paths that `docs/mockups/src/_tests_/owners/operator.ts` names, or update that file.
+- [x] Add the app tests and the browser specs.
+
+The design note, check logs, the deliberate-break runs of each new test, the 10-run record and the smoke screenshots are in `.context/operator-section/m6/`, `.context/operator-section/m6-design.md` and `.context/operator-section/app/`.
 
 ## Milestone 7: Operator actions
 

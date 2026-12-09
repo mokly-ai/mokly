@@ -1,7 +1,5 @@
 # Folio Chrome
 
-Status: The application has no list pages yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them with the operator lists.
-
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow

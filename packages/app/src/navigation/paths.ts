@@ -158,3 +158,24 @@ export function settingsPath(target: SettingsPathTarget): string {
   )}/settings`;
   return target.pane === "project" ? base : `${base}/${target.pane}`;
 }
+
+/** The operator section's three parts, as its rail lists them. */
+export type OperatorPart = "overview" | "users" | "workspaces";
+
+/**
+ * The address of one part of the operator section. `/admin` is a reserved
+ * workspace slug, so no workspace address can take it.
+ */
+export function operatorPath(part: OperatorPart = "overview"): string {
+  return part === "overview" ? "/admin" : `/admin/${part}`;
+}
+
+/** One account in the operator section, by its UUID. */
+export function operatorUserPath(userId: string): string {
+  return `${operatorPath("users")}/${encodeURIComponent(userId)}`;
+}
+
+/** One workspace in the operator section, by its UUID. */
+export function operatorWorkspacePath(workspaceId: string): string {
+  return `${operatorPath("workspaces")}/${encodeURIComponent(workspaceId)}`;
+}

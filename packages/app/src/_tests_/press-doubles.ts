@@ -9,6 +9,12 @@ import type { ComponentProps, ReactNode } from "react";
  * `Action` and `follow()` — runs as the application wrote it.
  */
 
+/**
+ * The package's own control heights, which a placeholder in a control's box
+ * reads; only the Button itself needs a page.
+ */
+export { buttonHeight } from "@firna/ui/button";
+
 /** The glyph the package Button draws before its label. */
 type Glyph = ComponentProps<typeof PackageButton>["icon"];
 

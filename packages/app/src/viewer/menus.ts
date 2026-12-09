@@ -1,7 +1,9 @@
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { asApiError, unexpectedError } from "../api/errors";
 import { useCompact } from "../layout/viewport";
+import { operatorPath } from "../navigation/paths";
 import { useSession } from "../session/context";
 import { keepSignOutFailure } from "../session/sign-out-failure";
 import type { SurfaceId } from "../settings/panes";
@@ -80,6 +82,8 @@ function useMenuSignOut(onFailure: () => void): () => void {
  * What the account rows' items do, in the account menu and in More. Each one
  * closes the menu first. Settings opens the settings dialog on its index, and
  * a failed sign-out opens it on the Account pane, which shows the failure.
+ * Operator, which only an operator's session gives, opens the operator
+ * section's overview.
  * `openSettings` opens the dialog under the account's name, so the dialog
  * returns focus to the avatar, or to More while the compact bar groups the
  * account rows.
@@ -89,8 +93,19 @@ export function useAccountActions(
   openSettings: (pane: SurfaceId) => void,
 ): AccountActions {
   const signOut = useMenuSignOut(() => openSettings("account"));
+  const router = useRouter();
+  const { state } = useSession();
+  const operator = state.status === "signed-in" && state.session.operator;
   return {
     onSettings: () => openSettings("sections"),
+    ...(operator
+      ? {
+          onOperator: () => {
+            closeMenus();
+            router.push(operatorPath());
+          },
+        }
+      : {}),
     onSignOut: () => {
       closeMenus();
       signOut();

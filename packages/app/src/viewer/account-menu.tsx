@@ -26,6 +26,11 @@ export interface AccountReader {
 export interface AccountActions {
   /** Close the menu, then open the settings dialog on its index. */
   onSettings: () => void;
+  /**
+   * Close the menu, then open the operator section. Only an operator's
+   * actions have it, so only an operator's menu holds Operator.
+   */
+  onOperator?: () => void;
   /** Close the menu, then end the session. */
   onSignOut: () => void;
   /** Close the menu, as following one of its links to the site does. */
@@ -34,10 +39,12 @@ export interface AccountActions {
 
 /**
  * The account's items, in their order: Settings first and Sign out last, so a
- * menu opened from the keyboard starts on the account's own action, with Docs
- * and Changelog, which leave for the site, between them.
+ * menu opened from the keyboard starts on the account's own action, with
+ * Operator beneath Settings for an operator, and Docs and Changelog, which
+ * leave for the site, before Sign out.
  */
 export function accountItems(actions: AccountActions): MenuItem[] {
+  const operator = actions.onOperator;
   return [
     {
       kind: "action",
@@ -46,6 +53,17 @@ export function accountItems(actions: AccountActions): MenuItem[] {
       glyph: <Icon name="settings" />,
       onSelect: actions.onSettings,
     },
+    ...(operator === undefined
+      ? []
+      : [
+          {
+            kind: "action",
+            id: "operator",
+            label: "Operator",
+            glyph: <Icon name="access" />,
+            onSelect: operator,
+          } as const,
+        ]),
     {
       kind: "link",
       id: "docs",

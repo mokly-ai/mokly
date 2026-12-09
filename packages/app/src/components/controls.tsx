@@ -219,14 +219,29 @@ export function Choice({
   );
 }
 
-/** A two-column record table for the workspace's projects overview. */
+/** One column of a record table, as the catalogue's registered Table takes it. */
+export interface RecordColumn {
+  key: string;
+  label: string;
+  flex?: number;
+  align?: "left" | "right";
+  /** Muted text, for a column that supports the row's subject. */
+  muted?: boolean;
+  /** Monospace text, for a commit or another identifier. */
+  mono?: boolean;
+}
+
+/**
+ * A table of records that open nothing, such as a workspace's projects. A
+ * cell holds text, or the bar of a row that waits.
+ */
 export function RecordTable({
   label,
   columns,
   rows,
 }: {
   label: string;
-  columns: readonly { key: string; label: string; flex?: number }[];
+  columns: readonly RecordColumn[];
   rows: readonly { id: string; cells: Record<string, ReactNode> }[];
 }) {
   return (
@@ -236,11 +251,20 @@ export function RecordTable({
       columns={columns.map((column) => ({
         key: column.key,
         label: column.label,
+        align: column.align,
         flex: column.flex,
       }))}
       rows={[...rows]}
       rowKey={(row) => row.id}
-      cell={(row, key) => <TableCell size="md">{row.cells[key]}</TableCell>}
+      cell={(row, key) => {
+        const column = columns.find((candidate) => candidate.key === key);
+        const value = row.cells[key];
+        return (
+          <TableCell size="md" muted={column?.muted}>
+            {column?.mono ? <span className="mono-value">{value}</span> : value}
+          </TableCell>
+        );
+      }}
     />
   );
 }

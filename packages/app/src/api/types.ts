@@ -105,3 +105,23 @@ export type Role = Workspace["role"];
 export type GrantRole = ProjectGrant["role"];
 /** Whether publications are readable by anyone with a link. */
 export type Visibility = Project["visibility"];
+/** The operator overview: the totals counted at the read and the daily history. */
+export type OperatorOverview = Schemas["OperatorOverview"];
+/** One stored day of the operator counts. */
+export type OperatorDay = Schemas["OperatorDailyCounts"];
+/** One page of the operator user list, newest first. */
+export type OperatorUserPage = Schemas["Page_OperatorUser"];
+/** One account of the operator user list. */
+export type OperatorUser = Schemas["OperatorUser"];
+/** One account, as the operator user detail reads it. */
+export type OperatorUserDetail = Schemas["OperatorUserDetail"];
+/** One page of the operator workspace list, newest first. */
+export type OperatorWorkspacePage = Schemas["Page_OperatorWorkspace"];
+/** One workspace of the operator workspace list. */
+export type OperatorWorkspace = Schemas["OperatorWorkspace"];
+/** One workspace, as the operator workspace detail reads it. */
+export type OperatorWorkspaceDetail = Schemas["OperatorWorkspaceDetail"];
+/** A build of a workspace, as the operator workspace detail lists it. */
+export type OperatorBuild = Schemas["OperatorBuild"];
+/** A publication or upload attempt, as the operator workspace detail lists it. */
+export type OperatorPublication = Schemas["OperatorPublication"];

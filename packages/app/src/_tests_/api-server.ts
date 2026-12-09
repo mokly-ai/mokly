@@ -13,6 +13,7 @@ import { setImmediate } from "node:timers/promises";
 import { saveApiEnvironment, savedApiEnvironment } from "./api-environment";
 import { databaseSkipReason } from "./database";
 import { githubEnvironment } from "./github-double";
+import { operatorEmail } from "./operator/identity";
 import { apiBind, apiOrigin, stripeWebhookSecret } from "./origins";
 import {
   cleanupPublicationRuntime,
@@ -215,6 +216,7 @@ async function launchApi(
       MKC_BIND: apiBind,
       MKC_API_ORIGIN: apiOrigin,
       MKC_MAILER: "log",
+      MKC_OPERATOR_EMAILS: operatorEmail,
     },
   });
   child.unref();

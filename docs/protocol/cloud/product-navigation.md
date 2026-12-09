@@ -1,7 +1,5 @@
 # Product Navigation
 
-Status: The `/admin` routes and the account menu's **Operator** item are not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them.
-
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See

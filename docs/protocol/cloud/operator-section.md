@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The `/admin` screens and the **Operator** item are not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
+Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at

@@ -1,7 +1,5 @@
 # Viewer Chrome: Account Menu
 
-Status: The **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
-
 This is the account sub-contract of [Viewer chrome](./viewer-chrome.md): the
 `account` trigger, the account menu that it opens, the Theme choice in that
 menu, and the account rows that end the compact **More** menu. Their

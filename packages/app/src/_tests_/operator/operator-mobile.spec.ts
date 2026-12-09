@@ -1,0 +1,37 @@
+import { expect, test } from "../harness";
+
+import { operatorEmail } from "./identity";
+import { recordLinks, settled, signInOperator } from "./support";
+
+/*
+ * The operator section on a phone: the full-screen settings layer, whose
+ * overview also lists the two lists, whose bar closes the section there and
+ * goes back one step everywhere else.
+ */
+test("on a phone the overview lists Users and Workspaces, each screen's bar goes back one step, and Close opens the dashboard", async ({
+  page,
+}) => {
+  await signInOperator(page, "/admin", "operator-overview");
+  await settled(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
+  await expect(page.getByTestId("operator-dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Daily history" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Users", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/admin/users");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Users");
+  await recordLinks(page, "/admin/users")
+    .filter({ hasText: operatorEmail })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("User");
+
+  await page.getByRole("link", { name: "Users", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/admin/users");
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/admin");
+
+  await page.getByTestId("close-operator").click();
+  await expect(page).toHaveURL((url) => !url.pathname.startsWith("/admin"));
+});
