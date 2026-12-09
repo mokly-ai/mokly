@@ -110,6 +110,11 @@
     and B here adds a rule to "Keeping an item current" of the same page. One
     pull request to the skills repository can carry both. Neither item waits
     for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same class, item text that a later code change makes stale, and the
+    same file, `skills/plans/references/follow-up-items.md`. Its option B
+    asks for a symbol beside each code pointer. One pull request to the
+    skills repository can carry both rules. Neither item waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

@@ -76,6 +76,19 @@ fn command_pools_apply_their_render_limits() {
     );
 }
 
+#[test]
+fn only_the_one_shot_runtime_asks_to_end_the_esbuild_service() {
+    let root = TempDir::new().unwrap();
+    assert_eq!(
+        (
+            one_shot(root.path()).runtime.end_service,
+            serve(root.path()).runtime.end_service
+        ),
+        (true, false),
+        "end_service of the one-shot and Serve runtimes"
+    );
+}
+
 const PROBE_ROOT: &str = "MOKLY_TEST_COMMAND_PROFILE_ROOT";
 
 #[test]

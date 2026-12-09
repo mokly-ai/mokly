@@ -122,6 +122,11 @@
     placeholder where B here states the effort rule. One pull request to the
     skills repository can carry both. Neither item waits for the other.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its options I and J change `scripts/follow-ups.sh`, which option C here changes too. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template. Its option B changes the **Location** slot, and B
+    here states the rule of the effort grade on the first line. One pull
+    request to the skills repository can carry both changes. Neither item
+    waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

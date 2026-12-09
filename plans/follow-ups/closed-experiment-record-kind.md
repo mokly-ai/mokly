@@ -74,6 +74,9 @@
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same template, whose option D changes its **Location** slot, so the
     same pull request to the skills repository can carry it too.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template, whose **Location** slot its option B changes, so the
+    same pull request to the skills repository can carry it too.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same template and script. Its option J adds a **Waits for** slot to `templates/follow-up.md` and `scripts/follow-ups.sh`, where A here adds a kind. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.

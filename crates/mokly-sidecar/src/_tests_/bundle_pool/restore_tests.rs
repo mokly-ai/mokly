@@ -161,7 +161,8 @@ fn cancellation_during_restore_does_not_retire_or_write_the_record() {
             preparation: None,
             plan: None,
             params: params(),
-            capture: None
+            capture: None,
+            end_service: false,
         })),
         Err(Error::Cancelled)
     ));
