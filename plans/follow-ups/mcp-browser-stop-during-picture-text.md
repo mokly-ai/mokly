@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`: item 2281, which the code fix of review round 2 of Milestone 33 found after the last review round.
-- **Location:** `ChromiumCapture::capture` in `crates/mokly-mcp/src/browser/capture.rs`, its arm `Err(CdpError::Closed) => Err(CaptureError::Stopped { program, line })` at line 210, and the text of `CaptureError::Stopped` in `CaptureError::message` at lines 147-151. `Launcher::start` in `crates/mokly-mcp/src/browser/sandbox.rs:65-79`. The row "The browser stops early" of the table in the section "Browser" of `docs/protocol/mokly-mcp-pictures.md`. The tests whose fake browser answers its first command and then stops, and which expect the text: `a_browser_that_stops_in_the_sandbox_starts_without_it_for_the_rest_of_the_run` and `as_root_each_browser_starts_without_the_sandbox_and_the_server_warns_once` in `crates/mokly-mcp/tests/boundaries/sandbox_tests.rs`, and `mcp_writes_a_warning_of_the_server_as_one_line_on_standard_error` in `crates/mokly-cli/tests/command_tests.rs`, whose fake browser at `crates/mokly-cli/tests/mcp_command/mod.rs:137-166` answers without the sandbox.
+- **Location:** `ChromiumCapture::capture` in `crates/mokly-mcp/src/browser/capture.rs`, its arm `Err(CdpError::Closed) => Err(CaptureError::Stopped { program, line })` at line 224, and the text of `CaptureError::Stopped` in `CaptureError::message` at lines 153-157. `Launcher::start` in `crates/mokly-mcp/src/browser/sandbox.rs:69-87`. The row "The browser stops early" of the table in the section "Browser" of `docs/protocol/mokly-mcp-pictures.md`. The tests whose fake browser answers its first command and then stops, and which expect the text: `a_browser_that_stops_in_the_sandbox_starts_without_it_for_the_rest_of_the_run` and `as_root_each_browser_starts_without_the_sandbox_and_the_server_warns_once` in `crates/mokly-mcp/tests/boundaries/sandbox_tests.rs`, and `mcp_writes_a_warning_of_the_server_as_one_line_on_standard_error` in `crates/mokly-cli/tests/command_tests.rs`, whose fake browser at `crates/mokly-cli/tests/mcp_command/mod.rs:137-166` answers without the sandbox.
 - **Reason:** Each fix changes a tool error text that a protocol page states, and the branch that found the problem had used its review fix rounds.
 
 - **Terms:**
@@ -25,5 +25,8 @@
 - **Left out:** None.
 - **Wider fix:** None, because one function maps each failure of the picture browser to its text.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/mcp-browser-error-line-double-period.md`: the same text. Its option B gives each text that ends with the error line one final mark, so the new text of B here can use the same helper.
+  - `plans/follow-ups/mcp-serve-port-taken-while-serve-is-down.md`: a weak link, the same error table. Its option B adds a refusal text there, as B here adds a row.
 - **Recommendation:** B. The first command already tells the two cases apart, so the text can say which one happened, and the error line stays.
 - **Action:** decide after merge, because B and C change a tool error text that `docs/protocol/mokly-mcp-pictures.md` states, and B adds the fact "during the picture", so the user decides the change of that stated text.

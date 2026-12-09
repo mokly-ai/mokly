@@ -39,7 +39,7 @@ fn a_browser_without_the_sandbox_sends_each_request_but_those_of_its_document_or
         let url = Url::parse(document).unwrap();
         assert_eq!(
             sandbox_switches(arguments(Path::new("/tmp/profile"), Sandbox::Off, &url)),
-            ["--no-sandbox", "--proxy-server=http://127.0.0.1:1", bypass],
+            ["--no-sandbox", "--proxy-server=http://127.0.0.1:0", bypass],
             "{document}"
         );
     }

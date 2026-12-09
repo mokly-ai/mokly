@@ -384,6 +384,7 @@
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the same rule for pointers into code. Option D here sets it for protocol pages, and its option B sets it for code. One pull request to the skills repository can carry both.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

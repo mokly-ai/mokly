@@ -88,9 +88,9 @@ that output.
 
 A browser without the sandbox reaches only the origin of serve, so its
 renderers parse no image, font, style sheet or frame of another site. It gets
-`--proxy-server=http://127.0.0.1:1`: port 1 is a privileged port with no
-listener on a normal host, so each connection to that proxy fails at once. It
-also gets `--proxy-bypass-list=<-loopback>;{scheme}://{host}:{port}`, with the
+`--proxy-server=http://127.0.0.1:0`: no socket can listen on port 0, so each
+connection to that proxy fails at once on every host, and no other process can
+answer it. It also gets `--proxy-bypass-list=<-loopback>;{scheme}://{host}:{port}`, with the
 origin of the document of its picture and the port always written.
 `<-loopback>` ends the bypass of loopback hosts that Chromium has by default,
 so another port or another name of the same machine also goes to the dead
@@ -199,9 +199,10 @@ Playwright's Chromium. It reads the size of each PNG against the example
 catalogue, compares the picture of a component with its frame in the viewer,
 and checks against a small test server that no script of a document or of
 its frames runs. A wrapper script that refuses each start without
-`--no-sandbox` makes the server fall back, and the spec checks that the frame
-from another site does not load, the line of the picture, and the warning on
-standard error. Use the `mock` feature to mock the traits of the crate in the
+`--no-sandbox` makes the server fall back, and as root the server starts it
+without the sandbox at once. The spec checks that the frame from another site
+does not load, the line of the picture, and the warning on standard error with
+the cause of its host. Use the `mock` feature to mock the traits of the crate in the
 tests of another crate.
 
 ### Key Code

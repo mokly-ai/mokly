@@ -10,7 +10,7 @@ use super::endings::{Ending, NO_SANDBOX, PNG};
 use super::fake_browser::{FakeBrowser, request, server};
 
 /// The proxy switch of a browser without the sandbox.
-const DEAD_PROXY: &str = "--proxy-server=http://127.0.0.1:1";
+const DEAD_PROXY: &str = "--proxy-server=http://127.0.0.1:0";
 
 /// The proxy switches of a browser without the sandbox for a document of
 /// `origin`.

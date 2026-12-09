@@ -220,8 +220,12 @@ test("render_entry without Chromium's sandbox loads only serve and says so", asy
     expect(frames.requests.filter((path) => path.startsWith(BEACON))).toEqual(
       [],
     );
+    // As root, the server starts each browser without the sandbox at once,
+    // so the cause of its warning is root, not the line of the wrapper.
+    const cause =
+      process.geteuid?.() === 0 ? "the server runs as root" : NO_SANDBOX_LINE;
     expect(stderr).toBe(
-      `! The picture browser runs without Chromium's sandbox: ${NO_SANDBOX_LINE}.\n`,
+      `! The picture browser runs without Chromium's sandbox: ${cause}.\n`,
     );
   } finally {
     await browser.remove();

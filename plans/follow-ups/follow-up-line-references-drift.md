@@ -26,12 +26,13 @@
 - **Options:**
   - **A.** Re-anchor each pointer above at the fixing branch's commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as the `onCreateProject` example above does. A reader then finds a moved target by its name. Cost: the lines can still drift. Effort: Small.
-- **Left out:** A rule in the shared skills for anchors, because `follow-up-protocol-pointers-by-section.md` already asks the user for one. A check that each cited line exists, because a moved line usually still exists.
-- **Wider fix:** None, because the shared `documentation` skill already holds the rule for this class.
+- **Left out:** A rule in the shared skills for anchors, because `follow-up-code-pointers-go-stale.md` asks the user for one for pointers into code, and `follow-up-protocol-pointers-by-section.md` for pointers into protocol pages. A check that each cited line exists, because a moved line usually still exists.
+- **Wider fix:** None here. The rule for this class is the open decision of `plans/follow-ups/follow-up-code-pointers-go-stale.md`, because the `documentation` skill covers only a name that a change removes or renames.
 - **Previous examples:** Commit `a41725b48` corrected the install-step lines in `install-step-back-opens-new-workspace.md`. `folder-evidence-line-pointers.md` and its history list earlier cases. On 2026-12-08 round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q` found 311 line pointers into code files that the branch changed, in 112 items that the branch did not edit, that led to other text at its reviewed commit `8678c062f`. The method: for each line pointer into such a code file, compare the text of the cited lines at the merge base `b561a50c6` with the text at the same lines at `8678c062f`, and count each pointer whose text differs. A rerun of that comparison lists the pointers. A later rerun at the same two commits counted 312 pointers in 112 items. No item re-anchors them.
 - **Related:**
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the same class and the same fix for other items. One branch can fix both.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for protocol pointers, such as the two into `product-accounts-and-roles.md` above. Its answer can change how those two are written.
   - `plans/follow-ups/vite-items-stale-facts.md`: the same class and fix.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the rule for this class. Its options B and C keep new pointers into code true, and this item re-anchors the old ones.
 - **Recommendation:** B. It fixes every pointer above at the cost of A and keeps each easy to find after the next move.
 - **Action:** fix after merge, apply B, because the review found it after both fix rounds of that branch.

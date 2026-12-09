@@ -32,10 +32,14 @@ const SWITCHES: [&str; 16] = [
 ];
 
 /// The proxy of each request of a browser without the sandbox, except a
-/// request to the origin of its document. Port 1 is a privileged port with no
-/// listener on a normal host, so each connection to it fails at once, and a
-/// process without the rights of root cannot listen there.
-const DEAD_PROXY: &str = "--proxy-server=http://127.0.0.1:1";
+/// request to the origin of its document. No socket can listen on port 0,
+/// because a bind to port 0 takes a free port. So each connection to this
+/// proxy fails at once on every host, with a refusal on Linux and an address
+/// error on macOS, and no other process can answer it, as it could on a port
+/// that a container or macOS lets each user listen on. The browser spec checks
+/// with a real Chromium that such a browser sends no request to another
+/// origin.
+const DEAD_PROXY: &str = "--proxy-server=http://127.0.0.1:0";
 
 /// The start of the proxy bypass list. `<-loopback>` ends the bypass of each
 /// loopback host that Chromium has by default, so another port or another

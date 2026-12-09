@@ -2648,9 +2648,10 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     warning in the list of `mokly-connect.md` is.
 - The orchestrator's call of 2026-12-09 under rule 185, for item 2279 of the
   review of Milestone 33, which Cal can reverse: a picture browser without
-  Chromium's sandbox loads only the serve origin. Its proxy is a dead address
-  on a privileged loopback port, and only the serve origin bypasses that
-  proxy. The answer line of its picture ends with " · without content from
+  Chromium's sandbox loads only the serve origin. Its proxy is a dead address,
+  loopback port 0, where no socket can listen, and only the serve origin
+  bypasses that proxy. Review finding 2282 moved it from port 1, where a
+  container or macOS lets another user listen. The answer line of its picture ends with " · without content from
   other sites". Reason: a renderer without the sandbox parses each image,
   font and frame that it loads with the rights of the server's user, and in
   the branch sandbox that user holds the tokens of the turn. Cost: on a host

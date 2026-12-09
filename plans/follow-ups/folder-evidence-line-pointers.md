@@ -267,13 +267,16 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol: `plans/follow-ups/follow-up-code-pointers-go-stale.md`
+    holds that rule for pointers into code, so this item proposes no other
+    wider fix.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None here. The rule for this class is the open decision of
+  `plans/follow-ups/follow-up-code-pointers-go-stale.md`, because the
+  `documentation` skill covers only a name that a change removes or renames,
+  not a pointer whose target only moved by lines.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -298,6 +301,7 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: the rule for this class. Its options B and C make each change that moves lines of code re-anchor the item pointers into them, so new pointers stay true, and this item re-anchors the old ones.
 - **Recommendation:** B. It fixes the 61 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
