@@ -24,5 +24,10 @@
   still lost a check, such as visibility, a computed colour, an end-of-file
   flag, a first-load state, a directory index, or a version floor. Each lost
   check came back in that branch.
+- **Related:** `plans/follow-ups/order-tests-skip-step-swaps.md`: the same
+  kind of cause in the same skill. A break proof covers only part of what
+  the test must catch: one pair of steps of an ordered rule there, one
+  requirement of a removed test here. Its option B changes
+  `skills/testing/SKILL.md`, so one skills branch can carry both rules.
 - **Recommendation:** B. The example shows the class better than the rule alone.
 - **Action:** fix after merge, apply B, in the shared skills repository.

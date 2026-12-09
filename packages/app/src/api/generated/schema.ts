@@ -159,6 +159,40 @@ export interface paths {
         patch: operations["updateAccount"];
         trace?: never;
     };
+    "/v1/connect/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a branch sandbox's code for a link grant. */
+        post: operations["exchangeConnectCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/connect/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open the WebSocket for a branch sandbox link. */
+        get: operations["openConnectLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/github": {
         parameters: {
             query?: never;
@@ -1320,6 +1354,60 @@ export interface components {
                 account: string;
             } | null;
         };
+        /**
+         * @description Code and checkout description sent by the machine.
+         *
+         *     This schema describes a version 1 body only. `linkVersion` can be any positive integer.
+         *     A body of another version gets 426 `connect-unsupported-version` after the rate limit
+         *     admits it, whatever its other fields.
+         */
+        ConnectExchangeRequest: {
+            /** @description One-use connect code. */
+            code: string;
+            /** @description Requested link protocol version. The exchange accepts version 1. */
+            linkVersion: number;
+            /** @description Exact SemVer of the CLI, at most 255 UTF-8 bytes. */
+            moklyVersion: string;
+            /** @description Operating system of the machine. */
+            platform: components["schemas"]["ConnectPlatform"];
+            /** @description Machine label, at most 100 UTF-8 bytes. */
+            machineLabel: string;
+            /** @description Checkout identity in lowercase hexadecimal. */
+            checkoutId: string;
+            /** @description Identity of the checkout's remote repository. */
+            repository: components["schemas"]["ConnectRepository"];
+            /** @description Portable path from the repository root, at most 1024 UTF-8 bytes. */
+            configPath: string;
+            /** @description Current branch, at most 255 UTF-8 bytes, or null for a detached checkout. */
+            branch: string | null;
+            /** @description Commit of HEAD in lowercase hexadecimal. */
+            headSha: string;
+        };
+        /** @description Credential and locations returned once by a successful exchange. */
+        ConnectLinkGrant: {
+            /** @description Bearer token that the machine uses to open the socket. */
+            linkToken: string;
+            /** @description Absolute WebSocket URL on the API origin. */
+            linkUrl: string;
+            /** @description App origin allowed to frame the machine's screens. */
+            hostOrigin: string;
+            /** @description Absolute app URL for the sandbox's branch. */
+            viewerUrl: string;
+        };
+        /**
+         * @description Operating system named by the connecting machine.
+         * @enum {string}
+         */
+        ConnectPlatform: "linux" | "macos";
+        /** @description Repository identity in the checkout's exchange body. */
+        ConnectRepository: {
+            /** @description Lowercase host with no port. */
+            host: string;
+            /** @description Owner or slash-separated group path. */
+            owner: string;
+            /** @description Repository name. */
+            name: string;
+        };
         Connection: {
             /** Format: uri */
             authorizeUrl: string;
@@ -1388,13 +1476,12 @@ export interface components {
         /** @description An entry path with portable segments. Server checks also exclude Windows device names and a first segment of mokly-generated. */
         EntryPath: string;
         /**
-         * @description The rpc-error envelope. `code` is one of rpc-error's fixed standard codes;
-         *     upload refusals use HTTP 426 for unsupported versions, 408 for request
-         *     deadlines and 410 for expired or closed attempts; `reason`
-         *     is this API's stable kebab-case identifier for the condition, catalogued in
-         *     docs/protocol/cloud/rest-api.md; `message` is client-safe; `request_id` correlates
-         *     server diagnostics. `error` is one closed variant per `data` type, keyed by
-         *     `reason`, and one variant without `data` for every other reason.
+         * @description The rpc-error envelope. `code` is one of rpc-error's fixed standard codes.
+         *     Some reasons carry their own HTTP status in place of the status of their code.
+         *     See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.
+         *     `reason` is the API's stable kebab-case identifier for the condition. `message` is client-safe.
+         *     `request_id` correlates server diagnostics. `error` has one closed variant per
+         *     `data` type, keyed by `reason`, and one variant without `data` for every other reason.
          */
         Error: {
             error: {
@@ -1488,7 +1575,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "already-member" | "builds-unavailable" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "rate-limited" | "review-closed" | "session-expired" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "rate-limited" | "review-closed" | "session-expired" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -2262,7 +2349,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description rpc-error envelope; the standard code fixes the status, except for the upload statuses that the Error schema names, and the reason names the condition. See the API conventions and rest-api.md. */
+        /** @description The rpc-error envelope. Some reasons carry their own HTTP status in place of the status of their code. See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md. */
         ErrorResponse: {
             headers: {
                 [name: string]: unknown;
@@ -2685,6 +2772,80 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    exchangeConnectCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Bearer token and locations for the sandbox link. */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectLinkGrant"];
+                };
+            };
+            /** @description Persistent peer admission limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until another attempt can be admitted. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    openConnectLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Contains the websocket token. */
+                Upgrade: string;
+                /** @description Contains the Upgrade token. */
+                Connection: string;
+                /** @description WebSocket version 13. */
+                "Sec-WebSocket-Version": string;
+                /** @description Base64-encoded 16-byte WebSocket key. */
+                "Sec-WebSocket-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebSocket open. */
+            101: {
+                headers: {
+                    /** @description Upgrade */
+                    Connection?: string;
+                    /** @description WebSocket acceptance of the supplied key. */
+                    "Sec-WebSocket-Accept"?: string;
+                    /** @description websocket */
+                    Upgrade?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

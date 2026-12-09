@@ -12,6 +12,7 @@ use url::Url;
 use crate::billing::{BillingConfigProvider, BillingEnvironmentConfig, BillingSettings};
 use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
+use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
@@ -73,6 +74,8 @@ pub struct Settings {
     pub database_url: String,
     /// API listening address.
     pub bind: SocketAddr,
+    /// Internal screen listener and per-process link capacity.
+    pub connect: ConnectSettings,
     /// Canonical application origin for CORS and links.
     pub app_origin: String,
     /// Admit the privileged desktop origin alongside the public application.
@@ -185,6 +188,7 @@ impl ConfigProvider for EnvironmentConfig {
             trusted_proxies: self.proxies()?,
             database_url,
             bind,
+            connect: self.connect_settings()?,
             app_origin,
             desktop_client: self.desktop_client()?,
             api_origin,

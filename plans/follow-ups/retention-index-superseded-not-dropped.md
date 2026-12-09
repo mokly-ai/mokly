@@ -18,6 +18,7 @@
 - **Left out:** Edit the merged migration. The migration lock forbids it.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/prune-deletes-lack-planner-checks.md`: the same migration file, `202609171200_retention_indexes/up.sql`, and the same kind of fix, a forward index migration that `EXPLAIN` checks.
 - **Recommendation:** B. The user accepted the drop in a forward migration.
 - **Action:** fix after merge, apply B, because the user accepted the finding and its forward-migration fix. Run the index-use checks below first, and drop the index only when they show no use.
 

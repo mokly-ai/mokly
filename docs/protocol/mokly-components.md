@@ -93,7 +93,8 @@ above is `components/action` under a root with the prefix `components`.
   fail the general `invalid-field` rule after the parent's path is known.
 - `render(props, { viewport, colorScheme })` receives the validated props
   and may choose a viewport-specific consumer component. Theme providers and
-  styling are consumer-owned; the configured renderer module wraps the
+  styling are consumer-owned; the
+  [renderer module](./mokly-rendering.md#renderer-module) of a part wraps the
   render.
 - `controls` replaces the controls derived from the schema under the
   [controls contract](./mokly-component-controls.md).
@@ -150,11 +151,13 @@ The exact message is
 The prefix identifies the invoking entry. The defining module can be an
 imported helper. If its module is outside the owned repository sources,
 `{definedIn}` is `unknown module`. Under the Vite adapter, a
-[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+[split between graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
-to the end of the message. Mokly never registers an unreachable component
-page.
+to the end of the message. The clause names the graph of the app setup of a
+part as `the Vite setup of {base folder}`, in place of
+`the Storybook folder {folder}` or of `{other folder}`. Mokly never registers
+an unreachable component page.
 
 ## Instances And Ownership
 
@@ -186,6 +189,9 @@ writes the instance markers. From an HTML body, the core renders the
 component through `renderComponent` with the coerced props, the slot
 placeholders, and the enclosing ignore scope, and grafts the returned fragment
 with its collected styles under the [sidecar contract](./mokly-sidecar.md).
+That render uses the [renderer](./mokly-rendering.md#renderer-module) of the
+component's own part, also when the HTML body belongs to an entry of another
+part.
 The component's own props and each variant render with the component as the
 root instance, at every viewport and effective colour scheme, with the
 configured and declared stylesheets. Serve, `build`,

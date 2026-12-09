@@ -29,7 +29,7 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
-  const { recipe, children, mocks, renderer } = await withViteConfigResolution(
+  const { recipe, children, mocks, renderers } = await withViteConfigResolution(
     input.lookup,
     async () => {
       const mocks = await prepareStorybookMocks(
@@ -45,7 +45,7 @@ export async function compileViteGraph(
         version,
         setup.pluginReports,
         setup.snapshot?.files,
-        entry.renderer,
+        entry.deferred,
       );
       return {
         ...(await walkVite(viteUrl(viteEntry), fetch, imports, version)),
@@ -96,7 +96,7 @@ export async function compileViteGraph(
           .digest("hex");
   return {
     recipe,
-    renderer,
+    renderers,
     modules,
     metadata,
     declaredExports: viteDeclaringExports(recipe, input),

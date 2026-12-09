@@ -9,6 +9,7 @@ use crate::platform;
 use crate::build_error::BuildError;
 use crate::error::ApiError;
 use crate::error_data::{DuplicateProject, PlanRequired, SlugConflict, SlugField, VersionConflict};
+use crate::sign_in_error::SignInError;
 
 impl From<values::Error> for ApiError {
     fn from(value: values::Error) -> Self {
@@ -28,11 +29,11 @@ impl From<error::Error> for ApiError {
             error::Error::Unauthenticated => Self::Unauthenticated,
             error::Error::SessionExpired => Self::SessionExpired,
             error::Error::CsrfFailed => Self::CsrfRejected,
-            error::Error::InvalidLink => Self::MagicLinkInvalid,
-            error::Error::InvalidDesktopGrant => Self::DesktopGrantInvalid,
+            error::Error::InvalidLink => Self::SignIn(SignInError::MagicLinkInvalid),
+            error::Error::InvalidDesktopGrant => Self::SignIn(SignInError::DesktopGrantInvalid),
             error::Error::PreviewSignInUnavailable => Self::OperationUnavailable,
-            error::Error::LinkExpired => Self::MagicLinkExpired,
-            error::Error::LinkUsed => Self::MagicLinkUsed,
+            error::Error::LinkExpired => Self::SignIn(SignInError::MagicLinkExpired),
+            error::Error::LinkUsed => Self::SignIn(SignInError::MagicLinkUsed),
             error::Error::RateLimited(seconds) => Self::RateLimited(seconds),
             error::Error::Internal(source) => Self::Internal(source),
         }

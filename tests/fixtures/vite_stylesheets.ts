@@ -5,7 +5,7 @@ import { command } from "../helpers/static_publication.js";
 
 export function stylesheetConfig(stylesheets: string[], extra: object = {}) {
   return JSON.stringify({
-    vite: true,
+    compiler: "vite",
     roots: [{ dir: "src" }],
     stylesheets: [{ match: "**", stylesheets }],
     ...extra,

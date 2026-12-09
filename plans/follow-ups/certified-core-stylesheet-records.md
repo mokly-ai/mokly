@@ -28,7 +28,7 @@
     the Git bytes that a base side reads.
 - **Background:**
   - Each new Serve process processes every stylesheet root again. The
-    [prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts)
+    [prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts)
     state the decision in force: no process keeps a stylesheet bundle or a
     PostCSS result for a later process.
   - The parked store of

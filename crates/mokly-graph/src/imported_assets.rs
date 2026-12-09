@@ -56,6 +56,7 @@ pub(crate) fn register_imports(
             excluded: Default::default(),
             vite_folder: None,
             local_css: false,
+            postcss: None,
         };
         register(route, asset.clone(), &root, names, resources)?;
     }

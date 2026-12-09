@@ -36,5 +36,8 @@
   - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):
     the same class and the same schema check in `config_validation.rs`. Option E
     of that item gives every pattern field a readable message.
+  - [part-fields-read-from-schema.md](./part-fields-read-from-schema.md):
+    the same class. The schema and the Rust core keep separate copies of the
+    list of part fields. Neither item waits for the other.
 - **Recommendation:** A. It accepts each name that npm accepts, with the rule that `sourcePackages` keys already use. B best protects the codebase.
 - **Action:** fix after merge, apply A, because the narrow rule is on `origin/main` and needs its own change of the shipped schema.

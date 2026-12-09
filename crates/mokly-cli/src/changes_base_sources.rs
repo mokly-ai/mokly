@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mokly_catalogue::config::{ConfigLoader, Loader};
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::{Config, ResolvedConfig};
 use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory, SourceKind};
 use mokly_cli::cancelled_work::CancellableTree;
@@ -174,11 +175,17 @@ impl NativeBase {
     }
 }
 
+/// Whether any part of the working configuration needs the sidecar before the
+/// base configuration loads: for a Storybook folder, a renderer, a PostCSS
+/// module of Mokly's own compiler, or a local stylesheet of the Vite adapter.
 fn configured_sidecar(config: &ResolvedConfig) -> bool {
     config.needs_storybook()
-        || config.modules.renderer.is_some()
-        || config.modules.postcss.is_some()
-        || (config.vite() && !local_roots(config, &Default::default()).is_empty())
+        || config.modules.renderers.iter().any(Option::is_some)
+        || config.modules.postcss_modules.iter().any(Option::is_some)
+        || match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => !local_roots(config, &Default::default()).is_empty(),
+        }
 }
 
 #[cfg(test)]

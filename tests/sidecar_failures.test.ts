@@ -27,7 +27,7 @@ test("describe preserves authoring diagnostic codes without closing transport", 
       bundleParams({
         entryFiles: [`failures/${file}.mjs`],
         storiesFiles: [],
-        renderer: null,
+        parts: [{}],
       }),
     );
     await sidecar.call("cssModules", {
@@ -59,7 +59,7 @@ test("bundle and evaluation failures remain reusable and route logs to stderr", 
       "bundle",
       bundleParams({
         entryFiles: ["missing.ts"],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
     ),
@@ -69,7 +69,7 @@ test("bundle and evaluation failures remain reusable and route logs to stderr", 
     "bundle",
     bundleParams({
       entryFiles: ["failures/evaluation.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -97,7 +97,7 @@ test("describe names only the entry module whose collection fails", async (conte
     "bundle",
     bundleParams({
       entryFiles: ["page.mockup.ts", file],
-      renderer: null,
+      parts: [{}],
       storiesFiles: ["button.stories.tsx"],
     }),
   );
@@ -115,7 +115,7 @@ test("throws, promises, invalid nodes and forged markers fail each render", asyn
     "bundle",
     bundleParams({
       entryFiles: ["failures/renders.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -165,7 +165,7 @@ test("declared non-data props report their property path", async (context) => {
     "bundle",
     bundleParams({
       entryFiles: ["failures/props.mjs"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );

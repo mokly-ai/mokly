@@ -329,3 +329,8 @@
   - `plans/follow-ups/serve-pause-warm-head.md`, the same code. A dirty
     restart restores the stale head entry, now with its plan, before the
     head compiles.
+  - `plans/follow-ups/plan-record-key-omits-vite.md`, the same code.
+    `Records::insert` serializes the resolution settings of each record with
+    its plan and evidence, at `crates/mokly-render/src/edit_plans.rs:60`, so
+    a larger key from that item adds to the start cost that this item
+    measures.

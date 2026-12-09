@@ -3,7 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::{Config, StylesheetRule, ViteConfig};
+use mokly_catalogue::config_compiler::{CompilerConfig, CompilerName};
+use mokly_catalogue::config_types::{Config, StylesheetRule};
 use mokly_compare::dependency_types::Tier;
 use mokly_compare::error::Error;
 use unimock::{MockFn, Unimock, matching};
@@ -116,7 +117,7 @@ fn a_vite_stylesheet_attaches_an_existing_extraction_before_loading_the_base_con
     .no_verify_in_drop();
     let error = prepare(
         Config {
-            vite: Some(ViteConfig::Flag(true)),
+            compiler: Some(CompilerConfig::Name(CompilerName::Vite)),
             stylesheets: Some(vec![StylesheetRule {
                 r#match: "**".into(),
                 stylesheets: vec!["site.scss".into()],

@@ -46,7 +46,8 @@ The sequence below has no automatic Stripe archive stage.
    a replacement plan.
 7. Reconcile the main-preview Stripe catalogue from the reviewed artifact when
    `billing.enabled` is true; a missing catalogue-key version fails closed.
-8. Roll out and smoke main-preview.
+8. Roll out and smoke main-preview, then run its
+   [connect probe](./deployment-smoke-checks.md#connect-probe).
 9. When production promotion is enabled, repeat plan and apply, reconcile its
    catalogue, then roll out and smoke production.
 

@@ -60,6 +60,9 @@ fn stale_generated_sources_fail_after_the_byte_comparison() {
             .next_call(matching!((path) if *path == Path::new("/workspace/packages/model/src/generated/catalogue")))
             .returns(Ok(Vec::new())),
         EntriesMock
+            .next_call(matching!((path) if *path == Path::new("/workspace/packages/mokly/src/generated/config")))
+            .returns(Ok(Vec::new())),
+        EntriesMock
             .next_call(matching!((path) if *path == Path::new("/workspace/packages/mokly/src/generated/sidecar")))
             .returns(Ok(vec![stale.clone()])),
     )));

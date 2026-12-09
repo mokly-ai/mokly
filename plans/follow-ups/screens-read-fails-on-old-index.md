@@ -26,5 +26,6 @@
 - **Related:**
   - `plans/follow-ups/stored-index-blocking-adapter.md`: it names the same `service.rs` call and `stored_index.rs`.
   - `plans/follow-ups/screen-page-memory-bound.md`: it names the same `listScreens` code.
+  - `plans/follow-ups/screens-api-reparses-index.md`: it names the same Screens code. Its option C serves the list from the database, but it keeps the stored-index read for each publication that became ready before its migration, so an old publication still fails here.
 - **Recommendation:** A. A typed failure lets the app tell the reader to publish again, as the Changes check already does for the same error.
 - **Action:** ask the user, because A changes the `internal-error` rule of `viewer-read-model.md`, which is a requirement.

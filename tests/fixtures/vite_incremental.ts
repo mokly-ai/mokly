@@ -77,7 +77,7 @@ export async function incrementalFixture(
   const params = {
     ...fixture.params,
     entryFiles: ["src/live.mockup.ts"],
-    renderer: null,
+    parts: [{}],
     capture: "serveEdit",
   };
   const compile = () => worker.sidecar.call<BundleResult>("bundle", params);

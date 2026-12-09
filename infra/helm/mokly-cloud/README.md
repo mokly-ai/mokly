@@ -81,6 +81,57 @@ In PR previews, the `mokly-cloud-live` Ingress sends `/v1/live/` requests on
 the API host to the `api` Service. It uses the `mkc-preview` ingress class and
 sets the read and send timeouts to 3,600 seconds.
 
+## Connect Routing
+
+In stable environments, the GCE Ingress sends `/v1/connect/*` on the API host
+to the `api-connect` Service. This Service targets the API pods on their
+`http` port. Its BackendConfig sets a 3,600-second timeout, as the
+BackendConfig of `api-live` does.
+
+In PR previews, the `mokly-cloud-connect` Ingress sends `/v1/connect/`
+requests on the API host to the `api` Service. It uses the `mkc-preview`
+ingress class and sets the read and send timeouts to 3,600 seconds.
+
+The API container also has the port `connect` for the internal screen route
+of the connect link. The chart sets `MKC_POD_IP` from the downward API field
+`status.podIP`, and `MKC_CONNECT_INTERNAL_ADDRESS` to the pod IP and
+`api.connectPort`, `$(MKC_POD_IP):8090` by default. So each replica records an
+address that other pods can reach. The render fails when `api.connectPort`
+equals `api.port`, or the Cloud SQL proxy port 9090 in Cloud SQL mode, because
+the pod cannot bind two listeners on one port. No Service exposes this port. In
+both database modes, the NetworkPolicies `api-connect-ingress` and
+`api-connect-egress` let only the API and catalogue pods of the namespace
+reach it. They are plain chart resources, not Helm hooks.
+
+| Chart value                  | Workload | Default | Accepted values                                                |
+| ---------------------------- | -------- | ------- | -------------------------------------------------------------- |
+| `api.connectPort`            | API      | `8090`  | Integer 1024–65535, not `api.port`, not 9090 in Cloud SQL mode |
+| `api.connectLinksPerProcess` | API      | `14`    | Integer 1–4096                                                 |
+
+`api.connectLinksPerProcess` renders `MKC_CONNECT_LINKS_PER_PROCESS`, the cap
+on the link sockets of one API process. The default comes from the measured
+memory of one busy link, about 36 MiB. At the cap, 14 busy links take about
+502 MiB of the 2 GiB memory request and limit of the API container, beside the
+upload and index-read peaks. Review the cap when you change that memory or the
+upload budget.
+Invalid types and ranges fail schema validation before a workload is rendered.
+
+## Network Policies
+
+The NetworkPolicy `mokly-cloud` selects every pod. In Cloud SQL mode, the
+helper `mkc.stableNetworkSpec` gives it the public ingress and the egress to
+DNS, metadata, Cloud SQL and public HTTPS. The chart renders that spec as the
+pre-install and pre-upgrade hook `mokly-cloud`, so that the migration Job of
+a first install runs under it, and as the ordinary `mokly-cloud-serving`. On
+each upgrade, Helm deletes the hook and creates it again. A policy that
+selects a pod isolates it, so in that gap the connect policies alone would
+isolate the API and catalogue pods. The ordinary copy keeps the rules during
+the gap and after a failed create, and a rollback restores it, unlike the hook.
+
+The public ingress rule admits the load balancer ranges only on the named port
+`http` of each pod. So no public port number opens the `connect` port of the
+API. Preview controller rules also name `http`, and egress rules use numbers.
+
 ## Preview Values And Origins
 
 `render-values.py preview-pr-N` supplies `environment: preview-pr`, integer
@@ -153,16 +204,25 @@ The chart renders these values as exact quoted decimal environment variables
 in every environment. `catalogue.hotCacheBytes: 0` disables the hot cache.
 Invalid types and ranges fail schema validation before a workload is rendered.
 
-The API Deployment has a 1.5 GiB (`1536Mi`) memory limit and a 512 MiB memory
-request. The process-wide upload budget is 512 MiB. The API and preview-seed
-containers set `MALLOC_ARENA_MAX` to `"2"` to limit glibc allocator arenas.
+The API container requests 100m of CPU and 2 GiB (`2048Mi`) of memory. Its
+memory limit is the same 2 GiB. GKE Autopilot reserves and bills only the
+request, so the memory request equals the limit. The general-purpose class of
+Autopilot allows at most 6.5 GiB of memory for each vCPU. Autopilot raises the
+smaller resource of a pod outside that ratio. So Autopilot raises the CPU
+request of the API pod to about 0.31 vCPU. In Cloud SQL mode, the proxy sidecar
+adds 25m of CPU and 64 MiB of memory to the pod. That pod then gets about 0.32
+vCPU. Autopilot writes the raised request into the pod, so the HPA of the API
+scales at 70% of the raised request. The process-wide upload budget is 512 MiB.
+The API and preview-seed containers set `MALLOC_ARENA_MAX` to `"2"` to limit
+glibc allocator arenas.
 API jobs and the migration init container use `api.jobResources`, with a 1 GiB
 memory limit.
 Raw Blob buffers remain charged through storage writes. Gzip Blob requests
 charge both encoded and decoded sizes until the encoded body is decoded, then
 keep the decoded reservation through storage. The remaining headroom is a
 sizing estimate from measured workloads, not a bound, for compressed requests,
-index parsing, provider responses, database clients and runtime overhead.
+index parsing, busy connect links, provider responses, database clients and
+runtime overhead.
 The catalogue's 1 GiB limit pairs with the 128
 MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)
@@ -177,16 +237,18 @@ support, from 21 October to 2 December 2026.
 
 | Container                     | CPU / memory request | Highest measured CPU / memory |
 | ----------------------------- | -------------------- | ----------------------------- |
-| `api`                         | 100m / 512Mi         | 125m / 99 MiB                 |
+| `api`                         | 100m / 2048Mi        | 125m / 99 MiB                 |
 | `catalogue`                   | 50m / 256Mi          | 5m / 69 MiB                   |
 | `app` and `wait-for-api`      | 50m / 128Mi          | 7m / 81 MiB                   |
 | `cloud-sql-proxy`             | 25m / 64Mi           | 87m / 31 MiB                  |
 | `api.jobResources` containers | 50m / 128Mi          | 2m / 5 MiB                    |
 | PR `postgres` and its users   | 100m / 256Mi         | 62m / 104 MiB                 |
 
-The API keeps a 512 MiB request, because one upload can buffer 512 MiB.
-The catalogue request covers its 128 MiB hot cache. CPU values are
-5-minute averages. Before you change a request, query the
+The API memory request does not come from measured usage. It is 2 GiB, because
+the 512 MiB upload budget, the index reads, the runtime and 14 busy connect
+links need about 1.9 GiB. Autopilot raises the CPU request of the API pod above
+100m, as the paragraph above says. The catalogue request covers its 128 MiB hot
+cache. CPU values are 5-minute averages. Before you change a request, query the
 `kubernetes.io/container/cpu/core_usage_time` and
 `kubernetes.io/container/memory/used_bytes` metrics for the namespace.
 
@@ -231,7 +293,8 @@ python3 infra/helm/tests/check.py --update
 ```
 
 The Helm check validates goldens, rejected inputs, runtime-setting documentation
-parity and the union of network permissions, using the locked YAML parser
+parity and the union of network permissions, also for each stable render with
+its hooks removed, using the locked YAML parser
 installed by `npm ci`. Use `--update` only for an intentional
 template change, review every generated diff, then rerun the checks.
 
@@ -239,21 +302,24 @@ template change, review every generated diff, then rerun the checks.
 
 - `values.yaml` and `values.schema.json` — the shared defaults, the one Cloudflare CIDR list `cloudflare.trustedProxyCidrs`, and the schema that rejects invalid runtime settings before a workload renders.
 - `environments/production.yaml`, `environments/main-preview.yaml` and `environments/preview-pr.yaml` — the per-environment overlays; the PR overlay selects `database.mode: namespace`.
-- `templates/_helpers.tpl` — `mkc.environment`, `mkc.host`, `mkc.publicAppOrigin`, `mkc.catalogueDomain` and `mkc.validate`, the mode, PR number, digest and origin checks that fail a render.
+- `templates/_helpers.tpl` — `mkc.environment`, `mkc.host`, `mkc.publicAppOrigin`, `mkc.catalogueDomain` and `mkc.validate`, the mode, PR number, digest, origin and connect port checks that fail a render.
 - `templates/_validation.tpl` — `mkc.validateRuntimeEnv`, which rejects runtime assertions that differ from the release origins and storage.
-- `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges.
+- `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges, and `mkc.sqlProxyHealthPort`, the health port 9090 that the Cloud SQL proxy and the connect port check of `mkc.validate` both use.
 - `templates/_builds.tpl` — `mkc.validateBuilds`, which fails a render that enables builds in a PR preview, without GitHub, with fewer than two API replicas or with a malformed denied destination, and `mkc.buildEnv`, the API's cloud build settings.
 - `templates/_init.tpl` and `files/wait-for-api.mjs` — the namespace-mode init containers: `wait-for-postgres` and `migrate` for the API, and the catalogue's `wait-for-api` gate that polls the API health for the intended revision.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
 - `templates/migration.yaml`, `templates/database-reset.yaml` and `templates/bootstrap.yaml` — the stable migration Job, the reset hook, and the service accounts and CSI classes.
-- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular and live requests, and `Certificate/catalogue-tls`.
-- `templates/network-policy.yaml`, `templates/network-preview.yaml` and `templates/_network.tpl` — the default-deny policies and their preview egress rules.
-- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` in stable environments.
+- `templates/ingress.yaml` and `templates/certificate.yaml` — the GCE paths, the PR Ingresses for regular, live and connect requests, and `Certificate/catalogue-tls`.
+- `templates/_network.tpl` — `mkc.stableNetworkSpec`, the spec of the stable policy with its public ingress rule on the named `http` port, and the preview DNS, HTTPS and database-client rules.
+- `templates/network-policy.yaml` and `templates/network-preview.yaml` — the stable policy as the hook `mokly-cloud` and as the ordinary `mokly-cloud-serving` in Cloud SQL mode, and the default-deny policies of namespace mode.
+- `templates/network-connect.yaml` — `api-connect-ingress` and `api-connect-egress`, the NetworkPolicies of the API's `connect` port in both database modes.
+- `templates/services.yaml` — the Services and BackendConfigs, including `api-live` and `api-connect` in stable environments.
 - `templates/scaling.yaml` and `templates/maintenance.yaml` — the stable autoscalers and disruption budgets, and the maintenance CronJobs.
 - `templates/preview-seed.yaml` — the suspended PR-only CronJob `preview-seed`, which uses the API's image, environment and catalogue signing key. `infra/scripts/preview-seed-job.py` creates each seed Job from it.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.
 
 ### Related Docs
 

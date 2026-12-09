@@ -74,7 +74,7 @@ export async function reactAliasFixture(
     selected,
     params: {
       ...fixture.params,
-      renderer: null,
+      parts: [{}],
       entryFiles: ["src/react-alias.mockup.tsx"],
       moduleResolution: {
         ...fixture.params.moduleResolution,

@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::compiled::PhysicalInput;
 use mokly_sidecar::methods::BundleCapture;
 use unimock::{MockFn, Unimock, matching};
@@ -56,7 +57,11 @@ fn total_retention_evicts_the_oldest_record_and_equal_settings_replace_the_previ
     assert_eq!(calls.lock().unwrap().last().unwrap().plan, Some(large));
     runtime.bundle_capture = BundleCapture::Full;
     let mut replacement = second.clone();
-    replacement.renderer = Some("renderer.tsx".into());
+    replacement.parts = vec![BundlePart {
+        renderer: Some("renderer.tsx".into()),
+        storybook: None,
+        dir: String::new(),
+    }];
     let _ = request(&runtime, &replacement, None).unwrap();
     runtime.bundle_capture = BundleCapture::ServeEdit;
     let _ = request(&runtime, &second, None).unwrap();

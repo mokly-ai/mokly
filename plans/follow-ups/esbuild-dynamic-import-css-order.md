@@ -7,7 +7,9 @@
   finding 110 put it outside the scope.
 - **Location:** `packages/mokly/src/sidecar/metafile-edges.ts:156` to line
   165, and the esbuild order rule at
-  `docs/protocol/mokly-sidecar-modules.md:77`.
+  `docs/protocol/mokly-sidecar-modules.md:78`
+  ([Source And Dependency Files](../../docs/protocol/mokly-sidecar-modules.md#source-and-dependency-files):
+  "On the esbuild path, the graph lists ...").
 - **Reason:** The esbuild order predates the Vite adapter work of the branch
   that found it, and each fix changes a requirement of the default compile
   path.
@@ -21,12 +23,19 @@
     bundle.
 - **Background:**
   - The esbuild graph lists the imports of each module in source order,
-    dynamic imports included, under `docs/protocol/mokly-sidecar-modules.md:77`
-    to line 79. No recorded decision gives a reason for this order.
+    dynamic imports included, under `docs/protocol/mokly-sidecar-modules.md:78`
+    to line 80
+    ([Source And Dependency Files](../../docs/protocol/mokly-sidecar-modules.md#source-and-dependency-files):
+    "On the esbuild path, the graph lists ..."). No recorded decision gives a
+    reason for this order.
   - Mokly collects the stylesheets of each root with a depth-first walk of
-    these lists, under `docs/protocol/mokly-imported-styles.md:76`.
+    these lists, under `docs/protocol/mokly-imported-styles.md:131`
+    ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+    "The core reads each root's stylesheet imports ...").
   - The Vite adapter lists static imports first, then dynamic imports, under
-    `docs/protocol/mokly-vite-adapter.md:146`, because the project's own Vite
+    `docs/protocol/mokly-vite-adapter.md:123`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "It
+    has the digest of its consumed ..."), because the project's own Vite
     build loads lazy CSS after the initial CSS.
   - The esbuild metafile gives the `kind` of each import record
     (`node_modules/esbuild/lib/main.d.ts:475`), but `metafile-edges.ts:156`

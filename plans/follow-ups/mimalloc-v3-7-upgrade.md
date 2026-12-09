@@ -124,6 +124,9 @@
     and [capture-route-store-order-and-charge.md](./capture-route-store-order-and-charge.md)
     use the size classes of mimalloc v3.3.2 through `block_bytes`, and an
     upgrade changes them.
+  - [native-binary-notices-hand-kept.md](./native-binary-notices-hand-kept.md)
+    records that no package carries the license notice of the mimalloc C
+    code that this upgrade changes.
   - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md)
     charges stylesheet buffers by their blocks through `block_bytes` in its
     options A, B, and C, so an upgrade changes those charges too.

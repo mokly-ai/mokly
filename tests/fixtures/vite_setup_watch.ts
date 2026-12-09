@@ -13,7 +13,10 @@ const rebuildRule = { rules: [{ action: "rebuild", paths: ["data/*.txt"] }] };
 
 export function rebuildFixture(context: TestContext, vite: boolean) {
   return consumer(context, {
-    "mokly.config.json": stylesheetConfig([], { vite, watch: rebuildRule }),
+    "mokly.config.json": stylesheetConfig([], {
+      compiler: vite ? "vite" : "mokly",
+      watch: rebuildRule,
+    }),
     "vite.config.ts": `import { readFileSync, readdirSync } from 'node:fs';
 const directory = new URL('./data/', import.meta.url);
 const text = readdirSync(directory).filter(name => name.endsWith('.txt')).sort()

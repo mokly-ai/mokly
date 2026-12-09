@@ -45,6 +45,35 @@ Checkout sessions, subscriptions, confirmed seat items and leased seat
 commands, the Stripe delivery queue with the same lease boundary, and the one
 statement that counts distinct active users by their strongest seat kind.
 
+The connect modules key each one-use connect code by its SHA-256 digest, read
+it with `FOR UPDATE` and use it with one conditional update that requires it
+unused and unexpired, so a used or expired code changes no row. A link insert
+starts offline, the replacement sets the replacement time of the current link
+of a sandbox, and the state read maps the stored serve columns to the typed
+`ServeState`.
+
+`connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox. No
+sandbox record exists yet, so a sandbox counts as ended when its current link
+has an end time. Only tests set the end time of the current link. The
+token lookup, the check, the screen route read, the claim and the end step
+take the end of a sandbox only from this predicate. The claim refreshes the
+replica heartbeat and its address and claims the link row in one statement.
+Each claim stores a later change time than the row holds, also when the clock
+moves back. The release and the serve and branch writes share one condition:
+they change the row only when the replica and the claim time still match. The
+release writes the final serve and branch values and the offline state in
+that one update. The serve write replaces the four serve columns. The goodbye
+write takes the link ID alone, also after the release, and keeps the first
+goodbye time. A heartbeat writes the current address of the replica, never
+moves the stored heartbeat back, and creates the row of a replica again after
+the row was deleted. The screen route read joins an online, current link of a
+running sandbox to the row of its replica, and returns the replica and its
+stored address. An older replica row with no address gives no address. The
+sweep locks the stale heartbeat rows that an online link names before it marks
+their links offline. It locks no row of a stopped replica that no online link
+names. The end step sets the end time on each link of an ended sandbox that has
+none yet.
+
 The publication modules enforce the conditional lifecycle transitions, the
 ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
@@ -59,13 +88,17 @@ to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
 collection candidates are bounded reads whose predicates match partial
-indexes. Auth and GitHub cleanup receive explicit cutoffs and row limits and
-return bounded delete counts; services own those windows. Each auth cleanup
-delete also sets a transaction-local `statement_timeout` from its
-`PruneBatch`, so a slow delete or a lock wait fails with `Error::Internal`
-instead of running on. GitHub cleanup uses the flow-expiry
-index and a terminal-delivery partial index and never deletes pending or
-processing deliveries.
+indexes. Auth, connect and GitHub cleanup receive explicit cutoffs and row
+limits and return bounded delete counts; services own those windows. Each auth
+and connect cleanup delete also sets a transaction-local `statement_timeout`
+from its `PruneBatch`, so a slow delete or a lock wait fails with
+`Error::Internal` instead of running on. Each connect delete removes the
+oldest eligible rows first. The code delete matches the code-expiry index, the
+link delete matches the partial index ordered by the earlier of the replacement
+and end times and then by link ID, and the replica delete skips a replica that
+a link names. GitHub cleanup uses
+the flow-expiry index and a terminal-delivery partial index and never deletes
+pending or processing deliveries.
 
 Each delivery claims one due event immediately before provider work in a short
 transaction. The claim reserves five minutes and advances the retry version.
@@ -203,8 +236,14 @@ and provider calls stay in the service.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — the account, one-use link and admission-window queries that `mkc-auth` calls.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant insertion, `SELECT FOR UPDATE` for service-owned challenge checks, conditional unused and unexpired consumption, and expiry-based pruning.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — Postgres concurrency, expiry, inherited deadline, replay and inclusive retention checks in isolated schemas.
+- [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — the connect code insert, `SELECT FOR UPDATE` read and conditional one-use consumption, and the link insert, the replacement of the current link of a sandbox and the read of its state.
+- [connect_socket.rs](./src/connect_socket.rs), [connect_replica.rs](./src/connect_replica.rs) and [connect_sandbox.rs](./src/connect_sandbox.rs) — the token lookup, the check read, the screen route read, the claim that refreshes the heartbeat and the address in the same statement, the versioned release and the status writes; the heartbeat upsert with the address, the stale sweep and the end step; and `sandbox_ended`, the one SQL predicate for the end of a sandbox.
+- [connect_tests.rs](./tests/connect_tests.rs) — Postgres checks of the code row lock, one-use consumption before the exclusive deadline, the replacement of the current link and the mapping of each stored serve state.
+- [listener_tests.rs](./tests/connect/listener_tests.rs), [release_tests.rs](./tests/connect/release_tests.rs), [heartbeat_tests.rs](./tests/connect/heartbeat_tests.rs), [route_tests.rs](./tests/connect/route_tests.rs) and [sweep_tests.rs](./tests/connect/sweep_tests.rs), modules of `connect_tests.rs` that share its [fixture](./tests/connect/fixture.rs) — Postgres checks of the claim versions, the fenced release and its final status values, the status writes, the lifecycle flags of the token lookup and the check, the address that each claim and heartbeat writes, the filters of the screen route read, the heartbeat boundary of the sweep and the replica rows that it locks, the heartbeat that recreates a deleted replica row, and the end step.
 - [session.rs](./src/session.rs) — session rows and `touch`, one conditional UPDATE whose predicate rechecks staleness, run through `Store::autocommit`.
 - [auth_prune.rs](./src/auth_prune.rs), [magic_link_retention.sql](./src/magic_link_retention.sql), [desktop_grant_retention.sql](./src/desktop_grant_retention.sql), [session_retention.sql](./src/session_retention.sql) and [rate_limit_retention.sql](./src/rate_limit_retention.sql) — `configure_batch`, which sets the transaction-local `statement_timeout` of a `PruneBatch` and caps its row limit at 1,000, and the bounded authentication deletes that each remove at most that many eligible rows.
+- [connect_retention.rs](./src/connect_retention.rs), [connect_code_retention.sql](./src/connect_code_retention.sql), [connect_link_retention.sql](./src/connect_link_retention.sql) and [connect_replica_retention.sql](./src/connect_replica_retention.sql) — the bounded `ConnectRetention` deletes, each after `configure_batch`, of expired codes, replaced or ended links and stale replicas that no link names.
+- [connect_retention_tests.rs](./tests/maintenance/connect_retention_tests.rs) — Postgres checks of the inclusive cutoff, used and unused codes, replaced and ended links, the replica that a link names and oldest-first batches.
 - [organization.rs](./src/organization.rs) — organization rows and `claim_slug`, which claims the registry row before the write; a claim is current when it equals the stored slug, so no current flag exists. `seat_counts` is the one statement that counts distinct active users by their strongest role.
 - [project.rs](./src/project.rs), [member.rs](./src/member.rs), [grant.rs](./src/grant.rs) and [token.rs](./src/token.rs) — the project rows with their slug claims, the membership, direct-grant and publishing-token queries.
 - [integration.rs](./src/integration.rs) — reads and writes the one GitHub integration row per user or organization; the migration defines the generated parent columns and the cascade.
@@ -229,6 +268,7 @@ and provider calls stay in the service.
 - [Cloud builds](../../docs/protocol/cloud/cloud-builds.md)
 - [Platform model](../../docs/protocol/cloud/platform-model.md)
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
