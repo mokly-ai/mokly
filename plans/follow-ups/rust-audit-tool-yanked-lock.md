@@ -51,6 +51,9 @@
   same lock and a shared fix. That item records the advisories of this lock,
   RUSTSEC-2026-0384 of this `tokio` 1.54.0 included, so one reviewed lock
   change can settle both items.
+  [unused-rust-dependency-check.md](./unused-rust-dependency-check.md) is a
+  weak link: its option B pins and builds a new Rust tool in the same way as
+  this audit tool. Neither item waits for the other.
 - **Recommendation:** A. It removes the yanked release with the
   smallest reviewed change.
 - **Action:** fix after merge, apply A, because the audit-tool lock lies outside

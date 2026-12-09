@@ -56,7 +56,10 @@ fn an_unused_release_allows_one_later_lazy_lifetime_to_release_on_drop() {
             )),
             released,
         );
-        assert_eq!(lease.prepare("postcss.mjs".into()).unwrap().context, "lazy");
+        assert_eq!(
+            lease.prepare(&["postcss.mjs".to_owned()]).unwrap().context,
+            "lazy"
+        );
         lease.finish_preparation();
         lease.finish_preparation();
         let observed = calls.lock().unwrap().clone();

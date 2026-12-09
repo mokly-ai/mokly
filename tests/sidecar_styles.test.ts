@@ -17,7 +17,7 @@ test("sidecar extracts consumer runtime registries on repeated renders", async (
     "bundle",
     bundleParams({
       entryFiles: ["runtime-styles.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       moduleResolution: {
         aliases: {},
@@ -68,7 +68,7 @@ test("persistent registry rules exclude unused styles and do not depend on rende
     "bundle",
     bundleParams({
       entryFiles: ["registry.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -115,7 +115,7 @@ test("runtime style adapters follow consumer package aliases", async (context) =
     "bundle",
     bundleParams({
       entryFiles: ["aliased-native.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       moduleResolution: {
         ...bundleParams().moduleResolution,
@@ -148,7 +148,7 @@ test("registry rules are attributed to the component that rendered them", async 
     "bundle",
     bundleParams({
       entryFiles: ["registry-ownership.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );

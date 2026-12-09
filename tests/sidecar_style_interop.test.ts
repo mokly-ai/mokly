@@ -87,7 +87,7 @@ test("style wrappers match unwrapped CommonJS imports in the same Mokly bundle",
     bundleParams({
       sourceRoot,
       entryFiles: files,
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       moduleResolution: {
         ...bundleParams().moduleResolution,

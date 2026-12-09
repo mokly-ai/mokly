@@ -13,7 +13,11 @@ use crate::error::Result;
 pub struct StylesheetRoot {
     /// Repository-relative module or CSS path.
     pub path: String,
-    /// Vite folder that owns the JavaScript import of this stylesheet root.
+    /// The owner of the Vite setup that transforms this root: the graph that
+    /// imports it, or the owner part of a stylesheet that no graph imports. A
+    /// root has none on the esbuild path and in the one graph of a catalogue
+    /// with one setup. The key of a stylesheet record holds each root with its
+    /// owner, so one path under two owners keeps two records.
     pub vite_folder: Option<ViteStylesheetFolder>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
@@ -21,32 +25,57 @@ pub struct StylesheetRoot {
     pub excluded: BTreeSet<String>,
     /// True for a local configured or component-declared stylesheet.
     pub local_css: bool,
+    /// The repository-relative PostCSS module of the owner part of the root,
+    /// which transforms its stylesheets, when that part names one.
+    pub postcss: Option<String>,
 }
 
-/// The Vite transform owner and its effect on the public route.
+/// The owner of the Vite setup that transforms a root, and its effect on the
+/// public route.
 #[derive(Clone, Debug)]
 pub enum ViteStylesheetFolder {
-    /// Use this folder's setup and the standard route of the root.
+    /// Use the setup of the graph with this name and the standard route of the root.
     Standard(String),
-    /// Use this folder's setup and prefix the renderer route with the folder.
-    PrefixedRenderer(String),
+    /// Use the setup of the graph `graph`, and deliver this renderer copy of a later
+    /// graph at the route that names `setup`.
+    PrefixedRenderer {
+        /// The name of the graph.
+        graph: String,
+        /// The setup of the graph, which the route names.
+        setup: ViteRouteSetup,
+    },
+    /// Use the setup of the owner part at this position in the configuration order,
+    /// for a stylesheet that no graph imports, and the standard route of the root.
+    Part(usize),
 }
 
 impl ViteStylesheetFolder {
-    /// Repository-relative Storybook folder of the transform.
-    pub fn path(&self) -> &str {
+    /// The name of the graph whose setup transforms the root, or none for the setup
+    /// of an owner part.
+    pub fn graph(&self) -> Option<&str> {
         match self {
-            Self::Standard(path) | Self::PrefixedRenderer(path) => path,
+            Self::Standard(name) | Self::PrefixedRenderer { graph: name, .. } => Some(name),
+            Self::Part(_) => None,
         }
     }
 
-    /// Source Storybook folder for the prefix of a later renderer route.
-    pub fn route_prefix(&self) -> Option<&str> {
+    /// The setup that the route of a later renderer copy names.
+    pub fn route_prefix(&self) -> Option<&ViteRouteSetup> {
         match self {
-            Self::Standard(_) => None,
-            Self::PrefixedRenderer(path) => Some(path),
+            Self::Standard(_) | Self::Part(_) => None,
+            Self::PrefixedRenderer { setup, .. } => Some(setup),
         }
     }
+}
+
+/// The setup of a later graph, which the route of its renderer copy names.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ViteRouteSetup {
+    /// Storybook's merged setup of this repository-relative Storybook folder.
+    Storybook(String),
+    /// The app setup of this repository-relative base folder, empty for the
+    /// repository root.
+    App(String),
 }
 
 /// Opaque resource identity; no payload is retained during stylesheet preparation.

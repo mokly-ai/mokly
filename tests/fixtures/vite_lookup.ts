@@ -87,7 +87,7 @@ export async function lookupFixture(
   const params: BundleParams = {
     ...fixture.params,
     sourceRoot: root,
-    renderer: null,
+    parts: [{}],
     entryFiles: ["src/lookup.mockup.ts"],
     repositoryRoots: [fixture.root],
     moduleResolution: {

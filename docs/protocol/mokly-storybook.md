@@ -29,26 +29,42 @@ Mokly reads these forms of stories files:
 
 ## Storybook Folders
 
-Each root has at most one Storybook folder. The root's `storybook` field names
-it, as a config-relative folder path, or as an object whose `config` field
-holds that path. Without the field, the root's Storybook folder is `.storybook`
-in the repository root, when that folder exists. The
+Each [part](./mokly-configuration-parts.md) has at most one Storybook folder.
+The part's `storybook` field names it, as a folder path relative to the part's
+[base folder](./mokly-configuration-parts.md#paths), or as an object whose
+`config` field holds that path. Without the field, the part's Storybook
+folder is `.storybook` in its base folder, when that folder exists. The
 [configuration contract](./mokly-configuration.md#validation) validates a named
-folder. Decision: a root names its Storybook folder, so a monorepo keeps the
-preview of each package's own Storybook. `mokly init --storybook` was rejected,
-and so was composition with the framework package and its preview annotations.
+folder, and its [roots rules](./mokly-configuration.md#roots) say what two
+parts that name one folder share. Decision: a part names its Storybook folder,
+so a monorepo keeps the preview of each package's own Storybook. A folder for
+each root was rejected, because each part has one setup, and a part with two
+folders would have two. `mokly init --storybook` was rejected, and so was
+composition with the framework package and its preview annotations.
 
-The object form can also give `url`, the address of the root's published
+Decision: a part without the field uses `.storybook` in its base folder, so
+every path of a part resolves from its base folder, and each part finds the
+Storybook of its own package without a field. Rejected: `.storybook` in the
+repository root for every part, which gives a part of another package the
+Storybook of the repository, and one default for each shape, which gives one
+field two defaults. Rejected: no default, because a project with `.storybook`
+at its root then loses the preview of its stories without a warning until it
+names the folder. Rejected: the nearest `.storybook` upward from the base
+folder, with or without a value that turns the default off, because Storybook
+looks for `.storybook` only where it starts, so the search can give a part a
+Storybook that its package never uses.
+
+The object form can also give `url`, the address of the part's published
 Storybook, under the
 [Storybook link rules](./mokly-storybook-links.md#the-storybook-url).
 
 The preview file of a Storybook folder is the first file of `preview` with
 one of these extensions that exists in the folder, in this order: `.js`, `.ts`,
 `.jsx`, `.tsx`, `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`, and `.ctsx`. This is
-Storybook's own order. A root without a Storybook folder, and a folder without
+Storybook's own order. A part without a Storybook folder, and a folder without
 a preview file, give their stories no preview annotations, and Mokly gives no
-warning. The stories of a root get the preview of that root's folder, so two
-roots with different folders give their stories different previews.
+warning. The stories of a part get the preview of that part's folder, so two
+parts with different folders give their stories different previews.
 
 On the esbuild path, Mokly compiles a preview file with any of the extensions
 above, and it gives Storybook each preview module in the form that Storybook
@@ -204,8 +220,8 @@ give.
 ## Storybook Links
 
 The [Storybook link rules](./mokly-storybook-links.md) define how each page of
-a stories entry links the same story in the published Storybook of its root.
-They define the Storybook URL of a root, the Storybook id and the story URL of
+a stories entry links the same story in the published Storybook of its part.
+They define the Storybook URL of a part, the Storybook id and the story URL of
 each story, the `story` field of the read model, and the Story and Storybook
 rows of Details.
 
@@ -215,8 +231,9 @@ rows of Details.
 - [Storybook story failures](./mokly-storybook-failures.md)
 - [Storybook links](./mokly-storybook-links.md)
 - [Storybook main files](./mokly-storybook-main.md)
-- [Root discovery](./mokly-root-discovery.md) and
-  [configuration](./mokly-configuration.md)
+- [Root discovery](./mokly-root-discovery.md),
+  [configuration](./mokly-configuration.md), and
+  [configuration parts](./mokly-configuration-parts.md)
 - [Render sidecar](./mokly-sidecar.md)
 - [Entry props and variants](./mokly-entry-props.md)
 - [Variants](./mokly-variants.md)

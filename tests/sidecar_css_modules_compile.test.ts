@@ -58,7 +58,7 @@ test("CSS Modules compile each generation once at one and four imports", async (
         sourceRoot,
         entryFiles: ["page.mjs"],
         storiesFiles: [],
-        renderer: null,
+        parts: [{}],
       }),
     })) as BundleResult;
     assert.equal(
@@ -136,7 +136,7 @@ test("CSS Modules and runtime style adapters add no compile to a bundle", async 
     params: bundleParams({
       entryFiles: ["page.mockup.ts"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
     }),
   });
   const plain = compilations;
@@ -147,7 +147,7 @@ test("CSS Modules and runtime style adapters add no compile to a bundle", async 
     params: bundleParams({
       entryFiles: ["module-exports.mockup.tsx", "runtime-styles.mockup.tsx"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
     }),
   })) as BundleResult;
   assert.equal(compilations - plain, plain);

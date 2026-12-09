@@ -117,15 +117,29 @@ impl ContextLease {
         self.used.load(Ordering::Relaxed) && self.active.load(Ordering::Relaxed)
     }
 
-    /// Reserve the attempt's only preparation before its first real stylesheet request.
-    pub(crate) fn prepare(&self, postcss: String) -> Option<PostcssPreparation> {
-        if self.used.load(Ordering::Relaxed) || self.prepared.swap(true, Ordering::Relaxed) {
+    /// Reserve the attempt's only preparation before its first real stylesheet request. It
+    /// names each distinct module of `modules` once, in order, and there is none without a
+    /// module.
+    pub(crate) fn prepare<'a>(
+        &self,
+        modules: impl IntoIterator<Item = &'a String>,
+    ) -> Option<PostcssPreparation> {
+        let mut distinct: Vec<String> = Vec::new();
+        for module in modules {
+            if !distinct.contains(module) {
+                distinct.push(module.clone());
+            }
+        }
+        if distinct.is_empty()
+            || self.used.load(Ordering::Relaxed)
+            || self.prepared.swap(true, Ordering::Relaxed)
+        {
             return None;
         }
         self.active.store(true, Ordering::Relaxed);
         Some(PostcssPreparation {
             context: self.id.clone(),
-            postcss,
+            modules: distinct,
         })
     }
 

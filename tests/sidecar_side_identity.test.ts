@@ -31,7 +31,7 @@ test("identical head and base sources keep independent maps and bindings", async
         sourceRoot: root!,
         entryFiles: ["entry.mjs"],
         storiesFiles: [],
-        renderer: null,
+        parts: [{}],
       }),
     );
     await sidecar.call("cssModules", {
@@ -78,7 +78,7 @@ test("generation identity hashes the selected physical dependency roots", async 
     sourceRoot: head,
     entryFiles: ["entry.mjs"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: {
       ...bundleParams().moduleResolution,
       packageRoots: [selected],

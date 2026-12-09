@@ -51,14 +51,14 @@ test("a configuration failure belongs to CSS and leaves Bundle usable, with or w
     method: "bundle",
     params: {
       ...params,
-      preparation: { context: "attempt", postcss: "postcss.mjs" },
+      preparation: { context: "attempt", modules: ["postcss.mjs"] },
     },
   });
   assert.ok(bundled && typeof bundled === "object" && "generation" in bundled);
   await failsToLoad(session, 2);
   const early = preparedSession(context);
   await early.call({ id: 0, method: "hello", params: {} });
-  const preparation = { context: "attempt", postcss: "postcss.mjs" };
+  const preparation = { context: "attempt", modules: ["postcss.mjs"] };
   const answered = await early.call({
     id: 1,
     method: "prepareContext",
@@ -107,7 +107,7 @@ test("prepareContext starts the only child before a restored Bundle", async (con
     },
   );
   await session.call({ id: 0, method: "hello", params: {} });
-  const preparation = { context: "startup", postcss: "postcss.mjs" };
+  const preparation = { context: "startup", modules: ["postcss.mjs"] };
   const reply = await session.call({
     id: 1,
     method: "prepareContext",
@@ -194,7 +194,7 @@ test("fresh prepared contexts remove utilities and reload Tailwind configuration
       );
     }
     const name = `attempt-${index}`;
-    const preparation = { context: name, postcss: "postcss.mjs" };
+    const preparation = { context: name, modules: ["postcss.mjs"] };
     await sidecar.call("prepareContext", contextParams(params, preparation));
     await sidecar.call("bundle", { ...params, evaluation: name, preparation });
     const result = await sidecar.call<CssResult>(
@@ -244,7 +244,7 @@ test("fresh prepared contexts reload configuration plugins dependencies and impo
       `import plugin from './plugin.mjs';export default {plugins:[plugin(${configured})]};`,
     );
     const name = `attempt-${index}`;
-    const preparation = { context: name, postcss: "postcss.mjs" };
+    const preparation = { context: name, modules: ["postcss.mjs"] };
     await sidecar.call("prepareContext", contextParams(params, preparation));
     await sidecar.call("bundle", { ...params, evaluation: name, preparation });
     const result = await sidecar.call<CssResult>(

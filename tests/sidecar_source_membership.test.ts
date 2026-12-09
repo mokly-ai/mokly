@@ -30,7 +30,7 @@ test("tracked source directories do not hide installed lookup membership", async
     repositoryRoots: [head],
     entryFiles: ["src/entry.ts"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: {
       ...bundleParams().moduleResolution,
       dependencyRoot: head,

@@ -69,7 +69,7 @@ async fn vite_rebuild_evaluates_an_edited_native_child_behind_an_unchanged_entry
         fs::create_dir_all(&installed).unwrap();
         write(
             &root.join("mokly.config.json"),
-            r#"{"vite":true,"moduleResolution":{"packageRoots":["installed"]}}"#,
+            r#"{"compiler":"vite","moduleResolution":{"packageRoots":["installed"]}}"#,
         );
         write(
             &root.join("installed/package.json"),

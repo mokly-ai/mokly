@@ -167,7 +167,7 @@ fn an_unchanged_vite_base_with_a_tracked_env_reuses_head_renders() {
         side.replace(
             "mokly.config.json",
             "\"roots\":",
-            "\"vite\": true,\n  \"roots\":",
+            "\"compiler\": \"vite\",\n  \"roots\":",
         );
         side.write(
             "vite.config.ts",

@@ -144,6 +144,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                     excluded: Default::default(),
                     vite_folder: None,
                     local_css: true,
+                    postcss: postcss.then(|| "postcss.mjs".into()),
                 })
                 .unwrap();
         }

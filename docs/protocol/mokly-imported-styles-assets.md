@@ -80,7 +80,7 @@ scoped package. The rewritten `url()` carries the literal `@`; a link encodes
 it as `%40`, Serve decodes it, and the referenced closure accepts and decodes
 both forms.
 
-The [renderer stylesheet contract](./mokly-rendering.md#renderer-stylesheets)
+The [renderer stylesheet contract](./mokly-renderer-stylesheets.md)
 owns the complete stylesheet list of a document, its order, href encoding,
 and how pages link CSS. The owning entry root of a definition is the entry
 module or stories file whose export contributed it, under the

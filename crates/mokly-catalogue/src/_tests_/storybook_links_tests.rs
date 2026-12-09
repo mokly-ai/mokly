@@ -2,51 +2,65 @@
 
 use serde_json::json;
 
-use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
+use crate::config_parts::PartConfig;
+use crate::config_types::{Config, ResolvedConfig, StorybookConfig};
 
 #[test]
-fn render_keys_use_the_effective_storybook_folder() {
-    for (authored, folder) in [
-        (json!({"dir": "specs"}), ".storybook"),
+fn render_keys_use_the_effective_storybook_folder_of_each_part() {
+    for (authored, flat, part) in [
+        (json!(null), "tools/.storybook", "docs/.storybook"),
+        (json!("./.storybook"), "tools/.storybook", "docs/.storybook"),
         (
-            json!({"dir": "specs", "storybook": "./.storybook"}),
-            ".storybook",
+            json!({"config": "./.storybook", "url": "https://example.com/"}),
+            "tools/.storybook",
+            "docs/.storybook",
         ),
         (
-            json!({"dir": "specs", "storybook": {"config": "./.storybook", "url": "https://example.com/"}}),
-            ".storybook",
-        ),
-        (
-            json!({"dir": "specs", "storybook": {"config": "../packages/ui/.storybook"}}),
+            json!({"config": "../packages/ui/.storybook"}),
+            "packages/ui/.storybook",
             "packages/ui/.storybook",
         ),
     ] {
-        let input: RootConfig = serde_json::from_value(authored.clone()).unwrap();
+        let storybook: Option<StorybookConfig> = serde_json::from_value(authored.clone()).unwrap();
         let config = ResolvedConfig {
             input: Config {
-                roots: Some(vec![input.clone()]),
+                storybook: storybook.clone(),
                 ..Default::default()
             },
-            file: "/repo/mokly.config.json".into(),
+            file: "/repo/tools/mokly.config.json".into(),
             repo_root: "/repo".into(),
             modules: Default::default(),
             authored_inputs: Vec::new(),
-            roots: vec![ResolvedRoot {
-                input,
-                directory: "/repo/specs".into(),
-                identity: "/repo/specs".into(),
-                storybook: folder.into(),
-            }],
+            roots: Vec::new(),
         };
-        let expected = Some(StorybookConfig::Folder(folder.into()));
         assert_eq!(
-            config.render_key_settings().roots.unwrap()[0].storybook,
-            expected,
+            config.render_key_settings().storybook,
+            Some(StorybookConfig::Folder(flat.into())),
             "{authored}"
         );
+        let parts = ResolvedConfig {
+            input: Config {
+                parts: Some(vec![
+                    PartConfig::from_flat(&Config::default()),
+                    PartConfig {
+                        dir: Some("../docs".into()),
+                        ..PartConfig::from_flat(&config.input)
+                    },
+                ]),
+                ..Default::default()
+            },
+            ..config
+        };
+        let settings = parts.render_key_settings().parts.unwrap();
         assert_eq!(
-            config.roots[0].render_key_settings().storybook,
-            expected,
+            settings
+                .iter()
+                .map(|part| part.storybook.clone())
+                .collect::<Vec<_>>(),
+            [
+                Some(StorybookConfig::Folder("tools/.storybook".into())),
+                Some(StorybookConfig::Folder(part.into())),
+            ],
             "{authored}"
         );
     }

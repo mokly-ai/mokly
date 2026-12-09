@@ -66,7 +66,7 @@
     - At that check, the behaviour prose of these items stayed correct, and
       each cited source file existed.
     - At least one pointer was already wrong at the merge base.
-      `jsconfig-resolution-input.md:53` cites `reuse` at
+      `jsconfig-resolution-input.md:55` cites `reuse` at
       `packages/mokly/src/sidecar/compiled.ts:106`. `reuse` was at line 111
       at the merge base and at line 114 in the frozen source.
     - The check did not confirm the intended target of the other pointers.

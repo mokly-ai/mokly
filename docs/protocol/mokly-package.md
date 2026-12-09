@@ -137,10 +137,10 @@ plain text and do not render progress in either output mode.
 ## Configuration Discovery
 
 Mokly searches upward for `mokly.config.json`, unless `--config` names
-another JSON file. Filesystem fields resolve relative to that config file.
-The [configuration contract](./mokly-configuration.md) defines the complete
-shape, its JSON Schema, path validation, source and public-file boundaries,
-and individual field behavior.
+another JSON file. Filesystem fields resolve relative to that config file or
+to the [base folder](./mokly-configuration-parts.md#paths) of their part. The
+[configuration contract](./mokly-configuration.md) defines the complete shape,
+its JSON Schema, path validation, source and public-file boundaries, and individual field behavior.
 
 Only referenced, validated closure assets are served and built; see the
 [public closure policy](./mokly-public-closure.md).
@@ -173,7 +173,7 @@ The Rust core composes HTML screens and components, pages, and documents and
 assembles every document. JavaScript renders only in the
 [render sidecar](./mokly-sidecar.md). The
 [rendering contract](./mokly-rendering.md#rendering-boundary) defines the
-consumer renderer module that wraps React renders, React resolution, and
+renderer module of each part that wraps React renders, React resolution, and
 stylesheet application.
 
 ## Documents And Routes

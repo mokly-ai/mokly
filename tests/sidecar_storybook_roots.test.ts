@@ -8,7 +8,7 @@ import { build, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 const config =
-  '{"roots":[{"storybook":".storybook","path":"library","transparent":["layout"]}]}';
+  '{"roots":[{"path":"library","transparent":["layout"]}],"storybook":".storybook"}';
 const story = `
 export default { render: () => <output>Story</output> };
 export const Primary = {};
@@ -88,7 +88,8 @@ for (const [name, files, prefix, folder] of [
   test(`a Storybook folder record follows stories owned by the outer entry with ${name}`, async (context) => {
     const root = await consumer(context, {
       "mokly.config.json": JSON.stringify({
-        roots: [{ storybook: ".storybook", path: prefix }],
+        roots: [{ path: prefix }],
+        storybook: ".storybook",
       }),
       ".storybook/main.ts": `export default { stories: ["../src/**/*.stories.tsx", "../src/components/${files}"] };`,
       "src/components/_folder.json": '{"title":"Components","order":["card"]}',
@@ -251,7 +252,7 @@ for (const [name, main, diagnostic] of [
 test("Build names configured roots when a Storybook entry overlaps another root", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json":
-      '{"roots":[{"storybook":".storybook"},{"dir":"specs"}]}',
+      '{"roots":[{},{"dir":"specs"}],"storybook":".storybook"}',
     ".storybook/main.ts":
       'export default { stories: ["../absent/*.stories.tsx", "../specs"] };',
     "specs/card.stories.tsx": story,
