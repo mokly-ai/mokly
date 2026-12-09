@@ -37,5 +37,6 @@
   - [element-highlight-returns-after-pending-call.md](./element-highlight-returns-after-pending-call.md): the same item. Option A here adds its **Related** entry for `element-highlight-measures-twice.md`.
   - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same item. Option A here adds its **Related** entry for `element-highlight-returns-after-pending-call.md`.
   - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same item. Option A here rewrites the end of its **Background** bullet on the evidence callback. Do it before that item's own fix, or in the same branch.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check of other items. Neither item waits for the other.
 - **Recommendation:** A. One pass corrects each fact with no answer needed, and the new counts give the user the real size of the link work.
 - **Action:** fix after merge, apply A, because the errors were in the items before the branch that found them, and their fix needs no decision.

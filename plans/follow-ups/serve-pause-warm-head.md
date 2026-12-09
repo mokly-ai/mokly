@@ -206,6 +206,7 @@
     ends the sidecar process when the loop ends. The cancellation of B here
     kills a worker through `cancel_busy`, not with `shutdown`, so the two
     fixes do not conflict.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-cli/src/serve_return.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** B, in its own change after the plan reuse work. It
   makes restarts after a pause warm and keeps each edit on the C1 path. C
   and D stay alternatives for that change. C is smaller, but the restart

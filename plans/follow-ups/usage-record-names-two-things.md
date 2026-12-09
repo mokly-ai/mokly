@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
-- **Location:** `docs/protocol/mokly-component-usage-records.md:131-133` and `docs/protocol/mokly-storybook-failures.md:204-206`.
+- **Location:** `docs/protocol/mokly-component-usage-records.md:131-133`, and `docs/protocol/mokly-storybook-failures.md:204-206` and `:211`.
 - **Reason:** The text is on `main` before the branch, and the branch changed neither passage.
 
 - **Source:** Review.
@@ -14,7 +14,7 @@
 - **Background:**
   - `docs/protocol/mokly-component-usage-records.md` uses "usage records" for the instance, slot and range records: at line 7, at lines 66-68 ("each distinct instance, slot and range record"), at line 120 and at line 146.
   - The Validation section of the same page, at lines 131-133, says: "Every screen and component entry has one usage record per view" and "A view with no instances has an explicit empty record." There the term means a view's whole `usage` value.
-  - `docs/protocol/mokly-storybook-failures.md:204-206` says: "A failed view has an explicit empty usage record, so its usage is `ready`. The record has an empty root region". There too the term means a view's `usage`.
+  - `docs/protocol/mokly-storybook-failures.md:204-206` says: "A failed view has an explicit empty usage record, so its usage is `ready`. The record has an empty root region". There too the term means a view's `usage`. The decision of the same section, at line 211, says it again: "Decision: a failed view has an empty usage record".
   - Both passages are on `main` at `0a83e6a0a`.
   - The always-on rules ask for one word for one thing. On 2026-12-08 the same review fixed the same class in `packages/viewer/docs/api/README.md:183-184`, which now says "Each view holds its own `usage`."
   - `docs/protocol/mokly-storybook-failures.md` has 250 lines, the cap of the length gate for a changed protocol page. So an edit there must not add a line. `docs/protocol/mokly-component-usage-records.md` has 149 lines.
@@ -22,7 +22,7 @@
 - **Impact if no action:** A reader can take "one usage record per view" for one instance record per view, or think that an empty view holds an empty record in the record table.
 - **Root question:** Which words do the protocol pages use for a view's `usage` and for one record of the table?
 - **Options:**
-  - **A.** Use "`usage`" for the view-level value in the two passages, such as "has one `usage` for each view" and "A failed view has an explicit empty `usage`, so its status is `ready`". Reword the next sentence at `docs/protocol/mokly-storybook-failures.md:205` too, such as "That `usage` has an empty root region". Keep "usage records" for the records of the table. Keep the line count of the storybook page. Effort: Small.
+  - **A.** Use "`usage`" for the view-level value in the two passages, such as "has one `usage` for each view" and "A failed view has an explicit empty `usage`, so its status is `ready`". Reword the next sentence at `docs/protocol/mokly-storybook-failures.md:205` too, such as "That `usage` has an empty root region", and the decision at `:211`, such as "Decision: a failed view has an empty `usage`". Keep "usage records" for the records of the table. Keep the line count of the storybook page. Effort: Small.
   - **B.** Give the view-level value its own defined term on the usage records page, such as "view usage", and use it in every page that names it. Cost: a new term across several pages for a value that the entry details page already calls `usage`. Effort: Medium.
   - **C.** Change nothing. Effort: Small.
 - **Left out:** Rename the instance, slot and range records. The term "usage records" is the title of their page and appears across the protocol, so the rename costs more than the two passages.

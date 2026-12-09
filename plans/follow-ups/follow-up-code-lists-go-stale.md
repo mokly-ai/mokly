@@ -135,6 +135,7 @@
     a later case of the class. Its **Problem** says that the graph item
     misses a reader of its hand-off that #664 added. B here keeps such lists
     complete. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item corrects lists of code places in other items that went stale. Neither item waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** decide after merge, because B changes a rule of the shared
   skills that the user merged, and no answer of the user covers it.

@@ -399,6 +399,7 @@
     - B here adds links between each of these items and other items: `config-keys-hash-written-values.md`, `docs-merge-removals-await-approval.md`, `route-delivery-mapped-in-each-consumer.md`, `serve-host-page-names-a-null-origin-for-other-schemes.md` and `usage-slot-name-check-scans-declared-slots.md`. For `serve-host-page-names-a-null-origin-for-other-schemes.md`, B adds the link back from `viewer-frames-refuse-desktop-host.md`.
     - `component-variants-copy-family-controls.md`: a weak link, the same code. The entry here on `crates/mokly-compare/src/entry_metadata.rs:62` records an effect in Changes of the code that that item records.
     - `flaky-example-serve-stop-git-revision.md`: a weak link. The entry here on `docs-copy-ci-shard-totals.md` corrects the line at which that item cites option A of `flaky-example-serve-stop-git-revision.md`.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check. It records other problems of many of the same items, and of this item. One branch can fix both. Neither item waits for the other.
 - **Recommendation:** B. One pass after one answer makes each listed item true and complete, and the class fixes stay in their own items.
 - **Action:** decide after merge, because the deployment items in the question above give conflicting fixes for one gap, and no rule says which one wins.
 - **Done when:** Each listed problem is fixed in its item, or recorded as answered, and this item is deleted.

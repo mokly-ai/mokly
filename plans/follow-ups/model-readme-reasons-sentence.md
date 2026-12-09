@@ -20,7 +20,7 @@
 - **Background:**
   - `crates/mokly-model/README.md:108-131` says what detail validation checks.
     It is part of the paragraph at lines 64-131. Its sentences that start
-    "Detail validation checks" are at lines 94 and 106.
+    "Detail validation checks" are at lines 96 and 108.
     Lines 122-124 describe the optional `reasons` of each entry, and they link
     the entry details contract. Lines 125-126 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that

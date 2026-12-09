@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: same loop in discovery. Do both in one pass.
   - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark. It leaves `DocumentIndex::build` alone, so it does not conflict with the flag removal here.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-compare/src/owned_styles.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** A. It proves both branches of the skip and the ownership alignment at the existing test levels for a Small effort. C best protects the codebase, but it is Large and changes how comparison keeps ancestry.
 - **Action:** fix after merge, apply A, because a review found it after the branch's two fix rounds and it is not critical.

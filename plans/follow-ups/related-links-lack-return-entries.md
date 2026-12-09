@@ -45,5 +45,6 @@
   - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08-pr-787.md`: the same item. Its option A runs the scan here again, because a scan at commit `798503991` on 2026-12-08 found 279 one-way links in 191 items, and updates the counts, the examples, the size of option A, and the effort here. Do it before the fix here, or in the same branch.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same fix. That item lists one-way links in other items, and this item adds their return entries one by one. Neither item waits for the other.
 - **Recommendation:** A. It applies a rule that is in force, one link at a time.
 - **Action:** fix after merge, apply A, because the links were one-way before this branch and the fix edits 99 items outside its purpose, and the pairing rule of the `plans` skill is in force, so the fix needs no decision.

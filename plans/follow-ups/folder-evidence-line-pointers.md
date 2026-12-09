@@ -536,6 +536,7 @@
     in an item carries a symbol beside its line, as a rule of the shared
     `plans` skill. Option B here is that form for the pointers of this
     item. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-sidecar/src/pool_releases.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 101 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
