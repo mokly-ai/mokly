@@ -110,8 +110,11 @@ family file can hold `controls`. On any other entry, the strict reader rejects
 the key as an unknown field, and the lenient reader drops it. A structural
 read compiles the head schema of a screen or component file. It decodes the tagged props of each
 screen and component entry. It checks the props of each screen and of a
-component parent against the head schema. A position outside its table, in a
-record or in a view, fails with `ContractViolation::UsageReference`. A cycle of
+component parent against the head schema. A
+[position that names no record](../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+in a record or in a view, fails: with `ReadError::Invalid` when it is not a
+whole number, and with `ContractViolation::UsageReference` when it is a whole
+number outside its table. A cycle of
 key inputs fails with `ContractViolation::UsageCycle`. The key walk keeps its
 own stack, so a deep owner chain does not overflow the call stack.
 The optional `reasons` of each entry, under the
@@ -381,8 +384,10 @@ detail fixture as `EntryDetail` values, to tests.
 - [`src/public_records.rs`](./src/public_records.rs) defines shared index
   records, including `CatalogueStory` for Storybook components.
 - [`src/public_visual.rs`](./src/public_visual.rs) defines the separate current
-  screen and component parent and variant records. `CatalogueComponentFields`
-  carries the story for both component record types.
+  screen and component parent and variant records. Each of them carries an
+  always-absent marker of the other role's field, so that the generated parent
+  and variant types exclude each other. `CatalogueComponentFields` carries the
+  story for both component record types.
 - [`src/storybook.rs`](./src/storybook.rs) defines `StorybookEntry`, the
   normalized entry that the sidecar and catalogue discovery share.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
@@ -399,6 +404,9 @@ detail fixture as `EntryDetail` values, to tests.
   [`src/detail_records.rs`](./src/detail_records.rs) define the read file
   `DetailFileRead`, its `EntryRead` and `ViewRead`, a view's `UsageRead` and
   `ViewInstance`, and the table's `TableInstance` with its computed keys.
+- [`src/detail_positions.rs`](./src/detail_positions.rs) defines
+  `InstancePosition`, `SlotPosition`, and `RangePosition`, the position types
+  of the three record tables.
 - [`src/detail_context.rs`](./src/detail_context.rs) provides `read`, which
   reads a current family file against its index, and the in-memory validators
   `validate` and `validate_with`.

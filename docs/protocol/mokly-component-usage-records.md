@@ -78,12 +78,19 @@ its slots by key, and its ranges in tree order. A usage row keeps its
 A reader decodes each view into the records above. It computes each instance
 and slot key from its preimage, each `propsKey` from the props, and each
 `order` from the place of the instance among the instances of its scope in
-the view's list. A position outside its table and a cycle of positions are
-invalid data. Decision: a detail file stores no value that a reader can
+the view's list. Decision: a detail file stores no value that a reader can
 compute, and no `source`, because the keys, the props digests and the orders
 were about a third of the gzip bytes of the details, and no reader of a detail
 uses `source`. Stored keys, also a list that holds each key once, were
 rejected, because every reader already has the hash code.
+
+A record position is a whole JSON number from 0 to one below the length of
+the list that it names: `records.instances`, `records.slots` or
+`records.ranges`. Any other value names no record, also a whole number written
+as text. A position that names no record and a cycle of positions are invalid
+data. Decision: a position written as text names no record. Accepting it was
+rejected, because the core never writes it and a receiver refuses it, so a
+viewer would accept a file that a receiver refuses.
 
 ## Root Output Boundary
 
@@ -127,8 +134,8 @@ instances has an explicit empty record. In a detail file a view's `usage`
 is `ready`, `pending`, or `unavailable` and never omitted.
 
 A receiver's [upload check](./mokly-upload-validation.md#catalogue-content)
-rejects an invalid usage row `instanceKey`, invalid positions, missing
-references, cycles, incorrect ordering, conflicting duplicate records, and
+rejects an invalid usage row `instanceKey`, positions that name no record,
+missing references, cycles, incorrect ordering, conflicting duplicate records, and
 owners absent from the view. It also rejects a slot whose receiving component
 does not declare its name. An instance of a stories entry accepts every slot
 name, because its [implicit slots](./mokly-story-component-uses.md#content)
@@ -137,6 +144,6 @@ take their names from its content. The
 index record marks a stories entry. The check ignores unknown fields under the
 [serialization contract](./mokly-catalogue-serialization.md#versions).
 The viewer uses the usage records of a detail file of its version. A position
-outside its table or a cycle of positions prevents decoding, and the route
+that names no record or a cycle of positions prevents decoding, and the route
 shows the unavailable state of the
 [shell fences](./mokly-shell-fences.md#fail-closed-rules).

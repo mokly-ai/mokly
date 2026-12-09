@@ -373,6 +373,10 @@ one.
   Index records no longer carry `propSchema`, `props`, `controls`,
   `details.description`, `details.rationale`, or `details.relatedDocs`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- A folder node of `tree` has no `order`, and the index has no top-level
+  `treeOrder`. Take the folder order from `tree`: the top-level nodes and the
+  children of each folder node come in their authored order. The folder record
+  in `_folder.json` or `defineFolder` keeps its `order`.
 - Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
   family file, `FamilyDetailFile`, or a historical file, `HistoricalDetailFile`.
   Use `EntryDetail` for one decoded entry.
@@ -393,18 +397,39 @@ one.
   decoded instance record carries no `source`.
 - `@mokly/model` exports the encoded record types `DetailInstanceRecord`,
   `DetailSlotRecord`, `DetailRangeRecord`, `DetailInputOwner`, and
-  `DetailRangeTarget`. `@mokly/viewer` does not re-export them.
-- A detail file can name a position outside its table, or records can name
-  each other in a cycle. Then `decodeEntryDetail` throws. The viewer shows
-  that entry as unavailable, as it does when the fetch of the file fails. The
-  rest of the catalogue stays open.
+  `DetailRangeTarget`, and the position types `InstancePosition`,
+  `SlotPosition`, and `RangePosition`. `@mokly/viewer` does not re-export
+  them. Each record position has the type of its table. This covers the owner
+  instance and the receiving slot of a record, the receiving instance and the
+  source slot of a slot record, the target of a range, and the `instances`,
+  `slots`, and `ranges` lists of a ready view. In the file, a position is a
+  JSON number. Its brand exists only in the types. Code that writes a plain
+  number as a position, or uses a position of one table in place of another,
+  no longer compiles. Read positions from a file, for example through
+  `readEntryDetail` of `@mokly/viewer`.
+- A record position is a whole JSON number from 0 to one below the length of
+  its table. Any other value names no record, also a whole number written as
+  text, such as `"0"`. When a detail file holds a position that names no
+  record, or records name each other in a cycle, `decodeEntryDetail` throws.
+  The viewer shows that entry as unavailable, as it does when the fetch of the
+  file fails. The rest of the catalogue stays open.
 - `@mokly/model` exports the record types `CatalogueScreenParent`,
   `CatalogueScreenVariant`, `CatalogueComponentParent`,
   `CatalogueComponentVariant`, `RemovedCatalogueScreen`,
   `RemovedCatalogueComponent`, and `RemovedCatalogueRecord`. `@mokly/viewer`
   re-exports them. `CatalogueScreen`, `CatalogueComponent`, and
   `CatalogueRecord` name only current records. The `entry` of a `RemovedEntry`
-  is a `RemovedCatalogueRecord`.
+  is a `RemovedCatalogueRecord`. `CatalogueScreenParent` and
+  `CatalogueComponentParent` have the field `variantOf?: never`.
+  `CatalogueScreenVariant` and `CatalogueComponentVariant` have the field
+  `detailId?: never`. A value typed `CatalogueScreen` or `CatalogueComponent`
+  that sets both `detailId` and `variantOf` no longer compiles. The JSON does
+  not change, because these fields are never present. With
+  `exactOptionalPropertyTypes`, the read
+  `"variantOf" in record ? record.variantOf : record.detailId` gives a
+  `string`. Without that option, `record.variantOf` after
+  `"variantOf" in record` is `string | undefined`. Check
+  `record.variantOf !== undefined` instead.
 - `CatalogueComponentVariant` from `@mokly/viewer` is now the generated type.
   The viewer type `CatalogueEntry` has no `detailId`.
 - A family file must fit in 64 MiB. `mokly build` and `mokly publish` fail
