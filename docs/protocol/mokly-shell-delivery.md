@@ -31,7 +31,7 @@ rewrite rules.
 | `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts       |
 
 `<route>` is the entry route of the [path contract](./mokly-paths.md).
-`<entry path>` is the entry's path with `.json` appended, and `<family path>`
+`<entry path>` is the entry's path, and `<family path>`
 the path of a family's parent, under the
 [entry details](./mokly-entry-details.md#files); a path segment never
 contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.

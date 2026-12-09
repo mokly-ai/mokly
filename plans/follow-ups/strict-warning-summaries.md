@@ -110,8 +110,18 @@
   corrected three summaries of this class: `docs/protocol/README.md:19`,
   `docs/protocol/mokly-export.md:202-203`, and
   `docs/protocol/mokly-runtime.md:113-115`.
-  [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md)
-  records another rule that several pages restate.
+  Until 2026-12-09, eight pages stated the deployment-file triggers. A docs
+  fix then made the section Fetch And Fences of
+  `docs/protocol/mokly-shell-fences.md` their home, and five pages now link
+  it in place of their own list: `docs/protocol/mokly-viewer.md`,
+  `docs/protocol/mokly-export-delivery.md`,
+  `docs/protocol/mokly-export-browser.md`,
+  `packages/viewer/docs/concepts/README.md` and
+  `packages/viewer/docs/deployment/README.md`. Two comparison pages still
+  restate the comparison triggers, `docs/protocol/mokly-comparison-serving.md:153-156`
+  and `docs/protocol/mokly-selected-comparisons.md:46-49`.
+  [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)
+  records that open rest.
   [kept-file-rule-misstated.md](./kept-file-rule-misstated.md) records a
   rule of the fence page that drifted from the code, and it names this item
   as an example of the same class.
@@ -145,6 +155,10 @@
     That item corrects the count "`serve` and `build` are the two verbs." at
     line 91, the sentence before the summary at line 92. Neither item waits
     for the other.
+  - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
+    the same class. Two comparison pages restate the comparison triggers
+    that the section Fetch And Fences states, as the summaries here restate
+    the Strict Mode rule. Neither item waits for the other.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
     and its task change the options table of
     `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.

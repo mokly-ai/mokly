@@ -173,8 +173,9 @@ taskset -c 0 cargo test --release -p mkc-catalogue-server \
 ```
 
 The `publish_tests` integration test launches the real API and catalogue
-application factories as child processes and runs the built workspace CLI
-against them until the first release that writes index 11.
+application factories as child processes and publishes against them with the
+CLI that the [live smoke rule](../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke)
+chooses.
 It needs Postgres/psql, Python 3, Node/npm, `npm ci` and `npm run build`;
 missing dependencies fail with that remedy. A configured unreachable database
 fails; an unconfigured developer machine prints its skip reason. Each run owns

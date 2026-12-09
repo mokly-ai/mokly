@@ -88,7 +88,7 @@ const NOUNS = {
   component: "component",
   document: "document",
   screen: "screen",
-  "use-case": "flow",
+  "use-case": "user flow",
 } as const satisfies Record<CanvasEntryKind, string>;
 
 /**

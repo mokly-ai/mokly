@@ -48,7 +48,7 @@
 Checks for the work:
 
 - Run `npm run build` first, because the mockups use the built workspace packages, as the root `AGENTS.md` says.
-- Run `npm run mockups:build`, then `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck` and `npm run lint`, as `docs/mockups/README.md:98-107` gives them.
+- Run `npm run mockups:build`, then `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck` and `npm run lint`, as `docs/mockups/README.md:99-108` gives them.
 - Open every changed page from disk in both viewports and both schemes.
 
 Source: [Milestone 12J](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L271-L312) of the deleted plan.

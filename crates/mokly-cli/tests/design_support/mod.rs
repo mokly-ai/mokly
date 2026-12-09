@@ -31,6 +31,7 @@ pub fn fixture() -> TempDir {
             "packages/model/src",
             "docs/protocol",
             "plans/follow-ups/design-copies-of-package-parts.md",
+            "plans/follow-ups/ui-state-mockup-coverage.md",
         ])
         .current_dir(&workspace)
         .output()

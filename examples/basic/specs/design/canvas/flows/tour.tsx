@@ -198,7 +198,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The tour's details could not be loaded: the canvas says that the flow could not be shown, and the head reads Description couldn’t be loaded. Each Try again loads the details again, which shows the tour loading.",
+          "The tour's details could not be loaded: the canvas says that the user flow could not be shown, and the head reads Description couldn’t be loaded. Each Try again loads the details again, which shows the tour loading.",
         desktop: (
           <PendingUseCase details={PENDING_TOUR.failed} viewport="desktop" />
         ),

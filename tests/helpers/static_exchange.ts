@@ -3,6 +3,8 @@ import crypto from "node:crypto";
 import http from "node:http";
 import zlib from "node:zlib";
 
+import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
+
 import { verifyInventory } from "./receiver/ownership.js";
 import { cleanupAll } from "./static_cleanup.js";
 
@@ -98,12 +100,9 @@ export async function exchange(
           [...files.keys()],
           ["mokly-upload.json", ".mokly-export-artifact", INDEX],
         );
-        const index = JSON.parse(files.get(INDEX)!.toString()) as {
-          schemaVersion: number;
-          base?: string;
-          baseCommit?: string;
-        };
-        assert.equal(index.schemaVersion, 11);
+        const index = readCatalogueIndex(
+          JSON.parse(files.get(INDEX)!.toString()),
+        );
         assert.equal(index.baseCommit ?? null, envelope.baseSha);
         if (envelope.baseSha) assert.equal(index.base, envelope.baseRef);
         metadata.push(envelope);
