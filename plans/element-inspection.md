@@ -2143,11 +2143,37 @@ the five questions that the answers left open with design calls on
   platform gives the same answer. The docs milestone sets them from a test
   corpus, and starts from the thresholds of region pairing.
 - Design call (2026-12-01): a new crate, `mokly-element-match`, holds the
-  alignment and depends only on `mokly-model`. A host then links the
-  matcher without the render core, and the core holds no code that no core
-  path runs.
-- No `mkc-` crate depends on a `mokly-*` crate today. The repository rules
-  allow it, and the cloud's artifact compatibility page names the crate as
+  alignment and depends only on `mokly-model` and `thiserror`. A host then
+  links the matcher without the render core, and the core holds no code that
+  no core path runs.
+- Design call (2026-12-09), the W-440 orchestrator, after the round 5 review
+  of the branch: the dependency record of the `dependencies` skill for the
+  direct dependency `thiserror` of `crates/mokly-element-match/Cargo.toml`.
+  - **Dependency:** `thiserror` 2.0.21, a crate, with its default features.
+    It is a direct dependency of the new crate `mokly-element-match`.
+  - **Need:** it derives `Display` and `std::error::Error` for `AlignError`
+    in `crates/mokly-element-match/src/work.rs`. The `rust` skill defines
+    the errors of each crate as `thiserror` enums.
+  - **Candidates:** hand-written `Display` and `Error` impls. They lost,
+    because they break the error rule of the `rust` skill and repeat what
+    the derive gives. `anyhow` lost, because a library error must be a typed
+    enum that a host can match.
+  - **Signals:** checked on crates.io on 2026-12-09. The latest release is
+    2.0.21, of 2026-09-23. David Tolnay owns the crate. It has about 2.07
+    billion downloads, and about 627 million in the last 90 days. The
+    RustSec advisory database has no advisory for it.
+  - **Brings:** none. `mokly-model` already depends on `thiserror` 2.0.21,
+    so each build of `mokly-element-match` already holds it.
+  - **Artifact needs:** none. The crate has no native code.
+  - **Licence:** MIT OR Apache-2.0. No binary links `mokly-element-match`
+    today, and each binary already holds `thiserror` through other Mokly
+    crates, so the notices do not change.
+  - **Consumers inherit:** none, because `mokly-element-match` does not
+    publish, and `mokly-model` already turns on the same default features.
+- No `mkc-` crate depends on `mokly-element-match` today. Since #750,
+  `mkc-api` depends on `mokly-link`, which depends on `mokly-model`
+  (`crates/mkc-api/Cargo.toml:75`). The repository rules allow such a
+  dependency, and the cloud's artifact compatibility page names the crate as
   a documented export.
 - Serve and the static shell render no host markers, so they need no
   alignment.
@@ -2859,6 +2885,53 @@ items that the decisions of the milestone touch.
   match of each part of the Git name on its own, and a substitute character
   for `\`, because both differ from the Linux result for a class range that
   holds `\`, such as `[A-z]`.
+- Design call (2026-12-09), the W-440 orchestrator, after the round 5 review
+  of the branch: the dependency record of the `dependencies` skill for the
+  direct dependency `regex-automata` of `crates/mokly-catalogue/Cargo.toml`,
+  which the match of the call above uses.
+  - **Dependency:** `regex-automata` 0.4.18, a crate. It is a new direct
+    dependency of `mokly-catalogue`, with no default features and the
+    features `std`, `perf`, `syntax`, `meta`, `nfa`, and `hybrid`.
+  - **Need:** `git_matchers` in
+    `crates/mokly-catalogue/src/discovery_non_native.rs` compiles the regular
+    expression of each root glob with the same calls as the matcher of
+    globset. Discovery then matches each listed path on the bytes of its Git
+    name. Globset itself changes each `\` to `/` on Windows, also for a
+    candidate from bytes, and no public API of globset stops that. The
+    standard library has no regular expression engine. Own code for one is a
+    large job that is hard to get right, and it must keep the glob dialect of
+    globset.
+  - **Candidates:** `regex` 1.x, which `crates/mkc-api/Cargo.toml` already
+    names. `regex::bytes::RegexBuilder` with `dot_matches_new_line(true)`,
+    `size_limit(10 << 20)`, and `dfa_size_limit(10 << 20)` gives the same
+    match, with a 1.x API. The README of `regex-automata` calls that crate
+    "an experiment". It lost, because the match then rests on a mapping of
+    builder settings, not on the same calls as globset, and the build gains
+    nothing either way. Globset alone, with a substitute character for `\`
+    or a match of each part of the name. It lost, because both differ from
+    the Linux result for a class range that holds `\`, such as `[A-z]`.
+    `docs/protocol/mokly-paths.md` and
+    `docs/protocol/mokly-root-discovery.md` require the same globs and the
+    same result for both trees.
+  - **Signals:** checked on crates.io on 2026-12-09. The latest release is
+    0.4.19, of 2026-11-18. 0.4.18 is of 2026-08-04. The Rust project owns
+    the crate, in `rust-lang/regex`. It has about 1.65 billion downloads,
+    and about 422 million in the last 90 days. The RustSec advisory database
+    has no advisory for it. The Rust audit of CI,
+    `scripts/verification/rust-audit.mjs`, checks the lockfile.
+  - **Brings:** none. `globset` 0.4.20, a direct dependency of
+    `mokly-catalogue` on `main`, already builds `regex-automata` 0.4.18 with
+    the same six features and no default features. `regex` and
+    `fancy-regex`, through `jsonschema`, build it too. So no build gains a
+    package or a feature.
+  - **Artifact needs:** none. The crate has no native code.
+  - **Licence:** MIT OR Apache-2.0. The binaries already hold the crate
+    through globset, so the notices do not change.
+    `plans/follow-ups/native-binary-notices-hand-kept.md` covers the notices
+    of the crates of the binary.
+  - **Consumers inherit:** none, because `mokly-catalogue` does not publish.
+    When globset moves to another 0.x series of `regex-automata`, this line
+    must move with it. Otherwise the build holds two copies.
 - Discovery counts a matched listed path as a file that no folder record
   excludes, for the empty-root check. It reads no folder record in a
   directory whose name the host cannot hold. It adds no pruned directory
@@ -4158,6 +4231,37 @@ and the orchestrator accepted them:
   gives this end, and each row keeps its check that the replacement pick
   survives the late work. Rejected: `navigation` for the `labels` frame row,
   which contradicts answer B.
+
+### Design calls of Milestone 12
+
+The W-440 orchestrator made these calls on 2026-12-09, during the review of
+the complete branch.
+
+- The test of the element maps of a catalogue with two parts, from
+  `crates/mokly-cli/tests/changes_part_element_maps_tests.rs`, runs in the
+  CLI tests, as a module of the `changes_build_tests` test binary. Reason:
+  `mokly-static` takes no part input, so a static test cannot build the
+  renderer and the render keys of a part. The round 5 review moved the test
+  there from its own test binary, as the call of Milestone 29 for the
+  Windows CLI test says.
+- After the merges of `main` of 2026-12-09, this branch re-anchored the line
+  pointers that the merges moved, in its own lines and in the lines that the
+  merges brought. The older line pointers of `main` that this branch moves,
+  272 in 107 documents, stay as they are. Reason: the open class item
+  `plans/follow-ups/follow-up-line-references-drift.md` records them, with
+  the method that lists them.
+- `plans/follow-ups/windows-base-names-bypass-the-walk.md` and the status
+  lines of `docs/protocol/mokly-paths.md` and
+  `docs/protocol/mokly-root-discovery.md` name the base folder of a part,
+  which #789 added. Reason: `parts[].dir` takes the same directory check as
+  `roots[].dir`, so it fails on Windows in the same way.
+- `plans/follow-ups/preview-store-keeps-uncharged-bytes.md` names only Serve
+  without `--host-origin`. Reason: #783 gave the documents of Serve with a
+  host origin their own buffer, which owns no artifact.
+- `plans/follow-ups/hosted-probe-rejection-keeps-ready-usage.md` lists the
+  element map route of Serve among the writers of usage. Reason: the route
+  renders through `GraphDocuments::render` and runs no probe check, so the
+  fix of that item after the merge must cover it too.
 
 ### Size and cost
 
@@ -6853,6 +6957,58 @@ references page, and the comparison tree page with its code.
         `crates/mokly-model/Cargo.toml`. State the rule in the section "Valid
         Maps".
         Branch: `calummoore/element-inspection-core-answers-m25-g9kh`.
+  - Design call (2026-12-09), the W-440 orchestrator, after the round 5
+    review of the branch: the dependency record of the `dependencies` skill
+    for the `serde_json` feature `float_roundtrip`.
+    - **Dependency:** `serde_json` 1.0.154, a crate. The change turns on its
+      feature `float_roundtrip` in `crates/mokly-model/Cargo.toml`.
+    - **Need:** Cal's answer A of item 111 (2026-12-04), and the integer rule
+      of the section "File And JSON" of
+      `docs/protocol/mokly-element-map-validity.md`: a reader reads each JSON
+      number as the nearest binary64 value, as `JSON.parse` does. The default
+      parse of `serde_json` reads `9007199254740991.0` as
+      9,007,199,254,740,990, and `JSON.parse` reads it as
+      9,007,199,254,740,991. The feature gives the `JSON.parse` result.
+    - **Candidates:** The raw number text of each integer field, parsed with
+      `f64::from_str`, which rounds as `JSON.parse` does. It lost, because it
+      adds a raw read to each integer field and replaces the means that Cal's
+      answer named. A separate JSON parser for the map reader. It lost,
+      because it adds a dependency for the result that `f64::from_str` also
+      gives. The feature only in the builds that read maps, through a feature
+      of `mokly-model`. It lost, because the reader then gives two results
+      for one spelling, by the crates of the build, and the gate builds the
+      crates together, so it tests only one result.
+    - **Signals:** no new package. The workspace keeps `serde_json` 1.0.154.
+    - **Brings:** none. The manifest of `serde_json` says
+      `float_roundtrip = []`, so no build gains a package. The cost is in
+      time: the manifest gives "an approximately 2x performance cost for
+      parsing floats compared to the default best-effort precision".
+    - **Artifact needs:** none.
+    - **Licence:** no code from another package. `serde_json` stays MIT OR
+      Apache-2.0, and the notices do not change.
+    - **Consumers inherit:** the feature. Cargo builds one copy of
+      `serde_json` for each build, with the union of the features that its
+      dependents ask for. So each build with `mokly-model` gets the feature:
+      13 Mokly crates, `xtask`, and each build of the whole workspace. In the
+      cloud, `mkc-api` gets it through `mokly-link` since #750
+      (`crates/mkc-api/Cargo.toml:75`), and `mkc-catalogue-server` gets it
+      too. Both cloud Dockerfiles build the two crates in one `cargo build`
+      (`infra/docker/mkc-api.Dockerfile:11`,
+      `infra/docker/mkc-catalogue-server.Dockerfile:25`), and the catalogue
+      server tests take `mkc-api` as a dev-dependency. The cloud tests of the
+      gate, `cargo nextest run -p "mkc-*"`, get it too. Each JSON float that
+      these builds parse then rounds as `JSON.parse` does, at the higher
+      cost. #750 met the same path for `preserve_order`, which changed the
+      key order of the regenerated OpenAPI document. One result then depends
+      on the build command. The cloud helpers at
+      `crates/mkc-mokly-contract/src/json_integer.rs:51-52` and
+      `crates/mkc-mokly-contract/src/json.rs:69-70` read
+      `9007199254740991.0` as 9,007,199,254,740,991 in the deployed `mkc-api`
+      and `mkc-catalogue-server` builds and in the cloud tests of the gate.
+      A run of that crate alone, such as `cargo test -p mkc-mokly-contract`,
+      builds `serde_json` without the feature, so the helpers read
+      9,007,199,254,740,990. No test pins such a spelling today, so a later
+      test of one passes or fails by the command.
   - [x] Add the decimal version case to the shared corpus. Change the decimal
         case of the test
         `all_versioned_boundaries_reject_versions_before_payloads` for the map
@@ -7422,7 +7578,7 @@ the same round. The findings file is in the review folder of the branch under
 
 Depends on: every other milestone
 
-- [ ] Check the latest Mokly release with `gh release list`. Check that no
+- [x] Check the latest Mokly release with `gh release list`. Check that no
       release has shipped frame wire version 6, and that no other change
       took a new frame wire number on `main` in this release window. When
       one did, the frame message changes of this branch wait for the next
@@ -7434,6 +7590,10 @@ Depends on: every other milestone
       version 6 of its own with a `canvas-pointer` event. That branch then
       adds its event on top of this branch's version 6, or of version 7 when a
       release ships between the two merges.
+      Checked 2026-12-09: the latest release, v0.26.0, ships frame wire
+      version 5, as `main` does. The release pull request #747 for 0.27.0 is
+      open.
+      Branch: `calummoore/json-data-views-mm0d`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
@@ -7450,7 +7610,10 @@ Depends on: every other milestone
       footer, as `docs/protocol/npm-release-management.md` says. The footer
       names the removed `fitted` of `CanvasView`, option C of item 186, and
       the new end of an instance pick when another owner takes the inspection
-      claim, option B of item 184.
+      claim, option B of item 184. Cal's answer of 2026-12-09, "merge when
+      ready" and "when no blocking decisions remain", lets the orchestrator
+      merge the pull request into `main` when it is ready and no item about
+      the change waits for Cal, as the `finish-work` skill says.
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
 Evidence for the comparison copies and 0.25.0 merge is in

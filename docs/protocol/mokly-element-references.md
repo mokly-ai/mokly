@@ -166,8 +166,9 @@ limit.
 
 ## Results
 
-A lookup within its [work and memory budgets](#work-budget) gives each element
-of the earlier map exactly one result:
+A lookup within its memory budget, whose alignment call stays within its
+[work budget](#work-budget), gives each element of the earlier map exactly one
+result:
 
 - `present`: a row of an anchored run. The result names the later element.
 - `present-changed`: a single changed row between anchors with the required
@@ -179,8 +180,8 @@ of the earlier map exactly one result:
 - `changed`: no later element, while the owner region has a pair.
 - `missing`: no later element, because the owner region has no pair.
 
-A lookup past its work budget or its memory budget gives one result for the
-whole lookup, `too-large`. The host then shows that it cannot follow the
+A lookup past its memory budget, or whose alignment call passes its work
+budget, gives one result for the whole lookup, `too-large`. The host then shows that it cannot follow the
 reference, as for a pair with a map that breaks a rule.
 
 ## Implementation

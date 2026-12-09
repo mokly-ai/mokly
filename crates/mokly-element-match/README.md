@@ -10,7 +10,7 @@ budget.
 - Pair owner regions by kind and key, and repeated regions in table order, including the entry's own rows.
 - Return alignment results in earlier element-number order.
 - Keep scored guesses distinct from the matches based on anchors and unique identity.
-- Keep each lookup, two map reads and one alignment, within one work budget and one memory budget.
+- Keep each alignment within one work budget, and each lookup, two map reads and one alignment, within one memory budget.
 
 ## What This Crate Does
 

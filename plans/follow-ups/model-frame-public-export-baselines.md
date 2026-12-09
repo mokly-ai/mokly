@@ -103,6 +103,11 @@
   on 2026-10-29. Root releases `v0.17.0`, `v0.18.0`, and `v0.19.0` shipped it
   before a later change added its audit. `@mokly/model` and `@mokly/frame`
   then joined in PR #286 with the same gap.
+- **Related:** `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`:
+  the same detection area. Its option B, a declaration report of the public
+  entries of every package of the shared root release, also reports a changed
+  type of an existing export, and it can build on the package list of C here.
+  Neither answer depends on the other.
 - **Recommendation:** C. It covers both packages now and each later package of
   the shared root release, so the gap cannot recur.
 - **Action:** ask the user, because C extends the public-export ratchet to more
