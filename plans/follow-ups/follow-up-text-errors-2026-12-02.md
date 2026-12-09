@@ -71,17 +71,22 @@
   - **B.** A, plus a report of `skills/plans/scripts/follow-ups.sh` in the
     shared skills repository `Firna-AI/skills`, with its test
     `tests/follow_ups_test.sh`. The report lists each item that a status
-    line links with no **Done when**, and each one-way **Related** link of
-    the plans directory. The report would also have listed the two one-way
-    links of 2026-12-09 that **Previous examples** gives. Effort: Medium.
+    line links with no **Done when**. Effort: Medium.
+    - The report of one-way **Related** links was part of B until
+      2026-12-09. It is now option L of
+      [item-fields-after-added-facts.md](./item-fields-after-added-facts.md),
+      which holds the options for links with no reverse side, so that the
+      report outlives this item.
 - **Left out:**
   - Change nothing, because the gaps stay.
   - A test in this repository, because the `testing` skill gives plans no
     test beyond the link check.
   - The two options are the direct fix and its detection fix. No structural
     fix stops an author from leaving out a slot or a link.
-- **Wider fix:** B. It is blocked, because a report that lists defects is a
-  check that only the user can approve.
+- **Wider fix:** B for the missing **Done when** slots, and option L of
+  `item-fields-after-added-facts.md` for the one-way links. Both are
+  blocked, because a report that lists defects is a check that only the
+  user can approve.
 - **Previous examples:**
   - `plans/follow-ups/follow-up-text-errors-2026-11-26.md`,
     `plans/follow-ups/follow-up-text-errors-2026-11-22.md`, and
@@ -90,13 +95,9 @@
   - `plans/follow-ups/experiment-records-related-lines.md` records missing
     **Related** lines in older experiment records.
   - On 2026-12-09 the review of the branch
-    `calummoore/smaller-json-final-review-fixes-3eob` found two one-way
-    links. The new item `plans/follow-ups/site-readme-guide-count.md` named
-    `plans/follow-ups/xtask-readme-browser-sidecar-count.md` and
-    `plans/follow-ups/docs-copy-ci-shard-totals.md` only under **Previous
-    examples**. Each of those two items had a **Related** line that named the
-    new item. The fresh item check of that branch did not report the gap. The
-    same branch then added the two **Related** lines to the new item.
+    `calummoore/smaller-json-final-review-fixes-3eob` found four more one-way
+    links. The **Background** of `item-fields-after-added-facts.md` records
+    them with the report of option L there.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. Its option B adds a report to the same script, so one
@@ -114,7 +115,8 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the
     same class. Its options B and C add rules that keep the fields, the
     **Related** links, and the status lines of an item true when a change adds
-    facts to it. Neither item waits for the other.
+    facts to it. Its option L is the report of one-way links that was part of
+    option B here until 2026-12-09. Neither item waits for the other.
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, and that item removes three done entries here and corrects
@@ -124,8 +126,9 @@
     `follow-ups.sh` and its test `tests/follow_ups_test.sh`, and option B here
     adds a report to them. One pull request to the skills repository can carry
     both. Neither item waits for the other.
-- **Recommendation:** A. It fixes each named gap now, and the blocked report
-  of B waits for the user.
+- **Recommendation:** A. It fixes each named gap now, and the blocked reports
+  of B and of option L of `item-fields-after-added-facts.md` wait for the
+  user.
 - **Action:** fix after merge, apply A, because A edits only older item
   texts outside the diffs of the branches that found the gaps, and changes
   no rule that the user chose.

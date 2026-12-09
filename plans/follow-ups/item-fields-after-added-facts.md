@@ -178,6 +178,43 @@
       item and have no **Related** link. Its fix step, at
       `skills/plans/references/follow-up-items.md:92`, fixes each problem
       "in the item", so a report about the other side of a link has no fix.
+  - A later case of the status lines, from the review of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob` on 2026-12-09:
+    - On 2026-12-02 commit `8110387d7` added a strict fact to
+      `plans/follow-ups/input-failures-discard-warnings.md`, with its
+      condition: a strict attempt stops before assembly when it counts a
+      preparation warning. The same commit wrote the **Problem** and the
+      **Impact** of that item without the condition. Option B here covers
+      that step.
+    - On 2026-12-09 commit `ebfadfd49` wrote the status line of
+      `docs/protocol/mokly-build-warnings.md` from that **Problem**, as option
+      C here asks. The line said that a strict attempt stops before assembly
+      and omits the `detail-size` warning. So it called a working strict run a
+      gap. The new item `plans/follow-ups/oversized-family-loses-size-warning.md`
+      copied the same claim.
+    - The same branch then wrote the line at the level of the page rule, as
+      option E here asks: one sorted list that reports and counts every
+      warning of an attempt waits for the item. That line stays true when the
+      cases of the item change.
+  - Later cases of links with no reverse side, from the same review on
+    2026-12-09:
+    - The new item `plans/follow-ups/site-readme-guide-count.md` named
+      `plans/follow-ups/xtask-readme-browser-sidecar-count.md` and
+      `plans/follow-ups/docs-copy-ci-shard-totals.md` only under **Previous
+      examples**. Each of those two items had a **Related** line that named
+      the new item. The fresh item check of the branch did not report the
+      gap. The same branch then added the two **Related** lines to the new
+      item.
+    - Commit `9552618c1` added a **Related** line that names
+      `plans/follow-ups/index-carries-unused-order-fields.md` to
+      `plans/follow-ups/index-types-allow-mixed-records.md` and to
+      `plans/follow-ups/test-index-edits-keep-unknown-fields.md`. The order
+      fields item named neither. The same branch then added the two reverse
+      lines to it.
+    - Until 2026-12-09 the report of option L here was option B of
+      [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md).
+      That item applies its option A after the merge, and the branch that
+      applies A deletes the item. So the report moved here.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -192,7 +229,9 @@
 - **Options:** The options F to K came from the review of pull request #798
   on 2026-12-09. F, G, H, I and K answer the links with no reverse side. J
   answers the wait that an added fact records. I conflicts with the part of
-  B that gives both linked items a **Related** line.
+  B that gives both linked items a **Related** line. L moved here from
+  `follow-up-text-errors-2026-12-02.md` on 2026-12-09, and it answers the
+  links with no reverse side too.
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Cost: the gaps come back in each change, as the review of pull request
     #798 found a wait with no change of outcome and 60 links with no reverse
@@ -287,6 +326,19 @@
     The script needs a parser for each link shape, such as the code spans in
     the **Related** slot of the Vite item, and its first run edits each item
     with a one-sided link. Effort: Large.
+  - **L.** Add a report to `skills/plans/scripts/follow-ups.sh`, with its test
+    `tests/follow_ups_test.sh`, that lists each one-way **Related** link of
+    the plans directory. Effort: Medium.
+    - A one-way link is an item X whose **Related** slot names item Y, when
+      the **Related** slot of Y does not name X.
+    - The report reads every item each time it runs, so it finds a one-way
+      link whatever step or reason leaves it. It would have listed the four
+      one-way links of 2026-12-09 that the **Background** gives.
+    - Unlike K, it writes no line and adds no gate. The writer adds each
+      reverse line by hand, with what the link means.
+    - Cost: a report that lists defects is a new check, which needs the
+      user. It detects and does not prevent. The script needs a parser for
+      each link shape, as K does.
 - **Left out:** A test of item text or of status lines, because the
   `testing` skill says plans never get a test apart from the link check, and
   no test asserts the words of a protocol page. K stays an option, because
@@ -317,7 +369,12 @@
   `storybook-stories-function-not-read.md`,
   `render-store-resume-state-record.md`, and
   `render-store-idle-work-owners.md`. In most of them, the clause of the
-  other item joined the line after the item was written.
+  other item joined the line after the item was written. On 2026-12-09 a
+  status line of `docs/protocol/mokly-build-warnings.md` copied a **Problem**
+  of `plans/follow-ups/input-failures-discard-warnings.md` that had dropped
+  the condition of its strict fact, as the **Background** says. Also on
+  2026-12-09, four **Related** links went one way, two into each of two
+  items, as the **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -354,8 +411,9 @@
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
     the same class. It records items with no **Done when** slot for the status
     lines that link them, and one-way **Related** links. Options B and C here
-    keep the links and the status lines of an item true. Neither item waits for
-    the other.
+    keep the links and the status lines of an item true. Until 2026-12-09 its
+    option B also held the report of one-way links that is option L here.
+    Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md)
     and
     [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
@@ -367,7 +425,7 @@
     `mokly-production-expect-rule.md`, which this item cites.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
     a weak link, the same page `skills/plans/references/follow-up-items.md`
-    and the same script. Its option B adds four points to "Checking new
+    and the same script. Its option B adds five points to "Checking new
     items", where F and G here change the prompt and the fix step. Its
     option D adds two warnings to `scripts/follow-ups.sh`, which I and J here
     change, and its option C changes the template that J here changes. One
@@ -377,7 +435,7 @@
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): a weak link, the same template and script. Its option A adds a kind to `templates/follow-up.md` and `scripts/follow-ups.sh`, and J here adds a **Waits for** slot to both. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md): the same page, "Keeping an item current". Its option D adds a rule for lock updates there, and B here adds a rule for added facts. One pull request to the skills repository can carry both. Neither item waits for the other.
   - A weak link, the same script `scripts/follow-ups.sh`, which I and J here change: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
-- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, and B covers each case of the reviews, also those of 2026-12-09. E needs the item for each reader of the page, and F to K each cover only the reverse links or the wait. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
+- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, and B covers each case of the reviews, also those of 2026-12-09. E needs the item for each reader of the page, and F to L each cover only the reverse links or the wait. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
 - **Action:** decide after merge, because D changes the shared skills of
   every repository that uses them, content that the user merged, and no
   recorded user decision covers that change.

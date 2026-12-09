@@ -202,11 +202,14 @@
     replays the warning of a reused record. The two B options can share one
     store of kept warnings.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
-    the same class, another producer. Both items keep the `detail-size`
-    warning that `docs/protocol/mokly-catalogue-serialization.md:115-116`
-    requires. There the static writer of `build` and `publish` drops the
-    warning of a family above the 64 MiB ceiling. No code is shared, and
-    neither item waits for the other.
+    the same class, another producer. There the static writer of `build` and
+    `publish` drops the warning of a family above the 64 MiB ceiling. Its
+    options A and B keep the `detail-size` warning that
+    `docs/protocol/mokly-catalogue-serialization.md:115-116` requires. Its
+    option C drops the warning in `build` and `publish` only for a family
+    above the ceiling, and Serve still warns, so this item keeps its warning
+    under each option there. No code is shared, and neither item waits for
+    the other.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same function, a weak link. Its option I adds a ready record form to
     `RecentDetails::publish`, a new path that installs a family file with no

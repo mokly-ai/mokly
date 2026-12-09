@@ -437,7 +437,7 @@
     - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
       its option C adds a rule for open choices to the reference.
     - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
-      its option B adds four points to "Checking new items" of the
+      its option B adds five points to "Checking new items" of the
       reference, and its option C also changes the **Action** placeholder of
       the template.
     - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
