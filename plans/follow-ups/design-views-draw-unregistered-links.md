@@ -134,5 +134,5 @@
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.
-- **Action:** ask the user, because C and D each add a test for the class,
-  which the shared skills list as a blocked option.
+- **Action:** decide after merge, because C and D each add a test for the
+  class, which the shared skills list as a blocked option.

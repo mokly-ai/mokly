@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 404, with the new problem of its check.
 - **Location:** `packages/mokly/config.schema.json:338-342`, the `url` property and its pattern. `crates/mokly-catalogue/src/storybook_links.rs:82-99`, the `validate` function. `crates/mokly-catalogue/src/config_validation.rs:49`, the fallback message of a schema error. `crates/mokly-catalogue/src/_tests_/config_tests.rs:11` and `:45`, the tests `schema_and_core_accept_the_configuration_examples` and `schema_and_core_reject_every_invalid_structural_setting`. `crates/mokly-catalogue/src/_tests_/config_storybook_url_tests.rs:10`, the test `rejects_storybook_urls_with_the_authored_value_and_field`. `node_modules/vscode-json-languageservice/lib/umd/parser/jsonParser.js:640`. `docs/protocol/mokly-configuration.md:19-24`, section "Configuration Discovery", and `:148-149`, section "Validation". `docs/protocol/mokly-storybook-links.md:16-36`, section "The Storybook URL". The line numbers are those of the working tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option D adds stricter validation to the shipped schema, which the core also applies, and that choice is the user's.
+- **Reason:** The recommended option D adds stricter validation to the shipped schema, which the core also applies, and that choice is the user's.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -140,8 +140,8 @@
   keeps the inputs that the CLI accepts. Without the message part, a value
   such as `ftp://example.com` still shows a raw regular expression. B best
   protects against later drift.
-- **Action:** ask the user, because C and D add stricter validation to the
-  shipped schema, which the core also applies, and the always-on rules give
+- **Action:** decide after merge, because C and D add stricter validation to
+  the shipped schema, which the core also applies, and the always-on rules give
   that choice to the user.
 - **Done when:** The editor flags each reported value, the CLI and the editor
   give a readable reason for a pattern error of `storybook.url`, and tests

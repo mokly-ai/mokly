@@ -226,6 +226,6 @@
   report, which C leaves out. Its filter also ends the conflict with the
   export page for the ancestor manifests. Choose E if the user wants the
   ancestor manifests checked on the Vite path.
-- **Action:** ask the user, because every option except A adds a new cause of
-  the `export-invalid` rejection, and the export page states no rule for Vite
-  inputs.
+- **Action:** decide after merge, because every option except A adds a new
+  cause of the `export-invalid` rejection, and the export page states no rule
+  for Vite inputs.

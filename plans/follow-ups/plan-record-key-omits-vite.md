@@ -179,6 +179,6 @@
   change a planned import target today, and the destructuring keeps the page
   and the key aligned when a later change adds a bundle setting, as the
   configuration parts work added `parts` and `fileParts`.
-- **Action:** ask the user, because A, B, and D change the key rule in force on
-  `docs/protocol/mokly-sidecar-plans.md:82-87`, and no user decision covers
-  that change.
+- **Action:** decide after merge, because A, B, and D change the key rule in
+  force on `docs/protocol/mokly-sidecar-plans.md:82-87`, and no user decision
+  covers that change.

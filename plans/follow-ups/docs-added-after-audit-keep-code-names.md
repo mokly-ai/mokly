@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from pending decision 9 and its unchecked TODO in the deleted `plans/documentation-skill-alignment.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `docs/protocol/cloud/persistence-boundaries.md` with its split-off `docs/protocol/cloud/persistence-publication-storage.md` and `docs/protocol/cloud/persistence-transactions.md`, `docs/protocol/cloud/cloud-build-runner.md` with its split-off `docs/protocol/cloud/cloud-build-sandbox.md`, `docs/protocol/cloud/product-mockups-viewer.md`, and `docs/protocol/cloud/desktop-app.md` with its split-off `docs/protocol/cloud/desktop-bundle.md`, and `docs/protocol/cloud/desktop-distribution.md`. The background names the other docs.
-- **Reason:** The decision was proposed on 2026-10-21 and is still pending. PR #51 merged the same day without its answer.
+- **Reason:** Option B drops and moves passages of protocol docs on `origin/main`, and a deletion of doc content needs the user's approval, as the removals of PR #51 did.
 - **Checked:** 2026-11-17, in the combined repository. The decision is still open. All six pages in the location still hold code names and mechanics, for example `create_sandbox` and `mkc-build-sandbox::policy::denied_destinations` in `cloud-build-sandbox.md`.
 - **Category:** Docs or spec.
 
@@ -37,6 +37,6 @@
 - **Previous examples:** PR #51 aligned about 910 passages of the same classes.
 - **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md` holds the audit rule for document splits that B would use. `plans/follow-ups/table-ownership-omits-two-build-tables.md`: the same page. It adds two rows to the ownership list of `persistence-boundaries.md`, which option B here can rewrite. [docs-merge-removals-await-approval.md](./docs-merge-removals-await-approval.md): the same source and the same page. It asks the user to approve the edits that the PR #51 merges dropped, one of them in `persistence-boundaries.md`. Neither item waits for the other.
 - **Recommendation:** B. It was the recommendation on 2026-10-21. It applies one rule to every protocol doc.
-- **Action:** ask the user, because condition 4 holds: the options trade documentation quality against a Large docs change, and the 2026-10-21 decision is still unanswered.
+- **Action:** decide after merge, because B drops passages of protocol docs on `origin/main`, such as test cases and evidence, and a deletion of doc content needs the user's approval.
 
 Source: [decision 9](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/documentation-skill-alignment.md?plain=1#L99-L115) of the deleted plan.

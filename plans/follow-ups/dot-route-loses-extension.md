@@ -197,5 +197,6 @@
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because
   Mokly can deliver these names correctly.
-- **Action:** ask the user, because C changes the `dot-` spelling that the user
-  chose on 2026-11-28, and D and E add a rejection, which needs the user.
+- **Action:** decide after merge, because C changes the `dot-` spelling that
+  the user chose on 2026-11-28, and D and E add a rejection, which needs the
+  user.

@@ -48,4 +48,4 @@
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): an example of **Background**. Its **Recommendation** now counts the bytes of D before it asks the user about the cap.
   - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same page. Its option B changes "Now or after merge" of `skills/decisions-and-findings/references/outcomes.md`, and B here changes "The decision test" and "The Action line" of the same page. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. One rule puts each measurement that an agent can make before the question to the user.
-- **Action:** ask the user, because B changes the shared decision rules of every repository that uses them.
+- **Action:** decide after merge, because B changes the shared decision rules of `Firna-AI/skills`, which the user merged, and no answer of the user covers that change.

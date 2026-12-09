@@ -359,6 +359,6 @@
 - **Recommendation:** F. It removes the most compilations, the second
   compilation of every root and the base compilations of unchanged roots,
   inside the existing store bounds and with no new memory owner.
-- **Action:** ask the user, because each option trades memory against
+- **Action:** decide after merge, because each option trades memory against
   compilations under the memory of `main`, and no option is clearly best
   before the compact forms are designed and measured.

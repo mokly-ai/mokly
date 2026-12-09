@@ -52,8 +52,8 @@
 - **Recommendation:** C. This item already records the broken range, which is
   all that A does, so C is the remaining work, and it stops new broken commits
   in later delegated branches. The record recommended A before 2026-11-01.
-- **Action:** ask the user, because C adds a build check for each delegated
-  commit to the shared `delegating` skill, and the always-on rules reserve a new
-  check for the user.
+- **Action:** decide after merge, because C adds a build check for each
+  delegated commit to the shared `delegating` skill, and the always-on rules
+  reserve a new check for the user.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L6043).

@@ -30,7 +30,7 @@
     in `crates/mokly-graph/src/config_key.rs` makes from the whole authored
     configuration.
   - **Document key:** the hash of the inputs of one rendered document. Each
-    one includes the configuration key. The public index shows it as
+    one includes the configuration key. Each detail file carries it as
     `documentKey`.
   - **Live generation:** the Serve hash in `live.generation` of the index and
     in `generation` of `live.json`. It hashes the configuration key and every
@@ -159,6 +159,6 @@
     one-run scripts flag changes it. Neither item waits for the other.
 - **Recommendation:** A. It is the smallest option that stops a one-run flag
   from changing head document keys.
-- **Action:** ask the user, because A deletes a live configuration write on
-  `origin/main` that can change head document keys, and no user decision
-  approves it.
+- **Action:** decide after merge, because A removes the configuration write
+  that the decision of 2026-10-28 did not remove, and no later answer of the
+  user covers that removal.

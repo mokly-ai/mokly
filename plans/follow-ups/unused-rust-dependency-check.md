@@ -32,4 +32,4 @@
   - [rust-audit-tool-yanked-lock.md](./rust-audit-tool-yanked-lock.md): a weak link. It concerns the reviewed lock of the pinned `cargo-audit` tool, the setup that option B copies for its own tool. Neither item waits for the other.
   - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): a weak link, the same lint table. Its option D can opt the Mokly crates into `[workspace.lints]` with `[lints] workspace = true`, and C here adds `unused_crate_dependencies` to `[workspace.lints.rust]` and gives the same setting to the crates that do not opt in. The change that lands second keeps the lint setting of the first. Neither item waits for the other.
 - **Recommendation:** C. It needs no new tool and covers every crate, while B adds a tool with its own false results.
-- **Action:** ask the user, because C and B add a new gate check, and only the user can add one.
+- **Action:** decide after merge, because C and B add a new gate check, and only the user can add one.

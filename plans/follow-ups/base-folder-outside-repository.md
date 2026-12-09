@@ -43,4 +43,4 @@
   - [fallback-keys-checkout-folder.md](./fallback-keys-checkout-folder.md) and [vite-output-two-checkouts.md](./vite-output-two-checkouts.md): a weak link, the same class. There, keys and output depend on the checkout folder, as the render keys of this setup do. Neither item waits for the other.
   - [mockup-determinism-rebuilds-in-same-checkout.md](./mockup-determinism-rebuilds-in-same-checkout.md): a weak link, the same class. Its option D needs render keys that do not depend on the checkout path, and this setup is one remaining case. Neither item waits for the other.
 - **Recommendation:** D. It stops every read outside `repoRoot` without a new rejection, and it keeps the setup that the warnings page and the tests use, while B still protects the codebase most.
-- **Action:** ask the user, because D and C change the default Storybook folder that the user chose on 2026-12-04, A changes the path rule of the request, and B adds a rejection.
+- **Action:** decide after merge, because D and C change the default Storybook folder that the user chose on 2026-12-04, A changes the path rule of the request, and B adds a rejection.
