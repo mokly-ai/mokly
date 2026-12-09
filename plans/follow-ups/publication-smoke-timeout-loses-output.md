@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from pull request #656, CI run 46849958328, job `Workspace checks (Rust)`, attempt 1, on commit `569c6ff88`.
-- **Location:** `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`, `scripts/cloud/smoke_publications.py:19-71`, `scripts/cloud/publication_smoke_cli.py:65`, `:127` and `:141`, `scripts/cloud/publication_smoke_fixture.py:42-47` and `:76-77`, `scripts/cloud/publication_smoke_consumer.py:29-30` and `:59-63`, and `.config/nextest.toml:17-21`.
+- **Location:** `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`, `scripts/cloud/smoke_publications.py:19-71`, `scripts/cloud/publication_smoke_cli.py:66`, `:134` and `:148`, `scripts/cloud/publication_smoke_fixture.py:42-47` and `:76-77`, `scripts/cloud/publication_smoke_consumer.py:31` and `:82-86`, and `.config/nextest.toml:17-21`.
 - **Reason:** Pull request #656 changes only follow-up items, and no fix is clearly best until a measurement names the step that hangs.
 
 - **Terms:**
@@ -20,13 +20,14 @@
   - In a local run, the isolated schema then stays, because `SmokeSchema::drop` at `publish_tests.rs:38-45` does not run.
   - Python buffers its standard output when it writes to a pipe. When a signal ends Python, it loses that buffered output.
   - Most steps of the script print a `PASS` line at their end. `failure_checks` at `smoke_publications.py:19-26` prints none.
-  - The CLI step prints `Published CLI installed:` at `scripts/cloud/publication_smoke_consumer.py:77`. It prints its `PASS` lines only at its end, at `publication_smoke_cli.py:146-148`.
+  - The CLI floor is `MIN_MOKLY_VERSION` at `crates/mkc-build-sandbox/src/versions.rs:6`, now 0.25.0, the oldest Mokly release that a cloud build may run.
+  - While the CLI floor is 0.25.0, the CLI step installs no CLI, by the check at `scripts/cloud/publication_smoke_cli.py:125`. It calls `workspace_cli`, which prints `Workspace CLI used: @mokly/mokly@` and the version at `scripts/cloud/publication_smoke_consumer.py:111`. Only after an install of the published CLI does it print `Published CLI installed:` at `:100`. The CLI step prints its `PASS` lines only at its end: the refusal check that `publication_smoke_cli.py:152` runs prints one at `:72`, and `:153-155` print three more.
   - The SQL queries of the script stop within 10 s, at `scripts/cloud/smoke_support.py:127`. `Api.event` at `smoke_support.py:54-55` waits up to 15 s for a server start or an event.
   - The plan, blob and completion requests go through `send` at `scripts/cloud/publication_exchange.py:59-62`. It sets a 120-second socket timeout for each socket operation, so one request can wait up to 240 s.
-  - The CLI step runs child processes with longer limits. The install of the published CLI has 120 s and 480 s, at `publication_smoke_consumer.py:29-30` and `:59-63`.
-  - The fixture build has 480 s for each of its three runs, at `publication_smoke_fixture.py:76-77`. Each of the three `mokly publish` runs has 480 s, at `publication_smoke_cli.py:65`, `:127` and `:141`.
+  - The CLI step runs child processes with longer limits. The install of the published CLI has 120 s and 480 s, at `publication_smoke_consumer.py:31` and `:82-86`.
+  - The fixture build has 480 s for each of its three runs, at `publication_smoke_fixture.py:76-77`. Each of the three `mokly publish` runs has 480 s, at `publication_smoke_cli.py:66`, `:134` and `:148`.
   - The Git calls of `_git` at `publication_smoke_fixture.py:42-47` have no time limit.
-  - The smoke installs the released CLI `@mokly/mokly@latest` from npm, at `publication_smoke_consumer.py:20` and `:53`. So the CLI is the released one, and the API and the catalogue servers come from the tested commit.
+  - When the CLI floor allows it, the smoke installs the newest npm release, `@mokly/mokly@latest`, at `publication_smoke_consumer.py:21` and `:85`. While the floor is 0.25.0, it publishes with the workspace CLI from `npm run build` instead, as the section Live Smoke of `docs/protocol/cloud/mokly-fixture-regeneration.md` says. The API and the catalogue servers come from the tested commit.
   - The failed run tested the merge commit `e62b94577` of #656 into `main` at `0c087e5ce`. On that morning, #651 changed the upload plan reservation of the API.
   - The same code passed in attempt 2 of the run and in CI run 46849543596 of `main` at `0c087e5ce`. It also passed on the next head of #656, `2332c1bc6`.
   - In the failed attempt, the test started at about 09:24:18. The other 1,379 tests of the job ended at 09:25:44.57. So the test ran alone for its last 214 s.
@@ -57,5 +58,6 @@
   - `plans/follow-ups/cli-smoke-cleanup-capture-test.md`: the same code. Its option E moves the cleanup out of `cli_smoke` and `smoke_publications.smoke`, which options A and D here also change.
   - `plans/follow-ups/smoke-helper-expects-code-status.md`: a weak link, the same file. It cites `send` of `scripts/cloud/publication_exchange.py` as the request helper of the upload smokes, and its options change only `Api.call` of `scripts/cloud/smoke_support.py`. Neither item waits for the other.
   - `plans/follow-ups/empty-generation-publish-unchecked.md`: the same publication smoke, `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`. Its options D and E add work to the run whose 600 s timeout this item names. Neither item waits for the other.
+  - `plans/follow-ups/publish-smoke-switch-waits-for-floor.md`: the same code. Its options B and C change the CLI choice of `cli_smoke`, between `install_published_cli` and `workspace_cli` of `scripts/cloud/publication_smoke_consumer.py`, and options A and D here add step names and limits to the same steps. The branch that lands second keeps the change of the other. Neither item waits for the other.
 - **Recommendation:** A. It names the step that hangs at the next failure, and it ends the script and its servers before the hang guard. E best protects the codebase, because it gives every child process of the integration tests one bounded runner that keeps the output.
 - **Action:** decide after merge, because the step that hangs is unknown, so no fix is clearly best before a measurement names it.

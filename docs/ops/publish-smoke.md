@@ -6,12 +6,12 @@ needed. The process smoke creates a unique Postgres schema, uses temporary
 storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
-While the cloud runner's CLI floor stays at 0.25.0, the smoke publishes with
-the CLI from `npm run build`. Releases 0.25.0, 0.25.1, and 0.26.0 write
-catalogue index 10 and get HTTP 426. After the floor rises to the first
-index 11 release, the smoke installs `@mokly/mokly@latest` in an isolated
-prefix when it meets the floor. Otherwise it uses the workspace CLI. Its other dependencies resolve to versions published at
-least an hour before the run, or before that release when it is newer. So a
+The smoke publishes with the CLI from `npm run build` or with the newest npm
+release, `@mokly/mokly@latest`. The section
+[Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke)
+states when it changes from one to the other.
+The smoke installs a release in an isolated prefix. The release's other dependencies
+resolve to versions published at least an hour before the run, or before that release when it is newer. So a
 third-party release that npm is still publishing cannot make the install fail.
 The path records the version of its CLI and runs that CLI against the frozen
 v0.19 source fixture on a clean committed checkout.
@@ -91,7 +91,7 @@ It publishes through the
    authored fixture into an isolated Git repository under `.context`. The
    [fixture README](../../scripts/cloud/fixtures/publication-smoke-v0.19/README.md)
    gives the strict validation build and the two source-only commits. Require
-   a clean checkout before running the published CLI twice.
+   a clean checkout before running its CLI twice.
 
    ```sh
    "$SMOKE_CONSUMER/node_modules/@mokly/mokly/bin/mokly.mjs" publish --strict \
@@ -99,33 +99,33 @@ It publishes through the
      --repository github.com/mokly-ai/mokly-cloud
    ```
 
-   `SMOKE_CONSUMER` is the smoke's isolated installation prefix. Until the
-   first release that writes catalogue index 11, the workspace CLI takes the
-   place of its executable. Every build, publish, and recording command uses
-   that one executable. The smoke rejects
-   linked packages, linked executables, and paths outside that installation.
-   It records the version from the installed package.
+   `SMOKE_CONSUMER` is the isolated installation prefix of an installed release.
+   While the smoke uses the workspace CLI, as [Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke)
+   says, the built workspace executable takes its place. Every build
+   and publish command of the smoke uses the one chosen executable. Only an installed
+   release gets the checks that reject linked packages, linked executables, and paths
+   outside its installation. The smoke records the version of the CLI that it uses.
+   The capture recorder, `infra/scripts/record-catalogue-capture.py`, installs npm `latest` itself.
    `MOKLY_ENDPOINT` is the exact local
    `/v1/projects/<project-id>/publications` URL on the API's
    `MKC_API_ORIGIN`; `MOKLY_TOKEN` is a real project token passed only through
    the subprocess environment. The smoke reserves the API's loopback port
    before starting it so the plan's blob and completion URLs share the
-   endpoint's origin, as the CLI requires. The isolated installation supplies
-   the checkout's dependencies. The fixture imports no private npm workspace package.
+   endpoint's origin, as the CLI requires. The CLI's installation, or the repository
+   for the workspace CLI, supplies the checkout's dependencies. The fixture imports no private npm workspace package.
    `publish` has no `--out`: it builds in a private directory outside the
    checkout and removes that directory after success. The smoke
    creates `.context` itself, because `build` output must stay inside the
    repository.
    `--base HEAD~1` compares the two clean committed revisions, and the CLI
    renders the base side from the first commit's sources. The
-   smoke requires a stored upload envelope 3 with the installed version and a
+   smoke requires a stored upload envelope 3 with the version of its CLI and a
    catalogue index 11 whose Changes count includes the changed screen.
    It compares the served files byte for byte with a strict
    build of the same commit and base. The frame probe path serves the
    catalogue's own probe instead. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
-   one ready
-   publication. The explicit canonical repository identity keeps the smoke
+   one ready publication. The explicit canonical repository identity keeps the smoke
    valid in nested local clones.
 
 The smoke fixture is source-only.

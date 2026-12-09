@@ -60,7 +60,6 @@ keep the later edit, and its frames keep the earlier one.
 Try again returns to the pending design state of the same edit.
 `design/canvas/props/states/later-pending` keeps the later edit in the fields
 and the earlier edit in the frames. A comparison shows the
-
 saved variant, and Props edits the current frames that Inspect shows. Published
 saved-variant designs keep values readable and variant links usable; their
 secondary guidance is Open this catalogue locally to edit props. Switching

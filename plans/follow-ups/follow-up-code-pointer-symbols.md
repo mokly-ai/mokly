@@ -256,6 +256,13 @@
     adds a slot to `skills/plans/templates/follow-up.md`, whose **Location**
     slot B here changes. One pull request to the skills repository can carry
     both. Neither item waits for the other.
+  - `plans/follow-ups/deleted-path-references-have-no-report.md`: the same
+    section of the shared skills. Its option B extends
+    `scripts/audit-deletions.sh` of the `git-commit` skill to list each line
+    that still names a path that the diff deletes or renames. B here extends
+    the rename search of "Removals and renames" to a symbol that moves to
+    another file. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
 - **Recommendation:** B. A symbol beside each code pointer makes a moved
   line cost one search, at the cost of one rule, but the lines still drift.
   D removes the drift, but it loses the precision of the line in long

@@ -49,14 +49,9 @@ and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#p
   is immutable at its content-addressed path. A deployment file with another
   `deploymentId`, or a detail whose `detailId` is not listed by the index, makes
   the embedded viewer emit one `onError` and the standalone shell reload the
-  page. An embedded viewer checks the deployment file only when it fetched the
-  index from a URL. It checks with each detail request of an in-shell navigation,
-  on the first in-shell navigation to a screen whose family file arrived with
-  another entry,
-  and before comparison or removed-entry requests. An object index does not
-  request the file. The standalone shell keeps the check for static catalogues.
-  It does not request the file on the first load. A missing or unreadable file
-  changes nothing.
+  page. The
+  [fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
+  say when the viewer requests the deployment file.
 - **Content Security Policy:** removed previews and comparison panes render in
   viewer-owned, script-disabled `srcdoc` frames. A restrictive policy must
   allow the catalogue origin for the documented resource types and the inline

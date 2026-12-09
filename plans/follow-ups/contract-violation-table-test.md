@@ -116,12 +116,24 @@
     the record tests that the design listed named no invalid table
     reference. The commit `bca9cf676` added a bad position, a cycle, and a
     valid deep chain to that list.
+  - Since 2026-12-09, four tests in
+    `crates/mokly-model/src/_tests_/public_validation_tests.rs` read an index
+    through `readers::index` and expect one exact violation for each case:
+    `rejects_a_screen_variant_without_a_screen_parent_one_level_up`, five
+    cases of `ScreenVariant`,
+    `rejects_a_component_variant_without_a_component_parent_one_level_up`,
+    five cases of `ComponentVariant`,
+    `rejects_a_screen_that_lists_a_use_case_without_a_step_for_the_screen`,
+    two cases of `FlowMembership`, and
+    `rejects_a_use_case_step_without_a_screen_that_lists_the_use_case`, two
+    cases of `FlowStep`. So these four relation checks of
+    `public_validation::validate` each have a rejected document.
   - The repository runs no mutation testing. No Cargo manifest, `xtask`
     suite or workflow names `cargo mutants`.
 - **Problem:** Some rules have no test with a document that breaks them.
-  The tag rule at `crates/mokly-model/src/public_validation.rs:223-234` is
+  The tag rule at `crates/mokly-model/src/public_validation.rs:237-248` is
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
-  duplicate check `!tags.insert(tag)` at line 225 passes every test. Many mutation tables also
+  duplicate check `!tags.insert(tag)` at line 239 passes every test. Many mutation tables also
   assert only `is_err()`, for example the loop at
   `crates/mokly-model/src/_tests_/public_reader_tests.rs:128-130` and the
   table of `recorded_material_requires_matching_keys_schema_and_complete_regions`
@@ -135,14 +147,46 @@
   rejects the documents that break it?
 - **Options:**
   - **A.** Add one table test with one rejected document for each
-    `ContractViolation`. Effort: Medium.
+    `ContractViolation` that no test expects yet. `ScreenVariant`,
+    `ComponentVariant`, `FlowMembership` and `FlowStep` already have their
+    rejected documents in `public_validation_tests.rs`, as the
+    **Background** says, so the table needs no row for them. Effort: Medium.
+    - On 2026-12-09, `ContractViolation` in
+      `crates/mokly-model/src/read_contract.rs` has 60 variants. A test under
+      `crates/*/src/_tests_/` or `crates/*/tests/` names 34 of them as
+      `ContractViolation::X`.
+    - The 26 variants that no test names are `ColorSchemes`,
+      `ComparisonEligibility`, `ComponentComparisonEligibility`,
+      `DetailPath`, `DetailReasons`, `DocumentKeys`, `DuplicateCurrentPath`,
+      `EmptyChildren`, `EntryMetadata`, `Identity`, `LiveGeneration`,
+      `PageDocumentKey`, `ParentSlots`, `RemovedVariant`,
+      `RenderCapability`, `SourcePath`, `Tags`, `TreeEntries`, `TreeEntry`,
+      `TreeFolder`, `TreeIndex`, `TreeOrder`, `TreeVariant`, `UsageRange`,
+      `UsageSource` and `Views`. The table gets one row for each.
+    - To count again, list the variants of the enum and compare them with
+      `grep -rhoE "ContractViolation::[A-Za-z]+" crates/*/src/_tests_ crates/*/tests | sort -u`.
+      A `git grep` misses a test file that Git does not track yet.
+    - Cost: 26 new rejected documents across the index, detail and live
+      descriptor readers. Each row proves one call site of its rule, so A
+      misses a second call site that no test reaches, as in the family check
+      case. A new variant gets no row unless its author adds one. A also adds
+      a test for the whole contract-violation class, which only the user can
+      approve.
   - **B.** Change nothing, and add tests only when a rule changes. Effort:
     Small.
   - **C.** Add rejected documents only for the rules that PR #223 changed.
     Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    This adds a compile-time rejection. Effort: Medium.
+    The `match` needs one rejected document for each of the 60 variants,
+    not only for the 26 that A adds. The 34 variants that a test names
+    already have documents in other tests: for example the four of
+    `public_validation_tests.rs`, and the seven variants of
+    `a_family_check_rejects_each_usage_fence_and_member_defect` in
+    `crates/mokly-model/src/_tests_/family_validation_tests.rs:91`. D moves
+    each such document into a fixture that both the old test and the arm
+    reuse, or writes a new document for the arm. This adds a compile-time
+    rejection. Effort: Medium.
   - **E.** Add a mutation-testing gate, for example `cargo mutants`,
     limited to the receiver check modules of **Location** or to the changed
     lines of a branch. Effort: Large.
@@ -190,15 +234,6 @@
     static build tests of `crates/mokly-cli`: a failure loop that accepts any
     error. Its option B, one lint against Rust test assertions that stop at
     `is_err()`, also covers the mutation tables here.
-  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md): the
-    same tests. Its option A adds one rejected index for each of four
-    violations: `ScreenVariant`, `ComponentVariant`, `FlowMembership` and
-    `FlowStep`. A here adds one rejected document for each
-    `ContractViolation`, so it adds the four rejected documents that its A
-    needs. Both items name `crates/mokly-model/src/public_validation.rs` and
-    the `is_err()` loop of
-    `crates/mokly-model/src/_tests_/public_reader_tests.rs`. One branch can
-    add the four rows once.
   - `plans/follow-ups/index-readers-accept-misplaced-story.md` and
     `plans/follow-ups/index-readers-accept-any-story-url.md`: the same reader
     contract. Each asks for a new rejection of the `story` field, with a new
@@ -217,6 +252,7 @@
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same rules. That item adds a core check of a historical file against its removed index record, which refuses with `ContractViolation::DetailFence`. A table here then needs a historical case of that violation. Neither item waits for the other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` and the key walk of `crates/mokly-model/src/detail_records.rs`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [variant-one-segment-rule-untested.md](./variant-one-segment-rule-untested.md): the same tests and violations. Its option A adds a case of a variant two segments below its parent to `rejects_a_screen_variant_without_a_screen_parent_one_level_up` and `rejects_a_component_variant_without_a_component_parent_one_level_up`, so the five cases of each that the **Background** here counts become six. The branch that lands second updates the count. Neither item waits for the other.
 - **Recommendation:** F, changed from A. F finds the call-site gaps that A
   misses, such as the record position checks of `RecordTable` and the
   `check_table` and `check_view` part of the family check, without slowing

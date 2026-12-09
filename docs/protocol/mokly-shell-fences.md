@@ -12,16 +12,16 @@ files are the route details. The navigation renders when the index arrives.
 Inspect's head shows what the index gives at once. The stage, Props, Usage and
 the text of the head that the details carry wait for all route details, under
 the [inspector design](./mokly-component-inspector-design.md#inspect).
-The shell does not request the deployment file on the first load. On navigation
-inside the shell it commits the route from the index at once and fetches the
-destination's details. A static catalogue requests
-`mokly-viewer/deployment.json` with each detail request from that in-shell
-navigation, and before it opens a comparison or a removed entry. It also
-requests the file on the first in-shell navigation to a screen whose family
+The shell does not request the deployment file `mokly-viewer/deployment.json` on
+the first load. On in-shell navigation it commits the route from the index at
+once and fetches the destination's details. A static catalogue requests the file
+with each detail request of that navigation, and before it opens a comparison or
+a removed entry. It requests the file again on each change of the shown views or
+the mode of an open comparison, once for each change and not for each row. It
+also requests the file on the first in-shell navigation to a screen whose family
 file arrived with another entry, and its stage waits for the check. An embedded
 viewer makes this request only when it fetched the index from a URL. Each check
-uses the catalogue origin root. An unreadable or missing deployment file
-changes nothing.
+uses the catalogue origin root. An unreadable or missing file changes nothing.
 
 The separate deployment file checks old static tabs, so unchanged details keep
 their bytes across deployments. The rejected record-and-detail id misses

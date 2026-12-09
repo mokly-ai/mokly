@@ -66,16 +66,12 @@ Inspect's head that the details carry wait for all route details under the
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
 fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
-no redirect outside the origin. A static viewer also reads `mokly-viewer/deployment.json` at the
-catalogue origin root with each detail request of an in-shell navigation, on the first in-shell navigation
-to a screen whose family file arrived with another entry, and before a comparison or removed-entry
-request when it fetched the index from a URL. An object index does not request
-the file. It does not request the file on the first load. The standalone shell
-keeps the same check for static catalogues.
-The [fence rules](./mokly-shell-fences.md#fetch-and-fences) say which fields
-of a detail file must match the installed index, and what an embedded host
-receives when one does not. A missing or unreadable deployment file
-changes nothing. Serve viewers do not request it. A detail that arrives after
+no redirect outside the origin. A static viewer also requests
+`mokly-viewer/deployment.json`, and Serve viewers do not.
+The [fetch and fence rules](./mokly-shell-fences.md#fetch-and-fences) say
+when it requests the file, which fields of a detail file must match the
+installed index, and what an embedded host receives when one does not. A
+detail that arrives after
 the selection moved on, or that a newer selection does not need, is discarded.
 Sources are host-supplied transports, not permission for viewer telemetry. A fetch failure
 renders an explicit error and retry state and emits `onError`. A document of a

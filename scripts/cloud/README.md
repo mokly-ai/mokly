@@ -1,8 +1,8 @@
 # Development And Publication Scripts
 
 These scripts run local services and test the API with real processes,
-Postgres and local file storage. The publication smoke uses the built workspace
-CLI until the first release that writes index 11.
+Postgres and local file storage. The publication smoke chooses between the built workspace
+CLI and the newest npm release as [Live smoke](../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
 [Artifact compatibility](../../docs/protocol/cloud/mokly-artifact-compatibility.md#version-boundary)
 gives the envelope, ownership marker and index versions that the publication
 boundary accepts.

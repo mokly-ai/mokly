@@ -19,50 +19,48 @@ and Props and controls folders each hold five screens, and the Storybook
 stories folder holds two. Saved variants stay under their screens in authored
 order.
 
-| Entry                                           | Folder                       | State                                                               | Phone sheet       |
-| ----------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ----------------- |
-| `design/canvas/components/compare`              | Component explorer           | The changed Default in Overlay on every frame of its variant set    | None              |
-| `design/canvas/components/compare/current`      | Component explorer (variant) | Default's Changes tab in Current                                    | Changes           |
-| `design/canvas/components/compare/side-by-side` | Component explorer (variant) | Default · Light's two versions side by side, a chip for each frame  | None              |
-| `design/canvas/components/compare/difference`   | Component explorer (variant) | Difference on every frame of the set                                | None              |
-| `design/canvas/components/compare/props`        | Component explorer (variant) | Inspect while Overlay stays chosen: current frames, editable Props  | Inspect           |
-| `design/canvas/components/usage`                | Component explorer           | Default in Current: Used by and the affected screens                | Inspect, expanded |
-| `design/canvas/components/usage/loading`        | Component explorer (variant) | The family file loads: the stage, the head, Props and Usage wait    | Inspect           |
-| `design/canvas/components/usage/failed`         | Component explorer (variant) | The family file failed: the stage, the head, Props and Usage say so | Inspect           |
-
-| `design/canvas/components/affected` | Component explorer | Unmodified Welcome, which the Action affects, in Side by side | None |
-| `design/canvas/components/affected/details` | Component explorer (variant) | The same for Details | None |
-| `design/canvas/components/affected/direct` | Component explorer (variant) | Welcome's own prop change beside the Action, with paired props | Changes |
-| `design/canvas/components/inspection` | Component explorer | Details while the usage of its view is pending | Inspect, expanded |
-| `design/canvas/components/inspection/unavailable` | Component explorer (variant) | Details without inspection metadata | Inspect, expanded |
-| `design/canvas/components/removed` | Component explorer | The removed Compact on its parent's set, with no current version | None |
-| `design/canvas/components/removed/changes` | Component explorer (variant) | Compact's version before beside its missing current version | None |
-| `design/canvas/components/removed/consumer` | Component explorer (variant) | Farewell, a removed former consumer, in its Removed state | None |
-| `design/canvas/components/removed/consumer-changes` | Component explorer (variant) | Farewell's Changes tab, the first of the branch's two changes | Changes |
-| `design/canvas/props/editing` | Props and controls | Default chosen: Props edits each control type, Reset off | Inspect |
-| `design/canvas/props/editing/edited` | Props and controls (variant) | Label, Corner radius and Emphasis edited on both Default frames | Inspect |
-| `design/canvas/props/editing/unset` | Props and controls (variant) | The optional Hint unset, which differs from an empty hint | Inspect |
-| `design/canvas/props/editing/reset` | Props and controls (variant) | Default's saved props restored, Reset off again | Inspect |
-| `design/canvas/props/states` | Props and controls | `Updating preview`: each frame keeps its last valid preview | Inspect |
-| `design/canvas/props/states/invalid` | Props and controls (variant) | Corner radius 40 rejected, with its field error | Inspect |
-| `design/canvas/props/states/invalid-together` | Props and controls (variant) | Values not valid together: no field marked, Reset the one way back | Inspect |
-| `design/canvas/props/states/error` | Props and controls (variant) | The first render failed: the edits stay, with Try again | Inspect |
-| `design/canvas/props/states/later-edit` | Props and controls (variant) | A later edit failed: the frames keep the edit that rendered | Inspect |
-| `design/canvas/props/states/later-pending` | Props and controls (variant) | Try again of the later edit: `Updating preview` on the earlier edit | Inspect |
-
-| `design/canvas/props/states/expired` | Props and controls (variant) | The temporary preview expired: the edits stay, with Update preview | Inspect |
-| `design/canvas/props/preparing` | Props and controls | Read-only fields under `Preparing to edit props…` | Inspect |
-| `design/canvas/props/preparing/failed` | Props and controls (variant) | `Editing could not start.`, with Try again | Inspect |
-| `design/canvas/props/read-only` | Props and controls | A static build: Default's saved props read-only | Inspect |
-| `design/canvas/props/read-only/disabled` | Props and controls (variant) | A static build with Disabled chosen, read-only | Inspect |
-| `design/canvas/props/read-only/no-props` | Props and controls (variant) | Details, a screen without props, with Props unfolded | Inspect |
-| `design/canvas/props/loading` | Props and controls | `Loading props…` and no fields while the route's details load | Inspect |
-| `design/canvas/props/loading/failed` | Props and controls (variant) | The route's details failed: the stage, Props and Usage say so | Inspect |
-| `design/canvas/stories/failed` | Storybook stories | The failed Expanded story, with the error document in its frames | Inspect |
-| `design/canvas/stories/failed/changes` | Storybook stories (variant) | Side by side: Expanded's last render beside the error document | None |
-| `design/canvas/stories/storybook` | Storybook stories | The Menu's own page from All: Story and Storybook rows in Details | Inspect |
-| `design/canvas/stories/storybook/added` | Storybook stories (variant) | The added Disabled from Changes: a Story row and no Storybook row | Inspect |
-| `design/canvas/stories/storybook/changes-filter` | Storybook stories (variant) | The Menu's own page with the Changes filter active | Inspect |
+| Entry                                               | Folder                       | State                                                               | Phone sheet       |
+| --------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------- | ----------------- |
+| `design/canvas/components/compare`                  | Component explorer           | The changed Default in Overlay on every frame of its variant set    | None              |
+| `design/canvas/components/compare/current`          | Component explorer (variant) | Default's Changes tab in Current                                    | Changes           |
+| `design/canvas/components/compare/side-by-side`     | Component explorer (variant) | Default · Light's two versions side by side, a chip for each frame  | None              |
+| `design/canvas/components/compare/difference`       | Component explorer (variant) | Difference on every frame of the set                                | None              |
+| `design/canvas/components/compare/props`            | Component explorer (variant) | Inspect while Overlay stays chosen: current frames, editable Props  | Inspect           |
+| `design/canvas/components/usage`                    | Component explorer           | Default in Current: Used by and the affected screens                | Inspect, expanded |
+| `design/canvas/components/usage/loading`            | Component explorer (variant) | The family file loads: the stage, the head, Props and Usage wait    | Inspect           |
+| `design/canvas/components/usage/failed`             | Component explorer (variant) | The family file failed: the stage, the head, Props and Usage say so | Inspect           |
+| `design/canvas/components/affected`                 | Component explorer           | Unmodified Welcome, which the Action affects, in Side by side       | None              |
+| `design/canvas/components/affected/details`         | Component explorer (variant) | The same for Details                                                | None              |
+| `design/canvas/components/affected/direct`          | Component explorer (variant) | Welcome's own prop change beside the Action, with paired props      | Changes           |
+| `design/canvas/components/inspection`               | Component explorer           | Details while the usage of its view is pending                      | Inspect, expanded |
+| `design/canvas/components/inspection/unavailable`   | Component explorer (variant) | Details without inspection metadata                                 | Inspect, expanded |
+| `design/canvas/components/removed`                  | Component explorer           | The removed Compact on its parent's set, with no current version    | None              |
+| `design/canvas/components/removed/changes`          | Component explorer (variant) | Compact's version before beside its missing current version         | None              |
+| `design/canvas/components/removed/consumer`         | Component explorer (variant) | Farewell, a removed former consumer, in its Removed state           | None              |
+| `design/canvas/components/removed/consumer-changes` | Component explorer (variant) | Farewell's Changes tab, the first of the branch's two changes       | Changes           |
+| `design/canvas/props/editing`                       | Props and controls           | Default chosen: Props edits each control type, Reset off            | Inspect           |
+| `design/canvas/props/editing/edited`                | Props and controls (variant) | Label, Corner radius and Emphasis edited on both Default frames     | Inspect           |
+| `design/canvas/props/editing/unset`                 | Props and controls (variant) | The optional Hint unset, which differs from an empty hint           | Inspect           |
+| `design/canvas/props/editing/reset`                 | Props and controls (variant) | Default's saved props restored, Reset off again                     | Inspect           |
+| `design/canvas/props/states`                        | Props and controls           | `Updating preview`: each frame keeps its last valid preview         | Inspect           |
+| `design/canvas/props/states/invalid`                | Props and controls (variant) | Corner radius 40 rejected, with its field error                     | Inspect           |
+| `design/canvas/props/states/invalid-together`       | Props and controls (variant) | Values not valid together: no field marked, Reset the one way back  | Inspect           |
+| `design/canvas/props/states/error`                  | Props and controls (variant) | The first render failed: the edits stay, with Try again             | Inspect           |
+| `design/canvas/props/states/later-edit`             | Props and controls (variant) | A later edit failed: the frames keep the edit that rendered         | Inspect           |
+| `design/canvas/props/states/later-pending`          | Props and controls (variant) | Try again of the later edit: `Updating preview` on the earlier edit | Inspect           |
+| `design/canvas/props/states/expired`                | Props and controls (variant) | The temporary preview expired: the edits stay, with Update preview  | Inspect           |
+| `design/canvas/props/preparing`                     | Props and controls           | Read-only fields under `Preparing to edit props…`                   | Inspect           |
+| `design/canvas/props/preparing/failed`              | Props and controls (variant) | `Editing could not start.`, with Try again                          | Inspect           |
+| `design/canvas/props/read-only`                     | Props and controls           | A static build: Default's saved props read-only                     | Inspect           |
+| `design/canvas/props/read-only/disabled`            | Props and controls (variant) | A static build with Disabled chosen, read-only                      | Inspect           |
+| `design/canvas/props/read-only/no-props`            | Props and controls (variant) | Details, a screen without props, with Props unfolded                | Inspect           |
+| `design/canvas/props/loading`                       | Props and controls           | `Loading props…` and no fields while the route's details load       | Inspect           |
+| `design/canvas/props/loading/failed`                | Props and controls (variant) | The route's details failed: the stage, Props and Usage say so       | Inspect           |
+| `design/canvas/stories/failed`                      | Storybook stories            | The failed Expanded story, with the error document in its frames    | Inspect           |
+| `design/canvas/stories/failed/changes`              | Storybook stories (variant)  | Side by side: Expanded's last render beside the error document      | None              |
+| `design/canvas/stories/storybook`                   | Storybook stories            | The Menu's own page from All: Story and Storybook rows in Details   | Inspect           |
+| `design/canvas/stories/storybook/added`             | Storybook stories (variant)  | The added Disabled from Changes: a Story row and no Storybook row   | Inspect           |
+| `design/canvas/stories/storybook/changes-filter`    | Storybook stories (variant)  | The Menu's own page with the Changes filter active                  | Inspect           |
 
 ## Component Explorer
 

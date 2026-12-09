@@ -19,5 +19,8 @@
 - **Left out:** No change, because the tests keep failing. A skip, because it weakens the tests. A version from the pin in `package.json`, because the user chose the installed package on 2026-10-12.
 - **Wider fix:** B. The version then comes from one place in production code.
 - **Previous examples:** None found.
+- **Related:**
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md): a weak link, the same test file. Its option C adds a unit test of the CLI choice of `cli_smoke` to `scripts/cloud/_tests_/publication_smoke_cli_tests.py`. That test must stub `install_published_cli` and `workspace_cli`, because `workspace_cli` fails when the workspace CLI is not built, which is the class of this item. Neither item waits for the other.
+  - [cli-smoke-cleanup-capture-test.md](./cli-smoke-cleanup-capture-test.md): the same test. Option A here changes the temporary-directory test, `test_temporary_directory_creates_workspace_context` at `scripts/cloud/_tests_/publication_smoke_cli_tests.py:42`. That item names the same test in its **Location**, and its option D renames it. Its option A adds a test that drives `cli_smoke` in the same file. The branch that lands second keeps the change of the other. Neither item waits for the other.
 - **Recommendation:** A. It changes only test code, and the code has it now. B protects the code best.
 - **Action:** ask the user, because the deleted item left this choice to the user.

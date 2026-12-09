@@ -18,8 +18,8 @@ pub struct RevisionFile {
 
 impl RevisionFile {
     pub(crate) fn new(file: File) -> Self {
-        let (start, end) = revision_range(&file.bytes)
-            .expect("Serve indexes and current details always encode a numeric revision");
+        let (start, end) =
+            revision_range(&file.bytes).expect("Serve indexes always encode a numeric revision");
         Self::with_revision_range(file, start..end)
     }
 
