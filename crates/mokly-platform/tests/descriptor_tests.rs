@@ -1,6 +1,14 @@
 //! A child reads and writes each passed pipe at its number, also when the
 //! parent holds the sources on the target numbers. This file holds one test,
-//! because the test places descriptors on numbers 3 and 4 of its process.
+//! because the test places descriptors on low numbers of its own process.
+//!
+//! The targets of each case are the two lowest numbers from 3 to 9 that the
+//! test process does not hold when the case starts: 3 and 4 in a process that
+//! holds only its standard descriptors. A test process can start with a low
+//! number that its parent left open. On macOS, the standard library makes a
+//! pipe first and sets close-on-exec on it after, so a test runner that makes
+//! a pipe on one thread while it spawns a test process on another thread can
+//! pass that pipe on. So the targets are not fixed numbers.
 
 #![cfg(unix)]
 
@@ -19,9 +27,9 @@ use mokly_platform::descriptors::pass_descriptors;
 enum Sources {
     /// Numbers above both targets.
     Above,
-    /// The read end on 3 and the write end on 4, each on its own target.
+    /// The read end and the write end, each on its own target.
     OnTargets,
-    /// The read end on 4 and the write end on 3, each on the other's target.
+    /// The read end and the write end, each on the other's target.
     Swapped,
 }
 
@@ -36,14 +44,22 @@ fn the_child_gets_each_pipe_at_its_number_from_any_source_number() {
             writer.write_all(b"hello\n").unwrap();
         }
         let parent_reads = lift(parent_reads.into());
-        let (child_reads, child_writes) = place(sources, child_reads.into(), child_writes.into());
+        let (child_reads, child_writes) = (lift(child_reads.into()), lift(child_writes.into()));
+        let (reads, writes) = targets();
+        let (child_reads, child_writes) =
+            place(sources, (reads, writes), child_reads, child_writes);
         let mut child = {
+            let script = format!(r#"read line <&{reads} && printf 'got %s\n' "$line" >&{writes}"#);
             let mut command = Command::new("sh");
             command
-                .args(["-c", r#"read line <&3 && printf 'got %s\n' "$line" >&4"#])
+                .args(["-c", &script])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null());
-            pass_descriptors(&mut command, vec![(child_reads, 3), (child_writes, 4)]).unwrap();
+            pass_descriptors(
+                &mut command,
+                vec![(child_reads, reads), (child_writes, writes)],
+            )
+            .unwrap();
             command.spawn().unwrap()
         };
         let (sent, received) = mpsc::channel();
@@ -63,18 +79,34 @@ fn the_child_gets_each_pipe_at_its_number_from_any_source_number() {
     }
 }
 
-/// Put the child's ends on the numbers of the case, with close-on-exec set as
-/// on every descriptor that the standard library opens.
-fn place(sources: Sources, reads: OwnedFd, writes: OwnedFd) -> (OwnedFd, OwnedFd) {
-    let (reads, writes) = (lift(reads), lift(writes));
-    match sources {
-        Sources::Above => (reads, writes),
-        Sources::OnTargets => (onto(reads, 3), onto(writes, 4)),
-        Sources::Swapped => (onto(reads, 4), onto(writes, 3)),
+/// The two lowest numbers from 3 to 9 that the test process does not hold.
+/// The child's shell names each target with one digit.
+fn targets() -> (RawFd, RawFd) {
+    let mut free = (3..=9).filter(|number| is_free(*number));
+    match (free.next(), free.next()) {
+        (Some(reads), Some(writes)) => (reads, writes),
+        _ => panic!("fewer than two of the descriptors 3 to 9 are free in the test process"),
     }
 }
 
-/// Move a descriptor to 10 or above, so that 3 and 4 stay free.
+/// Put the child's ends on the numbers of the case, with close-on-exec set as
+/// on every descriptor that the standard library opens. The ends start at 10
+/// or above, so they are above both targets.
+fn place(
+    sources: Sources,
+    (reads_at, writes_at): (RawFd, RawFd),
+    reads: OwnedFd,
+    writes: OwnedFd,
+) -> (OwnedFd, OwnedFd) {
+    match sources {
+        Sources::Above => (reads, writes),
+        Sources::OnTargets => (onto(reads, reads_at), onto(writes, writes_at)),
+        Sources::Swapped => (onto(reads, writes_at), onto(writes, reads_at)),
+    }
+}
+
+/// Move a descriptor to 10 or above, so that the low numbers stay free for the
+/// targets.
 fn lift(descriptor: OwnedFd) -> OwnedFd {
     // SAFETY: The descriptor is open and owned here, and F_DUPFD_CLOEXEC returns
     // a new descriptor that nothing else owns.
@@ -86,9 +118,10 @@ fn lift(descriptor: OwnedFd) -> OwnedFd {
 
 /// Move a descriptor onto a free number and keep close-on-exec set.
 fn onto(descriptor: OwnedFd, number: RawFd) -> OwnedFd {
-    // SAFETY: F_GETFD only reads the flags of the number.
-    let free = unsafe { libc::fcntl(number, libc::F_GETFD) } == -1;
-    assert!(free, "descriptor {number} must be free in the test process");
+    assert!(
+        is_free(number),
+        "descriptor {number} must be free in the test process"
+    );
     // SAFETY: The source is open and the target number is free, so dup2 takes
     // no descriptor that another owner holds. F_SETFD changes only its flags.
     let placed = unsafe {
@@ -98,4 +131,11 @@ fn onto(descriptor: OwnedFd, number: RawFd) -> OwnedFd {
     assert!(placed, "{}", io::Error::last_os_error());
     // SAFETY: dup2 opened the number for this value only.
     unsafe { OwnedFd::from_raw_fd(number) }
+}
+
+/// Whether the test process holds no descriptor on `number`.
+fn is_free(number: RawFd) -> bool {
+    // SAFETY: F_GETFD only reads the flags of the number.
+    let flags = unsafe { libc::fcntl(number, libc::F_GETFD) };
+    flags == -1
 }

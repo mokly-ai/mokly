@@ -175,11 +175,14 @@ the root stays unreaped through `wait` and `kill`, and that the drop reaps it.
 The `AttachFailure` tests check that `stop` calls `kill_unattached` once and
 nothing else, and that the host stop ends a running child before `stop` gives
 it back.
-`tests/descriptor_tests.rs` passes two pipes to a real `sh` child at 3 and 4.
-It holds the sources above both targets, on their own targets, and on each
-other's target, with close-on-exec set as the standard library sets it. The
-file has one test, because the test places descriptors on numbers 3 and 4 of
-its own process.
+`tests/descriptor_tests.rs` passes two pipes to a real `sh` child at two
+target numbers. It holds the sources above both targets, on their own
+targets, and on each other's target, with close-on-exec set as the standard
+library sets it. The targets are the two lowest numbers from 3 to 9 that the
+test process does not hold, 3 and 4 in a process with only its standard
+descriptors, because a test runner on macOS can pass a pipe on to a test
+process that it spawns. The file has one test, because the test places
+descriptors on low numbers of its own process.
 Consumers enable the `mock` feature to use every public trait with unimock.
 The feature also adds `ProcessTree::into_parts`, which gives back the child and
 the guard. Test doubles use it to wrap the host guard, and the guard tests use
