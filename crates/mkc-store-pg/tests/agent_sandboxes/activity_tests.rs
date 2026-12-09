@@ -52,9 +52,10 @@ fn turn(
         id: id(number),
         session_id: session,
         login_id: "login".into(),
-        token_digest: "digest".into(),
+        token_digest: format!("digest-{number}"),
         started_at: time(start),
         expires_at: time(expires),
+        github_grant_id: None,
     })
 }
 
