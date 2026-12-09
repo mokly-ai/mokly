@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::sync::{Mutex, MutexGuard};
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_catalogue::detail_warnings;
+use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::ComparisonTask;
@@ -106,13 +107,13 @@ impl ComparisonTask for Encodings<'_> {
             *state = State::Cancelled;
             return;
         }
-        let warned = Cell::new(false);
+        let warning = Cell::new(None);
         let encoded = tracing::info_span!("detail.build").in_scope(|| {
-            detail_encoding::family(&family.entries, FamilyOutput::Build, &|_| {
-                warned.set(true);
+            detail_encoding::family(&family.entries, FamilyOutput::Build, &|parent| {
+                warning.set(Some(detail_warnings::detail_size(parent)));
             })
         });
-        *state = State::Encoded(encoded.map(|encoded| (encoded, warned.get())));
+        *state = State::Encoded(encoded.map(|encoded| (encoded, warning.into_inner())));
     }
 }
 
@@ -131,9 +132,8 @@ impl<'a> Slot<'a> {
 enum State<'a> {
     /// The family before its task encodes it.
     Waiting(Family<'a>),
-    /// The encoded file and its size warning flag, or the encoding error, until this
-    /// thread writes them.
-    Encoded(std::result::Result<(EncodedDetail, bool), EncodeError>),
+    /// The encoded file and any size warning, or the encoding error, for the writer.
+    Encoded(std::result::Result<(EncodedDetail, Option<Warning>), EncodeError>),
     /// The command was cancelled before this family's task started.
     Cancelled,
     /// The task took the family, or this thread took the encoding.
@@ -175,7 +175,7 @@ impl Writes<'_, '_, '_> {
             .slots
             .get(index)
             .ok_or(InternalError::IncompleteDetails)?;
-        let (encoded, warned) = match mem::replace(&mut *slot.lock(), State::Taken) {
+        let (encoded, warning) = match mem::replace(&mut *slot.lock(), State::Taken) {
             State::Encoded(result) => match result {
                 Ok(encoded) => encoded,
                 Err(source) => return identity::encoded_detail(Err(source)).map(|_| ()),
@@ -183,12 +183,8 @@ impl Writes<'_, '_, '_> {
             State::Cancelled => return Err(Error::Cancelled),
             State::Waiting(_) | State::Taken => return Err(InternalError::IncompleteDetails.into()),
         };
-        if warned {
-            (self.warnings)(Warning {
-                code: "detail-size",
-                subject: WarningSubject::Entry(slot.path.clone()),
-                message: detail_encoding::FAMILY_SIZE_WARNING.into(),
-            });
+        if let Some(warning) = warning {
+            (self.warnings)(warning);
         }
         self.writer.write(&file_path(&slot.path), &encoded.bytes)?;
         self.ids.insert(slot.path.clone(), encoded.detail_id);

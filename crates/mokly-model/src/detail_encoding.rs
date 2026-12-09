@@ -12,7 +12,7 @@ use crate::detail_slot;
 use crate::detail_table::TableWriter;
 use crate::error::ModelError;
 use crate::output::validation::{FILE_LIMIT, digest};
-use crate::public_detail::{DetailView, EntryDetail, Workspace};
+use crate::public_detail::{DetailEntry, DetailView, EntryDetail, Workspace};
 use crate::public_detail_file::{
     DetailFile, DetailFileEntry, DetailFileView, DetailFileWorkspace, EntryDetailV5,
     FamilyDetailFile, HistoricalDetailFile,
@@ -27,10 +27,6 @@ pub enum FamilyOutput {
     /// Serve warns and can still deliver the file.
     Serve,
 }
-
-/// A family file exceeds half of the export file limit.
-pub const FAMILY_SIZE_WARNING: &str =
-    "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.";
 
 /// Canonical bytes and their content identity.
 #[derive(Debug)]
@@ -79,11 +75,12 @@ impl From<ModelError> for EncodeError {
     }
 }
 
-/// Encode a current family in parent-first authored order. Report its parent path when large.
+/// Encode a current family in parent-first authored order.
+/// Report the parent's entry to `warn` when the encoded file exceeds half the file limit.
 pub fn family(
     details: &[&EntryDetail],
     output: FamilyOutput,
-    warn: &dyn Fn(&str),
+    warn: &dyn Fn(&DetailEntry),
 ) -> Result<EncodedDetail, EncodeError> {
     let Some(parent) = details.first() else {
         return Err(placement("", "family has no parent"));
@@ -104,7 +101,7 @@ pub fn family(
         Some(revision),
     )?;
     if encoded.bytes.len() > FILE_LIMIT / 2 {
-        warn(path);
+        warn(&parent.entry);
     }
     if output == FamilyOutput::Build && encoded.bytes.len() > FILE_LIMIT {
         return Err(EncodeError::TooLarge { path: path.clone() });

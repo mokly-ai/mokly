@@ -11,11 +11,8 @@ use crate::publication_support::fixture_details;
 use super::{DetailEncoder, EncodedDetails};
 
 #[test]
-fn reports_a_detail_size_warning_when_encoding_a_large_screen() {
-    let mut screen = fixture_details().remove("product/browse/home").unwrap();
-    let detail = Arc::make_mut(&mut screen);
-    detail.entry.path = "home".into();
-    detail.details.description = "a".repeat(32 * 1024 * 1024);
+fn reports_entry_and_component_subjects_for_large_screen_and_component_families() {
+    let mut details = fixture_details();
     let reports = Arc::new(Mutex::new(Vec::new()));
     let documents: Arc<dyn Documents> = Arc::new(Unimock::new(
         DocumentsMock::report
@@ -25,16 +22,36 @@ fn reports_a_detail_size_warning_when_encoding_a_large_screen() {
                 move |_, warnings, failed| reports.lock().unwrap().push((warnings.to_vec(), failed))
             })),
     ));
-    EncodedDetails.encode(&mut [screen], &documents).unwrap();
+    for (parent_path, variant_path) in [
+        ("product/browse/home", "product/browse/home/empty"),
+        ("components/action", "components/action/default"),
+    ] {
+        let parent = details.remove(parent_path).unwrap();
+        let mut variant = details.remove(variant_path).unwrap();
+        Arc::make_mut(&mut variant).details.description = "a".repeat(32 * 1024 * 1024);
+        EncodedDetails
+            .encode(&mut [parent, variant], &documents)
+            .unwrap();
+    }
     assert_eq!(
         *reports.lock().unwrap(),
-        [(
-            vec![Warning {
-                code: "detail-size",
-                subject: WarningSubject::Entry("home".into()),
-                message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
-            }],
-            false
-        )]
+        [
+            (
+                vec![Warning {
+                    code: "detail-size",
+                    subject: WarningSubject::Entry("product/browse/home".into()),
+                    message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+                }],
+                false,
+            ),
+            (
+                vec![Warning {
+                    code: "detail-size",
+                    subject: WarningSubject::Component("components/action".into()),
+                    message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+                }],
+                false,
+            ),
+        ]
     );
 }
