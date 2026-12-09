@@ -104,7 +104,7 @@
     `[mokly/export-invalid] Inputs changed during the build`. After any other
     comparison failure it calls `verify` again, at line 126. The build also
     verifies once more before installation, at
-    `crates/mokly-cli/src/static_build.rs:246`.
+    `crates/mokly-cli/src/static_build.rs:248`.
   - A fix must keep these requirements:
     - The output bytes and the terminal error of `build` and `publish` stay
       equal.
@@ -218,7 +218,7 @@
   - `plans/follow-ups/vite-static-build-input-evidence.md`: the same evidence
     check, `InputTree::verify`. That item widens what the check covers, and
     this item moves where it runs. Its option F adds a sidecar check before
-    the final verify at `crates/mokly-cli/src/static_build.rs:246`. Neither
+    the final verify at `crates/mokly-cli/src/static_build.rs:248`. Neither
     item waits for the other.
   - `plans/follow-ups/base-sidecar-index-items-stale-facts.md`: it records
     that `vite-static-build-input-evidence.md` lacks its link to this item.

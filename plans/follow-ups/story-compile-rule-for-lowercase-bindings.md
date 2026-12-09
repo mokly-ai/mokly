@@ -134,6 +134,13 @@
     file. Its options B and C move or rewrite the text of
     `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
     a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Keep
+    React element types", which the **Location** here names, to a new page, such
+    as `authoring/story-uses.md`. Option A here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** A. The narrower rule loses only rare aliases, and the
   rule then predicts compilation. B protects the codebase best, because the
   code then follows the rule, but it instruments functions that are not

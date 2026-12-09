@@ -2,6 +2,7 @@
 
 use std::env;
 use std::ffi::OsString;
+use std::fmt::{self, Display};
 use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -11,12 +12,15 @@ use mokly_cli::connect::{
     environment::{SEARCH_PATHS, absolute_entries},
     runner::helpers::Helper,
 };
+use mokly_cli::fixed;
 use mokly_cli::grammar::Verb;
 use mokly_cli::options::{Environment, validate};
 use mokly_cli::output::{Style, select};
 use mokly_cli::parsing::{ParseError, parse};
-use mokly_cli::redaction::Redactor;
-use mokly_cli::version::VERSION;
+#[cfg(unix)]
+use mokly_cli::redaction::Message;
+use mokly_cli::redaction::{Computed, Redactor, SafeText};
+use mokly_cli::version::MoklyVersion;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
@@ -30,16 +34,16 @@ pub(super) fn main() -> ExitCode {
     let arguments: Vec<_> = env::args_os()
         .map(|value| value.to_string_lossy().into_owned())
         .collect();
-    #[cfg(unix)]
-    if let Some(helper) = Helper::parse(&arguments) {
-        return run_helper(helper, terminal.as_ref());
-    }
     let token = env::var("MOKLY_TOKEN").ok().map(Secret::new);
     let connect_code = env::var("MOKLY_CONNECT_CODE").ok().map(Secret::new);
     let redactor = Arc::new(
         Redactor::collect(&arguments, token.as_ref().map(Secret::expose))
             .with_secret(connect_code.as_ref().map(Secret::expose)),
     );
+    #[cfg(unix)]
+    if let Some(helper) = Helper::parse(&arguments) {
+        return run_helper(helper, &redactor, terminal.as_ref());
+    }
     let parsed = parse(&arguments);
     let reporter = select(
         arguments
@@ -73,11 +77,16 @@ pub(super) fn main() -> ExitCode {
     let mut cli = match parsed {
         Ok(cli) => cli,
         Err(ParseError::Help(help)) => {
-            terminal.stdout(&help);
+            let mut text = SafeText::default();
+            text.push_computed(HelpText(&help));
+            terminal.stdout(&text);
             return ExitCode::SUCCESS;
         }
         Err(ParseError::Version) => {
-            terminal.stdout(&format!("{VERSION}\n"));
+            let mut text = SafeText::default();
+            text.push_computed(MoklyVersion);
+            text.push_fixed(fixed!("\n"));
+            terminal.stdout(&text);
             return ExitCode::SUCCESS;
         }
         Err(ParseError::Invalid(failure)) => {
@@ -118,7 +127,7 @@ pub(super) fn main() -> ExitCode {
     let lifeline = serve_lifeline::choose(take_lifeline().as_deref(), serve_lifeline::input());
     let reporter = Arc::new(ServeTerminal::new(terminal, reporter));
     let lifeline = lifeline.unwrap_or_else(|warning| {
-        reporter.stderr(&warning.line(&style, &redactor));
+        reporter.stderr(&warning.line(&style));
         Lifeline::Off
     });
     let status = entry_serve::run(
@@ -131,6 +140,21 @@ pub(super) fn main() -> ExitCode {
     );
     reporter.finish(status)
 }
+
+/// The help text that clap renders for the requested command.
+struct HelpText<'a>(&'a str);
+
+impl Display for HelpText<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.0)
+    }
+}
+
+/// clap renders the help from the static command definitions of
+/// `grammar.rs`, with the file name of the program as the command name, and
+/// it echoes no argument value. Help printed without redaction before, so it
+/// keeps its bytes.
+impl Computed for HelpText<'_> {}
 
 /// Read the host's lifeline request and remove it, so that no child of Serve inherits it.
 fn take_lifeline() -> Option<OsString> {
@@ -145,14 +169,14 @@ fn take_lifeline() -> Option<OsString> {
 }
 
 #[cfg(unix)]
-fn run_helper(helper: Helper<'_>, terminal: &dyn Terminal) -> ExitCode {
+fn run_helper(helper: Helper<'_>, redactor: &Redactor, terminal: &dyn Terminal) -> ExitCode {
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     {
         Ok(runtime) => runtime,
         Err(error) => {
-            terminal.stderr(&format!("{error}\n"));
+            terminal.stderr(&helper_error(&error, redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -167,11 +191,17 @@ fn run_helper(helper: Helper<'_>, terminal: &dyn Terminal) -> ExitCode {
             .map(|error| error.to_string()),
     };
     if let Some(error) = error {
-        terminal.stderr(&format!("{error}\n"));
+        terminal.stderr(&helper_error(&error, redactor));
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// The error line of an agent-runner helper. The error text is input.
+#[cfg(unix)]
+fn helper_error(error: &dyn Display, redactor: &Redactor) -> SafeText {
+    redactor.redact(&Message::new().input(error).fixed(fixed!("\n")))
 }
 
 /// Read the endpoint and prepare the environment that Connect's children inherit.

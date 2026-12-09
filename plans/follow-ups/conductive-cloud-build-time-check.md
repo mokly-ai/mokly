@@ -48,10 +48,10 @@
     (`crates/mkc-build-sandbox/src/publish.rs:43-68`,
     `crates/mkc-build-sandbox/src/command.rs:36-55`).
   - With `CI=1`, the CLI selects its plain output
-    (`crates/mokly-cli/src/output.rs:20-29`). Before 0.25.0, plain output
+    (`select` in `crates/mokly-cli/src/output.rs`). Before 0.25.0, plain output
     printed no phase durations. Since #647 (`cb60de072`), first released in
     0.25.0, it prints each phase with its duration
-    (`crates/mokly-cli/src/one_shot/phases.rs:26-38`).
+    (`crates/mokly-cli/src/one_shot/phases.rs:28-39`).
   - A managed build runs the repository's own `node_modules/.bin/mokly`.
     Conductive `main` pins `"@mokly/mokly": "0.23.0"` since `9d94cdcca` of
     2026-11-30, conductive pull request #705. The pin is `0.21.0` at

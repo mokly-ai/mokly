@@ -1,14 +1,15 @@
 # Mokly Connect
 
+Status: No program that starts `connect` applies the start rules of [Secrets](#secrets) yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) applies them in the branch sandbox template. The [member link item](../../plans/follow-ups/connect-member-link.md) applies them to the command of members.
+
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
 outbound link open until it stops. The host can then show the live screens of
 the checkout and run agent sessions in it. The command names no host.
 
-Decision: `connect` is a command of the MIT CLI and takes an endpoint and a
-code. A command of one hosted service was rejected, because Mokly never
-depends on a hosted service.
+Decision: `connect` is an MIT CLI command that takes an endpoint and a code.
+A command of one hosted service was rejected: Mokly never depends on one.
 
 ## Usage
 
@@ -28,6 +29,7 @@ An option overrides its environment variable. The endpoint and the code are
 required. A missing or empty value fails with `cli-invalid` before the command
 starts serve. Value options follow the [value rules of publish](./mokly-upload.md#cli). `--config` follows
 [configuration discovery](./mokly-configuration.md#configuration-discovery).
+The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
 On `connect`, the global option `--debug-timings` only selects
 [plain output](./mokly-terminal-output.md#output-mode). The command writes no
@@ -39,12 +41,10 @@ The endpoint is an absolute `https:` URL with no userinfo and no fragment. An
 `127.0.0.0/8`, or `::1`. Decision: the endpoint is the exchange URL itself, like
 the Plan URL of publish, so that each host chooses its own paths.
 
-The machine label loses its control characters and is cut to 100 UTF-8 bytes.
-
 ## Secrets
 
-The command redacts the code and the link token in every terminal line, by the
-[token exposure rule](./mokly-upload.md#token-exposure) of publish. It keeps the
+The command redacts the code and the link token as the
+[token exposure rule](./mokly-upload.md#token-exposure) of publish says. It keeps the
 link token in memory only and never prints it. Decision: memory only, because
 the agent runs as the same user and can read every file of that user. Set the
 code in `MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a
@@ -56,14 +56,24 @@ command line. Serve and the agent processes do not get `MOKLY_CONNECT_CODE` or
 `DYLD_VERSIONED_LIBRARY_PATH`, `DYLD_VERSIONED_FRAMEWORK_PATH` and
 `DYLD_INSERT_LIBRARIES`, in their order, joined with `:`. Entries split at `:`,
 in `LD_LIBRARY_PATH` also at `;`, and in `LD_PRELOAD` also at spaces. A variable
-with no absolute entry is not set. A child process gets `PYTHONUSERBASE` only
-when it is absolute, and `BASH_ENV` only when it is absolute and holds no `$`
-and no backquote, because Bash expands the value before it reads the file. This
-rule changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and
-`PERL5LIB`. Decision: absolute entries only, because a relative or empty entry
-resolves in the work tree. The rule is no boundary for the credentials of a
-turn, because serve and the agent processes run code of the checkout by design.
-A refusal to start was rejected, because it adds a failure.
+with no absolute entry is not set. A child gets `PYTHONUSERBASE` only when it is
+absolute, and `BASH_ENV` only when it is absolute and holds no `$` and no
+backquote, because Bash expands the value before it reads the file. This rule
+changes no other variable, such as `NODE_OPTIONS`, `RUBYLIB` and `PERL5LIB`.
+Decision: absolute entries only, because a relative or empty entry resolves in
+the work tree. The rule does not guard turn credentials: serve and the agents
+run checkout code by design. A refusal to start was rejected: it adds a failure.
+
+The program that starts `connect` starts it from a folder outside the work tree,
+with an absolute `--config`. It passes only absolute entries in `PATH` and in
+each path variable whose name starts with `LD_` or `DYLD_`, none inside the work
+tree. When it also clones the checkout, as a branch sandbox does, it starts
+`connect` right after the clone, before the install or any other branch code
+runs. Decision: these start rules, because the loader, `env` and `npx` use these
+variables and the start folder before `connect` runs, so a work-tree library,
+`node` or CLI could take the code and the link token, and the install can change
+files outside the work tree. A filter or a check in `connect` or the npm
+launcher, in place of these rules, was rejected: the loader runs before both.
 
 ## Checkout
 
@@ -78,23 +88,22 @@ commit. The exchange describes the checkout with these values:
 - `branch` is the symbolic branch of Git, or `null` when the checkout is
   detached. The command also sends `null` when the name of the branch breaks
   the grammar of [`branch`](./mokly-connect-link.md#exchange). It then prints
-  the `branch` line, as [Output](#output) says. The command reads no CI variables.
+  the [`branch` line](./mokly-connect-output.md#lines). The command reads no CI
+  variables.
 - `headSha` is the commit of `HEAD`.
-- `checkoutId` is the first 16 hexadecimal characters of the SHA-256 of the
-  machine ID, the real path of the work tree root, and `configPath`, each
-  followed by LF.
+- `checkoutId` is the first 16 hex characters of the SHA-256 of the machine ID,
+  the real path of the work tree root, and `configPath`, each followed by LF.
 
 The machine ID is a random 128-bit value in hexadecimal. The command creates it
-once in the state folder. It is not a secret. Decision: the identity includes
-the machine ID, because two machines can hold one repository at the same path.
+once in the state folder: `$XDG_STATE_HOME/mokly` on Linux when it is absolute,
+or else `~/.local/state/mokly`, and `~/Library/Application Support/Mokly` on
+macOS. It is not a secret. Decision: the identity includes the machine ID,
+because two machines can hold one repository at the same path.
 
-When the command cannot read or write the machine ID there, it prints one
-warning line on stderr, as [Output](#output) says. It then uses a random
-machine ID for this run only. Decision: a run-only ID, not a failure, so that a
-home folder that cannot be written does not stop the link.
-
-The state folder is `$XDG_STATE_HOME/mokly` on Linux when it is absolute, or
-`~/.local/state/mokly`. On macOS it is `~/Library/Application Support/Mokly`.
+When the command cannot read or write the machine ID, it prints the `machine ID`
+warning of [Output](./mokly-connect-output.md#warnings) and uses a random ID for
+this run only. Decision: a run-only ID, not a failure, so that a read-only home
+does not stop the link.
 
 The command serves the files of the checkout as they are, uncommitted changes
 included. Decision: no clean checkout is required, unlike publish, because an
@@ -105,10 +114,9 @@ command sends a `branch` [status line](./mokly-connect-link.md#status-channel).
 
 The command starts one serve for the checkout. It looks for the first
 `node_modules/.bin/mokly` from the folder of the configuration upward. When
-that CLI accepts a host origin, the command runs its serve. Otherwise it runs
-serve from its own binary. Decision: the CLI of the checkout serves when it
-can, because serve then keeps the pinned version of the checkout. The fallback
-lets a checkout with no install still show screens.
+that CLI accepts a host origin, the command runs its serve, or else serve from
+its own binary. Decision: the CLI of the checkout serves when it can, to keep
+its pinned version. The fallback lets a checkout with no install show screens.
 
 The command passes the configuration, port 0, and the `hostOrigin` of the exchange as `--host-origin` to serve.
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
@@ -130,69 +138,8 @@ its agent programs and helpers, the Mokly MCP server and its loopback origin.
 
 ## Output
 
-The command writes plain lines to stdout in every output mode:
-
-```text
-Mokly connect serve: checkout <version>
-Mokly connect serve: bundled <version>
-Mokly connect agent claude <version>: offered
-Mokly connect agent claude: not offered, needs <version>
-Mokly connect branch name not sent: it breaks the branch grammar
-Mokly connect linked: <viewer-url>
-Mokly connect reconnecting in <seconds> s
-Mokly connect ended by the host: <reason>
-```
-
-The `serve` line names the CLI that serves, each time serve starts. The
-`agent` line comes once, when the runner sends its first `hello`. Its second
-form gives the version that works, also when `claude` is missing. The `branch`
-line comes when the name of the branch breaks the grammar, at the exchange and
-after each change of the branch. The `linked` line comes after each opened
-socket. `<reason>` is the close reason of the host, with control characters
-escaped, or `token not accepted` after a 401 upgrade answer.
-
-The command writes these warnings to stderr, in the warning form of the
-[terminal output contract](./mokly-terminal-output.md#colour-glyphs-and-width).
-In plain mode, each warning is `! {message}`:
-
-```text
-! Serve could not start: <reason>. Retrying in <seconds> s.
-! A child process could not be ended: <reason>.
-! Serve output could not be read: <reason>.
-! A serve output line was too long to show.
-! A serve report line was too long to read.
-! Connect could not use the machine ID file. This run uses a temporary ID.
-! The agent runner stopped: <reason>. Retrying in <seconds> s.
-! Connect could not start the local serve origin: <reason>.
-! Connect could not register the Mokly MCP server: <reason>.
-! Connect could not prepare the agent runner files: <reason>.
-! Connect could not prepare the agent runner filter: <reason>.
-```
-
-The `could not start` warning comes each time the command cannot start serve.
-Its `<seconds>` is the delay before serve starts again, the same value as
-`retryInSeconds` of the `stopped`
-[status line](./mokly-connect-link.md#status-channel). The `could not be ended`
-warning comes when the command cannot end serve or a process that checks the
-CLI of the checkout. The `could not be read` warning comes when the command
-cannot read the stderr of serve, and `too long to read` when it drops a report
-line of serve over its limit. The `machine ID` warning comes as
-[Checkout](#checkout) says. The `agent runner stopped` warning comes each time
-the runner stops before the command ends. Its `<seconds>` is the delay before
-the runner starts again. The `local serve origin`, `MCP server`, `runner files`
-and `runner filter` warnings come when the command cannot open its origin,
-register the server, or prepare the files or the output filter of the runner,
-as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner
-stopped` and `runner filter` warnings, `<reason>` is the error of the runner.
-In the other warnings, it is the error of the operating system, or a short
-fixed cause in the `MCP server` warning. The command redacts the code and the
-link token in each warning, and escapes control characters. Decision: each failure that the command recovers from
-prints its cause, because the host sees only a `stopped` line.
-
-The command writes each stderr line of serve to its own stderr, redacted as
-[Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
-`too long` warning. The command also writes each warning of the agent runner
-and of Mokly's own libraries as a warning line, redacted the same way.
+[Mokly Connect Output](./mokly-connect-output.md) gives the stdout lines and the
+stderr warnings but one in [Ends](#ends), and their decision.
 
 ## Ends
 
@@ -239,12 +186,10 @@ as [exit statuses](./mokly-terminal-errors.md#exit-statuses) says.
 | `connect-refused`              | The host refuses the exchange, or its 200 answer is invalid or does not arrive in time       |
 | `connect-unsupported-version`  | The host answers the exchange with 426                                                       |
 
-Decision: `server-failed` for the command's own start failures, as for a
-server that cannot start. A new connect code was rejected, because these
-failures are rare and the detail names the part that failed.
+Decision: `server-failed`, as for a server that cannot start. A new connect code
+was rejected: these failures are rare, and the detail names the failed part.
 
-The hint of `connect-unsupported-version` names the command that installs the
-newest CLI: `npm install @mokly/mokly@latest`. The command retries the exchange and the
-upgrade after the answers that [the link](./mokly-connect-link.md#exchange)
-marks for a retry. It keeps retrying until it gets a refusal or a signal. A
-crash of serve is not a failure of the command.
+The `connect-unsupported-version` hint names `npm install @mokly/mokly@latest`.
+The command retries the exchange and the upgrade after the answers that
+[the link](./mokly-connect-link.md#exchange) marks for a retry, until it gets a
+refusal or a signal. A crash of serve is not a failure of the command.

@@ -26,12 +26,12 @@ use mokly_render::runtime::Runtime;
 use mokly_server::publication::Publications;
 use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
-use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules::preview_calls_mock;
 
 use crate::bundle_runtime::Reporting;
 use crate::cache_directory::ServeDirectory;
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::render_runtime::{CommandProfile, Services};
 use crate::render_store_runtime;
 use crate::serve_eager::{EagerAttempts, EagerStarts};
@@ -81,7 +81,7 @@ impl ServeServices {
     pub(super) fn new(
         cwd: &Path,
         common: &Common,
-        diagnostics: Arc<dyn Diagnostics>,
+        diagnostics: Arc<dyn DiagnosticLines>,
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         output: ServeOutput,

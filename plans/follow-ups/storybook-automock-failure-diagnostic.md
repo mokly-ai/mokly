@@ -118,9 +118,17 @@
   `docs/protocol/mokly-vite-adapter-storybook-mocks.md` records the CommonJS limit
   of automocks and its `__mocks__` way out. Storybook's own builder logs this
   failure at `chunk-BJKSML5X.js:627`.
-- **Related:** `plans/follow-ups/vite-plugin-read-sources.md`: a weak link.
-  It names the load step of the same `storybook:mock-loader` plugin as one
-  plugin read of a JavaScript transform. The two fixes change different code.
+- **Related:**
+  - `plans/follow-ups/vite-plugin-read-sources.md`: a weak link.
+    It names the load step of the same `storybook:mock-loader` plugin as one
+    plugin read of a JavaScript transform. The two fixes change different code.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Mocks",
+    which the **Location** here names, to a new page, such as
+    `authoring/story-rendering.md`. Option B here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** B. It tells the author when and why a mock does not
   apply, as Storybook's own builder does, at Small effort, and it fails no
   build.

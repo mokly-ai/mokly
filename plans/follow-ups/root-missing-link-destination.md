@@ -23,6 +23,8 @@
 - **Left out:** None.
 - **Wider fix:** A, because one miss rule then serves every link.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/root-route-announcements.md` and `plans/follow-ups/root-hash-links.md`: other differences between the two roots that the same change kept.
+- **Related:**
+  - `plans/follow-ups/root-route-announcements.md` and `plans/follow-ups/root-hash-links.md`: other differences between the two roots that the same change kept.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: the same code. Its option B changes the click path of `hostClick` in `packages/viewer/src/shell/store_host_routes.ts`, where this item's link to an absent entry is handled at `:135-141`.
 - **Recommendation:** A. It reuses the rule that the protocol already gives for frame links.
 - **Action:** ask the user, because the fix adds a rule that no protocol doc states.

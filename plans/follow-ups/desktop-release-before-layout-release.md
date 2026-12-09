@@ -121,3 +121,10 @@
     `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
     smoke test can open the main-preview publication of that task before the
     npm release. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md):
+    a weak link, the same file. This task cites the section "Upgrade to
+    comparisons that reuse current pages" of `docs/guides/start/upgrade.md`.
+    Option B of that item keeps the section on that page. Its option D can
+    retire the section when it is older than the baseline release that the
+    user chooses, and the section then stays only at a pinned GitHub link.
+    Neither item waits for the other.

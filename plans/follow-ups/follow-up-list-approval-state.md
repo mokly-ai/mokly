@@ -134,6 +134,17 @@
     same page `references/follow-up-items.md` at other sections. Its option B
     adds four upkeep rules there. One pull request to the skills repository can
     carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same script. Its option D marks an item whose **Action**
+    applies another letter than its **Wider fix**, so it reads the same
+    **Action** field that option B here prints. One change of the script can
+    carry both. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+    a weak link, the same template at other placeholders. Its options B, D
+    and E change the **Options** placeholder of
+    `skills/plans/templates/follow-up.md`, and C and D here change the Kind
+    field. One pull request to the skills repository can carry both. Neither
+    item waits for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

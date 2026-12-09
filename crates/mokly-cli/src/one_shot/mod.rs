@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
 use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::RenderCount;
 use mokly_compare::comparison_steps::Step;
 use mokly_publish::accounting::Progress;
@@ -37,13 +37,13 @@ pub(super) struct Lines {
 
 #[derive(Default)]
 struct State {
-    label: Option<String>,
+    label: Option<Message>,
     step: Option<Step>,
     count: Option<Count>,
     schedule: Option<Schedule>,
     started: Option<u64>,
     frame: usize,
-    note: Option<String>,
+    note: Option<SafeText>,
     holding: bool,
 }
 

@@ -187,6 +187,10 @@
     waiting line of `UsageStatus`, at lines 145-152, into one package part,
     and D here moves the usage list at line 58 to the list component. They do
     not conflict.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file.
+    That item stretches the link of each usage row over the row in
+    `usage-list.tsx`, and D here moves the usage list at line 58 to the list
+    component. A fix of either touches the same markup and the same test.
 - **Recommendation:** D. One component gives every list without markers its
   role, also a list that a later component adds.
 - **Action:** fix after merge, apply D, because D reaches five components

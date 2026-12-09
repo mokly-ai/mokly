@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use mokly_catalogue::config_types::ResolvedConfig;
 
 use crate::build::BuildError;
+use crate::fixed;
 
 /// Settings which cannot change while a process pool remains active.
 pub struct ServeSettings {
@@ -21,7 +22,7 @@ impl ServeSettings {
     /// Reject a candidate before evaluating modules under a different pool configuration.
     pub fn validate(&self, config: &ResolvedConfig) -> Result<(), BuildError> {
         let setting = if self.repository != config.repo_root {
-            Some("repoRoot")
+            Some(fixed!("repoRoot"))
         } else {
             None
         };

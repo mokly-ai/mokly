@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`, which grew the README from 333 to 391 lines.
-- **Location:** `crates/mokly-model/README.md:25-245`, the section "What This Crate Does", and `crates/mokly-model/README.md:349-437`, the section Key Code.
+- **Location:** `crates/mokly-model/README.md:26-248`, the section "What This Crate Does", and `crates/mokly-model/README.md:352-440`, the section Key Code.
 - **Reason:** The README passed the split limit at 333 lines on the branch `calummoore/json-optimisation-plan-4bg8` before the reader change, and the reader change kept to its readers.
 
 - **Source:** Review.
@@ -50,5 +50,6 @@
   - [doc-splits-have-no-removal-audit.md](./doc-splits-have-no-removal-audit.md): the same kind of change. That item asks how a change that moves text between documents shows that it keeps every rule. A to C here move text into sibling pages with every fact kept, so that check applies to the split here. Neither item waits for the other.
   - [active-plans-pass-300-lines.md](./active-plans-pass-300-lines.md) and [mockup-components-stylesheet-passes-300-lines.md](./mockup-components-stylesheet-passes-300-lines.md): a weak link, the same class, a file past the 300-line split limit. The stylesheet item also shares the wider fix [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) through its option C. Each item splits its own files, so neither waits for the other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md) and [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): the same passage. Their options edit sentences of the detail validation paragraph of the README, which the options here move. The branch that lands second edits the sentences where they then are. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md) and [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same class and the same wider fix, for two guides. Each item splits its own file, so neither waits for the other.
 - **Recommendation:** C. It brings the README well under the split limit with word-for-word moves only, and it follows the sibling pages of `crates/mokly-graph`. A and B leave the README at about 296 and 287 lines, near the limit, and D needs a call for each sentence. D best protects the codebase, because each mechanic then lives beside its code.
 - **Action:** fix after merge, apply C, because the README passed the split limit before the reader change, and the move touches none of the code of that change.
