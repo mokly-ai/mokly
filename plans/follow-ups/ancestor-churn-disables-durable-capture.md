@@ -5,9 +5,9 @@
 - **Added:** 2026-11-19, at the request of the performance orchestrator, from
   the controlled ancestor churn runs of the Rust plan test investigation on
   branch `calummoore/mokly-flaky-saved-plan-test-5sod`.
-- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:173` to
-  line 176 (`ResolutionEvidence.capture`) and line 179 (`package`),
-  `packages/mokly/src/sidecar/package-lookup.ts:51` to line 58
+- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:174` to
+  line 177 (`ResolutionEvidence.capture`) and line 180 (`package`),
+  `packages/mokly/src/sidecar/package-lookup.ts:51` to line 59
   (`ancestorNodeModules`),
   `packages/mokly/src/sidecar/physical-inputs.ts:157`
   (`PhysicalInputs.directory`) and line 181 (`candidate`),
@@ -17,7 +17,7 @@
   (`PhysicalInputReader.linkTarget`),
   `packages/mokly/src/sidecar/capture-paths.ts:59` to line 112,
   `packages/mokly/src/sidecar/capture-durability.ts:57` to line 65, line 110
-  to line 117, and line 153 to line 211,
+  to line 117, and line 153 to line 213,
   `packages/mokly/src/sidecar/capture-runtime.ts:76` to line 121,
   `crates/mokly-render/src/edit_plans.rs:60` to line 68,
   `crates/mokly-sidecar/src/durable_recipe.rs:31` to line 35,
@@ -90,7 +90,7 @@
     - For each bare import, the sidecar records a `node_modules` candidate in
       every ancestor folder of the importer, up to `/`. It does this also
       when a nearer folder holds the package. The loop is at
-      `resolution-evidence.ts:173` to line 176 (`ResolutionEvidence.capture`).
+      `resolution-evidence.ts:174` to line 177 (`ResolutionEvidence.capture`).
       It takes the folders from `package-lookup.ts:37`
       (`packageDirectories`), which walks the ancestors at line 51
       (`ancestorNodeModules`). An absent candidate becomes an absent input,
@@ -108,7 +108,7 @@
       an entry is created, removed, or renamed directly in it.
     - `CaptureDurability.observe` rejects a witness that is not mature, at
       `capture-durability.ts:166`. `finish` rejects a witness whose device,
-      inode, change time, or modify time changed, at line 185 to line 211.
+      inode, change time, or modify time changed, at line 187 to line 213.
       Each rejection makes the evidence not durable. Before the compile,
       `prepare` waits once, for at most 50 ms, when a stamp is recent.
   - Controlled Rust evidence, from the test
@@ -148,7 +148,8 @@
       the configDir test. The first rejection was `observe:mature` at `/tmp`,
       with a witness age of 2,298,203 ns against the limit of 50,000,000 ns.
       The unchanged second build then compiled once instead of zero times, at
-      line 57 of the test at commit `76386b810`.
+      line 57 of the test as it stood on 2026-11-19. The commit of that run,
+      `76386b810`, is not in the repository.
     - A change directly in `.context` failed the absolute paths test in the
       same way. Its first rejection was `observe:mature` at `.context`, with a
       witness age of 1,347,471 ns.
@@ -335,6 +336,34 @@
     `postcss_restart_tests::a_warm_restart_takes_the_postcss_module_and_environment_of_its_process`
     (compiles `(1, 1)` against `(0, 1)`). Nobody confirmed that ancestor churn
     caused them.
+  - A natural failure of a candidate test on 2026-12-09, on the branch
+    `calummoore/mokly-connect-580-a-structured-7nau`, during the fixes of
+    its review round 1:
+    - The run was `cargo nextest run -p mokly-render --no-fail-fast`, one of
+      a series of full runs of each changed crate, run one crate at a time.
+      The branch changes the message text of 11 Rust crates, and its review
+      fixes changed Rust memory weights, the `fixed!` macro, diagnostic codes
+      and the cancelled-build diagnostic. No change of the branch touches a
+      file of the capture path.
+    - The failed test was
+      `integration::plan_candidate_tests::selectable_and_hidden_preferred_candidates_reject_plans_and_match_native_results`
+      of the `integration_tests` binary of `mokly-render`. Its owner is
+      `RenderPlanCandidates`.
+    - The failure text, at
+      `crates/mokly-render/tests/integration/plan_candidate_tests.rs:96`:
+      "initial capture extension", left
+      `InitialCapture { complete: true, durable: false, uncaptured: None, plan: false, toolchain: true }`,
+      right the same with `durable: true` and `plan: true`. These are the
+      flags of the controlled runs above.
+    - 350 of the 351 tests of the run passed. The test then passed 3 of 3
+      runs alone, and a second full run of the crate passed all 351 tests.
+    - Suspected source: the maturity check of `CaptureDurability` in
+      `packages/mokly/src/sidecar/capture-durability.ts`, which compares
+      the change time of each witness with `runtime.now()` and the maturity
+      window. A witness that an ancestor change made recent, or a change
+      during the capture, makes the evidence not durable, and a capture that
+      is not durable returns no plan. Nobody traced the run, so the
+      rejected witness is not known.
 - **Task:**
   1. Reproduce and trace on a real repository with a Mokly catalogue. Run
      Serve with a bundle cache, once idle and once with controlled changes in
@@ -408,6 +437,10 @@
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md):
     the same stable capture rule, which its parked store would use to admit
     records.
+
+  - `plans/follow-ups/folder-evidence-line-pointers.md`: a weak link. It
+    records moved line pointers of this item. A change of a pointer here can
+    close one of its entries. Neither item waits for the other.
 
   - `plans/follow-ups/flaky-bundle-pool-restart-test.md`: the same mechanism.
     Its `NoRecord` failure is the missing record of a first capture that is

@@ -764,8 +764,11 @@ spawn the built sidecar and render a component, screen, story, and page. The
   categories. [`src/error_text.rs`](./src/error_text.rs) gives `Error::text`
   as a `MessageText` of `mokly-model`: the crate tag and Mokly's words are
   fixed parts, and each value and the text of the child process are input
-  parts. `Display` prints the joined text. `Error::sentence` holds each
-  sentence that an error and its runtime diagnostic share.
+  parts. One Mokly phrase is an input part: `PostCSS context worker`, which
+  the pool puts into the `String` field `part` of `Error::Unavailable` when
+  a request waits for a retired context worker. `Display` prints the joined
+  text. `Error::sentence` holds each sentence that an error and its runtime
+  diagnostic share.
 - [`src/typescript.rs`](./src/typescript.rs) provides `generate`, which
   returns the Node declaration modules of the wire types.
 

@@ -30,7 +30,7 @@ reversal of his decisions, and a change of shipped output beyond 544 F and
 Design calls, each made by the orchestrator of this branch on 2026-12-09:
 
 - The shared type is `MessageText` in `mokly_model::message_text`, with
-  `MessagePart::Fixed(&'static str)` and `MessagePart::Input(String)`. Reason:
+  `MessagePart::Fixed(Fixed)` and `MessagePart::Input(String)`. Reason:
   Cal's answer names `mokly-model` as the example, and every producing crate
   of his list depends on it. Rejected: a new crate without dependencies,
   which would also serve `mokly-git`, `mokly-source-interface` and
@@ -41,13 +41,17 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
 - `Fixed` and `fixed!` move from `mokly-cli` to `mokly_model::fixed`, and a
   fixed part of a `MessageText` is a `Fixed`. Reason: Cal chose item 582
   option B on 2026-12-09, so only a string literal becomes a fixed part of a
-  terminal message, and item 580 option A names this move. The CLI
-  re-exports both, so its call sites stay. Rejected: a computed newtype in
-  the CLI for each library word, because a `&'static str` can hold leaked
-  runtime text, which is the case that 582 B removes.
-- A number inside a producer sentence is an input value, as Cal's two kinds
-  of part say. Its bytes and its redaction stay as on `origin/main`. The
-  CLI's own numbers stay computed.
+  terminal message, and item 580 option A names this move. The CLI imports
+  `Fixed` and `fixed!` from `mokly_model::fixed` and has no re-export.
+  Rejected: a computed newtype in the CLI for each library word, because a
+  `&'static str` can hold leaked runtime text, which is the case that 582 B
+  removes. Rejected: a re-export in the CLI, which the Milestone 2b TODO
+  planned, because the `rust` skill forbids a re-export that keeps old call
+  sites.
+- A number that a producer inserts into its sentence is an input value, as
+  Cal's two kinds of part say. Its bytes and its redaction stay as on
+  `origin/main`. Literal digits inside a `fixed!` sentence, such as `1 GiB`,
+  are fixed. The CLI's own numbers stay computed.
 - `MessageText` has no `Display`. A caller joins it on purpose with
   `joined()`, or maps its parts. So `Message::input` cannot take it, and no
   consumer flattens the parts by accident.
@@ -67,12 +71,22 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
 - Each error type that the CLI prints gets `text()`, whose joined text is its
   `Display` text. Its `Display` prints `text().joined()`, so each sentence and
   each crate tag has one copy. A crate tag is always its own fixed part, so
-  the CLI's prefix rules (`without_prefixes`, `plain`) work on the parts.
-- An error behind `Box<dyn Error>`, and the text of `mokly-git`,
-  `mokly-source-interface`, `mokly-platform`, `mokly-server`, the CLI's
-  `BuildError` and the `MOKLY_DIAGNOSTIC=1` cause chain, stay one input
-  part. Reason: they are outside Cal's list or behind an erased type. A
-  follow-up item records them.
+  the CLI's tag rules `without_prefixes` and `without_leading_tag` work on
+  the parts.
+- An error behind `Box{dyn Error}`, and the text of `mokly-git`,
+  `mokly-source-interface` (also `SourceError::code`),
+  `mokly-content-types` (the extension hint `stylesheet_extensions`),
+  `mokly-platform`, `mokly-server`, the CLI's `BuildError` and the
+  `MOKLY_DIAGNOSTIC=1` cause chain, stay one input part. Reason: they are
+  outside Cal's list, in a crate without `mokly-model`, or behind an erased
+  type. A follow-up item records them.
+- The output format failure (`FormatError` of `mokly-model`, inside the
+  internal error of `mokly-static`) and the words "PostCSS context worker"
+  of `mokly-sidecar`, which `Error::Unavailable` carries in its `String`
+  field, also stay one input part for now. Reason: review round 1 of
+  2026-12-09 (findings 651 and 652) deferred their code fixes, because each
+  is a Rare bug of Low severity. The follow-up item of the remaining texts
+  records the fixes.
 - A CLI sentence that differs from the producer's text, such as
   `Error::Reserved` without its path or "Source changed during delivery: ",
   is the CLI's own presentation and stays. A CLI copy that gives the same
@@ -85,6 +99,40 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
   part, through `Reporter::library_warning`. Reason: a tracing event carries
   formatted text, not parts, and item 584 option C (2026-12-09) gave the
   warnings that `connect` writes itself their fixed words.
+
+Design calls of the fix round of review round 1, each made on 2026-12-09:
+
+- `fixed!` takes one or more string literals and joins them at compile
+  time. A typed check rejects a number. Reason: finding 622, option E. A
+  local macro of `mokly-html` then writes each code word once and builds
+  `Code::as_fixed` and `Code::tag` from it, so each code word has one copy
+  and each crate tag stays one fixed part. Rejected: a crate tag of three
+  fixed parts, because it changes the CLI's tag rules; a test that compares
+  two copies, because the two copies stay.
+- Each Mokly crate gives each word that it picks from a closed set, such as
+  a diagnostic code or the kind word of a warning subject, as a `Fixed`
+  from its own `fixed!` call: `Code::as_fixed` of `mokly-catalogue` and of
+  `mokly-html`, `DiagnosticCode::as_fixed`, `EntryKind::as_fixed`, and
+  `WarningSubject::text`, which gives the kind word as fixed text and the
+  path as input. The CLI adds a code with `Message::fixed` and a subject
+  with `Message::text`, so the CLI's computed labels are gone. A computed
+  newtype of the CLI is only for a value that no Mokly crate writes as a
+  literal, such as the version that `env!` gives. Reason: finding 591,
+  option F: one mechanism prints the labels of other crates, and the rule
+  is in the module doc of `mokly_model::fixed` and the mokly-model README,
+  where the next author reads it.
+- "build cancelled" has one `Fixed` constant,
+  `mokly_model::runtime_diagnostic::BUILD_CANCELLED`, and one builder,
+  `RuntimeDiagnostic::build_cancelled`, which the graph checks, the sidecar
+  and the CLI's cancelled work use. The identical `Error::Cancelled` arm of
+  `static_errors::detail` is gone, because the producer's text gives the
+  same bytes. Reason: finding 592, option D: five literals in four crates
+  held the sentence, equal only by hand.
+- A memory weight of a message reads `heap_bytes`, and `MessageText` has no
+  `len` and no `is_empty`. Reason: finding 653, option D: with `len`, a
+  weight that counted a `String` still compiled when its field became a
+  `MessageText`, and it then counted the joined text, not the heap. A
+  reader that needs the text length calls `joined().len()`.
 
 ## Open decisions
 
@@ -118,9 +166,9 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
     only records that its own build wrote. A segment of another version is
     foreign and is removed.
   - This branch builds each warning as a `MessageText` of fixed parts
-    (`&'static str` of Mokly's source) and input parts. A string read from
-    disk is not a `&'static str`, so the restore cannot give back fixed
-    parts from the stored text alone.
+    (each a `Fixed` that `fixed!` builds from a literal of Mokly's source)
+    and input parts. A string read from disk cannot become a `Fixed`, so the
+    restore cannot give back fixed parts from the stored text alone.
   - Milestone 3 keeps the record. A restored warning then holds its message
     as one input part, as on `origin/main`. Cal's message of 2026-12-09 asks
     to keep every stored format unless a field only carried the flat text;
@@ -164,7 +212,7 @@ ignor[redacted]d`. A fresh render of the same document prints
     stored record. Effort: Large.
   - **E.** Keep the record, and rebuild the parts on restore. Each of the 8
     composition codes gets one sentence template for each form: fixed
-    `&'static str` pieces and value slots. The producer fills the template.
+    pieces, each a `Fixed`, and value slots. The producer fills the template.
     The restore matches the stored text against the templates of its code
     and gives back each piece as a fixed part; a text that fits no template
     restores as one input part. A wrong match can only mark Mokly's own
@@ -174,7 +222,7 @@ ignor[redacted]d`. A fresh render of the same document prints
   - **F.** B with one copy of the words. The producers of the 8 composition
     codes take each fixed word from one list of constants for each code. The
     record stores each part with its kind, and the restore turns each stored
-    fixed word back into the `&'static str` from that list; a word that is
+    fixed word back into the `Fixed` from that list; a word that is
     not on the list restores as input. Cost: the producers must use the
     lists, and a literal outside a list loses its fixed kind on restore with
     no warning. The record changes, so the render store entry gets a new
@@ -186,7 +234,8 @@ ignor[redacted]d`. A fresh render of the same document prints
     the design call of item 544 F exclude. E and F give the same output
     without it.
   - Leak each restored word into a `&'static str`: the design forbids it,
-    and E and F get the `&'static str` without a leak.
+    a leaked string cannot become a `Fixed`, which only `fixed!` builds from
+    literals, and E and F get each `Fixed` from Mokly's literals.
   - Render each stored document that has a warning again: it breaks the
     reuse rule of the store, and `instance-numbered` fires on most screens
     that render a component twice.
@@ -197,9 +246,11 @@ ignor[redacted]d`. A fresh render of the same document prints
     only stored message, D gives the same result with no new dependency and
     no new build error.
 - **Shared assumptions:**
-  - A fixed part is a `&'static str` compiled into the binary: the design
-    call of item 544 F (the orchestrator, 2026-12-08), which Cal's two kinds
-    of part support. It holds. No option drops it.
+  - A fixed part is a `Fixed`, a string literal compiled into the binary
+    that only `fixed!` builds: the design call of item 544 F (the
+    orchestrator, 2026-12-08), which Cal's two kinds of part support, and
+    Cal's answer to item 582 with option B (2026-12-09). It holds. No option
+    drops it.
   - The record keeps its `MKDOC001` envelope: the code. It limits nothing.
 - **Wider fix:** D. The typed kind is then the only source of each warning's
   text, so no producer can bypass its sentence, and the store needs no list
@@ -240,6 +291,19 @@ Replaced ways:
   `text()`: `css` in `render_errors.rs`, `FragmentUnavailable`,
   `ConfigMissing`, and the identical sentences of `static_errors::detail`.
   Deleted in Milestones 6 to 8.
+- The CLI's computed labels `CatalogueCode`, `HtmlCode`, `ModelCode` and
+  `SubjectKind` of `crates/mokly-cli/src/computed_labels.rs`, and
+  `WarningSubject::printed_kind` and `printed_path` → the `as_fixed()` of
+  each crate's code and `WarningSubject::text`. The HTML `Code::as_str` and
+  `Display` → `Code::as_fixed` and `Code::tag`. Consumers: the code and
+  subject sites of `render_errors.rs`, `watch_diagnostics.rs` and
+  `build_output.rs`. Deleted in the fix round of review round 1.
+- `BUILD_CANCELLED` of `crates/mokly-cli/src/build.rs` and the producer
+  literals of "build cancelled" in `mokly-static`, `mokly-graph` and
+  `mokly-sidecar` → `mokly_model::runtime_diagnostic::BUILD_CANCELLED` and
+  `RuntimeDiagnostic::build_cancelled`. The `Error::Cancelled` arm of
+  `static_errors::detail` → the producer's text. Moved and deleted in the
+  fix round of review round 1.
 
 The design for the implementors is in `.context/library-message-parts/design.md`.
 The inventories are in `.context/library-message-parts/inventory/`.

@@ -266,6 +266,11 @@
     `crates/mokly-css/src/compiler.rs:53-70`. Its option C changes the route
     form that this check tests, and B here changes how a failure of the
     check reaches the terminal. Neither item waits for the other.
+  - `plans/follow-ups/producer-sentences-keep-second-copies.md`: the same
+    class and the same `RenderError::diagnostic`. That item gives each
+    producer sentence one copy. Option A here adds a second copy of the root
+    route words, and option B here keeps one. Neither item waits for the
+    other.
 - **Recommendation:** B. It fixes each catalogued stylesheet failure of the
   `mokly-render` crate and leaves one copy of each text.
 - **Action:** fix after merge, apply B, because the gap predates the

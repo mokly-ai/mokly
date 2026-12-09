@@ -29,7 +29,9 @@ pub fn code(error: &Error) -> Code {
 /// Render each cause once without Rust crate prefixes or Debug-quoted display paths.
 ///
 /// A cause prints the producer's text without its tags: Mokly's words are
-/// fixed, and paths, entry names, and the text of other crates are input. A
+/// fixed, and paths, entry names, and the text of other crates are input. The
+/// one exception is an output format failure: the words of `FormatError` of
+/// `mokly-model` reach the producer's text as input. A
 /// cause whose path the CLI always printed escaped keeps it escaped and keeps
 /// each tag in it. The CLI keeps its own sentences where they differ from the
 /// producer's: a reserved output without its path, a failed recovery without

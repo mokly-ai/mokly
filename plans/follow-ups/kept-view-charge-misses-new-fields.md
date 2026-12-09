@@ -98,6 +98,11 @@
   - `plans/follow-ups/restore-decoder-charge.md`, where restores of compact
     documents run uncharged.
 - **Related:**
+  - `plans/follow-ups/warning-weights-build-printed-subject.md`: the same
+    code. Its option A gives the warning subject one heap accessor and
+    changes the subject charge of `reuse_weight.rs` from the path length to
+    the path capacity. Option D here would replace that charge. Neither item
+    waits for the other.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option B
     carries changed caller props in a record for publication only, so that
     they stay out of the kept types that this item charges. Neither item

@@ -145,9 +145,11 @@ impl fmt::Display for Error {
 impl InternalError {
     /// The text of the failure, as `Display` writes it: Mokly's words and the
     /// operation name are fixed, and each path, route, and the text of the
-    /// system, of `serde_json`, of `mokly-platform`, of the shared output
-    /// format, and of the source tree are input. A nested comparison or
-    /// catalogue error keeps its own parts.
+    /// system, of `serde_json`, of `mokly-platform`, and of the source tree
+    /// are input. A nested comparison or catalogue error keeps its own parts.
+    /// An output format failure is the one exception to Mokly's fixed words:
+    /// `FormatError` of `mokly-model` gives no parts, so its tag and its
+    /// sentence are input.
     pub fn text(&self) -> MessageText {
         match self {
             Self::MissingModuleDigest { path } => {

@@ -107,6 +107,9 @@
     option B changes `StoredMetadata::new` to read packed metadata, and the
     options here change how that function keeps the warning codes. Whichever
     lands second adapts to the first. Neither item waits for the other.
+  - `plans/follow-ups/producer-sentences-keep-second-copies.md`: a weak
+    link, the same class for diagnostic codes and producer sentences, which
+    keep literals in more than one place. Neither item waits for the other.
 - **Recommendation:** C. One type removes the second list, and the compiler
   rejects a misspelt code. B also removes the list, but each code stays free
   text. A misspelt code then passes the compiler, the store, and the code
