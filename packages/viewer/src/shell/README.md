@@ -995,9 +995,12 @@ the [selected instance](../../../../docs/protocol/mokly-viewer-selection-present
 rules. Only the workspace's highlight gives the label of the selected copy
 to the name tag. Only the workspace's layer keeps a label to the right of
 the window's left edge and draws no label for a box outside the frame's
-shown part. `use_label_measures.ts` reads the drawn width of each label, and
-the drawn selection's name tag and the areas of its marks, after each
-commit, and a change asks for one more render before the page paints. A
+shown part. A host's element labels take the label step of its instance
+labels in `../viewer/inspection_labels.ts`, among no other labels, so they
+never move below their boxes. `use_label_measures.ts` reads the drawn width
+of each label, and the drawn selection's name tag and the areas of its
+marks, after each commit, and a change asks for one more render before the
+page paints. A
 host's layers also read the selection after each change of the shell's
 page, because the canvas selection does not render them.
 The registry's `frame_element_controller.ts` owns element details for each

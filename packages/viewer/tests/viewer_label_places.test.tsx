@@ -15,6 +15,13 @@ import { elementHost } from "./frame_element_host_fixture.js";
 import { elementMount } from "./frame_elements_fixture.js";
 import { adapter } from "./frame_inspection_fixture.js";
 import {
+  ELEMENT_HIGHLIGHT,
+  INSTANCE_HIGHLIGHT,
+  renderHostHighlight,
+  SECOND,
+  type HostHighlight,
+} from "./host_highlight_fixture.js";
+import {
   drawnFrame,
   frameSession,
   pageBoundaries,
@@ -77,6 +84,40 @@ test("a host's label draws no chip where the selection's name tag covers it", (t
     hostLabels(t, { left: 121, top: 134, right: 191, bottom: 154 }),
     [SECONDARY_BELOW],
   );
+});
+
+/**
+ * Render a host's highlight of the first Action, whose label stands at x 122,
+ * y 138 to 157 of the layer. The name tag of the selection at the first
+ * Action stands at x 121 to 191, y 134 to 154 of the layer, so it covers the
+ * label. Moved to the second Action, it stands at y 166 to 186.
+ */
+async function expectLabelGivesWay(
+  t: TestContext,
+  highlight: HostHighlight,
+  text: string,
+) {
+  const host = await renderHostHighlight(t, highlight);
+  const labels = () =>
+    Array.from(
+      host.container.querySelectorAll<HTMLElement>(".mbk-highlight-label"),
+      (label) => ({
+        text: label.textContent,
+        left: label.style.left,
+        top: label.style.top,
+      }),
+    );
+  assert.deepEqual(labels(), []);
+  await host.moveSelection(SECOND);
+  assert.deepEqual(labels(), [{ text, left: "122px", top: "138px" }]);
+}
+
+test("a host's instance label draws no chip while the selection's name tag covers it, and draws again once the selection moves away", async (t) => {
+  await expectLabelGivesWay(t, INSTANCE_HIGHLIGHT, "Action · primary");
+});
+
+test("a host's element label draws no chip while the selection's name tag covers it, and draws again once the selection moves away", async (t) => {
+  await expectLabelGivesWay(t, ELEMENT_HIGHLIGHT, "span.label");
 });
 
 const NEAR_TOP: Box = { x: 20, y: 10, width: 40, height: 20 };

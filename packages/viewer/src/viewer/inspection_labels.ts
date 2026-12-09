@@ -1,20 +1,25 @@
 /**
  * The labels of the viewer's inspection layer, for a host's instance
- * highlight and a host's pick, at the places of the label rule in
- * `highlight_label_places.ts`, in the drawn pixels of the layer. The layer
- * keeps no edge clamp and no test of the frame's shown part. A label draws
- * no chip where the canvas selection's name tag covers it at its own place.
- * The selected instance keeps its label otherwise, because only Highlight
- * components gives the selected copy's label to the name tag.
+ * highlight, a host's pick, and a host's element highlight, at the places of
+ * the label rule in `highlight_label_places.ts`, in the drawn pixels of the
+ * layer. The layer keeps no edge clamp and no test of the frame's shown part.
+ * A label draws no chip where the canvas selection's name tag covers it at its
+ * own place. The selected instance keeps its label otherwise, because only
+ * Highlight components gives the selected copy's label to the name tag. An
+ * element's label stands among no other labels, so it keeps its place above
+ * its element's first box and never moves below.
  */
 
-import type { Box } from "@mokly/frame";
+import type { Box, ElementBoundary } from "@mokly/frame";
+import type { ElementMapV1 } from "@mokly/model";
 
+import { elementName } from "../shell/frame_element_targets.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import {
+  drawnArea,
   frameDrawing,
   highlightedInstances,
   labelArea,
@@ -22,6 +27,8 @@ import {
   overlaps,
   placeLabel,
   type Area,
+  type HighlightedInstance,
+  type LabelPlace,
 } from "../shell/highlight_label_places.js";
 
 /** The component records whose titles label inspected instances. */
@@ -46,6 +53,25 @@ export interface InspectionLabelRules {
   width?: ((text: string) => number) | undefined;
   /** The drawn area of the selection's name tag in the layer. */
   nameTag?: Area | undefined;
+}
+
+/**
+ * The place of the label with the text of one highlighted entry among the
+ * highlighted entries of its frame: none while no copy of the entry shows a
+ * box, and none where the selection's name tag covers the label there.
+ */
+function hostLabelPlace(
+  entry: HighlightedInstance,
+  frame: readonly HighlightedInstance[],
+  text: string,
+  rules: InspectionLabelRules,
+): LabelPlace | undefined {
+  const width = rules.width?.(text) ?? LABEL_MIN_WIDTH;
+  const place = placeLabel(entry, frame, width);
+  if (!place) return undefined;
+  if (rules.nameTag && overlaps(rules.nameTag, labelArea(place, width)))
+    return undefined;
+  return place;
 }
 
 /** The labels of the instances that each measured frame highlights. */
@@ -75,13 +101,8 @@ export function inspectionLabels(
         (item) => item.path === instance.componentId,
       );
       const text = `${component?.title ?? "Component"} · ${instance.id}`;
-      const width = rules.width?.(text) ?? LABEL_MIN_WIDTH;
-      const place = placeLabel(highlighted, instances, width);
-      if (
-        !place ||
-        (rules.nameTag && overlaps(rules.nameTag, labelArea(place, width)))
-      )
-        return [];
+      const place = hostLabelPlace(highlighted, instances, text, rules);
+      if (!place) return [];
       const boundary = result.boundaries.find((item) => item.key === key);
       return [
         {
@@ -94,6 +115,49 @@ export function inspectionLabels(
           top: place.top,
         },
       ];
+    });
+  });
+}
+
+/** One frame of a host's element highlight, with the boxes that it draws. */
+export interface MeasuredElementFrame {
+  boundaries: readonly ElementBoundary[];
+  map: ElementMapV1;
+  session: ShellFrameSession;
+}
+
+/** A label of a host's element highlight, which names its element. */
+export interface ElementLabel {
+  id: string;
+  left: number;
+  text: string;
+  top: number;
+}
+
+/**
+ * The labels of the elements that each measured frame highlights, each named
+ * by its tag and first class, in a layer whose top-left corner stands at
+ * `origin`. Each element is an entry with one range of its boxes.
+ */
+export function elementLabels(
+  origin: Pick<DOMRect, "left" | "top">,
+  measured: readonly MeasuredElementFrame[],
+  rules: InspectionLabelRules = {},
+): readonly ElementLabel[] {
+  return measured.flatMap(({ boundaries, map, session }) => {
+    const drawing = frameDrawing(session.element, origin);
+    if (!drawing) return [];
+    return boundaries.flatMap(({ boxes, element }) => {
+      const id = JSON.stringify([session.generation, element]);
+      const areas = boxes.map((box) => drawnArea(drawing, box));
+      const text = elementName(map, element);
+      const place = hostLabelPlace(
+        { key: id, ranges: [{ id, areas }] },
+        [],
+        text,
+        rules,
+      );
+      return place ? [{ id, left: place.left, text, top: place.top }] : [];
     });
   });
 }
