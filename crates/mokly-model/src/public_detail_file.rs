@@ -7,6 +7,7 @@ use ts_rs::TS;
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
 use crate::controls::ComponentControl;
+use crate::detail_positions::{InstancePosition, RangePosition, SlotPosition};
 use crate::evidence::ViewEvidence;
 use crate::prop_schema::PropSchema;
 use crate::public_detail::{DetailMetadata, DocumentKey, InputChange, RelatedComponent, UsageRow};
@@ -112,7 +113,7 @@ pub struct DetailInstanceRecord {
     /// Position of the original receiving slot in `records.slots`.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub slot: Option<usize>,
+    pub slot: Option<SlotPosition>,
     /// The component's data props or the recorded props of a story component use.
     pub props: ComponentWireProps,
 }
@@ -122,7 +123,7 @@ pub struct DetailInstanceRecord {
 #[serde(rename_all = "camelCase")]
 pub struct DetailSlotRecord {
     /// Position of the receiving instance in `records.instances`.
-    pub instance: usize,
+    pub instance: InstancePosition,
     /// Name of a declared slot or an implicit slot of a story component use.
     pub name: String,
     /// Supplier input owner.
@@ -130,7 +131,7 @@ pub struct DetailSlotRecord {
     /// Position of the earlier forwarding slot in `records.slots`.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub source_slot: Option<usize>,
+    pub source_slot: Option<SlotPosition>,
 }
 
 /// One physical region in tree start order.
@@ -156,7 +157,7 @@ pub enum DetailInputOwner {
     /// A containing instance owns these inputs.
     Instance {
         /// Position of the owner instance in `records.instances`.
-        instance: usize,
+        instance: InstancePosition,
     },
 }
 
@@ -167,12 +168,12 @@ pub enum DetailRangeTarget {
     /// Logical component instance.
     Instance {
         /// Position of the instance in `records.instances`.
-        instance: usize,
+        instance: InstancePosition,
     },
     /// Supplied slot placement.
     Slot {
         /// Position of the slot in `records.slots`.
-        slot: usize,
+        slot: SlotPosition,
     },
     /// Component own-page root boundary.
     Root,
@@ -276,10 +277,10 @@ pub enum DetailFileUsage {
     /// The view names each of its records by its zero-based table position.
     Ready {
         /// Instance positions by ascending order in their scope, then by key.
-        instances: Vec<usize>,
+        instances: Vec<InstancePosition>,
         /// Slot positions in key order.
-        slots: Vec<usize>,
+        slots: Vec<SlotPosition>,
         /// Range positions in tree order.
-        ranges: Vec<usize>,
+        ranges: Vec<RangePosition>,
     },
 }

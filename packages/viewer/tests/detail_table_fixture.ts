@@ -7,10 +7,6 @@ import type {
   ComponentRangeRecord,
   ComponentRangeTarget,
   ComponentSlotRecord,
-  DetailFileUsage,
-  DetailInputOwner,
-  DetailRangeTarget,
-  DetailRecords,
 } from "@mokly/model";
 
 /**
@@ -27,14 +23,14 @@ export class RecordTableWriter {
   private readonly firstSlot = new Map<string, number>();
 
   /** A view's positions: instances by saved order then key, slots and ranges as listed. */
-  usage(usage: CatalogueUsage): DetailFileUsage {
+  usage(usage: CatalogueUsage) {
     if (usage.status !== "ready") return usage;
     const instances = [...usage.instances].sort(
       (left, right) =>
         left.order - right.order || compareKeys(left.key, right.key),
     );
     return {
-      status: "ready",
+      status: usage.status,
       instances: instances.map((record) =>
         first(
           this.firstInstance,
@@ -56,19 +52,19 @@ export class RecordTableWriter {
   }
 
   /** The table, after every view of the file named its records. */
-  records(): DetailRecords {
+  records() {
     const instance = (key: string) => positionOf(this.firstInstance, key);
     const slot = (key: string) => positionOf(this.firstSlot, key);
-    const owner = (input: ComponentInputOwner): DetailInputOwner =>
+    const owner = (input: ComponentInputOwner) =>
       input.kind === "instance"
-        ? { kind: "instance", instance: instance(input.instanceKey) }
-        : { kind: "entry" };
-    const target = (value: ComponentRangeTarget): DetailRangeTarget =>
+        ? { kind: input.kind, instance: instance(input.instanceKey) }
+        : { kind: input.kind };
+    const target = (value: ComponentRangeTarget) =>
       value.kind === "instance"
-        ? { kind: "instance", instance: instance(value.instanceKey) }
+        ? { kind: value.kind, instance: instance(value.instanceKey) }
         : value.kind === "slot"
-          ? { kind: "slot", slot: slot(value.slotKey) }
-          : { kind: "root" };
+          ? { kind: value.kind, slot: slot(value.slotKey) }
+          : { kind: value.kind };
     return {
       instances: this.instances.records.map((record) => ({
         id: record.id,

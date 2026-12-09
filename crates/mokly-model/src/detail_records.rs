@@ -1,6 +1,7 @@
 //! The checked record table of a detail file, with each key and props digest computed once.
 
 use crate::detail_keys::{self, Keys};
+use crate::detail_positions::{InstancePosition, RangePosition, SlotPosition};
 use crate::detail_validation::{invalid, keyed_usage_props};
 use crate::public_detail_file::{
     DetailFileUsage, DetailInputOwner, DetailInstanceRecord, DetailRangeRecord, DetailRangeTarget,
@@ -73,6 +74,21 @@ impl RecordTable {
         })
     }
 
+    /// Read an instance by its table position.
+    pub(crate) fn instance_at(&self, position: InstancePosition) -> Option<&TableInstance> {
+        self.instances.get(position.0)
+    }
+
+    /// Read a slot by its table position.
+    pub(crate) fn slot_at(&self, position: SlotPosition) -> Option<&ComponentSlotRecord> {
+        self.slots.get(position.0)
+    }
+
+    /// Read a range by its table position.
+    pub(crate) fn range_at(&self, position: RangePosition) -> Option<&ComponentRangeRecord> {
+        self.ranges.get(position.0)
+    }
+
     /// Require each position of a view to lie inside its table.
     pub(crate) fn check_view(&self, usage: &DetailFileUsage) -> Result<(), ReadError> {
         if let DetailFileUsage::Ready {
@@ -82,9 +98,13 @@ impl RecordTable {
         } = usage
             && (instances
                 .iter()
-                .any(|position| *position >= self.instances.len())
-                || slots.iter().any(|position| *position >= self.slots.len())
-                || ranges.iter().any(|position| *position >= self.ranges.len()))
+                .any(|&position| self.instance_at(position).is_none())
+                || slots
+                    .iter()
+                    .any(|&position| self.slot_at(position).is_none())
+                || ranges
+                    .iter()
+                    .any(|&position| self.range_at(position).is_none()))
         {
             return Err(invalid(ContractViolation::UsageReference));
         }
@@ -98,8 +118,8 @@ fn positions(
     slots: &[DetailSlotRecord],
     ranges: &[DetailRangeRecord],
 ) -> Result<(), ReadError> {
-    let instance = |position: usize| position < instances.len();
-    let slot = |position: usize| position < slots.len();
+    let instance = |position: InstancePosition| position.0 < instances.len();
+    let slot = |position: SlotPosition| position.0 < slots.len();
     let owner = |owner: &DetailInputOwner| match owner {
         DetailInputOwner::Entry => true,
         DetailInputOwner::Instance { instance: position } => instance(*position),
@@ -135,10 +155,7 @@ fn instance(
         id: record.id,
         component_id: record.component_id,
         owner: owner(&record.owner, keys)?,
-        slot_key: record
-            .slot
-            .map(|slot| computed(&keys.slots, slot))
-            .transpose()?,
+        slot_key: record.slot.map(|slot| keys.slot_key(slot)).transpose()?,
         props: record.props,
         props_key,
     })
@@ -151,12 +168,12 @@ fn slot(
 ) -> Result<ComponentSlotRecord, ReadError> {
     Ok(ComponentSlotRecord {
         key: key.to_owned(),
-        instance_key: computed(&keys.instances, record.instance)?,
+        instance_key: keys.instance_key(record.instance)?,
         name: record.name,
         owner: owner(&record.owner, keys)?,
         source_slot_key: record
             .source_slot
-            .map(|slot| computed(&keys.slots, slot))
+            .map(|slot| keys.slot_key(slot))
             .transpose()?,
     })
 }
@@ -164,10 +181,10 @@ fn slot(
 fn range(record: DetailRangeRecord, keys: &Keys) -> Result<ComponentRangeRecord, ReadError> {
     let target = match record.target {
         DetailRangeTarget::Instance { instance } => ComponentRangeTarget::Instance {
-            instance_key: computed(&keys.instances, instance)?,
+            instance_key: keys.instance_key(instance)?,
         },
         DetailRangeTarget::Slot { slot } => ComponentRangeTarget::Slot {
-            slot_key: computed(&keys.slots, slot)?,
+            slot_key: keys.slot_key(slot)?,
         },
         DetailRangeTarget::Root => ComponentRangeTarget::Root,
     };
@@ -182,15 +199,9 @@ fn owner(owner: &DetailInputOwner, keys: &Keys) -> Result<ComponentInputOwner, R
     Ok(match owner {
         DetailInputOwner::Entry => ComponentInputOwner::Entry,
         DetailInputOwner::Instance { instance } => ComponentInputOwner::Instance {
-            instance_key: computed(&keys.instances, *instance)?,
+            instance_key: keys.instance_key(*instance)?,
         },
     })
-}
-
-fn computed(keys: &[String], position: usize) -> Result<String, ReadError> {
-    keys.get(position)
-        .cloned()
-        .ok_or_else(|| invalid(ContractViolation::UsageReference))
 }
 
 #[cfg(test)]

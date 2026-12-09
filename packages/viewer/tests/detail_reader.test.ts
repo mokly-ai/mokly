@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { DetailInstanceRecord, EntryDetail, UsageRow } from "@mokly/model";
+import type { EntryDetail, UsageRow } from "@mokly/model";
 
+import { DetailPositionError } from "../src/catalogue/detail_positions.js";
 import {
   decodeEntryDetail,
-  DetailPositionError,
   readEntryDetail,
 } from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
 import {
   decodedRecordsFixture,
-  detailFileFixture,
   detailRecordsFixture,
   rawDetailFixtures,
 } from "./catalogue_reader_fixture.js";
@@ -190,10 +189,18 @@ test("the shared record fixture decodes into every field of its expected records
 test("a record position outside its table or a cycle throws a position error that names it", () => {
   // Each edit of the family closes a cycle through one position that no key
   // reads: the source slot of a slot, then the owner of a slot.
-  const sourceSlotCycle = detailRecordsFixture("family");
-  sourceSlotCycle.records.slots[0]!.sourceSlot = 0;
-  const slotOwnerCycle = detailRecordsFixture("family");
-  slotOwnerCycle.records.slots[1]!.owner = { kind: "instance", instance: 2 };
+  const family = detailRecordsFixture("family");
+  const withSlots = (slots: readonly unknown[]) =>
+    readEntryDetail({ ...family, records: { ...family.records, slots } });
+  const slots = family.records.slots;
+  const sourceSlotCycle = withSlots(
+    slots.map((slot, at) => (at === 0 ? { ...slot, sourceSlot: 0 } : slot)),
+  );
+  const slotOwnerCycle = withSlots(
+    slots.map((slot, at) =>
+      at === 1 ? { ...slot, owner: { kind: "instance", instance: 2 } } : slot,
+    ),
+  );
   for (const [name, file, message] of [
     [
       "outside-table",
@@ -230,21 +237,18 @@ test("a record position outside its table or a cycle throws a position error tha
 test("a valid owner chain of 50,000 instance records decodes", () => {
   const count = 50_000;
   // The table lists the deepest record first, so its key needs every other key.
-  const instances = Array.from(
-    { length: count },
-    (_, at): DetailInstanceRecord => ({
-      id: `link-${at}`,
-      componentId: "components/link",
-      owner:
-        at + 1 < count
-          ? { kind: "instance", instance: at + 1 }
-          : { kind: "entry" },
-      props: {},
-    }),
-  );
-  const file = detailFileFixture({ path: "product/browse/home" });
+  const instances = Array.from({ length: count }, (_, at) => ({
+    id: `link-${at}`,
+    componentId: "components/link",
+    owner:
+      at + 1 < count
+        ? { kind: "instance", instance: at + 1 }
+        : { kind: "entry" },
+    props: {},
+  }));
+  const file = current("product/browse/home");
   file.records = { instances, slots: [], ranges: [] };
-  file.entries[0]!.views[0]!.usage = {
+  views(file)[0]!.usage = {
     status: "ready",
     instances: instances.map((_, at) => at),
     slots: [],
@@ -253,7 +257,7 @@ test("a valid owner chain of 50,000 instance records decodes", () => {
 
   let decoded: EntryDetail[] = [];
   assert.doesNotThrow(() => {
-    decoded = decodeEntryDetail(file);
+    decoded = decodeEntryDetail(readEntryDetail(file));
   });
 
   let owner = entryInstanceKey(`link-${count - 1}`);

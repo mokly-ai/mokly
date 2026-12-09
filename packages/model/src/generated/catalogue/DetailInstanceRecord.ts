@@ -2,6 +2,7 @@
 
 import type { ComponentWireValue } from "./ComponentWireValue.js";
 import type { DetailInputOwner } from "./DetailInputOwner.js";
+import type { SlotPosition } from "./SlotPosition.js";
 
 // prettier-ignore
 export type DetailInstanceRecord = {
@@ -20,7 +21,7 @@ owner: DetailInputOwner,
 /**
  * Position of the original receiving slot in `records.slots`.
  */
-slot?: number,
+slot?: SlotPosition,
 /**
  * The component's data props or the recorded props of a story component use.
  */

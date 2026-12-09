@@ -26,6 +26,12 @@ import {
   type SlotNode,
 } from "./detail_keys.js";
 import { decodeMembers } from "./detail_members.js";
+import {
+  DetailPositionError,
+  instanceAt,
+  rangeAt,
+  slotAt,
+} from "./detail_positions.js";
 import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
@@ -61,30 +67,6 @@ export function decodeEntryDetail(value: EntryDetailV5): EntryDetail[] {
   return decodeMembers(file, (usage) => viewUsage(table, usage));
 }
 
-/** A table position that the file cannot decode, or a cycle of positions. */
-export class DetailPositionError extends Error {}
-
-function recordAt<T>(table: readonly T[], position: unknown): T {
-  const index = typeof position === "string" ? Number(position) : position;
-  if (
-    typeof index === "number" &&
-    Number.isInteger(index) &&
-    index >= 0 &&
-    index < table.length &&
-    (typeof position !== "string" || String(index) === position)
-  ) {
-    const value = table[index];
-    if (value !== undefined) return value;
-  }
-  const reference =
-    typeof position === "number" || typeof position === "string"
-      ? position
-      : typeof position;
-  throw new DetailPositionError(
-    `Missing detail record at position ${reference}`,
-  );
-}
-
 /**
  * The owner instance that an instance or slot record names, or `undefined`
  * when the entry owns the record. Only the instance table holds owners.
@@ -94,7 +76,7 @@ function ownerAt(
   owner: DetailInputOwner,
 ): InstanceNode | undefined {
   return owner.kind === "instance"
-    ? recordAt(instances, owner.instance)
+    ? instanceAt(instances, owner.instance)
     : undefined;
 }
 
@@ -120,8 +102,6 @@ interface RecordTable {
 
 function recordTable(records: DetailRecords): RecordTable {
   const { instances, slots } = keyNodes(records);
-  const keyAt = (table: readonly KeyNode[], position: unknown) =>
-    recordAt(table, position).key;
   return {
     instances: instances.map(({ record, key, owner, slot }) => ({
       record,
@@ -143,9 +123,12 @@ function recordTable(records: DetailRecords): RecordTable {
       id,
       target:
         target.kind === "instance"
-          ? { kind: "instance", instanceKey: keyAt(instances, target.instance) }
+          ? {
+              kind: "instance",
+              instanceKey: instanceAt(instances, target.instance).key,
+            }
           : target.kind === "slot"
-            ? { kind: "slot", slotKey: keyAt(slots, target.slot) }
+            ? { kind: "slot", slotKey: slotAt(slots, target.slot).key }
             : { kind: "root" },
       ...(parentId === undefined ? {} : { parentId }),
     })),
@@ -157,7 +140,7 @@ function viewUsage(table: RecordTable, usage: DetailFileUsage): CatalogueUsage {
   if (usage.status !== "ready") return { status: usage.status };
   const counts = new Map<string, number>();
   const instances = usage.instances.map((position) => {
-    const instance = recordAt(table.instances, position);
+    const instance = instanceAt(table.instances, position);
     const order = counts.get(instance.scope) ?? 0;
     counts.set(instance.scope, order + 1);
     return orderedInstance(instance, order);
@@ -167,8 +150,8 @@ function viewUsage(table: RecordTable, usage: DetailFileUsage): CatalogueUsage {
     instances: instances.sort((left, right) =>
       left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
     ),
-    slots: usage.slots.map((position) => recordAt(table.slots, position)),
-    ranges: usage.ranges.map((position) => recordAt(table.ranges, position)),
+    slots: usage.slots.map((position) => slotAt(table.slots, position)),
+    ranges: usage.ranges.map((position) => rangeAt(table.ranges, position)),
   };
 }
 
@@ -210,7 +193,7 @@ function keyNodes(records: DetailRecords) {
     table: "slot",
     position,
     record,
-    instance: recordAt(instances, record.instance),
+    instance: instanceAt(instances, record.instance),
     mark: "new",
     key: "",
   }));
@@ -218,15 +201,16 @@ function keyNodes(records: DetailRecords) {
     const { owner, slot } = node.record;
     const ownerNode = ownerAt(instances, owner);
     if (ownerNode !== undefined) node.owner = ownerNode;
-    if (slot !== undefined) node.slot = recordAt(slots, slot);
+    if (slot !== undefined) node.slot = slotAt(slots, slot);
   }
   for (const node of slots) {
     const { owner, sourceSlot } = node.record;
     const ownerNode = ownerAt(instances, owner);
     if (ownerNode !== undefined) node.owner = ownerNode;
-    if (sourceSlot !== undefined) node.sourceSlot = recordAt(slots, sourceSlot);
+    if (sourceSlot !== undefined) node.sourceSlot = slotAt(slots, sourceSlot);
   }
-  const cycle = computeKeys([...instances, ...slots]);
+  const nodes: KeyNode[] = [...instances, ...slots];
+  const cycle = computeKeys(nodes);
   if (cycle !== undefined) {
     const names = cycle.map(({ table, position }) => `${table} ${position}`);
     throw new DetailPositionError(

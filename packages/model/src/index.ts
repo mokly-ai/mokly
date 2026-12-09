@@ -84,6 +84,9 @@ export type { DetailRangeRecord } from "./generated/catalogue/DetailRangeRecord.
 export type { DetailRangeTarget } from "./generated/catalogue/DetailRangeTarget.js";
 export type { DetailRecords } from "./generated/catalogue/DetailRecords.js";
 export type { DetailSlotRecord } from "./generated/catalogue/DetailSlotRecord.js";
+export type { InstancePosition } from "./generated/catalogue/InstancePosition.js";
+export type { RangePosition } from "./generated/catalogue/RangePosition.js";
+export type { SlotPosition } from "./generated/catalogue/SlotPosition.js";
 export type { DetailView } from "./generated/catalogue/DetailView.js";
 export type { DocumentKey } from "./generated/catalogue/DocumentKey.js";
 export type { EntryChangeReason } from "./generated/catalogue/EntryChangeReason.js";

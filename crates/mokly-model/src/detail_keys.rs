@@ -4,6 +4,7 @@
 //! instance. The walk keeps its own stack of visiting and done marks, so a long owner chain
 //! cannot overflow the call stack, and a cycle of key inputs stops the read.
 
+use crate::detail_positions::{InstancePosition, SlotPosition};
 use crate::detail_validation::invalid;
 use crate::material;
 use crate::public_detail_file::{DetailInputOwner, DetailInstanceRecord, DetailSlotRecord};
@@ -17,6 +18,32 @@ pub(crate) struct Keys {
     pub(crate) instances: Vec<String>,
     /// One key for each slot record.
     pub(crate) slots: Vec<String>,
+}
+
+impl Keys {
+    /// Read the key of an instance record at its table position.
+    pub(crate) fn instance_key(&self, position: InstancePosition) -> Result<String, ReadError> {
+        key_at(&self.instances, position.0)
+    }
+
+    /// Read the key of a slot record at its table position.
+    pub(crate) fn slot_key(&self, position: SlotPosition) -> Result<String, ReadError> {
+        key_at(&self.slots, position.0)
+    }
+}
+
+fn key_at(keys: &[String], position: usize) -> Result<String, ReadError> {
+    keys.get(position)
+        .cloned()
+        .ok_or_else(|| invalid(ContractViolation::UsageReference))
+}
+
+fn instance_node(position: InstancePosition) -> usize {
+    position.0
+}
+
+fn slot_node(instance_count: usize, position: SlotPosition) -> usize {
+    instance_count.saturating_add(position.0)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -60,16 +87,16 @@ pub(crate) fn compute(
                 None => {
                     if let Some(record) = instances.get(node) {
                         if let DetailInputOwner::Instance { instance } = record.owner {
-                            pending.push((instance, false));
+                            pending.push((instance_node(instance), false));
                         }
                         if let Some(slot) = record.slot {
-                            pending.push((count.saturating_add(slot), false));
+                            pending.push((slot_node(count, slot), false));
                         }
                     }
                 }
                 Some(slot) => {
                     if let Some(record) = slots.get(slot) {
-                        pending.push((record.instance, false));
+                        pending.push((instance_node(record.instance), false));
                     }
                 }
             }
@@ -103,19 +130,19 @@ fn key(
             let owner = match record.owner {
                 DetailInputOwner::Entry => ComponentInputOwner::Entry,
                 DetailInputOwner::Instance { instance } => ComponentInputOwner::Instance {
-                    instance_key: computed(instance)?,
+                    instance_key: computed(instance_node(instance))?,
                 },
             };
             let slot = record
                 .slot
-                .map(|slot| computed(count.saturating_add(slot)))
+                .map(|slot| computed(slot_node(count, slot)))
                 .transpose()?;
             Ok(material::instance_key(&owner, slot.as_deref(), &record.id))
         }
         Some(slot) => {
             let record = slots.get(slot).ok_or_else(cycle)?;
             Ok(material::slot_key(
-                &computed(record.instance)?,
+                &computed(instance_node(record.instance))?,
                 &record.name,
             ))
         }

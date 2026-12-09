@@ -20,6 +20,7 @@ mod detail_index;
 mod detail_keys;
 mod detail_member;
 mod detail_placement;
+pub mod detail_positions;
 pub mod detail_read;
 pub mod detail_records;
 mod detail_slot;
