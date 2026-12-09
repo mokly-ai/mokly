@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:131-195`, which has no banner, and the section "Ends" at `:197-218`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:133-223`, which writes each line of `connect`, with `Lines::warning` at `:142-145`, which takes a case of the typed list `ConnectWarning`, and `Lines::status` at `:215-222`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
+- **Location:** `docs/protocol/mokly-connect-output.md`, the former section "Output" of `docs/protocol/mokly-connect.md`, which has no banner, and the section "Ends" at `docs/protocol/mokly-connect.md:144-165`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:133-223`, which writes each line of `connect`, with `Lines::warning` at `:142-145`, which takes a case of the typed list `ConnectWarning`, and `Lines::status` at `:215-222`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no member reads the terminal of `connect` yet.
 
 - **Terms:**
@@ -21,28 +21,32 @@
     - Ctrl-C ends the session.
   - That design also named an end after 30 minutes with no turn and nobody in the panel, from decision 31 C. Decision 175 C of 2026-12-04 removed that end, so the banner does not name it.
   - Decision 175 C also says that no session ends.
-  - The section "Ends" of `docs/protocol/mokly-connect.md`, at lines 199-205, gives the signals. On `SIGINT`, `SIGTERM` or `SIGHUP`, `connect` sends its goodbye, stops each agent process and serve, and exits with status 0.
+  - The section "Ends" of `docs/protocol/mokly-connect.md`, at lines 146-152, gives the signals. On `SIGINT`, `SIGTERM` or `SIGHUP`, `connect` sends its goodbye, stops each agent process and serve, and exits with status 0.
   - So Ctrl-C stops `connect` and ends its link, not a session. The banner says that.
   - Today `connect` prints plain lines on stdout: the `serve`, `agent`, `branch`, `linked`, `reconnecting` and `ended by the host` lines. It prints warnings on stderr, in the form `! {message}` in plain mode.
   - `connect` writes each of its own warnings from one typed list in `crates/mokly-cli/src/connect/`. Each case gives its fixed words and its input. The banner lines can join that list.
   - No line tells the member about the risks of the agent.
   - `connect` names no host, by design call D1 of 2026-12-02. Each fact of the banner is also true in a Mokly sandbox.
-  - `docs/protocol/mokly-connect.md` has 250 lines, its cap.
+  - `docs/protocol/mokly-connect-output.md`, where the banner lines go, has 73 lines, below the cap of 250 lines for a protocol page.
 - **Task:**
   - Print the banner before the link opens, in each output mode.
   - Print it as warning lines on stderr, because D18 calls the banner a warning.
-  - State the banner lines in the section "Output" of `docs/protocol/mokly-connect.md`. Move text off the page before you add to it.
+  - State the banner lines in the section "Warnings" of `docs/protocol/mokly-connect-output.md`.
   - Test the banner lines, and their place before the `linked` line.
 - **Impact if no action:** A member starts an agent that runs commands as the member's user with no approval prompts, and no line says so.
 - **Needs:** The later work for members' own machines.
-- **Done when:** `connect` prints the banner before the link opens, and `docs/protocol/mokly-connect.md` states it.
+- **Done when:** `connect` prints the banner before the link opens, and `docs/protocol/mokly-connect-output.md` states it.
 - **Related:**
   - `plans/follow-ups/connect-member-link.md`: the banner prints before the member's link of that item opens. It tells the member that project members can read the session.
   - `plans/follow-ups/connect-members-guide.md`: the guide explains the facts of the banner.
-  - `plans/follow-ups/connect-agent-version-rule.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the `agent` lines follow the banner.
-  - `plans/follow-ups/connect-codex-agent.md`: both items add lines to the same section "Output", on a page at its cap of 250 lines.
-  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which is at its cap of 250 lines.
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links, the same page, at its cap of 250 lines. Options A, B, D, G and H of the first add a rule for hosts to the section "Secrets" of `docs/protocol/mokly-connect.md`. Option C of the second changes the input that the same section states, and its recommended option A states a new limit on the same page.
+  - `plans/follow-ups/connect-agent-version-rule.md`: both items add lines to `docs/protocol/mokly-connect-output.md`, and the `agent` lines follow the banner.
+  - `plans/follow-ups/connect-codex-agent.md`: both items add lines to `docs/protocol/mokly-connect-output.md`.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link, the pages of `connect`. That item adds a sentence to the section "Platforms" of `docs/protocol/mokly-connect.md`, and the task here adds lines to `docs/protocol/mokly-connect-output.md`. Both pages have room, so the two no longer compete for lines.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules. A weak link: these start rules filled `docs/protocol/mokly-connect.md` to its cap, until the branch `calummoore/mokly-connect-472-475-c-and-476-g-opja` (pull request #786) moved the section "Output" to its own page, `docs/protocol/mokly-connect-output.md`, where the banner lines go.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the pages of `connect`. Its option C changes the input that the section "Secrets" of `docs/protocol/mokly-connect.md` states, and its recommended option A states a new limit on that page. The task here adds lines to `docs/protocol/mokly-connect-output.md`, so the two no longer share a page.
   - `plans/follow-ups/connect-shared-machine-subscription.md`: a weak link. The banner could name the rule for the logins of a shared machine that that item chooses.
+  - The deleted item `short-secrets-garble-fixed-terminal-words.md`, which #790 closed with its option F: each terminal line is now a `Message` of fixed parts and input parts, and the redactor changes only the input parts. The same code: the banner lines print through the writers of `crates/mokly-cli/src/connect/lines.rs`, so their fixed words do not pass through the redactor.
+  - The deleted item `connect-accept-warning-not-in-list.md`, which #790 closed with its option C: `connect` writes each of its own warnings from one typed list, and the warning list, now in the section "Warnings" of `docs/protocol/mokly-connect-output.md`, lists the accept warning. The same page and the same output: the banner lines can join that typed list, as **Background** says.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: the same lines and the same page. That item edits the decisions at `docs/protocol/mokly-connect.md:151-152` and `:156-157`, inside the section "Ends" at `:144-165` that this item cites, so it can move those pointers. It also adds a rejected alternative to the decision on recovered failures in the section "Warnings" of `docs/protocol/mokly-connect-output.md`, the page where the task here adds its lines. That page has room for both.
 
 Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design call D10](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L930-L931), [design call D18](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L948-L950) and [decision 175 C](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L87-L90), and [the banner before v1](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L365-L370) at commit `6000e269b`.

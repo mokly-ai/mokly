@@ -3,8 +3,8 @@
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, `publish`, and `connect`. The
-[connect contract](./mokly-connect.md#output) gives the stdout lines and the
-warnings of `connect`.
+[connect output contract](./mokly-connect-output.md) gives the stdout lines and
+the warnings of `connect`.
 
 ## Plain Compatibility
 

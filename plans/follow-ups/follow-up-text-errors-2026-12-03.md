@@ -1,11 +1,14 @@
-# Fifteen follow-up items hold stale facts
+# Sixteen follow-up items hold stale facts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from rounds 1 and 2 of the review of the branch
   `calummoore/conductive-recover-the-storybook-merge-s-7o3q`, their finding
   checks, and the fresh checks of its follow-up item fixes: problems outside
-  the scope.
+  the scope. Widened on 2026-12-08 from the branch
+  `calummoore/mokly-connect-472-475-c-and-476-g-opja`, the follow-up pass of
+  item 476 G, whose fresh check found two grades that disagree in
+  `empty-tmpdir-puts-scratch-in-checkout.md`.
 - **Location:** These items under `plans/follow-ups/`, at the lines that
   **Background** names:
   - `restore-decoder-charge.md:20-21` and `:41-45`.
@@ -23,6 +26,7 @@
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
   - `vite-replaced-settings-act-as-inputs.md:250-251`.
   - `validation-identity-holds-input-lock.md:10-23`.
+  - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
   separate branch.
@@ -204,7 +208,15 @@
       `crates/mokly-compare/src/validation_pass.rs:21`, at lines 169 to 170.
     - `crates/mokly-compare/src/reuse_optional.rs`, at line 171. Its rule for
       borrowed arenas is the doc comment at line 1.
-- **Problem:** Fifteen items hold facts that the code, a merge, or another
+  - `empty-tmpdir-puts-scratch-in-checkout.md`, its grade. This entry came on
+    2026-12-08, and its line numbers hold at the commit of the branch above
+    that deletes item 476:
+    - Line 3 grades the severity High. Its **Action** says that the severity
+      is High since 2026-12-07, because the run folder of `connect` holds the
+      credential file of each running turn.
+    - Line 97 still says: "The grade is Medium, not the High of the source
+      finding." That sentence predates the grade of 2026-12-07.
+- **Problem:** Sixteen items hold facts that the code, a merge, or another
   item contradicts, and line pointers that miss their targets. Some facts can
   mislead a fix. Two items count free lines on a sidecar page that has none,
   two items describe a stylesheet key that #664 changed, and one item counts
@@ -265,7 +277,7 @@
     item. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same cause and fix, because it records stale line pointers of items,
-    the pointer at line 54 here among them, and its option D keeps doc
+    the pointer at line 58 here among them, and its option D keeps doc
     pointers as section links.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.

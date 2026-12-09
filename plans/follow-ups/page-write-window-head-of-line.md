@@ -38,7 +38,7 @@
     gives. For the page writes, `ThreadWorkers::comparison_stream` gives
     twice the worker count (`crates/mokly-graph/src/workers.rs:207-210`).
     The worker count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:136-138`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:133-135`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any
