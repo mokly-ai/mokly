@@ -87,8 +87,29 @@ events before it restores the actor columns.
 The agent turn table holds one row for each turn of a session. A row holds
 the login ID and the digest of the turn token, the start and the expiry.
 Nullable times record the token's revocation and the turn's end. The expiry
-follows the start, and neither the login ID nor the digest is empty.
-Deleting a session deletes its turns.
+follows the start, and neither the login ID nor the digest is empty. The
+digest is unique. The nullable `github_grant_id` names the starter's GitHub
+grant, and it becomes null when the grant goes. Deleting a session deletes its
+turns.
+
+The turn GitHub token table holds each scoped GitHub token of a turn, sealed
+with the key ring of `MKC_SECRET_KEYS`, with the digest of the user token that
+made it, GitHub's optional expiry and its creation time. A retirement time
+marks a token that its turn no longer keeps, so the revoke loop revokes it.
+The revoke loop's failed attempts and its next due time follow. A unique
+partial index keeps at most one token that is not retired for each turn, and
+an index orders the rows by creation for the revoke loop. The turn ID has no
+foreign key, because the seal binds it and a row must outlive its turn. So a
+deletion of the turn, its session, its project or its workspace leaves the
+row. The revoke loop deletes each row when it settles its token, so the table
+holds only the tokens that the loop has not settled.
+
+The credit hold table holds one hold of Mokly credits for each running model
+request, keyed by the gateway's request ID: the workspace, the payer, the turn,
+whether the hold takes the trial credit, a positive amount, the start and an
+expiry after the start. Deleting the workspace deletes its holds. A project
+delete keeps them, because the hold names no turn row, so a late answer still
+finds its payer.
 
 The hidden tab table holds one row for each reader and session whose tab the
 reader hid, with the time of the hide. Deleting the session or the user
@@ -142,6 +163,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_overage_reports \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_overage.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_credit_holds \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_credit_holds.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables desktop_grants \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/desktop_grant.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
@@ -150,6 +174,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_hidden_tabs \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_hidden_tabs.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_turn_github_tokens \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_turn_github_tokens.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs \
   --only-tables agent_branch_sandboxes agent_sandbox_intervals \
@@ -195,9 +222,11 @@ the existing rows are preserved.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
+- The [credit hold migration](./migrations/202612082140_agent_credit_holds/) adds the `agent_credit_holds` rows with their workspace index and the partial index of trial holds by payer; its rollback drops the table. Their schema is in the [credit hold schema](./src/schema/agent_credit_holds.rs) group.
 - [Agent usage migration](./migrations/202612081200_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
 - The [GitHub grant migration](./migrations/202612081300_github_user_tokens/) adds the `github_user_tokens` grants with their lease pair constraint, identity index and renewal index, and the nullable display `name` of `github_user_identities`; its rollback drops both. Their schema is in the [GitHub identity schema](./src/schema/github_identity.rs) group.
 - The [session title migration](./migrations/202612081900_agent_session_titles/) adds the `title_claimed_until` claim column and the `agent_sessions_untitled` partial index; its rollback drops both. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
+- The [turn GitHub token migration](./migrations/202612082200_agent_turn_github_tokens/) adds `agent_turns.github_grant_id` with its partial index, the unique index on the turn token digest, and the `agent_turn_github_tokens` table, whose turn ID has no foreign key, with its indexes; its rollback drops them. The table's schema is in the [turn GitHub token schema](./src/schema/agent_turn_github_tokens.rs) group, generated with the separate `diesel print-schema` command above.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Branch sandbox migration](./migrations/202612091200_agent_branch_sandboxes/) and [schema](./src/schema/agent_sandboxes.rs) define the sandbox records of agent branches with their checks and indexes, their unpaused intervals, the record notice trigger, and the `sandbox` session event kind with its `sandbox_cause` column; the schema of the event columns is in the [agent session schema](./src/schema/agent_sessions.rs) group. The independent sandbox group is generated with its separate `diesel print-schema` command above.
 - [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.

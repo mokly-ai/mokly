@@ -35,6 +35,11 @@ its one repository and the OAuth user's active administrator membership.
 null when the account has none. `oauth-token.json` keeps the refresh token and
 both lifetimes that GitHub adds when the App issues expiring user tokens.
 
+`scoped-token.json` models the 200 answer of the App's scoped-token call: the
+new token, its `expires_at`, and the installation's Contents write, Pull
+requests write and Metadata read. Tests assert the Basic client credentials,
+the `target_id`, the one repository and the three permissions of the request.
+
 When updating, preserve GitHub's real field names, nullability, status behavior
 and pagination shapes. Sanitize values, retain unknown fields to exercise
 forward compatibility, and run both the provider and API GitHub suites.

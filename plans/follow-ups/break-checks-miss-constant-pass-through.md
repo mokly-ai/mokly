@@ -82,6 +82,7 @@
   - `plans/follow-ups/layout-order-class-tests.md`: a fix that removes a
     cost. Its option C adds `fast-check` to the npm workspace, which removes
     the library cost of option B here.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: the same file. It adds a rule to `skills/testing/SKILL.md` for tests that run a hand-built copy of a composed worker, so one skills branch can carry both changes.
 - **Recommendation:** A. One line in the break list reaches every author at
   no run-time cost.
 - **Action:** fix after merge, apply A, because the change lives in the

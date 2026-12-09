@@ -46,5 +46,6 @@
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: its option B gives `AgentPullRequestService` the key ring in the composition arm that option C here changes, and it makes the usable read open the sealed tokens. The route tests then need sealed grants, as option C here does.
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: its option B drops the route's second read of the grant, which the two hook cases of C test, and it changes the same answer tests. Do B first, or both in one branch.
   - `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: a production-harness test of the route would need its option A.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: a shared wider fix. It asks Cal for a rule in the shared `testing` skill: at least one test runs the instance that the composition root builds. Option C here follows that rule. Neither item waits for the other.
 - **Recommendation:** C. It removes the test-only path from the product composition, and every route case then meets the real rotation.
 - **Action:** fix after merge, apply C, because it rewrites every route test of Open pull request, and the late-refusal item changes the same tests.

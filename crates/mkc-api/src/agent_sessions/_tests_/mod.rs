@@ -6,6 +6,7 @@ mod access_tests;
 mod admission_tests;
 mod branch_tests;
 mod fixture_starts;
+mod keyed_fixtures;
 mod log_tests;
 mod minutes_tests;
 mod name_tests;

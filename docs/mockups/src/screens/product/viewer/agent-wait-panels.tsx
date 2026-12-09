@@ -87,7 +87,8 @@ export function NoLoginPanel({
 
 /**
  * Mokly holds no GitHub token of Cal's that a turn can use: the notice in
- * the composer's place asks him to sign in with GitHub again.
+ * the composer's place asks him to sign in with GitHub again, and the
+ * branch line offers no Open pull request, which needs the same token.
  */
 export function SignInPanel({
   viewport,
@@ -100,6 +101,7 @@ export function SignInPanel({
     <FinishedPanel
       viewport={viewport}
       screen={screen}
+      pullRequest="none"
       footer={<SignInBlock />}
     />
   );

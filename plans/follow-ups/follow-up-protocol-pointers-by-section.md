@@ -368,6 +368,7 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
+  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request can carry both.
   - [re-anchored-items-miss-template-fields.md](./re-anchored-items-miss-template-fields.md):
     the same pass. It records the older gaps of the item layout in eight items
     that the branch of 2026-12-08 re-anchored, and in this item: option E

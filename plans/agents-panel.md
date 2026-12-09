@@ -21,7 +21,7 @@ request.
 
 A branch that Mokly makes works as a Conductive workspace: one sandbox, and any
 number of sessions on it as tabs. The sandbox holds the repository, `git`, `gh`
-with the member's GitHub token, the Mokly MCP server, the runner and Claude. Its
+with the GitHub token of each turn, the Mokly MCP server, the runner and Claude. Its
 `mokly connect` serves the live screens. v1 runs only in Mokly sandboxes and
 only with Claude (decision 180).
 
@@ -47,7 +47,7 @@ Contract owners:
   `docs/protocol/cloud/model-gateway.md` for the logins and the gateway.
 - [GitHub App](../docs/protocol/cloud/github-app.md) and
   [GitHub App requests](../docs/protocol/cloud/github-app-requests.md) for
-  the member's GitHub token in a sandbox, the pull request of a branch, and
+  the GitHub token of each turn, the pull request of a branch, and
   the branch reads of the New branch dialog.
 - [Viewer chrome](../docs/protocol/cloud/viewer-chrome.md) and
   [Viewer chrome: agents panel](../docs/protocol/cloud/viewer-chrome-agent.md)
@@ -2218,8 +2218,12 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   read token of the repository, as a build does, and makes the agent branch
   there. It then starts `mokly connect` with a one-use code in
   `MOKLY_CONNECT_CODE`. My call of 2026-12-04: the clone uses the
-  installation token, because no turn runs yet and the member's token is for
-  turns only, as in Conductive.
+  installation token, because no turn runs yet, and the Git credential route
+  answers only while a turn runs, as
+  [The GitHub Token Of A Turn](../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
+  says. Changed on 2026-12-09 by the review of Milestone 45: the reason no
+  longer says that the member's token serves turns, because the member's user
+  token never enters a sandbox (decision 474 C).
 - The stage keeps the screens of the start branch until serve is ready, then
   shows the live screens (decision 180).
 - The sandbox runs while a turn runs or a reader shows the branch. After 10
@@ -2274,11 +2278,13 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 
 **GitHub access in the sandbox (decision 180)**
 
-- The sandbox has `git` and `gh`. In a turn, both get the turn starter's
-  GitHub App user token through the runner's Git credential helper, which
-  calls `mkc-api`'s Git credential route with the turn token, as Conductive's
-  `docs/protocol/github-tokens.md` does. Outside a turn, `git` and `gh` get
-  no GitHub access.
+- The sandbox has `git` and `gh`. In a turn, both get the turn's own GitHub
+  token through the runner's Git credential helper, which calls `mkc-api`'s
+  Git credential route with the turn token, as Conductive's
+  `docs/protocol/github-tokens.md` does. The route makes that token from the
+  turn starter's GitHub App user token. Outside a turn, `git` and `gh` get no
+  GitHub access. Changed on 2026-12-08 by decision 474 C: the turn gets a
+  token of its own, and the starter's user token never enters a sandbox.
 - So `mkc-api` keeps each member's GitHub App user token and its refresh
   token, encrypted, from the GitHub sign-in or the connection of a GitHub
   account. This changes the rule of `github-app.md` that provider tokens are
@@ -2386,6 +2392,8 @@ My calls of 2026-12-02, from the brainstorm of that day:
   runner.
 - When a pool and its overage limit are spent, the revocation store refuses
   the next request, and `mkc-api` stops the turn with its own reason.
+  Replaced on 2026-12-08 by my call of Milestone 46: the request hooks refuse
+  it, and the revocation store checks only the turn row.
 - Every model and fast mode costs its list price. A model with no known
   price costs the highest price of its agent.
 - Minutes come from `mkc-api`'s records of unpaused branch sandboxes, per
@@ -3086,7 +3094,11 @@ My calls of 2026-12-08, from the last TODO of this milestone, under decision
   while the turn's workspace and starter have no Mokly credits. It refuses
   a Git request of that turn too. Reason: the call of 2026-12-02 above puts
   the refusal in the revocation store, which sees no route, and Milestone 11
-  stops the turn.
+  stops the turn. Replaced on 2026-12-08 by my call of Milestone 46: the
+  start hook refuses these requests. Changed on 2026-12-09 by the review of
+  Milestone 45: a turn's Git requests reach the API's own Git credential
+  route, not the gateway, so the route applies the rule; at the merge of
+  Milestone 46 the route gives a spent turn the start hook's answer.
 - The turn issuer takes the login that the order of decision 14 picks. For
   Mokly credits it names `mokly-claude`, and it says whether the gateway
   holds a Mokly key. Reason: Milestone 11 then counts Mokly credits as none
@@ -3145,10 +3157,12 @@ member's GitHub App user token with its refresh token and expiry.
   keeps no grant. Reason: the gateway carries only a grant that it can
   refresh. A deployment without the key must keep GitHub sign-in.
 - Each kept grant gets a new ID, and the same transaction deletes the
-  member's older grant. A turn whose token names the older grant gets no
-  GitHub token for its later Git requests. The next turn names the new grant.
-  Reason: agent-runner decision 420 C. A late refusal report then never marks
-  a newer grant, as decision 401 D does for model logins.
+  member's older grant. A turn whose row names the older grant then names
+  none, so its later Git requests get no GitHub token. The next turn names
+  the new grant. Reason: agent-runner decision 420 C. A late refusal report
+  then never marks a newer grant, as decision 401 D does for model logins.
+  Changed on 2026-12-08 by the calls of Milestone 45: the turn's row names the
+  grant, and the turn token names none.
 - A refusal report for a GitHub login marks the grant. A marked grant reads
   as no login, takes no rotation right and is named for no renewal. The
   member's token then reads as not usable. Reason: GitHub refused the refresh
@@ -3172,11 +3186,12 @@ member's GitHub App user token with its refresh token and expiry.
   `MKC_GITHUB_WEB_ORIGIN`. Without GitHub settings, the store holds no GitHub
   login. Reason: only the App that issued a grant can refresh it.
 - The turn issuer reads the starter's unmarked grant in the turn's
-  transaction. It names the grant as `githubLoginId`, and the route
-  `{API origin}/gateway/v1/git/credential` as `gitCredentialUrl`. Without
-  such a grant, the token names no GitHub login, and the credential names no
-  route. Reason: the gateway's route then answers only with the starter's own
-  grant, and only while the turn runs.
+  transaction. It names the route `{API origin}/gateway/v1/git/credential` as
+  `gitCredentialUrl`. Without such a grant, the credential names no route.
+  Reason: the route then answers only for the starter's own grant, and only
+  while the turn runs. Changed on 2026-12-08 by the calls of Milestone 45: the
+  turn's row names the grant, the token names no GitHub login, and the API
+  serves the route itself.
 - The commit author's name is the GitHub display name without its outer
   white space. The login replaces a missing display name, or one that Git
   cannot use by the runner's `CommitAuthor` rule. The email is
@@ -3359,6 +3374,83 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
     could read it. Every caller already classified the answer, so no shipped
     behaviour changes.
 
+**Calls from the mockups of Open pull request (Milestone 47)**
+
+My calls of 2026-12-09, under rule 185. Cal can reverse each one.
+
+- A 201 and a 200 answer look the same: the branch line links the pull
+  request in place of Open pull request. One drawing, `agent/pull-request`,
+  shows both. Reason: the member gets the same outcome, and the copy rules
+  ask for no narration of what Mokly found.
+- After a refusal, Open pull request stays, and one quiet line stands under
+  the branch line, in the tab's head. It is not a notice in the composer's
+  place. Reason: a refusal stops only the pull request, and any member who
+  can add a session can press, also one who is not the starter, whose place
+  of the composer says who runs the session.
+- `github-sign-in-required` gives the line "Sign in with GitHub again to open
+  the pull request", with **Sign in with GitHub**. The composer stays.
+  Reason: the route marks no grant, so the next turn can still use the
+  token, and the notice "to send a message" would name the wrong step.
+- `pull-request-no-commits` gives "This branch has no new commits on GitHub.
+  Ask Claude to commit and push its changes." Reason: Claude commits and
+  pushes when the member asks or by its own default (decision 174 C), and the
+  reason covers both a branch that GitHub lacks and a branch with no commit
+  that its base lacks.
+- `start-branch-missing` gives "{start branch} is no longer on GitHub.
+  Restore it to open the pull request." Reason: the route already moved to
+  the base of a merged pull request, so only a restored branch helps.
+- `permission-denied` gives "Your GitHub account cannot open pull requests
+  in {repository}. Ask a repository admin for access." Reason: at this route
+  the reason means that GitHub refused the member.
+- Any other refusal, such as `rate-limited`, `unavailable` or
+  `internal-error`, gives "Unable to open the pull request. Try again." in
+  the same line. It has no drawing of its own, because only its words
+  differ. Reason: each of these answers can pass on a second press.
+- The line stays until the next press, or until the branch line links a pull
+  request. Reason: the press is the member's only way to try again, and a
+  linked pull request ends the question.
+- The drawings show no state for a merged pull request. After a merge, the
+  line offers Open pull request again, and a press without a new commit
+  gets the line of `pull-request-no-commits` after a merge commit. After a
+  squash or a rebase merge, GitHub opens a second pull request of the merged
+  changes instead. Design call 1500 F chose this over option G, so the
+  mockups add no TODO for it.
+
+My calls of 2026-12-09 from the review of Milestone 47 replace the calls
+above on the place, the shape and the words of a refusal. Cal can reverse
+each one. The review's findings 1 to 6 give the reasons in full.
+
+- A refused press reports its cause by the Write failure rule of
+  `folio-chrome.md`, with the whole branch line as the control: the cause
+  directly above the branch line as an alert, and Details with the request
+  reference beneath it. It replaces the quiet line under the branch line.
+  Reason: that merged rule reports each refused write beside its control,
+  as an alert, with a reference (finding 1).
+- `permission-denied` and every other reason say the shared copy of their
+  reason, as `web-api-client.md` requires: "You don’t have permission to do
+  that." in place of the words that named the repository, and, for example,
+  "Mokly is busy. Try again in a moment." in place of "Unable to open the
+  pull request. Try again.". Open pull request reads Try again only after a
+  reason that the same press can overcome. That state has its own drawing,
+  `agent/pull-request/failed`, because its control differs. Reason: the
+  merged rule says that forms do not invent their own sentences (finding 1).
+- `start-branch-missing` says "The start branch is no longer on GitHub.
+  Restore it to open the pull request.", and names no branch. Reason: a
+  catalogue sentence of a reason with no data names no branch, and the
+  branch line under it names the start branch (findings 1 and 4).
+- `pull-request-no-commits` says "This branch has no new commits on GitHub.
+  Ask Claude to push a change." Reason: the step then helps also after a
+  merge with no edit that waits (finding 5).
+- `github-sign-in-required` takes the link exception of Write failure: "Sign
+  in with GitHub again to open the pull request.", with its words "Sign in
+  with GitHub" as the link, above the branch line, and no button. Reason:
+  the words then do not repeat a button, and the press cannot succeed
+  unchanged (findings 1 and 3).
+- While the API cannot use the reader's GitHub token, the branch line offers
+  no Open pull request. The sign-in notice is the tab's one sign-in prompt.
+  Reason: a press then can only fail, and the tab would ask twice for one
+  sign-in (finding 2).
+
 **Calls from Milestone 35 (decision 175 C)**
 
 My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
@@ -3453,6 +3545,280 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   `plans/follow-ups/legal-pages-omit-two-providers.md` for Cal. Reason:
   Cal asked to include that item where this change makes it apply, and only
   the Anthropic part comes from the title call.
+
+**Calls from Milestone 45 (decisions 473 A and 474 C)**
+
+My calls of 2026-12-08, under decision 181 C. Cal can reverse each one. A
+scoped token is a token from GitHub's
+`POST /applications/{client_id}/token/scoped`.
+
+- The API makes each turn's scoped token in a Git credential route of its
+  own. It serves that route at `/gateway/v1/git/credential`, in front of the
+  embedded gateway, which keeps every other path under `/gateway`. The turn
+  token names no GitHub login, and the turn's row names the starter's grant.
+  The route takes the starter's fresh user token from the gateway, through
+  the token source of Milestone 34, so only the gateway refreshes a grant.
+  Reason: the scoped token needs the repository of the branch, one copy that
+  every replica shares, and a revoke that the API's turn rows drive.
+  agent-runner has none of these, and by its docs its Git route answers the
+  login's own token. So agent-runner does not change. Left out: the scoped
+  token in agent-runner's Git route, which needs a new store trait, new
+  claims and a provider call at turn revoke. Also left out: the scoped token
+  in the login store, which would refresh a grant outside the gateway.
+- The route finds the turn's row by the SHA-256 digest of the bearer token.
+  The row must have no revocation, no end and a later expiry. Reason: only
+  the issuer writes a digest, so a match proves a token that the API signed.
+  `runner-sidecar` exposes no check of a token, and a copy of its format
+  would drift. The route answers as the gateway's Git route does: 200 with
+  `token` and `Cache-Control: no-store`, 204 for a turn with no grant, 401
+  `turn_token_invalid`, and 403 `login_unavailable` when it makes no token.
+  A turn on Mokly credits whose credits are spent gets 401
+  `turn_token_invalid` before any call to the gateway or to GitHub, by the
+  rule that the gateway's turn check uses (Milestone 8). Reason: one rule
+  decides both, so a spent turn gets no GitHub token either.
+- Replaced on 2026-12-09 at the merge of Milestone 46: a spent turn gets 403
+  `request_refused` from the route, the answer that the gateway's start hook
+  gives such a turn, and the route still answers before any call to the
+  gateway or to GitHub. Reason: Milestone 46 moved the refusal of a spent
+  turn from the revocation store, which answered 401 `turn_token_invalid`,
+  to the start hook, so the route keeps one rule and one answer with the
+  model route, as the Milestone 46 TODO asks ("keep that route in step").
+- At each Git request, the route reads the starter's fresh user token. It
+  answers the turn's kept scoped token while that token comes from the same
+  user token, has more than 1 minute left before GitHub's `expires_at`, and
+  opens with the key ring. Otherwise it makes a new scoped token, keeps it,
+  and retires the old one for its revoke. A kept token that the key ring
+  cannot open also logs an error. A scoped token with no `expires_at` stays
+  kept until the user token changes. Reason: this handles the unknown
+  lifetime of a scoped token, and a refresh of the user token that can end
+  it, either way. The gateway refreshes a user token 1 minute before its
+  expiry, so the same margin gives one new scoped token for each refresh. A
+  new token for a kept token that does not open, rather than a refusal,
+  keeps Git working for the rest of the turn. Changed on 2026-12-09 by the
+  review of Milestone 45: the open condition.
+- The route asks GitHub with `target_id`, the account of the installation
+  that the repository access rule gives, `repository_ids` with the linked
+  repository, and the three permissions of 474 C. It applies the rule at each
+  request. When the rule fails, the turn gets no token, its kept token is
+  retired, and the log names the cause. Reason: decision 1200 E keeps one
+  rule for each use of a project's repository.
+- When GitHub refuses the scoped call, the turn gets no token. The route asks
+  only for the three permissions of 474 C, and it never answers the user
+  token. GitHub answers 404 for a user token that it refuses, and the route
+  logs that with a fixed text. Reason: the user token never enters a sandbox
+  (474 C), and an installation that lacks a permission is an operator's
+  setup step, which the log shows.
+- A new table holds each scoped token of a turn. The keys of
+  `MKC_SECRET_KEYS` seal the token, and the associated data binds the
+  token's row and its turn. A row keeps the digest of the user token that
+  made it, GitHub's expiry, and the time of its retirement. A retirement
+  marks a token that its turn no longer keeps, so the revoke loop revokes it.
+  A turn keeps at most one token that is not retired, by a unique index. The
+  revoke loop deletes each row when it settles its token, so no closed row
+  and no close reason exist. Reason: as for the grants (decision 402 A), and
+  a turn can have more than one token in its life.
+- A token row outlives its turn. Its turn ID has no foreign key, so a
+  deletion of the turn's session, project or workspace leaves the row, and
+  the revoke loop still revokes the token. Reason: only the sealed token in
+  the row can revoke the token at GitHub, and a cascade dropped each open
+  token of a deleted project unrevoked. Left out: a revoke at the deletion,
+  which tries once and misses each later deletion path, and a refused
+  deletion, which adds a refusal to a shipped operation.
+- The GitHub call and the write of its row run in one task that a closed
+  request does not stop. When the write fails, the task revokes the new token
+  at once and logs it. When the turn ended during the call, the new row is
+  retired at once. When another request of the same turn kept a token first,
+  the later token is retired, and the route answers the earlier one. When the
+  key ring cannot open the earlier token, the route answers 403
+  `login_unavailable`, and the later token stays retired for its revoke.
+  Reason: no working token without a row. The 403 needs no new store write,
+  because only an operator error reaches it, and the next request replaces
+  the earlier token by the kept-token rule. Changed on 2026-12-09 by the
+  review of Milestone 45: the earlier token that does not open.
+- A loop of the API revokes each scoped token that is retired, or whose turn
+  has a revocation, an end or a passed expiry, or no longer exists. A kept
+  token of a running turn stays until its turn stops. The loop runs every 5
+  seconds, takes up to 20 rows with a claim of 1 minute, and calls GitHub
+  outside the transaction. It deletes a token's row when it settles the
+  token. GitHub's 204 or 404 settles the token. Each other answer is retried
+  after 5 seconds, then after twice the last delay, up to 5 minutes, with a
+  warning. A due token past GitHub's expiry is settled with no call, and the
+  loop logs an error with a fixed text only when an earlier revoke failed. A
+  due token with no expiry is settled 8 hours after its creation, always with
+  an error with a fixed text. Reason: the rule of Milestone 45, and GitHub's
+  user tokens live 8 hours.
+- My call of 2026-12-09: the revoke loop delays each seal that it cannot
+  open, for example when its key is missing from this replica's key ring, or
+  when the row was copied to another row or turn. It logs a warning with a
+  fixed text, adds 1 to the attempts, and uses the same backoff as a failed
+  revoke. It deletes such a row at the token's expiry, with the error of an
+  earlier failed try, or 8 hours after its creation when GitHub gave no
+  expiry, always with its error. Reason: another replica may hold the key,
+  so that replica can still revoke the token.
+- No page gets a status line for Milestone 45. This change builds the
+  behaviour of 473 A and 474 C. The check of GitHub's answers, which Cal's
+  answer 1790 D moved to Milestone 17, states no behaviour. The status lines that link Milestone 11 stay.
+
+**Calls from the credit holds (Milestone 46)**
+
+My calls of 2026-12-08, under rule 185: no hold or Mokly credit turn is on
+`origin/main`. Cal can reverse each one. The findings of the parallel test and
+the design notes are in `.context/m46/`.
+
+- The start hook gets the request ID, the turn token's claims, the route and
+  the body itself, not typed fields for the model and `max_tokens`. The end
+  hook gets the request ID, the status of the answer, and whether a usage
+  record follows, and each usage record carries its request ID. Reason: a
+  sound largest cost needs more price inputs than the model and `max_tokens`
+  (fast mode, US-only inference, cache writes, images and documents), and
+  agent-runner already decided for raw usage that the backend owns the price
+  inputs. This replaces the shape that the first TODO of this milestone
+  named, which only an unmerged branch held.
+- The largest cost is the list price of the body's model for `max_tokens` of
+  output and for each input token at the highest input price of the model
+  (the 1-hour cache write), with fast mode and US-only inference when the
+  body asks for them, and the highest price of the Claude models for an
+  unknown model. The input is the body's bytes without the whitespace
+  between its JSON values and without the inline data of its images, plus
+  5,000 tokens for each image and 10,000 tokens for each request (the
+  whitespace rule from the check of review 1900). Reason: each token of text
+  takes at least one byte, and no model reads the whitespace between values,
+  so padding cannot hold every credit of a workspace; a real
+  screenshot has about 100 times more bytes than tokens, while a crafted
+  small image can have more tokens than bytes, so neither side of an image
+  follows its bytes; the allowance covers the provider's prompts of tool use.
+- On Mokly credits the start hook refuses (403 `request_refused`) a request
+  whose cost the body does not bound: a PDF, a document from a URL or a
+  file, a `container_upload`, a tool type of the provider other than bash,
+  text editor, computer, memory and tool search, an MCP server, a container,
+  and a body that is not a readable Claude message request. Reason: the
+  provider adds input or fees outside the body, so a crafted request with a
+  small hold would bring back the unbounded cost of finding 1600. A session
+  whose conversation contains such an input, such as a PDF that Claude's Read
+  tool sent, can go on with a personal or a workspace login. Review 1902
+  found that cost, and `plans/follow-ups/pdf-reads-end-mokly-credit-sessions.md`
+  asked Cal whether a hold of the model's whole context replaces the refusal
+  before Mokly credits are turned on; the next call replaced this one and
+  deleted that item. Left out: a hold of the model's whole
+  context, because its size is not known for every model, and a hold of 1
+  million tokens would take a whole trial credit for one request.
+- Replaced on 2026-12-09 (reviews 1902 and 1905, option H of each check):
+  the input of the largest cost is at most the context of the body's model,
+  from the provider's models overview of 2026-12-09 (1 million tokens, and
+  200,000 for Claude Opus 4.5 and Claude Haiku 4.5; the largest context for
+  an unknown model). An input whose tokens the body does not bound, a PDF, a
+  document from a URL or a file, a block type that the reader does not name
+  or a content object, makes the input the whole context, in place of 403.
+  The start hook still refuses a request that starts paid work at the
+  provider (a provider tool, an MCP server, a container, a
+  `container_upload`, and a context edit other than the two clearing edits),
+  a body above 32 MiB, and a body with a top-level field or a message field
+  that the reader does not name. Reason: the provider refuses an input above
+  the context, so the context bounds the tokens of every input, and a session
+  with a PDF in its conversation goes on; the old reasons fail, because the
+  context of each model is now known, and a body of about 1 MB already held
+  more than a whole context. An unknown top-level field, such as `thread` or
+  `fallbacks`, can make the provider bill a history that the body does not
+  hold or a second model, so it refuses; three recorded runs of Claude Code
+  2.1.318 send no field that the reader does not name. The decision of the
+  rule in the review's round 2 was a design call, not a question, because the
+  decision test of the shared skills at `47be22c` names an agent's design
+  call on the branch no user choice.
+- Spent credits refuse each request of the turn with 403
+  `request_refused`, and the API stops the turn (Milestone 11). When the
+  payer's other holds leave no credit, the request gets 429
+  `request_busy`, which Claude Code retries with its backoff, and the turn
+  goes on. Reason: a held credit comes back when its request ends, and a
+  stop there would end turns that still have credits. A store failure gets
+  503 `request_check_unavailable`.
+- The start hook, not the revocation store, refuses the requests of a turn
+  on spent credits, its Git and `count_tokens` requests included (review
+  1606). The revocation store checks only the turn row. Reason: one place
+  holds the Mokly credit policy, the hold reads the credits in its own
+  transaction, and the revocation store keeps its agent-runner contract.
+  The refusal changes from 401 `turn_token_invalid` to 403
+  `request_refused`.
+- A new table `agent_credit_holds` keys each hold by the request ID and
+  names the workspace, the payer, the turn, whether the hold takes the trial
+  credit, the amount, the start and the expiry. A Team hold takes the
+  workspace's pool and overage room, and a Free hold the payer's trial credit
+  in each Free workspace. The hold transaction locks the workspace row, and
+  on Free the trial row, as a charge does, and the store retries its
+  serialization conflicts. A hold keeps no foreign key to the turn, so a
+  project delete keeps it. Reason: the record of a late answer must still
+  find its payer.
+- A hold keeps the whole largest cost of its request, and a request starts
+  only while the payer's other holds leave a credit. Reason: review 1900
+  found that a hold of only the credits that are left gives room back when
+  another hold ends early, so a second request could start past the
+  credits; with whole holds, an end or a charge never raises the sum of the
+  holds, so the requests that run at once pass the credits by less than one
+  request in any order. Option E of its check, chosen over C, a marker on
+  each capped hold, because E needs no extra column and keeps each hold
+  equal to its request's largest cost. Cost: while one request whose largest
+  cost passes the credits runs, the payer's other requests wait.
+- The reader of the body counts as it parses and keeps no list of blocks, so
+  its memory depends on the nesting depth of the body (review 1901).
+- Replaced on 2026-12-09 (review 1906, option F of its check): one read keeps
+  the nesting depth of the body and one copy of its longest string or key
+  with an escape, which `serde_json` decodes, and the start hook refuses a
+  body above 32 MiB before it reads it, so one read takes at most about twice
+  32 MiB. Reason: the old bound left out the copy and the stack of skipped
+  values; the provider takes no body above 32 MB, so the limit refuses no
+  request that it takes. A byte scanner, the check's wider fix, is not
+  planned: with the limit, a read takes less than the body buffer of up to
+  100 MB that the gateway already keeps.
+- `mkc-billing` takes `stats_alloc` as a test dependency for the heap test of
+  the reader. The record:
+  - **Dependency:** `stats_alloc` 0.1.10, a crate, as a dev-dependency.
+  - **Need:** a count of the bytes that one read allocates. The standard
+    library has no such count, and `mkc-mokly-contract` already uses this
+    crate for the same test.
+  - **Candidates:** none, because the dependency is already in the lock.
+  - **Signals:** last release and last commit 2022-03-30, one owner, about
+    22.7 million downloads and 179 dependents, not archived, no RustSec
+    advisory. The stronger reason for a crate with no release in two years:
+    its job is small and stable (it wraps the system allocator and counts),
+    the workspace already uses it the same way, and it is only in test
+    builds.
+  - **Brings:** none. `crate-growth.sh` of the shared skills at `47be22c`
+    counts no change in the build graph of any crate of the workspace, 0 of
+    51, because a dev-dependency is in no build graph.
+  - **Artifact needs:** none.
+  - **Licence:** MIT, as its manifest declares; it is in test builds only, so
+    no notice is needed.
+  - **Consumers inherit:** none.
+- The request hooks of agent-runner pull request #29 add `uuid` to
+  `runner-sidecar`. The record:
+  - **Dependency:** `uuid` 1.29.3, a crate, with no default features and
+    `v4`.
+  - **Need:** a random ID for each request of the gateway. The standard
+    library has no UUID, and 16 crates of the Mokly workspace already use
+    `uuid` at the same version.
+  - **Candidates:** none, because the dependency is already in the Mokly
+    lock at the same version.
+  - **Signals:** maintained by the `uuid-rs` organisation; the version is the
+    one that the Mokly workspace already locks.
+  - **Brings:** `crate-growth.sh` at `47be22c`: in agent-runner, the build
+    graph of `runner-sidecar` grows from 163 to 164 packages, `uuid` 1.29.3,
+    and the other 10 crates are unchanged; in Mokly, the pin move changes no
+    build graph, 0 of 51 crates, because `mkc-api` already builds `uuid`.
+    No native library.
+  - **Artifact needs:** none.
+  - **Licence:** Apache-2.0 or MIT, already in the build.
+  - **Consumers inherit:** none.
+- A hold stops counting 2 hours after its request starts. Its row stays one
+  more day, so that a late record still finds its payer, and each new hold of
+  the workspace prunes the older rows. Reason: 2 hours covers the longest
+  answer, and an API pod that is killed with answers in flight loses their
+  records (`plans/follow-ups/api-pod-stop-cuts-model-answers.md`).
+- Each usage record charges the payer of its request's hold and deletes the
+  hold in the same transaction. A record with no hold charges the turn's
+  payer, as before. The end hook deletes the hold only when no usage record
+  follows. Each replica keeps the IDs of its held requests in memory, so the
+  end of a request with no hold makes no database call.
+- The gateway gets the hooks only when it holds a Mokly key. Reason: no
+  other turn takes a hold, and each hook call is a task of the gateway.
 
 **Calls from the session sandbox (Milestone 9)**
 
@@ -4088,10 +4454,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
       the line of each `sandbox` event of the log from its `cause`, with the
       words of `agent-sessions-sandbox.md`.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
-      link of a 200 answer, the sign-in notice for `github-sign-in-required`,
-      and a line for `pull-request-no-commits`, `start-branch-missing` and
-      `permission-denied`, which GitHub's refusal of the member gives
-      (design call 1500 F).
+      link of a 201 or a 200 answer; for each refusal, the cause above the
+      branch line by the Write failure rule, with the words of
+      `viewer-chrome-agent.md` and the shared copy of the other reasons; the
+      sign-in link for `github-sign-in-required`; and no Open pull request
+      while the API cannot use the reader's GitHub token (design call 1500 F
+      and the calls from the mockups of Milestone 47).
 
 ## Milestone 14: Publish to the branch
 
@@ -4109,7 +4477,7 @@ Moved to "Later work" on 2026-12-04 by decision 180: v1 runs Claude only.
 
 ## Milestone 17: Live proof
 
-Depends on: 13, 20, 32, 33, 34
+Depends on: 13, 20, 32, 33, 34, 45
 
 The live proof also needs the first live cloud build of
 `plans/follow-ups/cloud-builds-never-ran-live.md`. It also closes the
@@ -4135,6 +4503,18 @@ gone through the gateway with a real login yet.
       an own login does not.
 - [ ] Measure the cost of a typical session for decision 17, and save the
       numbers under `.context/agents-panel/`.
+- [ ] Check the three facts of decision 474 C end to end on `main-preview`:
+      the lifetime of a scoped token (GitHub's `expires_at`, and whether
+      the token works until then), whether its revoke at turn end leaves the
+      member's user token working, and whether a refresh of the user token
+      ends the scoped token of a running turn. The Git credential route
+      already makes a new scoped token at the next Git request after a
+      refresh of the user token, or 1 minute before `expires_at`. If the
+      revoke ends the user token, or a refresh ends a running turn's token
+      in a way that the next Git request does not cover, ask Cal: option E
+      of item 474, an installation token for each turn, reverses part of
+      decision 180. Cal's answer 1790 D of 2026-12-09 moved this check here
+      from Milestone 45.
 
 ## Milestone 18: Usage sink in the agent-runner repository
 
@@ -4795,27 +5175,33 @@ GitHub cannot scope a token to one branch, so during the turn a copied
 token can push to each branch of the repository that the member can push
 to.
 
-- [ ] State 473 A and 474 C in the section "Agent Branches" of
+- [x] State 473 A and 474 C in the section "Agent Branches" of
       `docs/protocol/cloud/github-app-requests.md`, and in each other page
       that describes the Git credential route, with a status line that
       links this milestone. Say that work outside the repository of the
       branch, such as a private Git dependency from another repository,
       gets no token, and that branch protection of the default branch is
-      the guard against a push to it.
-- [ ] Test the three facts against a real GitHub App, with the client
-      secret of a test App that Cal grants. If a refresh of the user token
-      ends a scoped token, and a new scoped token at the next Git request
-      does not cover it, ask Cal: option E of item 474, an installation
-      token for each turn, reverses part of decision 180.
-- [ ] Give each turn a scoped token at its first Git request, keep it for
+      the guard against a push to it. No page got the status line, because
+      this branch also builds the behaviour (the calls from Milestone 45).
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+- Cal's answer 1790 D of 2026-12-09 moved the TODO that tests the three
+  facts against a real GitHub App to the live proof of Milestone 17, so this
+  milestone keeps no spike.
+- [x] Give each turn a scoped token at its first Git request, keep it for
       the turn, and revoke it when the turn ends. A failed revoke is
       retried and logged, and the token then lives to its own expiry.
       Whether the Mokly login store or the Git route of agent-runner makes
       the token is a design call. A change in agent-runner needs its own
-      pull request there and a new pin.
-- [ ] Test that no sandbox receives a user token, that the Git credential
+      pull request there and a new pin. The API makes the token in a Git
+      credential route of its own, so agent-runner does not change.
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+- [x] Test that no sandbox receives a user token, that the Git credential
       route answers only the scoped token of a running turn, and that the
       end of a turn revokes it.
+      Branch: `calummoore/agents-panel-m45-github-token-for-each-4bq8`.
+
+The briefs, the reports, the check logs, the test evidence and the spike
+procedure are in `.context/agents-panel/m45/`.
 
 ## Milestone 46: Hold the cost of each request on Mokly credits
 
@@ -4834,37 +5220,54 @@ forwards it. Mokly credits stay off until this milestone is complete, because
 no plan work reaches `main` before the plan's pull request, and both stable
 overlays keep `moklyCredits.enabled` false.
 
-- [ ] Give `runner-sidecar` a request-start hook and a request-end hook for
+- [x] Give `runner-sidecar` a request-start hook and a request-end hook for
       a backend, in a pull request in `Firna-AI/agent-runner`, and move the
-      pin to its merge. The start hook sees the turn token's claims, the
-      route, the body's model and `max_tokens`, and the body's size, and it
-      can refuse the request. The end hook sees the status of the answer.
-      A request that the start hook refused gives no end call.
-- [ ] Hold the largest cost of each metered request of a turn on Mokly
+      pin to its merge. The start hook sees the request ID, the turn token's
+      claims, the route and the body, and it can refuse the request. The end
+      hook sees the status of the answer and whether a usage record follows,
+      and each usage record carries its request ID. A request that the start
+      hook refused gives no end call. Merged as
+      [PR #29](https://github.com/Firna-AI/agent-runner/pull/29),
+      `ee58a2d`, on 2026-12-08, and CI on agent-runner `main` passed. Branch
+      (agent-runner): `calummoore/m46-runner-sidecar-request-hooks-mni3`.
+      Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
+- [x] Hold the largest cost of each metered request of a turn on Mokly
       credits for its payer, in Postgres, before the gateway forwards it.
       The largest cost is the list price of the body's model for its input
-      and for `max_tokens` of output. A hold takes at most the credits that
-      are left, so the payer keeps the last credits, and only one request at
-      a time can run past them. Refuse the request when no credits are left
-      after the payer's other holds. The end hook ends a hold of a failed
-      answer, and the usage record ends the hold of a 2xx answer. An expiry
-      ends the hold of a lost record. The Git route and `count_tokens` take
-      no hold.
-- [ ] Charge each answer to the payer that its hold names, so that a
+      and for `max_tokens` of output. A hold keeps the whole largest cost,
+      and a request starts only while the payer's other holds leave a credit,
+      so the payer can use the last credits, and the requests that run at
+      once pass them by less than one request. Refuse the request when no
+      credits are left after the payer's other holds. The end hook ends a
+      hold of a failed answer, and the usage record ends the hold of a 2xx
+      answer. An expiry ends the hold of a lost record. The Git route and
+      `count_tokens` take no hold. Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
+- [x] Charge each answer to the payer that its hold names, so that a
       project delete during the answer still charges it. Keep the refusal
-      of each request of a turn whose Mokly credits are spent, its Git
-      requests and `count_tokens` included, as `model-gateway.md`
-      "Metering" states (review 1606). Whether the start hook or the
-      revocation store refuses them is a design call of this milestone.
-- [ ] Tests: parallel requests of one payer never pass the credits that are
+      of each request of a turn whose Mokly credits are spent,
+      `count_tokens` included, as `model-gateway.md` "Metering" states
+      (review 1606). Whether the start hook or the revocation store refuses
+      them is a design call of this milestone. The API's Git credential
+      route refuses a spent turn's Git requests itself, with the shared
+      credits rule. So the hold work must keep that route in step. Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
+- [x] Tests: parallel requests of one payer never pass the credits that are
       left by more than one request, a failed answer ends its hold, and an
-      answer that ends after its project was deleted is charged.
-- [ ] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
-      that link this milestone.
+      answer that ends after its project was deleted is charged. Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
+- [x] Narrow the status lines of `agent-usage.md` and `model-gateway.md`
+      that link this milestone. Branch:
+      `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`.
 
 If no agent-runner release can come in time, the fallback is option E of the
 finding: a Mokly layer around the gateway router reads the body and holds the
 largest cost itself.
+
+My calls of 2026-12-08 for this milestone are in the design, under "Calls
+from the credit holds". The brief, the ledger and the test evidence are in
+`.context/m46/`.
 
 ## Milestone 47: Mockups of the answers of Open pull request
 
@@ -4875,15 +5278,50 @@ Depends on: 34
 Design call 1500 F gives Open pull request three refusals of its own and a
 200 answer for an open pull request. No drawing shows them yet.
 
-- [ ] Draw the branch line of the Agent tab after each answer: the link
+- [x] Draw the branch line of the Agent tab after each answer: the link
       after a 200 answer, the sign-in notice after
       `github-sign-in-required`, and a line after `pull-request-no-commits`,
       after `start-branch-missing` and after `permission-denied` for
-      GitHub's refusal of the member, on desktop and on a phone.
-- [ ] State the words in `viewer-chrome-agent.md`, and check them against
-      `product-copy.md`.
-- [ ] Update the design and the TODOs of this plan for each problem that the
-      mockups show.
+      GitHub's refusal of the member, on desktop and on a phone. The
+      `agent/pull-request` drawing serves the 201 and the 200 answer. Its four
+      variants and the `failed` screen draw each refusal by the Write failure
+      rule, and the sign-in refusal as a link above the branch line, as the
+      review of 2026-12-09 asked. Branch:
+      `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+- [x] State the words in `viewer-chrome-agent.md`, and check them against
+      `product-copy.md`. Branch: `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+- [x] Update the design and the TODOs of this plan for each problem that the
+      mockups show. The calls from the mockups of Milestone 47 give them, and
+      the Milestone 13 TODO of the answers now names the line under the
+      branch line. Branch: `calummoore/agents-panel-m47-open-pull-request-xn9g`.
+
+The prompts, the check logs and the screenshots are in
+`.context/agents-panel/m47/`.
+
+## Milestone 48: Agent tab problems found by the review of Milestone 47
+
+Tags: mockup
+
+Depends on: none
+
+The review of Milestone 47 on 2026-12-09 found these problems in the Agent
+tab's drawings outside its scope. None of them is on `origin/main`.
+
+- [ ] Give the sign-in notice ("Sign in with GitHub again to send a
+      message") and the no-login notice ("Connect Claude to send a message")
+      titles that do not repeat their buttons, as `product-copy.md` asks.
+- [ ] Draw Open pull request while its request runs, with the working word
+      and the spinner of the Write in progress rule of `folio-chrome.md`.
+- [ ] Show the start branch's whole name on a phone. The branch line
+      shortens it and gives the whole name only as a tooltip, which a phone
+      does not show.
+- [ ] Draw the refusal at the workspace's limit (`LimitNotice`) by the Write
+      failure rule, as an alert with Details and the request reference.
+- [ ] Draw the New branch dialog with the sign-in notice, which
+      `viewer-chrome-agent.md` gives it.
+- [ ] Say and draw where a member who does not start the shown session reads
+      the sign-in notice. That member's composer place says "{starter} runs
+      this session.".
 
 ## Milestone 22: Verification, commit, review, and pull request
 
@@ -4986,6 +5424,25 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `read-cleanup-guard-has-no-probe-case.md`,
   `billing-test-reads-built-by-hand.md` and
   `read-billing-comment-omits-agent-pool.md`.
+- From the review of Milestone 45: `scoped-token-revoke-claim-ends-mid-pass.md`
+  (1703, after the merge); five blocked wider fixes that change shared
+  skills and wait for Cal: `pending-work-rows-cascade-with-parent.md` (1701,
+  item 1757), `composed-workers-tested-through-copies.md` (1702, item 1758),
+  `claims-shorter-than-outside-work.md` (1703),
+  `option-fields-in-place-of-an-enum.md` (1706) and
+  `replaced-choices-stay-in-live-plan-text.md` (1755, 1779, 1781 and 1782,
+  item 1783); and one problem outside its scope:
+  `github-double-refuses-turn-token-calls.md`. Round 2 added two items after
+  the merge: `api-worker-loops-keep-their-own-cycle.md` (the rest of the
+  split fix of 1759) and `secret-key-loss-effects-not-in-runbook.md` (the
+  wider fix of 1780).
+- From the review of Milestone 46: `running-holds-leave-their-credits.md`
+  (1907) and `workspace-delete-drops-running-holds.md` (1911), two security
+  items that wait for Cal and must land before Mokly credits are turned on;
+  `charge-keeps-its-own-credit-sources.md`, the split wider fix C of 1909;
+  and two problems outside its scope, `claude-web-tools-stay-on-in-turns.md`
+  and `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays
+  in `agent-runner-doc-links-at-older-pin.md`.
 
 ## Post-merge follow-up (non-blocking)
 

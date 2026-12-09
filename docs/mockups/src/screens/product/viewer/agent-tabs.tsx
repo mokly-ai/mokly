@@ -176,10 +176,12 @@ export function SessionTabs({
 
 /**
  * What the branch line offers at its end: nothing before the branch is on
- * GitHub or to a reader who cannot add a session, Open pull request, or the
- * link to the pull request once it is open.
+ * GitHub, to a reader who cannot add a session, or while Mokly cannot use
+ * the reader's GitHub token; Open pull request; Open pull request reading
+ * Try again after a refusal that the same press can pass; or the link to
+ * the pull request once it is open.
  */
-export type PullRequestOffer = "none" | "offered" | "opened";
+export type PullRequestOffer = "none" | "offered" | "retry" | "opened";
 
 /**
  * The branch line under the tab row: the start branch, then the commits of
@@ -203,10 +205,14 @@ export function BranchLine({
       </span>
       <span className="fo-agent-branch-end">
         <span>{agentCopy.commits(commits)}</span>
-        {pullRequest === "offered" && (
+        {(pullRequest === "offered" || pullRequest === "retry") && (
           <Action
             instance="agent-open-pull-request"
-            label={agentCopy.openPullRequest}
+            label={
+              pullRequest === "retry"
+                ? agentCopy.openPullRequestAgain
+                : agentCopy.openPullRequest
+            }
             tone="secondary"
             size="sm"
             singleLine

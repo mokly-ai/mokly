@@ -4,6 +4,7 @@ use std::result;
 
 use internal_error::ErrorContract;
 
+use crate::agent_credit_holds::AgentCreditHolds;
 use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
 use crate::agent_sandbox_intervals::AgentSandboxIntervals;
@@ -48,6 +49,7 @@ use crate::publication::Publications;
 use crate::publication_event::PublicationEvents;
 use crate::publication_screens::PublicationScreens;
 use crate::rate_limit::RateLimits;
+use crate::scoped_tokens::ScopedTokens;
 use crate::session::Sessions;
 use crate::start_branch::StartBranches;
 use crate::token::Tokens;
@@ -103,8 +105,10 @@ pub trait Queries:
     + AgentSandboxJobs
     + AgentSandboxIntervals
     + AgentUsageQueries
+    + AgentCreditHolds
     + AgentOverageDelivery
     + AgentTurns
+    + ScopedTokens
     + AgentLogins
     + StartBranches
 {

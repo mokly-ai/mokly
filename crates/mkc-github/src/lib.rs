@@ -14,6 +14,7 @@ mod identity;
 mod pull_requests;
 mod repositories;
 mod response;
+mod user_tokens;
 
 #[cfg(test)]
 #[path = "_tests_/mod.rs"]

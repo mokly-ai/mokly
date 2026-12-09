@@ -3,7 +3,6 @@ import type { Viewport } from "@mokly/mokly";
 import { members } from "../../../fixtures/product";
 
 import { namedReader } from "./account-trigger";
-import { FinishedPanel } from "./agent-branch-panel";
 import { AgentPage, readBranch } from "./agent-page";
 import {
   DraftTabPanel,
@@ -17,9 +16,10 @@ import { agentPath } from "./agent-tabs";
 
 /**
  * The drawings of the sessions of Cal's agent branch beside the canonical
- * one: a draft tab and its clip's popover, the session history, the opened
- * pull request, stopped turns, another member's session and a reviewer's
- * tab. Each is one screen component that renders in both viewports.
+ * one: a draft tab and its clip's popover, the session history, stopped
+ * turns, another member's session and a reviewer's tab. Each is one screen
+ * component that renders in both viewports. `agent-pull-request-screens.tsx`
+ * draws the answers of Open pull request.
  */
 
 /** The drawing of a draft tab, and the drawing of its clip's popover. */
@@ -76,25 +76,6 @@ export function AgentHistoryScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={screen}
       panel={<HistoryPanel viewport={viewport} screen={screen} />}
-      edited
-    />
-  );
-}
-
-/** Open pull request opened the branch's pull request, which the line links. */
-export function AgentPullRequestScreen({ viewport }: { viewport: Viewport }) {
-  const screen = agentPath + "/pull-request";
-  return (
-    <AgentPage
-      viewport={viewport}
-      screen={screen}
-      panel={
-        <FinishedPanel
-          viewport={viewport}
-          screen={screen}
-          pullRequest="opened"
-        />
-      }
       edited
     />
   );

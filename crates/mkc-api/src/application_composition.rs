@@ -163,6 +163,7 @@ impl ConfiguredApplicationFactory {
                 runtime.clone(),
                 &settings.api_origin,
                 settings.github.as_ref(),
+                integration.user_tokens,
                 MoklyCredits {
                     key: mokly_key,
                     entitlements: billing.entitlements.clone(),

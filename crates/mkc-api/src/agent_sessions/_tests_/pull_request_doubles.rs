@@ -153,6 +153,7 @@ impl GitHubProviderFactory for DoubleProviders {
             checks: Arc::new(Unimock::new(())),
             tokens: Arc::new(Unimock::new(())),
             verifier: Arc::new(Unimock::new(())),
+            user_tokens: Arc::new(Unimock::new(())),
         })
     }
 }

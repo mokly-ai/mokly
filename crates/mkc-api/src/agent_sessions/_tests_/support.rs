@@ -33,7 +33,8 @@ use super::seed::seed;
 use super::settings::{TitleSetup, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
-pub(super) const NOW: &str = "2026-12-03T12:00:00Z";
+/// The fixed time of the fixture API's clock.
+pub(crate) const NOW: &str = "2026-12-03T12:00:00Z";
 
 #[derive(Clone, Copy)]
 pub(crate) enum Reader {
@@ -123,35 +124,6 @@ impl Fixture {
             false,
             titles,
             MoklyKey::Off,
-        )
-    }
-
-    pub(crate) fn with_agent_logins(
-        secret_keys: Vec<SecretKey>,
-        http_loopback: bool,
-    ) -> Option<Self> {
-        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
-        Self::build(
-            factory(runtime),
-            None,
-            secret_keys,
-            http_loopback,
-            TitleSetup::off(),
-            MoklyKey::Off,
-        )
-    }
-
-    /// An API with the login keys `secret_keys` and `mokly_key` as its
-    /// `MKC_ANTHROPIC_API_KEY` setting.
-    pub(crate) fn with_mokly_key(secret_keys: Vec<SecretKey>, mokly_key: MoklyKey) -> Option<Self> {
-        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
-        Self::build(
-            factory(runtime),
-            None,
-            secret_keys,
-            false,
-            TitleSetup::off(),
-            mokly_key,
         )
     }
 

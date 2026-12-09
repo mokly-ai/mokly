@@ -29,6 +29,7 @@
 - **Previous examples:** The leak paragraph of `docs/ops/mokly-keys.md` and the revocation of "Session Title Key", which each give the fast path for one key only.
 - **Related:**
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: a shared cause. A dropped key of the key list leaves GitHub grants that read as usable, so B's line for the key list must name that effect.
+  - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: the same section of `docs/ops/secrets.md`. Its option A gives each use of the key list its effect when its key is gone, so B's line for the key list can link that list instead of repeating it. Neither item waits for the other.
   - `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: its option D edits the same rotation steps of the key list (`docs/ops/secrets.md:440-453`).
   - `plans/follow-ups/desktop-certificate-rotation-revokes-shipped-apps.md`: options that conflict. Its option B adds a step for a leaked `CSC_LINK` certificate, and a revocation of that certificate stops every shipped macOS app, not only until a rollout ends. B here must keep that case apart.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: it splits `docs/ops/secrets.md`, so B's rule gives that split more anchors to move.

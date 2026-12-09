@@ -44,8 +44,12 @@ the resulting short-lived user token. Use only an email whose `primary` and
 verification evidence. Missing proof returns `github-email-unverified`.
 Normalize with the same email validation as magic links.
 
-Mokly keeps the user token for the agent turns of that user, as
-[GitHub App requests](./github-app-requests.md#agent-branches) says:
+Mokly keeps the user token for two uses. It makes the GitHub token of each
+agent turn of that user from it, as
+[GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+says. It also opens a pull request with it, as
+[Open pull request](./github-app-requests.md#open-pull-request) says. The
+rules of the kept token:
 
 - GitHub sign-in and `POST /v1/github/connection` keep the user token, its
   refresh token and its expiry, encrypted. The installation flow keeps no
@@ -57,7 +61,7 @@ Mokly keeps the user token for the agent turns of that user, as
 - Otherwise the sign-in or the connection succeeds and keeps no token.
 - A later sign-in or connection that keeps a token replaces the earlier
   token.
-- Mokly refreshes the user token before a turn uses it.
+- Mokly refreshes an expiring user token before each use.
 - Mokly renews a kept token before its refresh token expires, also when no
   turn uses the token.
 - When GitHub refuses to refresh a kept token, Mokly can no longer use the
@@ -66,8 +70,8 @@ Mokly keeps the user token for the agent turns of that user, as
 - Mokly discards every other provider credential after the callback.
 
 Decision: Mokly keeps the user token, rather than discarding it after the
-callback, because `git` and `gh` in an agent turn push with the token of the
-turn's starter.
+callback, because `git` and `gh` in an agent turn push with a token that
+Mokly makes from the user token of the turn's starter.
 
 ## Identity And Session Transaction
 

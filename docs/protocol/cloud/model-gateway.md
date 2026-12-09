@@ -1,18 +1,18 @@
 # Model Gateway
 
-Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn. No request waits for a hold yet. The [hold milestone](../../../plans/agents-panel.md#milestone-46-hold-the-cost-of-each-request-on-mokly-credits) makes the gateway forward a request on Mokly credits only after Mokly holds its largest cost, and charges each answer to the payer of its hold.
+Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
 
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the
 API serves. The agent-runner
-[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md)
+[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md)
 page owns the turn credential, the format of the turn token, the checks of
 each request and the gateway routes. Its
-[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md)
+[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md)
 page owns the refresh of logins, turn revocation and the guarantees of a
 store, and its
-[model usage](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/model-usage.md)
+[model usage](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/model-usage.md)
 page owns the usage records: the token counts, the provider's raw usage, and
 the read of an answer that the agent leaves. This page holds only Mokly's
 rules.
@@ -20,10 +20,12 @@ rules.
 [Agent usage](./agent-usage.md) what the gateway meters.
 
 No login enters a Mokly sandbox. The gateway adds the login to each model
-request, and the sandbox holds only a turn token, which works only on the
-gateway routes and only while its turn runs. Decision: a token for each turn,
-rather than a login in the sandbox for the whole session, or a token for each
-session, which would also work in later turns.
+request, and the sandbox holds a turn token instead. The turn token works only
+under `/gateway`, on the gateway routes and on Mokly's own
+[Git credential route](#github-logins). It works only while its turn runs.
+Decision: a token for each turn, rather than a login in the sandbox for the
+whole session, or a token for each session, which would also work in later
+turns.
 
 ## Where Logins Live
 
@@ -32,7 +34,7 @@ session, which would also work in later turns.
 - The gateway reads Mokly's own API key from the secret store of the API's
   environment. Every API replica reads the same key.
 - Its login store and its revocation store keep each
-  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md#guarantees-of-a-store)
+  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
 
 ## Subscription Tokens
@@ -48,7 +50,7 @@ session, which would also work in later turns.
 
 - The gateway reports to Mokly each refusal of a personal or a workspace
   login that lasts until the owner of the login acts, as agent-runner's
-  [login refusals](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/sidecar-stores.md#login-refusals)
+  [login refusals](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/sidecar-stores.md#login-refusals)
   define.
 - Such a refusal is a 401 to a model request with an API key, the key of an
   own endpoint, or a subscription token.
@@ -75,10 +77,17 @@ session, which would also work in later turns.
 
 - The login store also holds a GitHub login for each member's kept token, as
   [GitHub sign-in](./github-sign-in.md#web-flow) keeps it.
-- The gateway's Git route answers a turn with its starter's token, as the
+- A turn token names no GitHub login. So the gateway's Git route, which the
   agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
-  say.
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#github-credentials)
+  define, answers no token to a turn.
+- A turn's Git requests go to Mokly's own Git credential route. It answers
+  the GitHub token of the turn, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. Mokly makes that token from a fresh user token that it takes from the
+  gateway, as for
+  [Open pull request](./github-app-requests.md#open-pull-request). So the
+  gateway stays the one place that refreshes a kept token.
 - The login store names each kept token for renewal before its refresh token
   can expire.
 - When GitHub refuses to refresh a token, the gateway reports the refusal.
@@ -88,7 +97,7 @@ session, which would also work in later turns.
 
 - The API signs one turn token for each turn with an Ed25519 key, in the
   format of the agent-runner
-  [turn token](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#the-turn-token).
+  [turn token](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/credential-sidecar.md#the-turn-token).
 - A turn token expires a little after the 2-hour cap of a turn, which
   [Agent sessions](./agent-sessions.md#turns) gives, so a turn never outlives
   its token.
@@ -100,11 +109,11 @@ session, which would also work in later turns.
 - A turn token names the login of its turn. The gateway refuses each model
   request of a turn whose login was replaced or removed, so the turn ends at
   that request, as [Agent logins](./agent-logins.md#login-order) says.
-- When the turn's starter has a usable GitHub token, the turn token names it,
-  and the turn credential carries the gateway's Git credential route. So `git`
-  and `gh` get the GitHub token of the turn's starter while that turn runs,
-  as [GitHub App requests](./github-app-requests.md#agent-branches) says.
-  When the Mokly credits of the turn are spent, they get no token, as
+- When Mokly holds a usable GitHub user token of the turn's starter, the turn
+  credential carries Mokly's Git credential route. So `git` and `gh` get the
+  GitHub token of the turn while that turn runs, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. When the Mokly credits of the turn are spent, they get no token, as
   [Metering](#metering) says.
 
 ## Services
@@ -120,7 +129,7 @@ session, which would also work in later turns.
 - The usage sink names the logins that it meters: Mokly's own keys. For those
   logins only, the gateway reads an answer of a metered route to its end,
   also when the agent leaves it, for example after a Stop, as
-  [answers that the agent leaves](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/model-usage.md#answers-that-the-agent-leaves)
+  [answers that the agent leaves](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/model-usage.md#answers-that-the-agent-leaves)
   says. For every other login, it cancels the upstream request at once. So a
   stopped turn on Mokly credits pays for the rest of its current answer, and
   a stopped turn on a personal or a workspace login pays for nothing more.
@@ -129,9 +138,15 @@ session, which would also work in later turns.
   the account of a member or a workspace pays for no answer that nobody
   reads.
 - When the Mokly credits of a turn are spent, the gateway refuses each further
-  request of the turn, its Git credential requests included, and the API stops
-  the turn. [Agent usage](./agent-usage.md#spent-pools) defines when the
-  credits are spent.
-- The gateway forwards a model request of a turn on Mokly credits only after
-  Mokly holds the largest cost of the request, as
-  [Agent usage](./agent-usage.md#spent-pools) says.
+  request of the turn, and the API stops the turn.
+  [Agent usage](./agent-usage.md#spent-pools) defines when the credits are
+  spent.
+- The API's Git credential route refuses each Git request of such a turn by
+  the same rule and with the same answer, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
+- The API gives the gateway the
+  [request hooks](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/request-hooks.md)
+  of agent-runner. With them, the gateway forwards a model request of a turn
+  on Mokly credits only after Mokly holds the largest cost of the request, as
+  [Agent credit holds](./agent-credit-holds.md) says.

@@ -20,5 +20,6 @@
 - **Left out:** Deleting the items, because their work is still open.
 - **Wider fix:** None, because the `git-commit` skill's rule on removals and renames already asks for these updates.
 - **Previous examples:** Review finding 202 of the same branch fixed twelve items that named a deleted item.
+- **Related:** `plans/follow-ups/replaced-choices-stay-in-live-plan-text.md`: the same class. The Settings fact here is an earlier case of a live passage that kept a replaced choice, and its option C asks for a search by subject and old choice that would have found it. Neither item waits for the other.
 - **Recommendation:** A. Each correction is one sentence.
 - **Action:** fix after merge, apply A, because the stale parts are outside the diff of the branch.

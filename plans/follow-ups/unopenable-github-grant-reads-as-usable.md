@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the check of finding 1262 of the review of the branch `calummoore/agents-panel-m32-github-access-in-57bn`, a new problem inside its scope.
-- **Location:** `crates/mkc-store-pg/src/github_token.rs:59-67`, `usable_github_token`. `crates/mkc-api/src/model_gateway/github_logins.rs:83-88`, the read that fails. Callers of the usable read: `crates/mkc-api/src/platform/service.rs:123`, `crates/mkc-api/src/platform/workspaces.rs:52`, `crates/mkc-api/src/model_gateway/issuer.rs:101` and `crates/mkc-api/src/agent_sessions/pull_request/service.rs:110-113`, the read of Open pull request.
+- **Location:** `crates/mkc-store-pg/src/github_token.rs:59-67`, `usable_github_token`. `crates/mkc-api/src/model_gateway/github_logins.rs:83-88`, the read that fails. Callers of the usable read: `crates/mkc-api/src/platform/service.rs:123`, `crates/mkc-api/src/platform/workspaces.rs:52`, `crates/mkc-api/src/model_gateway/issuer.rs:121` and `crates/mkc-api/src/agent_sessions/pull_request/service.rs:110-113`, the read of Open pull request.
 - **Reason:** Only an operator error meets the case, and the fix changes no requirement at a boundary.
 
 - **Terms:**
@@ -11,8 +11,8 @@
   - **`githubTokenUsable`:** the field of the `user` of `GET /v1/session` that tells the app whether the API can use the member's GitHub token. When it is false, the Agent tab asks the member to sign in with GitHub again.
 - **Background:**
   - `usable_github_token` returns the member's grant when the grant has no refusal mark. It does not open the sealed tokens.
-  - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn token.
-  - The gateway opens the sealed tokens at each Git request. When no listed key opens them, it logs an error and answers `login_unavailable`.
+  - The session read sets `githubTokenUsable` from that read. The turn issuer names that grant in the turn's row.
+  - At each Git request, the API's Git credential route takes the user token from the gateway, which opens the sealed tokens. When no listed key opens them, the gateway logs an error, and the route answers `login_unavailable`.
   - `docs/ops/secrets.md` says: "Keep every key that still opens a stored value."
   - `docs/protocol/cloud/agent-sessions.md:93-99`, in "Roles", says that `githubTokenUsable` "tells the app whether the API can use the reader's token".
   - The field doc at `crates/mkc-api/src/views/account.rs:19` says: "True while the API holds a GitHub grant of the user that GitHub has not refused."
@@ -32,6 +32,7 @@
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: option B here gives `AgentPullRequestService` the key ring in the composition arm that its option C changes, and the route tests then need sealed grants, as its option C does.
   - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: the same reads of the grant. Open pull request reads a grant again after a token failure, and a grant that no key opens reads as usable there too, so the route answers `unavailable` at every press. Option A here writes the mark that its second read looks for.
   - `plans/follow-ups/store-rows-lack-round-trip-tests.md`, a weak link: the same file, `crates/mkc-store-pg/src/github_token.rs`, where the save of the kept grant writes its columns. Neither item waits for the other.
+  - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: a shared fix for the doc side. Its option A gives each use of `MKC_SECRET_KEYS` in `docs/ops/secrets.md` its effect when no listed key opens its value, which covers option C here. B here changes the effect for grants, so the item that lands second updates the grant entry of that list.
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: a shared cause. A dropped key of the key list leaves grants that read as usable, so its leak rule for the key list names this effect.
 - **Recommendation:** B. It keeps `githubTokenUsable` true only for a grant that works. It does not mark a grant for an operator error that the operator can undo.
 - **Action:** fix after merge, apply B, because the likelihood is Rare and only an operator error meets the case.

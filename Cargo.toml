@@ -34,13 +34,13 @@ mokly-watch = { path = "crates/mokly-watch" }
 
 # Agent runner, at one revision: the Unix connect command embeds the runner,
 # and the cloud uses the receiver, the sidecar, and the protocol.
-runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-sidecar = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
-runner-protocol = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "30e0f6be998e4d3e049f0318bc14d904916dfee2" }
+runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-sidecar = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
+runner-protocol = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "ee58a2d042b150a5a563afc177205a4cb9d68d62" }
 
 # Mokly Cloud crates and their shared dependencies.
 utoipa = { version = "6.0.0", features = ["uuid", "chrono", "preserve_order", "preserve_path_order"] }

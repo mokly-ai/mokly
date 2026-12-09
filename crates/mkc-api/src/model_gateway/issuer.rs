@@ -1,7 +1,5 @@
 //! Sign one turn token for each turn and record the turn's row.
 
-use base64::Engine;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{DateTime, TimeDelta, Utc};
 use ed25519_dalek::SigningKey;
 use mkc_domain::ids::UserId;
@@ -14,11 +12,11 @@ use runner_protocol::ids::TurnId;
 use runner_protocol::turns::Agent;
 use runner_protocol::wire::Timestamp;
 use runner_sidecar::token::{Claims, sign};
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::keys::TurnSigningKey;
 use super::mokly_keys::MOKLY_CLAUDE_LOGIN_ID;
+use super::token_digest::token_digest;
 
 /// The lifetime of a turn token: the 2-hour cap of a turn and 10 minutes.
 const TURN_TOKEN_LIFETIME: TimeDelta = TimeDelta::minutes(2 * 60 + 10);
@@ -42,9 +40,9 @@ pub(crate) trait TurnCredentialIssuer: Send + Sync {
     /// Sign the turn's token for `login`, and insert the turn's row with the
     /// token's digest.
     ///
-    /// The token expires `TURN_TOKEN_LIFETIME` after `started_at`. When
-    /// `starter` has a grant with no refusal mark, the token names it as the
-    /// turn's GitHub login and the credential names the Git credential route.
+    /// The token expires `TURN_TOKEN_LIFETIME` after `started_at` and names
+    /// no GitHub login. When `starter` has a grant with no refusal mark, the
+    /// turn's row names it and the credential names the Git credential route.
     /// A turn on Mokly credits fails while the gateway holds no Mokly key.
     fn issue(
         &self,
@@ -72,8 +70,9 @@ pub(super) struct TurnIssuer {
 
 impl TurnIssuer {
     /// Sign with `key`, and name `gateway_url` as the model base of each turn
-    /// and `git_credential_url` as the Git route of a turn with a GitHub login.
-    /// `mokly_credits` says whether the gateway holds a Mokly key.
+    /// and `git_credential_url` as the Git route of a turn whose starter has a
+    /// usable grant. `mokly_credits` says whether the gateway holds a Mokly
+    /// key.
     pub(super) fn new(
         key: TurnSigningKey,
         gateway_url: String,
@@ -119,14 +118,14 @@ impl TurnCredentialIssuer for TurnIssuer {
         let Ok(exp) = Timestamp::from_millis(expires_at.timestamp_millis()) else {
             return Err(Error::internal(IssueError::Expiry));
         };
-        let github_login = queries.usable_github_token(starter)?;
+        let grant = queries.usable_github_token(starter)?;
         let claims = Claims {
             kid: self.key_id.clone(),
             agent: Agent::Claude,
             login_id,
             turn_id: turn,
             exp,
-            github_login_id: github_login.map(|grant| grant.to_string()),
+            github_login_id: None,
         };
         let Ok(token) = sign(&claims, login_kind, &self.key) else {
             return Err(Error::internal(IssueError::Signing));
@@ -135,9 +134,10 @@ impl TurnCredentialIssuer for TurnIssuer {
             id: turn_id,
             session_id,
             login_id: claims.login_id,
-            token_digest: URL_SAFE_NO_PAD.encode(Sha256::digest(token.expose().as_bytes())),
+            token_digest: token_digest(token.expose()),
             started_at,
             expires_at,
+            github_grant_id: grant,
         })?;
         Ok(TurnCredential {
             gateway_url: self.gateway_url.clone(),
@@ -145,7 +145,7 @@ impl TurnCredentialIssuer for TurnIssuer {
             login_kind,
             account: None,
             prompt_cache_ttl: None,
-            git_credential_url: github_login.map(|_| self.git_credential_url.clone()),
+            git_credential_url: grant.map(|_| self.git_credential_url.clone()),
         })
     }
 

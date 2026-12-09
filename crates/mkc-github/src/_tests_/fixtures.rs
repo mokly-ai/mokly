@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
 use mkc_github_interface::credentials::{AppJwt, AppJwtMock, Secret, TokensMock};
-use mkc_github_interface::http::{Endpoint, HttpMock, Method, Request, Response};
+use mkc_github_interface::http::{Credential, Endpoint, HttpMock, Method, Request, Response};
 use serde::Deserialize;
 use serde_json::Value;
 use unimock::{MockFn, Unimock, matching};
@@ -29,6 +29,7 @@ pub(super) fn response(name: &str) -> Response {
         "repositories" => include_str!("../../fixtures/repositories.json"),
         "installation-token" => include_str!("../../fixtures/installation-token.json"),
         "repository-token" => include_str!("../../fixtures/repository-token.json"),
+        "scoped-token" => include_str!("../../fixtures/scoped-token.json"),
         "user" => include_str!("../../fixtures/user.json"),
         "emails" => include_str!("../../fixtures/emails.json"),
         "user-installations" => include_str!("../../fixtures/user-installations.json"),
@@ -106,7 +107,7 @@ pub(super) fn recorded(steps: Vec<(Method, Endpoint, Response)>) -> Unimock {
                 assert_eq!(request.method, method);
                 assert_eq!(request.endpoint, endpoint);
                 if endpoint != Endpoint::OAuthToken {
-                    assert!(request.bearer.is_some());
+                    assert!(bearer(request).is_some());
                 }
                 Ok(response)
             }))
@@ -116,4 +117,23 @@ pub(super) fn recorded(steps: Vec<(Method, Endpoint, Response)>) -> Unimock {
 
 pub(super) fn api(path: &str) -> Endpoint {
     Endpoint::Api(path.to_owned())
+}
+
+/// The bearer token of `request`, or `None` when it sends none.
+pub(super) fn bearer(request: &Request) -> Option<&str> {
+    match &request.credential {
+        Some(Credential::Bearer(token)) => Some(token.expose()),
+        Some(Credential::Basic(_)) | None => None,
+    }
+}
+
+/// The Basic user name and password of `request`, or `None` when it sends
+/// none.
+pub(super) fn basic(request: &Request) -> Option<(String, String)> {
+    match &request.credential {
+        Some(Credential::Basic(basic)) => {
+            Some((basic.username.clone(), basic.password.expose().to_owned()))
+        }
+        Some(Credential::Bearer(_)) | None => None,
+    }
 }

@@ -17,7 +17,7 @@ workers deliver through.
 ## What This Crate Does
 
 `AppJwt`, `Tokens`, `Repositories`, `Checks`, `PullRequests`,
-`UserPullRequests` and `Identities` are synchronous, thread-safe behavior
+`UserPullRequests`, `UserTokens` and `Identities` are synchronous, thread-safe behavior
 contracts; call them on a blocking worker. `Clock`, `Sleeper`, `TokenCache`,
 `TokenIssuer`, `Http` and `WebhookVerifier` are the replaceable seams an
 adapter composes. Every trait has a unimock API.
@@ -73,6 +73,19 @@ names the member as the author and checks the member's access.
 Account linking and organization authorization belong to `mkc-api`, and
 persistence to `mkc-store-interface`.
 
+`UserTokens` holds the App's two calls on a member's user token, both with
+the App's client ID and client secret. `scoped` asks GitHub for a token of
+one repository, named by a `TokenScope` of the installation's account and the
+repository, with Contents write, Pull requests write and Metadata read. Its
+`ScopedToken` carries GitHub's optional expiry, and its `Debug` output hides
+the token. `revoke` ends a token: `Revocation::Revoked` when GitHub revoked
+it, and `Revocation::Gone` when GitHub no longer knew it. The calls have their
+own `user_tokens::Error`, because a 404 means a refused user token on one call
+and an ended token on the other. A `Request` carries one optional
+`Credential`: `Credential::Bearer` with a token, or `Credential::Basic` with
+the `BasicAuth` of the App's client ID and secret, which has no `Debug`. So
+the type rules out a request with two credentials.
+
 ## Quick Start
 
 ```rust
@@ -102,13 +115,15 @@ live GitHub.
 - [repositories.rs](./src/repositories.rs) — `Repositories`, the installation, repository list and branch reads, and the `Installation`, `Account` (with its optional display name) and `AccountKind` values. A branch read's `Commit` gives the head's `committed_at()`, the committer date, or `None` when GitHub gives no readable date, so the read never fails on it.
 - [pull_requests.rs](./src/pull_requests.rs) — `PullRequests`, the detail and list reads and the review and comment operations, and `PullRequest` with its nullable author. `UserPullRequests` opens a `NewPullRequest` and reads pull requests by head and the compare of two branches with a member's user token. `CreateOutcome` and `CreateRefusal` give GitHub's answer to a create, and `HeadPullRequests` selects a read by head.
 - [identity.rs](./src/identity.rs) — `Identities`, the OAuth code exchange and its `UserGrant`, and the user, email, installation and membership evidence read during a callback.
-- [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest.
+- [user_tokens.rs](./src/user_tokens.rs) — `UserTokens`, the App's scoped-token and revoke calls on a member's user token, with `TokenScope`, `ScopedToken`, `Revocation` and their own `Error`.
+- [http.rs](./src/http.rs) — `Http`, `Request`, `Response`, `Method` and `Endpoint`, the recorded HTTP boundary that keeps consumers independent of reqwest, and `Credential` with `BasicAuth`, the one optional credential of a request.
 - [webhooks.rs](./src/webhooks.rs) — `WebhookVerifier`, the raw-body signature check.
 - [error.rs](./src/error.rs) — `Error`, the shared provider outcomes, and `Result`.
 
 ### Related Docs
 
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn) — the GitHub token of a turn.
 - [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.
