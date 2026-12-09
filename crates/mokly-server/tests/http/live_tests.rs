@@ -3,6 +3,7 @@
 use mokly_model::usage_context;
 use serde_json::{Value, json};
 
+use super::response_headers;
 use super::support;
 
 #[tokio::test]
@@ -28,7 +29,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
             "{path}: {}",
             response.text().await.unwrap()
         );
-        support::headers(&response);
+        response_headers::headers(&response);
         let result: Value = response.json().await.unwrap();
         assert_eq!(result["revision"], 1);
         assert_eq!(result["props"]["label"], json!(["string", "Edited label"]));
@@ -55,7 +56,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
             .await
             .unwrap();
         assert_eq!(preview.status(), 200);
-        support::headers(&preview);
+        response_headers::headers(&preview);
         let html = preview.text().await.unwrap();
         assert!(html.contains("Edited label"));
         assert!(!html.contains("frame-probe.js"));
@@ -113,7 +114,7 @@ async fn render_method_body_origin_token_view_and_revision_are_fenced() {
             .await
             .unwrap();
         assert_eq!(response.status(), status);
-        support::headers(&response);
+        response_headers::headers(&response);
     }
     let post = |body: Value| {
         harness
