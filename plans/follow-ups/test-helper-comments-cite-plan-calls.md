@@ -49,7 +49,7 @@
     holds the requirement. A protocol doc can cite a decision number next to
     a requirement.
   - Five comments in two design check helpers cite design calls of
-    `plans/element-inspection.md`. That plan is deleted when its pull
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md). That plan is deleted when its pull
     request merges.
     - `tests/helpers/design_layers.ts:139`: "The line of the design call of
       2026-12-04 while element details load."
@@ -173,7 +173,7 @@
 - **Problem:** 31 comments in 27 test files cite a plan decision, a design
   call, a review finding, or a milestone instead of a current fact or a
   protocol doc. Most of the cited plans are gone, and
-  `plans/element-inspection.md` goes when its pull request merges.
+  [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) goes when its pull request merges.
 - **Impact if no action:** A reader of these tests cannot find the rule that
   a comment names. Each new test that copies the pattern adds another
   reference that breaks when its plan goes.

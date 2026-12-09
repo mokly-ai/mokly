@@ -253,10 +253,10 @@
   over every artboard, and no such check reads the sheet that E here makes
   explicit. Neither answer depends on the other.
   [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
-  the same props. Milestone 19 of `plans/element-inspection.md` built its
+  the same props. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
   answer in the product on 2026-12-09 and deleted the item. Cal chose its
   option C on 2026-12-04, and Milestone 30 of
-  `plans/element-inspection.md` redrew the phone artboards that drew a
+  [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) redrew the phone artboards that drew a
   selection under an open sheet. The redraw removed the `expanded` prop of
   nine states and kept their `sheet` prop, so no value that E here checks
   changed. Their Phone sheet changed from "Inspect, expanded" to
@@ -270,11 +270,11 @@
   fix in the Background, which passes the open panel sheet into the canvas, changes how
   the mockups draw the pan of C there. Neither answer depends on the other.
   [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md):
-  the same artboard. Milestone 19 of `plans/element-inspection.md` built its
+  the same artboard. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
   answer in the product on 2026-12-09 and deleted the item. That item set
   which part of a selection taller than the strip above the compact sheet
   the pan shows: Cal chose A there on
-  2026-12-05, and Milestone 30 of `plans/element-inspection.md` drew
+  2026-12-05, and Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) drew
   `design/canvas/stories/failed` under it. That artboard sets `sheet` at
   `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
   [sketch-links-mode-by-hand.md](sketch-links-mode-by-hand.md): the same
@@ -286,7 +286,7 @@
   the same mockup, `NestedHighlight` in `layers/parts/highlight.tsx`, whose
   `sheet` and `sheetPan` props at lines 166-167 E and G change. Cal chose
   its option C, which redraws the labels of the same artboard's nested
-  regions. Milestone 19 of `plans/element-inspection.md` built it in the
+  regions. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built it in the
   product on 2026-12-09 and deleted the item. Neither answer depends on the
   other.
 - **Recommendation:** E, which G joins. Each artboard then states its phone

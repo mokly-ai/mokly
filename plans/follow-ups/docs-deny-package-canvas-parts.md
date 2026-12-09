@@ -31,7 +31,7 @@
     the `canvas` and `panels` groups, and the Frames filter, the box model,
     and the Layers tree of the `inspector` group. The `canvas` group's
     pointer pictures the reader's input, which the viewer never draws. Since
-    Milestone 19 of `plans/element-inspection.md` (2026-12-09), the Layers
+    Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) (2026-12-09), the Layers
     tree renders the package tree, and its row is in the library inventory
     `docs/protocol/mokly-design-component-library.md`.
 - **Background:**
@@ -68,7 +68,7 @@
     - `inspector/box-model`: `BoxModel`, in `inspect-selection/box-model.tsx`.
   - The pointer has no package component. The branch
     `calummoore/element-inspection-mockups-m16-a9kk` added it and the Layers
-    tree part. Milestone 19 of `plans/element-inspection.md` added
+    tree part. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) added
     `LayersTree` of `@mokly/ui/layers-tree` on 2026-12-09. The Layers tree
     part now renders it, and its sheet imports the package stylesheet. The
     canvas page `docs/protocol/mokly-design-component-library-canvas.md:8-10`
@@ -190,7 +190,7 @@
     the canvas frame part keeps its own markup. C removes that copy.
   - [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
     C makes the mockups' selection part render `CanvasSelection`. Milestone
-    19 of `plans/element-inspection.md` built Cal's answer C of 2026-12-04 to
+    19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built Cal's answer C of 2026-12-04 to
     that item on 2026-12-09 and deleted the item. Under that answer, the name
     tag and the size tag keep the places where `CanvasSelection` draws them,
     so C here moves no tag.

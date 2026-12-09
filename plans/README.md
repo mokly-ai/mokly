@@ -13,9 +13,6 @@ under [follow-ups](./follow-ups/).
   upload order. Every design decision of the plan waits for the user.
 - [Desktop download page](./desktop-download-page.md) — add a `/download/`
   page that links each desktop installer of the latest release.
-- [Element inspection](./element-inspection.md) — write an element map for
-  each view, so that the viewer and its hosts can select, inspect, and mark
-  any element of a screen, not only its component instances.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.

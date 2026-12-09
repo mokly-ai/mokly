@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of `plans/element-inspection.md`: a problem outside the scope of Cal's answer to item 149, older than that change. Option E of item 149 was its fix, and Cal did not choose it on 2026-12-05.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change. Option E of item 149 was its fix, and Cal did not choose it on 2026-12-05.
 - **Location:**
   - `packages/frame/src/adapters/same_origin_mount.ts`: `watchReplacementDocument` (line 124), its stop when the mount accepts a document (line 208), its only start when the mount starts (line 267), and the `load` listener that adopts a reloaded document (line 253).
   - `packages/frame/src/adapters/same_origin_adapter.ts:51` (each new runtime takes the mount's Inspect state) and lines 78-81 (`inspect`, which applies the state to the current runtime).

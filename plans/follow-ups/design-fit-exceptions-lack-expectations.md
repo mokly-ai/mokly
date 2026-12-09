@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
 - **Location:** `tests/fixtures/design/expectations.json`, the `links` rows. `tests/helpers/design_link_checks.ts:47-74` (`expectationViolations`) and `tests/design_catalogue.test.ts:267-273`, the test "each control family opens its specified destinations". The Fit rules: `docs/protocol/mokly-design-links-navigation.md:33-35`. The links: `examples/basic/specs/design/canvas/browse/parts/navigation.ts:13-17` and lines 31-35, `examples/basic/specs/design/canvas/layers/parts/navigation.ts:40-60`, and `examples/basic/specs/design/canvas/parts/navigation_states.ts:180-190`.
-- **Reason:** No milestone of `plans/element-inspection.md` changes the design link expectations, so the rows wait for a change of their own.
+- **Reason:** No milestone of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) changes the design link expectations, so the rows wait for a change of their own.
 
 - **Source:** Review.
 - **Category:** Test.

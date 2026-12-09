@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
 - **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:84-88`, the comment of `inspectionAvailability`, which the branch `calummoore/element-inspection-browse-and-inspect-62jf` already reworded, so under B it only names the predicate. The term in force: `docs/protocol/mokly-changes-controls.md:148-156`.
 - **Reason:** The review that found the comments did not change the code, and the comments sit in two packages.
 
@@ -28,7 +28,7 @@
   - Change nothing, because the comments keep a second meaning of a contract term.
   - Only two approaches exist, because the item chooses between reworded comments and one predicate.
 - **Wider fix:** B. One predicate holds the condition, so a comment or a check cannot give "compare mode" a second meaning.
-- **Previous examples:** The review of Milestone 17 corrected the same term in the protocol pages. The Highlight components switch is disabled while a compare mode other than Current shows, not while a comparison is chosen (`plans/element-inspection.md`, section "Design calls of Milestone 17").
+- **Previous examples:** The review of Milestone 17 corrected the same term in the protocol pages. The Highlight components switch is disabled while a compare mode other than Current shows, not while a comparison is chosen ([`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#design-calls-of-milestone-17), section "Design calls of Milestone 17").
 - **Related:**
   - [highlight-reason-after-failed-details.md](./highlight-reason-after-failed-details.md): the same code. Its option C derives every disabled reason of the Highlight components switch in `inspectionAvailability`, whose comment already names a compare mode other than Current; under B here that comment names the predicate. Neither answer depends on the other.
   - [canvas-tab-rules-lack-a-class-test.md](./canvas-tab-rules-lack-a-class-test.md): the same condition. `comparing` in `packages/viewer/src/shell/workspace.tsx` (`tab === "changes" && comparison.mode !== "current"`) is the compare rule that its option B checks for each tab, and B here would call the predicate there. Neither answer depends on the other.

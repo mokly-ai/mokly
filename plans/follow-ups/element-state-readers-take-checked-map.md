@@ -175,7 +175,7 @@
     same check, or A moves it. One change of that class can serve both.
     Neither item waits for the other.
   - [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md):
-    the same code and state. Milestone 19 of `plans/element-inspection.md`
+    the same code and state. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree)
     built its answer on 2026-12-09 and deleted the item. The Selection line
     and the Layers head now show the pending element state through
     `elementDetailsLine` of `frame_element_details.ts`, and B and C here

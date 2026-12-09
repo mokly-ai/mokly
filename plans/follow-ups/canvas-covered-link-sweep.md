@@ -26,7 +26,7 @@
     `examples/basic/design-library/canvas/pointer.css:8`.
   - A highlight label takes the clicks over its own area, also where it
     covers a page link (design call of 2026-12-03 in the section "Highlight
-    components" of `plans/element-inspection.md`).
+    components" of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md)).
   - The fix of finding 18 added one click through the highlight and the
     pointer: View details on `design/canvas/browse/highlight`, in the
     portable link journey.
@@ -65,7 +65,7 @@
     approval covers only that check. So B here still waits for the user's
     approval of a test for the class. Neither answer depends on the other.
   - [the item `nested-highlight-tags-overlap.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/nested-highlight-tags-overlap.md):
-    the same label places. Milestone 19 of `plans/element-inspection.md`
+    the same label places. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree)
     built Cal's answer C of 2026-12-04 to that item on 2026-12-09 and deleted
     the item. B here checks each visible page link that no highlight label
     covers, and the label places of that answer now decide which links stay

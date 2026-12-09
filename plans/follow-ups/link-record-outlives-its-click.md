@@ -77,7 +77,7 @@
     Changes also under Highlight components or a host's instance highlight.
   - Commit `62ee35652` of the branch that found this problem recorded the
     rule of the record as a design call of 2026-12-08 in
-    `plans/element-inspection.md`: "A navigation restores only the selection
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md): "A navigation restores only the selection
     before the latest click, when that click selected." No protocol page
     states it. That plan goes with its pull request, whose description then
     keeps the call.
@@ -114,7 +114,7 @@
     navigation follows its own click. Cost: it changes when the frame sends a
     message, the version 6 click event, and the rule of
     `docs/protocol/mokly-frame-elements.md:97-100`, so only Cal, the
-    maintainer who answers the decisions of `plans/element-inspection.md`,
+    maintainer who answers the decisions of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md),
     can answer it. It also needs a probe build, a check of the probe's script
     budget (`docs/protocol/mokly-frame-probe.md:99-108`), and new contract
     fixtures. Effort: Medium.

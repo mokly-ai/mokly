@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of `plans/element-inspection.md`: the blocked wider fix D of item 149, which Cal did not choose on 2026-12-05.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): the blocked wider fix D of item 149, which Cal did not choose on 2026-12-05.
 - **Location:**
   - `packages/frame/src/adapters/post_message_adapter.ts:259-263` (a later `load` ends the mount) and line 98 (`dispose` sends an event only for `timeout`).
   - `packages/frame/src/adapters/same_origin_mount.ts:189-196` (a load whose document a settled mount does not authenticate ends it) and lines 140-151 (`dispose`, which sends no event).

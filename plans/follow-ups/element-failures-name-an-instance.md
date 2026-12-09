@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a new problem inside the scope that the check of finding 46 of review round 1 found.
 - **Location:** `packages/viewer/src/host/failures.ts:18-52` (`viewerFailures`, with the fallback message of the code `frame` at line 40). `packages/viewer/src/viewer/host_bridge.tsx:104-110` (`reportElement`), lines 118-132 (the report of a failed pick), and lines 168-174 (`reportFrameError`). `packages/viewer/src/viewer/host_bridge_handle.ts:101-112` (`scrollToElement`) and lines 146-150 (the `end` of an element pick). `packages/viewer/src/viewer/host_bridge_element_highlight.ts:87-88` (the report of a failed `highlightElements`). `tests/browser/viewer_async.spec.ts:280-285`.
-- **Reason:** Option A changes `packages/viewer/src/host/failures.ts`, which the branch that found the problem does not change, and copy is not one of Cal's questions under the process of 2026-12-05 of `plans/element-inspection.md`.
+- **Reason:** Option A changes `packages/viewer/src/host/failures.ts`, which the branch that found the problem does not change, and copy is not one of Cal's questions under the process of 2026-12-05 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md).
 
 - **Source:** Review.
 - **Category:** UX wording.

@@ -123,7 +123,7 @@ Desktop · Dark`.
     is taller than the strip above the phone's compact sheet, as in
     `design/canvas/stories/failed` and `design/canvas/stories/failed/inspect`.
     Cal chose A there on 2026-12-05. The shared pan of Milestone 30 of
-    `plans/element-inspection.md` draws it with no change to `FailedStory`:
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) draws it with no change to `FailedStory`:
     at 390 × 844 their canvas pans until the frame's label meets the bottom
     of the entry bar. Neither answer depends on the other.
   - [canvas-mockup-texts-misdescribe-panels.md](./canvas-mockup-texts-misdescribe-panels.md):

@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: two problems outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697. One mockup change fixes both.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: two problems outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697. One mockup change fixes both.
 - **Location:** `examples/basic/specs/design/canvas/search/tags.tsx:46` and line 70, with `examples/basic/specs/design/canvas/search/parts/artboard.tsx:40-46`. `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15` and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:14-16`, with `examples/basic/specs/design/canvas/stories/parts/browse.tsx:33-63`.
-- **Reason:** No milestone of `plans/element-inspection.md` changes these texts, and the fix needs the mockup check of a build.
+- **Reason:** No milestone of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) changes these texts, and the fix needs the mockup check of a build.
 
 - **Source:** Review.
 - **Category:** Mockup.
@@ -31,7 +31,7 @@
   - A check of the words of each description, because a test of prose is not a wider fix.
   - Only one approach is real, because the drawings are right and only the texts are wrong.
 - **Wider fix:** None, because each text describes one state, and no shared code writes the texts.
-- **Previous examples:** Milestone 17 of `plans/element-inspection.md` corrected the statements of protocol pages about the Canvas artboards and their tabs that the mockups of 2026-12-03 made false (`plans/element-inspection.md`, the TODO of Milestone 17 that corrects the statements about the Canvas artboards).
+- **Previous examples:** Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) corrected the statements of protocol pages about the Canvas artboards and their tabs that the mockups of 2026-12-03 made false ([`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), the TODO of Milestone 17 that corrects the statements about the Canvas artboards).
 - **Related:**
   - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md): the same Storybook row. Its option B moves the row and its rule into one package component, and the comments that A here rewords then describe that component's rule.
   - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same `StoryHead` rows. That item asks which Details rows `StoryHead` draws in `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, and the two comments that A here rewords describe the head of those rows. The comments must name the rows that its answer keeps. Neither answer depends on the other.

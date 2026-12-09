@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of `plans/element-inspection.md`. It keeps option C of item 120, the wider fix of an item that the same branch deleted after it applied option A. The W-440 orchestrator chose on 2026-12-04 to record it.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-28-path-rules-of-authored-files). It keeps option C of item 120, the wider fix of an item that the same branch deleted after it applied option A. The W-440 orchestrator chose on 2026-12-04 to record it.
 - **Location:**
   - `crates/mokly-catalogue/src/config.rs:199-208` (`relative`, whose rule the helper can share).
   - `crates/mokly-compare/src/ancestor_roots.rs:9` and `crates/mokly-compare/src/ignored_modules.rs:82`.

@@ -47,7 +47,7 @@
     skill names `plans/` only for the search after a removal or a rename, and
     for pending behaviour that a plan records.
   - On 2026-12-08 commit `22c546e9c` wrote two sentences into a design call
-    of 2026-12-04 of `plans/element-inspection.md`. The state sentence was "No
+    of 2026-12-04 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md). The state sentence was "No
     hover outline reads `clickCopy` yet, and no control calls `scrollToCopy`
     yet." The hand-off was "Milestone 8 draws the hover outline with that
     copy, and Milestone 19 wires the press and the scroll of a row."

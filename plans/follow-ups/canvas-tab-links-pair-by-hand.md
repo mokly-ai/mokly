@@ -278,7 +278,7 @@
     exceptions, among them the Fit of `design/canvas/browse/highlight`. When
     a fix here changes a Fit target, its row follows the new target.
   - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
-    the same links. Milestone 19 of `plans/element-inspection.md` built its
+    the same links. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
     answer in the product on 2026-12-09 and deleted the item. The Close panel, pill, and dock links of
     `design/canvas/layers/default/highlight-nested` and of its closed state
     are written by hand at
@@ -289,7 +289,7 @@
     that answer: the pill and the dock of `design/canvas/inspect/selection`
     opened `design/canvas/inspect/sections` with its sheet expanded.
   - [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md):
-    the same kind of link. Milestone 19 of `plans/element-inspection.md`
+    the same kind of link. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree)
     built its answer in the product on 2026-12-09 and deleted the item. The
     mockups' `Action · details` row keeps the loading state
     through a link that the code pairs by hand: `loadingPage` at

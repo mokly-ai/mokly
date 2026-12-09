@@ -30,7 +30,7 @@
   lists by full path. The line pointers into plans, which
   `grep -o -E 'plans/[a-z0-9-]+\.md:[0-9]+' plans/follow-ups/*.md` lists.
   The line pointers in the live content of each plan under `plans/`, such as
-  the **Location** of each decision record of `plans/element-inspection.md`,
+  the **Location** of each decision record of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md),
   which the same commands list with `plans/*.md` in place of
   `plans/follow-ups/*.md`.
   In the `Firna-AI/skills` repository: the **Location** slot of
@@ -356,12 +356,12 @@
     found 24 line pointers into code in 13 items that a code commit of that
     branch had moved. A later scan found 28 such pointers in 16 items, after
     one more code commit of the branch, and two in the live records of
-    `plans/element-inspection.md`. The fix corrected each pointer that the
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md). The fix corrected each pointer that the
     code commits of the branch had moved, and named its symbol beside it. It
     is a case for option G.
   - On 2026-12-08 round 1 of the review of the branch
     `calummoore/element-inspection-element-selection-ui-2bh9` found three
-    pointers of the decision records of `plans/element-inspection.md` that
+    pointers of the decision records of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) that
     named lines the branch had moved. The branch commit `62ee35652` modified 51
     follow-up items and deleted one, as
     `git diff --name-status e5871be8f 62ee35652 -- plans/follow-ups` shows,
@@ -394,7 +394,7 @@
     `element-highlight-returns-after-pending-call.md` named the page only in
     prose and cited "(lines 131-132)" for the lifecycle rule, which had moved
     to lines 138-139. The check of that finding also found two pointers of
-    decision 21 in `plans/element-inspection.md` that cited `:121-122` for the
+    decision 21 in [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) that cited `:121-122` for the
     element highlight rule, now at lines 128-129. The fix wrote each pointer
     as `docs/protocol/mokly-viewer-element-host-features.md:149-150` and
     `:139-140`. Option H as written takes a pointer's path only from the

@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of `plans/element-inspection.md`: a problem outside the scope that a scratch build of the docs work found. The W-440 orchestrator chose on 2026-12-04 to record it for a separate branch.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-28-path-rules-of-authored-files): a problem outside the scope that a scratch build of the docs work found. The W-440 orchestrator chose on 2026-12-04 to record it for a separate branch.
 - **Location:**
   - The builders that write the location into the text, all in `crates/mokly-catalogue/src/`: `identity.rs:91-99` (`root-index`), lines 107-122 (`segment`, `invalid-segment`), and lines 124-134 (`invalid_path`, `invalid-path`), `moves.rs:33-42` (`invalid-moved-from`) and lines 44-53 (`moved-from-current`), `relationships.rs:85-96` (`invalid-metadata`), `folders.rs:57-63` (`unused-folder`) and lines 73-79 (`unknown-folder-child`), `folder_input.rs:172-174` and `discovery_folders.rs:130-141` (`invalid-folder`), `documents.rs:23-29` and lines 86-90, and `prepare_sources.rs:39-41` (`document-front-matter`), and `front_matter.rs:48-56` and `preparation.rs:178-196` (`document-front-matter` and `html-front-matter`).
   - The helper that eight of these builders call: `crates/mokly-catalogue/src/identity.rs:136-141` (`location`).

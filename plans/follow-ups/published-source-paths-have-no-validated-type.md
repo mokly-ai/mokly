@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of `plans/element-inspection.md`: the blocked wider fix E of item 135, whose other option Cal chose on 2026-12-05.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): the blocked wider fix E of item 135, whose other option Cal chose on 2026-12-05.
 - **Location:**
   - The types that hold a plain `String` path: the entry `sourcePath` at `crates/mokly-model/src/public_metadata.rs:100`, `SourceLocation` at `crates/mokly-model/src/catalogue.rs:17-28`, `ComponentSourceLocation` at `crates/mokly-model/src/usage.rs:44-51`, and `ElementSource` at `crates/mokly-model/src/element_map.rs:79-89`.
   - The writers: `location` at `crates/mokly-render/src/definition_input.rs:19-30`, the row source in `number_body` at `crates/mokly-html/src/element_map.rs:151-153`, the instance record source at `crates/mokly-html/src/components.rs:148-152`, and the invocation source copy at `crates/mokly-render/src/transport_values.rs:85-91`.

@@ -280,7 +280,7 @@
     Milestone 19 deleted the item on 2026-12-09. That item named
     `design/canvas/browse/variant` and `design/canvas/stories/failed` among
     the artboards with a frame selected under the open sheet. Since
-    Milestone 30 of `plans/element-inspection.md`, the canvas pans the frame
+    Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144), the canvas pans the frame
     of `browse/variant` above the sheet. Under Cal's answer A of 2026-12-05
     to
     [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md),

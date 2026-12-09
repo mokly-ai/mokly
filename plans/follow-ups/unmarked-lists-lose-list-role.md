@@ -61,7 +61,7 @@
     outcome.
   - The other five are the Compared frames list of the evidence, the usage
     list, the rows of a static Layers tree, the Variants list, and the
-    Compared rail. Milestone 19 of `plans/element-inspection.md` deleted the
+    Compared rail. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) deleted the
     instance tree, one of the five lists, on 2026-12-09. It added the Layers
     tree, whose static rows take its place among the five.
   - WebKit, the engine of Safari, exposes a `ul` or `ol` that has no ARIA role

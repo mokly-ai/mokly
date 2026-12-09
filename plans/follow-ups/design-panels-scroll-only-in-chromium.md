@@ -30,7 +30,7 @@
   - `examples/basic/design-library/README.md:56-61`, which records the limit
     since 2026-12-05.
 - **Reason:** The work waits until after the merge, because the limit comes
-  from rules that predate Milestone 30 of `plans/element-inspection.md`, and
+  from rules that predate Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144), and
   under that plan's process of 2026-12-05 a review finding that is not a
   defect of the milestone's own changes goes to an item for after the merge.
   Milestone 30 added one state to the class through the same rule: on a
@@ -76,7 +76,7 @@
     allows scripts.
   - The browser specs run in one Chromium project (`playwright.config.ts:11`),
     so no test opens a design document without the property.
-  - On 2026-12-04, Milestone 30 of `plans/element-inspection.md` redrew the
+  - On 2026-12-04, Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) redrew the
     phone `design/canvas/inspect/sections` at the compact height, with its
     details open at Usage (`examples/basic/specs/design/canvas/inspect/sections.tsx:37`).
     Before that, its expanded sheet showed Usage and the selected Layers row
@@ -205,7 +205,7 @@
     still fail on the selected Layers rows, which keep the limit under B
     here.
   - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
-    the same state. Milestone 19 of `plans/element-inspection.md` built its
+    the same state. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
     answer in the product on 2026-12-09 and deleted the item. The redraw
     under Cal's answer C of 2026-12-04 there made
     the phone `design/canvas/inspect/sections` compact, with its details open

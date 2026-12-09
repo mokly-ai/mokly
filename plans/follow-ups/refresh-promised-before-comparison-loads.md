@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
 - **Location:** `docs/protocol/mokly-comparison-scroll-together.md:7-9`, section "Reader Control". `docs/guides/catalogue/changes.md:193-194`. The rule in force: `docs/protocol/mokly-changes-controls.md:159-162`. The code: `packages/ui/src/compare-modes/compare-modes.tsx:168-169` and `packages/viewer/src/shell/compare_modes.tsx:111`.
 - **Reason:** The review that found the two lines did not change them, and the shipped guide changes in the same fix as the protocol page.
 
@@ -29,6 +29,6 @@
   - Correct only one of the two pages, because the other keeps the wrong rule.
   - Only two approaches exist, because the item chooses which side of the mismatch is right.
 - **Wider fix:** None, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill already covers this class.
-- **Previous examples:** The second review fix round of Milestone 17 removed Refresh from the shell design page, under the design call "The shell design names no Refresh" (`plans/element-inspection.md`, section "Design calls of Milestone 17").
+- **Previous examples:** The second review fix round of Milestone 17 removed Refresh from the shell design page, under the design call "The shell design names no Refresh" ([`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#design-calls-of-milestone-17), section "Design calls of Milestone 17").
 - **Recommendation:** A. It keeps the rule that the code follows in one home, and the guide says what the reader sees.
 - **Action:** fix after merge, apply A, because the two lines are outside the scope of the review that found them.

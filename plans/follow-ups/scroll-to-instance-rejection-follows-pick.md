@@ -14,7 +14,7 @@
 - **Background:**
   - `scrollToInstance` rejects with the product-safe `Error` of the failure report, "This instance is unavailable in the current view." This `Error` has no `code`.
   - The element methods `scrollToElement` and `highlightElements` reject with the frame's `FrameError` and its `code` (`reportElement`, `host_bridge.tsx:104-110`). The element host features page documents that for the element methods only (`docs/protocol/mokly-viewer-element-host-features.md:144-148`).
-  - An instance request that meets a usage or marker error during an element pick ends the pick once with `error` and reports one `frame` error. A design call of 2026-12-05 of `plans/element-inspection.md` chose this, and `docs/protocol/mokly-frame-elements.md`, section "Element Pick", says that a usage or marker error ends the frame's pick also when a request meets it.
+  - An instance request that meets a usage or marker error during an element pick ends the pick once with `error` and reports one `frame` error. A design call of 2026-12-05 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) chose this, and `docs/protocol/mokly-frame-elements.md`, section "Element Pick", says that a usage or marker error ends the frame's pick also when a request meets it.
   - The end of the element pick reports the error first, through `reportElement`. The failure report then returns that first failure to each later caller (`failures.ts:25-26`).
 - **Problem:**
   - When an element pick is active and the scroll error ends the pick, `scrollToInstance` rejects with the `FrameError` and its `code` instead. `host_bridge_handle.ts:96-97` asks `reportedPickError` and then throws `reportElement(error)`.

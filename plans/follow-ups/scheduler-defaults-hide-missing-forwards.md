@@ -12,7 +12,7 @@
   `kept_stylesheet` case.
   Updated on 2026-12-04 from the branch
   `calummoore/element-inspection-windows-base-names-kku0`, Milestone 29 of
-  `plans/element-inspection.md`, after a decision on the required methods of
+  [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-29-windows-base-names-under-the-path-rule), after a decision on the required methods of
   internal traits. That decision removed the reason to ask Cal, so the item no
   longer waits for his answer.
   Merged on 2026-12-04, on the branch `calummoore/json-data-views-mm0d`, with

@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Post-merge task.
-- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: the open post-merge task of its plan `plans/element-inspection.md`, which the pull request of that branch deletes.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: the open post-merge task of its plan [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), which the pull request of that branch deletes.
 - **Location:** None.
 - **Reason:** The smoke test needs the first npm release of `@mokly/mokly` that writes element maps, which ships only after the element inspection branch merges.
 

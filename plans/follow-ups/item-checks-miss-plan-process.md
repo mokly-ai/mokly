@@ -13,7 +13,7 @@
   - **Plan process:** a section of a plan that records how the user chose to run that plan, such as which questions go to the user.
 - **Background:**
   - The prompt of "Checking new items" asks the check to report missing slots of the template, facts that the code contradicts, facts that the check had to look up, and missing **Related** links. It names no plan.
-  - The element inspection plan, `plans/element-inspection.md`, has the section "Process from 2026-12-05". There Cal chose on 2026-12-05 how the rest of that plan runs: the orchestrator settles each edge case inside a recorded decision as a design call, and Cal answers only a fixed list of questions.
+  - The element inspection plan, [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), has the section "Process from 2026-12-05". There Cal chose on 2026-12-05 how the rest of that plan runs: the orchestrator settles each edge case inside a recorded decision as a design call, and Cal answers only a fixed list of questions.
   - On 2026-12-09 the orchestrator of Milestone 19 decided that each check of a new follow-up item or of a design call gets that section in its prompt. Reason: the fresh check of the new items of Milestone 19 applied the general rule on protocol changes without the process, and so sent a question of the orchestrator to Cal.
   - The shared prompt does not carry that rule. Each orchestrator must add the process by hand.
 - **Problem:** The fixed prompt of the check of new items gives the check no plan process. A check then judges the **Action** of an item by the general rules only.

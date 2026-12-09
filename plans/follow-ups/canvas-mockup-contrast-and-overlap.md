@@ -15,7 +15,7 @@
   `--cv-line-strong` is about 1.56:1 on the panel's surface in the light
   scheme and 1.83:1 in the dark one. Since 2026-12-09, the mockups' Layers
   tree renders the package tree of `@mokly/ui/layers-tree`, and Milestone 19
-  of `plans/element-inspection.md` gave its separator's grip
+  of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) gave its separator's grip
   `--chrome-control-edge`, which meets 3:1. The review of that milestone, on
   2026-12-09, also moved the thumbs of the tree's rows and of Inspect's
   details to the control edge colour, in the package

@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-08, from the branch `calummoore/element-inspection-browse-and-inspect-62jf`, Milestone 18 of `plans/element-inspection.md`: finding F1 of the implementor of the phone sheet pan.
+- **Added:** 2026-12-08, from the branch `calummoore/element-inspection-browse-and-inspect-62jf`, Milestone 18 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell): finding F1 of the implementor of the phone sheet pan.
 - **Location:**
   - `packages/viewer/src/shell/canvas_live_frame.tsx:61-70`, `sizeListener`, which measures each document of a component frame once its session is ready, and line 103, where a component frame gets it.
   - `packages/viewer/src/shell/canvas_frame_size.ts:37-43`, `componentFrameSize`, and lines 50-58, `measuredFrameSize`, which give the desktop size when the measurement has no box.

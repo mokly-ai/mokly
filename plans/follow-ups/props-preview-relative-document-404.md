@@ -43,7 +43,7 @@
     option A, on 2026-12-04, so a preview's map lives at
     `/mokly-viewer/components/renders/{render-id}/elements.json`, outside
     the `static/` prefix of the bundle's files. Milestone 7 of
-    `plans/element-inspection.md` built E, so Serve answers that path, and
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) built E, so Serve answers that path, and
     it deleted that item. A route alias of A here would sit in the same
     space. The alias and the map path must not meet.
 - **Recommendation:** A, after a reproduction. A preview then loads what the

@@ -39,7 +39,7 @@
     `calummoore/element-inspection-element-selection-ui-2bh9`, which shows the
     element selection on the canvas, added `element` and `screen`, the glyphs
     of what a selection names. On 2026-12-09 Milestone 19 of
-    `plans/element-inspection.md` added `slot`, the dashed box of a slot row
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) added `slot`, the dashed box of a slot row
     of the Layers tree.
   - `packages/ui/src/icons/icons.tsx:15` exports `CanvasIcon` and
     `CanvasIconName` from the icons entry of `@mokly/ui`.

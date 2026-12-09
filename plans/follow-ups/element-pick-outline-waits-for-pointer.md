@@ -104,7 +104,7 @@
     publish, until `onPickStart`. Neither item waits for the other.
   - `packages/viewer/src/viewer/host_bridge_element_restart.ts`: the same
     pick. Cal, the maintainer who answers the decisions of
-    `plans/element-inspection.md`, chose option B of item 185 on 2026-12-08,
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), chose option B of item 185 on 2026-12-08,
     and Milestone 33 of that plan built it on the same day. `restartFramePick`
     starts a frame's element pick again after a ready usage update, and the
     watch that `watchPick` set keeps that frame. A fix here must keep the
