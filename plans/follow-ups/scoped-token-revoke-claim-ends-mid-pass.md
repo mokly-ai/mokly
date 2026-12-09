@@ -1,0 +1,75 @@
+# A revoke claim can end during its pass
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, finding 1703, with the new problem that its check found: a rate-limited revoke ignores GitHub's `retry_after`.
+- **Location:**
+  - `crates/mkc-api/src/scoped_tokens/revoker.rs`: the constants `CLAIM_LIMIT` (20 rows) and `CLAIM_LENGTH` (1 minute), `DatabaseScopedTokenRevoker::run_once` (the claim and the loop over the claimed rows), `settle` (the delay after a failed revoke, or after a seal that the key ring cannot open), `retry` (the failure count and the due time of that delay) and `backoff` (the doubling pause).
+  - `crates/mkc-store-pg/src/scoped_tokens/claim.sql`, which sets `revoke_due_at` of each claimed row to the claim end.
+  - `crates/mkc-store-pg/src/scoped_tokens/queries.rs`: `claim_scoped_tokens`, `delete_scoped_token`, which deletes a settled row, and `delay_scoped_token`, which writes the failure count and the due time by the row ID only. The trait methods of the same names are in `ScopedTokens` in `crates/mkc-store-interface/src/scoped_tokens.rs`. The store tests are under `crates/mkc-store-pg/tests/scoped_tokens/`.
+  - `crates/mkc-github/src/transport.rs:43`, the 30-second timeout of each GitHub call, and `RetryingHttp::send` in the same file, the rate-limit wait.
+  - `crates/mkc-github-interface/src/user_tokens.rs:34`, the doc comment of `Error::RateLimited`.
+  - `crates/mkc-api/src/github_worker/worker.rs:94`, the delay of the GitHub delivery worker, which this item copies.
+  - `crates/mkc-api/README.md`, the paragraph of the scoped token revoke loop, which states the 20 tokens, the 1-minute claim and the retry pause. `crates/mkc-store-interface/README.md`, the paragraph of `ScopedTokens`, and the doc comment of `delay_scoped_token`, which describe the delay write with no claim check.
+  - `crates/mkc-api/src/scoped_tokens/_tests_/retry_tests.rs` and its double `RecordingTokens` in `crates/mkc-api/src/scoped_tokens/_tests_/recording.rs`, the place of the revoker tests of a failed revoke.
+- **Reason:** The overlap needs a slow or rate-limiting GitHub and two or more API replicas at the same time, and no token stays unrevoked.
+
+- **Terms:**
+  - **Scoped token:** a GitHub token that the API makes for one agent turn with GitHub's `POST /applications/{client_id}/token/scoped`, from the turn starter's user token, for the repository of the branch only.
+  - **Revoke loop:** the worker that runs in every API replica and revokes the scoped tokens that the turns no longer need. Its code is under `crates/mkc-api/src/scoped_tokens/`.
+  - **Pass:** one run of `run_once`. The loop pauses 5 seconds after each pass.
+  - **Claim:** the write at the start of a pass that sets `revoke_due_at` of each due row to the claim end. Other passes skip the row until that time.
+- **Background:**
+  - Cal, the maintainer of Mokly, chose on 2026-12-08 that each turn gets a GitHub token of its own and that the API revokes it when the turn ends. The revoke is `DELETE /applications/{client_id}/token` with the App's client ID and client secret.
+  - The API keeps each scoped token sealed in a row of `agent_turn_github_tokens` until the revoke loop settles it. A row is due when it is retired, or when its turn has a revocation, an end, a passed expiry, or no longer exists. The claim left-joins `agent_turns`, so a turn that is gone counts as ended.
+  - A pass claims up to 20 due rows for 1 minute in one transaction. It then settles the rows one after another, outside any transaction.
+  - One revoke can take about 2 minutes. The GitHub HTTP client waits up to 30 seconds for an answer. After a rate-limited answer, `RetryingHttp::send` waits up to 60 seconds and tries once more, which can take 30 seconds again.
+  - When GitHub answers 204 or 404, or the token needs no call, the loop deletes the row with `delete_scoped_token`. No closed row stays. When a revoke fails, the loop writes the failed-revoke count that it read plus one and a new due time. The pause starts at 5 seconds and doubles for each earlier failure, up to 5 minutes. A token whose seal the replica's key ring cannot open gets the same delay, so that a replica that holds the key can revoke it.
+  - The delay write checks only the row ID. It does not check which pass claimed the row.
+  - Every API replica runs the loop. The Helm chart keeps at least 2 replicas, at `infra/helm/mokly-cloud/values.yaml:114`.
+  - Other claim workers avoid the overlap. The session title worker claims a session for 2 minutes, which outlasts its three tries and their waits, at `crates/mkc-api/src/session_titles/worker.rs:17-19`, the constant `CLAIM` at line 19. The build check claims one item for exactly 5 minutes just before its provider call, at `crates/mkc-store-interface/src/build_check.rs:41-43`. The GitHub delivery worker claims one delivery for 5 minutes, at `crates/mkc-api/src/github_worker/worker.rs:36`, and writes its outcome only while its lease still holds the delivery.
+  - When GitHub still rate-limits after the wait, or asks for more than 60 seconds, the revoke fails with `Error::RateLimited { retry_after }`. Its doc comment says "retry after at least this delay". The GitHub delivery worker waits the larger of its doubling pause and `retry_after`.
+- **Problem:** When GitHub is slow, a pass runs longer than its 1-minute claim, so another replica claims and revokes the same tokens. Each pass writes the failed-revoke count that it read plus one, so the count and the doubling pause can stay short. A rate-limited revoke also retries after the loop's own pause, which can be shorter than GitHub's `retry_after`.
+- **Impact if no action:** During a GitHub slowdown, the replicas send each revoke more than once, with short pauses. These calls use the App's client credentials, which also make the scoped tokens of running turns, so they add load and rate-limit use at the worst time. No token stays unrevoked, because GitHub answers a second revoke with 404 and the loop then settles the token.
+- **Root question:** How does the revoke loop call GitHub once for each due revoke, at a time that GitHub accepts?
+- **Options:**
+  - **A.** End a pass at its claim end. Before each token, `run_once` compares the runtime's clock with the claim end and stops. The remaining tokens are due again at once. One slow revoke can still outlast the 1-minute claim, so the overlap stays. Effort: Small.
+  - **B.** Claim each token just before its revoke. Write the delay or the delete only while the same claim still owns the row. This needs a lease column, as the overage report delivery has in `crates/mkc-store-pg/src/agent_overage_delivery.rs`. With a 1-minute claim for each token, one slow revoke can still outlast its claim. Effort: Medium.
+  - **C.** Make the claim long enough for a full pass, about 40 minutes for 20 slow revokes. The tokens of a stopped replica then wait that long. Effort: Small.
+  - **D.** Keep the batch, and size its claim to one revoke:
+    - Set the claim to 3 minutes.
+    - Before each token, `run_once` stops when less than the longest revoke, 2 minutes, is left.
+    - Take that limit from a new constant that `mkc-github` exports. Today the timeout and the wait are literals, `Duration::from_secs(30)` at `crates/mkc-github/src/transport.rs:43` and `60` at `:153`, so the change also makes them constants beside it. A change of either then also changes the limit.
+    - Cost: the tokens of a stopped replica wait up to 3 minutes, not 1. The tokens that are left when a pass stops wait until the claim ends.
+    - Effort: Small.
+  - **E.** Claim one token at a time for 5 minutes, and check the delay write:
+    - A pass claims one token, settles it, and claims the next, up to 20 tokens, as the build check and the GitHub delivery worker do.
+    - `delay_scoped_token` takes the claim end of this pass. It changes the row only while `revoke_due_at` still holds that end. Each new claim of a row writes a later end, so the end identifies the claim. The method needs no new column.
+    - The delete that settles a token stays unchecked, because it is final.
+    - The delay after a failed revoke is the larger of the doubling pause and GitHub's `retry_after`, as at `crates/mkc-api/src/github_worker/worker.rs:94`.
+    - Add a store test for a delay write whose claim has ended, under `crates/mkc-store-pg/tests/scoped_tokens/`. Add a revoker test for a rate-limited revoke in `crates/mkc-api/src/scoped_tokens/_tests_/retry_tests.rs`. Its GitHub double `RecordingTokens` in `crates/mkc-api/src/scoped_tokens/_tests_/recording.rs` answers each revoke with a function, which can return `Error::RateLimited { retry_after }`.
+    - Update each text that states the old claim or the unchecked delay write: the paragraph of the loop in `crates/mkc-api/README.md`, the paragraph of `ScopedTokens` in `crates/mkc-store-interface/README.md`, the doc comment of `delay_scoped_token` in `crates/mkc-store-interface/src/scoped_tokens.rs`, and, while `plans/agents-panel.md` exists, its design call of the scoped token revoke loop, which says that a pass takes up to 20 rows with a claim of 1 minute.
+    - Cost: one claim transaction for each token, and a new parameter of `delay_scoped_token`.
+    - Effort: Medium.
+  - **F.** Let the loop own its retry:
+    - Give the revoker a `UserTokens` over the plain transport, with no rate-limit wait inside the call. Build it beside the retrying client in `crates/mkc-api/src/github_providers.rs`.
+    - Make its delay the larger of the doubling pause and GitHub's `retry_after`.
+    - Add the check of A, with a margin of one 30-second attempt. The 1-minute claim and its fast recovery after a stopped replica then stay.
+    - Cost: a second GitHub client in the provider composition and in its two test factories.
+    - Effort: Medium.
+  - **G.** Run one pass at a time across the replicas. A replica runs a pass only while it holds a Postgres session advisory lock on a dedicated connection. Postgres frees the lock when that connection ends. Cost: a pattern that is new to the API, one more database session for each pod, which changes the session count in `docs/ops/environment.md`, and every revoke waits behind one slow pass during a GitHub slowdown. Effort: Medium.
+  - **H.** Add a rule to the shared `databases` skill: a claim that holds a row during work outside the database lasts longer than the longest such work, or the worker stops before the claim ends, and each write after that work checks that its claim still holds the row. It fixes nothing in this loop. It needs Cal, because a change of the shared skills needs his answer. `plans/follow-ups/claims-shorter-than-outside-work.md` records it. Effort: Small.
+  - **I.** Add a shared claim type in `mkc-store-interface`. Each claim returns a lease with its end and its identity. Each write after the work takes the lease, and the worker asks the lease how much time is left. Cost: it changes the eight other claim workers, which already work, to fix one loop. Effort: Large.
+- **Left out:**
+  - A smaller claim limit alone. One slow revoke with its rate-limit wait can still outlast a 1-minute claim.
+  - An atomic failure count in SQL, `revoke_attempts + 1`, alone. It fixes the short pauses, but the replicas still repeat the revoke calls.
+  - Revokes that run at the same time in one pass, alone. One rate-limited revoke still outlasts a 1-minute claim, and the pass sends 20 calls at once during a slowdown.
+  - Change nothing. It fails the goal, because the replicas keep repeating revokes during a slowdown.
+- **Wider fix:** H, because no rule or lint covers this class, and the other claim workers avoid it only through their own designs. It needs Cal, so its own item records it. I is the structural form of the same fix inside this repository, at Large effort.
+- **Previous examples:** No other claim worker has this gap. The other claim workers already claim one item at a time, or size their claim to their work. A near case is the rotation lease of a member's GitHub grant, which `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md` records: its 5-minute lease can end while its holder still keeps an unsaved refresh.
+- **Related:**
+  - `plans/follow-ups/claims-shorter-than-outside-work.md`: a shared wider fix. Its rule for the shared `databases` skill covers this loop. Neither item waits for the other.
+  - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same cause. The rate-limit sleep inside `RetryingHttp::send` makes one GitHub call hold a blocking-pool thread for about 120 seconds, and the revoke pass runs on the blocking pool through `spawn_blocking` in the shared polling loop, `PollingLoop` in `crates/mkc-api/src/polling_loop.rs`. Option F here removes that sleep for the revoker. Neither item waits for the other.
+  - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: the same class, a hold on a row that can end while its holder still works outside the database. Its fix is separate. Neither item waits for the other.
+- **Recommendation:** E. The claim of each token outlasts the longest revoke, so the call does not repeat, the checked delay write keeps the failure count right, and a stopped replica holds one token, not 20. The review first recommended A, and its check changed this to E, because under A one slow revoke still outlasts a 1-minute claim. D is the smallest complete fix. H protects the codebase best, but it needs Cal.
+- **Action:** fix after merge, apply E with the larger of the doubling pause and `retry_after`, because the overlap needs a slow GitHub and two or more replicas, and no token stays unrevoked.

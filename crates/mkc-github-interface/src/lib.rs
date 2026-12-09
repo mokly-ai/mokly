@@ -10,4 +10,5 @@ pub mod http;
 pub mod identity;
 pub mod pull_requests;
 pub mod repositories;
+pub mod user_tokens;
 pub mod webhooks;

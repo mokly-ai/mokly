@@ -16,6 +16,12 @@ GitHub token of a turn and the commit author.
   the runner and Mokly serve, and Claude.
 - Every session of the branch runs in that one sandbox, so the sessions of a
   branch share its files, its serve and its MCP server.
+- The sessions of several members share the sandbox of their branch. While a
+  turn runs, code of another session in the same sandbox can use the turn
+  token and the GitHub token of that turn.
+- Decision: one shared sandbox for each branch, rather than one member for
+  each sandbox or one sandbox for each member, so that a branch stays shared
+  work.
 - The sandbox's template pins the versions of the Mokly CLI, `claude`, `git`,
   `gh` and Node. The runner never updates itself. Reason: a template rebuild
   then changes every version at once, as the build template does.
@@ -56,8 +62,10 @@ the cloud.
 - The first message of an agent branch starts its sandbox. The sandbox clones
   the start branch at its newest commit, and it makes the agent branch there.
 - The clone uses a Contents read token of that one repository, as a build
-  does. Reason: an installation token, because no turn runs yet, and a
-  member's GitHub token serves turns only.
+  does. Reason: an installation token, because no turn runs yet, and the Git
+  credential route answers only while a turn runs, as
+  [The GitHub Token Of A Turn](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
 - The start takes the installation of its clone from the
   [repository access rule](./github-app.md#repository-access). When the rule
   fails, the start fails, and the log names the cause. The new sandbox of a
@@ -139,10 +147,14 @@ the cloud.
 
 ## Git And GitHub
 
-- In a turn, `git` and `gh` act with the GitHub App user token of the turn's
-  starter, and each commit names the starter as its author, as
+- In a turn, `git` and `gh` act with the GitHub token of that turn. Mokly
+  makes it from the user token of the turn's starter, only for the repository
+  of the branch, and revokes it when the turn ends, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. The member's user token never enters the sandbox.
+- Each commit of a turn names the turn's starter as its author, as
   [GitHub App requests](./github-app-requests.md#agent-branches) says.
-  Outside a turn, `git` and `gh` get no GitHub access.
+- Outside a turn, `git` and `gh` get no GitHub access.
 - The base instructions of a session say nothing about commits or pushes. So
   Claude commits and pushes when the member asks, or by its own default.
 - Decision: the base instructions leave commits and pushes to Claude, rather

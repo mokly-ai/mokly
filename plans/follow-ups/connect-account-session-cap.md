@@ -37,10 +37,10 @@
   - `connect` reads no text from a refused exchange. It prints only "The host refused the exchange with status {status}." So a message that names the open sessions needs a new rule in `docs/protocol/mokly-connect-link.md`.
   - That page has 250 lines, its cap. So the new rule needs other text of the page to move.
   - `connect` retries after 429 with `Retry-After`, after 503, and after 500, 502 or 504. So the refusal of the cap must use another answer.
-  - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:74-77` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
+  - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:78-81` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
   - No reason of the catalogue means a full account cap. So the refusal gets a new reason, which the later work names. The design of 2026-12-03 planned to ask the user for this reason, before decision 201 D set the pattern.
   - The new reason needs a row in the section "Reason Catalogue" of `docs/protocol/cloud/rest-api.md`. `cargo xtask openapi-lint` checks the OpenAPI document against that table. It also rejects a mention of a reason that the table does not list, in a description or in protocol prose.
-  - A refusal that names the open sessions in its `data` needs a data type of its own, by the rule of the section "Reason Catalogue" at `docs/protocol/cloud/rest-api.md:186-190`.
+  - A refusal that names the open sessions in its `data` needs a data type of its own, by the rule of the section "Reason Catalogue" at `docs/protocol/cloud/rest-api.md:190-194`.
   - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
   - Every option below counts the open links of a member, not sessions. This assumption treats one link of a member's machine as one active session.
   - Its source is design call D14 of 2026-12-02 in its first form: "One connected checkout runs one active session at a time." A host keeps one link for each checkout.

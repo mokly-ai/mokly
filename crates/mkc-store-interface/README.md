@@ -56,7 +56,22 @@ end. `agent_turn_payer` reads the payer of a turn as an `AgentTurnPayer`: the
 workspace of the project in which the turn runs, and the starter of the turn's
 session. It is `None` for an unknown turn. `revoke_agent_turn` sets the
 revocation time once, for a matching digest only, and `end_agent_turn` sets
-the end time once.
+the end time once. A `NewAgentTurn` also names the starter's GitHub grant,
+when the starter has one.
+
+[`ScopedTokens`](./src/scoped_tokens.rs) keeps the scoped GitHub tokens of
+each turn, sealed for their rows. A turn runs while its record has no
+revocation, no end and a later expiry. `running_turn` reads the running turn
+of a turn token digest, with its login ID, its project, its grant and its
+`KeptScopedToken`.
+`keep_scoped_token` locks the turn's row and writes a `ScopedTokenWrite` as
+the kept token or as retired. Its `ScopedTokenKeep` outcome says when another
+request kept a token first, when the turn ended, or when no turn has the ID. `retire_scoped_token` retires one token.
+`claim_scoped_tokens` claims the tokens that are due for a revoke, also a
+token whose turn is gone, skipping locked rows. `delete_scoped_token`
+deletes the row of a token that the revoke loop settled, and
+`delay_scoped_token` sets the next attempt after a failed revoke. A token's
+row outlives its turn until that delete.
 
 [`AgentCreditHolds`](./src/agent_credit_holds.rs) keeps one hold of Mokly
 credits for each running model request, keyed by the gateway's request ID: the
@@ -299,6 +314,7 @@ service.
 - [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub facts (`AgentBranchRead`, `BranchPullRequest` and `FirstSession`), and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns`, `NewAgentTurn` and `AgentTurnPayer`, the turn records that the model gateway writes, checks and revokes, and the payer of a turn that its usage sink charges.
+- [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.
 
@@ -340,6 +356,7 @@ service.
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
 - [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)

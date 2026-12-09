@@ -1,6 +1,6 @@
 //! Turns on Mokly credits over Postgres: the Mokly key at the provider, the
-//! charge of each answer, the refusal of spent credits on the model and Git
-//! routes, and the alert line of a refused key.
+//! charge of each answer, the refusal of spent credits on the model route and
+//! the Git credential route, and the alert line of a refused key.
 
 #![allow(clippy::unwrap_used)]
 
@@ -24,6 +24,7 @@ use crate::agent_sessions::tests::support::{Fixture, Reader};
 use crate::model_gateway::composition::ModelGateway;
 
 use super::capture::{error_events, fields, logged};
+use super::credential_support::{FakeGitHub, SCOPE, scoped};
 use super::credits::{ANSWER, ANSWER_COST, TRIAL_CREDIT, charges, spend_trial_credit, trial_spent};
 use super::grants::{answer, git_request, keep_grant, tokens};
 use super::support::{
@@ -43,7 +44,7 @@ async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_cha
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
-    let gateway = local_provider(&fixture, &upstream.origin);
+    let gateway = local_provider(&fixture, &upstream.origin, None);
     let personal = connect(&fixture, &own_key()).await;
     let issuer = gateway.issuer.as_ref();
     let (turn, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
@@ -79,15 +80,18 @@ async fn a_turn_on_mokly_credits_reaches_the_provider_with_the_mokly_key_and_cha
     assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
 }
 
-/// Spent credits refuse their turn on the model and Git routes, while a turn
-/// on credits that are left and a turn on a personal login go on.
+/// Spent credits refuse their turn on the model route and the Git credential
+/// route, with no scoped call, while a turn on credits that are left and a
+/// turn on a personal login go on. Once its credits are back, the same turn
+/// gets its scoped token.
 #[tokio::test]
 async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going() {
     let Some(fixture) = gateway_fixture() else {
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
-    let gateway = local_provider(&fixture, &upstream.origin);
+    let github = FakeGitHub::new(scoped);
+    let gateway = local_provider(&fixture, &upstream.origin, Some(github.clone()));
     let personal = connect(&fixture, &own_key()).await;
     spend_trial_credit(&fixture, Reader::Owner, TRIAL_CREDIT);
     keep_fresh_grant(&fixture, Reader::Owner, "ghu_owner");
@@ -104,7 +108,7 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
         (
             StatusCode::OK,
             Some("no-store".into()),
-            json!({"token": "ghu_admin"})
+            json!({"token": "ghs_scoped_1"})
         )
     );
     let refused = gateway.router().oneshot(model_request(&spent)).await;
@@ -115,9 +119,28 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
         assert_eq!(response.status(), StatusCode::OK);
         to_bytes(response.into_body(), 1024).await.unwrap();
     }
+    spend_trial_credit(&fixture, Reader::Owner, 0);
+    let funded = answer(git_credential(&gateway, &spent).await).await;
     gateway.gateway.finish().await;
 
     assert_eq!(upstream.finish(), [recorded(MOKLY_KEY), recorded(OWN_KEY)]);
+    assert_eq!(
+        funded,
+        (
+            StatusCode::OK,
+            Some("no-store".into()),
+            json!({"token": "ghs_scoped_2"})
+        ),
+        "the spent turn once its credits are back"
+    );
+    assert_eq!(
+        github.scoped_calls(),
+        [
+            ("ghu_admin".to_owned(), SCOPE),
+            ("ghu_owner".to_owned(), SCOPE)
+        ],
+        "no scoped call while the credits are spent"
+    );
 }
 
 #[test]
@@ -127,7 +150,7 @@ fn a_refused_mokly_key_logs_the_alert_line_and_marks_no_login() {
         return;
     };
     let upstream = Upstream::start(401);
-    let gateway = runtime.block_on(async { local_provider(&fixture, &upstream.origin) });
+    let gateway = runtime.block_on(async { local_provider(&fixture, &upstream.origin, None) });
     let credential = runtime.block_on(async {
         connect(&fixture, &own_key()).await;
         let issuer = gateway.issuer.as_ref();

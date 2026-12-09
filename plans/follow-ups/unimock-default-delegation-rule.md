@@ -25,6 +25,8 @@
 - **Left out:** A lint that rejects a default body that calls another default method, because it would reject correct code that no test mocks, and a new gate needs the user.
 - **Wider fix:** B. Each agent reads the rules before it adds a trait method or a clause.
 - **Previous examples:** The first implementation of that branch, described in the background.
-- **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/option-fields-in-place-of-an-enum.md`: the same file. It adds a typing rule to `skills/rust/references/architecture.md`, so one skills branch can carry both rules.
 - **Recommendation:** B. A few lines in the shared rules prevent both mistakes in every repository.
 - **Action:** fix after merge, apply B, because the rules live in the shared skills repository, outside this repository.

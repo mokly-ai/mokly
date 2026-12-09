@@ -35,7 +35,7 @@ async fn a_request_waits_while_its_payers_other_requests_hold_each_credit_that_i
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
-    let gateway = local_provider(&fixture, &upstream.origin);
+    let gateway = local_provider(&fixture, &upstream.origin, None);
     spend_trial_credit(&fixture, Reader::Owner, TRIAL_CREDIT - LAST_CENT);
     let issuer = gateway.issuer.as_ref();
     let (_, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
@@ -52,7 +52,7 @@ async fn a_request_waits_while_its_payers_other_requests_hold_each_credit_that_i
     .await;
     to_bytes(first.into_body(), 1024).await.unwrap();
     gateway.gateway.finish().await;
-    let replica = local_provider(&fixture, &upstream.origin);
+    let replica = local_provider(&fixture, &upstream.origin, None);
     let next = replica.router().oneshot(model_request(&credits)).await;
     let next = next.unwrap();
     assert_eq!(next.status(), StatusCode::OK);
@@ -76,7 +76,7 @@ async fn a_failed_answer_ends_its_hold_and_charges_nothing() {
         return;
     };
     let upstream = Upstream::start(500);
-    let gateway = local_provider(&fixture, &upstream.origin);
+    let gateway = local_provider(&fixture, &upstream.origin, None);
     let issuer = gateway.issuer.as_ref();
     let (_, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
 
@@ -97,7 +97,7 @@ async fn an_answer_that_ends_after_its_project_was_deleted_is_charged_to_its_pay
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
-    let gateway = local_provider(&fixture, &upstream.origin);
+    let gateway = local_provider(&fixture, &upstream.origin, None);
     let issuer = gateway.issuer.as_ref();
     let (turn, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
 
@@ -132,7 +132,7 @@ fn a_request_whose_body_does_not_bound_its_cost_is_refused_with_a_fixed_line() {
         return;
     };
     let upstream = Upstream::answering(200, ANSWER);
-    let gateway = runtime.block_on(async { local_provider(&fixture, &upstream.origin) });
+    let gateway = runtime.block_on(async { local_provider(&fixture, &upstream.origin, None) });
     let issuer = gateway.issuer.as_ref();
     let (_, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
     let searching = r#"{"model":"claude-sonnet-5-5","max_tokens":10,"messages":[],"tools":[{"type":"web_search_20250305","name":"web_search"}]}"#;

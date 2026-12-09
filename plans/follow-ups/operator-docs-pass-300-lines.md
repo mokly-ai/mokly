@@ -35,6 +35,7 @@
   - `plans/follow-ups/desktop-release-environment.md` links `docs/ops/secrets.md#desktop-release-secrets`, which A can move.
   - `plans/follow-ups/browser-integrity-check-unmanaged.md` links `infra/terraform/README.md#shared-foundation`, which A can move.
   - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`: its leak rule adds anchors to `docs/ops/secrets.md` that A's split must move.
+  - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: its option A adds text to the key list section of `docs/ops/secrets.md`, which A's split must move.
   - `plans/follow-ups/deploy-render-proof-counts-an-older-chart.md`: the same file. Its options B and E move a dated record out of `docs/ops/deploy.md`, and a split moves the section that holds it.
 - **Recommendation:** A. Only A brings all four docs under the shared split rule, and B and C leave docs past it. The first recommendation was B, which rested on the claim that no rule caps a runbook.
 - **Action:** fix after merge, apply A, because the split reaches four operator docs and their inbound anchors, outside the work of the branches that found it.

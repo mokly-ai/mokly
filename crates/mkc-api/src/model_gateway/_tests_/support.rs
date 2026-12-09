@@ -8,11 +8,12 @@ use async_trait::async_trait;
 use axum::body::{Body, to_bytes};
 use axum::http::{Method, Request, StatusCode, header};
 use axum::response::Response;
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use mkc_auth::runtime::SystemRuntime;
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_domain::values::SessionAgent;
+use mkc_github_interface::user_tokens::UserTokens;
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginOwner, TurnLogin};
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::store::Callback;
@@ -28,7 +29,9 @@ use uuid::Uuid;
 
 use crate::agent_logins::tests::{ACCOUNT, fixture_with_materials, item, put};
 use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
-use crate::model_gateway::composition::{ModelGateway, MoklyCredits, assemble, compose};
+use crate::model_gateway::composition::{
+    ModelGateway, MoklyCredits, RouteParts, assemble, compose,
+};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
@@ -82,20 +85,30 @@ pub(super) fn replica(fixture: &Fixture, order: [usize; 3]) -> ModelGateway {
         runtime,
         API_ORIGIN,
         None,
+        None,
         credits,
     )
     .unwrap()
 }
 
 /// A replica with the Mokly key and GitHub's own App settings whose provider
-/// is the local upstream, for logins with no upstream.
-pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway {
+/// is the local upstream, for logins with no upstream, and whose Git
+/// credential route makes scoped tokens with `user_tokens`.
+pub(super) fn local_provider(
+    fixture: &Fixture,
+    upstream: &str,
+    user_tokens: Option<Arc<dyn UserTokens>>,
+) -> ModelGateway {
     let runtime = Arc::new(SystemRuntime);
     let logins = login_store(fixture.store.clone(), runtime.clone())
         .with_mokly_key(Some(SensitiveString::new(MOKLY_KEY)));
     let mokly_credits = logins.holds_mokly_key();
     let provider = Url::parse(upstream).unwrap();
     let logins = Arc::new(LocalProvider { logins, provider });
+    let route = RouteParts {
+        keys: key_ring(),
+        user_tokens,
+    };
     assemble(
         &materials(),
         logins,
@@ -104,6 +117,7 @@ pub(super) fn local_provider(fixture: &Fixture, upstream: &str) -> ModelGateway 
         API_ORIGIN,
         mokly_credits,
         Arc::new(DatabaseEntitlements::default()),
+        route,
     )
     .unwrap()
 }
@@ -181,10 +195,21 @@ pub(super) fn start_turn_by(
     starter: Reader,
     login: TurnLogin,
 ) -> (Uuid, TurnCredential) {
+    start_turn_at(fixture, issuer, starter, login, Utc::now())
+}
+
+/// Start a turn of `starter` on `login` at `started_at` in a new session,
+/// with the issuer's credential.
+pub(super) fn start_turn_at(
+    fixture: &Fixture,
+    issuer: &dyn TurnCredentialIssuer,
+    starter: Reader,
+    login: TurnLogin,
+    started_at: DateTime<Utc>,
+) -> (Uuid, TurnCredential) {
     let session = Uuid::now_v7();
     let branch = Uuid::now_v7();
     let turn = Uuid::now_v7();
-    let started_at = Utc::now();
     let actor = SessionActor {
         id: starter.id(),
         name: starter.name().into(),

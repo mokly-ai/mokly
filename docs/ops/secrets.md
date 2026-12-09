@@ -405,6 +405,10 @@ The API uses the key list `MKC_SECRET_KEYS` in these ways:
 - It seals the GitHub user token that GitHub sign-in and the GitHub connection
   keep. Without the list, a sign-in or a connection keeps no token, as
   [GitHub sign-in](../protocol/cloud/github-sign-in.md#web-flow) says.
+- It seals the GitHub token of each agent turn while the API keeps the token
+  for its revoke, as
+  [GitHub App requests](../protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
+  says.
 - It gives the keys that sign and check the turn tokens of the model gateway.
   The first key signs new turn tokens, and the first two keys check them.
   Without the list, the API serves no model gateway.
@@ -453,6 +457,16 @@ old pods must know the new key before a new pod uses it:
    rotation only after that time.
 
 Keep every key that still opens a stored value.
+
+The API needs the key that sealed a turn's GitHub token to revoke that token.
+Keep the key in the list while such a token can still need its revoke. That
+time ends at GitHub's expiry of the token, or 8 hours after the API made the
+token when GitHub gave no expiry.
+
+An API replica that lacks the key leaves the token for a replica that has the
+key. When no replica has the key, the API
+cannot revoke the token, and it logs an error. The token then works until
+GitHub expires it.
 
 ## Session Title Key
 

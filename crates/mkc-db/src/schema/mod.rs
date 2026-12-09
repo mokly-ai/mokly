@@ -6,6 +6,7 @@ pub mod agent_logins;
 pub mod agent_overage;
 pub mod agent_runner;
 pub mod agent_sessions;
+pub mod agent_turn_github_tokens;
 pub mod agent_usage;
 pub mod authentication;
 pub mod billing;

@@ -53,7 +53,7 @@ impl Identities for GitHub {
         let result: Exchanged = response::decode(self.http.send(&Request {
             method: Method::Post,
             endpoint: Endpoint::OAuthToken,
-            bearer: None,
+            credential: None,
             body: json(&Exchange {
                 client_id: &self.oauth.client_id,
                 client_secret: self.oauth.client_secret.expose(),

@@ -31,6 +31,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: a production-harness test of Open pull request, which that item leaves out, would need option A here.
+  - `plans/follow-ups/github-double-refuses-turn-token-calls.md`: the same code, the method check and the route table of the double, for the App's scoped-token and revoke calls of a turn. One branch can add both recorded routes. Neither item waits for the other.
   - The closed item `plans/follow-ups/github-branch-reads-repeat-guard-and-escape.md`, fixed on 2026-12-09 with its option A: `list_by_head` and `ahead_by` in `crates/mkc-github/src/pull_requests.rs` now escape each branch name through `branch_name` in `crates/mkc-github/src/client.rs`. Their targets kept their bytes, so option B here still matches them.
 - **Recommendation:** A. It lets the first browser spec of Open pull request run, and B can follow with the refusal reasons.
 - **Action:** fix after merge, apply A, because no browser spec needs the route before the Agent tab's specs.

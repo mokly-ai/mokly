@@ -193,6 +193,10 @@
     option B adds a break for an order of steps to the section "Prove that
     each test can fail" of `skills/testing/SKILL.md`, so one skills branch
     can carry both rules.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md` also edits
+    `skills/testing/SKILL.md`, so the same branch can carry it.
+  - `plans/follow-ups/option-fields-in-place-of-an-enum.md` also adds a rule
+    to the rust skill files, so the same branch can carry it.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review. The one text must also answer whether a stand-in that keeps no
