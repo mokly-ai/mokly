@@ -1494,7 +1494,7 @@ export interface components {
         AgentBranchSandboxLink: {
             /**
              * Format: uuid
-             * @description The link ID, the `id` of the link's `connect-link` notices.
+             * @description The link ID, which the live notices of the link carry as their `id`.
              */
             id: string;
             /** @description Whether the link is online. */

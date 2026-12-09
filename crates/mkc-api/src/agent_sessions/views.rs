@@ -125,7 +125,7 @@ pub(crate) struct AgentBranchSandboxView {
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentBranchSandboxLink)]
 pub(crate) struct AgentBranchSandboxLinkView {
-    /// The link ID, the `id` of the link's `connect-link` notices.
+    /// The link ID, which the live notices of the link carry as their `id`.
     id: Uuid,
     /// Whether the link is online.
     online: bool,
