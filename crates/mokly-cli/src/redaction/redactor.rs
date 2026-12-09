@@ -144,3 +144,7 @@ fn write(spans: &[Span<'_>], hidden: &[Range<usize>], capacity: usize) -> String
 #[cfg(test)]
 #[path = "_tests_/redactor_tests.rs"]
 mod redactor_tests;
+
+#[cfg(test)]
+#[path = "_tests_/redactor_overlap_tests.rs"]
+mod redactor_overlap_tests;

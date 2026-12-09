@@ -33,7 +33,6 @@
 - **Related:**
   - `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`: the same definition. Its recommended option B adds `VERSION` as a fixed part, which B here would route through a `Computed` newtype.
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: its option A maps the `&'static str` literals of the producing crates to `Message::fixed`. With B here, those literals must reach the CLI as `Fixed` values.
-  - `plans/follow-ups/redactor-overlap-rule-lacks-exhaustive-test.md`: a weak link, the same module. Both protect the promise that fixed copy prints unchanged.
   - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md`: its option D passes a new folder text to `Style::error` as a `&'static str`. With B here, that text must be a `fixed!` literal.
   - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: a weak link. Its option A builds `Display` from the fixed parts of `Failure::parts`, whose type B here changes.
   - `plans/follow-ups/viewer-hint-has-three-copies.md`: a weak link. Its options pass one viewer sentence as a fixed part from a constant or from the presentation table of `codes.rs`, not from a literal at the call site, so B here routes it through `Fixed`.
