@@ -26,11 +26,17 @@ use super::contract_tests::factory;
 const PATH: &str = "/v1/configuration";
 
 #[tokio::test]
-async fn configuration_is_public_and_reports_github_in_production() {
-    let router = router(Some(Arc::new(Unimock::new(()))), None, None);
+async fn configuration_is_public_and_reports_github_and_branch_sandboxes_in_production() {
+    let router = router(Some(Arc::new(Unimock::new(()))), None, None, true);
     assert_eq!(
         configuration(router).await,
-        json!({"github": true, "billing": false, "agentLogins": false, "previewPassword": null})
+        json!({
+            "github": true,
+            "billing": false,
+            "agentLogins": false,
+            "branchSandboxes": true,
+            "previewPassword": null
+        })
     );
     assert_eq!(document()["paths"][PATH]["get"]["security"], json!([]));
 }
@@ -41,10 +47,17 @@ async fn configuration_reports_billing_and_hides_a_preview_account_without_a_ver
         None,
         Some(Arc::new(Unimock::new(()))),
         Some(PreviewSignIn::new("preview@mock.test".into(), None)),
+        false,
     );
     assert_eq!(
         configuration(router).await,
-        json!({"github": false, "billing": true, "agentLogins": false, "previewPassword": null})
+        json!({
+            "github": false,
+            "billing": true,
+            "agentLogins": false,
+            "branchSandboxes": false,
+            "previewPassword": null
+        })
     );
 }
 
@@ -61,6 +74,7 @@ async fn configuration_reports_the_preview_account_when_a_verifier_is_configured
             "reviewer@mock.test".into(),
             Some(verifier),
         )),
+        false,
     );
     assert_eq!(
         configuration(router).await,
@@ -68,6 +82,7 @@ async fn configuration_reports_the_preview_account_when_a_verifier_is_configured
             "github": false,
             "billing": false,
             "agentLogins": false,
+            "branchSandboxes": false,
             "previewPassword": {"account": "reviewer@mock.test"}
         })
     );
@@ -84,7 +99,7 @@ async fn an_unconfigured_overage_limit_route_returns_unavailable_before_decoding
     request
         .extensions_mut()
         .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
-    let response = checked(router(None, None, None), request).await;
+    let response = checked(router(None, None, None, false), request).await;
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     let body: Value =
         serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap()).unwrap();
@@ -95,12 +110,14 @@ fn router(
     github: Option<Arc<dyn GitHubIntegration>>,
     billing: Option<Arc<dyn BillingService>>,
     preview_sign_in: Option<PreviewSignIn>,
+    branch_sandboxes: bool,
 ) -> Router {
     let mut factory = factory();
     factory.billing_configured = billing.is_some();
     factory.dispatcher = Arc::new(ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        branch_sandboxes,
         pull_requests: None,
         agent_logins: None,
         auth: Arc::new(AuthService {

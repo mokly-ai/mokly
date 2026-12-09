@@ -58,6 +58,7 @@ pub(super) fn fixture(doubles: &Arc<Doubles>, parts: Parts) -> Option<Fixture> {
         false,
         TitleSetup::off(),
         MoklyKey::Off,
+        true,
     )
 }
 

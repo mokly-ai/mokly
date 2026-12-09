@@ -47,6 +47,7 @@ async fn rate_limit_boundary_receives_only_the_verified_client() {
                 connect: Arc::new(Unimock::new(())),
                 builds: Arc::new(Unimock::new(())),
                 agent_sessions: Arc::new(Unimock::new(())),
+                branch_sandboxes: false,
                 pull_requests: None,
                 agent_logins: None,
                 auth: Arc::new(auth),

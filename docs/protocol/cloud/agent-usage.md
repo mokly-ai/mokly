@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No caller charges the session minutes yet, and no turn runs on Mokly credits yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) counts the minutes and pauses the running sandboxes when sandbox time ends, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
+Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -93,8 +93,8 @@ login pays for a turn.
   left, it gets no new sandbox time until its billing period renews or the
   room comes back. This holds at a spent limit, at the default limit of zero,
   and while Stripe cannot bill the overage.
-- When a workspace gets no new sandbox time, each of its running branch
-  sandboxes pauses, and each running turn stops.
+- When a workspace gets no new sandbox time, each of its branch sandboxes
+  that starts or runs pauses, and each running turn stops.
 - Decision: sandbox time stops on Team as on Free, so that the one limit that
   the owner sets bounds what Mokly pays for. Mokly absorbing the minutes, a
   fixed allowance that Mokly absorbs, a stop of new turns only, and a second
@@ -183,9 +183,16 @@ login pays for a turn.
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.
 - Session minutes come from the API's records of unpaused branch sandboxes,
-  per second. The meter splits a recorded interval at each pool reset and
-  charges each part to its period. A retry of the interval keeps its original
-  allocation. Paused time and builds use no minutes.
+  per second. Each minute, the meter charges the whole seconds that each
+  unpaused sandbox ran since its last charge, and the rest of a period up to
+  its pause or end. Reason: the pool sees the running time within a minute,
+  and the ledger stays exact.
+- The meter splits each charge at each pool reset and charges each part to
+  its period. A retry of a charge keeps its original allocation. Paused time
+  and builds use no minutes.
+- When a charge leaves the workspace with no sandbox time, each of its
+  sandboxes that starts or runs pauses at once, as
+  [Spent pools](#spent-pools) says.
 - Mokly counts no use of a personal or a workspace login.
 - A [session title](./agent-sessions-names-and-tabs.md#session-titles) uses
   no pool and no Mokly credits. Mokly pays for it with a title key of its own.

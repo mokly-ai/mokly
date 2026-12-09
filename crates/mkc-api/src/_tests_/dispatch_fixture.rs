@@ -26,6 +26,7 @@ pub(super) fn dispatcher(
     ApiDispatcher {
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        branch_sandboxes: false,
         pull_requests: None,
         agent_logins: None,
         health: Arc::new(Unimock::new(())),
@@ -80,6 +81,9 @@ pub(super) fn valid_body(operation: Operation) -> Vec<u8> {
             br#"{"kind":"api-key","apiKey":"test-key"}"#.to_vec()
         }
         Operation::SetAgentOverageLimit => br#"{"limitUsd":0}"#.to_vec(),
+        Operation::CreateAgentBranch => br#"{"startBranch":"main","message":"Start"}"#.to_vec(),
+        Operation::CreateAgentBranchSession => br#"{"message":"Start"}"#.to_vec(),
+        Operation::SendAgentSessionMessage => br#"{"body":"Continue"}"#.to_vec(),
         _ => Vec::new(),
     }
 }

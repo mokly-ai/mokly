@@ -46,8 +46,9 @@ write, and the Stripe webhook. An unconfigured environment returns
 `operation-unavailable`. The Stripe webhook has the same 2 MiB body limit
 as GitHub deliveries.
 
-For preview sign-in, agent logins and every implemented GitHub operation,
-absent runtime configuration returns 503 `operation-unavailable` before
+For preview sign-in, agent logins, the agent branch and session starts, the
+agent session message, and every implemented GitHub operation, absent runtime
+configuration returns 503 `operation-unavailable` before
 required session authentication and operation-specific Origin, CSRF or
 JSON-body validation. A configured operation performs required session
 authentication and validates Origin and CSRF before the body. It consumes
@@ -160,12 +161,14 @@ the app can draw a feature before a reader acts. Like `GET /v1/health`, it has
 explicit OpenAPI `security: []`, needs no session or token and never sets a
 session cookie. Its 200 JSON has one required field for each optional
 configuration of the operation gate that answers 503 `operation-unavailable`:
-`github`, `billing` and `agentLogins` are true when that configuration is
-present, and `previewPassword` follows
+`github`, `billing`, `agentLogins` and `branchSandboxes` are true when that
+configuration is present, and `previewPassword` follows
 [Preview sign-in](./preview-sign-in.md#configuration-answer). `agentLogins`
 reads the key that seals [agent logins](./agent-logins.md#routes).
+`branchSandboxes` reads the branch sandbox settings that
+[agent session starts and messages](./agent-sessions-routes.md) need.
 A PR preview with a verifier answers
-`{"github": false, "billing": false, "agentLogins": true, "previewPassword": {"account": "preview@mokly.ai"}}`.
+`{"github": false, "billing": false, "agentLogins": true, "branchSandboxes": false, "previewPassword": {"account": "preview@mokly.ai"}}`.
 Each field reads the same configuration as the gate, so the answer never
 names a configuration that the gate refuses, and a new optional
 configuration adds a field. The answer holds nothing secret. An untyped map

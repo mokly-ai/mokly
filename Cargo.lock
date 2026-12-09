@@ -2831,6 +2831,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mkc-agent-sandboxes"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "diesel",
+ "internal-error",
+ "mkc-auth",
+ "mkc-billing",
+ "mkc-branch-sandbox",
+ "mkc-db",
+ "mkc-domain",
+ "mkc-github-interface",
+ "mkc-publications",
+ "mkc-store-interface",
+ "mkc-store-pg",
+ "mkc-test-pg",
+ "sandbox-interface",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "unimock",
+ "uuid",
+]
+
+[[package]]
 name = "mkc-api"
 version = "0.1.0"
 dependencies = [
@@ -2851,10 +2877,12 @@ dependencies = [
  "hyper-util",
  "internal-error",
  "jsonschema 0.59.0",
+ "mkc-agent-sandboxes",
  "mkc-auth",
  "mkc-billing",
  "mkc-billing-interface",
  "mkc-billing-stripe",
+ "mkc-branch-sandbox",
  "mkc-build-interface",
  "mkc-build-sandbox",
  "mkc-config",

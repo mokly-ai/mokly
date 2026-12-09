@@ -64,6 +64,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::SendAgentSessionMessage
                     | Operation::StopAgentSessionTurn
                     | Operation::OpenAgentBranchPullRequest
+                    | Operation::ReportAgentBranchReader
                     | Operation::HideAgentSessionTab
                     | Operation::ShowAgentSessionTab
                     | Operation::ListStartBranches

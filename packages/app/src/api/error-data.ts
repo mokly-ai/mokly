@@ -1,3 +1,6 @@
+import { busyAgentBranches } from "./agent-data";
+import { isFields, isOneOf, isText } from "./data-checks";
+import type { Every, Fields } from "./data-checks";
 import type { components } from "./generated/schema";
 import type { IneligibleCause, Plan, SlugField } from "./types";
 
@@ -18,11 +21,6 @@ export type ApiErrorData = {
   [Variant in Carrying as Variant["reason"]]: Variant["data"];
 };
 
-/** `Values` when it names every member of `T`, otherwise `never`. */
-type Every<T, Values extends readonly T[]> = [T] extends [Values[number]]
-  ? Values
-  : never;
-
 const causes = [
   "closed-pull-request",
   "fork-pull-request",
@@ -36,23 +34,6 @@ const plans: Every<Plan, typeof planValues> = planValues;
 
 const slugFieldValues = ["slug"] as const satisfies readonly SlugField[];
 const slugFields: Every<SlugField, typeof slugFieldValues> = slugFieldValues;
-
-/** The envelope's `data` before any of its values is trusted. */
-type Fields = Readonly<Record<string, unknown>>;
-
-function isFields(value: unknown): value is Fields {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** Nonempty text, as every identifier and slug the API sends is. */
-function isText(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
-}
-
-/** Whether a value is one this build knows, rather than one it assumes. */
-function isOneOf<T>(known: readonly T[], value: unknown): value is T {
-  return known.some((item) => item === value);
-}
 
 function slugConflict({
   field,
@@ -91,6 +72,10 @@ const parsers: {
     minutes >= 0
       ? { plan, resetsAt, minutes }
       : undefined,
+  "agent-sandbox-limit": ({ branches }) => {
+    const rows = busyAgentBranches(branches);
+    return rows === undefined ? undefined : { branches: rows };
+  },
   "slug-taken": slugConflict,
   "slug-reserved": slugConflict,
   "build-ineligible": ({ cause }) =>

@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: No agent branch has a sandbox yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox, its start, its pause, also when the workspace's sandbox time ends, the limit of two with its `agent-sandbox-limit` refusal, a lost sandbox, and its minutes, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) its link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -57,40 +57,79 @@ the cloud.
 - A command that any API replica takes reaches the runner of the branch's
   sandbox.
 
+## States
+
+- A branch's sandbox is `starting`, `running`, `paused` or `lost`. A branch
+  with no sandbox that has not ended counts as `lost`.
+- `starting` lasts from a start or a resume until the provider work is done
+  and the sandbox's link is online, so that the first turn can wait for
+  `running`. While a start clones, starts `connect` or installs, the branch
+  read names the step: `cloning`, `starting-screens` or `installing`.
+
 ## Start
 
 - The first message of an agent branch starts its sandbox. The sandbox clones
   the start branch at its newest commit, and it makes the agent branch there.
+- The start applies the
+  [repository access rule](./github-app.md#repository-access) again at the
+  clone, and it takes the installation of its clone from the rule. When the
+  rule fails, the start fails with the rule's cause: `no-repository`,
+  `repository-not-selected`, `installation-missing`,
+  `installation-suspended`, `installation-disconnected` or
+  `installation-elsewhere`. The new sandbox of a lost branch does the same.
 - The clone uses a Contents read token of that one repository, as a build
   does. Reason: an installation token, because no turn runs yet, and the Git
   credential route answers only while a turn runs, as
   [The GitHub Token Of A Turn](./github-app-requests.md#the-github-token-of-a-turn)
   says.
-- The start takes the installation of its clone from the
-  [repository access rule](./github-app.md#repository-access). When the rule
-  fails, the start fails, and the log names the cause. The new sandbox of a
-  lost branch does the same.
-- `mokly connect` then starts with a one-use code, and it starts Mokly serve.
+- When the start branch no longer exists, the start fails with
+  `start-branch-missing`. When GitHub refuses the token or the clone fails in
+  another way, it fails with `clone-failed`. Decision: the clone step fails,
+  rather than a refusal of the start by the API, because the Start from list
+  offers only branches that exist, so the case is rare.
+- Right after the clone, before any code of the branch runs, the sandbox
+  starts `mokly connect` with a one-use code, from a folder outside the work
+  tree, with an absolute configuration path, with a `PATH` of system folders
+  only, and with no `LD_` or `DYLD_` variable. `mokly connect` starts Mokly
+  serve. Reason: no code of the branch can then change what `connect` runs.
+- The sandbox then installs the dependencies in the lockfile order of the
+  cloud builds, with a 10-minute limit. A failed or late install does not fail
+  the start, because serve runs from the bundled CLI and Claude can install
+  again.
+- The start is done when the sandbox's link is online. When the link is not
+  online 3 minutes after the install, the start fails with `start-failed`. A
+  provider failure that three attempts do not overcome fails it with
+  `start-failed` too.
+- A failed start ends the sandbox, as a lost one ends, with the line of its
+  cause. A sandbox that pauses while it starts goes on from its step when it
+  resumes.
 - While the sandbox starts, the Agent tab's log names its steps, as
   [The Agent tab](./viewer-chrome-agent.md#the-agent-tab) says.
-- When the start branch no longer exists, the clone step fails, and the log
-  says so. Decision: the clone step fails, rather than a refusal of the start
-  by the API, because the Start from list offers only branches that exist, so
-  the case is rare.
 
 ## Pause And Resume
 
-- The sandbox runs while a turn runs or a reader shows the branch. After 10
-  minutes with neither, it pauses.
+- A running sandbox pauses 10 minutes after the latest of its start or
+  resume, the newest event of a session of the branch, the end of the newest
+  turn of the branch, and the newest report of a reader that shows the branch,
+  unless a turn of the branch runs. A check each minute pauses each such
+  sandbox. The app reports a reader as
+  [Agent sessions: routes](./agent-sessions-routes.md) says.
 - The next message resumes a paused sandbox. Opening the branch does not
   resume it.
 - Decision: only a message resumes the sandbox, rather than the opening of
   the branch too, so that a reader who only looks never pauses another
   member's sandbox at the limit of two.
-- When the workspace gets no new sandbox time, each of its running sandboxes
-  pauses at once, also while a turn runs or a reader shows the branch, as
-  [Agent usage](./agent-usage.md#spent-pools) says. Until sandbox time comes
-  back, a message resumes or starts no sandbox, and it gets the
+- A resume is done when the sandbox's link is online again. When the provider
+  no longer has the sandbox, or its link is not online 3 minutes after the
+  provider resumed it, the sandbox is lost.
+- The provider pauses a sandbox on its own 15 minutes after its last renewal.
+  The API renews it every 5 minutes while the sandbox runs. Reason: when every
+  API replica stops, each sandbox pauses within 15 minutes, so no sandbox runs
+  unwatched.
+- When the workspace gets no new sandbox time, each of its sandboxes that
+  starts or runs pauses at once, also while a turn runs or a reader shows the
+  branch, as [Agent usage](./agent-usage.md#spent-pools) says. Until sandbox
+  time comes back, a message resumes or starts no sandbox, and it gets the
   [minutes refusal](./agent-usage.md#the-minutes-refusal).
 - Paused time uses no session minutes, as
   [Agent usage](./agent-usage.md#the-meter) says.
@@ -99,13 +138,17 @@ the cloud.
 
 - A workspace runs at most two unpaused branch sandboxes, so that the cost of
   the sandboxes stays bounded.
-- A start or a resume past the limit pauses the sandbox that has been idle
-  longest.
-- When both unpaused sandboxes run a turn, the start or the message gets
-  `agent-sandbox-limit`, `failed-precondition` 400. Each row of its data is
-  the summary of one of those branches with its running session, as the read
-  routes give them, only for a branch that the caller can read. The rows come
-  from the transaction that counted the sandboxes.
+- A sandbox is busy while it starts or a turn of its branch runs. Decision: a
+  starting sandbox is busy, rather than idle, because the message that
+  started it waits to join the first turn.
+- A start or a resume past the limit pauses the sandbox that is not busy and
+  has been idle longest. With equal idle times, the older sandbox pauses.
+- When both other unpaused sandboxes are busy, the start or the message gets
+  `agent-sandbox-limit`, `failed-precondition` 400, and nothing changes. Its
+  `branches` hold one `{branch, session}` row for each busy branch of a
+  project where the caller has member access, oldest branch first, as the
+  read routes give them. `session` runs the turn, or its message started the
+  sandbox. The rows come from the transaction that counted the sandboxes.
 - The panel then says "Two branches are running turns in this workspace" and
   "Send again when a turn ends.". It lists one row for each of those branches
   that the reader can read: the branch, its start branch and its running
@@ -115,20 +158,50 @@ the cloud.
 - Decision: the limit counts unpaused sandboxes and pauses the one idle
   longest, rather than counting paused sandboxes with a Stop sandbox control
   in the notice, or no limit, so that a start waits only while both
-  sandboxes run a turn.
+  sandboxes are busy.
 - Decision: the refusal has a code of its own with the readable branches as
   its data, rather than the branch names only, or one shared code with a
   cause.
 
 ## A Lost Sandbox
 
-- When a branch's sandbox is lost, its place in the limit frees at once.
-- The log says "The sandbox was lost. Edits that were not pushed are lost."
+- A running sandbox is lost when its link stays offline for 5 minutes and the
+  provider reports no paused sandbox, or when the provider no longer has it.
+  A sandbox that the provider paused on its own becomes `paused`. Reason: a
+  reconnect after a deploy or a resume takes at most about 90 seconds, as the
+  [delays of the link](../mokly-connect-link.md#the-socket) say.
+- When a branch's sandbox is lost, its place in the limit frees at once, its
+  session minutes stop, each session of the branch gets the line of `lost`,
+  and Mokly destroys the provider sandbox.
 - The next message starts a new sandbox from the agent branch as pushed.
   When the agent branch was never pushed, the new sandbox starts from the
   newest commit of the start branch.
 - Decision: the next message starts the new sandbox, as a message resumes a
   paused sandbox, rather than a Restart control or an automatic restart.
+
+## Log Lines
+
+When a branch's sandbox ends, each session of the branch gets one `sandbox`
+event with the cause of the end. The event has no actor. The log shows the
+line of its cause. The start steps leave no line, because the branch read
+gives them while they run.
+
+| Cause                       | Line                                                                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `lost`                      | "The sandbox was lost. Edits that were not pushed are lost."                                                |
+| `start-branch-missing`      | "The start branch is no longer on GitHub. Restore it, then send a message."                                 |
+| `clone-failed`              | "The sandbox couldn’t clone the branch. Send a message to try again."                                       |
+| `start-failed`              | "The sandbox didn’t start. Send a message to try again."                                                    |
+| `no-repository`             | "This project has no GitHub repository. Connect one, then send a message."                                  |
+| `repository-not-selected`   | "The Mokly app can no longer read this repository. Allow it on GitHub, then send a message."                |
+| `installation-missing`      | "The Mokly app isn’t installed for this repository. Install it, then send a message."                       |
+| `installation-suspended`    | "This repository’s GitHub account is suspended. Resume it on GitHub, then send a message."                  |
+| `installation-disconnected` | "This repository’s GitHub account isn’t connected to Mokly. Connect it, then send a message."               |
+| `installation-elsewhere`    | "This repository’s GitHub account is connected to another workspace. Connect it here, then send a message." |
+
+Decision: every session of the branch gets the line, rather than only the
+session whose message started the sandbox, because the sessions share the
+sandbox and a reader of any of them must see why it stopped.
 
 ## Live Screens
 

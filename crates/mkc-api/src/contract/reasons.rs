@@ -1,6 +1,7 @@
 //! Shared reason spellings; operation attributes own the ordered reason lists.
 
 pub(super) const AGENT_MINUTES_SPENT: &str = "agent-minutes-spent";
+pub(super) const AGENT_SANDBOX_LIMIT: &str = "agent-sandbox-limit";
 pub(super) const ALREADY_MEMBER: &str = "already-member";
 pub(super) const BUILD_ALREADY_ACTIVE: &str = "build-already-active";
 pub(super) const BUILD_ALREADY_PUBLISHED: &str = "build-already-published";

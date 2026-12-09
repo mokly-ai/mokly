@@ -908,6 +908,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-branches/{branchId}/reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that a reader shows the agent branch, while its sandbox starts or runs. The report never starts or resumes a sandbox. */
+        post: operations["reportAgentBranchReader"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-branches/name-suggestion": {
         parameters: {
             query?: never;
@@ -1536,6 +1553,11 @@ export interface components {
          * @enum {string}
          */
         AgentSandboxCause: "lost" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
+        /** @description The busy branches whose sandboxes hold both places of a workspace's limit of two. */
+        AgentSandboxLimit: {
+            /** @description One row for each busy branch that the caller can read, oldest branch first. */
+            branches: components["schemas"]["BusyAgentBranch"][];
+        };
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -1770,6 +1792,16 @@ export interface components {
             createdAt: string;
             headSha: string;
         };
+        /** @description A branch whose sandbox runs a turn or starts, with the session of that turn or start. */
+        BusyAgentBranch: {
+            /** @description The branch, as its read gives it. */
+            branch: components["schemas"]["AgentBranch"];
+            /**
+             * @description The session that runs the turn, or, while the sandbox starts, the session whose
+             *     message started it, as its read gives it to the caller.
+             */
+            session: components["schemas"]["AgentSession"];
+        };
         Callback: {
             code: string;
             state: string;
@@ -1823,6 +1855,7 @@ export interface components {
             github: boolean;
             billing: boolean;
             agentLogins: boolean;
+            branchSandboxes: boolean;
             previewPassword: {
                 /** Format: email */
                 account: string;
@@ -2024,6 +2057,18 @@ export interface components {
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
                 data: components["schemas"]["AgentMinutesSpent"];
+            } | {
+                /** @enum {string} */
+                code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
+                /**
+                 * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
+                 * @enum {string}
+                 */
+                reason: "agent-sandbox-limit";
+                message: string;
+                /** @description Incoming x-request-id text, otherwise a generated UUID. */
+                request_id: string;
+                data: components["schemas"]["AgentSandboxLimit"];
             } | {
                 /** @enum {string} */
                 code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
@@ -5168,6 +5213,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgentBranchPullRequest"];
                 };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    reportAgentBranchReader: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Session-bound anti-CSRF token for browser mutations. */
+                "X-CSRF-Token": string;
+                /**
+                 * @description Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;
+                 *     required on browser mutations including public authentication. Missing or other origins are refused.
+                 */
+                Origin: string;
+            };
+            path: {
+                projectId: string;
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report recorded, or the branch's sandbox is paused or lost. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

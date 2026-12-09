@@ -13,23 +13,38 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `POST /v1/projects/{projectId}/agent-branches` starts an agent branch. It
   takes the start branch and the first message, as `startBranch` and
   `message`, and an optional proposed name. In one transaction, it makes the
-  agent branch, its first session with the agent `claude`, and the message.
+  agent branch, its first session with the agent `claude`, and the message,
+  and it starts the branch's [sandbox](./agent-sessions-sandbox.md#start).
   It answers 201 with the branch and the session, as `branch` and `session`.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
+- The first message of a new session, and each later message, resumes the
+  branch's paused sandbox. For a branch with no sandbox, such as after a
+  loss, it starts a new one. A sandbox that starts or runs stays as it is, as
+  [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume) and
+  [A Lost Sandbox](./agent-sessions-sandbox.md#a-lost-sandbox) say.
 - Both starts check, in this order: a signed-in reader, CSRF, the body, member
   access, the role, the Free rule, the reader's GitHub account, the project's
-  repository, and the [pool](./agent-usage.md#the-minutes-refusal). A start
-  needs an effective project role of `admin` or `member`, so a reviewer gets
-  `permission-denied`. A private project on Free gets `plan-required`, as
-  builds do. A reader with no connected GitHub account gets
-  `permission-denied`. A project that fails the
+  repository, the [pool](./agent-usage.md#the-minutes-refusal), and the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) when the start
+  starts or resumes a sandbox. A start needs an effective project role of
+  `admin` or `member`, so a reviewer gets `permission-denied`. A private
+  project on Free gets `plan-required`, as builds do. A reader with no
+  connected GitHub account gets `permission-denied`. A project that fails the
   [repository access rule](./github-app.md#repository-access) also gets
-  `permission-denied`.
+  `permission-denied`. A start past the limit gets `agent-sandbox-limit`.
 - Decision: such a project gets `permission-denied`, rather than
   `builds-unavailable` or a reason of its own, because the panel never offers
   that start (decision 152 A).
+- Without the branch sandbox settings, both starts and the message route
+  answer `operation-unavailable` before they check the reader, CSRF or the
+  body, and `GET /v1/configuration` gives `branchSandboxes: false`, as
+  [Configuration Answer](./rest-api-surface.md#configuration-answer) says.
+- Decision: such a deployment refuses these routes at the operation gate,
+  rather than with a reason of their own, as builds have
+  `builds-unavailable`, because no sandbox can start there and the
+  configuration answer lets the app leave out the start.
 - The agent branch start and the build commands use the same branch name
   rule. It is Git's branch name rule, as `git check-ref-format --branch`
   checks it, with a limit of 255 UTF-8 bytes. So a name must have 1 to 255
@@ -69,6 +84,9 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   request it gives.
 - `pullRequest` holds `number`, `state` and `url`. `state` is `open`, `closed`
   or `merged`. `url` links to the pull request on GitHub.
+- The branch read gives the branch's sandbox as `sandbox`, with its `state`
+  and its setup `step`, as [States](./agent-sessions-sandbox.md#states)
+  defines them. `step` is null outside the setup steps of a start.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It
@@ -117,16 +135,36 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   answers `operation-unavailable`, as
   [REST API surface](./rest-api-surface.md#implemented-surface) says for every
   GitHub operation.
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/reader` reports
+  that a reader shows the branch, and it answers 204. It takes no body.
+- The reader route checks, in this order: a signed-in reader, CSRF, the empty
+  body, member access, and the branch. Any role may report, so a reviewer
+  can. An unknown branch gets `not-found`.
+- While the branch's sandbox starts or runs, the route records the time of
+  the report for the idle pause of
+  [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume). On a
+  paused or lost sandbox, the report changes nothing. It never starts or
+  resumes a sandbox, and the branch sandbox settings do not gate it.
+- Decision: the app reports each reader, rather than the API taking a reader
+  from the screen requests, the live channel or the reads, because the live
+  stage holds one event stream open, the live channel names no branch, and a
+  read writes nothing.
 - `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists the
   sessions of the agent branch of that name, newest first. Any other branch
   name gets an empty page.
 - `GET /v1/projects/{projectId}/agent-sessions/{sessionId}` reads one
   session, and `GET .../agent-sessions/{sessionId}/events` reads its events
   by sequence, from a given sequence number.
+- The events read gives each `sandbox` event with no actor, and with the
+  `cause` of the sandbox's end, one of the causes of
+  [Log Lines](./agent-sessions-sandbox.md#log-lines).
 - `POST .../agent-sessions/{sessionId}/messages` sends a message, and
   `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
   need the signed-in starter and CSRF. Another reader gets
-  `permission-denied`. A message also checks the pool after the starter.
+  `permission-denied`. A message also checks the pool after the starter, and
+  then the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) when
+  it resumes or starts the branch's sandbox. Past the limit, it gets
+  `agent-sandbox-limit`.
 - The text of every message, the first message of a start included, must not
   be blank. Text that is empty or only white space gets `validation-failed`.
   The 16 KiB body limit of REST transport is the only size rule.

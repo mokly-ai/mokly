@@ -48,6 +48,9 @@ pub(crate) struct ApiDispatcher {
     pub(crate) builds: Arc<dyn BuildsApi>,
     pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
     pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
+    /// Whether the branch sandbox settings loaded. Without them, both agent
+    /// session starts and the message route answer `operation-unavailable`.
+    pub(crate) branch_sandboxes: bool,
     /// Open pull request, composed only with the GitHub settings and the
     /// gateway, which gives the members' GitHub tokens.
     pub(crate) pull_requests: Option<Arc<dyn AgentPullRequests>>,

@@ -2,6 +2,7 @@
 
 mod account;
 mod agent_branch_names;
+mod agent_branch_readers;
 mod agent_logins;
 mod agent_pull_requests;
 mod agent_session_tabs;

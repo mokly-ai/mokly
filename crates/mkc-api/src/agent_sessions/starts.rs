@@ -1,4 +1,5 @@
-//! Atomic creation of agent branches, sessions, and their first messages.
+//! Atomic creation of agent branches, sessions, their first messages and the start or resume
+//! of the branch's sandbox.
 
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
@@ -16,6 +17,7 @@ use super::admission::can_start;
 use super::input::CreateAgentBranch;
 use super::names::{branch_name, follows_rule, github_login};
 use super::reads::{branch_read, session};
+use super::sandboxes::SandboxTrigger;
 use super::service::ProjectMember;
 use super::views::{AgentBranchCreated, AgentSessionView};
 
@@ -33,6 +35,16 @@ impl SessionCreation {
             at: runtime.now(),
         }
     }
+
+    /// The new session's first message as the trigger of its branch's sandbox.
+    fn trigger<'a>(&self, actor: &SessionActor, runtime: &'a dyn Runtime) -> SandboxTrigger<'a> {
+        SandboxTrigger {
+            reader: actor.id,
+            session: self.id,
+            at: self.at,
+            runtime,
+        }
+    }
 }
 
 impl ProjectMember<'_> {
@@ -46,6 +58,8 @@ impl ProjectMember<'_> {
         runtime: &dyn Runtime,
     ) -> Result<Reply> {
         let login = self.admit(queries, actor, creation.at)?;
+        let trigger = creation.trigger(actor, runtime);
+        self.make_place(queries, &trigger, None)?;
         let name = match input.name.as_deref() {
             Some(name) if follows_rule(name, &login) => name.to_owned(),
             _ => branch_name(&login, runtime)?,
@@ -65,6 +79,7 @@ impl ProjectMember<'_> {
             branch.name = branch_name(&login, runtime)?;
         }
         let session = self.first_message(queries, actor, branch.id, &input.message, creation)?;
+        self.insert_sandbox(queries, &trigger, branch.id, false)?;
         let branch = branch_read(queries, self.project().id, branch.id)?;
         Ok(Reply::created(Payload::AgentBranchCreated(
             AgentBranchCreated {
@@ -81,13 +96,17 @@ impl ProjectMember<'_> {
         branch: Uuid,
         message: &str,
         creation: &SessionCreation,
+        runtime: &dyn Runtime,
     ) -> Result<Reply> {
         self.admit(queries, actor, creation.at)?;
         queries
             .agent_branch(self.project().id, branch)
             .context("read session's agent branch")?
             .ok_or(ApiError::NotFound)?;
+        let trigger = creation.trigger(actor, runtime);
+        let need = self.sandbox_need(queries, &trigger, branch)?;
         let session = self.first_message(queries, actor, branch, message, creation)?;
+        self.meet_sandbox_need(queries, &trigger, branch, need)?;
         Ok(Reply::created(Payload::AgentSession(
             AgentSessionView::new(session, false),
         )))

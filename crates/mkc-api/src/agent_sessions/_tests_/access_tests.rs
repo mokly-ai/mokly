@@ -23,6 +23,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
         Reader::DirectMember,
     ] {
         let session = fixture.start(starter).await;
+        fixture.finish_sandbox_starts();
         assert_eq!(
             session,
             json!({

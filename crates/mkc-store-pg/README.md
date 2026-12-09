@@ -192,7 +192,8 @@ its branch and its branch's newest turn end. The limit locks the unpaused
 records of a workspace with `FOR UPDATE OF`. A job claim takes the due jobs with
 `FOR UPDATE SKIP LOCKED`, the never claimed ones first and then the oldest
 claim, and each job write changes the record only while its job ID still
-matches. A job finish turns a `starting` record `running` only after its setup is
+matches. The worker's read of one record by its ID returns an ended record
+too. A job finish turns a `starting` record `running` only after its setup is
 done. A reader report and a renewal never move a time back. The interval
 queries list the open intervals with at least one uncharged second and the
 closed intervals with uncharged time, and move a charge mark only forward and

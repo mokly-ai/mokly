@@ -11,8 +11,8 @@ use crate::build_error::BuildError;
 use crate::connect_error::ConnectError;
 use crate::error::{AgentSessionError, ApiError};
 use crate::error_data::{
-    ActiveBuild, AgentMinutesSpent, BuildIneligible, DuplicateProject, IneligibleCause,
-    PlanRequired, PublishedBuild, SlugConflict, SlugField, VersionConflict,
+    ActiveBuild, AgentMinutesSpent, AgentSandboxLimit, BuildIneligible, DuplicateProject,
+    IneligibleCause, PlanRequired, PublishedBuild, SlugConflict, SlugField, VersionConflict,
 };
 use crate::sign_in_error::SignInError;
 use crate::upload_error::UploadError;
@@ -103,6 +103,12 @@ pub(crate) fn samples() -> Vec<Sample> {
                 plan: Plan::Free,
                 resets_at: DateTime::UNIX_EPOCH,
                 minutes: 300,
+            },
+        ),
+        carrying(
+            |data| ApiError::AgentSession(AgentSessionError::SandboxLimit(data)),
+            AgentSandboxLimit {
+                branches: Vec::new(),
             },
         ),
         plain(ApiError::AgentSession(

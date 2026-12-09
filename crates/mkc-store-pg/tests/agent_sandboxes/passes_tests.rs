@@ -3,7 +3,10 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use mkc_store_interface::agent_sandbox_jobs::{SandboxCandidate, SandboxRenewal};
-use mkc_store_interface::agent_sandboxes::{BranchSandboxSetup, SandboxEndCause};
+use mkc_store_interface::agent_sandboxes::{
+    BranchSandbox, BranchSandboxSetup, BranchSandboxState, SandboxEnd, SandboxEndCause, SandboxJob,
+    SandboxJobKind,
+};
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::store::Queries;
@@ -77,7 +80,7 @@ fn link(queries: &mut dyn Queries, number: u128, sandbox: u128, at: i64) -> Resu
 }
 
 #[test]
-fn lost_detection_finds_stale_starts_and_running_records_with_an_offline_link() {
+fn lost_detection_finds_running_records_with_an_offline_link() {
     let db = database();
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, 8090));
     let replica = id(800);
@@ -87,13 +90,7 @@ fn lost_detection_finds_stale_starts_and_running_records_with_an_offline_link() 
         for number in 3..=5 {
             record(queries, number, Progress::Running)?;
         }
-        let claimed = queries.claim_agent_sandbox_jobs(time(10), time(20), 1)?;
-        assert_eq!(claimed.len(), 1);
-        assert_eq!(queries.stale_agent_sandbox_starts(time(19))?, []);
-        assert_eq!(
-            queries.stale_agent_sandbox_starts(time(20))?,
-            [candidate(1)]
-        );
+        link(queries, 701, 1, 10)?;
 
         link(queries, 703, 3, 50)?;
         link(queries, 704, 4, 40)?;
@@ -160,6 +157,60 @@ fn renewals_and_the_reconciler_read_only_records_that_hold_a_sandbox() {
             !queries.agent_sandbox_held(id(1002), id(2002))?,
             "ended record"
         );
+        Ok(())
+    });
+}
+
+#[test]
+fn the_read_of_a_record_by_its_id_gives_its_state_and_job_also_after_its_end() {
+    let db = database();
+    db.write(|queries| {
+        record(queries, 1, Progress::Created)?;
+        assert_eq!(
+            queries.agent_branch_sandbox(id(1001))?,
+            Some(BranchSandbox {
+                id: id(1001),
+                project_id: PROJECT,
+                agent_branch_id: branch(1).id,
+                state: BranchSandboxState::Starting,
+                setup: BranchSandboxSetup::Cloning,
+                restart: false,
+                trigger_session_id: branch(1).session,
+                operation_id: id(2001),
+                provider_ref: Some("sbx-1".into()),
+                created_at: time(0),
+                unpaused_at: Some(time(0)),
+                reader_at: None,
+                renewed_at: None,
+                end: None,
+                job: Some(SandboxJob {
+                    kind: SandboxJobKind::Create,
+                    id: id(3001),
+                    claimed_until: None,
+                    attempts: 0,
+                }),
+            })
+        );
+        let lost = SandboxEndCause::Lost;
+        assert!(queries.end_agent_branch_sandbox(id(1001), time(70), lost, id(3101))?);
+        let ended = queries.agent_branch_sandbox(id(1001))?;
+        assert_eq!(
+            ended.map(|record| (record.state, record.end, record.job)),
+            Some((
+                BranchSandboxState::Ended,
+                Some(SandboxEnd {
+                    at: time(70),
+                    cause: lost
+                }),
+                Some(SandboxJob {
+                    kind: SandboxJobKind::Destroy,
+                    id: id(3101),
+                    claimed_until: None,
+                    attempts: 0,
+                })
+            ))
+        );
+        assert_eq!(queries.agent_branch_sandbox(id(1009))?, None, "no record");
         Ok(())
     });
 }

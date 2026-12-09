@@ -94,12 +94,6 @@ pub trait AgentSandboxJobs {
         now: DateTime<Utc>,
         idle_since: DateTime<Utc>,
     ) -> Result<Vec<SandboxCandidate>>;
-    /// List the `starting` records whose job claim ended at or before `cutoff`, and that no
-    /// worker claimed since.
-    fn stale_agent_sandbox_starts(
-        &mut self,
-        cutoff: DateTime<Utc>,
-    ) -> Result<Vec<SandboxCandidate>>;
     /// List the `running` records whose current link has been offline since at or before
     /// `cutoff`.
     fn offline_agent_sandboxes(&mut self, cutoff: DateTime<Utc>) -> Result<Vec<SandboxCandidate>>;
@@ -112,4 +106,6 @@ pub trait AgentSandboxJobs {
     /// Whether a sandbox ID names a record that has not ended and that the create operation
     /// `operation` made.
     fn agent_sandbox_held(&mut self, id: Uuid, operation: Uuid) -> Result<bool>;
+    /// Read the record of a sandbox ID with its state and its job, an ended record included.
+    fn agent_branch_sandbox(&mut self, id: Uuid) -> Result<Option<BranchSandbox>>;
 }

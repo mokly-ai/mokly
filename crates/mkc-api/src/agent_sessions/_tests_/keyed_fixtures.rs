@@ -1,4 +1,5 @@
-//! Fixture APIs with login keys, a Mokly key, or GitHub settings.
+//! Fixture APIs with login keys, a Mokly key, or GitHub settings, or without the branch
+//! sandbox settings.
 
 use std::sync::Arc;
 
@@ -13,6 +14,20 @@ use super::settings::TitleSetup;
 use super::support::{Fixture, factory};
 
 impl Fixture {
+    /// An API of a deployment without the branch sandbox settings.
+    pub(super) fn without_branch_sandboxes() -> Option<Self> {
+        let runtime = Arc::new(test_runtime(false).no_verify_in_drop());
+        Self::build(
+            factory(runtime),
+            None,
+            Vec::new(),
+            false,
+            TitleSetup::off(),
+            MoklyKey::Off,
+            false,
+        )
+    }
+
     pub(crate) fn with_agent_logins(
         secret_keys: Vec<SecretKey>,
         http_loopback: bool,
@@ -25,6 +40,7 @@ impl Fixture {
             http_loopback,
             TitleSetup::off(),
             MoklyKey::Off,
+            true,
         )
     }
 
@@ -39,6 +55,7 @@ impl Fixture {
             false,
             TitleSetup::off(),
             mokly_key,
+            true,
         )
     }
 
@@ -59,6 +76,7 @@ impl Fixture {
             true,
             TitleSetup::off(),
             MoklyKey::Off,
+            true,
         )
     }
 }

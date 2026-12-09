@@ -5,12 +5,14 @@ use diesel::prelude::*;
 use diesel::sql_types::{self, Timestamptz};
 use mkc_db::schema::agent_sandboxes::agent_branch_sandboxes;
 use mkc_store_interface::agent_sandbox_jobs::{SandboxCandidate, SandboxRenewal};
+use mkc_store_interface::agent_sandboxes::BranchSandbox;
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
 use super::records::{UNPAUSED, later};
+use super::row::Row;
 
 /// The record columns of a candidate, with the workspace of its project.
 const CANDIDATES: &str = "SELECT s.id, p.organization_id, s.project_id, s.agent_branch_id
@@ -57,17 +59,16 @@ fn candidates(
         .collect())
 }
 
-/// List the `starting` records whose job claim ended at or before `cutoff`, with no claim since.
-pub(super) fn stale_starts(
-    queries: &mut PgQueries<'_>,
-    cutoff: DateTime<Utc>,
-) -> Result<Vec<SandboxCandidate>> {
-    candidates(
-        queries,
-        " WHERE s.state = 'starting' AND s.job_claimed_until <= $1",
-        cutoff,
-        "read stale sandbox starts",
-    )
+/// Read the record of a sandbox ID, an ended record included.
+pub(super) fn record(queries: &mut PgQueries<'_>, id: Uuid) -> Result<Option<BranchSandbox>> {
+    agent_branch_sandboxes::table
+        .find(id)
+        .select(Row::as_select())
+        .first::<Row>(queries.connection)
+        .optional()
+        .context("read a sandbox record")?
+        .map(Row::dto)
+        .transpose()
 }
 
 /// List the `running` records whose current link went offline at or before `cutoff`.

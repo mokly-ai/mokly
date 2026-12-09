@@ -6,6 +6,7 @@ use std::net::SocketAddr;
 use chrono::{DateTime, Utc};
 use mkc_auth::session_policy;
 use mkc_config::billing::{BillingSettings, DEFAULT_FINALIZATION_GRACE_SECONDS};
+use mkc_config::branch_sandboxes::BranchSandboxSettings;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::settings::{Mail, Settings};
@@ -68,7 +69,12 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
         mail: Mail::Log,
         github: None,
         builds: None,
-        branch_sandboxes: None,
+        branch_sandboxes: Some(BranchSandboxSettings {
+            api_key: "e2b-test-key".into(),
+            template: "mokly-branch-test".into(),
+            deployment_id: "mokly-branch-test".into(),
+            per_process: 4,
+        }),
         preview_sign_in: None,
         billing: Some(BillingSettings {
             secret_key: SECRET_KEY.into(),

@@ -5,6 +5,7 @@
 mod access_tests;
 mod admission_tests;
 mod branch_tests;
+mod fixture_records;
 mod fixture_starts;
 mod keyed_fixtures;
 mod log_tests;
@@ -19,7 +20,10 @@ mod pull_request_refusal_tests;
 mod pull_request_support;
 mod pull_request_tests;
 mod runtime;
+mod sandbox_limit_tests;
+mod sandbox_record_tests;
 mod sandbox_view_tests;
+mod sandbox_worker_tests;
 pub(crate) mod seed;
 mod settings;
 mod start_branch_tests;

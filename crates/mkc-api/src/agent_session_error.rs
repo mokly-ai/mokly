@@ -3,7 +3,7 @@
 
 use thiserror::Error;
 
-use crate::error_data::AgentMinutesSpent;
+use crate::error_data::{AgentMinutesSpent, AgentSandboxLimit};
 
 /// Agent session reasons delegated by the API error contract.
 #[derive(Debug, Error, rpc_error::RpcError)]
@@ -17,6 +17,16 @@ pub enum AgentSessionError {
         message = "This workspace is out of session minutes."
     )]
     MinutesSpent(AgentMinutesSpent),
+    /// Two other branches of the workspace hold the two places of unpaused
+    /// sandboxes, and each runs a turn or starts its sandbox.
+    #[error("[mkc-api/agent_session_error] agent-sandbox-limit")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "agent-sandbox-limit",
+        message = "Two branches are running turns in this workspace."
+    )]
+    SandboxLimit(AgentSandboxLimit),
     /// Mokly holds no GitHub token of the reader that it can use, or GitHub
     /// refused that token. Only a new GitHub sign-in helps.
     #[error("[mkc-api/agent_session_error] github-sign-in-required")]

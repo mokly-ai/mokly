@@ -49,6 +49,7 @@ internal-error = { git = "https://github.com/futex-ai/internal-error.git", rev =
 sandbox-interface = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
 sandbox-e2b = { git = "https://github.com/futex-ai/sandbox.git", rev = "5d856dbc03956a622a04d43e83198e519b390c84" }
 
+mkc-agent-sandboxes = { path = "crates/mkc-agent-sandboxes" }
 mkc-api = { path = "crates/mkc-api" }
 mkc-auth = { path = "crates/mkc-auth" }
 mkc-billing = { path = "crates/mkc-billing" }

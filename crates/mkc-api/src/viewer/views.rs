@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{BuildId, ProjectId, PublicationId};
 use mkc_mokly_contract::index_values::{ColorScheme, Viewport};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::builds::views::BuildSummary;
@@ -73,7 +73,7 @@ pub(crate) struct PublicationSummary {
     pub(crate) head_sha: Option<String>,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum PullState {
     Open,

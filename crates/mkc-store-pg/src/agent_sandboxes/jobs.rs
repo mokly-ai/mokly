@@ -184,13 +184,6 @@ impl AgentSandboxJobs for PgQueries<'_> {
         activity::idle(self, now, idle_since)
     }
 
-    fn stale_agent_sandbox_starts(
-        &mut self,
-        cutoff: DateTime<Utc>,
-    ) -> Result<Vec<SandboxCandidate>> {
-        passes::stale_starts(self, cutoff)
-    }
-
     fn offline_agent_sandboxes(&mut self, cutoff: DateTime<Utc>) -> Result<Vec<SandboxCandidate>> {
         passes::offline(self, cutoff)
     }
@@ -205,5 +198,9 @@ impl AgentSandboxJobs for PgQueries<'_> {
 
     fn agent_sandbox_held(&mut self, id: Uuid, operation: Uuid) -> Result<bool> {
         passes::held(self, id, operation)
+    }
+
+    fn agent_branch_sandbox(&mut self, id: Uuid) -> Result<Option<BranchSandbox>> {
+        passes::record(self, id)
     }
 }

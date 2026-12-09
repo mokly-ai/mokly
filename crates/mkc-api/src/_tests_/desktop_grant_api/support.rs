@@ -152,6 +152,7 @@ pub(super) fn router(
             platform: Arc::new(platform),
             builds: Arc::new(Unimock::new(())),
             agent_sessions: Arc::new(Unimock::new(())),
+            branch_sandboxes: false,
             pull_requests: None,
             agent_logins: None,
             health: Arc::new(Unimock::new(())),

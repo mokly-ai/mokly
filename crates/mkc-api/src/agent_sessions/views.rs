@@ -5,14 +5,14 @@ use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup};
 use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession, SessionActor};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::viewer::projection::{pull_request_url, pull_state};
 use crate::viewer::views::PullState;
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentSession)]
 pub(crate) struct AgentSessionView {
@@ -50,7 +50,7 @@ impl AgentSessionView {
     }
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentBranch)]
 pub(crate) struct AgentBranchView {
@@ -102,7 +102,7 @@ impl From<AgentBranchRead> for AgentBranchView {
 }
 
 /// The sandbox of an agent branch.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentBranchSandbox)]
 pub(crate) struct AgentBranchSandboxView {
@@ -114,7 +114,7 @@ pub(crate) struct AgentBranchSandboxView {
 }
 
 /// The state of the branch's current sandbox, or `lost` when the branch has none.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 enum SandboxState {
     Starting,
@@ -123,7 +123,7 @@ enum SandboxState {
     Lost,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "kebab-case")]
 enum SandboxStep {
     Cloning,
@@ -152,7 +152,7 @@ impl From<BranchSandboxFact> for AgentBranchSandboxView {
 }
 
 /// The pull request of an agent branch.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentBranchPullRequest)]
 pub(crate) struct AgentBranchPullRequestView {
@@ -193,7 +193,7 @@ pub(crate) struct AgentBranchNameSuggestion {
     pub(super) name: String,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentSessionActor)]
 pub(super) struct Actor {

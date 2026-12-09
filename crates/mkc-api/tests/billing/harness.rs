@@ -24,6 +24,7 @@ use mkc_test_pg::scratch_schema::ScratchSchema;
 use reqwest::Method;
 use reqwest::blocking::Client;
 use serde_json::Value;
+use unimock::Unimock;
 
 use crate::contract_client::{ContractRequest, ContractResponse};
 use crate::test_server::{BoundListener, ServerThread};
@@ -99,6 +100,7 @@ impl Harness {
         let runtime = Arc::new(TestRuntime::new(now));
         let factory = ConfiguredApplicationFactory {
             builds: Arc::new(mkc_api::build_providers::SystemBuildProviderFactory),
+            branch_sandboxes: Arc::new(Unimock::new(())),
             github: Arc::new(SystemGitHubProviderFactory),
             billing: billing.unwrap_or_else(|| {
                 Arc::new(RecordedBillingFactory {

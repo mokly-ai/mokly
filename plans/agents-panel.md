@@ -3945,6 +3945,64 @@ The rules:
   2 vCPUs and 4 GiB, as `agent-usage.md` prices the minute. The user has no
   sudo, as in the build template.
 
+My calls of 2026-12-09 from the build of the records, the provider and the
+template, under rule 185. Cal can reverse each one.
+
+- A branch made before the records has no record, so its read says `lost`, and
+  its next message starts a sandbox as after a loss. Reason: it needs no
+  backfill, and no such branch is on `origin/main`.
+- A Node launcher builds the environment of `mokly connect`: it drops each
+  `LD_` and `DYLD_` variable and sets `HOME` and the fixed `PATH`. Reason:
+  `sandbox-interface` refuses these names in a process request, and the code
+  stays out of every argv.
+- The provider's create searches for the record's sandbox first, and creates
+  one only when it finds none. Reason: the create job is re-entrant with no
+  flag of its own.
+- The template pins `gh` 2.106.1 with its checksum, and its swap is half of its
+  memory, 2 GiB. The release script now refuses a memory size that is not a
+  positive whole number, which E2B also refuses.
+- The checks of the template guard only files and settings that are not on
+  `origin/main`: the toolchain check holds the branch template to the base
+  image and Node rules of the build template and its Claude Code to the
+  runner's pin, the infra tests hold its pins, and the Helm group refuses a
+  partial group, a PR preview, a deployment without GitHub, and a deployment
+  ID of the builds. `repository-layout.md` states the toolchain rules.
+- The template installs Claude Code, whose licence is Anthropic's own, "All
+  rights reserved", under Anthropic's terms. Decisions 1 G and 180 put Claude
+  Code in the sandbox, and Mokly runs the image and never distributes it, so
+  the licence needs no new decision. The dependency record: Claude Code
+  2.1.318 from npm, by Anthropic, with the runner's pin as its source; `gh`
+  2.106.1, MIT, by GitHub; and `@mokly/mokly` 0.27.0, MIT, Mokly's own CLI.
+
+My calls of 2026-12-09 from the build of the routes and the worker, under rule
+185. Cal can reverse each one.
+
+- Without the branch sandbox settings, the gate answers both starts and the
+  send route before the sign-in, the CSRF and the body checks, as it does for
+  the other optional configurations. The reader route has no gate, because it
+  writes nothing without a running sandbox.
+- With equal idle times, the older record pauses. A refusal at the limit
+  changes nothing, and its rows come oldest branch first.
+- The send route locks the workspace row for every message, so that its locks
+  keep the order of every sandbox write: the workspace row, the records, the
+  intervals, then the sessions.
+- The worker lives in the new crate `mkc-agent-sandboxes`, apart from
+  `mkc-api`, which composes it. Reason: the domain routes and the worker then
+  build apart, and the worker needs only the store, the provider, GitHub
+  tokens, a connect code issuer and the pool.
+- A create job resumes the provider sandbox at each claim, because the create
+  can adopt a sandbox that an earlier attempt left paused. A gone sandbox
+  ends a start with `start-failed` at once. A clone token that GitHub refuses
+  ends it with `clone-failed` at once. Other failures of a job, a failed code
+  issue and a `connect` that did not start included, wait for the claim to
+  lapse and try again, at most three times.
+- The meter charges at most 500 intervals each pass, and a closed interval
+  with less than one second left moves its mark with no charge, so no ledger
+  entry has 0 seconds. The job loop claims every 2 seconds.
+- The words of the log lines of each `sandbox` cause are in
+  `agent-sessions-sandbox.md`, "Log Lines", with the product's names for a
+  GitHub account and the Mokly app.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their

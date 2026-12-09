@@ -2,17 +2,14 @@
 
 use std::{iter, time};
 
-use chrono::{DateTime, Duration, Utc};
 use diesel::connection::SimpleConnection;
-use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_domain::values::Visibility;
 use mkc_store_interface::store::Callback;
 use serde_json::{Value, json};
 use tokio::time::timeout;
-use uuid::Uuid;
 
-use super::seed::{WORKSPACE, disconnect_installation};
-use super::support::{Fixture, NOW, PROJECT, Reader, branch, branches, get, one, post};
+use super::seed::disconnect_installation;
+use super::support::{Fixture, PROJECT, Reader, branch, branches, get, one, post};
 
 #[tokio::test]
 async fn spent_free_minutes_refuse_starts_and_messages_with_structured_data() {
@@ -20,7 +17,7 @@ async fn spent_free_minutes_refuse_starts_and_messages_with_structured_data() {
         return;
     };
     let session = fixture.start(Reader::Owner).await;
-    spend_free_minutes(&fixture);
+    fixture.spend_free_minutes();
     let starts = [
         (
             branches(PROJECT),
@@ -89,7 +86,7 @@ async fn only_eligible_starters_read_spent_minutes_while_pool_writes_are_locked(
     };
     fixture.start(Reader::Owner).await;
     project_reads_with_locked_pool(&fixture, Value::Null).await;
-    spend_free_minutes(&fixture);
+    fixture.spend_free_minutes();
     project_reads_with_locked_pool(&fixture, spent_free_fact()).await;
 }
 
@@ -118,26 +115,6 @@ async fn project_reads_with_locked_pool(fixture: &Fixture, eligible: Value) {
     let result = timeout(time::Duration::from_secs(30), reads).await;
     lock.batch_execute("ROLLBACK").unwrap();
     result.expect("project reads must complete while the locks are held");
-}
-
-fn spend_free_minutes(fixture: &Fixture) {
-    let now = NOW.parse::<DateTime<Utc>>().unwrap();
-    fixture
-        .store
-        .transaction(&mut Callback(&mut |queries| {
-            DatabaseEntitlements::default()
-                .charge_sandbox_time(
-                    queries,
-                    Uuid::now_v7(),
-                    WORKSPACE,
-                    Uuid::now_v7(),
-                    now - Duration::minutes(300),
-                    now,
-                )
-                .unwrap();
-            Ok(())
-        }))
-        .unwrap();
 }
 
 fn spent_free_fact() -> Value {
