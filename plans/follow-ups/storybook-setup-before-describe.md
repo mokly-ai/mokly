@@ -210,6 +210,13 @@
     the args, so a change of when `describe` reads the args must keep that
     bound.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same file. Its options B and C move or rewrite the text of `packages/mokly/src/sidecar/README.md` that the **Location** here names, so a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Loaders
+    and hooks", which the **Location** here names, to a new page, such as
+    `authoring/story-rendering.md`. Option C here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** C, changed from the review's B by its check. C removes
   the cause with sidecar changes only. A probe with Storybook 10.6.2 gave
   `{label, extra}` in Storybook and in today's saved view, and `{label}`

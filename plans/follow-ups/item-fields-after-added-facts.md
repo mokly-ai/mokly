@@ -252,7 +252,7 @@
     `mokly-production-expect-rule.md`, which this item cites.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
     a weak link, the same page `skills/plans/references/follow-up-items.md`
-    at another section. Its option B adds three points to "Checking new
+    at another section. Its option B adds four points to "Checking new
     items", and B here adds a rule to "Keeping an item current". One pull
     request to the skills repository can carry both. Neither item waits for
     the other.

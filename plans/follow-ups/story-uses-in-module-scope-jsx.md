@@ -189,6 +189,13 @@
     weak link. Its option C rewrites the `elementSlot` function of
     `story-use-content.ts`. That function holds the content step at line 51,
     where the third symptom here starts. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the sections "Keep
+    React element types" and "JSX that records no use" to a new page, such as
+    `authoring/story-uses.md`. The **Location** here names both sections. No
+    option here changes the text of those sections. The branch that lands second
+    updates the path. Neither item waits for the other.
 - **Recommendation:** E. It gives each early element the late result when
   Mokly knows the story components, fixes all three symptoms, and keeps the
   fallback for installed story components.

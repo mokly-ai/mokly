@@ -371,8 +371,8 @@ one.
 - If you read the index, read the moved fields from the detail file of the
   entry: the file of its family, or the historical file of a removed entry.
   Index records no longer carry `propSchema`, `props`, `controls`,
-  `details.description`, `details.rationale`, or `details.relatedDocs`. Views,
-  pages, and documents in the index no longer carry a document key.
+  `details.description`, `details.rationale`, or `details.relatedDocs`.
+  Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
 - Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
   family file, `FamilyDetailFile`, or a historical file, `HistoricalDetailFile`.
   Use `EntryDetail` for one decoded entry.

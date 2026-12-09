@@ -143,6 +143,13 @@
     the uses of such a component render through their own Mokly element, the
     first kind here, at `story-use.ts:208-218`. D here restores the original
     of such an element too. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Keep
+    React element types", which the **Location** here names, to a new page, such
+    as `authoring/story-uses.md`. Options A and C here change the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** D. It makes the switch keep its promise for all four
   kinds, with no author action. If the user keeps C, add the third and the
   fourth kind to the three pages. Say that the third kind has no author

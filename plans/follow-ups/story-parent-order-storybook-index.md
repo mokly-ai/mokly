@@ -286,7 +286,7 @@
     file. Its options B and C move or rewrite the text of
     `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
     a line pointer here can move. Neither item waits for the other.
-  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file. This item cites `:47` and `:281` of `docs/guides/authoring/storybook.md`. Under option A of that item, those lines stay on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the path and the lines. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file. This item cites `:47` and `:296` of `docs/guides/authoring/storybook.md`. Under option A of that item, those lines stay on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the path and the lines. Neither item waits for the other.
 - **Recommendation:** F, changed from D by the second check of the review. D
   gives the file index, but Storybook sorts the index with `storySort` before
   its sidebar and its docs page read it. F gives the first story of the

@@ -42,7 +42,7 @@
 - **Wider fix:** B. Every element of a compiled module then reaches one hook.
 - **Previous examples:** None found.
 - **Related:**
-  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here keeps the advice to put `key` before a spread, at `docs/guides/authoring/storybook.md:443`, and adds no text. That item splits the guide into pages by concept, and the advice then moves to the page that takes the section "JSX that records no use". Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here keeps the advice to put `key` before a spread, at `docs/guides/authoring/storybook.md:453`, and adds no text. That item splits the guide into pages by concept, and the advice then moves to the page that takes the section "JSX that records no use". Neither item waits for the other.
 - **Recommendation:** B. Prop order must not decide whether a use records.
 - **Action:** fix after merge, apply B, because the facade is its own change
   on both compile paths, and the guide states the limit until then.

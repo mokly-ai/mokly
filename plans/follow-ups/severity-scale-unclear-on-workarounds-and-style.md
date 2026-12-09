@@ -1,0 +1,45 @@
+# Severity scale unclear on workarounds and style
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch calummoore/smaller-json-milestone-10-large-inu5, the review of the large catalogue check.
+- **Location:** In the shared skills repository `Firna-AI/skills`: the section "Scales" of `skills/decisions-and-findings/SKILL.md`, and its two copies of the severity scale in `skills/implementation-review/references/review-prompt.md` and `skills/implementation-review/references/check-prompt.md`. At `Firna-AI/skills` commit `dcd1662` they are at `SKILL.md:249-254`, `review-prompt.md:113-118` and `check-prompt.md:55-60`.
+- **Reason:** Each option except A changes a rule of the shared skills that every repository follows, and the user has not answered.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Severity scale:** the severity entry of the section "Scales" of the `decisions-and-findings` skill, which defines High, Medium and Low.
+  - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill runs over each new or rewritten item before the commit.
+- **Background:**
+  - Each finding and each follow-up item gets a severity grade from the severity scale. `scripts/follow-ups.sh` of the `plans` skill adds 4 points for High, 2 for Medium and 0 for Low to the priority score of an item, so the grade sets the place of the item in the list.
+  - The severity scale says: "The harm when the problem happens, not how often it happens." It gives Medium to "a visible defect, a spec gap with a workaround, or a flaky test or check in the gate". It gives Low to "wording, style, or a defect that costs little".
+  - So the scale has an overlap. It names a workaround only for a spec gap, and it does not say whether a workaround or a cheap step lowers a visible defect or another problem of a High or Medium kind. It also does not say where style ends and a visible defect starts.
+  - The two copies in the `implementation-review` skill give the same entries in other words, so a change of the scale changes all three places.
+  - On 2026-12-08 `compare-controls-cover-small-frames.md`, a new item of the branch above, graded a visible defect Low: labels and compare controls that cover a 26 × 26 px frame. A fresh item check passed the grade. The review of the branch then graded it Medium, from the scale entry "a visible defect", and the branch corrected the grade before its merge. The item now says why at its line 21: a zoom by hand helps only in part, and the defect costs more than a little.
+  - Commit `1b93c27f3` of 2026-11-01 moved ten follow-up items of flaky gate tests or checks from Low to Medium, because the scale entry "a flaky test or check in the gate" named their problem.
+- **Problem:** The severity scale gives Medium to a visible defect and Low to style or a defect that costs little, and it does not say which entry wins when a visible defect has a workaround or a cheap fix. Graders read the overlap in different ways: ten items of flaky checks and one item of a visible defect were graded Low and later moved to Medium.
+- **Impact if no action:** Two graders give the same problem different grades, so the follow-up list ranks items by the grader, not by the harm. Reviews keep moving grades.
+- **Root question:** How does the severity scale settle whether a workaround, a cheap step or a style difference lowers the grade of a problem?
+- **Options:**
+  - **A.** Change nothing. Each grader settles the overlap from the words "the harm when the problem happens". Cost: grades of the same kind of problem keep differing, and reviews keep moving them. Effort: Small.
+  - **B.** Say in the severity scale that a workaround or a cheap step does not lower a problem of a High or Medium kind. Say that style is a visible difference that hides no content and stops no step. Make the same change in the two copies of the `implementation-review` skill. Cost: some open Low items can go up when an agent next edits them. Effort: Small.
+  - **C.** Say in the severity scale that a workaround lowers a problem by one grade, as the entry "a spec gap with a workaround" already does for a spec gap, and that a defect with a cheap fix is Low. Say that style is each visible difference that stops no step. Make the same change in the two copies. Cost: the scale then mixes the cost of the fix into a grade of harm, and it must say whether the entry "a flaky test or check in the gate" keeps Medium, because a rerun is a workaround. A visible defect such as the small frames case goes back to Low. Effort: Small.
+  - **D.** Keep the entries, and add to the section "Scales" a short list of worked examples at the edges, such as a cut label on a small frame, a flaky gate test with a rerun, and a wrong colour shade. Cost: the examples settle only the cases that they name, the list grows, and each copy of the scale needs the same list or a pointer to it. Effort: Small.
+- **Left out:**
+  - Merge Medium and Low into one grade. It fails the goal, because the follow-up list then cannot rank a visible defect above a wording problem.
+  - A check of each grade against the scale before the commit. It is the second point of option B of [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md), which applies the scale as it stands. It does not settle the overlap.
+  - The options share one assumption: severity grades the harm of a problem, not its likelihood. Its source is the severity scale itself, and the likelihood has its own scale.
+- **Wider fix:** B. It settles the overlap at the source of the scale, in each place that a grader reads, and it keeps severity a grade of harm. C also settles the overlap, but it makes the grade depend on the cost of the fix.
+- **Previous examples:**
+  - Commit `1b93c27f3` of 2026-11-01: ten items of flaky gate tests or checks moved from Low to Medium.
+  - `compare-controls-cover-small-frames.md` on 2026-12-08: a visible defect graded Low, then Medium.
+- **Related:**
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a peer item. On 2026-12-09 the same branch split this question out of it. The second point of its option B checks each first-line grade against the scale as it stands, so it waits for no answer here. After an answer here, that point applies the new wording. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md): a peer item from the same split, the same page `skills/decisions-and-findings/SKILL.md` at the section "Options". One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [compare-controls-cover-small-frames.md](./compare-controls-cover-small-frames.md): a weak link, a case of this item. That item graded its visible defect Low on 2026-12-08, and the review moved it to Medium under the scale entry "a visible defect". C here would grade it Low again. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same page `skills/decisions-and-findings/SKILL.md` at other sections. Its option B changes the item layout and the "Simplified Technical English" list of that page, and each option here except A changes its section "Scales". One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): a weak link, the same pages at other sections. Its option D changes the item layout of `skills/decisions-and-findings/SKILL.md` and the section "Scope" of `skills/implementation-review/references/review-prompt.md`. Each option here except A changes the section "Scales" of the same `SKILL.md` and the copy of the scale in the same `review-prompt.md`. One pull request to the skills repository can carry both. Neither item waits for the other.
+- **Recommendation:** B. It keeps severity a grade of the harm, as the scale's first sentence says, and both known cases moved to Medium under that reading.
+- **Action:** decide after merge, because B changes a rule of the shared skills that the user merged, and C reads the same scale the other way with real trade-offs.

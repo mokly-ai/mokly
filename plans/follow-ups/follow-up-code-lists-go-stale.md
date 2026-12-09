@@ -105,7 +105,7 @@
     one mockup copy. A review added them. B here would give that list its
     pattern and its command.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
-    a weak link, the same page at another section. Its option B adds three
+    a weak link, the same page at another section. Its option B adds four
     points to "Checking new items" of `skills/plans/references/follow-up-items.md`,
     and B here adds a rule to "Keeping an item current" of the same page. One
     pull request to the skills repository can carry both. Neither item waits

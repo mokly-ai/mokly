@@ -425,9 +425,12 @@
     - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md):
       its option C adds a rule for open choices to the reference.
     - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
-      its option B adds three points to "Checking new items" of the
-      reference, and its option C also changes the **Options** and **Action**
-      placeholders of the template.
+      its option B adds four points to "Checking new items" of the
+      reference, and its option C also changes the **Action** placeholder of
+      the template.
+    - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+      its options B, D and E change the **Options** placeholder of the
+      template.
     - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
       its option B changes the Likelihood row of "The priority score" in the
       reference.
@@ -449,6 +452,14 @@
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
+  - [severity-scale-unclear-on-workarounds-and-style.md](./severity-scale-unclear-on-workarounds-and-style.md):
+    a weak link, the same pages at other sections. Each of its options except
+    A changes the section "Scales" of `skills/decisions-and-findings/SKILL.md`
+    and the copy of the scale in
+    `skills/implementation-review/references/review-prompt.md`. D here changes
+    the item layout of the same `SKILL.md` and the section "Scope" of the same
+    `review-prompt.md`. One pull request to the skills repository can carry
+    both. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

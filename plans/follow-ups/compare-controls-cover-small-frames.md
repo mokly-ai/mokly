@@ -8,20 +8,21 @@
 
 - **Terms:**
   - **Frame:** one drawn document of an entry on the canvas, such as `Default · Light` of a component, with its label above it.
-  - **Frame label:** the line above a frame: the glyph of its kind and its name, and in Side by side a Before or a Current tag before the name.
-  - **Swipe:** the compare mode that splits each compared frame at one vertical divider, with a round grip on the line and a Before tag and a Current tag at the top.
+  - **Frame label:** the line above a frame: the glyph of its kind and its name.
+  - **Swipe:** the compare mode that splits each compared frame at one vertical divider.
   - **Fit:** the zoom that the canvas chooses when an entry opens, and when the reader presses Fit.
   - **Track:** one length of a canvas section along an axis, fixed or a frame length times the zoom, `CanvasTrack` at `packages/ui/src/canvas-stage/canvas-view.ts:25-26`.
 - **Background:**
   - `docs/protocol/mokly-shell-canvas-stage.md:117-119` says that Fit "chooses the largest zoom, up to 100%, at which every shown frame and its label fit the stage". `fitView` at `packages/ui/src/canvas-stage/canvas-view.ts:135-161` caps the fitted zoom with `Math.min(1, …)`. The largest zoom of the canvas is 400 %, `ZOOM_MAX` at `:13-14`.
   - `docs/protocol/mokly-shell-canvas-stage.md:35-36` says that "the frames' labels and size tags keep their size at every zoom". `docs/protocol/mokly-comparison-panes.md:142-143` says that the Swipe grip and tags "keep their size at every zoom".
   - `docs/protocol/mokly-shell-device-chrome.md:33-35` says that a frame too narrow for its label and its size tag keeps the label and drops the size tag. No page says what a label wider than its frame does.
-  - In the code, the label holds one line as wide as its frame, and a name too long ends in an ellipsis: `packages/ui/src/canvas-frame/canvas-frame.css:36-73`. The Side by side tag, which `packages/ui/src/canvas-frame/frame-label.tsx` draws, sits in the same line, so it is cut with the name.
-  - The Swipe grip is 28 × 28 px and each Swipe tag is 18 px high with 6 px of side padding, at `packages/ui/src/swipe-divider/swipe-divider.css:33-70`.
+  - In the code, the label holds one line as wide as its frame, and a name too long ends in an ellipsis: `packages/ui/src/canvas-frame/canvas-frame.css:36-73`. In Side by side, a Before or a Current tag comes before the name. The Side by side tag, which `packages/ui/src/canvas-frame/frame-label.tsx` draws, sits in the same line, so it is cut with the name.
+  - The Swipe divider has a round grip on the line and a Before tag and a Current tag at the top. The Swipe grip is 28 × 28 px and each Swipe tag is 18 px high with 6 px of side padding, at `packages/ui/src/swipe-divider/swipe-divider.css:33-70`.
   - The severity is Medium. The severity scale gives Medium to a visible defect and to a spec gap with a workaround. This problem is both: it shows on the canvas, no page states the rule, and a zoom by hand helps in part. The scale keeps Low for a defect that costs little. This defect costs more, because a reader cannot read the labels or see a Swipe comparison at the opening zoom.
+  - Evidence from 2026-12-08: the icon button `components/common/icon-button` of conductive, a large Mokly catalogue, renders 26 × 26 px frames.
 - **Problem:**
   - A frame smaller than its labels and its compare controls does not show them whole, and the controls cover it.
-  - Evidence from 2026-12-08: the icon button `components/common/icon-button` of conductive, a large Mokly catalogue, renders 26 × 26 px frames. At 100 %, its frame labels showed one letter, the Side by side tags read "B" and "C", and in Swipe the round grip covered each frame. At 400 %, the largest zoom, Swipe split each frame, but the Current tag was cut to "Curren".
+  - At 100 %, the frame labels showed one letter, the Side by side tags read "B" and "C", and in Swipe the round grip covered each frame. At 400 %, the largest zoom, Swipe split each frame, but the Current tag was cut to "Curren".
 - **Screenshot:** The pictures showed the ten 26 × 26 px frames of the icon button at 100 %, with one-letter labels such as "I" and "Q", the Side by side tags cut to "B" and "C", and the Swipe grip over each frame, and at 400 % each Current tag cut to "Curren".
 - **Impact if no action:** A reader of an icon-sized component cannot read which frame is which at the opening zoom, and cannot see a Swipe comparison until they zoom in by hand. At every zoom a tag can stay cut.
 - **Root question:** How does a reader read the labels of a very small frame and compare its two versions?
@@ -44,5 +45,7 @@
   - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same files. That item changes the clipping of hidden labels in `canvas-frame.css` and `frame-label.tsx`, which option C also changes.
   - `plans/follow-ups/canvas-frame-note-single-prop.md`: the same code. Option C here moves the Swipe overlay out of the frame clip, at `packages/ui/src/canvas-frame/canvas-frame.tsx:93-95`. That item replaces the `error` and `outdated` props, which draw the frame note in the same clip at `:96-102`, and it changes each `CanvasFrame` caller. The two fixes edit the same clip markup. Neither waits for the other.
   - `plans/follow-ups/design-copies-of-package-parts.md`: the same mockup copies. That item replaces the design library's copies of `canvas-frame` and `swipe-divider` with the package parts. Option C here changes those parts, so it changes the copies too until that item lands.
+  - `plans/follow-ups/severity-scale-unclear-on-workarounds-and-style.md`: a weak link, a case of that item. This item graded its visible defect Low on 2026-12-08, and the review moved it to Medium under the scale entry "a visible defect". That item asks how the severity scale settles a workaround. Its option C would grade this item Low again. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: a weak link, the same class. On 2026-12-09 the review of the branch above found that the **Problem** here held four sentences, past the limit of the template. The "Frame label" and "Swipe" terms held 27 and 30 words. The branch moved the extra sentence and the extra words to **Background**. Option B there puts the limit of each slot in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** C. It makes every label and tag readable at every zoom and keeps the Fit decision, and a reader can still zoom in to compare in Swipe.
 - **Action:** decide after merge, because C adds a rule for a label wider than its frame that no protocol page states, and it changes how every narrow frame looks.

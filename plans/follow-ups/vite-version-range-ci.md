@@ -268,6 +268,12 @@
     newest Storybook 10 and Vite releases in a new project, which CI does not
     test. The options for the newest end here would automate a part of that
     run.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    a weak link, the same page, `docs/guides/authoring/storybook.md`. The
+    **Background** here names the guide for its sentence on the Storybook 10.6
+    release, in the section "Use the Storybook Vite setup". That item splits the
+    guide into pages by concept. Its option A moves that section to a new page,
+    such as `authoring/storybook-setup.md`. Neither item waits for the other.
 - **Design call:** D for the floor. The working agent of the branch that
   found this item chose it on 2026-11-25. It waits until after the merge,
   because it adds a second Vite to the lockfile. D adds no CI job and no

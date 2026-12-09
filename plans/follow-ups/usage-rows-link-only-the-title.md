@@ -7,8 +7,9 @@
 - **Reason:** The large catalogue check found the row markup in `@mokly/ui`, which the smaller catalogue JSON change does not touch.
 
 - **Terms:**
-  - **Usage row:** one row of the Used by or the Affected list in the Usage section of a component's Inspect panel. It names one consumer, a screen or a component, and opens it.
+  - **Usage row:** one row of the Used by or the Affected list in the Usage section of a component's Inspect panel.
 - **Background:**
+  - A usage row names one consumer, a screen or a component, and opens it.
   - `UsageSection` in `packages/ui/src/usage-list/usage-list.tsx:59-70` draws each usage row as a list item. The item holds a link around the title and the Removed suffix, then a `small` line outside the link with the use and the counts, such as "Nested use · 24 instances · 4 views".
   - `packages/ui/src/usage-list/usage-list.css` gives the row padding and a bottom rule, and no hover or focus state for the row.
   - The section "Rows and click targets" of the `product-ui` skill, the row rule of 2026-11-26, says: "A list row or a card that leads to one place is a link or a button as a whole. The title, the description, and the empty space are all part of the click target." It also asks for a hover state and a focus state on the whole row.
@@ -19,14 +20,15 @@
   - No Mokly protocol page says what the usage row link covers. `docs/protocol/mokly-component-inspector-design.md:60-61` names the Used by and Affected lists, and the section "Usage Rows" of `docs/protocol/mokly-live-evidence.md` defines the rows. Neither says what the row link covers.
   - The design mockups under `examples/basic/specs/design`, such as `canvas/parts/inspect_folds.tsx`, draw the shipped `UsageList`, so they follow a change of the package.
   - The test `packages/ui/tests/usage-list.test.tsx:49-50` asserts the exact markup of two rows, with the link around the title only.
+  - Evidence from 2026-12-08: in publications of conductive, a large Mokly catalogue, the Used by and Affected lists of `components/common/icon-button` showed rows such as "App, Nested use · 24 instances · 4 views" and "Agent blocks, Direct use · 3 instances · 2 views".
 - **Problem:**
   - Only the title of a usage row is a link. The use, the counts and the empty space of the row do not open the consumer.
-  - Evidence from 2026-12-08: in publications of conductive, a large Mokly catalogue, the Used by and Affected lists of `components/common/icon-button` showed rows such as "App, Nested use · 24 instances · 4 views" and "Agent blocks, Direct use · 3 instances · 2 views". In the row "App", the link was 23 × 17 px of a 284 × 55 px row.
+  - In the row "App", the link was 23 × 17 px of a 284 × 55 px row.
 - **Screenshot:** The picture showed the Inspect panel of `components/common/icon-button` with the heading "Usage 2019" and its Used by rows, such as "App" over "Nested use · 24 instances · 4 views", where only each underlined title is a link.
 - **Impact if no action:** A reader who clicks the counts or the space of a row gets nothing, and a short title gives a small target. The rows break the `product-ui` rule for rows that lead to one place.
 - **Root question:** How does a reader open a consumer from anywhere on its usage row?
 - **Options:**
-  - **A.** Put the use and the counts inside the link, so the anchor holds the whole row content as a block, as the other package link rows do. Move the row padding from the list item to the anchor. Give the anchor a hover fill with `--chrome-hover`, as the variant row does. The package focus glow already marks the focused anchor. Update the markup test. Cost: the link's accessible name grows to the title plus the counts, such as "App Nested use · 24 instances · 4 views". Effort: Small.
+  - **A.** Put the use and the counts inside the link, so the anchor holds the whole row content as a block, as the other package link rows do. Move the row padding from the list item to the anchor. Give the anchor a hover fill with `--chrome-hover`, as the variant row does. The package focus glow already marks the focused anchor. Update the markup test. Cost: the link's accessible name grows to the title plus the counts, such as "App Nested use · 24 instances · 4 views". The longer link name is a cost that the catalogue tree and variant rows already carry. Effort: Small.
   - **B.** Keep the title as the link text, and stretch the link over the row with an `::after` box on a positioned list item, as `.row-link` does in the cloud. Add the hover fill and the focus state on the item with the package tokens, such as `--chrome-hover` of `packages/ui/src/inspect-panel/inspect-panel.css:168` and the focus glow of `packages/ui/src/reset/reset.css`, not the cloud tokens of `.row-link`, because Mokly never depends on the cloud. The counts stay outside the accessible name. Update the markup test. Cost: the `::after` box covers the counts, so a reader cannot select their text. The usage row then differs from the other package link rows, which put their whole text in the link. Effort: Small.
 - **Left out:**
   - Change nothing: the rows keep a title-only target, against the row rule.
@@ -45,5 +47,7 @@
   - `plans/follow-ups/recovery-label-owned-by-ui.md`: a weak link, the same file. Its recommended option C changes `UsageStatus` in `usage-list.tsx`.
   - `plans/follow-ups/usage-heading-count-rule-unspecified.md`: the same file. Its option C adds a Usage fold to `usage-list.tsx` and a test to `packages/ui/tests/usage-list.test.tsx`.
   - `plans/follow-ups/waiting-lines-copied-per-status.md` and `plans/follow-ups/retry-focus-repeated-failure.md`: the same file. Each changes `UsageStatus` in `usage-list.tsx`, beside the rows that this item changes.
-- **Recommendation:** A. The other `@mokly/ui` link rows put their whole text in the link, so A makes the usage row match them with the smallest change. The longer link name is a cost that the catalogue tree and variant rows already carry.
-- **Action:** fix after merge, apply A, because the row is outside the smaller catalogue JSON change. No protocol page says what the usage row link covers, so A keeps every requirement.
+  - `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: a weak link, the same class. On 2026-12-09 the review of the branch above found four slots here past the limits of the template. The **Problem** held four sentences, the **Action** two, and the "Usage row" term two. The **Recommendation** held a second sentence of reasoning. The branch moved the extra sentences to **Background** and to option A. It dropped the second sentence of the **Action**, because **Background** already holds its fact. Option B there puts the limit of each slot in the prompt of the item check. Neither item waits for the other.
+  - `plans/follow-ups/item-check-skips-fix-scale-and-order-rules.md`: a weak link, a case of that item. On 2026-12-08 this item applied its direct fix B while its structural wider fix C, a shared row link part, was not blocked. The branch named the row rule of the `product-ui` skill as the wider fix in force and moved C to **Left out** before its merge. That item asks which rules the item check tests, such as the fix rule. No option there changes this item. Neither item waits for the other.
+- **Recommendation:** A. The other `@mokly/ui` link rows put their whole text in the link, so A makes the usage row match them with the smallest change.
+- **Action:** fix after merge, apply A, because the row is outside the smaller catalogue JSON change.
