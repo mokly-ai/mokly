@@ -25,8 +25,7 @@ export type CanvasGlyphName =
   | "plus"
   | "pointer"
   | "refresh"
-  | "screen"
-  | "slot";
+  | "screen";
 
 /**
  * The strokes of each glyph. The module creates no element while it loads:
@@ -139,17 +138,6 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
       <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.6" />
       <path d="M1.8 5.8h12.4" />
     </>
-  ),
-  // A dashed box: content that another region passes into a slot.
-  slot: () => (
-    <rect
-      x="2.4"
-      y="3.4"
-      width="11.2"
-      height="9.2"
-      rx="2"
-      strokeDasharray="2.2 1.9"
-    />
   ),
 };
 
