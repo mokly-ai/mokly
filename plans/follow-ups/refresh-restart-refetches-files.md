@@ -44,7 +44,7 @@
   - Change nothing more. It fails the goal, because a restart still repeats the index and the shared files.
   - Adopt the files of the first route, and let navigation fetch the rest. It breaks the one-commit rule. Today `withIndex` drops the held files of the new route at the older revision, so that route shows the loading state.
   - Keep only the first index, and fetch the route files again. It fails the goal, because the shared files still repeat. C includes the kept index.
-  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:61`, and the `Cache-Control: no-store` rule of Serve at line 68.
+  - A conditional request with an entity tag. C is better on every point, because C sends no request. The tag also breaks the rule of ordinary GET without custom headers at `docs/protocol/mokly-shell-fences.md:63`, and the `Cache-Control: no-store` rule of Serve at line 68.
   - Hold navigation until the refresh commits. It breaks the rule that in-shell navigation commits the route at once, at `docs/protocol/mokly-shell-fences.md:15-17`.
   - Skip the request of a family whose `detailId` did not change. Alone it fails the goal, because a family that the publication changed still repeats. [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md) holds that choice.
   - Tell the refresh of each navigation at once. It changes only when a new fetch starts, not whether a file repeats.

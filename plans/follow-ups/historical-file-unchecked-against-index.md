@@ -6,7 +6,7 @@
 - **Location:**
   - The core fence: `crates/mokly-model/src/detail_context.rs:103-117`, the function `validate_fence`, which `FamilyValidation::validate_family` calls at `crates/mokly-model/src/family_validation.rs:62-67`.
   - The viewer's fence of a historical file: `packages/viewer/src/catalogue/detail_fences.ts:68-83`, in `fenceDetail`.
-  - The rules: `docs/protocol/mokly-shell-fences.md:55-58`, and `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content.
+  - The rules: `docs/protocol/mokly-shell-fences.md:57-60`, and `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content.
   - The receiver work: step 4 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
 - **Reason:** The merge base with `main`, `4eb670d7f`, has the same gap, and no receiver runs the core readers yet, so the fix can wait.
 
@@ -20,7 +20,7 @@
 - **Background:**
   - A historical file holds a `snapshotId` and no `revision`.
   - In Rust, a removed record is `RemovedEntry` at `crates/mokly-model/src/public_index.rs:89-106`, in the field `removed_entries` at `:150`. Its `entry` is a `RemovedCatalogueRecord`, at `crates/mokly-model/src/public_removed.rs:43`. A removed screen or component holds its `detail_id` at `public_removed.rs:18` and `:33`.
-  - `docs/protocol/mokly-shell-fences.md:55-58` says: "A historical file is accepted only when its `identity` equals the index, its `path` selects the index's removed record, and its `kind`, `snapshotId` and `detailId` equal that record; it has no `revision`." The viewer applies this rule in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:68-83`. A refused file shows the entry's unavailable state with Try again.
+  - `docs/protocol/mokly-shell-fences.md:57-60` says: "A historical file is accepted only when its `identity` equals the index, its `path` selects the index's removed record, and its `kind`, `snapshotId` and `detailId` equal that record; it has no `revision`." The viewer applies this rule in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:68-83`. A refused file shows the entry's unavailable state with Try again.
   - `docs/protocol/mokly-upload-validation.md:103-112` says that a receiver checks the index and every entry detail of the upload, current and removed, with the core's readers. Its decision: the receiver runs these readers, not a second copy of their rules, "because two copies drift, and a viewer then cannot read a catalogue that the receiver accepted", at lines 110-112. An upload whose removed entry the viewer cannot open breaks this decision. For the index corpus of the cloud, `docs/protocol/cloud/publication-review.md:102-103` also says that each case that the cloud accepts must pass `readCatalogueIndex`, the viewer's index reader.
   - `validate_fence` at `crates/mokly-model/src/detail_context.rs:103-117` requires the identity and the revision of the index and no snapshot id. So it refuses every historical file. `FamilyValidation::validate_family` and `detail_context::validate_with` call it, so the core checks only current family files against the index.
   - The structural read `detail_decode::read` at `crates/mokly-model/src/detail_decode.rs:69-134` checks a historical file alone: its path rule, its head, its record table, and its entries in the member loop at lines 119-132. It does not read the index. `crates/mokly-model/src/removed_validation.rs` checks the removed records of the index, not their files.

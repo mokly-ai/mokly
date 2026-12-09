@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the F18 review of 2026-10-20.
 - **Location:** `packages/viewer/src/shell/layout_breakpoint.ts:10-12`,
-  `packages/viewer/src/shell/README.md:477-481` (the paragraph on `layout_breakpoint.ts`), and
+  `packages/viewer/src/shell/README.md:476-480` (the paragraph on `layout_breakpoint.ts`), and
   `packages/ui/src/embedded-layout/embedded-layout.css:164`.
 - **Reason:** A viewer review found the false claim in files that its
   change did not touch, so a separate branch corrects it.
@@ -26,7 +26,7 @@
     has no named constant.
   - `docs/protocol/mokly-shell-device-chrome.md:103-104` names the layout
     breakpoint at 900px and the panel step at 1180px, and
-    `docs/protocol/mokly-viewer.md:181-184` names the compact top bar at a
+    `docs/protocol/mokly-viewer.md:182-185` names the compact top bar at a
     container width of 560px. So the comment and the README also contradict
     the protocol.
 - **Problem:** The claim is false. The floating panels narrow at the 1180px
@@ -47,7 +47,7 @@
     Small.
   - **B.** Apply A, and give each width a named constant in one breakpoint
     module that every rule reads. The `@mokly/ui` stylesheets cannot import
-    the TypeScript queries, as `packages/viewer/src/shell/README.md:467-469`
+    the TypeScript queries, as `packages/viewer/src/shell/README.md:481-483`
     says, so the CSS still repeats each width. The styles test at
     `packages/viewer/tests/styles.test.ts:188-210` reads only `@media`
     queries, so it must also learn to read the 560px `@container` query.

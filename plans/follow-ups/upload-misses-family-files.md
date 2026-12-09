@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix E of review finding 4, and the receiver gap outside the scope that the check of finding 4 found. Option B stands for option E of finding 4. Option A has no letter in the finding.
-- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:262-302`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:267-307`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
 - **Reason:** No receiver checks the detail files of an upload with the core readers yet, because the post-merge task `receiver-read-model-validation.md` that adds the check, which this rule extends, has not started.
 
 - **Source:** Review.
@@ -29,7 +29,7 @@
   - `validate_family` takes the parent path from the read file, not from the path of the file in the upload. So it cannot detect a file at another path, or a family without a file.
   - The planned receiver task, steps 3 and 4 of `plans/follow-ups/receiver-read-model-validation.md`, reads each current and each removed detail file that the upload holds. Its step 4 says to add no rule that the readers do not apply.
   - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 163-165 give the reason: the check depends on the index of this upload.
-  - The receiver example at `crates/mokly-model/README.md:262-302` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
+  - The receiver example at `crates/mokly-model/README.md:267-307` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
 - **Problem:** An upload can lack a family file or a historical file, or put a file at another path. It still passes every rule that a receiver must apply. The viewer then fails that page, and Try again cannot fix it.
 - **Impact if no action:** A damaged or hand-made upload is published. Its readers see failed pages until the next upload.
 - **Root question:** How does a receiver know that an upload holds every detail file that its index needs?

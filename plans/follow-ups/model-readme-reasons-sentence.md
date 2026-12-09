@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:120-125`.
+- **Location:** `crates/mokly-model/README.md:122-127`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,7 +18,7 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:106-129` says what detail validation checks.
+  - `crates/mokly-model/README.md:108-131` says what detail validation checks.
     It is part of the paragraph at lines 62-129. Its sentences that start
     "Detail validation checks" are at lines 94 and 106.
     Lines 120-123 describe the optional `reasons` of each entry, and they link

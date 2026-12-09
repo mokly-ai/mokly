@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found in the sentence now at `docs/protocol/mokly-shell-fences.md:70`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
-- **Location:** `docs/protocol/mokly-shell-fences.md:58-59` and `:70`, in Fetch And Fences, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:50-84` and `:108-113`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found in the sentence now at `docs/protocol/mokly-shell-fences.md:74`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
+- **Location:** `docs/protocol/mokly-shell-fences.md:60-61` and `:74`, in Fetch And Fences, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:50-84` and `:108-113`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
 - **Reason:** The fence page and `withIndex` disagree in the same way on `main`, so the merge makes nothing worse.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Publication and `revision`:** a publication is one new state that Serve sends to the viewer after a change. Each publication raises the `revision` by one, and a static build writes `revision: 0`.
   - **Historical file and comparison generation:** a historical file is the detail file of a removed entry. It lives in its comparison generation, the folder of one comparison, which the index field `comparisonUrl` names.
   - **Fence:** the checks that link a fetched detail file to the catalogue index before the viewer uses it, in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:50-84`.
-  - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:58-59`, in Fetch And Fences: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
+  - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:60-61`, in Fetch And Fences: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
 - **Background:**
   - After the viewer installs a new index, `withIndex` at `packages/viewer/src/shell/data_commit.ts:105-131` keeps some held files. A page that needs another file requests it again.
   - The code drops a held family file when the `revision` changes, also when its `detailId` did not change, at lines 113-116. The test at `packages/viewer/tests/data_commit.test.ts:57` requires this.
@@ -55,7 +55,7 @@
     - Replace the sentence at line 70 with the two sentences of A.
 - **Left out:**
   - Describing the reuse of decoded entries on the page adds nothing, because no host can see that reuse. #483, commit `10800cee9` of 2026-11-23, added the reuse of unchanged data across Serve publications with no protocol change. The doc comment of `reuseDetailFile` at `packages/viewer/src/shell/data_reuse.ts:90` states the reuse of decoded entries.
-  - Deleting the held-file sentence leaves a behaviour at the boundary unstated, because the `detail` rule at `docs/protocol/mokly-viewer.md:61-63` depends on which files the viewer holds.
+  - Deleting the held-file sentence leaves a behaviour at the boundary unstated, because the `detail` rule at `docs/protocol/mokly-viewer.md:63-65` depends on which files the viewer holds.
   - A `revision` for each family, in place of one for each publication. It changes the head of each family file: the fields that the file holds once, at its top. That head is part of the detail format of version 5. It also changes the order of the fence checks. B gives the same result with no format change.
 - **Wider fix:** D. The code of `withIndex` then calls the fence, so its rule and the fence cannot drift apart. The comparison condition is such a drift: the fence stopped reading a generation, and `withIndex` did not. A later fence change also reaches held files.
 - **Previous examples:**
@@ -64,7 +64,7 @@
   - On 2026-12-02 the branch `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected the "detail-root `reasons`" sentences of `crates/mokly-model/README.md` and `crates/mokly-static/README.md`. They still described one detail file for each entry.
 - **Related:**
   - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same code and options that overlap. Option B here is option C there. If the user chooses C there, its page edit replaces the family sentence here.
-  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same section and the same promise. Each option here corrects the sentence at `docs/protocol/mokly-shell-fences.md:70`, which promises that the shell keeps the details for the page's lifetime. That item reports a gap in that promise for static tabs. Its option A edits the trigger rule at lines 15-24 of the same section. When both apply, make the edits in one pass.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same section and the same promise. Each option here corrects the sentence at `docs/protocol/mokly-shell-fences.md:74`, which promises that the shell keeps the details for the page's lifetime. That item reports a gap in that promise for static tabs. Its option A edits the trigger rule at lines 15-24 of the same section. When both apply, make the edits in one pass.
   - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same code, `withIndex` at `packages/viewer/src/shell/data_commit.ts:105-131`. That item keeps the responses of a restarted Serve refresh at the same revision. Its **Left out** line that adopts the files of the first route rests on today's rule. That rule drops a held family file of an older `revision`. Options B and D here change which held files `withIndex` keeps. The options do not conflict, and neither waits for the other.
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same function, `withIndex` in `packages/viewer/src/shell/data_commit.ts`. That item weighs the remaining viewer work of each Serve refresh. The options here decide which held files a publication keeps, so they decide which files each refresh fetches again. Its option B holds refreshes while frames load, which changes when a refresh runs, not which files it keeps. The options do not conflict.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same fence. That item copies the historical rule of `fenceDetail`, at `packages/viewer/src/catalogue/detail_fences.ts:68-83`, into a core check of an upload. D here makes `withIndex` call `fenceDetail`. The options do not conflict, and neither item waits for the other.

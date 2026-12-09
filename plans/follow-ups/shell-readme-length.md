@@ -124,11 +124,11 @@
     the other.
   - [retry-focus-start-retry-second-path.md](./retry-focus-start-retry-second-path.md):
     the same file. Its option A rewrites the focus sentence at
-    `packages/viewer/src/shell/README.md:949-952`, which each option here can
+    `packages/viewer/src/shell/README.md:948-951`, which each option here can
     move.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
     the same file. Its option C edits the replaced status at
-    `packages/viewer/src/shell/README.md:443`, which each option here can
+    `packages/viewer/src/shell/README.md:442`, which each option here can
     move.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.

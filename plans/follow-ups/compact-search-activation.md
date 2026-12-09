@@ -22,7 +22,7 @@
   - **Row activation:** a click or Enter on a catalogue row, which opens
     that entry as a new route.
 - **Background:**
-  - `docs/protocol/mokly-viewer.md:179-187`, in Rendered Features And Slots, defines the compact search. The
+  - `docs/protocol/mokly-viewer.md:180-188`, in Rendered Features And Slots, defines the compact search. The
     open surface covers the row, focuses the input, and keeps both host
     top-bar slots mounted. Close or Escape restores the control and its
     focus. The page says nothing about a row activation.

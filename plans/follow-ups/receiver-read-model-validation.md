@@ -295,7 +295,7 @@
      index. Build the validation with `FamilyValidation::new` from the index
      and the read component family files, each a `DetailFileRead`. The head
      of each of those files supplies the component schema, so read those
-     files first. The receiver example at `crates/mokly-model/README.md:264-304`
+     files first. The receiver example at `crates/mokly-model/README.md:267-307`
      shows this read order.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers

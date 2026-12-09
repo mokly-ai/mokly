@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the branch `calummoore/json-optimisation-plan-4bg8`, while it recorded the follow-up items of the review of its change to one file for each family: a problem outside the scope.
-- **Location:** `packages/viewer/README.md:236-254`, the build mechanics of the Development section, `packages/viewer/README.md:138-174`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:91-95`.
+- **Location:** `packages/viewer/README.md:236-254`, the build mechanics of the Development section, `packages/viewer/README.md:138-174`, the cross-origin sample of the Quick Start, and `packages/viewer/code.md:93-97`.
 - **Reason:** The README passed 300 lines on `main` before the smaller catalogue JSON work, which added three lines, so a separate docs branch splits it.
 
 - **Source:** Implementation.
@@ -18,7 +18,7 @@
   - Its sections on 2026-12-02: Why Mokly Viewer at lines 39-61, Requirements at 62-70, Quick Start at 71-174, Guides at 175-185, Responsibilities at 186-216, Development at 217-308, and License at 309-311. Development holds the subsections Key Code at lines 266-288 and Related Docs at 289-308.
   - The Quick Start holds a same-origin sample at lines 79-137 and a cross-origin sample at lines 138-174. `packages/viewer/docs/deployment/README.md` covers same-origin and cross-origin delivery.
   - The Development section, at lines 236-254, says what the viewer build bundles, copies and records: the shell bundle, the frame probe, the two stylesheets, the font faces with their licence, and the browser module inventory. `packages/viewer/scripts/build.mjs` builds these outputs.
-  - `packages/viewer/code.md:91-95` already describes `scripts/styles.mjs`, which writes the two stylesheets from the font faces and the styles of the UI package. README lines 242-245 say the same.
+  - `packages/viewer/code.md:93-97` already describes `scripts/styles.mjs`, which writes the two stylesheets from the font faces and the styles of the UI package. README lines 242-245 say the same.
   - Lines 255-258 give the test commands. Lines 260-264 give the teardown rule for a viewer test that registers a happy-dom window.
   - The `documentation` skill puts mechanics in the code and its doc comments. It keeps the developer commands, the rules for work on the package and Key Code in the README.
   - The README has a status line at line 26, below its title block, that links `plans/follow-ups/host-content-cleanup-errors.md`. A split keeps it there.
@@ -27,7 +27,7 @@
 - **Impact if no action:** Each change to the viewer adds to a README that the rules already ask to split. The npm page of the package also shows build details that hosts do not need.
 - **Root question:** How does the viewer README fall below the split limit and keep each fact in its home?
 - **Options:**
-  - **A.** Move the build mechanics of the Development section, lines 236-254, to their homes: the doc comments of `packages/viewer/scripts/build.mjs` and of the scripts that it calls, or `packages/viewer/code.md`. For the two stylesheets and the font faces of lines 242-245, delete the copy, because `packages/viewer/code.md:91-95` already describes them. Keep the commands and the test rules. The README then has about 295 lines. Cost: the build facts leave the npm page, so a reader finds them only in the repository. Risk: about five lines below the limit, a few new lines pass it again. Effort: Small.
+  - **A.** Move the build mechanics of the Development section, lines 236-254, to their homes: the doc comments of `packages/viewer/scripts/build.mjs` and of the scripts that it calls, or `packages/viewer/code.md`. For the two stylesheets and the font faces of lines 242-245, delete the copy, because `packages/viewer/code.md:93-97` already describes them. Keep the commands and the test rules. The README then has about 295 lines. Cost: the build facts leave the npm page, so a reader finds them only in the repository. Risk: about five lines below the limit, a few new lines pass it again. Effort: Small.
   - **B.** A, and move the cross-origin sample of the Quick Start, lines 138-174, to `packages/viewer/docs/deployment/README.md`, with a link. The README then has about 260 lines. Effort: Small.
     - Cost: the npm package does not ship `packages/viewer/docs/`, so B takes the sample out of the published package. A host that serves its catalogue from another origin follows a link to the repository.
     - B moves the sentence at lines 206-207 up by about 35 lines. So B also updates the citation of those lines in `plans/follow-ups/viewer-credential-rule.md` while that item is open.
