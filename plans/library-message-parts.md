@@ -312,11 +312,11 @@ Depends on: 4
 
 Depends on: 5
 
-- [ ] Add `CssError::text` and `HtmlError::text`, and make their message
+- [x] Add `CssError::text` and `HtmlError::text`, and make their message
       fields a `MessageText`. Move each producer.
-- [ ] Move `css` and `html` of `render_errors.rs`, and delete the CLI copies
+- [x] Move `css` and `html` of `render_errors.rs`, and delete the CLI copies
       of the `CssError` and `FragmentUnavailable` texts.
-- [ ] Add the short-secret tests of a stylesheet error and an HTML error.
+- [x] Add the short-secret tests of a stylesheet error and an HTML error.
 
 ## Milestone 7: Graph errors
 

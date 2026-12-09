@@ -1,5 +1,8 @@
 //! Effective browsing target metadata and first-base lookup.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::tree::{self, Node};
@@ -24,7 +27,7 @@ pub(crate) fn request_target(value: &str) -> Result<Option<String>> {
     }
     Err(invalid(
         Code::BuildInvalid,
-        format!("invalid catalogue link target {value:?}"),
+        MessageText::from(fixed!("invalid catalogue link target ")).input(format!("{value:?}")),
     ))
 }
 

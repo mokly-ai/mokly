@@ -2,6 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::error::{CssError, Result, TransformFailure};
 use crate::modules::scoped_name;
 
@@ -27,9 +30,13 @@ impl ModuleNames {
             if first != path || name != local {
                 return Err(CssError::Transform {
                     kind: TransformFailure::Collision,
-                    message: format!(
-                        "CSS Modules generated name collision: {generated} in {first} and {path}; rename one local name or file"
-                    ),
+                    message: MessageText::from(fixed!("CSS Modules generated name collision: "))
+                        .input(&generated)
+                        .fixed(fixed!(" in "))
+                        .input(first)
+                        .fixed(fixed!(" and "))
+                        .input(path)
+                        .fixed(fixed!("; rename one local name or file")),
                 });
             }
         } else {

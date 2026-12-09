@@ -1,5 +1,9 @@
 //! Independent final allowlist for composed Markdown documents.
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::tree::{Element, Node};
@@ -41,7 +45,7 @@ pub fn validate(nodes: &[Node], route: &str) -> Result<()> {
             _ => {
                 return Err(invalid(
                     Code::BuildInvalid,
-                    "unsafe rendered document: invalid outer structure",
+                    fixed!("unsafe rendered document: invalid outer structure"),
                 ));
             }
         }
@@ -49,7 +53,7 @@ pub fn validate(nodes: &[Node], route: &str) -> Result<()> {
     if styles != 1 {
         return Err(invalid(
             Code::BuildInvalid,
-            "unsafe rendered document: the template must contain one owned stylesheet",
+            fixed!("unsafe rendered document: the template must contain one owned stylesheet"),
         ));
     }
     Ok(())
@@ -66,7 +70,9 @@ fn head(nodes: &[Node], stylesheet: &str, styles: &mut usize) -> Result<()> {
                         {
                             return Err(invalid(
                                 Code::BuildInvalid,
-                                "unsafe rendered document: the template must contain one owned stylesheet",
+                                fixed!(
+                                    "unsafe rendered document: the template must contain one owned stylesheet"
+                                ),
                             ));
                         }
                         *styles += 1;
@@ -119,14 +125,16 @@ fn body(nodes: &[Node], direct: bool) -> Result<()> {
                 if element.get("data-mokly-link").is_some() && element.navigation.is_none() {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "unsafe rendered document: attribute data-mokly-link on <a> is not allowed",
+                        fixed!(
+                            "unsafe rendered document: attribute data-mokly-link on <a> is not allowed"
+                        ),
                     ));
                 }
-                url_attribute(element, "href")?;
+                url_attribute(element, fixed!("href"))?;
             }
             "img" => {
                 attributes(element, |name, _| matches!(name, "src" | "alt" | "title"))?;
-                url_attribute(element, "src")?;
+                url_attribute(element, fixed!("src"))?;
             }
             "th" | "td" => attributes(element, |name, value| {
                 name == "align" && matches!(value, "left" | "center" | "right")
@@ -139,13 +147,13 @@ fn body(nodes: &[Node], direct: bool) -> Result<()> {
                 if element.get("disabled").is_none() {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "unsafe rendered document: <input> must be disabled",
+                        fixed!("unsafe rendered document: <input> must be disabled"),
                     ));
                 }
                 if element.get("type") != Some("checkbox") {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "unsafe rendered document: <input> must have checkbox type",
+                        fixed!("unsafe rendered document: <input> must have checkbox type"),
                     ));
                 }
             }
@@ -161,18 +169,21 @@ fn attributes(element: &Element, permit: impl Fn(&str, &str) -> bool) -> Result<
         if !permit(&attribute.name, &attribute.value) {
             return Err(invalid(
                 Code::BuildInvalid,
-                format!(
-                    "unsafe rendered document: attribute {} on <{}> is not allowed",
-                    attribute.name, element.name
-                ),
+                MessageText::from(fixed!("unsafe rendered document: attribute "))
+                    .input(&attribute.name)
+                    .fixed(fixed!(" on <"))
+                    .input(&element.name)
+                    .fixed(fixed!("> is not allowed")),
             ));
         }
     }
     Ok(())
 }
 
-fn url_attribute(element: &Element, name: &str) -> Result<()> {
-    if let Some(url) = element.get(name)
+/// Check one URL attribute. Its name is one of Mokly's words, so the
+/// failure keeps it fixed.
+fn url_attribute(element: &Element, name: Fixed) -> Result<()> {
+    if let Some(url) = element.get(name.as_str())
         && !url_safety::allowed(url)
     {
         return Err(invalid(
@@ -186,9 +197,8 @@ fn url_attribute(element: &Element, name: &str) -> Result<()> {
 fn element_error(element: &Element) -> error::HtmlError {
     invalid(
         Code::BuildInvalid,
-        format!(
-            "unsafe rendered document: element <{}> is not allowed",
-            element.name
-        ),
+        MessageText::from(fixed!("unsafe rendered document: element <"))
+            .input(&element.name)
+            .fixed(fixed!("> is not allowed")),
     )
 }

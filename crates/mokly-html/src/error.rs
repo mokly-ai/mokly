@@ -1,10 +1,15 @@
 //! Typed composition failures with authoring diagnostics.
+//!
+//! The text of each error is `HtmlError::text` in `error_text.rs`: the crate
+//! tag and Mokly's words as fixed parts, and the values as input parts.
+//! `Display` writes the same text, so each sentence has one copy.
 
 use std::result;
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::error::ModelError;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use thiserror::Error;
 
@@ -17,13 +22,11 @@ pub type Result<T> = result::Result<T, HtmlError>;
 #[derive(Debug, Error)]
 pub enum HtmlError {
     /// Expected consumer runtime failure with its terminal category intact.
-    #[error("[mokly-html/runtime] {source}")]
     Runtime {
         /// Typed consumer diagnostic, without internal display wrappers.
         source: RuntimeDiagnostic,
     },
     /// A document-scoped failure from final link or control validation.
-    #[error("[mokly-html] {route}: {source}")]
     Route {
         /// Portable referring route.
         route: String,
@@ -31,7 +34,6 @@ pub enum HtmlError {
         source: Box<HtmlError>,
     },
     /// Composition diagnostics survive a later failure.
-    #[error("[mokly-html/build-invalid] {source}")]
     Attempt {
         /// Original typed failure.
         source: Box<HtmlError>,
@@ -39,7 +41,6 @@ pub enum HtmlError {
         warnings: Vec<Warning>,
     },
     /// A render failure at one authored invocation.
-    #[error("[mokly-html] {}:{}:{}: {source}", .location.path, .location.line, .location.column)]
     Located {
         /// Invocation coordinate, never an absolute path.
         location: SourceLocation,
@@ -47,29 +48,27 @@ pub enum HtmlError {
         source: Box<HtmlError>,
     },
     /// Source-attributed authoring failure.
-    #[error("[mokly-html/{code}] {message}")]
     Invalid {
         /// Stable authoring code.
         code: Code,
-        /// Exact actionable detail.
-        message: String,
+        /// Exact actionable detail: Mokly's words as fixed parts, and each
+        /// value, such as an authored name, a path, or a quoted value, as
+        /// input.
+        message: MessageText,
         /// Invocation or source location.
         location: Option<SourceLocation>,
     },
     /// Props violate the shared schema contract.
-    #[error("[mokly-html/props] {source}")]
     Props {
         /// Shared validation failure.
         source: ModelError,
     },
     /// A JavaScript render requires the sidecar implementation.
-    #[error("[mokly-html/render-failed] JavaScript rendering is unavailable for {handle}")]
     FragmentUnavailable {
         /// Definition handle.
         handle: String,
     },
     /// An internal encoding failure retains its source.
-    #[error("[mokly-html/internal] {0}")]
     Internal(#[from] InternalError),
 }
 
@@ -124,23 +123,22 @@ impl HtmlError {
 #[derive(Debug, Error)]
 pub enum InternalError {
     /// A custom composer cannot consume another composer's prepared root.
-    #[error("prepared root is unsupported by this composer")]
     PreparedRootUnsupported,
     /// A prepared visual entry lost its admitted prop validator.
-    #[error("prepared prop validator is missing for {entry}")]
     MissingPropValidator {
         /// Entry whose schema should remain retained for this generation.
         entry: String,
     },
     /// An injected runtime adapter failed.
-    #[error("runtime adapter failed: {source}")]
     Provider {
         /// Original typed provider failure.
         source: Box<dyn std::error::Error + Send + Sync>,
     },
 }
 
-pub(crate) fn invalid(code: Code, message: impl Into<String>) -> HtmlError {
+/// An authoring failure without a location. The message is a `fixed!`
+/// sentence or a text of fixed words and input values.
+pub(crate) fn invalid(code: Code, message: impl Into<MessageText>) -> HtmlError {
     HtmlError::Invalid {
         code,
         message: message.into(),

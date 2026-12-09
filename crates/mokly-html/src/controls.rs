@@ -3,6 +3,7 @@
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::control_tiers::{Tier, ancestor, descendant, nested_control};
 use crate::diagnostic_code::Code;
@@ -73,7 +74,7 @@ fn walk(
                 {
                     return Err(invalid(
                         Code::HtmlAttribute,
-                        "data-mokly-link-control attributes are reserved",
+                        fixed!("data-mokly-link-control attributes are reserved"),
                     ));
                 }
                 let inactive = inherited
@@ -88,7 +89,9 @@ fn walk(
                     {
                         return Err(invalid(
                             Code::HtmlAttribute,
-                            "MockLink destination and fragment must be separate unencoded values",
+                            fixed!(
+                                "MockLink destination and fragment must be separate unencoded values"
+                            ),
                         ));
                     }
                     let logical = format!(
@@ -169,10 +172,9 @@ fn check_root(root: &Element, logical: &str) -> Result<()> {
     {
         return Err(invalid(
             Code::HtmlAttribute,
-            format!(
-                "MockLink child control has an unsupported root <{}>",
-                root.name
-            ),
+            MessageText::from(fixed!("MockLink child control has an unsupported root <"))
+                .input(&root.name)
+                .fixed(fixed!(">")),
         ));
     }
     if ["href", "data-nav-href"].iter().any(|name| {
@@ -181,7 +183,7 @@ fn check_root(root: &Element, logical: &str) -> Result<()> {
     }) {
         return Err(invalid(
             Code::HtmlAttribute,
-            "MockLink child control has conflicting destinations",
+            fixed!("MockLink child control has conflicting destinations"),
         ));
     }
     Ok(())
@@ -191,9 +193,7 @@ fn check_ancestors(ancestors: &[Tier], route: &str, warnings: &mut Vec<Warning>)
     if let Some(tier) = ancestors.iter().rev().find(|tier| tier.error) {
         return Err(invalid(
             Code::HtmlAttribute,
-            tier.inside()
-                .fixed(fixed!("; move the control outside it"))
-                .joined(),
+            tier.inside().fixed(fixed!("; move the control outside it")),
         ));
     }
     if let Some(tier) = ancestors.last() {
@@ -212,7 +212,7 @@ fn check_descendants(nodes: &[Node], route: &str, warnings: &mut Vec<Warning>) -
     let mut tiers = Vec::new();
     collect(nodes, &mut tiers);
     if let Some(tier) = tiers.iter().find(|tier| tier.error) {
-        return Err(invalid(Code::HtmlAttribute, tier.contained().joined()));
+        return Err(invalid(Code::HtmlAttribute, tier.contained()));
     }
     if let Some(tier) = tiers.first() {
         warnings.push(Warning {

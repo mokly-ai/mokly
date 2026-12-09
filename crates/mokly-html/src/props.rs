@@ -4,6 +4,8 @@ use std::iter;
 
 use mokly_model::data::{DataValue, Props, number_text, round_unsafe_integer};
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::prop_schema::{JsonType, Primitive, PropSchema, Types};
 use mokly_model::validation::{PropValidator, accepts};
 
@@ -129,13 +131,15 @@ fn substitute_inner(
         let Some(prop) = schema_at(schema, name) else {
             return Err(invalid(
                 Code::HtmlProps,
-                format!("undeclared prop reference {name}"),
+                MessageText::from(fixed!("undeclared prop reference ")).input(name),
             ));
         };
         if !is_scalar(prop) {
             return Err(invalid(
                 Code::HtmlProps,
-                format!("prop reference {name} must name a scalar value"),
+                MessageText::from(fixed!("prop reference "))
+                    .input(name)
+                    .fixed(fixed!(" must name a scalar value")),
             ));
         }
         result.push_str(&rest[..start]);

@@ -1,6 +1,9 @@
 //! Source-attributed URL policy for composed HTML and Markdown documents.
 
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
 use crate::diagnostic_code::Code;
@@ -11,8 +14,8 @@ use crate::tree::{self, Node};
 pub fn validate(nodes: &[Node], fallback: &SourceLocation) -> Result<()> {
     for node in tree::walk(nodes) {
         if let Node::Element(element) = node {
-            for name in ["href", "src"] {
-                if let Some(url) = element.get(name)
+            for name in [fixed!("href"), fixed!("src")] {
+                if let Some(url) = element.get(name.as_str())
                     && !allowed(url)
                 {
                     return Err(invalid(
@@ -27,18 +30,23 @@ pub fn validate(nodes: &[Node], fallback: &SourceLocation) -> Result<()> {
     Ok(())
 }
 
-/// Build the diagnostic for a URL rejected by the document policy.
-pub(crate) fn rejection_reason(name: &str, tag: &str, url: &str) -> String {
-    let mut message = format!(
-        "unsafe rendered document: {name} on <{tag}> is not an allowed URL: {}",
-        Value::String(url.into())
-    );
+/// Build the diagnostic for a URL rejected by the document policy. The
+/// attribute name is one of Mokly's words, so it stays fixed. The element
+/// name and the JSON-quoted URL are input.
+pub(crate) fn rejection_reason(name: Fixed, tag: &str, url: &str) -> MessageText {
+    let message = MessageText::from(fixed!("unsafe rendered document: "))
+        .fixed(name)
+        .fixed(fixed!(" on <"))
+        .input(tag)
+        .fixed(fixed!("> is not an allowed URL: "))
+        .input(Value::String(url.into()));
     if scheme(url).is_some_and(|name| name.eq_ignore_ascii_case("data")) {
-        message.push_str(
-            "; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file",
-        );
+        message.fixed(fixed!(
+            "; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file"
+        ))
+    } else {
+        message
     }
-    message
 }
 
 /// Check document URL syntax; the public closure separately checks local paths.

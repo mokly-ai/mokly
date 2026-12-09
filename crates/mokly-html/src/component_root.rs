@@ -1,5 +1,7 @@
 //! Root regions cover adapter output while consumer renderer wrappers stay entry-owned.
 
+use mokly_model::fixed;
+
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
 use crate::tree::{Node, Region, RegionKind};
@@ -21,7 +23,7 @@ pub(crate) fn attach(nodes: Vec<Node>, path: &str) -> Result<Vec<Node>> {
     } else {
         Err(invalid(
             Code::BuildInvalid,
-            "component output must have one root range",
+            fixed!("component output must have one root range"),
         ))
     }
 }
@@ -55,7 +57,9 @@ fn check(
                     if inside_owner || *prior_owner && *roots == 0 {
                         return Err(invalid(
                             Code::BuildInvalid,
-                            "component output must form root range r-0 outside instance and slot ranges",
+                            fixed!(
+                                "component output must form root range r-0 outside instance and slot ranges"
+                            ),
                         ));
                     }
                     *roots += 1;

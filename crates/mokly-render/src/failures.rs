@@ -2,7 +2,8 @@
 //!
 //! Each catalogued sentence gives Mokly's words as fixed parts and each value,
 //! such as a plugin, a path, or a key, as input parts. The message of a
-//! stylesheet error and the compile diagnostic of a renderer are input.
+//! stylesheet error keeps its own parts, and the compile diagnostic of a
+//! renderer is input.
 
 use mokly_css::error::CssError;
 use mokly_model::fixed;
@@ -37,7 +38,7 @@ impl RenderError {
             } => return Some(source.clone()),
             Self::Css {
                 source: CssError::Transform { message, .. } | CssError::Asset { message, .. },
-            } => MessageText::new().input(message),
+            } => message.clone(),
             Self::Input { key } => {
                 MessageText::from(fixed!("conflicting fragment input ")).input(key)
             }

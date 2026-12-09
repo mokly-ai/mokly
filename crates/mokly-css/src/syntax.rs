@@ -3,6 +3,8 @@
 use std::ops::Range;
 
 use cssparser::{Parser, ParserInput, Token};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::error;
 use crate::token_tree::Tokens;
@@ -172,9 +174,11 @@ pub(crate) fn replace(
         if text.get(start..end).is_none() {
             return Err(error::CssError::Transform {
                 kind: error::TransformFailure::Syntax,
-                message: format!(
-                    "could not transform CSS {path}: invalid source range; fix the stylesheet and rebuild"
-                ),
+                message: MessageText::from(fixed!("could not transform CSS "))
+                    .input(path)
+                    .fixed(fixed!(
+                        ": invalid source range; fix the stylesheet and rebuild"
+                    )),
             });
         }
         text.replace_range(start..end, &replacement);

@@ -74,7 +74,7 @@ impl Engine<'_> {
             .ok_or_else(|| {
                 invalid(
                     Code::HtmlElement,
-                    format!("unknown JavaScript definition {path}"),
+                    MessageText::from(fixed!("unknown JavaScript definition ")).input(path),
                 )
             })?;
         let tokens = request.slots;
@@ -167,7 +167,7 @@ impl Engine<'_> {
                 {
                     return Err(invalid(
                         Code::BuildInvalid,
-                        "duplicate fragment instance input",
+                        fixed!("duplicate fragment instance input"),
                     ));
                 }
             } else {

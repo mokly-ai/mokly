@@ -1,37 +1,40 @@
 //! Typed stylesheet failures and normative authored diagnostics.
+//!
+//! The text of each error is [`CssError::text`]: the crate tag and Mokly's
+//! words as fixed parts, and the values as input parts. `Display` writes the
+//! same text, so each sentence has one copy.
 
+use std::fmt;
 use std::result;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use thiserror::Error;
 
 /// CSS operation result.
 pub type Result<T> = result::Result<T, CssError>;
 
+/// The crate tag of each authoring failure of a stylesheet.
+const BUILD_INVALID: Fixed = fixed!("[mokly-css/build-invalid] ");
+
 /// Failures distinguish policy, transform, import, and asset errors.
 #[derive(Debug, Error)]
 pub enum CssError {
     /// Expected consumer runtime failure with its terminal category intact.
-    #[error("[mokly-css/runtime] {source}")]
     Runtime {
         /// Typed consumer diagnostic, without internal display wrappers.
         source: RuntimeDiagnostic,
     },
     /// An injected consumer processor failed.
-    #[error("[mokly-css/internal] {0}")]
     Internal(#[from] InternalError),
     /// The delivery root cannot form a portable route.
-    #[error(
-        "[mokly-css/build-invalid] cannot deliver imported CSS for {path}: the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)"
-    )]
     RootRoute {
         /// Repository-relative root path.
         path: String,
     },
     /// A local import could not resolve under the source-tree policy.
-    #[error(
-        "[mokly-css/build-invalid] could not resolve CSS @import in {stylesheet}: {specifier}; use an existing stylesheet inside repoRoot"
-    )]
     Import {
         /// Importing source.
         stylesheet: String,
@@ -39,9 +42,6 @@ pub enum CssError {
         specifier: String,
     },
     /// A package import lacks a target in a subfolder and can use a source layout.
-    #[error(
-        "[mokly-css/build-invalid] could not resolve CSS @import in {stylesheet}: {specifier}; set moduleResolution.sourcePackages for {package}"
-    )]
     WorkspaceImport {
         /// Importing source.
         stylesheet: String,
@@ -51,23 +51,23 @@ pub enum CssError {
         package: String,
     },
     /// An asset violates a normative delivery rule.
-    #[error("[mokly-css/build-invalid] {message}")]
     Asset {
         /// Typed rule.
         kind: AssetFailure,
-        /// Complete protocol diagnostic.
-        message: String,
+        /// Complete protocol diagnostic: Mokly's words as fixed parts, and
+        /// each value, such as a stylesheet, a URL, or a path, as input.
+        message: MessageText,
     },
     /// CSS could not be parsed, scoped, or printed.
-    #[error("[mokly-css/build-invalid] {message}")]
     Transform {
         /// Typed transform failure.
         kind: TransformFailure,
-        /// Complete protocol diagnostic.
-        message: String,
+        /// Complete protocol diagnostic: Mokly's words as fixed parts, and
+        /// each value, such as a path, a line and column, an authored name,
+        /// or the text of the CSS parser, as input.
+        message: MessageText,
     },
     /// A consumer PostCSS implementation must be supplied.
-    #[error("[mokly-css/build-invalid] consumer PostCSS requires a sidecar: {module}")]
     PostcssUnavailable {
         /// Configured consumer module.
         module: String,
@@ -106,9 +106,86 @@ pub enum TransformFailure {
 #[derive(Debug, Error)]
 pub enum InternalError {
     /// Consumer runtime failure.
-    #[error("consumer processor failed: {source}")]
     Provider {
         /// Typed underlying failure.
         source: Box<dyn std::error::Error + Send + Sync>,
     },
+}
+
+impl CssError {
+    /// The text of the error, as `Display` writes it: the crate tag and
+    /// Mokly's words are fixed, and each path, stylesheet, specifier,
+    /// package, and module is input. The message of an asset or a transform
+    /// failure, a runtime diagnostic, and an internal failure keep their own
+    /// parts.
+    pub fn text(&self) -> MessageText {
+        match self {
+            Self::Runtime { source } => {
+                MessageText::from(fixed!("[mokly-css/runtime] ")).append(source.text())
+            }
+            Self::Internal(source) => {
+                MessageText::from(fixed!("[mokly-css/internal] ")).append(source.text())
+            }
+            Self::RootRoute { path } => MessageText::from(BUILD_INVALID)
+                .fixed(fixed!("cannot deliver imported CSS for "))
+                .input(path)
+                .fixed(fixed!(
+                    ": the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)"
+                )),
+            Self::Import {
+                stylesheet,
+                specifier,
+            } => unresolved_import(stylesheet, specifier)
+                .fixed(fixed!("; use an existing stylesheet inside repoRoot")),
+            Self::WorkspaceImport {
+                stylesheet,
+                specifier,
+                package,
+            } => unresolved_import(stylesheet, specifier)
+                .fixed(fixed!("; set moduleResolution.sourcePackages for "))
+                .input(package),
+            Self::Asset { message, .. } | Self::Transform { message, .. } => {
+                MessageText::from(BUILD_INVALID).append(message.clone())
+            }
+            Self::PostcssUnavailable { module } => MessageText::from(BUILD_INVALID)
+                .fixed(fixed!("consumer PostCSS requires a sidecar: "))
+                .input(module),
+        }
+    }
+}
+
+/// Writes [`CssError::text`].
+impl fmt::Display for CssError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.text().joined())
+    }
+}
+
+impl InternalError {
+    /// The text of the failure, as `Display` writes it: Mokly's words are
+    /// fixed, and the text of the processor failure is input.
+    pub fn text(&self) -> MessageText {
+        match self {
+            Self::Provider { source } => {
+                MessageText::from(fixed!("consumer processor failed: ")).input(source)
+            }
+        }
+    }
+}
+
+/// Writes [`InternalError::text`].
+impl fmt::Display for InternalError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.text().joined())
+    }
+}
+
+/// The tag and the start of both import failures: the importing stylesheet
+/// and the specifier, as input.
+fn unresolved_import(stylesheet: &str, specifier: &str) -> MessageText {
+    MessageText::from(BUILD_INVALID)
+        .fixed(fixed!("could not resolve CSS @import in "))
+        .input(stylesheet)
+        .fixed(fixed!(": "))
+        .input(specifier)
 }

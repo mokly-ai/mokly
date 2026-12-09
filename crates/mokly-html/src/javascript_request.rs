@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 
 use mokly_catalogue::render_sources::RenderMethod;
 use mokly_model::data::Props;
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 
 use crate::composition::ComposeRequest;
 use crate::diagnostic_code::Code;
@@ -30,7 +32,7 @@ pub(crate) fn request(view: &ComposeRequest<'_>, input: Invocation<'_>) -> Resul
         .ok_or_else(|| {
             invalid(
                 Code::HtmlElement,
-                format!("unknown JavaScript definition {path}"),
+                MessageText::from(fixed!("unknown JavaScript definition ")).input(path),
             )
         })?;
     let effective = if view

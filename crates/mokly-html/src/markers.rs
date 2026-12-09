@@ -5,6 +5,7 @@ use std::mem;
 use std::vec::IntoIter;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
+use mokly_model::fixed;
 
 use crate::diagnostic_code::Code;
 use crate::error::{Result, invalid};
@@ -27,7 +28,7 @@ pub(crate) fn attach(
     if ids.len() != fragment.markers.len() {
         return Err(invalid(
             Code::BuildInvalid,
-            "an authenticated fragment marker was not consumed",
+            fixed!("an authenticated fragment marker was not consumed"),
         ));
     }
     Ok(nodes)
@@ -71,17 +72,23 @@ fn siblings(
                             .or(frame.inherited.as_deref()),
                     )?;
                     if !ids.insert(marker.id.clone()) {
-                        return Err(invalid(Code::BuildInvalid, "duplicate fragment marker id"));
+                        return Err(invalid(
+                            Code::BuildInvalid,
+                            fixed!("duplicate fragment marker id"),
+                        ));
                     }
                     frame.regions.push((marker, Vec::new()));
                 } else {
                     let Some((start, children)) = frame.regions.pop() else {
-                        return Err(invalid(Code::BuildInvalid, "unmatched fragment marker"));
+                        return Err(invalid(
+                            Code::BuildInvalid,
+                            fixed!("unmatched fragment marker"),
+                        ));
                     };
                     if start.id != marker.id || start.kind != marker.kind {
                         return Err(invalid(
                             Code::BuildInvalid,
-                            "crossing or reordered fragment markers",
+                            fixed!("crossing or reordered fragment markers"),
                         ));
                     }
                     let nodes =
@@ -113,7 +120,7 @@ fn siblings(
             if !frame.regions.is_empty() {
                 return Err(invalid(
                     Code::BuildInvalid,
-                    "fragment marker does not close under one parent",
+                    fixed!("fragment marker does not close under one parent"),
                 ));
             }
             let Some(mut node) = frame.parent else {

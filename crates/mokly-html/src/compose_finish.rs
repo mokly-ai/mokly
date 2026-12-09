@@ -2,6 +2,9 @@
 
 use std::sync::Arc;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+
 use crate::compose_machine::Output;
 use crate::composition::Engine;
 use crate::context::Context;
@@ -37,7 +40,9 @@ pub(crate) fn finish(
                 if output.ownership {
                     return Err(invalid(
                         Code::HtmlElement,
-                        format!("ignore region {id} cannot enclose an instance or slot region"),
+                        MessageText::from(fixed!("ignore region "))
+                            .input(&id)
+                            .fixed(fixed!(" cannot enclose an instance or slot region")),
                     ));
                 }
                 output.nodes = vec![Node::Region {
@@ -90,7 +95,7 @@ pub(crate) fn finish(
                 {
                     return Err(invalid(
                         Code::HtmlSlot,
-                        "a supplied JavaScript slot placeholder was not rendered",
+                        fixed!("a supplied JavaScript slot placeholder was not rendered"),
                     ));
                 }
                 if let Some(component) = component

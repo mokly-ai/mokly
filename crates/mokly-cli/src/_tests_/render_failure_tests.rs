@@ -1,10 +1,15 @@
-//! A runtime, schema, or props diagnostic that a Mokly crate writes keeps
-//! Mokly's words when a short secret also occurs in them, and the secret in
-//! each value stays hidden. Each value keeps its bytes.
+//! A runtime, schema, or props diagnostic, a stylesheet error, or an HTML
+//! error that a Mokly crate writes keeps Mokly's words when a short secret
+//! also occurs in them, and the secret in each value stays hidden. Each value
+//! keeps its bytes.
 
+use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::error::CssError;
+use mokly_css::modules;
 use mokly_graph::error::GraphError;
 use mokly_html::error::HtmlError;
+use mokly_html::{parse, url_safety};
+use mokly_model::catalogue::SourceLocation;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::validation::PropValidator;
 use mokly_sidecar::postcss_failure::PostcssFailure;
@@ -69,4 +74,88 @@ fn short_secret_leaves_the_words_of_a_produced_schema_diagnostic_unchanged() {
         lines(source),
         "[mokly/build-invalid] [mokly/component-schema] compon[redacted]nts/button.js at \"/[redacted]xtra\": keyword is outside the prop schema profile\n"
     );
+}
+
+#[test]
+fn short_secret_leaves_the_words_of_a_produced_stylesheet_error_unchanged() {
+    let Err(source) = modules::scope("theme.module.css", "@value primary: red;") else {
+        panic!("a CSS Modules @value rule must be unsupported");
+    };
+    assert_eq!(
+        lines(GraphError::Css { source }),
+        "[mokly/build-invalid] CSS Modules @value is unsupported in th[redacted]m[redacted].modul[redacted].css:1:1; use a CSS custom property or JavaScript constant\n"
+    );
+}
+
+#[test]
+fn short_secret_leaves_the_words_of_a_produced_html_error_unchanged() {
+    let nodes = parse::html(DeliveredHtml::fragment(
+        "<img src=\"data:image/png;base64,AA\">",
+    ));
+    let location = SourceLocation {
+        path: "specs/home.screen.html".into(),
+        line: 4,
+        column: 1,
+        export: None,
+    };
+    let Err(source) = url_safety::validate(&nodes, &location) else {
+        panic!("a data URL in a composed document must be unsafe");
+    };
+    assert_eq!(
+        lines(GraphError::Html { source }),
+        "[mokly/build-invalid] sp[redacted]cs/hom[redacted].scr[redacted][redacted]n.html:4:1: unsafe rendered document: src on <img> is not an allowed URL: \"data:imag[redacted]/png;bas[redacted]64,AA\"; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file\n"
+    );
+}
+
+#[test]
+fn stylesheet_and_fragment_lines_keep_a_tag_inside_each_value() {
+    let stylesheet = "styles/[mokly-x] theme.css";
+    let cases = [
+        (
+            GraphError::Css {
+                source: CssError::Import {
+                    stylesheet: stylesheet.into(),
+                    specifier: "./[mokly-x] base.css".into(),
+                },
+            },
+            "[mokly/build-invalid] could not resolve CSS @import in styl[redacted]s/[mokly-x] th[redacted]m[redacted].css: ./[mokly-x] bas[redacted].css; use an existing stylesheet inside repoRoot\n",
+        ),
+        (
+            GraphError::Css {
+                source: CssError::WorkspaceImport {
+                    stylesheet: stylesheet.into(),
+                    specifier: "@acme/[mokly-x] theme/index.css".into(),
+                    package: "@acme/[mokly-x] theme".into(),
+                },
+            },
+            "[mokly/build-invalid] could not resolve CSS @import in styl[redacted]s/[mokly-x] th[redacted]m[redacted].css: @acm[redacted]/[mokly-x] th[redacted]m[redacted]/ind[redacted]x.css; set moduleResolution.sourcePackages for @acm[redacted]/[mokly-x] th[redacted]m[redacted]\n",
+        ),
+        (
+            GraphError::Css {
+                source: CssError::RootRoute {
+                    path: "src/[mokly-x] my cards/teaser.tsx".into(),
+                },
+            },
+            "[mokly/build-invalid] cannot deliver imported CSS for src/[mokly-x] my cards/t[redacted]as[redacted]r.tsx: the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)\n",
+        ),
+        (
+            GraphError::Css {
+                source: CssError::PostcssUnavailable {
+                    module: "[mokly-x] theme.postcss.mjs".into(),
+                },
+            },
+            "[mokly/build-invalid] consumer PostCSS requires a sidecar: [mokly-x] th[redacted]m[redacted].postcss.mjs\n",
+        ),
+        (
+            GraphError::Html {
+                source: HtmlError::FragmentUnavailable {
+                    handle: "[mokly-x] specs/card.mockup.tsx#default".into(),
+                },
+            },
+            "[mokly/build-invalid] JavaScript rendering is unavailable for [mokly-x] sp[redacted]cs/card.mockup.tsx#d[redacted]fault\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        assert_eq!(lines(source), expected);
+    }
 }

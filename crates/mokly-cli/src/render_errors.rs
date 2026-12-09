@@ -3,9 +3,12 @@
 //!
 //! Each diagnostic is a [`Message`]: Mokly's own words are fixed, line and
 //! column numbers and the diagnostic codes of other Mokly crates are
-//! computed, the message of a catalogue issue, a runtime diagnostic, or a
-//! schema or props diagnostic keeps its fixed and input parts, and the other
-//! text of other crates is input.
+//! computed, the message of a catalogue issue, a runtime diagnostic, a schema
+//! or props diagnostic, a stylesheet error, or an HTML authoring failure
+//! keeps its fixed and input parts, and the other text of other crates is
+//! input. An import, route, or PostCSS failure of a stylesheet and an
+//! unavailable JavaScript render print the producer's text without its crate
+//! tag.
 
 use std::collections::BTreeSet;
 
@@ -22,6 +25,7 @@ use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use crate::codes;
 use crate::computed_labels::{CatalogueCode, HtmlCode, ModelCode};
 use crate::redaction::{LineFeeds, Message};
+use crate::tag_prefixes::without_leading_tag;
 
 /// One render diagnostic: its terminal category and its message.
 pub(crate) struct Diagnostic {
@@ -202,13 +206,13 @@ fn html(error: &HtmlError) -> Message {
                 self::location(source, LineFeeds::Escape).fixed(fixed!(": "))
             });
             if *code == Code::BuildInvalid {
-                location.input(message)
+                location.text(message)
             } else {
                 location
                     .fixed(fixed!("[mokly/"))
                     .computed(HtmlCode(*code))
                     .fixed(fixed!("] "))
-                    .input(message)
+                    .text(message)
             }
         }
         HtmlError::Props { source } => match source {
@@ -232,46 +236,25 @@ fn html(error: &HtmlError) -> Message {
             }
             ModelError::Internal(source) => Message::new().text(&source.text()),
         },
-        HtmlError::FragmentUnavailable { handle } => Message::new()
-            .fixed(fixed!("JavaScript rendering is unavailable for "))
-            .input(handle),
-        HtmlError::Internal(source) => Message::new().input(source),
+        HtmlError::FragmentUnavailable { .. } => {
+            Message::new().text(&without_leading_tag(&error.text()))
+        }
+        HtmlError::Internal(source) => Message::new().text(&source.text()),
     }
 }
 
 fn css(error: &CssError) -> Message {
     match error {
-        CssError::Internal(source) => Message::new().input(source),
+        CssError::Internal(source) => Message::new().text(&source.text()),
         CssError::Runtime { source } => Message::new().text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {
-            Message::new().input(message)
+            Message::new().text(message)
         }
-        CssError::Import {
-            stylesheet,
-            specifier,
-        } => Message::new()
-            .fixed(fixed!("could not resolve CSS @import in "))
-            .input(stylesheet)
-            .fixed(fixed!(": "))
-            .input(specifier)
-            .fixed(fixed!("; use an existing stylesheet inside repoRoot")),
-        CssError::WorkspaceImport {
-            stylesheet,
-            specifier,
-            package,
-        } => Message::new()
-            .fixed(fixed!("could not resolve CSS @import in "))
-            .input(stylesheet)
-            .fixed(fixed!(": "))
-            .input(specifier)
-            .fixed(fixed!("; set moduleResolution.sourcePackages for "))
-            .input(package),
-        CssError::RootRoute { path } => Message::new()
-            .fixed(fixed!("cannot deliver imported CSS for "))
-            .input(path)
-            .fixed(fixed!(": the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)")),
-        CssError::PostcssUnavailable { module } => Message::new()
-            .fixed(fixed!("consumer PostCSS requires a sidecar: "))
-            .input(module),
+        CssError::Import { .. }
+        | CssError::WorkspaceImport { .. }
+        | CssError::RootRoute { .. }
+        | CssError::PostcssUnavailable { .. } => {
+            Message::new().text(&without_leading_tag(&error.text()))
+        }
     }
 }

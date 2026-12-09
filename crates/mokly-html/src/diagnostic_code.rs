@@ -2,6 +2,9 @@
 
 use std::fmt;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+
 /// Stable public diagnostic code for rendering failures.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Code {
@@ -32,6 +35,20 @@ impl Code {
             Self::HtmlSlot => "html-slot",
             Self::UnknownLinkTarget => "unknown-link-target",
             Self::MovedLinkTarget => "moved-link-target",
+        }
+    }
+
+    /// The crate tag of an authoring failure with this code, such as
+    /// `[mokly-html/html-props] `, as one fixed part of its text.
+    pub(crate) fn tag(self) -> Fixed {
+        match self {
+            Self::BuildInvalid => fixed!("[mokly-html/build-invalid] "),
+            Self::HtmlElement => fixed!("[mokly-html/html-element] "),
+            Self::HtmlAttribute => fixed!("[mokly-html/html-attribute] "),
+            Self::HtmlProps => fixed!("[mokly-html/html-props] "),
+            Self::HtmlSlot => fixed!("[mokly-html/html-slot] "),
+            Self::UnknownLinkTarget => fixed!("[mokly-html/unknown-link-target] "),
+            Self::MovedLinkTarget => fixed!("[mokly-html/moved-link-target] "),
         }
     }
 }

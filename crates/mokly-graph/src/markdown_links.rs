@@ -10,12 +10,26 @@ use mokly_html::error::{HtmlError, Result};
 use mokly_html::markdown::{Destination, LinkResolver};
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::ModelEntry;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::namespace;
 use mokly_model::routes;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::policy::PublicPolicy;
 use crate::urls::decode_path;
+
+/// The directories of build output and dependencies that a Markdown resource
+/// path must not enter. Each name is one of Mokly's words.
+const PRIVATE_DIRECTORIES: [Fixed; 6] = [
+    fixed!("node_modules"),
+    fixed!("target"),
+    fixed!("dist"),
+    fixed!("coverage"),
+    fixed!("test-results"),
+    fixed!("playwright-report"),
+];
 
 pub(crate) struct Resolver<'a> {
     pub(crate) tree: Arc<dyn SourceTree>,
@@ -71,35 +85,39 @@ impl LinkResolver for Resolver<'_> {
             .split_once('?')
             .map_or((reference, None), |(path, query)| (path, Some(query)));
         if reference.starts_with('/') || reference.contains(['\\', ':']) {
-            return Err(self.error(destination, "is not a portable relative path"));
+            return Err(self.error(destination, fixed!("is not a portable relative path")));
         }
         let decoded = match decode_path(reference) {
             Ok(decoded) => decoded,
-            Err(_) => return Err(self.error(destination, "is not a portable relative path")),
+            Err(_) => {
+                return Err(self.error(destination, fixed!("is not a portable relative path")));
+            }
         };
         let source = &self.entry.metadata.source.path;
         let path = routes::resolve(source, &decoded)
-            .ok_or_else(|| self.error(destination, "is outside the repository"))?;
+            .ok_or_else(|| self.error(destination, fixed!("is outside the repository")))?;
         let absolute = self.config.repo_root.join(&path);
         let node = match self.tree.project(&absolute) {
             Ok(Some(node)) => node,
-            _ => return Err(self.error(destination, "does not exist")),
+            _ => return Err(self.error(destination, fixed!("does not exist"))),
         };
         if !node.identity.starts_with(&self.config.repo_root) {
-            return Err(self.error(destination, "is outside the repository"));
+            return Err(self.error(destination, fixed!("is outside the repository")));
         }
         if let Some(document) = self.catalogue.model.entries.iter().find(|entry| {
             entry.content.kind() == EntryKind::Document && entry.metadata.source.path == path
         }) {
             if query.is_some() {
-                return Err(self.error(destination, "must not contain a query"));
+                return Err(self.error(destination, fixed!("must not contain a query")));
             }
             let fragment = match fragment.filter(|fragment| !fragment.is_empty()) {
                 Some(fragment) => {
                     match percent_encoding::percent_decode_str(fragment).decode_utf8() {
                         Ok(fragment) => format!("#{fragment}"),
                         Err(_) => {
-                            return Err(self.error(destination, "is not a portable relative path"));
+                            return Err(
+                                self.error(destination, fixed!("is not a portable relative path"))
+                            );
                         }
                     }
                 }
@@ -115,36 +133,38 @@ impl LinkResolver for Resolver<'_> {
             let root = &self.config.roots[self.entry.metadata.root_index];
             if !absolute.starts_with(&root.directory) || !node.identity.starts_with(&root.identity)
             {
-                return Err(self.resource_error(destination, "is outside the root"));
+                return Err(self.resource_error(destination, fixed!("is outside the root")));
             }
             if node.kind != FileKind::File || node.lexical_kind == FileKind::Symlink {
                 return Err(self.resource_error(
                     destination,
-                    "must be a regular file without symlink aliases",
+                    fixed!("must be a regular file without symlink aliases"),
                 ));
             }
             if path.split('/').any(|part| part.starts_with('.')) {
-                return Err(self.resource_error(destination, "contains a hidden path segment"));
+                return Err(
+                    self.resource_error(destination, fixed!("contains a hidden path segment"))
+                );
             }
-            if let Some(private) = path.split('/').find(|part| {
-                [
-                    "node_modules",
-                    "target",
-                    "dist",
-                    "coverage",
-                    "test-results",
-                    "playwright-report",
-                ]
-                .contains(part)
+            if let Some(private) = path.split('/').find_map(|part| {
+                PRIVATE_DIRECTORIES
+                    .into_iter()
+                    .find(|private| private.as_str() == part)
             }) {
                 return Err(self.resource_error(
                     destination,
-                    &format!("is inside a private build or dependency directory ({private})"),
+                    MessageText::from(fixed!(
+                        "is inside a private build or dependency directory ("
+                    ))
+                    .fixed(private)
+                    .fixed(fixed!(")")),
                 ));
             }
             let public_path = relative(&node.identity, &self.config.repo_root);
             if let Err(reason) = self.policy.check(&public_path) {
-                return Err(self.resource_error(destination, &reason.reason()));
+                return Err(
+                    self.resource_error(destination, MessageText::new().input(reason.reason()))
+                );
             }
             let href = routes::relative(
                 &namespace::generated(self.route),
@@ -160,17 +180,28 @@ impl LinkResolver for Resolver<'_> {
 }
 
 impl Resolver<'_> {
-    fn error(&self, destination: &str, reason: &str) -> HtmlError {
+    /// A Markdown link that cannot resolve: the destination is input, and the
+    /// reason is one of Mokly's sentences.
+    fn error(&self, destination: &str, reason: Fixed) -> HtmlError {
         HtmlError::Invalid {
             code: Code::BuildInvalid,
-            message: format!("link target {destination} {reason}"),
+            message: MessageText::from(fixed!("link target "))
+                .input(destination)
+                .fixed(fixed!(" "))
+                .fixed(reason),
             location: None,
         }
     }
-    fn resource_error(&self, destination: &str, reason: &str) -> HtmlError {
+
+    /// A Markdown resource that the document may not deliver: the destination
+    /// is input, and the reason keeps its own parts.
+    fn resource_error(&self, destination: &str, reason: impl Into<MessageText>) -> HtmlError {
         HtmlError::Invalid {
             code: Code::BuildInvalid,
-            message: format!("resource {destination} {reason}"),
+            message: MessageText::from(fixed!("resource "))
+                .input(destination)
+                .fixed(fixed!(" "))
+                .append(reason.into()),
             location: None,
         }
     }
