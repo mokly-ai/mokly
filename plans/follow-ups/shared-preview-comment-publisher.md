@@ -25,6 +25,6 @@
 - **Left out:** A third-party sticky-comment action moves the same code outside the repository and still needs this rule, in jobs that hold write tokens.
 - **Wider fix:** B. One tested publisher covers every caller, also a new one.
 - **Previous examples:** Commit `37b7dc341` added the marker lookup to the first Preview workflow.
-- **Related:** `plans/follow-ups/preview-jobs-share-one-comment-marker.md`. Both change the same steps, so one branch can do both.
+- **Related:** `plans/follow-ups/preview-jobs-share-one-comment-marker.md`. Both change the same steps, so one branch can do both. `plans/follow-ups/preview-runs-cancel-privileged-deploy.md` changes the concurrency of the runs that write these comments.
 - **Recommendation:** B. The rule then has one place and one test.
 - **Action:** fix after merge, apply B, because it needs a new script, a test, and a checkout outside the steps that the finding changed.

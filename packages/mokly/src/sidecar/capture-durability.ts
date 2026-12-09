@@ -15,6 +15,7 @@ import {
 import type { CaptureRuntime, CaptureStat } from "./capture-runtime.js";
 import { CaptureVolumes } from "./capture-volumes.js";
 import { missingFile } from "./file-digests.js";
+import { rendererFiles } from "./part-renderers.js";
 
 const VISITED_LIMIT = 8 * 1024 * 1024;
 interface Witness {
@@ -31,7 +32,8 @@ function* initialPaths(params: BundleParams): Generator<string> {
     yield path.resolve(params.sourceRoot, file);
   for (const file of params.storiesFiles)
     yield path.resolve(params.sourceRoot, file);
-  if (params.renderer) yield path.resolve(params.sourceRoot, params.renderer);
+  for (const renderer of rendererFiles(params))
+    yield path.resolve(params.sourceRoot, renderer);
 }
 
 /** Ephemeral witnesses gate disk saves and plan reuse. Compiled-result reuse stays unchanged. */

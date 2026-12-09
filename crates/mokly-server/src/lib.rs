@@ -11,6 +11,7 @@ pub mod assets;
 mod authored_assets;
 pub mod backend;
 mod backend_assets;
+mod backend_document;
 mod backend_preview;
 pub mod background;
 mod background_admission;
@@ -56,6 +57,7 @@ pub mod error;
 pub mod evidence;
 pub mod foreground;
 pub mod generation;
+pub mod host_origin;
 mod json_delivery;
 #[cfg(test)]
 #[path = "_tests_/json_delivery_tests.rs"]

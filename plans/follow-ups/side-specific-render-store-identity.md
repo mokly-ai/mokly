@@ -8,12 +8,14 @@
   chose fix after merge with option A, in the render store area.
 - **Location:** `crates/mokly-graph/src/session_persistence.rs:33-59`,
   `crates/mokly-render/src/persistent_identity.rs:6-25`,
-  `crates/mokly-render/src/graph.rs:263-274`,
+  `crates/mokly-render/src/graph.rs:270-281`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:203-219`,
   `packages/mokly/src/sidecar/config-inputs.ts:118-133`,
   `packages/mokly/src/sidecar/physical-inputs.ts:87-95`,
   `docs/protocol/mokly-sidecar-recipes.md:12-17`, and
-  `docs/protocol/mokly-render-store.md:56-57`.
+  `docs/protocol/mokly-render-store.md:56-61`. The line numbers are those of
+  the working tree of the branch `calummoore/mokly-config-parts-jx9q` on
+  2026-12-08.
 - **Reason:** Option A waits for a user decision on a protocol rule, and the
   open branch `calummoore/remote-cache-feature-jkjb` changes the render store
   code now.
@@ -24,9 +26,11 @@
     reads and writes it (`:15-17`).
   - **Store key:** the key of one stored document: its document key and the
     build identity of the Mokly build that rendered it.
-  - **Persistence identity:** the sidecar part of the build identity of a
-    JavaScript document. It hashes the identity of the installed sidecar
-    program and the metadata identity of one compilation
+  - **Persistence identity:** the code's name for the sidecar inputs of the
+    build identity of a JavaScript document, as
+    `docs/protocol/mokly-render-store.md`, section "Identity", calls them. It
+    hashes the identity of the installed sidecar program and the metadata
+    identity of one compilation
     (`crates/mokly-render/src/persistent_identity.rs:6-25`).
   - **Metadata identity:** the hash of the physical identity inputs of a
     compilation, each named by its path relative to the side's source root,
@@ -40,20 +44,29 @@
     its document key, the identity of the native core build, and the
     generation's persistence identity
     (`crates/mokly-graph/src/session_persistence.rs:33-59`).
-    `crates/mokly-render/src/graph.rs:263-274` passes that identity in.
+    `crates/mokly-render/src/graph.rs:270-281` passes that identity in.
   - The identity of the native core build keeps two builds at one Mokly
     version from sharing a document.
   - The identity of the installed sidecar program, the toolchain identity in
     the code, covers the real path and version of the Mokly package, the
     esbuild version, the Node version, and the digests of the package's
     `dist` files (`packages/mokly/src/sidecar/toolchain.ts:38-77`).
-  - The contract says: "The head side and the base side share a stored
-    document when both keys are equal"
-    (`docs/protocol/mokly-render-store.md:56-57`). The code meets the reading
-    "when both store keys are equal", but the sides never get equal store
-    keys, so this item treats the gap as lost reuse, not as wrong output.
-    The decision at `docs/protocol/mokly-render-store.md:58-63` keeps the
-    sidecar part in the identity, because a short list of inputs could serve
+  - The contract shares stored documents one way, from the head to the
+    base: "A head read never takes a document that the base stored. A base
+    read of an equal key takes the stored head document first."
+    (`docs/protocol/mokly-render-store.md:56-61`). Cal chose one-way sharing
+    in Serve on 2026-12-05, answer A of item 1 of that day, and #746
+    (`dd92c9bca`) wrote it on the page. Before, the page said that the two
+    sides share a stored document when both keys are equal.
+  - So the contract still wants a base read to take a stored head document
+    under an equal store key. For a JavaScript document, the store key holds
+    the persistence identity, and the sides never get equal identities. So a
+    base read never takes a stored head JavaScript document. This item treats
+    the gap as lost reuse, not as wrong output. The head part of the one-way
+    rule is not built yet, under the status line of the page, and
+    `plans/follow-ups/serve-head-reads-base-renders.md` builds it.
+  - The decision at `docs/protocol/mokly-render-store.md:62-67` keeps the
+    sidecar inputs in the identity, because a short list of inputs could serve
     an older document.
   - `docs/protocol/mokly-sidecar-recipes.md:12-17` lists the identity files:
     every `jsconfig.json` candidate, `extends` targets, workspace layout
@@ -98,7 +111,8 @@
       extraction, and the deeper extraction records more absent candidates
       above its source root.
 - **Problem:** The persistence identity differs between the sides, also for
-  identical sources, so no JavaScript document is shared across sides. The
+  identical sources, so a base read never takes a stored head JavaScript
+  document, as the one-way rule of the render store page wants. The
   research patch of 2026-12-03 found different head and base values on
   Conductive pull request #709 and on `examples/basic` with `--base HEAD`.
 - **Impact if no action:** A base view never gets a store hit from a head
@@ -131,9 +145,9 @@
     Effort: Medium.
 - **Left out:**
   - Change nothing: it fails the goal.
-  - Drop the sidecar part of the store key: it fails the goal, because a
+  - Drop the sidecar inputs from the store key: it fails the goal, because a
     stored document could then come from other compilation inputs, as the
-    decision at `docs/protocol/mokly-render-store.md:58-63` says.
+    decision at `docs/protocol/mokly-render-store.md:62-67` says.
   - Stop the candidate walk at the repository root on both sides: it hides
     a present `tsconfig.json` above the checkout, which the identity covers
     on purpose.
@@ -164,11 +178,12 @@
     view whose document key and identity inputs equal those of a head render
     can take that stored document. Neither item waits for the other.
   - `plans/follow-ups/serve-head-reads-base-renders.md`: the same store
-    rule. In Serve, a head cache miss can read a document that the base
-    stored under an equal key, and option A here widens that to
-    JavaScript documents. Option A there gives base documents a side part
-    in the store key, so the change that lands second keeps the one-way
-    rule for both kinds of documents.
+    rule. Until that item lands, a head cache miss in Serve can read a
+    document that the base stored under an equal key, against the one-way
+    rule of 2026-12-05, and option A here widens that to JavaScript
+    documents. Option A there gives base documents a side part in the store
+    key, so the change that lands second keeps the one-way rule for both
+    kinds of documents.
 - **Recommendation:** A. Only it lets a stored head document serve an equal
   base view.
 - **Action:** ask the user, because option A changes the rule of

@@ -2,18 +2,18 @@ import { pathToFileURL } from "node:url";
 
 import { expect, test } from "@playwright/test";
 
-import { agentCopy } from "../fixtures/agent-copy";
-import { agentBranches } from "../fixtures/agent-session";
 import { referenceHistory } from "../fixtures/build-history";
 import { sample } from "../fixtures/product";
 import { publicationAddress } from "../fixtures/publication-screens";
-import {
-  branches,
-  buildingPullRequest,
-  publication,
-} from "../fixtures/publications";
 
 import { screenFile } from "./catalogue-paths";
+import {
+  expectPhoneSwitcher,
+  expectSwitcherKeyboardCues,
+  expectSwitcherReferences,
+  expectSwitcherWithoutRows,
+  switcherSearch,
+} from "./viewer-switcher-checks";
 
 /**
  * The four panels the viewer's slots open over the stage: the switcher, the
@@ -59,93 +59,9 @@ for (const viewport of ["desktop", "mobile"] as const)
       async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(url("switcher"));
-        const rows = page.locator(".content-list-row");
-        await expect(rows.first()).toContainText(branches[0].name);
-        // `listBranches` puts the default branch first, then the other names
-        // in bytewise ascending order, and the switcher keeps that order. The
-        // project's agent branch stands among the other branches.
-        await expect(
-          page
-            .getByRole("list", { name: "Branches", exact: true })
-            .getByRole("listitem"),
-        ).toHaveText([
-          /^main/,
-          /^alex\/bun-migration/,
-          /^alex\/onboarding-copy/,
-          /^alex\/token-rotation/,
-          /^calummoore\/firna-controls/,
-          /^calummoore\/lisbon-7k2q/,
-          /^calummoore\/protocol-docs/,
-          /^calummoore\/sydney-v1/,
-        ]);
-        for (const reference of branches)
-          await expect(
-            rows.filter({ hasText: reference.detail }).first(),
-          ).toBeVisible();
-        // A reference with nothing ready still resolves, so its row opens on
-        // the stage that says so; only a failed one leads somewhere else.
-        // Every row other than the reader's is a link as a whole.
-        await expect(
-          rows.filter({ hasText: "No publication yet" }).getByRole("link"),
-        ).toHaveCount(1);
-        await expect(
-          rows.filter({ hasText: "Unable to publish" }).getByRole("link"),
-        ).toHaveCount(3);
-        // A row reads its newest build while one publishes. The branch the
-        // reader is on is where they already are, so its row says Current and
-        // is no link; a pull request with nothing ready opens the
-        // build running in its stage.
-        const opens = (text: string) =>
-          rows
-            .filter({ hasText: text })
-            .getByRole("link")
-            .getAttribute("data-mokly-link");
-        await expect(rows.filter({ hasText: "Publishing now" })).toHaveCount(2);
-        const current = rows.filter({ hasText: publication.branch });
-        await expect(current).toContainText("Publishing now");
-        await expect(current).toContainText("Current");
-        await expect(current.getByRole("link")).toHaveCount(0);
-        await expect(rows.filter({ hasText: "Current" })).toHaveCount(1);
-        expect(await opens(buildingPullRequest.title)).toBe(
-          "product/viewer/pull-request/publishing",
-        );
-        expect(await opens("alex/token-rotation")).toBe(
-          "product/viewer/standalone/publish",
-        );
-        // A failed row opens what failed: a failed publication its own details,
-        // and a failed build that build's address, never the reference,
-        // whose stage may show another card.
-        expect(await opens("calummoore/protocol-docs")).toBe(
-          "product/viewer/standalone/failed",
-        );
-        expect(await opens("alex/bun-migration")).toBe(
-          "product/viewer/standalone/build/lockfile",
-        );
-        // A failed attempt over an earlier ready publication still opens
-        // that publication, which beats the old failure's details.
-        await expect(
-          rows.filter({ hasText: "alex/onboarding-copy" }),
-        ).toContainText("Unable to publish");
-        expect(await opens("alex/onboarding-copy")).toBe(
-          "product/viewer/standalone",
-        );
-        // An agent branch's row says what its sandbox gives the stage, as the
-        // pill does, with a SHA only while it is paused, and opens its
-        // sessions.
-        for (const agent of agentBranches) {
-          const row = rows.filter({ hasText: agent.name });
-          await expect(row).toContainText(agentCopy.states[agent.sandbox]);
-          await expect(row.locator(".mono-value")).toHaveCount(
-            "sha" in agent ? 1 : 0,
-          );
-          expect(await opens(agent.name)).toBe(
-            "product/viewer/standalone/agent",
-          );
-        }
+        await expectSwitcherReferences(page);
         await page.goto(url("switcher", "empty"));
-        await expect(
-          page.getByRole("textbox", { name: "Find a branch or pull request" }),
-        ).toHaveValue("settings");
+        await expect(switcherSearch(page)).toHaveValue("settings");
         await expect(
           page.getByRole("heading", {
             name: "No branch or pull request matches",
@@ -153,6 +69,22 @@ for (const viewport of ["desktop", "mobile"] as const)
         ).toBeVisible();
       },
     );
+
+    test("switcher keyboard cues: " + label, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(url("switcher"));
+      if (viewport === "mobile") return expectPhoneSwitcher(page);
+      await expectSwitcherKeyboardCues(page);
+    });
+
+    for (const state of ["empty", "loading", "error", "no-branches"] as const)
+      test(`switcher keys in ${state}: ${label}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.goto(url("switcher", state));
+        if (viewport === "mobile") return expectPhoneSwitcher(page);
+        const searchable = state === "empty" || state === "no-branches";
+        await expectSwitcherWithoutRows(page, searchable);
+      });
 
     test(
       "history keeps the current publication in place: " + label,

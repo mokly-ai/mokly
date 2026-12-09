@@ -26,6 +26,7 @@
   - `plans/follow-ups/api-byte-limits-read-as-characters.md`: same file and an overlapping fix. Its option B adds schema types for the `branch` query parameters that the viewer `Query::parse` checks with `valid_branch`. The contract type that this item parses into should be that type.
   - `plans/follow-ups/request-bodies-accept-json-arrays.md`, a weak link: the same file `endpoints.rs` and a similar class, in which a hand-written decoder can differ from the OpenAPI document. That item covers request bodies, and this item covers query strings. Neither item waits for the other.
   - `plans/follow-ups/agent-branch-name-copies-the-present-decoder.md`, the same class for request bodies: its option E changes `crates/mkc-api/src/endpoints.rs`, which this item also changes.
+  - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: the same class for the body of the connect exchange, whose OpenAPI schema copies the rules of the `mokly-link` parser. Its option B compares the schema with the parser, like option B here.
 - **Recommendation:** A. It follows the precedent of `LogQuery` and removes the dead-code stubs.
 - **Action:** ask the user, because condition 6 holds: the item is about code structure, and the post-merge note of PR #49 chose no design. The first action was "fix after merge, apply A". Its reason was that the change that created the stubs kept the behaviour and left the parser change for later.
 

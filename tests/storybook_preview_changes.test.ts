@@ -25,11 +25,14 @@ for (const vite of [false, true]) {
     const root = await consumer(context, {
       ".gitignore": "node_modules/\n.context/\n",
       "mokly.config.json": JSON.stringify({
-        vite,
+        compiler: vite ? "vite" : "mokly",
         review: { base: "fixture-base" },
-        roots: [
-          { dir: "packages/ui/specs", storybook: "packages/ui/.storybook" },
-          { dir: "specs" },
+        parts: [
+          {
+            roots: [{ dir: "packages/ui/specs" }],
+            storybook: "packages/ui/.storybook",
+          },
+          { roots: [{ dir: "specs" }] },
         ],
       }),
       "packages/ui/specs/package.stories.tsx":

@@ -18,7 +18,7 @@ export async function prepare(
       sourceRoot: new URL(`../fixtures/sidecar/${directory}/`, import.meta.url)
         .pathname,
       entryFiles,
-      renderer: null,
+      parts: [{ storybook: ".storybook" }],
       storiesFiles: ["entry.stories.tsx"],
     }),
   );

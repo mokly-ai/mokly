@@ -582,7 +582,10 @@ Dark, and while the catalogue has a dark axis its reading frame's label adds
 `Light only` after the file name. `canvas_stage.tsx`
 gives the section the head band's title, path chip copy and status, binds the
 canvas's keys on the whole document of a standalone shell and only on an
-embedded root while the canvas shows, and asks the registry's geometry for one
+embedded root while the canvas shows, binds the zoom wheel and Safari's pinch
+over the chrome on the same target, through `canvas_chrome_zoom.ts`, to zoom the
+canvas about the stage's centre with the handle's `zoomBy`, and leaves a touch
+pinch to the page, and asks the registry's geometry for one
 refresh per animation frame after each pan or zoom, which fire no scroll or
 resize event. The canvas clips the frames and their highlights. The frames'
 stage is the canvas stage's invisible box, the canvas between the floating

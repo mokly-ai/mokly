@@ -50,6 +50,11 @@ interface RefDestinations {
   agent?: string;
   /** The reference the reader is on, whose row says Current. */
   current?: string;
+  /**
+   * The reference that the search's keys are on, whose row draws the row
+   * focus, as the Current row does while the app's search has the focus.
+   */
+  active?: string;
 }
 
 /**
@@ -155,6 +160,7 @@ function refRows(
     title: ref.name,
     form: props.kind === "branch" ? "reference" : "pullRequest",
     ...rowFacts(ref),
+    active: ref.name === props.active,
     ...(ref.name === props.current
       ? { current: true, mark: "Current" }
       : { to: rowDestination(ref, props) }),

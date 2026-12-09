@@ -37,19 +37,19 @@ const preview = (place: string) =>
   `export default { initialGlobals: { place: ${JSON.stringify(place)} } };`;
 
 for (const adapter of ["esbuild", "Vite"]) {
-  test(`${adapter} renders each monorepo root with its own Storybook preview`, async (context) => {
+  test(`${adapter} renders the stories of each part with the preview of its own folder`, async (context) => {
     const config = "tools/catalogue.json";
     const root = await consumer(context, {
       [config]: JSON.stringify({
         repoRoot: "..",
-        roots: [
+        parts: [
           {
-            dir: "../packages/ui/src",
+            roots: [{ dir: "../packages/ui/src" }],
             storybook: { config: "../packages/ui/.storybook" },
           },
-          { dir: "../specs" },
+          { roots: [{ dir: "../specs" }], storybook: "../.storybook" },
         ],
-        vite: adapter === "Vite",
+        compiler: adapter === "Vite" ? "vite" : "mokly",
       }),
       [uiStory]: story,
       [defaultStory]: story,
@@ -95,7 +95,7 @@ async function bundleStories(
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [defaultStory],
-    renderer: null,
+    parts: [{ storybook: ".storybook" }],
     sourceRoot: root,
     ...overrides,
   });
@@ -173,7 +173,8 @@ test("Storybook setup cleans up and runs the next hook when stories alternate fo
   );
   const { sidecar, generation, params } = await bundleStories(context, root, {
     storiesFiles: [uiStory, defaultStory],
-    storybookFolders: { [uiStory]: folder },
+    parts: [{ storybook: folder }, { storybook: ".storybook" }],
+    fileParts: { [uiStory]: 0, [defaultStory]: 1 },
   });
   for (const [file, html] of [
     [uiStory, "<output>package</output>"],
@@ -217,7 +218,8 @@ export const beforeAll = () => {
   );
   const { sidecar, generation } = await bundleStories(context, root, {
     storiesFiles: [uiStory, defaultStory],
-    storybookFolders: { [uiStory]: folder },
+    parts: [{ storybook: folder }, { storybook: ".storybook" }],
+    fileParts: { [uiStory]: 0, [defaultStory]: 1 },
   });
   const failure = {
     storyId: `${uiStory}#Primary`,
@@ -250,9 +252,8 @@ test("native and planned resolution keep the preview's require-call edge", async
   const params = bundleParams({
     entryFiles: [],
     storiesFiles: [uiStory],
-    renderer: null,
+    parts: [{ storybook: folder }],
     sourceRoot: root,
-    storybookFolders: { [uiStory]: folder },
   });
   const paths = await ModulePaths.create(params);
   paths.addConfigured(file);

@@ -90,6 +90,7 @@ fn bundle(path: &str, text: String) -> String {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     };
     compiler.bundle(&root).unwrap().css
 }

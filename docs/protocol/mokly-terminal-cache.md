@@ -40,8 +40,10 @@ for each cache kind was rejected, because each new kind then needs its own
 wiring. A line after the whole command and a buffer of all plain stdout were
 rejected, because they delay or hold unrelated output.
 Decision: a startup line of Serve waits for the ready output, so a failed start
-keeps stdout empty, and the listening line stays the first line. A line at once
-was rejected, because Serve opens the render store before it listens.
+writes no cache line. The line then follows the ready output on the same stream
+in every reporter mode, the [JSON reporter](./mokly-serve-host.md#json-reporter)
+included. A line at once was rejected, because Serve opens the render store
+before it listens.
 
 ```text
   cache ~/.cache/mokly/3f9c1a…

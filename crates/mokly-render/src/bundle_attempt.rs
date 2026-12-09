@@ -16,6 +16,7 @@ use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
+use crate::side::SideInputs;
 
 /// Request a bundle and immediately own its returned lifetime epoch.
 pub(crate) fn request(
@@ -192,6 +193,18 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
             .insert(repository.join(&module.path), module.digest.clone());
     }
     stamp
+}
+
+/// Record the dependency usage of the module graph of a bundle result.
+pub(crate) fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {
+    for directory in result.unmapped_dependency_directories.iter().flatten() {
+        runtime.dependency_usage.unmapped(directory);
+    }
+    for module in result.modules.iter() {
+        runtime
+            .dependency_usage
+            .record(&side.dependency_aliases, &module.path);
+    }
 }
 
 #[cfg(test)]

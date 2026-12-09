@@ -48,7 +48,7 @@
     `MOKLY_NODE_EXECUTABLE` first, as a path or as a name that it looks up on
     `PATH`. Without it, the core uses `node` from `PATH`.
   - `docs/protocol/mokly-sidecar-memory.md:58-60` and
-    `crates/mokly-sidecar/README.md:407-408` already ask a direct native run
+    `crates/mokly-sidecar/README.md:408-409` already ask a direct native run
     to set `MOKLY_NODE_EXECUTABLE` to the real Node binary when `PATH`
     supplies a launcher.
   - The npm shim sets `MOKLY_NODE_EXECUTABLE` to its own real
@@ -68,7 +68,7 @@
   with the built sidecar of `main`.
 - **Impact if no action:** A user who runs the native binary directly, with a
   selected Node executable that adds a V8 option, cannot build, publish, or
-  serve a catalogue that starts sidecars. HTML, YAML, and Markdown alone start no sidecar. The start rules in `docs/protocol/mokly-sidecar-pool.md:8-19` list each input that starts one.
+  serve a catalogue that starts sidecars. HTML, YAML, and Markdown alone start no sidecar. The start rules in `docs/protocol/mokly-sidecar-pool.md:8-18` ([Sidecar Pool](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool): "A sidecar starts when the catalogue uses ...") list each input that starts one.
 - **Root question:** Which Node options must `parentInput` pass to the parent
   watchdog, so that a V8 option of the command line cannot stop the process?
 - **Options:**
@@ -100,6 +100,11 @@
   - [package-report-parent-watchdog.md](./package-report-parent-watchdog.md):
     the same code. It asks the release check to require the built watchdog
     file that `parentInput` starts.
+  - [program-lookups-search-relative-entries.md](./program-lookups-search-relative-entries.md):
+    a weak link, the same selection of `node` in
+    `crates/mokly-cli/src/render_runtime.rs`. Its option G removes the
+    fallback to the bare name `node`.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same environment of `packages/mokly/src/runtime.mjs:43-56`, which option C there changes.
 - **Recommendation:** B. It needs no list of V8 options, and the watchdog uses
   no option that the process gets.
 - **Action:** fix after merge, apply B, because the pull request that found it

@@ -177,6 +177,11 @@
     the same kind of wait. Under its option D, a validation worker waits for
     the read of another worker for the same key. Neither item waits for the
     other.
+  - [hosted-probe-rejection-keeps-ready-usage.md](./hosted-probe-rejection-keeps-ready-usage.md):
+    a weak link. The same function, `GraphDocuments::render`, and its route
+    lock, which holds the usage slot of the route. Option C of that item makes
+    one settle function the only writer of that slot. Neither item waits for
+    the other.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

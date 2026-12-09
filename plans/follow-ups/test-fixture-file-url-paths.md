@@ -55,7 +55,9 @@
     head and the base side of Changes.
   - Each side of Changes imports its own copy of `main.ts`, because each
     setup of the base side comes from the base commit, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:117-119`. The base checkout
+    `docs/protocol/mokly-vite-adapter-inputs.md:123-125`
+    ([The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side):
+    "Each setup comes from the base configuration's ..."). The base checkout
     lives under the cache folder of the operating system, under
     `docs/protocol/mokly-base-cache.md:11`.
   - On macOS and Windows, CI runs only the Rust tests, under

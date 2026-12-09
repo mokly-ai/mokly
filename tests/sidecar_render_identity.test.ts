@@ -23,7 +23,7 @@ test("persistent metadata identity tracks missing jsconfig and extends but exclu
     sourceRoot: root,
     entryFiles: ["entry.ts", "sibling.ts"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });
   const compile = () => sidecar.call<BundleResult>("bundle", params);

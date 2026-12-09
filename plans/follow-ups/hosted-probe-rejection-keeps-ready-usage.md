@@ -1,0 +1,48 @@
+# A probe rejection keeps ready usage
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, review round 1, item 342.
+- **Location:** `crates/mokly-server/src/backend.rs:133-142` and `:149` (`GraphDocuments::render`, which records the usage of a route), `crates/mokly-server/src/backend_document.rs:15-40` (`GraphDocuments::document_file`, which runs the probe check after that), `crates/mokly-server/src/background_read.rs:61-71`, `:85`, `:100-103`, and `:108-132` (the background writers of the usage, which run no probe check), `crates/mokly-server/src/backend.rs:264-282` (`background_document`), `crates/mokly-server/src/generated_routes.rs:64` (`app.publisher.completed`, which publishes the usage whatever the answer), and `crates/mokly-server/tests/http/host_documents_tests.rs:167-184` (the test `a_reserved_probe_attribute_fails_hosted_document_and_preview_requests`).
+- **Reason:** A Rare product bug of Medium severity gets a later fix under the fix rule, and the fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Frame probe:** the script and inert map that `inject` of `crates/mokly-static/src/frame_probe.rs` adds to a document, so that a host page on another origin can inspect it.
+  - **Host origin:** the one page origin with which Serve adds the frame probe to its documents. Serve takes it from `mokly serve --host-origin {origin}` and keeps its serialized form.
+  - **Usage:** the record of the component instances of one view in its entry detail: `pending` before its render, `ready` after it, `unavailable` after a failed render.
+  - **Background pass:** `UsagePass` in `crates/mokly-server/src/background.rs`, which renders or restores each current view after Serve is ready and records its usage.
+  - **`usedBy`:** the list of the views that use a component, in its entry detail, which Serve publishes only when every view has `ready` usage.
+- **Background:**
+  - With a host origin, Serve injects the frame probe into each current document through `frame_probe::inject` of `mokly-static`. The injector rejects consumer markup that holds the reserved attribute `data-mokly-frame-probe` or `data-mokly-frame-probe-link`.
+  - Such a document answers 500 `render-failed`, and the reporter writes this diagnostic: `[mokly/build-invalid] {route}: data-mokly-frame-probe-link is reserved for Mokly.` The test `json_serve_reports_readiness_and_a_normal_signal_stop` in `crates/mokly-cli/tests/serve_process/json_tests.rs:15-97` already checks the same text for `data-mokly-frame-probe`.
+  - `docs/protocol/mokly-serve-host.md`, section "Frame Probe", says that such a document answers as a failed render. `docs/protocol/mokly-on-demand.md`, section "Startup And Completeness", says that a view's usage is `unavailable` when its render failed.
+  - `GraphDocuments::render` records the usage of the rendered artifact before `document_file` runs the probe check. The background pass records usage and never runs the check.
+  - Each route has one usage slot. These code paths write it:
+    - `backend.rs:133-142` writes the usage of a rendered document, and `backend.rs:149` writes `unavailable` after a failed render. Both are in `GraphDocuments::render`.
+    - `background_read.rs:85` writes the usage of a background read that completes on the lookup worker, through `settle` at `background_read.rs:108-132`.
+    - `background_read.rs:100-103` writes `unavailable` after a failed background read.
+    - `background_read.rs:61-71`, `Miss::complete`, writes the usage of a background miss through `settle`.
+    - `backend.rs:264-282`, `background_document`, writes it through `render`. It runs only through the fallback at `work_background.rs:124`, when `background_read` gives no read. `GraphDocuments::background_read` at `backend.rs:157-159` always gives one.
+  - The HTTP harness of `crates/mokly-server/tests/http/support.rs` copies the graph fixture `crates/mokly-graph/tests/fixtures/catalogue` at line 82. The harness does not start the background pass, so a test starts it itself, as `crates/mokly-server/tests/http/evidence_tests.rs:67-77` does.
+  - The `home` entry of that fixture has four views: two viewports in two color schemes. It uses `ui-button` and `ui-card`, the components `button` and `card`.
+- **Problem:** A scratch run of the built CLI with `--host-origin https://host.example`, on the graph fixture with `data-mokly-frame-probe-link` added to the `home` screen, showed it on 2026-12-05. The background pass published a revision with `ready` usage for all four `home` views, and `home` appeared in the `usedBy` lists of `button` and `card`, before any request. The document then answered 500, and only the requested view got a diagnostic.
+- **Impact if no action:** A hosted catalogue lists component usage, and consumer lists, for views that Serve cannot deliver. The diagnostic waits until a reader opens the view.
+- **Root question:** What must Serve do with a document that renders but that it cannot deliver with the probe, so that the view's usage, its diagnostic, and its answer agree?
+- **Options:**
+  - **A.** Keep the code, and state on the serve host page that a probe rejection fails only the delivery while the usage stays as rendered. A consumer list can then link to a view that does not load. Effort: Small.
+  - **B.** Run the probe check before each foreground and background completion records usage. Each completion path must call it, and a new path can forget it. With a host origin, the background pass then runs the check for each view. Effort: Medium.
+  - **C.** Give both paths one hosted document result that holds either the checked probe data with the usage, or a typed failure. Make one settle function the only writer of a route's usage slot, in place of each writer that the Background lists, and take its check from the injector's own result. With a host origin, the background pass then runs the injector for each view. Extend the reserved-attribute test to check the published usage, also for the background pass, which the test must start itself. Effort: Medium.
+  - **D.** Reject reserved probe attributes in the render of the graph in every mode, also for cache and store hits, so they become an ordinary failed render with or without a host origin. Serve without a host origin and the base renders of comparisons get a new rejection. Effort: Medium.
+  - **E.** Remove the reserved attributes from the hosted copy, with a warning, and deliver the document. Hosted Serve then accepts markup that `mokly build` rejects. Effort: Medium.
+  - **F.** Keep a separate bounded cache of hosted documents, and publish usage from it. This adds cache accounting and eviction. Effort: Large.
+- **Left out:** Updating the usage only after the 500, because the background pass publishes `ready` first and each route publishes its usage once.
+- **Wider fix:** C, when one settle function is the only writer of the usage slot and it takes its check from the injector's own validation.
+- **Previous examples:** The test `failed_renders_publish_unavailable_usage_without_inventing_consumer_lists` at `crates/mokly-server/tests/http/evidence_tests.rs:195` already requires `unavailable` usage after a document render fails for an invalid catalogue link.
+- **Related:**
+  - `plans/follow-ups/frame-probe-script-follows-an-authored-base.md`: the same injector. Its change of placement must not add a delivery failure that this check does not see.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: the same code. Its option C passes the host origin into `inject` through `document_file`, the same call that C here rewrites.
+  - `plans/follow-ups/native-html-head-usage-overhead.md`: a weak link. It measures the same background paths, `background_read.rs:61` and `:75`, and B and C here add a probe check to each hosted view on those paths.
+  - `plans/follow-ups/same-route-waits-hold-workers.md`: a weak link. The same function, `GraphDocuments::render` at `crates/mokly-server/src/backend.rs:120-153`, which holds the lock of its route across the render. That lock holds the usage slot that C here gives to one settle function, and that item moves the wait for the lock before the worker permit.
+- **Recommendation:** C. It keeps the failed-render rule for usage, diagnostic, and answer, with no protocol change.
+- **Action:** fix after merge, apply C, because the fix rule gives a Rare product bug of Medium severity a later fix, and the fix does not get harder after the merge.

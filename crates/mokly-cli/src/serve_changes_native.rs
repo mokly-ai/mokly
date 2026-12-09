@@ -136,7 +136,7 @@ impl Source {
             .config
             .roots
             .iter()
-            .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
+            .map(|root| (&root.input, &root.directory, &root.identity))
             .collect();
         ReuseFence::new(&(
             self.config.render_key_settings(),

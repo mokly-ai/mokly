@@ -57,7 +57,7 @@ for (const tier of ["working", "installed"]) {
       configurationDirectory: "apps/web",
       entryFiles: ["packages/a/page.ts", "packages/b/page.ts"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       moduleResolution: {
         ...bundleParams().moduleResolution,
         dependencyRoot: selected,

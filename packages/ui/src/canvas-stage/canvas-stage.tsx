@@ -42,6 +42,10 @@ import {
   type CanvasStageHandle,
 } from "./use-canvas-view.js";
 
+export {
+  bindGestureScale,
+  type GestureScaleHandlers,
+} from "./canvas-gesture-pinch.js";
 export { canvasKeyCommand, type CanvasCommand } from "./canvas-keys.js";
 export { wheelPixels } from "./canvas-gestures.js";
 export type { CanvasKeyEvent } from "./canvas-keys.js";

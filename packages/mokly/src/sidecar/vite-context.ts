@@ -21,6 +21,7 @@ import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
+import type { ViteGraphSetup } from "./vite-setups.js";
 import { ViteStyles } from "./vite-styles.js";
 import { viteFile } from "./vite-urls.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -58,7 +59,7 @@ export class ViteContext {
   private setupStarted = false;
 
   constructor(
-    readonly folder: string | undefined,
+    readonly graph: ViteGraphSetup,
     private readonly diagnostic: (line: string) => void,
   ) {}
 
@@ -88,10 +89,13 @@ export class ViteContext {
       paths.sourceRoot,
       params.configurationDirectory,
     );
-    const folder =
-      this.folder === undefined
-        ? undefined
-        : path.resolve(paths.sourceRoot, this.folder);
+    const folders = {
+      storybook:
+        this.graph.storybook === undefined
+          ? undefined
+          : path.resolve(paths.sourceRoot, this.graph.storybook),
+      root: path.resolve(paths.sourceRoot, this.graph.folder),
+    };
     const input: ViteInputs = {
       params,
       compile: this.setup?.compile ?? { storyUses: false },
@@ -116,21 +120,17 @@ export class ViteContext {
       viteInputs: true,
       evaluation: false,
       entryFiles: false,
-      renderer: true,
+      parts: true,
       storiesFiles: false,
-      storybookFolders: false,
+      fileParts: false,
       instanceNameProps: false,
       moduleResolution: true,
       sourceRoot: true,
       configurationDirectory: true,
       repositoryRoots: true,
     } satisfies Record<keyof BundleParams, boolean>;
-    const {
-      rebuildFiles: _rebuildFiles,
-      storybookFolders: _folders,
-      entryFolders: _entryFolders,
-      ...setupInputs
-    } = params.viteInputs ?? {};
+    const { rebuildFiles: _rebuildFiles, ...setupInputs } =
+      params.viteInputs ?? {};
     const values: Record<string, unknown> = {
       ...params,
       sourceRoot: paths.sourceRoot,
@@ -146,7 +146,7 @@ export class ViteContext {
       ),
       paths.dependencyRoots,
       paths.dependencyRoot,
-      folder,
+      folders,
       Object.entries(require.snapshot()).sort(([left], [right]) =>
         left < right ? -1 : left > right ? 1 : 0,
       ),
@@ -181,7 +181,7 @@ export class ViteContext {
       const setup = await viteSetup(
         vite,
         directory,
-        folder,
+        folders,
         () => this.input!,
         input.lookup,
         this.css,

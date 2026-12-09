@@ -185,8 +185,9 @@ digest also has a preview tag.
 
 Default-deny PR NetworkPolicies admit app/API/catalogue ports only from
 `mkc-preview-system` controller pods, plus catalogue's `wait-for-api` to the
-API service. Postgres port 5432 admits only this namespace's API, catalogue,
-migration init and maintenance pods. DNS goes to kube-dns / NodeLocal DNS;
+API service. The API's internal connect port admits only this namespace's API
+and catalogue pods. Postgres port 5432 admits only this namespace's API,
+catalogue, migration init and maintenance pods. DNS goes to kube-dns / NodeLocal DNS;
 workloads may reach the GKE metadata server at `169.254.169.254:80` and public
 HTTPS, excluding private/link-local ranges. The seed Job carries the
 `maintenance` label, so it gets exactly the access of maintenance pods. There

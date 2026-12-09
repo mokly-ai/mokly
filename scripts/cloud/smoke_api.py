@@ -10,6 +10,7 @@ from smoke_support import Api
 from smoke_concurrency import concurrency
 from smoke_permissions import permissions
 from smoke_cli_project import cli_project
+from smoke_connect_routes import connect_routes
 
 
 PREVIEW_PASSWORD = "Mokly smoke test password"
@@ -109,6 +110,7 @@ def smoke(api):
     assert health["version"] and health["revision"]
     assert headers.get("Cache-Control") == "no-store"
     assert headers.get("Set-Cookie") is None
+    connect_routes(api)
     owner = api.signup()
     stranger = api.signup()
     stranger = preview_sign_in(api, api.environment["MKC_PREVIEW_SIGN_IN_EMAIL"], stranger)

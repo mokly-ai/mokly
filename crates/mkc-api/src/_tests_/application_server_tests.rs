@@ -1,5 +1,5 @@
-//! API stop ordering while HTTP drains, build hand-off finishes, and the stop
-//! work drains last.
+//! API stop ordering while HTTP, builds and links finish, and the stop work
+//! drains last.
 
 use std::cell::Cell;
 
@@ -17,11 +17,14 @@ async fn shutdown_signals_builds_during_http_drain_and_drains_after_handoff() {
     let (finish_request, request) = oneshot::channel::<()>();
     let (finish_handoff, handoff) = oneshot::channel::<()>();
     let (builds_stopping, stopping) = oneshot::channel::<()>();
+    let (links_stopping, links_close_started) = oneshot::channel::<()>();
+    let (finish_link_close, link_close) = oneshot::channel::<()>();
     let (request_closed, closed) = oneshot::channel::<()>();
     let (drain_waiting, waiting) = oneshot::channel::<()>();
     let (release_drain, released) = oneshot::channel::<()>();
     let request_open = Cell::new(false);
     let handoff_open = Cell::new(true);
+    let links_open = Cell::new(true);
     let drain_started = Cell::new(false);
     let serving = async {
         request_open.set(true);
@@ -41,6 +44,7 @@ async fn shutdown_signals_builds_during_http_drain_and_drains_after_handoff() {
         drain_started.set(true);
         assert!(!request_open.get(), "the drain must follow the HTTP drain");
         assert!(!handoff_open.get(), "the drain must follow the hand-off");
+        assert!(!links_open.get(), "the drain must follow the link closes");
         assert_eq!(drain_waiting.send(()), Ok(()));
         assert_eq!(released.await, Ok(()));
     };
@@ -48,7 +52,13 @@ async fn shutdown_signals_builds_during_http_drain_and_drains_after_handoff() {
         assert_eq!(signal.await, Ok(()));
         assert_eq!(signal_received.send(()), Ok(()));
     };
-    let serve = serve_with_handoff(shutdown.clone(), signal, serving, builds, drain);
+    let links = async {
+        assert!(request_open.get());
+        assert_eq!(links_stopping.send(()), Ok(()));
+        assert_eq!(link_close.await, Ok(()));
+        links_open.set(false);
+    };
+    let serve = serve_with_handoff(shutdown.clone(), signal, serving, builds, links, drain);
     tokio::pin!(serve);
     assert!(poll!(serve.as_mut()).is_pending());
     assert!(request_open.get());
@@ -66,6 +76,10 @@ async fn shutdown_signals_builds_during_http_drain_and_drains_after_handoff() {
         result = &mut serve => panic!("the server must stay open during hand-off: {result:?}"),
         stopped = stopping => assert_eq!(stopped, Ok(())),
     }
+    tokio::select! {
+        result = &mut serve => panic!("the server must stay open while links close: {result:?}"),
+        started = links_close_started => assert_eq!(started, Ok(())),
+    }
 
     assert_eq!(finish_request.send(()), Ok(()));
     tokio::select! {
@@ -78,6 +92,15 @@ async fn shutdown_signals_builds_during_http_drain_and_drains_after_handoff() {
     assert!(!drain_started.get(), "the drain must wait for the hand-off");
 
     assert_eq!(finish_handoff.send(()), Ok(()));
+    assert!(
+        poll!(serve.as_mut()).is_pending(),
+        "link closes must still hold shutdown open"
+    );
+    assert!(
+        !drain_started.get(),
+        "the drain must wait for the link closes"
+    );
+    assert_eq!(finish_link_close.send(()), Ok(()));
     tokio::select! {
         biased;
         result = &mut serve => panic!("the stop must wait for the drain: {result:?}"),

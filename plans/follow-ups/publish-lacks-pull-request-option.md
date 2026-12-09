@@ -27,7 +27,9 @@
 - **Left out:** Emulate the GitHub Actions variables in the runner. Decision 6 of the cloud builds work rejected it.
 - **Wider fix:** None.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/fetch-head-branch-breaks-build-publish.md`: same upload check, `AuthorizedUpload::metadata` in `crates/mkc-publications/src/envelope.rs`, and the same limit that a CLI change reaches cloud builds only through the installed CLI version.
+- **Related:**
+  - `plans/follow-ups/fetch-head-branch-breaks-build-publish.md`: same upload check, `AuthorizedUpload::metadata` in `crates/mkc-publications/src/envelope.rs`, and the same limit that a CLI change reaches cloud builds only through the installed CLI version.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C and its task change the options table of `docs/guides/cli/options-and-exit-status.md`, to which option B here adds a row.
 - **Recommendation:** B. Every continuous integration system then gets the number into the envelope, and the cloud can drop its special rule once older CLIs leave the supported range.
 - **Action:** ask the user, because B adds a public CLI option, a change at the CLI boundary that no requirement covers.
 

@@ -1,4 +1,7 @@
 //! Count every owned rule string and vector without counting shared ancestry twice.
+//!
+//! A rule's route and identity can be shared with other rules and views. Each rule still
+//! pays for the complete allocation of both, so the charge stays an upper bound.
 
 use std::mem;
 
@@ -9,7 +12,8 @@ pub(crate) fn rules(rules: &Vec<RuleObservation>) -> usize {
         + rules
             .iter()
             .map(|rule| {
-                rule.stylesheet.capacity()
+                arc(rule.stylesheet.len())
+                    + arc(mem::size_of::<RuleIdentity>())
                     + identity(&rule.identity)
                     + rule.selectors.capacity() * mem::size_of::<SelectorProof>()
                     + rule
@@ -41,4 +45,10 @@ fn identity(identity: &RuleIdentity) -> usize {
                 + declarations.capacity()
         })
         .sum()
+}
+
+/// The bytes that an `Arc` requests for a value of `bytes`: the strong and the weak count,
+/// the value, and the padding to the alignment of the counts.
+fn arc(bytes: usize) -> usize {
+    (2 * mem::size_of::<usize>() + bytes).next_multiple_of(mem::align_of::<usize>())
 }

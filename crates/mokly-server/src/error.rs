@@ -25,6 +25,12 @@ pub enum ServerError {
         /// Original typed graph error.
         source: GraphError,
     },
+    /// A hosted document failed frame probe injection.
+    #[error("[mokly-server/frame_probe] {source}")]
+    FrameProbe {
+        /// Original publication failure and document route.
+        source: Box<mokly_static::error::Error>,
+    },
     /// A temporary render passed its admission-to-completion deadline.
     #[error("[mokly-server/render] temporary render exceeded the ten-second deadline")]
     Deadline,
@@ -63,6 +69,12 @@ pub enum ServerError {
 /// Original source types retained across the internal boundary.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// A declared document rendered without its composed tree.
+    #[error("{route}: the rendered document has no composed tree")]
+    MissingDocument {
+        /// Declared document route.
+        route: String,
+    },
     /// The canonical detail preimage has no fixed-width zero identity token.
     #[error("canonical detail identity is not a quoted 64-zero value")]
     CanonicalDetailIdentity,

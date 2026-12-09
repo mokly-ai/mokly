@@ -24,7 +24,7 @@ test("native Vite dependencies share the side's React peers in live and restored
       const params = {
         ...fixture.params,
         entryFiles: ["src/native.mockup.tsx"],
-        renderer: null,
+        parts: [{}],
         moduleResolution: {
           ...fixture.params.moduleResolution,
           packageRoots: [

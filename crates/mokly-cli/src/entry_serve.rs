@@ -25,19 +25,21 @@ use crate::serve_progress::{Progress, ServeProgress};
 use crate::serve_rebuild::{ManualRebuilds, ServeActions};
 use crate::serve_reporter::ServeLines;
 use crate::serve_services::{ServeOutput, ServeServices};
+use crate::serve_terminal::ServeTerminal;
 use crate::serve_timing::ServeTiming;
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
-use crate::serve_watch::{WatchInputs, WatchedInputs};
 use crate::terminal::Terminal;
 use crate::{render_runtime, serve_controls, serve_preparation, serve_shutdown, serve_signals};
 
+/// Run Serve through startup, HTTP delivery, and ordered shutdown.
 pub(super) fn run(
     common: &Common,
     options: &Serve,
     style: &Style,
     redactor: Arc<Redactor>,
-    terminal: Arc<dyn Terminal>,
+    reporter_output: Arc<ServeTerminal>,
 ) -> ExitCode {
+    let terminal: Arc<dyn Terminal> = reporter_output.clone();
     let entropy: Arc<dyn Entropy> = Arc::new(RandomEntropy);
     let cache = render_runtime::cache();
     let Some(mut timing) = ServeTiming::start(
@@ -129,7 +131,7 @@ pub(super) fn run(
         let shutdown = serve_shutdown::start(receiver.clone(), candidates.clone(), phase.clone());
         let mut reserved = None;
         let result = async {
-            let watching: Option<Arc<dyn WatchInputs>> = {
+            let watching = {
                 let mut slot = lifecycle
                     .watch
                     .lock()
@@ -137,20 +139,14 @@ pub(super) fn run(
                 if !phase.starting() || *receiver.borrow() {
                     return Ok(ExitCode::SUCCESS);
                 }
-                let watching: Option<Arc<dyn WatchInputs>> = if options.no_watch {
-                    None
-                } else {
-                    Some(Arc::new(WatchedInputs::new(
-                        services.tree.clone(),
-                        &services.config,
-                    )?))
-                };
+                let watching = serve_preparation::watching(&services, options.no_watch)?;
                 *slot = watching.clone();
                 watching
             };
             let states = serve_delivery::states(StateInputs {
                 services: &services,
                 common,
+                host_origin: options.host_origin.clone(),
                 style,
                 entropy: entropy.clone(),
                 git,
@@ -197,7 +193,7 @@ pub(super) fn run(
                 entropy.clone(),
                 reporter.clone(),
                 !options.no_watch,
-                services.sidecars.clone(),
+                options.host_origin.clone(),
                 &services,
             );
             let publications = delivery.publications;
@@ -220,6 +216,7 @@ pub(super) fn run(
             if *receiver.borrow()
                 || !phase.serve(&|| {
                     progress.ready(&layout);
+                    reporter_output.ready(&url);
                     attempt.finish(&summary.warnings, false, &|warnings| {
                         terminal.stderr(&build_output::warnings(style, warnings, &redactor));
                         terminal.stdout(&serve_output::catalogue(

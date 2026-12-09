@@ -14,10 +14,12 @@ use crate::error::{Result, invalid};
 use crate::graph::Graph;
 use crate::key::{NodeKey, NodeKind, key};
 use crate::routing_records::RoutingRecords;
-use crate::stylesheet_routes::linked_resource;
+use crate::stylesheet_routes::{ModuleDocument, linked_resource};
 use crate::types::{DocumentPlan, ResourcePlan};
 use crate::workers::check_cancelled;
-use crate::{component_keys, planning_resources, resource_digests, routing_inputs, styles};
+use crate::{
+    component_keys, planning_resources, resource_digests, routing_inputs, styles, stylesheet_links,
+};
 
 #[tracing::instrument(name = "graph.prepare.documents", skip_all, err)]
 pub(crate) fn documents(
@@ -114,6 +116,7 @@ pub(crate) fn documents(
                 ..
             }
         );
+        let part = config.part_index_for_root(entry.metadata.root_index);
         for (viewport, scheme) in views {
             let route = viewport.map_or_else(
                 || routes::document(&entry.metadata.path, scheme),
@@ -122,15 +125,19 @@ pub(crate) fn documents(
             let links = if viewport.is_some() {
                 let module_links = matchers.routes(config, resources).module_links(
                     delivery,
-                    &route,
-                    module,
-                    &component_paths,
-                    story,
+                    &ModuleDocument {
+                        route: &route,
+                        part,
+                        module,
+                        components: &component_paths,
+                        story,
+                    },
                 );
-                styles::links(
-                    &styles::LinkInput {
+                stylesheet_links::links(
+                    &stylesheet_links::LinkInput {
                         matchers,
                         config,
+                        part,
                         path: &entry.metadata.path,
                         route: &route,
                         scheme,

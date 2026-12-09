@@ -20,7 +20,7 @@ test("bindings supply derived paths, variant context, source, and complete usage
     bundleParams({
       entryFiles: ["usage.mockup.tsx"],
       storiesFiles: [],
-      renderer: "entry-renderer.tsx",
+      parts: [{ renderer: "entry-renderer.tsx" }],
     }),
   );
   await sidecar.call("cssModules", { generation, classMaps: {} });
@@ -100,7 +100,7 @@ test("saved React slots, placeholder tokens, and disabled ignore scopes remain d
     "bundle",
     bundleParams({
       entryFiles: ["component.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
