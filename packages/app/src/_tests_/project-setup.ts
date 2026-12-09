@@ -81,7 +81,7 @@ export async function createProject(
   workspace: string,
   origin?: string,
 ): Promise<string> {
-  if (origin) return walkToProject(page, workspace, origin);
+  if (origin) return walkToProject(page, workspace, origin, configPath);
   const workspaceId = await createWorkspaceThroughApi(page, workspace);
   await installThroughApi(page, workspaceId);
   const project = await createProjectThroughApi(page, workspaceId);
@@ -204,12 +204,16 @@ async function createProjectThroughApi(
  * can read and there is no way to create one without it, so every project is
  * created for the recorded installation's one repository. `origin` runs the
  * walk on another application origin, such as the desktop shell's, which
- * installs through the API exchange instead of the provider's pages.
+ * installs through the API exchange instead of the provider's pages. `config`
+ * replaces the detected config path before the create, for a walk whose
+ * project then receives a publication of the contract fixture, whose config
+ * is `mokly.config.json`.
  */
 export async function walkToProject(
   page: Page,
   workspace: string,
   origin?: string,
+  config?: string,
 ): Promise<string> {
   await open(
     page,
@@ -229,6 +233,7 @@ export async function walkToProject(
     await installApp(page);
   }
   await chooseRepository(page);
+  if (config !== undefined) await page.getByLabel("Config path").fill(config);
   await page.getByRole("button", { name: "Create project" }).click();
   await page.waitForURL((url) => /^\/[^/]+\/[^/]+\/setup$/.test(url.pathname));
   await ready(page);
