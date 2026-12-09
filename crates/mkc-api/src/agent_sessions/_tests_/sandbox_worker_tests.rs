@@ -203,9 +203,13 @@ async fn a_served_api_runs_sandbox_jobs_with_its_provider_and_gives_back_claims_
         kind: SandboxJobKind::Create,
         id: JOB,
         claimed_until: None,
-        attempts: 1,
+        attempts: 0,
     };
-    assert_eq!(waiting, Some((BranchSandboxState::Starting, Some(job))));
+    assert_eq!(
+        waiting,
+        Some((BranchSandboxState::Starting, Some(job))),
+        "the shutdown gives back the claim and its attempt"
+    );
     let connect = sent.lock().unwrap().take().unwrap();
     assert_eq!(
         (
