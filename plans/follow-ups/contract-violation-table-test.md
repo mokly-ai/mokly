@@ -12,9 +12,11 @@
   receiver check modules `crates/mokly-model/src/detail_view_check.rs`,
   `crates/mokly-model/src/family_validation.rs`,
   `crates/mokly-model/src/detail_context.rs`,
-  `crates/mokly-model/src/usage_references.rs` and
+  `crates/mokly-model/src/usage_references.rs`,
   `crates/mokly-model/src/detail_records.rs`, with `RecordTable::check_view`
-  at `:76-92`, `positions()` at `:96-123` and `computed()` at `:190-194`.
+  at `:93-112` and `positions()` at `:116-143`, and
+  `crates/mokly-model/src/detail_keys.rs`, with `Keys::instance_key` and
+  `Keys::slot_key` at `:25-33` and their private `key_at` at `:35-39`.
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
   approves this proposed test of the whole class, the mutation gate of
   option E, or the scheduled mutation run of option F.
@@ -85,7 +87,7 @@
     site, although a test covered the rule.
   - A later case, from round 2 of the review of pull request #768 on
     2026-12-08. No Rust test made `RecordTable::check_view` at
-    `crates/mokly-model/src/detail_records.rs:76-92` reject a slot or a
+    `crates/mokly-model/src/detail_records.rs:93-112` reject a slot or a
     range position of a view outside its table. `positions()` in the same
     file checks seven record position fields: the owner and the slot of an
     instance, the instance, the owner and the source slot of a slot, and the
@@ -104,11 +106,12 @@
     checks the decoded owner and source slot.
   - For the slot owner, the source slot and the two range targets, removing
     the condition of `positions()` alone changes no result, because
-    `computed()` at `crates/mokly-model/src/detail_records.rs:190-194`
-    repeats the check. For the slot of an instance, the key walk
+    `key_at` at `crates/mokly-model/src/detail_keys.rs:35-39`, which
+    `Keys::instance_key` and `Keys::slot_key` call, repeats the check. For
+    the slot of an instance, the key walk
     `detail_keys::compute` runs directly after `positions()`
-    (`detail_records.rs:53-54`), and it refuses a slot past the table with
-    `UsageReference` at `crates/mokly-model/src/detail_keys.rs:42-44`. So
+    (`crates/mokly-model/src/detail_records.rs:54-55`), and it refuses a slot past the table with
+    `UsageReference` at `crates/mokly-model/src/detail_keys.rs:69-71`. So
     those five cases prove that the reader refuses the field, not that one
     condition works.
   - An earlier case, from a review on 2026-11-30 of the written design of
@@ -123,7 +126,7 @@
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
   duplicate check `!tags.insert(tag)` at line 225 passes every test. Many mutation tables also
   assert only `is_err()`, for example the loop at
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:128-130` and the
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:125-127` and the
   table of `recorded_material_requires_matching_keys_schema_and_complete_regions`
   at `crates/mokly-model/src/_tests_/usage_context_tests.rs:126-160`. A reader
   that returns the wrong violation then still passes. A check can also have
@@ -159,7 +162,7 @@
       equivalent mutant.
     - Some mutants are equivalent today. A removed condition of `positions()`
       for the slot of an instance, the slot owner, the source slot or a range
-      target survives every test, because the key walk or `computed()`
+      target survives every test, because the key walk or `key_at`
       repeats the check, as the **Background** says.
   - **F.** Run E on a schedule, as the design attribution matrix runs
     nightly, and report each surviving mutant. A gap shows after the merge.

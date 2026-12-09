@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem inside the scope of its review that the check of review finding 206 found after the last fix round.
-- **Location:** `docs/protocol/mokly-shell-fences.md:15-24`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:69-74` and `:77-78`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:52-59`.
+- **Location:** `docs/protocol/mokly-shell-fences.md:15-24`, which holds the rule, and the copies at `docs/protocol/mokly-viewer.md:70-75` and `:78-79`, `docs/protocol/mokly-export-delivery.md:131-136` and `:154`, `docs/protocol/mokly-export-browser.md:28-33`, `packages/viewer/docs/concepts/README.md:29-35`, and `packages/viewer/docs/deployment/README.md:52-59`.
 - **Reason:** The six pages agree today, and the move to one home edits three protocol pages and two package guides, which is more than the last fix round of that review took on.
 
 - **Source:** Review.
@@ -15,14 +15,14 @@
   - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, at lines 15-24, states the triggers. The shell does not request the file on the first load. A static catalogue requests it with each detail request of an in-shell navigation, and before it opens a comparison or a removed entry.
   - The same lines also state a third trigger. The shell requests the file on the first in-shell navigation to a screen whose family file arrived with another entry, and the stage waits for the check. An embedded viewer requests the file only when it fetched the index from a URL. A missing or unreadable file changes nothing.
   - Five other pages restate the same triggers in their own words:
-    - `docs/protocol/mokly-viewer.md:69-74`, and lines 77-78 for a missing file and for Serve.
+    - `docs/protocol/mokly-viewer.md:70-75`, and lines 78-79 for a missing file and for Serve.
     - `docs/protocol/mokly-export-delivery.md:131-136`, and line 154 for a removed entry.
     - `docs/protocol/mokly-export-browser.md:28-33`.
     - `packages/viewer/docs/concepts/README.md:29-35`.
     - `packages/viewer/docs/deployment/README.md:52-59`.
   - On 2026-12-02, a review fix added the third trigger. It had to add the same trigger to all six pages.
   - The `documentation` skill says that each fact lives in one place, and that other docs link to it.
-  - `docs/protocol/mokly-viewer.md` has 244 lines on 2026-12-08, and the cap for a protocol page is 250. `xtask/protocol-document-caps.json` holds no exception for it.
+  - `docs/protocol/mokly-viewer.md` has 245 lines on 2026-12-09, and the cap for a protocol page is 250. `xtask/protocol-document-caps.json` holds no exception for it.
 - **Problem:** Six pages state the deployment-file triggers, so each change of a trigger must edit all six. A copy that a change misses gives a host a wrong rule.
 - **Impact if no action:** The next change of a trigger can leave one page with the old triggers. A host that reads that page then expects the wrong requests.
 - **Root question:** How does a change of the deployment-file triggers reach every reader with one edit?
@@ -39,8 +39,7 @@
   - [strict-warning-summaries.md](./strict-warning-summaries.md) records summaries of the Strict Mode rule on other pages that drifted from that rule.
 - **Related:**
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same rule. Its recommended option changes the deployment-file triggers. If this item lands first, that change edits one page, not six. Neither waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): the same page and the same kind of edit. Both items replace a restated rule on `docs/protocol/mokly-viewer.md`, which has 244 lines, 6 below its 250-line cap, with a link. Make both edits in one pass when both apply. Neither waits for the other. The position rule before the triggers in `packages/viewer/docs/concepts/README.md`, at lines 27-29, already links the Fail-Closed Rules of `docs/protocol/mokly-shell-fences.md`, so no option there edits that file.
-  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same page and its cap. Its recommended option names `DetailPositionError` in the export list at `docs/protocol/mokly-viewer.md:15-17`, which has 244 of its 250 lines. A here frees lines on that page. Neither waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same page and its cap. Its recommended option names `DetailPositionError` in the export list at `docs/protocol/mokly-viewer.md:15-17`, which has 245 of its 250 lines. A here frees lines on that page. Neither waits for the other.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): the same page and its cap. Its option A adds a rule to `docs/protocol/mokly-viewer.md`, and A here frees lines on that page. Neither waits for the other.
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same rule. Its options A, D and G add deployment checks after the pane documents or the pane frames load, which are new triggers for all six pages. Its chosen option C changes `docs/protocol/mokly-export-delivery.md`, one of the copy pages here. If this item lands first, a new trigger edits one page, not six. Neither waits for the other.
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md): the same rule. Its option A adds a deployment check after the stage frames load, a new trigger. Its chosen option C changes `docs/protocol/mokly-export-delivery.md`, one of the copy pages here. Neither waits for the other.

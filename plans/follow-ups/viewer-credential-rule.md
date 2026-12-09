@@ -123,7 +123,6 @@
   - [private-comparison-overlay-blocks-current.md](./private-comparison-overlay-blocks-current.md):
     its Background, at line 22, relies on the standalone `same-origin` rule
     that B here reverses. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
   - [private-comparison-after-read-unchecked.md](./private-comparison-after-read-unchecked.md):
     the same rule. Its lines 48-55 state that the comparison and
     removed-preview reads of the embedded viewer send no credentials, with

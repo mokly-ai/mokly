@@ -62,8 +62,9 @@
       `"revision":`, at `crates/mokly-server/src/revision_file.rs:58-97`.
       Canonical JSON sorts the keys, so `components`, `documents`, `pages`
       and `removedEntries` come before `revision`. The scan reads all of them
-      in each publication. Only `schemaVersion`, `screens`, `tree`,
-      `treeOrder` and `useCases` sort after `revision`.
+      in each publication. Only `schemaVersion`, `screens`, `tree` and
+      `useCases` sort after `revision`. Since 2026-12-09 the index has no
+      top-level `treeOrder`.
     - The family encoder still finds its slots with the full parse after it
       writes.
   - `RevisionFile::new` expects a numeric revision, at

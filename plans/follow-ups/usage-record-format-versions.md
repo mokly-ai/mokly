@@ -200,7 +200,6 @@
     layout change, and its option B states that rule in
     `docs/protocol/mokly-format-versions.md`, the page whose rules this item
     applies. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): the same section. Its option D rewords the receiver and viewer sentences at lines 129-132 and 139-142 of the section "Validation" of `docs/protocol/mokly-component-usage-records.md`, which the **Location** here names. The branch that lands second keeps the words of the first. Neither item waits for the other.
   - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
     the same format rules. Its option C changes what `comparison.eligible`
     means, and after a release that writes index 11 it needs index 12,
@@ -216,12 +215,11 @@
     other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md):
     the same section. Its option G narrows the viewer sentence at lines
-    139-142 of the section "Validation" of
-    `docs/protocol/mokly-component-usage-records.md`, the lines for which
-    this item links `record-position-text-rule.md`. The branch that lands
+    146-149 of the section "Validation" of
+    `docs/protocol/mokly-component-usage-records.md`. The branch that lands
     second keeps the words of the first. Neither item waits for the other.
   - [usage-record-names-two-things.md](./usage-record-names-two-things.md):
-    a weak link, the same section. Its option A rewords lines 124-126 of the
+    a weak link, the same section. Its option A rewords lines 131-133 of the
     section "Validation" that the **Location** here names. Neither item waits
     for the other.
   - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md):

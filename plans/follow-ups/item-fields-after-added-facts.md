@@ -207,12 +207,13 @@
       the new item. The fresh item check of the branch did not report the
       gap. The same branch then added the two **Related** lines to the new
       item.
-    - Commit `9552618c1` added a **Related** line that names
-      `plans/follow-ups/index-carries-unused-order-fields.md` to
-      `plans/follow-ups/index-types-allow-mixed-records.md` and to
-      `plans/follow-ups/test-index-edits-keep-unknown-fields.md`. The order
+    - Commit `9552618c1` added a **Related** line that names the item on
+      the order fields that the index carried and no reader used to the item
+      on the generated index types that accepted mixed current records, and
+      to `plans/follow-ups/test-index-edits-keep-unknown-fields.md`. The order
       fields item named neither. The same branch then added the two reverse
-      lines to it.
+      lines to it. The user answered both items on 2026-12-09, and the
+      branch that built the answers deleted them.
     - Until 2026-12-09 the report of option L here was option B of
       [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md).
       That item applies its option A after the merge, and the branch that

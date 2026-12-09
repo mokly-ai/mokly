@@ -7,12 +7,12 @@
   finding 7. Its option B also holds option C of finding 8 of the same
   round, a removed record shape that cannot carry `story`.
 - **Location:**
-  - `crates/mokly-model/src/public_decode/records.rs:35-42`, `:109-123`,
-    `:135-148`, and `:161-175`, the reject lists of the screen, page,
+  - `crates/mokly-model/src/public_decode/records.rs:35-42`, `:116-130`,
+    `:142-155`, and `:168-182`, the reject lists of the screen, page,
     document, and use-case decoders.
   - `crates/mokly-model/src/removed_validation.rs:38`, the check of a removed
     component record.
-  - `crates/mokly-model/src/public_visual.rs:130`, the `story` field of
+  - `crates/mokly-model/src/public_visual.rs:142`, the `story` field of
     `CatalogueComponentFields`, which both the current `CatalogueComponent`
     and the removed `RemovedCatalogueComponent` hold.
   - `crates/mokly-compare/src/projection_removed.rs:34`, where the projection
@@ -57,7 +57,7 @@
     in `crates/mokly-model/src/public_removed.rs:28`. It holds the same
     `CatalogueComponentFields` as a current component, `story` included. Its
     decoder reads them with the same `component` function, at
-    `records.rs:194-198`, and `removed_validation.rs` does not check `story`.
+    `records.rs:201-205`, and `removed_validation.rs` does not check `story`.
     So both readers accept and keep `story` on a removed component.
   - Before track G, the strict reader rejected `story` everywhere as an
     unknown field. So only the lenient half of each rejection is new against

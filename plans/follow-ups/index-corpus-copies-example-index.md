@@ -242,11 +242,6 @@
     keeps the words of the first. Neither item waits for the other.
   - [test-copy-source-check-rule.md](./test-copy-source-check-rule.md): the same class. Its option C adds a rule to the shared `testing` skill: one test compares each test copy with its source, or a generator under a drift check writes the copy. The hand copy of the example index in the corpus is one of its cases. B here is such a test, and C here is such a generator. Neither item waits for the other.
   - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md): the same class, fixture ids that drift from their content. That item covers the two historical files of `docs/protocol/fixtures/entry-details.json`, whose ids no test recomputes. Its option C adds a new generator and a drift check for `docs/protocol/fixtures/entry-details.json`. C here lets the existing generator `xtask/scripts/mokly-fixtures.mjs` write the cloud corpus, and that generator does not write the protocol fixture, so neither answer decides the other option. Neither item waits for the other.
-  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
-    a weak link, the same remedy. Its option D builds the tree records of
-    the viewer tests from the example index, as C here builds the corpus
-    base from it, for another copy of the example. Neither item waits for
-    the other.
   - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
     a weak link, the same reader. It changes which fields
     `readers::index_lenient` refuses, the reader of the **Impact** here.

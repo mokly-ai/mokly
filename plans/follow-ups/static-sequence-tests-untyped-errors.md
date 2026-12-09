@@ -91,7 +91,7 @@
 - **Wider fix:** B, a detection fix that needs the user. The rule of the
   `testing` skill already forbids the pattern, and no structural fix stops a
   new `is_err()` assertion in another file.
-- **Previous examples:** `crates/mokly-model/src/_tests_/public_reader_tests.rs:129`
+- **Previous examples:** `crates/mokly-model/src/_tests_/public_reader_tests.rs:126`
   asserts only `is_err()` for each rejected index of its case loop.
   [contract-violation-table-test.md](./contract-violation-table-test.md)
   records that class in the reader tests of `mokly-model`.

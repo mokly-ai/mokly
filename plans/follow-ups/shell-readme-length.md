@@ -31,7 +31,8 @@
   `f93afcea`, and 557 lines after PR #249 of 2026-10-30. On 2026-12-08 it has
   1,018 lines on `main` at `0a83e6a0a` and 1,034 lines on the same branch. It
   has three section headings below the title: "Branch name", "Scope", and
-  "Key Code", at line 1026 on that branch. The repository link check reads
+  "Key Code", at line 1026 on that branch. On 2026-12-09 it has 1,033
+  lines, with "Key Code" at line 1025. The repository link check reads
   `README.md` files in any folder, `docs/`, `plans/`, `AGENTS.md`, and the
   Markdown under the AGPL paths, at `tests/markdown_links.test.ts:20-30`.
 - **Problem:** The page mixes entry points, standalone mechanics, and
@@ -99,7 +100,7 @@
     item splits its own README, so neither waits for the other.
   - [shell-breakpoint-source-claims.md](./shell-breakpoint-source-claims.md):
     the same file. Its option A rewords the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md`, at lines 463-467, and each
+    `packages/viewer/src/shell/README.md`, at lines 462-466, and each
     option here can move it. The change that lands second moves or rewords
     that paragraph.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
@@ -117,11 +118,11 @@
     the other.
   - [retry-focus-start-retry-second-path.md](./retry-focus-start-retry-second-path.md):
     the same file. Its option A rewrites the focus sentence at
-    `packages/viewer/src/shell/README.md:752-755`, which each option here can
+    `packages/viewer/src/shell/README.md:751-754`, which each option here can
     move.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
     the same file. Its option C edits the replaced status at
-    `packages/viewer/src/shell/README.md:434`, which each option here can
+    `packages/viewer/src/shell/README.md:433`, which each option here can
     move.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-27, from the review of branch `calummoore/preview-loading-issue-lcbo` (outside the scope).
-- **Location:** `docs/protocol/mokly-viewer.md:96` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
+- **Location:** `docs/protocol/mokly-viewer.md:97` and `packages/ui/src/canvas-frame/canvas-frame.css:295`.
 - **Category:** Docs or spec.
 
 - **Background:** When a preview frame fails to load, the viewer shows a status line with Try again.
@@ -21,6 +21,6 @@
   rule `.mbk-canvas-frame-step-word` at lines 162-169, which moves line 295
   that **Location** cites. Update that pointer after the change. They do not
   conflict.
-  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): a weak link, the same page at other lines. Option A of that item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
 - **Recommendation:** A. The centred line is the shipped and drawn design.
 - **Action:** fix after merge, apply A.
