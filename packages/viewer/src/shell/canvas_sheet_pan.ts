@@ -10,9 +10,10 @@
 
 import { canvasSelectionBoxes } from "@mokly/ui/canvas-selection";
 import { compactSheetTop } from "@mokly/ui/floating-panel";
-import { labelLayerBoxes } from "@mokly/ui/highlight-label";
+import { labelLayerBoxes, labelLayerDepth } from "@mokly/ui/highlight-label";
 
 import type { CanvasSelected } from "./canvas_selection.js";
+import { selectionDepth } from "./highlight_focus.js";
 
 /** The gap that the pan leaves between the lowest mark and the sheet. */
 const SHEET_PAN_GAP = 8;
@@ -92,11 +93,12 @@ export interface SheetPanParts {
 /**
  * The extent of the drawn selection's marks on the compact canvas: the
  * selection with its handles and its tags; for a selected frame, also the
- * frame's label; and for an instance, the highlight labels at its depth,
- * which stand over the one frame that the canvas shows. The layer labels
- * one depth: an instance among its labeled instances counts the labels, and
- * a nested one counts none. A selected frame's highlight labels stand inside
- * the frame, which clips them.
+ * frame's label; and for an instance or an element, the highlight labels at
+ * its depth, which stand over the one frame that the canvas shows. The
+ * layer marks the selection whose depth its labels show, so the labels count
+ * also where the selected copy's own label gives way to its name tag, and a
+ * layer at another depth counts none. A selected frame's highlight labels
+ * stand inside the frame, which clips them.
  */
 function drawnSelectionMarks(
   parts: SheetPanParts,
@@ -107,14 +109,14 @@ function drawnSelectionMarks(
   const label =
     selected.kind === "frame" ? shownBox(parts.selectedFrameLabel) : undefined;
   if (label) own.push(label);
-  const layer =
-    selected.kind === "instance" && parts.labelLayer
-      ? labelLayerBoxes(parts.labelLayer)
-      : [];
+  const depth = selectionDepth(selected);
   const atDepth =
-    selected.kind === "instance" &&
-    layer.some(({ instanceKey }) => instanceKey === selected.key);
-  const all = [...own, ...(atDepth ? layer.map(({ box }) => box) : [])];
+    depth !== undefined &&
+    parts.labelLayer !== null &&
+    labelLayerDepth(parts.labelLayer) === depth;
+  const layer =
+    atDepth && parts.labelLayer ? labelLayerBoxes(parts.labelLayer) : [];
+  const all = [...own, ...layer.map(({ box }) => box)];
   return {
     anchor: Math.min(...own.map((box) => box.top)),
     bottom: Math.max(...all.map((box) => box.bottom)),

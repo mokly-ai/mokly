@@ -31,6 +31,7 @@ import {
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
 import { chooseFilter, navRow } from "./comparison_ui.js";
+import { layersHead } from "./layers_actions.js";
 import {
   openInspectFold,
   openPanelTab,
@@ -104,9 +105,8 @@ test("screen inspection records real nested, repeated and hidden instances witho
     "Unmodified",
   );
   await expect(navRow(page, paths.home)).not.toHaveAttribute("data-changed");
-  await expect(await openInspectFold(page, "components")).toContainText(
-    "5 instances",
-  );
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toContainText("5 instances");
   // The switch stands in the Browse tab's Frames filter.
   await openPanelTab(page, "Browse");
   const highlight = page.getByRole("switch", {

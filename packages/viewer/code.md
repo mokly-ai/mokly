@@ -49,11 +49,11 @@ The [package README](./README.md) describes the public entry points and usage.
 - [`src/shell/component_controls_panel.tsx`](./src/shell/component_controls_panel.tsx),
   [`src/shell/workspace_props.tsx`](./src/shell/workspace_props.tsx),
   [`src/shell/workspace_usage.tsx`](./src/shell/workspace_usage.tsx),
-  [`src/shell/workspace_instances.tsx`](./src/shell/workspace_instances.tsx),
+  [`src/shell/workspace_layers.tsx`](./src/shell/workspace_layers.tsx),
   and [`src/shell/workspace_evidence.tsx`](./src/shell/workspace_evidence.tsx)
-  — the containers of Inspect's Props, Usage, and Components and of the
+  — the containers of Inspect's Props, Usage, and Layers tree and of the
   comparison details, which turn the controls state, the usage links, the
-  instance records, and the comparison evidence into the records and the
+  Layers model, and the comparison evidence into the records and the
   wording of the package components
 - [`src/shell/control_values.ts`](./src/shell/control_values.ts) — the control
   targets, drafts, and validation shared by the controls and their fields

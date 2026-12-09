@@ -4,8 +4,8 @@ import { browserSources } from "../../packages/viewer/tests/browser_sources.js";
 
 import { test } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
+import { layersHead } from "./layers_actions.js";
 import {
-  openInspectFold,
   openPanelSheet,
   openPanelTab,
   setFrames,
@@ -24,8 +24,8 @@ test("screen inspection records real nested, repeated and hidden instances with 
   page,
 }) => {
   await page.goto(`${server.url}/view/home/`);
-  const components = await openInspectFold(page, "components");
-  await expect(components).toContainText("5 instances");
+  await openPanelTab(page, "Inspect");
+  await expect(layersHead(page)).toContainText("5 instances");
   // The highlight labels show where the canvas draws its frames at 60% of
   // their size or more; the Mobile · Light frame alone fits the stage there.
   await setFrames(page, { desktop: false, mobile: true, dark: false });

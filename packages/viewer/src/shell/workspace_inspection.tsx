@@ -16,36 +16,36 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
+import { useHighlightFocus } from "./highlight_focus.js";
 import { useShellRoot } from "./root_context.js";
+import { useWorkspaceHighlightOverlay } from "./workspace_highlight_overlay.js";
 import {
   useWorkspaceInspectionGeometry,
   workspaceSessionSignature,
 } from "./workspace_inspection_geometry.js";
-import {
-  workspaceHighlightLabels,
-  WorkspaceInspectionOverlay,
-} from "./workspace_inspection_labels.js";
 import {
   endsHighlight,
   focusAfterHighlight,
   inspectionAvailability,
   presentWorkspaceInspection,
   receiveWorkspaceFrameEvent,
-  workspaceInspectionKeys,
   type WorkspaceInspectionInput,
   type WorkspaceInspectionResult,
 } from "./workspace_inspection_runtime.js";
 
 /**
- * Own the workspace's highlight: the masks and labels of the instances that
- * each shown frame's view owns, and their geometry refreshes. A press of a
- * label selects its instance, with the label's copy, through `onLabel`.
- * While the Browse tab shows, the registry's highlight modes, which the
- * right panel tells which tab shows, keep every highlight's frames in mode
- * `off`. Escape ends the highlight, also an Escape that a frame forwards. In
- * the Browse tab it returns focus to the switch. In another tab focus stays,
- * unless a label that goes with the highlight has it: focus then moves to
- * the right panel's selected tab.
+ * Own the workspace's highlight: the masks and labels of the instances at
+ * each shown frame's depth, and their geometry refreshes. Each frame draws
+ * the instances that its view owns, except the frame that holds a nested
+ * selection in Inspect, which `highlight_focus.ts` focuses; a change of
+ * focus presents the highlight again. A press of a label selects its
+ * instance, with the label's copy, through `onLabel`. While the Browse tab
+ * shows, the registry's highlight modes, which the right panel tells which
+ * tab shows, keep every highlight's frames in mode `off`. Escape ends the
+ * highlight, also an Escape that a frame forwards. In the Browse tab it
+ * returns focus to the switch. In another tab focus stays, unless a label
+ * that goes with the highlight has it: focus then moves to the right panel's
+ * selected tab.
  */
 export function useWorkspaceInspection(
   input: WorkspaceInspectionInput,
@@ -88,6 +88,7 @@ export function useWorkspaceInspection(
   const ownLayer = useRef<HTMLDivElement>(null);
   const labelLayer = elements?.labelLayer ?? ownLayer;
   const latest = useRef({ input, registry, sessions, highlighting });
+  const focus = useHighlightFocus(input.canvas, registry);
   const workspaceHighlighting = Boolean(
     highlighting &&
     claim.current?.id === activeInspection &&
@@ -182,7 +183,7 @@ export function useWorkspaceInspection(
     }
     const presentationClaim = registry.inspection.claim("workspace");
     claim.current = presentationClaim;
-    const request = { claim: presentationClaim, registry, sessions };
+    const request = { claim: presentationClaim, focus, registry, sessions };
     void registry.inspection
       .run(presentationClaim, (current) =>
         presentWorkspaceInspection(request, current, geometry),
@@ -197,6 +198,7 @@ export function useWorkspaceInspection(
     availability.available,
     availability.reason,
     clearPresentation,
+    focus,
     highlighting,
     registry,
     sessionSignature,
@@ -247,39 +249,26 @@ export function useWorkspaceInspection(
     };
   }, [registry]);
 
-  const measured =
-    workspaceHighlighting && availability.available
-      ? sessions.flatMap((session) => {
-          const result = geometry?.snapshot(session).result;
-          return result?.kind === "ready"
-            ? [
-                {
-                  boundaries: result.boundaries,
-                  keys: workspaceInspectionKeys(session),
-                  session,
-                },
-              ]
-            : [];
-        })
-      : [];
-  const labels = workspaceHighlightLabels(input.data, measured);
+  const overlay = useWorkspaceHighlightOverlay({
+    canvas: input.canvas,
+    data: input.data,
+    drawn: workspaceHighlighting && availability.available,
+    focus,
+    geometry,
+    layer: labelLayer,
+    onSelect: input.onLabel
+      ? (label) => latest.current.input.onLabel?.(label)
+      : undefined,
+    selection: elements?.selection,
+    sessions,
+    tab: elements?.panelTab,
+  });
   return {
     available: availability.available,
     ...(availability.reason ? { reason: availability.reason } : {}),
     highlighting: workspaceHighlighting,
     toggle,
     stop,
-    overlay: (
-      <WorkspaceInspectionOverlay
-        labels={labels}
-        layerRef={labelLayer}
-        measured={measured}
-        onSelect={
-          input.onLabel
-            ? (label) => latest.current.input.onLabel?.(label)
-            : undefined
-        }
-      />
-    ),
+    overlay,
   };
 }

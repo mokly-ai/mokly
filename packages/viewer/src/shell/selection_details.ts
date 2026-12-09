@@ -63,7 +63,7 @@ export function selectedInstanceRecord(
 }
 
 /** A frame's name in the Selection section, without the compact slug. */
-function frameName(plan: CanvasFramePlan): string {
+export function frameName(plan: CanvasFramePlan): string {
   return plan.kind === "component"
     ? plan.label
     : viewportFrameLabel(plan.viewport, plan.scheme);

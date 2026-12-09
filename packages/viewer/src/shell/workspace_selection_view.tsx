@@ -3,16 +3,17 @@
  * hover outline over their frames, a variant set's selectable frame names,
  * the empty canvas that clears it, the canvas's Escape that steps it up,
  * Inspect's Selection section with the chip that selects a selected
- * element's holding component, Inspect's Components section, the variant
- * set's chosen row, the Frames filter's changes, and the pill above the
- * compact layout's dock. The canvas draws, clears, and selects under the
+ * element's holding component, Inspect's Layers tree, the variant set's
+ * chosen row, the Frames filter's changes, and the pill above the compact
+ * layout's dock. The canvas draws, clears, and selects under the
  * rules of the shown tab in `canvas_modes.ts`, and the canvas mode that the
  * views give the hover outline is the one that the workspace gives its
  * clicks and its Escape. A highlight label selects its instance and selects
  * Inspect, and in an entry without Inspect it only draws. A selection from
- * the component tree also scrolls the frame's document to the instance. On
- * a phone, a selection that a control of the open panel sheet makes, such as
- * a Components row or the holder's chip, pans above the sheet.
+ * a Layers row also scrolls the frame's page to it, and the row under the
+ * pointer outlines what its press selects. On a phone, a selection that a
+ * control of the open panel sheet makes, such as a Layers row or the
+ * holder's chip, pans above the sheet.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -30,6 +31,7 @@ import {
   type CanvasFrameSize,
 } from "./canvas_frame_size.js";
 import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasHoverTarget } from "./canvas_hover.js";
 import {
   canvasClears,
   drawnSelection,
@@ -38,7 +40,6 @@ import {
 } from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
-import { frameInstanceRef } from "./frame_instances.js";
 import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { useShellRoot } from "./root_context.js";
 import { useSelectionBoxModel } from "./selection_box_model.js";
@@ -55,6 +56,7 @@ import type { WorkspaceData } from "./workspace_data.js";
 import { holderPress, useWorkspaceElement } from "./workspace_element.js";
 import { workspaceInspectable } from "./workspace_inspect.js";
 import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
+import { workspaceLayersInput } from "./workspace_layers_input.js";
 
 /** The nominal size of a frame, by its kind and its measured size. */
 function nominalSize(
@@ -93,6 +95,8 @@ export function useWorkspaceSelection({
   const [measured, setMeasured] = useState<
     Readonly<Record<string, CanvasFrameSize>>
   >({});
+  // What a press of the Layers row under the pointer selects.
+  const [row, setRow] = useState<CanvasHoverTarget>();
   const selected = picks.state.selected;
   // The one canvas mode of the hover outline and of the canvas's clicks.
   const mode = workspaceCanvasMode(tab, data.removed === true);
@@ -109,6 +113,7 @@ export function useWorkspaceSelection({
     picks,
     plan,
     registry,
+    row,
     session,
     sourceOf,
   });
@@ -144,15 +149,7 @@ export function useWorkspaceSelection({
     },
     [onPick, picks, wide],
   );
-  const reveal = (frame: string, key: string) => {
-    const target = picks.sessions.get(frame);
-    const instance = target ? frameInstanceRef(target, key) : undefined;
-    if (!target || !instance || !registry) return undefined;
-    const done = registry.inspection
-      .scrollToInstance(instance, [target])
-      .catch(() => undefined);
-    return { done, session: target };
-  };
+  // The frame that the Layers tree lists.
   const tree =
     plan ?? frames.find((frame) => !frame.hidden && frame.view !== undefined);
   const canvas: Pick<
@@ -199,21 +196,17 @@ export function useWorkspaceSelection({
         })),
       [drawnFrame, frames],
     ),
-    instances: {
-      frame: tree,
-      focus: (key: string) => {
-        if (tree) picks.selectInstance(tree.key, key, false);
-      },
-      select: (key: string) => {
-        if (!tree) return;
-        picks.selectInstance(tree.key, key, true);
-        sheetPan.request({
-          scroll: reveal(tree.key, key),
-          // A row names no copy, so the selection takes the first copy.
-          target: { kind: "instance", frame: tree.key, key, copy: undefined },
-        });
-      },
-      selectedKey: selected?.kind === "instance" ? selected.key : undefined,
+    layers: {
+      ...workspaceLayersInput({
+        frame: tree,
+        onHover: setRow,
+        picks,
+        registry,
+        sheetPan,
+        store,
+        titles,
+      }),
+      // The view of the frame that the tree lists, which Props reads.
       view: tree
         ? framesViews(previewViews, [{ ...tree, hidden: false }])[0]
         : undefined,

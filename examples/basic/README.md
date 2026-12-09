@@ -187,11 +187,11 @@ shell draws none before the catalogue arrives. The family's shared scaffolds,
 instance records
 and destinations live in `specs/design/canvas/parts/`, and each folder keeps
 the parts of its own states in its own `parts/` directory. The family's
-thirteen shared parts, the `canvas` and `panels` groups of
-`specs/design/library/` and the inspector's Frames filter, box model, and
-Layers tree, implement their own markup, because `@mokly/ui` does not provide
-them yet; the `canvas` group's pointer pictures the reader's input, which the
-viewer never draws.
+twelve shared parts, the `canvas` and `panels` groups of
+`specs/design/library/` and the inspector's Frames filter and box model,
+implement their own markup, because `@mokly/ui` does not provide them yet; the
+`canvas` group's pointer pictures the reader's input, which the viewer never
+draws. The inspector's Layers tree renders the package tree.
 The [Canvas viewer parts](./specs/design/library/canvas-parts.md) page
 describes them. `specs/design/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties

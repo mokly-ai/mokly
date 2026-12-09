@@ -56,7 +56,7 @@ props, the usage list, and the props form. It also imports
 and the loading and unavailable states of the frame's element details. A
 panel that a state draws open at a section, and the selected row of the
 Layers tree, open in view through `scroll-initial-target`, which this sheet
-and `inspector/layers-tree.css` set. Chromium supports the property, and
+and the package stylesheet of the Layers tree set. Chromium supports the property, and
 Safari, Firefox, and the browsers of iPhone and iPad do not. There, such a
 panel opens at its top.
 
@@ -83,13 +83,15 @@ selection's name tag, or of a selected frame's label, meets the bottom of the
 entry bar.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
-`inspector/box-model.css`, and `inspector/layers-tree.css` read the `--cv-*`
-roles, and a frame's document
+and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
 Swipe divider's line and grip take the surface of the document under them,
 and the pointer's hand takes the Canvas surface with an ink outline.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
-panes and stage, whose stacked layers a frame holds in a comparison. No
+panes and stage, whose stacked layers a frame holds in a comparison.
+`inspector/layers-tree.css` imports the package stylesheet of the Layers
+tree. Its own rules lay out the tree's part of the mockups' split of Inspect
+and the labels of the compact frame picker in the tree's head. No
 Canvas sheet names a colour: a role that the Canvas palette lacks mixes
 Canvas roles with `color-mix()`. A focused control of a part draws the
 shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the

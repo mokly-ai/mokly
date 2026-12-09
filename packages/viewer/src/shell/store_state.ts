@@ -12,6 +12,7 @@ import type { ShellRoute } from "./routes.js";
 export interface ShellInitialState {
   colorScheme?: ViewerSelection["colorScheme"];
   disclosures?: Readonly<Record<string, boolean>>;
+  inspectShare?: number;
   navigationMaximum?: number;
   navigationWidth?: number;
 }
@@ -34,6 +35,11 @@ export interface ShellState {
    * viewport toggles show the selection's viewport.
    */
   frames: FramesSchemes;
+  /**
+   * The share of the panel's body that the reader chose for Inspect's Layers
+   * tree, from 0 to 1. Without it the tree takes its starting share.
+   */
+  inspectShare: number | undefined;
   navigationMaximum: number;
   navScroll: number;
   /**

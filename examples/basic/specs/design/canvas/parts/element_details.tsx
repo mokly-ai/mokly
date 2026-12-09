@@ -1,15 +1,17 @@
 /**
- * Why a frame's element details are not ready: they load until the frame's
- * runtime check passes, or the frame gives none, as after a failed check, a
- * missing or broken map, or on a mount without element methods.
+ * The note in the Selection section while a frame's element details are not
+ * ready: they load until the frame's runtime check passes, or the frame gives
+ * none, as after a failed check, a missing or broken map, or on a mount
+ * without element methods. The lines come from the package, which the
+ * shipped Layers head and Selection section read too.
  */
-export type ElementDetailsStatus = "loading" | "unavailable";
 
-/** The line that says why a frame shows no element details, by status. */
-export const ELEMENT_DETAILS_LINES = {
-  loading: "Loading element details…",
-  unavailable: "Element details aren’t available for this frame.",
-} as const satisfies Record<ElementDetailsStatus, string>;
+import {
+  ELEMENT_DETAILS_LINES,
+  type ElementDetailsStatus,
+} from "../../../../../../packages/ui/src/element-details/element-details.js";
+
+export type { ElementDetailsStatus };
 
 /**
  * The note in the Selection section while the frame's element details are

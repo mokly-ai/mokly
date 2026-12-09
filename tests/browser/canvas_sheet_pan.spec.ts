@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { chooseLayer, expectMarkedRowRoom } from "./layers_actions.js";
 import {
   openInspectFold,
   openPanelTab,
@@ -8,7 +9,6 @@ import {
 } from "./panel_actions.js";
 import {
   barBottom,
-  chooseInstance,
   dragCanvasDown,
   expectCompactSheet,
   expectMarksAboveSheet,
@@ -23,7 +23,7 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("an instance chosen in the expanded Inspect sheet lowers the sheet and pans its marks to 8px above it", async ({
+test("a Layers row pressed in the expanded Inspect sheet lowers the sheet and pans its instance's marks to 8px above it", async ({
   page,
 }) => {
   await page.goto(MEMBERS);
@@ -32,11 +32,35 @@ test("an instance chosen in the expanded Inspect sheet lowers the sheet and pans
   await expect(
     page.getByRole("button", { name: "Make panel compact" }),
   ).toBeVisible();
-  await chooseInstance(page, "Workspace member · member");
+  await chooseLayer(page, "Workspace member · member", [
+    "Workspace panel · workspace-panel",
+  ]);
   await expect(
     page.getByRole("button", { name: "Expand panel" }),
   ).toBeVisible();
   await expectMarksAboveSheet(page);
+  // The lower sheet keeps the marked row in the tree, with a row of room.
+  await expectMarkedRowRoom(page);
+});
+
+test("an element row pressed in the expanded Inspect sheet lowers the sheet and pans the element's marks to 8px above it", async ({
+  page,
+}) => {
+  await page.goto(MEMBERS);
+  await openInspectSheet(page);
+  await page.getByRole("button", { name: "Expand panel" }).click();
+  await chooseLayer(page, "div.member", [
+    "Workspace panel · workspace-panel",
+    "Workspace member · member",
+  ]);
+  await expect(
+    page.getByRole("button", { name: "Expand panel" }),
+  ).toBeVisible();
+  await expect(selection(page)).toHaveAccessibleName(
+    /^div\.member selected, /u,
+  );
+  await expectMarksAboveSheet(page);
+  await expectMarkedRowRoom(page);
 });
 
 test("the pill opens the sheet over a tapped selection and pans its marks above the sheet", async ({
@@ -59,12 +83,12 @@ test("the pill opens the sheet over a tapped selection and pans its marks above 
   expect((await marks(page)).top).toBeLessThan(tapped.top);
 });
 
-test("an instance taller than the strip pans until its name tag meets the entry bar", async ({
+test("a Layers row of an instance taller than the strip pans until its name tag meets the entry bar", async ({
   page,
 }) => {
   await page.goto(MEMBERS);
   await openInspectSheet(page);
-  await chooseInstance(page, "Workspace panel · workspace-panel");
+  await chooseLayer(page, "Workspace panel · workspace-panel");
   await expectOwnTopAtBar(page);
   // Its lower part stays under the sheet.
   expect((await marks(page)).bottom).toBeGreaterThan(
@@ -139,7 +163,7 @@ test("with Highlight components on, the highlight labels count as marks of the s
   await expect(
     highlightLabels(page).filter({ hasText: "Workspace member" }),
   ).toHaveCount(3);
-  await chooseInstance(page, "Workspace navigation · workspace-nav");
+  await chooseLayer(page, "Workspace navigation · workspace-nav");
   await expectOwnTopAtBar(page);
   expect((await marks(page)).bottom).toBeGreaterThan(
     await expectCompactSheet(page),

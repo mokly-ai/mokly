@@ -1,7 +1,8 @@
 /**
  * A page whose Badge renders in two places, one copy in a Panel's slot and
  * one in a Frame's slot, with 64-hex keys and the map's real tag checksum,
- * on a registry frame whose mount records each scroll.
+ * on a registry frame whose mount records each scroll; and the same page
+ * whose later copy holds no element.
  */
 
 import type { ElementMapV1 } from "@mokly/model";
@@ -73,6 +74,29 @@ export function checkedCopiesPage(): { usage: ReadyUsage; map: ElementMapV1 } {
     // The FNV-1a tag checksum of article, div, b, div, and b.
     map: { ...map, tagChecksum: 3962738447 },
   };
+}
+
+/**
+ * The same page, where the Badge's later copy in the Frame's slot renders
+ * only text, so it holds no element. The map records its place: the first
+ * child of the Frame's own `div`, before the `i` that the slot holds after
+ * it.
+ */
+export function textCopyPage(): { usage: ReadyUsage; map: ElementMapV1 } {
+  const { usage } = checkedCopiesPage();
+  const map = elementMap(
+    usage.ranges,
+    [
+      ["article", null, 0],
+      ["div", 0, 1],
+      ["b", 1, 3],
+      ["div", 0, 4],
+      ["i", 3, 5],
+    ],
+    { 6: [3, 0] },
+  );
+  // The FNV-1a tag checksum of article, div, b, div, and i.
+  return { usage, map: { ...map, tagChecksum: 2006448287 } };
 }
 
 /** A registry frame of the page, whose mount records its scrolls. */

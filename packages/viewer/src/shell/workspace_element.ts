@@ -2,9 +2,10 @@
  * What a workspace reads for an element selection and for its hover
  * outline: the titles of the catalogue's components, the selected element
  * with its name and its Selection details, the canvas's hover outline in the
- * canvas mode that the canvas's clicks read, and the press of the chip that
- * names a selected element's holding component. That press selects the copy
- * of the component that holds the element, shows it in Selection, and, on a
+ * canvas mode that the canvas's clicks read or at a Layers row under the
+ * pointer, and the press of the chip that names a selected element's holding
+ * component. That press selects the copy of the component that holds the
+ * element, shows it in Selection, and, on a
  * phone, pans it above the open panel sheet, as each control of the sheet
  * that names a selection does.
  */
@@ -12,6 +13,7 @@
 import { useMemo } from "react";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasHoverTarget } from "./canvas_hover.js";
 import type { CanvasHoverOutline } from "./canvas_hover_reader.js";
 import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
@@ -34,6 +36,7 @@ export function useWorkspaceElement({
   picks,
   plan,
   registry,
+  row,
   session,
   sourceOf,
 }: {
@@ -44,6 +47,8 @@ export function useWorkspaceElement({
   /** The frame that holds the selection. */
   plan: CanvasFramePlan | undefined;
   registry: ShellFrameRegistry | undefined;
+  /** What a press of the Layers row under the pointer selects, if any. */
+  row: CanvasHoverTarget | undefined;
   /** The mounted session of the selection's frame. */
   session: ShellFrameSession | undefined;
   /** The source file of an entry, by its path. */
@@ -76,6 +81,7 @@ export function useWorkspaceElement({
   });
   const hover = useCanvasHover({
     mode,
+    row,
     selected,
     sessions: picks.sessions,
     titles,

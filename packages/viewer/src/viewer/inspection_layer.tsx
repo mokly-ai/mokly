@@ -26,9 +26,13 @@ import type {
   ShellFrameSession,
 } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
+import { useLabelMeasures } from "../shell/use_label_measures.js";
 
 import { ViewerElementHighlight } from "./inspection_element_highlight.js";
-import { inspectionLabelPosition } from "./inspection_label_position.js";
+import {
+  inspectionLabels,
+  type InspectionTitles,
+} from "./inspection_labels.js";
 
 export type ViewerInspectionPresentation =
   | {
@@ -41,21 +45,6 @@ export type ViewerInspectionPresentation =
       frames: readonly FrameElementHighlight[];
     }
   | { kind: "pick" };
-
-/** The component records whose titles label inspected instances. */
-interface InspectionTitles {
-  components: readonly { path: string; title: string }[];
-}
-
-interface InspectionLabel {
-  boxes: readonly Box[];
-  id: string;
-  key: string;
-  left: number;
-  session: ShellFrameSession;
-  text: string;
-  top: number;
-}
 
 interface InspectionLayerProps {
   model: InspectionTitles;
@@ -108,6 +97,13 @@ function InstanceInspectionLayer({
     () => 0,
   );
   const current = presentation;
+  // The canvas selection does not render this layer, so the layer measures
+  // its name tag again after each change of the shell's page.
+  const measures = useLabelMeasures({
+    layer,
+    selection: elements?.selection,
+    watch: current !== undefined,
+  });
   const sessions = useMemo(
     () =>
       current
@@ -172,6 +168,7 @@ function InstanceInspectionLayer({
                 result.boundaries,
                 keys,
                 layer.current!.getBoundingClientRect(),
+                measures.marks,
               )
             : undefined;
         return mask ? [mask] : [];
@@ -179,8 +176,9 @@ function InstanceInspectionLayer({
     : [];
   const labels =
     current && layer.current
-      ? inspectionLabels(model, layer.current, measured, registry)
+      ? inspectionLabels(model, layer.current, measured, registry, measures)
       : [];
+  measures.record(labels);
   return (
     <>
       <LabelLayer placement="root" ref={layer}>
@@ -215,45 +213,4 @@ function sessionKeys(
       ? [instance.key]
       : [],
   );
-}
-
-function inspectionLabels(
-  model: InspectionTitles,
-  layer: HTMLElement,
-  measured: readonly {
-    keys: readonly string[];
-    session: ShellFrameSession;
-  }[],
-  registry: ShellFrameRegistry,
-): readonly InspectionLabel[] {
-  const origin = layer.getBoundingClientRect();
-  return measured.flatMap(({ keys, session }) => {
-    const result = registry.geometry.snapshot(session).result;
-    const frame = session.element;
-    if (result?.kind !== "ready" || session.usage.status !== "ready") return [];
-    return keys.flatMap((key) => {
-      const boundary = result.boundaries.find((item) => item.key === key);
-      const boxes = boundary?.ranges.flatMap(({ boxes }) => boxes) ?? [];
-      const box = boxes[0];
-      const instance =
-        session.usage.status === "ready"
-          ? session.usage.instances.find((item) => item.key === key)
-          : undefined;
-      const position = box && inspectionLabelPosition(frame, box, origin);
-      if (!position || !instance) return [];
-      const component = model.components.find(
-        (item) => item.path === instance.componentId,
-      );
-      return [
-        {
-          boxes,
-          id: JSON.stringify([session.generation, key]),
-          key,
-          ...position,
-          session,
-          text: `${component?.title ?? "Component"} · ${instance.id}`,
-        },
-      ];
-    });
-  });
 }

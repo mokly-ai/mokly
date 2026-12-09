@@ -37,10 +37,17 @@ const PLACEMENT: Readonly<Record<LabelLayerPlacement, CSSProperties>> = {
  */
 export function LabelLayer({
   children,
+  depth,
   placement,
   ref,
 }: {
   children?: ReactNode;
+  /**
+   * The mark of the depth that the labels show, such as the selection that
+   * focuses the highlight, as `data-mokly-label-depth`, which
+   * `labelLayerDepth` reads.
+   */
+  depth?: string | undefined;
   placement?: LabelLayerPlacement | undefined;
   /** Receives the layer, against which the host measures the labels. */
   ref?: Ref<HTMLDivElement> | undefined;
@@ -48,6 +55,7 @@ export function LabelLayer({
   return (
     <div
       className="mbk-reset"
+      data-mokly-label-depth={depth}
       data-mokly-label-layer=""
       ref={ref}
       style={placement === undefined ? undefined : PLACEMENT[placement]}
@@ -57,17 +65,27 @@ export function LabelLayer({
   );
 }
 
-/** The box of a label that shows, with the workspace instance that it names. */
+/** The mark of the depth that a layer's labels show, if the host gave one. */
+export function labelLayerDepth(layer: Element): string | undefined {
+  return layer.getAttribute("data-mokly-label-depth") ?? undefined;
+}
+
+/**
+ * The box of a label that shows, with the workspace instance that it names
+ * and the id of the label.
+ */
 export interface LabelBox {
   box: DOMRect;
   /** The label's `instanceKey`, if it names a workspace instance. */
   instanceKey: string | undefined;
+  /** The label's `labelKey`, if the host gave it one. */
+  labelKey: string | undefined;
 }
 
 /**
  * The boxes of the labels of a layer that show, in CSS pixels from the
- * viewport, each with its instance, for a host that places the labeled
- * instances in view.
+ * viewport, each with its instance and its id, for a host that places the
+ * labeled instances in view or that measures its labels.
  */
 export function labelLayerBoxes(layer: Element): LabelBox[] {
   return [
@@ -75,7 +93,13 @@ export function labelLayerBoxes(layer: Element): LabelBox[] {
   ].flatMap((label) => {
     const box = label.getBoundingClientRect();
     return box.width > 0 || box.height > 0
-      ? [{ box, instanceKey: label.dataset.instanceKey }]
+      ? [
+          {
+            box,
+            instanceKey: label.dataset.instanceKey,
+            labelKey: label.dataset.moklyLabelKey,
+          },
+        ]
       : [];
   });
 }
@@ -122,7 +146,10 @@ export function HighlightLabel({
    * label as a picture of itself.
    */
   interactive?: boolean;
-  /** The id of a host inspection's label, as `data-mokly-label-key`. */
+  /**
+   * The id of the label among the labels of its layer, such as a host
+   * inspection's label, as `data-mokly-label-key`.
+   */
   labelKey?: string | undefined;
   /** The distance from the layer's left edge. */
   left: LabelOffset;
@@ -141,6 +168,11 @@ export function HighlightLabel({
   top: LabelOffset;
 }) {
   const style = { left, pointerEvents, top };
+  // Every kind of label keeps the keys that name it, so a host can measure it.
+  const keys = {
+    "data-instance-key": instanceKey,
+    "data-mokly-label-key": labelKey,
+  };
   if (href !== undefined)
     return (
       <a
@@ -148,21 +180,21 @@ export function HighlightLabel({
         className="mbk-highlight-label mbk-reset"
         href={href}
         style={style}
+        {...keys}
       >
         {text}
       </a>
     );
   if (!interactive)
     return (
-      <span className="mbk-highlight-label mbk-reset" style={style}>
+      <span className="mbk-highlight-label mbk-reset" style={style} {...keys}>
         {text}
       </span>
     );
   return (
     <button
       className="mbk-highlight-label mbk-reset"
-      data-instance-key={instanceKey}
-      data-mokly-label-key={labelKey}
+      {...keys}
       onClick={() => onSelect?.()}
       style={style}
       type="button"

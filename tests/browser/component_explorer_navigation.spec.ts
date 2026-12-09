@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { componentExplorer } from "./component_explorer_fixture.js";
+import { layer, layersTree, openLayer } from "./layers_actions.js";
 import {
   chooseViewport,
   openInspectFold,
@@ -32,10 +33,10 @@ test("Used by links select a real screen instance and clear stale selection on n
       '.mbk-canvas-frame[data-selected] iframe[data-workspace-frame="mobile"]',
     ),
   ).toHaveCount(1);
-  const components = await openInspectFold(page, "components");
+  // The Layers tree marks the instance's row.
   await expect(
-    components.locator('[aria-pressed="true"][data-instance-key]'),
-  ).toHaveCount(1);
+    layersTree(page).getByRole("treeitem", { selected: true }),
+  ).toHaveAccessibleName(/^Action · /u);
 });
 
 test("nested selection and frame Escape preserve focus and consumer markup", async ({
@@ -50,11 +51,13 @@ test("nested selection and frame Escape preserve focus and consumer markup", asy
   await expect(highlight).toBeEnabled();
   const frame = page.frameLocator('[data-workspace-frame="desktop"]');
   const html = await frame.locator("body").innerHTML();
-  const components = await openInspectFold(page, "components");
-  await page.getByText("1 nested instance", { exact: true }).click();
-  // Opening a nested list selects its first instance, as a click does.
+  // The Pane's slot holds the Action in two places; its first row selects
+  // the first copy.
+  await openPanelTab(page, "Inspect");
+  await openLayer(page, "Pane · pane");
+  await layer(page, "Action · action").first().click();
   await expect(
-    components.locator('[aria-pressed="true"][data-instance-key]'),
+    layersTree(page).getByRole("treeitem", { selected: true }),
   ).toHaveCount(1);
   await expect(page.getByRole("img", { name: / selected, / })).toHaveCount(1);
   // Escape in the frame ends Highlight components and returns focus to the

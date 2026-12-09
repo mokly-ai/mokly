@@ -20,6 +20,10 @@
 
 import type { ReactNode, Ref } from "react";
 
+import {
+  ELEMENT_DETAILS_LINES,
+  type ElementDetailsStatus,
+} from "../element-details/element-details.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
 import { InspectHint, InspectSection } from "../inspect-panel/inspect-panel.js";
 import { PropSlots } from "../props-panel/props-panel.js";
@@ -39,6 +43,7 @@ import {
   type SelectionSize,
 } from "./selection-parts.js";
 
+export type { ElementDetailsStatus } from "../element-details/element-details.js";
 export { BoxModel, boxModelWords, type BoxModelSizes } from "./box-model.js";
 export type {
   ElementHolder,
@@ -79,18 +84,6 @@ export interface SelectedFrame {
 /** What the canvas holds selected, if anything. */
 export type InspectSelectionState =
   { kind: "none" } | SelectedElement | SelectedFrame | SelectedInstance;
-
-/**
- * Why the element details of the frame that Inspect lists are not ready:
- * they load, or the frame has none.
- */
-export type ElementDetailsStatus = "loading" | "unavailable";
-
-/** The note of each status of the listed frame's element details. */
-const ELEMENT_DETAILS_LINES = {
-  loading: "Loading element details…",
-  unavailable: "Element details aren’t available for this frame.",
-} as const satisfies Record<ElementDetailsStatus, string>;
 
 /**
  * The note that a state shows for the element details: the loading note in

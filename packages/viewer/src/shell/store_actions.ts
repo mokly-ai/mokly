@@ -24,7 +24,9 @@ import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
+import { inspectSplitActions } from "./store_inspect_split.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
+import { forget, persist } from "./store_storage.js";
 
 const widthStorageKey = "mokly:navigation-width:v1";
 
@@ -66,6 +68,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     sections: input.sections,
     state: input.state,
     ...input.navigation,
+    ...inspectSplitActions(input),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(
@@ -281,20 +284,4 @@ function copyText(text: string): void {
   area.select();
   document.execCommand("copy");
   area.remove();
-}
-
-function persist(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-function forget(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    return;
-  }
 }

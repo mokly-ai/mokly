@@ -44,12 +44,17 @@ A Markdown document's Browse tab holds its head alone.
 
 Inspect lists these parts from the top:
 
-- Selection: the element or the frame that you selected on the canvas. While
+- Layers: the components, elements and slots of one frame's page, nested as
+  they nest on the page. It lists the frame that holds your selection, else
+  the first frame on the canvas. Its head names that frame and counts the
+  component instances and the components of its view. Drag the separator
+  below Layers to share the height between Layers and the parts below it;
+  your split stays when you come back. On a narrow screen, Layers fills the
+  top of the Inspect sheet.
+- Selection: the component, the element or the frame that you selected. While
   the details of a frame's elements load, it reads `Loading element details…`.
-- Props, Usage and Components, folded until you open them. Usage lists where
-  a component is used and the screens that its change affects. Components
-  lists the component instances of a frame; a composed component names it
-  Nested components.
+- Props and Usage, folded until you open them. Usage lists where a component
+  is used and the screens that its change affects.
 
 Catalogue-wide usage is explicitly unavailable until the background check has
 finished; it is never shown as zero consumers.
@@ -60,8 +65,8 @@ While Inspect is the selected tab, click a frame to select the innermost
 component under the pointer. The canvas outlines it with handles and tags for
 its component and its size. Selection then lists the props and slots that it
 received, its size and box model, and its component's source file, and its
-component chip opens the component's page. Selecting an instance under
-Components does the same.
+component chip opens the component's page. A press on the component's row in
+Layers selects it in the same way.
 
 Click again inside the selected component to select the element under the
 pointer, such as a heading or a link. While an element is selected, a click
@@ -98,6 +103,28 @@ selects nothing and opens the link in a new browser tab. A click selects
 nothing while the Browse tab or Changes is the selected tab. Your selection
 stays while you look at another tab, and Inspect shows it again when you
 return.
+
+## Select in Layers
+
+Layers opens with the rows down to the outermost components open. A component
+row names its component and its instance, such as `Action · primary`, and an
+element row names the element's tag and first class, as its tag on the canvas
+does. A slot row names the slot and the entry or component that fills it.
+
+Press a component row or an element row to select its component or element.
+The frame's page scrolls to it, and Selection shows it. A press on a slot row
+opens or closes it. Every selection, on the canvas or in Layers, opens its
+path and its own row in Layers and scrolls that row into view. While the
+pointer rests on a component row or an element row, the canvas outlines its
+component or element. Layers takes one Tab stop: Up and Down move between the
+rows, Right opens a row, Left closes it or moves to its parent, and Enter
+acts as a press. Until a frame's element details are ready, and on a frame
+without them, Layers lists component rows only.
+
+While Highlight components is on, selecting a nested component in Inspect
+focuses the highlight on that component and the other components inside the
+same component, and dims the rest. Opening or closing a row in Layers selects
+nothing, so it leaves the highlight as it is.
 
 ## Stylesheet evidence
 

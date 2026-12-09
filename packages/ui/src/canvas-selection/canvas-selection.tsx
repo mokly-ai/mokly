@@ -27,18 +27,11 @@ import { selectionPlace, type CanvasSelectionBox } from "./selection-box.js";
 
 export { CanvasHoverOutline } from "./canvas-hover-outline.js";
 export type { CanvasSelectionBox } from "./selection-box.js";
-
-/**
- * The boxes of a drawn selection's marks that show, in CSS pixels from the
- * viewport: its outline, its handles, and its tags, for a host that places
- * the selection in view. A tag that the canvas hides gives no box.
- */
-export function canvasSelectionBoxes(selection: Element): DOMRect[] {
-  return [selection, ...selection.querySelectorAll("*")].flatMap((part) => {
-    const box = part.getBoundingClientRect();
-    return box.width > 0 || box.height > 0 ? [box] : [];
-  });
-}
+export {
+  canvasSelectionBoxes,
+  canvasSelectionMarkAreas,
+  canvasSelectionNameTag,
+} from "./selection-readers.js";
 
 /**
  * The handles of each kind: an instance's or an element's corners and sides,

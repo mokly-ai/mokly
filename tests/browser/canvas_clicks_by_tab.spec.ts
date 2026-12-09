@@ -5,9 +5,10 @@
  * modified or a middle click on a marked link opens a new tab in both tabs;
  * in the Browse tab a highlight only draws, so a link inside a highlighted
  * component follows, and a highlight label takes the clicks over it, selects
- * its component, and selects Inspect; and on a variant set the Browse tab
- * selects a frame, which Escape and the empty canvas clear, after an Escape
- * that ends the highlight.
+ * its component, and selects Inspect, where the selection's name tag takes
+ * the label's place and the Inspect tab takes the label's focus; and on a
+ * variant set the Browse tab selects a frame, which Escape and the empty
+ * canvas clear, after an Escape that ends the highlight.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -126,7 +127,7 @@ test("in the Browse tab Highlight components only draws, so a link inside a high
   await expect(page).toHaveURL(DETAILS);
 });
 
-test("in the Browse tab a highlight label takes the clicks over it, also over a page link, and selects its component and Inspect, where Escape moves focus from the label to the Inspect tab", async ({
+test("in the Browse tab a highlight label takes the clicks over it, also over a page link, and selects its component and Inspect, whose name tag takes the label's place, so focus moves to the Inspect tab", async ({
   page,
 }) => {
   await openWelcome(page);
@@ -150,9 +151,15 @@ test("in the Browse tab a highlight label takes the clicks over it, also over a 
   await expect(inspect).toHaveAttribute("aria-selected", "true");
   await expect(selected(page, "Toolbar")).toBeVisible();
   await expect(page).toHaveURL(WELCOME);
-  // The pressed label keeps focus. An Escape ends the highlight, and the
+  // The Toolbar's name tag takes the place of the pressed label, so focus
+  // moves to the tab that the press selected.
+  await expect(label).toHaveCount(0);
+  await expect(inspect).toBeFocused();
+  // An Escape while another label has focus ends the highlight, and that
   // label goes with it, so focus moves to the tab that shows.
-  await expect(label).toBeFocused();
+  await page
+    .getByRole("button", { name: "Action · details", exact: true })
+    .focus();
   await page.keyboard.press("Escape");
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
   await expect(inspect).toBeFocused();

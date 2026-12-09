@@ -16,10 +16,14 @@ import { elementName } from "../shell/frame_element_targets.js";
 import { frameHighlightMask } from "../shell/frame_inspection_mask.js";
 import type { ShellFrameRegistry } from "../shell/frame_registry.js";
 import { useShellRoot } from "../shell/root_context.js";
+import { useDrawnSelection } from "../shell/use_label_measures.js";
 
 import { inspectionLabelPosition } from "./inspection_label_position.js";
 
-/** Present element measurements with the existing masks and labels. */
+/**
+ * Present element measurements with the existing masks and labels. The masks
+ * leave the canvas selection's marks clear of their scrim.
+ */
 export function ViewerElementHighlight({
   frames,
   onError,
@@ -31,7 +35,14 @@ export function ViewerElementHighlight({
   onUnavailable(): void;
   registry: ShellFrameRegistry;
 }) {
-  const root = useShellRoot()?.element;
+  const shell = useShellRoot();
+  const root = shell?.element;
+  // The canvas selection does not render this layer, so the layer reads the
+  // selection again after each change of the shell's page.
+  const { marks } = useDrawnSelection({
+    selection: shell?.elements.selection,
+    watch: true,
+  });
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const owner = useRef({});
   const [, setCycle] = useState(0);
@@ -112,7 +123,7 @@ export function ViewerElementHighlight({
               text: elementName(map, boundary.element),
             });
         }
-        const mask = frameHighlightMask(session, boxes, origin);
+        const mask = frameHighlightMask(session, boxes, origin, marks);
         return mask ? [mask] : [];
       })
     : [];

@@ -1,7 +1,7 @@
 /**
  * The right panel of a screen's or a component's workspace. The Browse tab
  * holds the entry's head, its variants, and the Frames filter, and Inspect
- * the canvas selection, Props, Usage and Components; a removed screen's
+ * the Layers tree, the canvas selection, Props, and Usage; a removed screen's
  * previous version has no Inspect. The entry has Changes while the Changes
  * filter lists it or its workspace offers its compare modes, as a variant set
  * does while a shown row compares, in a catalogue with comparison data; the
@@ -20,7 +20,6 @@ import type { InspectSelectionState } from "@mokly/ui/inspect-selection";
 
 import type { GeneratedComponentView } from "../components/views.js";
 
-import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { Catalogue } from "./catalogue.js";
 import { ChangesTab } from "./changes_tab.js";
 import { useCompareModes } from "./compare_modes.js";
@@ -46,7 +45,7 @@ import type { WorkspaceComparison } from "./workspace_comparison.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { WorkspaceEvidence } from "./workspace_evidence.js";
 import { WorkspaceInspect, workspaceInspectable } from "./workspace_inspect.js";
-import { WorkspaceInstances } from "./workspace_instances.js";
+import type { WorkspaceLayersInput } from "./workspace_layers.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
 import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
 
@@ -73,15 +72,11 @@ export interface WorkspacePanelInput {
   eligible: boolean;
   frames: FramesSectionModel;
   highlight: FramesHighlightControl;
-  instances: {
-    /** The frame whose instances the Components section lists. */
-    frame: CanvasFramePlan | undefined;
-    focus(key: string): void;
-    select(key: string): void;
-    selectedKey: string | undefined;
-    /** The view of the frame whose instances the section lists. */
-    view: GeneratedComponentView | undefined;
-  };
+  /**
+   * Inspect's Layers tree, with the view of the frame that it lists, which
+   * Props reads.
+   */
+  layers: WorkspaceLayersInput & { view: GeneratedComponentView | undefined };
   onFrames(name: FramesToggleName, checked: boolean): void;
   previousPath: string | undefined;
   propsFocus: RetryFocus;
@@ -148,11 +143,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
     status: input.status,
   });
   const component = data.entry.kind === "component";
-  const view = input.instances.view;
-  const roots = view?.usage?.instances.filter(
-    (instance) => instance.owner.kind === "entry",
-  ).length;
-  const composed = Boolean(view?.usage?.instances.length);
   return (
     <EntryRightPanel
       browse={
@@ -207,24 +197,7 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
         workspaceInspectable(data) ? (
           <WorkspaceInspect
             model={{
-              ...(component && !composed
-                ? {}
-                : {
-                    components: {
-                      body: (
-                        <WorkspaceInstances
-                          data={data}
-                          onFocus={input.instances.focus}
-                          onSelect={input.instances.select}
-                          selectedKey={input.instances.selectedKey}
-                          view={view}
-                        />
-                      ),
-                      count: roots || undefined,
-                      title: component ? "Nested components" : "Components",
-                    },
-                  }),
-              frame: input.instances.frame,
+              layers: input.layers,
               onSelectHolder: input.selectHolder,
               props: {
                 body: (
@@ -237,7 +210,9 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                     delivery={input.delivery}
                     focus={input.propsFocus}
                     target={input.target}
-                    unavailable={!component && view?.usage === undefined}
+                    unavailable={
+                      !component && input.layers.view?.usage === undefined
+                    }
                   />
                 ),
                 count: propsFieldCount(input.target),

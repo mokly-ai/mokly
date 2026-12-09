@@ -151,7 +151,7 @@ export function registerComponentDesignInspection() {
               "desktop",
             ),
           );
-          const layers = page.locator(".cv-layers-head");
+          const layers = page.locator(".mbk-layers-head");
           await expect(
             layers.getByText(
               "No registered components are used in this view.",

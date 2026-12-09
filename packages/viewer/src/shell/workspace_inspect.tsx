@@ -1,17 +1,18 @@
 /**
- * Inspect for a screen's or a component's workspace, in the section order of
- * the inspector design: Selection, and the folded Props, Usage and
- * Components; a composed component names the last Nested components, and a
- * leaf has none. A removed screen's previous version has no current
- * bindings, props or usage, so it has no Inspect; a removed variant of a set
- * keeps its saved props and its own lists. A request to show the selection
- * scrolls Inspect to its Selection section, and only Inspect: the shell
- * around it and the host's page stay in place. A request that arrives while
- * another tab shows, such as a frame chosen in the Browse tab's Variants,
- * waits until Inspect shows, so the shown tab keeps its place. Selection
- * takes the element-details line of the frame that Inspect lists from the
- * rule of the Layers head, so it says that element details load, or that a
- * selected instance's frame has none, below its head.
+ * Inspect for a screen's or a component's workspace, in the order of the
+ * inspector design: the Layers tree at the top, and under its separator the
+ * details, which scroll apart from it: Selection, and the folded Props and
+ * Usage. A removed screen's previous version has no current bindings, props
+ * or usage, so it has no Inspect; a removed variant of a set keeps its saved
+ * props and its own lists. A request to show the selection scrolls the
+ * details to their Selection section, and only the details: the tree, the
+ * shell around it, and the host's page stay in place. A request that arrives
+ * while another tab shows, such as a frame chosen in the Browse tab's
+ * Variants, waits until Inspect shows, so the shown tab keeps its place. The
+ * Layers model of the frame that Inspect lists gives the tree's head and
+ * Selection one element-details line, so Selection says that element details
+ * load, or that a selected instance's frame has none, below its head
+ * whenever the head says so.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -21,11 +22,15 @@ import {
   InspectSelection,
   type InspectSelectionState,
 } from "@mokly/ui/inspect-selection";
+import { InspectSplit } from "@mokly/ui/layers-tree";
 
-import type { CanvasFramePlan } from "./canvas_frames.js";
-import { useElementDetailsLine } from "./element_details_line.js";
 import { scrollToStartWithin } from "./scroll_within.js";
+import { useFrameLayers } from "./use_frame_layers.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import {
+  WorkspaceLayers,
+  type WorkspaceLayersInput,
+} from "./workspace_layers.js";
 
 /** A folded section's content and its count, where one is known. */
 export interface InspectFoldModel {
@@ -35,13 +40,8 @@ export interface InspectFoldModel {
 
 /** What the workspace's Inspect shows. */
 export interface WorkspaceInspectModel {
-  /** The Components section, or none for a leaf component. */
-  components?: (InspectFoldModel & { title: string }) | undefined;
-  /**
-   * The frame that Inspect lists: the frame that holds the selection, else
-   * the first frame that the canvas draws.
-   */
-  frame: CanvasFramePlan | undefined;
+  /** The Layers tree of the frame that Inspect lists. */
+  layers: WorkspaceLayersInput;
   /** Select the holding component of a selected element, from its chip. */
   onSelectHolder?: (() => void) | undefined;
   props: InspectFoldModel;
@@ -63,8 +63,8 @@ export function workspaceInspectable(data: WorkspaceData): boolean {
 
 export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
-  const { reveal, shown } = model;
-  const elementDetails = useElementDetailsLine(model.frame);
+  const { layers, reveal, shown } = model;
+  const tree = useFrameLayers(layers.frame, layers.titles);
   // The last request that scrolled Selection. A hidden Selection has no
   // box, so a request waits while Inspect hides.
   const revealed = useRef(0);
@@ -75,28 +75,21 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
     scrollToStartWithin(section);
   }, [reveal, shown]);
   return (
-    <InspectPanel>
-      <InspectSelection
-        elementDetails={elementDetails}
-        onSelectHolder={model.onSelectHolder}
-        sectionRef={selection}
-        selection={model.selection}
-      />
-      <InspectFold count={model.props.count} name="props" title="Props">
-        {model.props.body}
-      </InspectFold>
-      <InspectFold count={model.usage.count} name="usage" title="Usage">
-        {model.usage.body}
-      </InspectFold>
-      {model.components ? (
-        <InspectFold
-          count={model.components.count}
-          name="components"
-          title={model.components.title}
-        >
-          {model.components.body}
+    <InspectSplit layers={<WorkspaceLayers input={layers} model={tree} />}>
+      <InspectPanel>
+        <InspectSelection
+          elementDetails={tree.head.elementDetails}
+          onSelectHolder={model.onSelectHolder}
+          sectionRef={selection}
+          selection={model.selection}
+        />
+        <InspectFold count={model.props.count} name="props" title="Props">
+          {model.props.body}
         </InspectFold>
-      ) : null}
-    </InspectPanel>
+        <InspectFold count={model.usage.count} name="usage" title="Usage">
+          {model.usage.body}
+        </InspectFold>
+      </InspectPanel>
+    </InspectSplit>
   );
 }

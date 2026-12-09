@@ -7,9 +7,12 @@
  * click the outline moves to what the next click selects. A hover exit ends
  * the outline, and so does a `geometry` event of its frame: the page can move
  * under the resting pointer, and the frame names what lies under it again
- * only at the next hover. One measurement runs at a time, and a box applies
- * only while its target is the newest and its session keeps the revision
- * that asked. The pointer's moves over one target measure nothing again.
+ * only at the next hover. A Layers row under the pointer takes the place of
+ * the frame's hover, and a `geometry` event of its frame measures it again,
+ * because the row still names the same layer. One measurement runs at a
+ * time, and a box applies only while its target is the newest and its
+ * session keeps the revision that asked. The pointer's moves over one target
+ * measure nothing again.
  */
 
 import type { Box, FrameEvent } from "@mokly/frame";
@@ -87,10 +90,13 @@ export class CanvasHoverReader {
   update(inputs: CanvasHoverInputs | undefined = this.inputs): void {
     this.inputs = inputs;
     const { hover } = this;
+    // The pointer on a Layers row stands in the panel, away from every frame.
     const next =
-      this.connected && hover && inputs
-        ? this.targets.find(hover, inputs)
-        : undefined;
+      this.connected && inputs?.row
+        ? this.targets.findRow(inputs.row, inputs)
+        : this.connected && hover && inputs
+          ? this.targets.find(hover, inputs)
+          : undefined;
     const measured = this.measured;
     if (
       next === measured ||
@@ -113,9 +119,16 @@ export class CanvasHoverReader {
       if (exit && this.hover && !own) return;
       this.hover = { ...event, session, revision: session.usageRevision };
       this.update();
-    } else if (event.type === "geometry" && own) {
+    } else if (event.type === "geometry") {
+      const row =
+        this.inputs?.row !== undefined &&
+        this.measured?.hover.session === session;
+      if (!own && !row) return;
       // The page can move under the resting pointer.
-      this.hover = undefined;
+      if (own) this.hover = undefined;
+      // A row stays under the pointer and names the same layer, so its
+      // outline measures the moved box.
+      if (row) this.measured = undefined;
       this.update();
     }
   }

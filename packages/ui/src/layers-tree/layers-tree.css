@@ -1,0 +1,291 @@
+/* The Layers tree at the top of Inspect: a head with the label, the frame's
+   label, and its lines, then the rows in a region of their own that scrolls
+   both ways. Each level indents 12px from an 8px root inset and draws one
+   faint 1px guide for each ancestor level, as the catalogue tree draws its
+   guides. A row never wraps and never ends in an ellipsis, and its hover
+   and selected fills span the region's whole scroll width. The separator's
+   grip lies on the tree's lower hairline. Inspect's split sets the tree
+   above the details, which scroll apart from it. */
+.mbk-layers {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-bottom: 1px solid var(--cv-border);
+  color: var(--cv-text);
+  font-family: var(--cv-sans);
+}
+
+.mbk-layers-head {
+  flex: none;
+  padding: 12px 14px 8px;
+}
+
+.mbk-layers-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mbk-layers-frame {
+  color: var(--cv-text-muted);
+  font: 400 11.5px/1 var(--cv-mono);
+}
+
+.mbk-layers-line {
+  margin: 4px 0 0;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* The rows scroll apart from the head, down and sideways. The region is the
+   rows' offset parent, from which the tree scrolls a row into view. The
+   list takes the width of its widest row, and at least the region's, so
+   every row's fill spans the whole scroll width. */
+.mbk-layers-scroll {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  padding-bottom: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chrome-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.mbk-layers-rows {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: its indent and the width of its guides come from its depth; the
+   guides are a 1px line at the centre of each ancestor level's disclosure,
+   from a gradient that repeats every 12px from the root inset. */
+.mbk-layer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding-right: 14px;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 6px,
+    var(--mbk-guide) 6px 7px,
+    transparent 7px 12px
+  );
+  background-position: 8px 0;
+  background-repeat: no-repeat;
+  color: var(--cv-text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mbk-layer[role="treeitem"] {
+  cursor: default;
+  user-select: none;
+}
+
+.mbk-layer-disclosure {
+  display: inline-flex;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--cv-text-muted);
+}
+
+.mbk-layer[role="treeitem"] .mbk-layer-disclosure[data-layer-disclosure] {
+  cursor: pointer;
+}
+
+.mbk-layer-disclosure[data-layer-disclosure="closed"] > svg {
+  transform: rotate(-90deg);
+}
+
+.mbk-layer > svg {
+  flex: none;
+  color: var(--cv-text-muted);
+}
+
+/* A component reads as a component chip reads: its glyph in signal text and
+   its title in the panel's face. An element and a slot read in mono, as the
+   selection's name tag reads an element. */
+.mbk-layer[data-layer-kind="component"] > svg {
+  color: var(--cv-signal-deep);
+}
+
+.mbk-layer[data-layer-kind="component"] > .mbk-layer-name {
+  color: var(--cv-text);
+  font-weight: 560;
+}
+
+.mbk-layer:is([data-layer-kind="element"], [data-layer-kind="slot"])
+  > .mbk-layer-name {
+  font-family: var(--cv-mono);
+  font-size: 11.5px;
+}
+
+.mbk-layer-detail {
+  color: var(--cv-text-muted);
+}
+
+:is(a, [role="treeitem"]).mbk-layer:hover,
+.mbk-layer[data-layer-hovered] {
+  background-color: var(--chrome-hover);
+}
+
+/* The selected row: a static depiction opens it in view in the tree's
+   region, with a row of its path above it, where the browser supports the
+   initial scroll target; a script scrolls it into view itself. */
+.mbk-layer[data-layer-marked] {
+  background-color: var(--cv-signal-soft);
+  color: var(--cv-text);
+  scroll-initial-target: nearest;
+  scroll-margin-block: 24px;
+}
+
+.mbk-layer[data-layer-marked] > .mbk-layer-name {
+  color: var(--cv-text);
+  font-weight: 600;
+}
+
+.mbk-layer[data-layer-marked] > svg {
+  color: var(--cv-signal-deep);
+}
+
+/* A focused row draws the inset glow, which the scrolling region cannot
+   cut. Forced colours drop the glow, so there a row takes the system
+   outline inside its box. */
+.mbk-layer:focus-visible {
+  outline: none;
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+@media (forced-colors: active) {
+  .mbk-layer:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* The separator: a 9px band across the tree's lower hairline whose grip,
+   at rest, takes the control edge, which keeps 3:1 on the panel's surface.
+   The grip turns accent while the separator is hovered, focused, or
+   dragged, as the catalogue's separator does. A picture of the separator
+   in a static depiction acts on nothing, so it keeps its resting look and
+   the default pointer. */
+.mbk-layers-separator {
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  left: 0;
+  z-index: 1;
+  height: 9px;
+  outline: none;
+  touch-action: none;
+}
+
+.mbk-layers-separator[role="separator"] {
+  cursor: row-resize;
+}
+
+.mbk-layers-separator::after {
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--chrome-control-edge);
+  content: "";
+  transition:
+    background 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.mbk-layers-separator[role="separator"]:is(
+    :hover,
+    :focus-visible,
+    [data-layers-dragging]
+  )::after {
+  background: var(--mokly-accent, var(--_mokly-private-accent-default));
+  box-shadow: 0 0 0 3px
+    var(--mokly-accent-soft, var(--_mokly-private-accent-soft-default));
+}
+
+/* A focused separator draws an accent line along the hairline in place of
+   the focus glow, as the catalogue's separator draws one along its edge. */
+.mbk-layers-separator[role="separator"]:focus-visible {
+  box-shadow: none;
+}
+
+.mbk-layers-separator[role="separator"]:focus-visible::before {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--mokly-accent, var(--_mokly-private-accent-default));
+  content: "";
+}
+
+@media (forced-colors: active) {
+  .mbk-layers-separator[role="separator"]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Inspect's split fills the panel's body: the tree takes the height of its
+   open rows, up to its share of the split, two fifths by default, and the
+   details under it scroll apart from the tree, so the body itself scrolls
+   nothing. A parent of the split, such as the panel's tab body, gives it
+   the body's height. */
+.mbk-reset:has(> .mbk-inspect-split) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.mbk-inspect-split {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mbk-inspect-split > .mbk-layers {
+  max-height: calc(var(--mbk-layers-share, 0.4) * 100%);
+}
+
+.mbk-inspect-details {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--chrome-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* Below the layout breakpoint the split stands in the phone's Inspect
+   sheet, whose grabber takes the drag: the tree takes up to two fifths of
+   the sheet's body at each sheet height, and draws no separator. */
+@media (width < 56.25rem) {
+  .mbk-inspect-split > .mbk-layers {
+    max-height: 40%;
+  }
+
+  .mbk-inspect-split .mbk-layers-separator {
+    display: none;
+  }
+}

@@ -5,12 +5,18 @@
  * an inspection's claim, a host's element pick, the selection, the shown
  * tab, and the layout. The frame's usage is read once for each change of the
  * session, because the guard of `frame_instances.ts` checks the whole usage,
- * and the pointer's moves over one target find the same target.
+ * and the pointer's moves over one target find the same target. A Layers row
+ * under the pointer gives its target by the row rule of `canvas_hover.ts`,
+ * from the same evidence of its frame.
  */
 
 import type { CatalogueUsage } from "@mokly/model";
 
-import { canvasHoverTarget, type CanvasHoverTarget } from "./canvas_hover.js";
+import {
+  canvasHoverTarget,
+  rowHoverTarget,
+  type CanvasHoverTarget,
+} from "./canvas_hover.js";
 import type { HoverEvidence } from "./canvas_hover_box.js";
 import type { CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
@@ -37,6 +43,11 @@ export interface CanvasHoverInputs {
   wide: boolean;
   /** The title of each component, by its path. */
   titles: ReadonlyMap<string, string>;
+  /**
+   * What a press of the Layers row under the pointer selects, while the
+   * pointer rests on a component row or an element row.
+   */
+  row?: CanvasHoverTarget | undefined;
 }
 
 /** A frame's `hover` event, with its session and the usage revision at it. */
@@ -123,6 +134,44 @@ export class CanvasHoverTargets {
     const next = target ? { hover, target, evidence } : undefined;
     this.found = { from, target: next };
     return next;
+  }
+
+  /**
+   * The target of the Layers row under the pointer, if the outline shows
+   * one. A row is no event of its frame, so its hover names no key, and the
+   * measurement of an instance reads the frame's boundary list.
+   */
+  findRow(
+    row: CanvasHoverTarget,
+    inputs: CanvasHoverInputs,
+  ): FoundHoverTarget | undefined {
+    const session = inputs.sessions.get(row.frame);
+    if (
+      !session ||
+      session.controller.signal.aborted ||
+      !this.registry.values().includes(session)
+    )
+      return undefined;
+    const evidence = this.evidenceOf(session);
+    const target =
+      evidence.ready &&
+      rowHoverTarget({
+        row,
+        selected: inputs.selected,
+        map: evidence.checked?.map,
+        mode: inputs.mode,
+        wide: inputs.wide,
+        claim: this.registry.inspection.getSnapshot().active?.kind,
+      });
+    if (!target) return undefined;
+    const hover: CanvasHover = {
+      type: "hover",
+      key: null,
+      boxes: [],
+      revision: session.usageRevision,
+      session,
+    };
+    return { hover, target, evidence };
   }
 
   /** The usage and the checked map of a session, read once for each change. */

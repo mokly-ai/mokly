@@ -52,26 +52,30 @@ which a use case draws as two pairs of radio buttons, one viewport and one
 scheme; and
 `inspector/box-model`, the selected instance's padding on each side around
 its content size inside the border and the padding; and
-`inspector/layers-tree`, the Layers tree of one frame's page: its head with
-the label `Layers`, the frame's label, and the count line, or the line of a
-view whose usage waits or cannot be inspected, and the line of a frame
-without element details, or the polite status of a frame whose element
-details load; then one row for each element, component, and slot
-under an open row, in a region of its own that scrolls both ways, each row
-indented 12px for each level from an 8px root inset with one faint guide for
-each ancestor level, a name that never wraps, and a hover or selected fill
-across the region's whole scroll width; and under the tree the separator, a
-picture of its grip, which a phone's panel sheet does not draw, and where the
-reader dragged it, the tree takes up to that share of the panel's height.
+`inspector/layers-tree`, the shipped `@mokly/ui` Layers tree of one frame's
+page, drawn as a static depiction: its head with the label `Layers`, the
+frame's label, and the count line, or the line of a view whose usage waits or
+cannot be inspected, and the line of a frame without element details, or the
+polite status of a frame whose element details load; then one row for each
+element, component, and slot under an open row, in a region of its own that
+scrolls both ways, each row indented 12px for each level from an 8px root
+inset with one faint guide for each ancestor level, a name that never wraps,
+and a hover or selected fill across the region's whole scroll width; and
+under the tree the separator, a picture of its grip in the control edge,
+which a phone's panel sheet does not draw. The part wraps the tree in the
+tree's part of the mockups' own split of Inspect: where the reader dragged
+the separator, the tree takes up to that share of the panel's height.
 One prop holds the tree's state, as the shipped instance tree's usage does:
 waiting or unavailable with nothing to count, or listed, with the rows and
 the counts of the same tree: element rows, or component rows alone while the
-frame's element details load or where it gives none. With nothing selected,
-the head holds the label of each frame that the compact frame picker offers,
-also in a desktop render, which turns compact below the shell's breakpoint:
-the wide canvas names the first one, the first shown frame, and in the
-compact form the frame's own picker rule shows the picked frame's label with
-the frame. The
+frame's element details load or where it gives none. The view turns that
+state into the package tree's head and rows. With nothing selected, the head
+holds the label of each frame that the compact frame picker offers, also in a
+desktop render, which turns compact below the shell's breakpoint: the wide
+canvas names the first one, the first shown frame, and in the compact form
+the frame's own picker rule shows the picked frame's label with the frame.
+The part draws these labels itself, because the shipped head names one
+frame. The
 `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
 their sample root the Canvas palette scope that a Canvas artboard's root
 carries. A static artboard runs no script, so each control links to the
@@ -121,8 +125,8 @@ open, so the paths down to the outermost components show, every other row
 stands closed, and a selection opens each row on its path and its own row,
 whatever its kind. A frame without element details, or whose element details
 load, lists its component rows alone. `../canvas/parts/element_details.tsx`
-holds the two lines that say why, which the Layers head and the Selection
-section share. A static artboard opens the panel, or Inspect's details,
+holds the two lines that say why, which the Selection section shows; the
+shipped Layers head draws the same lines from the package. A static artboard opens the panel, or Inspect's details,
 scrolled to the section that its state is about, the selection or an
 unfolded section, and the tree's region scrolled to the selected row. The
 Canvas family shows each component as the example defines it:
