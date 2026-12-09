@@ -66,8 +66,12 @@ token is final, because only the token's owner can renew it.
 - `ahead_by` sends `GET /repos/{owner}/{repo}/compare/{base}...{head}?per_page=1`
   and gives GitHub's `ahead_by` count.
 
-Both reads escape every byte of a branch name other than an ASCII letter or
-digit.
+Every read that puts a branch name in a URL, these two and
+`Repositories::branch`, refuses an empty name before it calls GitHub and
+escapes every byte of the name other than an ASCII letter or digit.
+`Repositories::branch` answers `Error::NotFound` for the names `.` and `..`
+before it calls GitHub, because URL resolution reads them as dot segments of
+another path and no Git branch has them.
 
 `UserTokens::scoped` sends `POST /applications/{client_id}/token/scoped` with
 the member's user token, the installation account as `target_id`, the one
@@ -160,7 +164,7 @@ records over loopback HTTP.
 
 ### Key Code
 
-- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401, and the user-token request path, where a 401 is final. `user_exchange` gives a user-token answer with its status unclassified, so that the create can read the body of a 422.
+- [client.rs](./src/client.rs) — `GitHub` and `OAuthSettings`, the composed adapter and the authenticated request path that retries once with a fresh installation token after a 401, and the user-token request path, where a 401 is final. `user_exchange` gives a user-token answer with its status unclassified, so that the create can read the body of a 422. `branch_name` and `branch_segment` give the escaped branch name of each branch read, with its refusals.
 - [checks.rs](./src/checks.rs) — the `GitHub` implementation of `Checks`: the App-filtered recovery list of a head's Mokly runs and the check mutations.
 - [repositories.rs](./src/repositories.rs), [pull_requests.rs](./src/pull_requests.rs) and [identity.rs](./src/identity.rs) — the `GitHub` implementations of `Repositories`, `PullRequests`, `UserPullRequests` and `Identities`; `identity.rs` decodes the user grant of the code exchange, and `pull_requests.rs` reads GitHub's 422 to a create into a `CreateRefusal`.
 - [user_tokens.rs](./src/user_tokens.rs) — the `GitHub` implementation of `UserTokens`: the App's scoped-token and revoke calls with Basic client credentials, and the map of their answers to the typed outcomes.
