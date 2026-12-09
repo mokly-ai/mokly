@@ -3,12 +3,12 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a new problem that the finding check of review item 1902 found.
-- **Location:** `docs/protocol/cloud/agent-sessions.md:69-70` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the agent-runner crates that `Cargo.toml:40-42` pins; `crates/mkc-billing/src/agent_usage/request_body.rs:239-259` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
+- **Location:** `docs/protocol/cloud/agent-sessions.md:69-70` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the agent-runner crates that `Cargo.toml:40-42` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
 - **Reason:** No turn runs yet, and the setting of Claude's tools belongs to the start of turns, not to the hold of Mokly credits whose review found it.
 
 - **Terms:**
   - **Turn on Mokly credits:** a turn whose model requests Mokly's own Anthropic key pays for, through the model gateway that the API serves.
-  - **Start hook:** the call of the model gateway before it forwards a request. On Mokly credits it refuses a request whose cost the body does not bound (`docs/protocol/cloud/agent-credit-holds.md`, "Refusals").
+  - **Start hook:** the call of the model gateway before it forwards a request. On Mokly credits it holds the request's largest cost, and it refuses a request that starts paid work at the provider, such as one with a tool that the provider runs (`docs/protocol/cloud/agent-credit-holds.md`, "Refusals").
   - **Turn command:** the runner protocol message that starts a turn. Its `AgentChoice` already carries the agent's model, effort and fast mode.
   - **Sandbox template:** the E2B template of branch sandboxes, which installs `claude` and the runner of `mokly connect`. No code builds it yet.
 - **Background:**
@@ -29,7 +29,7 @@
   - A change of the rule so that sessions keep web tools, because it changes a requirement of `agent-sessions.md`, which Cal decides; the item builds the rule as it stands.
 - **Wider fix:** A. The runner then owns the tools of each agent program, so each backend states its tools in one place.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/pdf-reads-end-mokly-credit-sessions.md`: the same cause, a request that the start hook refuses on Mokly credits. A here and D there use the same agent-runner option, and C here and F there use the same managed settings file.
+- **Related:** `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option A here moves the agent-runner pin, and that item's option C moves the pins and the doc links together.
 - **Recommendation:** A. It keeps the rule in the turn command, where Mokly already sets the agent's model and effort, and no file in the sandbox can undo it.
 - **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and two pin moves.
 - **Done when:** Claude starts in every turn with no web tools, and the status line of `docs/protocol/cloud/agent-sessions.md` no longer names this item.

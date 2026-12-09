@@ -51,20 +51,36 @@ fn a_model_with_no_known_price_costs_the_highest_price() {
 }
 
 #[test]
-fn an_input_that_the_body_does_not_hold_has_no_largest_cost() {
+fn an_input_whose_tokens_the_body_does_not_bound_holds_the_whole_context() {
+    for messages in [
+        r#"[{"role":"user","content":[{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0="}}]}]"#,
+        r#"[{"role":"user","content":[{"type":"document","source":{"type":"url","url":"https://example.com/a.pdf"}}]}]"#,
+        r#"[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":[{"type":"document","source":{"type":"file","file_id":"file_1"}}]}]}]"#,
+        r#"[{"role":"assistant","content":[{"type":"compaction","encrypted_content":"c3VtbWFyeQ=="}]}]"#,
+        r#"[{"role":"user","content":[{"type":"web_fetch_tool_result","tool_use_id":"s","content":{"type":"web_fetch_result","url":"https://example.com/a.pdf","content":{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0="}}}}]}]"#,
+        r#"[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0="}}}]}]"#,
+    ] {
+        let body =
+            format!(r#"{{"model":"claude-sonnet-5-5","max_tokens":10,"messages":{messages}}}"#);
+        // 1 000 000 tokens of context × 400 000 plus 10 × 1 000 000.
+        assert_eq!(
+            largest_request_cost(body.as_bytes()),
+            Ok(400_010_000_000),
+            "{messages}"
+        );
+    }
+    let unknown_model = r#"{"model":"claude-unknown-9","max_tokens":10,"messages":[{"role":"user","content":[{"type":"document","source":{"type":"url","url":"https://example.com/a.pdf"}}]}]}"#;
+    // The largest context at the highest prices: 1 000 000 × 2 000 000 plus
+    // 10 × 5 000 000.
+    assert_eq!(
+        largest_request_cost(unknown_model.as_bytes()),
+        Ok(2_000_050_000_000)
+    );
+}
+
+#[test]
+fn paid_work_at_the_provider_has_no_largest_cost() {
     let cases = [
-        (
-            r#""messages":[{"role":"user","content":[{"type":"document","source":{"type":"base64","media_type":"application/pdf","data":"JVBERi0="}}]}]"#,
-            UnboundedRequest::Document,
-        ),
-        (
-            r#""messages":[{"role":"user","content":[{"type":"document","source":{"type":"url","url":"https://example.com/a.pdf"}}]}]"#,
-            UnboundedRequest::Document,
-        ),
-        (
-            r#""messages":[{"role":"user","content":[{"type":"tool_result","tool_use_id":"t","content":[{"type":"document","source":{"type":"file","file_id":"file_1"}}]}]}]"#,
-            UnboundedRequest::Document,
-        ),
         (
             r#""messages":[],"tools":[{"type":"web_search_20250305","name":"web_search"}]"#,
             UnboundedRequest::ProviderTool,
@@ -80,6 +96,10 @@ fn an_input_that_the_body_does_not_hold_has_no_largest_cost() {
         (
             r#""messages":[{"role":"user","content":[{"type":"container_upload","file_id":"file_1"}]}]"#,
             UnboundedRequest::Container,
+        ),
+        (
+            r#""messages":[],"context_management":{"edits":[{"type":"clear_tool_uses_20250919"},{"type":"compact_20260112"}]}"#,
+            UnboundedRequest::Compaction,
         ),
     ];
     for (fields, expected) in cases {

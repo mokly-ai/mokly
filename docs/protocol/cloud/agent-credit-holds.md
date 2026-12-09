@@ -1,6 +1,6 @@
 # Agent Credit Holds
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent.
+Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent. The follow-up items [Credit changes let held answers pass the credits](../../../plans/follow-ups/running-holds-leave-their-credits.md) and [A workspace delete drops its running holds](../../../plans/follow-ups/workspace-delete-drops-running-holds.md) decide how the bound holds when the credits change or the workspace is deleted while requests run.
 
 Mokly holds the largest cost of each model request of a turn on Mokly credits
 before the [model gateway](./model-gateway.md) forwards it. This page owns
@@ -31,6 +31,17 @@ page owns the gateway's calls at the start and the end of each request.
   each request adds a fixed number of tokens for the prompts that the
   provider adds. Reason: each token of text takes at least one byte, and the
   provider gives one image at most a fixed number of tokens.
+- The input is at most the context of the body's model. When the body holds
+  an input whose tokens it does not bound, such as a PDF, a document from a
+  URL or a file, or content of a type that the gateway does not know, the
+  input is the whole context of the model. A model with no known context
+  takes the largest context of the Claude models. Reason: the provider
+  refuses an input larger than the context.
+- Decision: a hold of the whole context for an input that the body does not
+  bound, rather than a refusal, because a session whose conversation holds a
+  PDF then goes on, and the context bounds its cost. The cost of the
+  decision: while such a request runs, the payer's other requests wait more
+  often.
 - On Team, a hold takes the workspace's Mokly credits and overage room. On
   Free, it takes the payer's trial credit, in each Free workspace of the
   payer.
@@ -56,15 +67,18 @@ page owns the gateway's calls at the start and the end of each request.
   request as a request that must wait. The agent sends it
   again later, and the turn goes on. Decision: the request waits, rather than
   the turn stopping, because a held credit comes back when its request ends.
-- On Mokly credits, the gateway refuses a request whose cost its body does not
-  bound: a PDF, a document from a URL or a file, a tool that the provider
-  runs, an MCP server that the provider calls, a container, and a body that is
-  not a readable Claude message request. A personal or a workspace login
-  serves such a request, so a session whose conversation contains such an
-  input, such as a PDF that the agent read, can go on with one. Decision: a
-  refusal, rather than a hold of the model's whole context, because the
-  provider adds input or fees that no hold bounds, and a whole context costs
-  more than a trial credit.
+- On Mokly credits, the gateway refuses a request that starts paid work at
+  the provider: a tool that the provider runs, an MCP server that the
+  provider calls, a container or a file for one, and a context edit that
+  makes the provider run a pass of its own, such as a compaction. Reason: the
+  provider adds input or fees after it reads the body, so no hold bounds them.
+- It also refuses a body above 32 MiB, which the provider does not take
+  either, and a body that is not a readable Claude message request. A body
+  with a top-level field or a message field that the gateway does not know
+  is not readable. Reason: such a field can change what the provider bills,
+  for example a conversation that the provider keeps, or a second model that
+  answers the same request.
+- A personal or a workspace login serves each refused request.
 
 ## The End Of A Hold
 

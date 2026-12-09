@@ -1,8 +1,15 @@
-//! Claude list prices per million tokens, and the choice of the prices of
-//! one answer.
+//! Claude list prices per million tokens, the choice of the prices of one
+//! answer, and the largest context of each model.
 //!
 //! [Provider list prices](https://platform.claude.com/docs/en/about-claude/pricing)
-//! as of 2026-12-04.
+//! as of 2026-12-04, and the context windows of the provider's
+//! [models overview](https://platform.claude.com/docs/en/about-claude/models/overview)
+//! as of 2026-12-09.
+
+/// The context of the current Claude models, in tokens.
+const LONG_CONTEXT: u64 = 1_000_000;
+/// The context of Claude Opus 4.5 and Claude Haiku 4.5, in tokens.
+const SHORT_CONTEXT: u64 = 200_000;
 
 /// List price per million tokens in millicents. For each token this is
 /// numerically equal to the price in nanocents.
@@ -65,6 +72,9 @@ struct ModelPrice {
     prefix: &'static str,
     standard: TokenPrices,
     fast: Option<TokenPrices>,
+    /// The largest input of one request in tokens. The provider refuses a
+    /// larger input.
+    context: u64,
 }
 
 impl ModelPrice {
@@ -73,14 +83,21 @@ impl ModelPrice {
             prefix,
             standard,
             fast: None,
+            context: LONG_CONTEXT,
         }
     }
 
     const fn with_fast(prefix: &'static str, standard: TokenPrices) -> Self {
         Self {
-            prefix,
-            standard,
             fast: Some(standard.double()),
+            ..Self::standard(prefix, standard)
+        }
+    }
+
+    const fn short_context(self) -> Self {
+        Self {
+            context: SHORT_CONTEXT,
+            ..self
         }
     }
 }
@@ -109,12 +126,12 @@ const PRICES: &[ModelPrice] = &[
     ModelPrice::standard("claude-opus-4-8", OPUS_5),
     ModelPrice::standard("claude-opus-4-7", OPUS_5),
     ModelPrice::standard("claude-opus-4-6", OPUS_5),
-    ModelPrice::standard("claude-opus-4-5", OPUS_5),
+    ModelPrice::standard("claude-opus-4-5", OPUS_5).short_context(),
     ModelPrice::standard("claude-sonnet-5-5", SONNET_5_5),
     ModelPrice::standard("claude-sonnet-5", SONNET_5),
     ModelPrice::standard("claude-sonnet-4-6", SONNET_4_6),
     ModelPrice::standard("claude-haiku-5-5", HAIKU_5_5),
-    ModelPrice::standard("claude-haiku-4-5", HAIKU_4_5),
+    ModelPrice::standard("claude-haiku-4-5", HAIKU_4_5).short_context(),
 ];
 
 /// The prices of an answer of `model` with `prompt_tokens` tokens of prompt,
@@ -132,6 +149,20 @@ pub(super) fn token_prices(model: Option<&str>, fast: bool, prompt_tokens: u128)
             .unwrap_or_else(highest_fast),
         (None, false) => highest_standard(),
     }
+}
+
+/// The largest input of one request of `model` in tokens. A model with no
+/// known context gets the largest context of the Claude models.
+pub(super) fn largest_context(model: &str) -> u64 {
+    model_price(model).map_or_else(
+        || {
+            PRICES
+                .iter()
+                .map(|price| price.context)
+                .fold(SHORT_CONTEXT, u64::max)
+        },
+        |price| price.context,
+    )
 }
 
 /// A cost with the price of US-only inference, 1.1 times, rounded up to a

@@ -31,9 +31,14 @@ transaction prunes the workspace's holds that expired a day before.
 message request: the list price of its model for `max_tokens` of output and
 for its input at the highest input price, where the body's bytes, without the
 whitespace between its JSON values and the inline data of images, bound the
-input. It counts as it parses, so its memory depends on the nesting depth of
-the body, not on its size. It refuses a body whose cost the body does not
-bound, such as a PDF or a tool that the provider runs. `charge_model_usage` charges one answer on Mokly
+input, and the model's context caps it. An input whose tokens the body does
+not bound, such as a PDF or a block type that the reader does not name, makes
+the input the whole context. It refuses a body above `LARGEST_BODY_BYTES`,
+32 MiB, a body with a top-level field or a message field that the reader does
+not name, and a request that starts paid work at the provider, such as a tool
+that the provider runs. It counts as it parses and keeps no list, so one read
+keeps the nesting depth of the body and one copy of its longest string with
+an escape, at most about twice the 32 MiB limit. `charge_model_usage` charges one answer on Mokly
 credits and takes an entry ID and occurrence time; a repeated entry ID charges
 nothing again. A sandbox charge takes an interval ID and its inclusive start and
 exclusive end. It splits the elapsed time at pool resets. Run each charge, and
@@ -142,7 +147,7 @@ queries they call are tested in `mkc-store-pg`.
 
 - [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, hold its largest cost with `hold_mokly_credits`, and charge each answer on Mokly credits with `charge_model_usage`.
 - [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`. [price_table.rs](./src/agent_usage/price_table.rs) holds the prices of each model, and [pricing.rs](./src/agent_usage/pricing.rs) prices one answer.
-- [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the counting body reader of [request_body.rs](./src/agent_usage/request_body.rs) and its visitors in [request_body_read.rs](./src/agent_usage/request_body_read.rs). [tests/request_body_memory.rs](./tests/request_body_memory.rs) checks that the read allocates nothing for each block.
+- [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the counting body reader of [request_body.rs](./src/agent_usage/request_body.rs), its blocks in [request_body_blocks.rs](./src/agent_usage/request_body_blocks.rs), its tools and context edits in [request_body_tools.rs](./src/agent_usage/request_body_tools.rs), and its visitors in [request_body_read.rs](./src/agent_usage/request_body_read.rs). [tests/request_body_memory.rs](./tests/request_body_memory.rs) checks that the read allocates nothing for each message, block or tool.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.

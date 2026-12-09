@@ -117,8 +117,8 @@ the start hook reads the largest cost from the body with
 `largest_request_cost` on the blocking pool, then holds it for the turn's
 payer with `Entitlements::hold_mokly_credits` in one transaction. Spent
 credits refuse the request with `request_refused`, other holds that leave no
-credit refuse it with `request_busy`, which Claude retries, and a body whose
-cost it does not bound refuses it with `request_refused` and logs the warning
+credit refuse it with `request_busy`, which Claude retries, and a body that
+`largest_request_cost` refuses gets `request_refused` and logs the warning
 `mokly credits request refused` with only the cause. Every other request of
 such a turn, its token counts and its Git requests included, takes no hold,
 and the start hook refuses it while the credits are spent. A store failure

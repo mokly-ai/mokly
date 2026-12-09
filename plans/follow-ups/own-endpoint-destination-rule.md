@@ -35,6 +35,8 @@
 - **Left out:** DNS resolution at save time, because the destination can change before a request uses it. An egress proxy, because E is better on every point and the gateway turns proxies off. An allowlist of provider hosts, because an own endpoint is any service that serves the Anthropic Messages API.
 - **Wider fix:** E. It holds for every spelling, also a public name that resolves to loopback or to the metadata server, while C and D must know a list of names.
 - **Previous examples:** None of the defect found. `docs/protocol/cloud/catalogue-hosting.md:49-53` treats names under `localhost` as local, which is B's reading. `crates/mkc-config/src/settings.rs:218` treats only the exact name as local, which is A's reading.
-- **Related:** `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: its option B changes the same agent-runner file, `crates/runner-sidecar/src/gateway.rs`, and moves the same pin. One agent-runner change and one pin move can serve both.
+- **Related:**
+  - `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md`: its option B changes the same agent-runner file, `crates/runner-sidecar/src/gateway.rs`, and moves the same pin. One agent-runner change and one pin move can serve both.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option E here moves the agent-runner pin, and that item's option C moves the pins and every doc link in one step.
 - **Recommendation:** D. It refuses at save time every name that is never a public endpoint, and E stays the wider fix, because only E stops a public name that resolves to a local address.
 - **Action:** ask the user, because the recommended option adds a rejection that the save route does not make today.

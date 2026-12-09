@@ -1,8 +1,10 @@
 //! The visitors that count a request body as `serde_json` reads it.
 //!
 //! Each visitor folds the values of a list into one total and drops each
-//! value at once, and each type name is compared with no copy. So the memory
-//! of a read depends on the nesting depth of the body, not on its size.
+//! value at once, so no list grows with the body. `serde_json` decodes a
+//! string or a key with an escape into one scratch buffer, and keeps one byte
+//! for each level of a value that it skips, so a read also keeps a copy of
+//! the longest such string and a byte for each level of nesting.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -10,7 +12,8 @@ use std::marker::PhantomData;
 use serde::Deserialize;
 use serde::de::{Deserializer, Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
-use super::request_body::{Block, Scan};
+use super::request_body::Scan;
+use super::request_body_blocks::Block;
 
 /// A value of a list that the reader counts.
 pub(super) trait Counted {
@@ -78,7 +81,8 @@ impl<'de, T: Deserialize<'de>> Visitor<'de> for AnyVisitor<T> {
 }
 
 /// A content value: text and an empty value count nothing, a list counts its
-/// blocks, and an object, such as an error result, counts nothing.
+/// blocks, and an object, such as the result of a tool that the provider
+/// runs, is an input whose tokens the body does not bound.
 pub(super) struct ContentVisitor;
 
 impl<'de> Visitor<'de> for ContentVisitor {
@@ -102,17 +106,18 @@ impl<'de> Visitor<'de> for ContentVisitor {
 
     fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Scan, A::Error> {
         while entries.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-        Ok(Scan::default())
+        Ok(Scan::unbounded_input())
     }
 }
 
-/// A type name that the reader compares with no copy.
+/// A type name that the reader compares with no copy, unless the name has an
+/// escape.
 pub(super) trait Tag: Sized {
     /// The kind that the name gives.
     fn from_tag(tag: &str) -> Self;
 }
 
-/// Read a type name as its kind, with no copy of the name.
+/// Read a type name as its kind, with no copy of a name that has no escape.
 pub(super) fn tag<'de, D: Deserializer<'de>, K: Tag>(deserializer: D) -> Result<K, D::Error> {
     deserializer.deserialize_str(TagVisitor(PhantomData))
 }

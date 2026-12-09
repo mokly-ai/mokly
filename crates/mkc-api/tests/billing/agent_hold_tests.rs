@@ -19,9 +19,13 @@ use super::agent_usage_support::{Ledger, model, time, verified_policy};
 /// A new account's trial credit, 5 US dollars, in nanocents.
 const TRIAL: i64 = 500_000_000_000;
 /// The largest cost of each request of these tests, 3 US dollars.
-const LARGEST: i64 = 300_000_000_000;
+pub(super) const LARGEST: i64 = 300_000_000_000;
 
-fn request(organization: OrganizationId, payer: UserId, at: DateTime<Utc>) -> CreditHoldRequest {
+pub(super) fn request(
+    organization: OrganizationId,
+    payer: UserId,
+    at: DateTime<Utc>,
+) -> CreditHoldRequest {
     CreditHoldRequest {
         request_id: Uuid::now_v7(),
         turn_id: Uuid::now_v7(),
@@ -40,7 +44,11 @@ fn costing(dollars: i64, organization: OrganizationId, payer: UserId) -> CreditH
     }
 }
 
-fn hold(db: &Ledger, policy: &DatabaseEntitlements, request: &CreditHoldRequest) -> CreditHold {
+pub(super) fn hold(
+    db: &Ledger,
+    policy: &DatabaseEntitlements,
+    request: &CreditHoldRequest,
+) -> CreditHold {
     db.transaction(|queries| policy.hold_mokly_credits(queries, request).unwrap())
 }
 

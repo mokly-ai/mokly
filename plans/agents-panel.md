@@ -3495,10 +3495,33 @@ the design notes are in `.context/m46/`.
   whose conversation contains such an input, such as a PDF that Claude's Read
   tool sent, can go on with a personal or a workspace login. Review 1902
   found that cost, and `plans/follow-ups/pdf-reads-end-mokly-credit-sessions.md`
-  asks Cal whether a hold of the model's whole context replaces the refusal
-  before Mokly credits are turned on. Left out: a hold of the model's whole
+  asked Cal whether a hold of the model's whole context replaces the refusal
+  before Mokly credits are turned on; the next call replaced this one and
+  deleted that item. Left out: a hold of the model's whole
   context, because its size is not known for every model, and a hold of 1
   million tokens would take a whole trial credit for one request.
+- Replaced on 2026-12-09 (reviews 1902 and 1905, option H of each check):
+  the input of the largest cost is at most the context of the body's model,
+  from the provider's models overview of 2026-12-09 (1 million tokens, and
+  200,000 for Claude Opus 4.5 and Claude Haiku 4.5; the largest context for
+  an unknown model). An input whose tokens the body does not bound, a PDF, a
+  document from a URL or a file, a block type that the reader does not name
+  or a content object, makes the input the whole context, in place of 403.
+  The start hook still refuses a request that starts paid work at the
+  provider (a provider tool, an MCP server, a container, a
+  `container_upload`, and a context edit other than the two clearing edits),
+  a body above 32 MiB, and a body with a top-level field or a message field
+  that the reader does not name. Reason: the provider refuses an input above
+  the context, so the context bounds the tokens of every input, and a session
+  with a PDF in its conversation goes on; the old reasons fail, because the
+  context of each model is now known, and a body of about 1 MB already held
+  more than a whole context. An unknown top-level field, such as `thread` or
+  `fallbacks`, can make the provider bill a history that the body does not
+  hold or a second model, so it refuses; three recorded runs of Claude Code
+  2.1.318 send no field that the reader does not name. The decision of the
+  rule in the review's round 2 was a design call, not a question, because the
+  decision test of the shared skills at `47be22c` names an agent's design
+  call on the branch no user choice.
 - Spent credits refuse each request of the turn with 403
   `request_refused`, and the API stops the turn (Milestone 11). When the
   payer's other holds leave no credit, the request gets 429
@@ -3534,6 +3557,54 @@ the design notes are in `.context/m46/`.
   cost passes the credits runs, the payer's other requests wait.
 - The reader of the body counts as it parses and keeps no list of blocks, so
   its memory depends on the nesting depth of the body (review 1901).
+- Replaced on 2026-12-09 (review 1906, option F of its check): one read keeps
+  the nesting depth of the body and one copy of its longest string or key
+  with an escape, which `serde_json` decodes, and the start hook refuses a
+  body above 32 MiB before it reads it, so one read takes at most about twice
+  32 MiB. Reason: the old bound left out the copy and the stack of skipped
+  values; the provider takes no body above 32 MB, so the limit refuses no
+  request that it takes. A byte scanner, the check's wider fix, is not
+  planned: with the limit, a read takes less than the body buffer of up to
+  100 MB that the gateway already keeps.
+- `mkc-billing` takes `stats_alloc` as a test dependency for the heap test of
+  the reader. The record:
+  - **Dependency:** `stats_alloc` 0.1.10, a crate, as a dev-dependency.
+  - **Need:** a count of the bytes that one read allocates. The standard
+    library has no such count, and `mkc-mokly-contract` already uses this
+    crate for the same test.
+  - **Candidates:** none, because the dependency is already in the lock.
+  - **Signals:** last release and last commit 2022-03-30, one owner, about
+    22.7 million downloads and 179 dependents, not archived, no RustSec
+    advisory. The stronger reason for a crate with no release in two years:
+    its job is small and stable (it wraps the system allocator and counts),
+    the workspace already uses it the same way, and it is only in test
+    builds.
+  - **Brings:** none. `crate-growth.sh` of the shared skills at `47be22c`
+    counts no change in the build graph of any crate of the workspace, 0 of
+    51, because a dev-dependency is in no build graph.
+  - **Artifact needs:** none.
+  - **Licence:** MIT, as its manifest declares; it is in test builds only, so
+    no notice is needed.
+  - **Consumers inherit:** none.
+- The request hooks of agent-runner pull request #29 add `uuid` to
+  `runner-sidecar`. The record:
+  - **Dependency:** `uuid` 1.29.3, a crate, with no default features and
+    `v4`.
+  - **Need:** a random ID for each request of the gateway. The standard
+    library has no UUID, and 16 crates of the Mokly workspace already use
+    `uuid` at the same version.
+  - **Candidates:** none, because the dependency is already in the Mokly
+    lock at the same version.
+  - **Signals:** maintained by the `uuid-rs` organisation; the version is the
+    one that the Mokly workspace already locks.
+  - **Brings:** `crate-growth.sh` at `47be22c`: in agent-runner, the build
+    graph of `runner-sidecar` grows from 163 to 164 packages, `uuid` 1.29.3,
+    and the other 10 crates are unchanged; in Mokly, the pin move changes no
+    build graph, 0 of 51 crates, because `mkc-api` already builds `uuid`.
+    No native library.
+  - **Artifact needs:** none.
+  - **Licence:** Apache-2.0 or MIT, already in the build.
+  - **Consumers inherit:** none.
 - A hold stops counting 2 hours after its request starts. Its row stays one
   more day, so that a late record still finds its payer, and each new hold of
   the workspace prunes the older rows. Reason: 2 hours covers the longest
@@ -4946,10 +5017,13 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `read-cleanup-guard-has-no-probe-case.md`,
   `billing-test-reads-built-by-hand.md` and
   `read-billing-comment-omits-agent-pool.md`.
-- From the review of Milestone 46: `pdf-reads-end-mokly-credit-sessions.md`
-  (1902), which must land before Mokly credits are turned on, and
-  `claude-web-tools-stay-on-in-turns.md`, a problem outside its scope. The
-  wider fix C of 1903 stays in `agent-runner-doc-links-at-older-pin.md`.
+- From the review of Milestone 46: `running-holds-leave-their-credits.md`
+  (1907) and `workspace-delete-drops-running-holds.md` (1911), two security
+  items that wait for Cal and must land before Mokly credits are turned on;
+  `charge-keeps-its-own-credit-sources.md`, the split wider fix C of 1909;
+  and two problems outside its scope, `claude-web-tools-stay-on-in-turns.md`
+  and `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays
+  in `agent-runner-doc-links-at-older-pin.md`.
 
 ## Post-merge follow-up (non-blocking)
 

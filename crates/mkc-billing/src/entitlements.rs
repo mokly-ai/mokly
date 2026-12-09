@@ -197,16 +197,12 @@ impl Entitlements for DatabaseEntitlements {
     ) -> Result<bool> {
         let overage = self.current_overage();
         let snapshot = PoolSnapshot::read(queries, organization, at, overage.as_ref())?;
-        Ok(match snapshot.plan {
-            Plan::Free => {
-                trial_left(
-                    queries
-                        .trial_credit_spent(user)
-                        .context("read agent trial credit")?,
-                ) > 0
-            }
-            Plan::Team => snapshot.credits_available(),
-        })
+        let left = snapshot.mokly_credits_left(|| {
+            queries
+                .trial_credit_spent(user)
+                .context("read agent trial credit")
+        })?;
+        Ok(left > 0)
     }
 
     fn hold_mokly_credits(

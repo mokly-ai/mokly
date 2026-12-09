@@ -1,31 +1,29 @@
 //! Read the price inputs of a Claude Messages request from its JSON body.
 //!
-//! The reader counts as it parses. It keeps no text of the body and no list
-//! of its blocks, so its memory depends only on the nesting depth of the
-//! body. It counts the images and the bytes of their inline data, and it
-//! keeps the first input that the body does not hold, such as a PDF, a tool
-//! that the provider runs, an MCP server or a container.
+//! The reader counts as it parses and keeps no list of messages, blocks or
+//! tools. Its memory is the nesting depth of the body and one copy of the
+//! longest string or key with an escape, which `serde_json` decodes, so the
+//! size limit of the body bounds it.
+//!
+//! The reader names each top-level field and each message field that it
+//! takes, and a body with any other is unreadable, because such a field can
+//! change what the provider bills. It counts the images and the bytes of
+//! their inline data, marks an input whose tokens the body does not bound,
+//! such as a PDF or a block type that it does not name, and keeps the first
+//! input that starts paid work at the provider.
 
 use serde::Deserialize;
 use serde::de::{Deserializer, IgnoredAny};
 
-use super::request_body_read::{
-    AnyVisitor, ContentVisitor, Counted, SumVisitor, Tag, TextLength, tag,
-};
+use super::request_body_blocks::Content;
+use super::request_body_read::{Counted, SumVisitor};
+use super::request_body_tools::{ContextManagement, Servers, Tools};
 use super::request_cost::UnboundedRequest;
 
-/// The provider's tool types that the client runs. The provider adds a fixed
-/// prompt for each one, and every other input of such a tool is in the body.
-const CLIENT_TOOL_TYPES: [&str; 5] = [
-    "bash_",
-    "text_editor_",
-    "computer_",
-    "memory_",
-    "tool_search_tool_",
-];
-
-/// The fields of a request that set its largest cost.
+/// The fields of a request. Each field that the reader skips changes no
+/// price input and starts no paid work.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct MessagesRequest {
     pub(super) model: String,
     pub(super) max_tokens: u64,
@@ -42,11 +40,33 @@ pub(super) struct MessagesRequest {
     mcp_servers: Option<Servers>,
     #[serde(default)]
     container: Option<IgnoredAny>,
+    #[serde(default)]
+    context_management: Option<ContextManagement>,
+    #[serde(default, rename = "metadata")]
+    _metadata: Option<IgnoredAny>,
+    #[serde(default, rename = "stream")]
+    _stream: Option<IgnoredAny>,
+    #[serde(default, rename = "thinking")]
+    _thinking: Option<IgnoredAny>,
+    #[serde(default, rename = "output_config")]
+    _output_config: Option<IgnoredAny>,
+    #[serde(default, rename = "tool_choice")]
+    _tool_choice: Option<IgnoredAny>,
+    #[serde(default, rename = "cache_control")]
+    _cache_control: Option<IgnoredAny>,
+    #[serde(default, rename = "stop_sequences")]
+    _stop_sequences: Option<IgnoredAny>,
+    #[serde(default, rename = "temperature")]
+    _temperature: Option<IgnoredAny>,
+    #[serde(default, rename = "top_p")]
+    _top_p: Option<IgnoredAny>,
+    #[serde(default, rename = "top_k")]
+    _top_k: Option<IgnoredAny>,
 }
 
 impl MessagesRequest {
-    /// The content of the request, or the first input that the body does not
-    /// hold.
+    /// The content of the request, or the first input that starts paid work
+    /// at the provider.
     pub(super) fn scan(&self) -> Result<Scan, UnboundedRequest> {
         if self.mcp_servers.as_ref().is_some_and(|servers| servers.0) {
             return Err(UnboundedRequest::McpServer);
@@ -57,35 +77,66 @@ impl MessagesRequest {
         if self.tools.as_ref().is_some_and(|tools| tools.0) {
             return Err(UnboundedRequest::ProviderTool);
         }
+        if self
+            .context_management
+            .as_ref()
+            .is_some_and(ContextManagement::runs_a_pass)
+        {
+            return Err(UnboundedRequest::Compaction);
+        }
         let mut scan = self.system.map_or_else(Scan::default, |system| system.0);
         scan.add(self.messages.0);
-        scan.unbounded.map_or(Ok(scan), Err)
+        scan.refusal.map_or(Ok(scan), Err)
     }
 }
 
-/// The images of a request, the bytes of their inline data, and the first
-/// input that the body does not hold.
+/// The images of a request, the bytes of their inline data, whether an input
+/// has tokens that the body does not bound, and the first input that starts
+/// paid work.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Scan {
     /// Image blocks, whatever their source.
     pub(super) images: u64,
     /// Bytes of the inline data of those images, in the body.
     pub(super) image_data_bytes: u64,
-    /// The first input that the body does not hold.
-    unbounded: Option<UnboundedRequest>,
+    /// Whether an input has tokens that the body does not bound, such as a
+    /// PDF, a document from a URL or a file, or a block that the reader does
+    /// not name.
+    pub(super) unbounded_input: bool,
+    /// The first input that starts paid work at the provider.
+    refusal: Option<UnboundedRequest>,
 }
 
 impl Scan {
-    /// Add `other` to this total. The first unbounded input stays.
+    /// Add `other` to this total. The first refusal stays.
     pub(super) fn add(&mut self, other: Self) {
         self.images = self.images.saturating_add(other.images);
         self.image_data_bytes = self.image_data_bytes.saturating_add(other.image_data_bytes);
-        self.unbounded = self.unbounded.or(other.unbounded);
+        self.unbounded_input |= other.unbounded_input;
+        self.refusal = self.refusal.or(other.refusal);
     }
 
-    fn unbounded(cause: UnboundedRequest) -> Self {
+    /// An image with `data_bytes` of inline data.
+    pub(super) fn image(data_bytes: u64) -> Self {
         Self {
-            unbounded: Some(cause),
+            images: 1,
+            image_data_bytes: data_bytes,
+            ..Self::default()
+        }
+    }
+
+    /// An input whose tokens the body does not bound.
+    pub(super) fn unbounded_input() -> Self {
+        Self {
+            unbounded_input: true,
+            ..Self::default()
+        }
+    }
+
+    /// An input that starts paid work at the provider.
+    pub(super) fn refused(cause: UnboundedRequest) -> Self {
+        Self {
+            refusal: Some(cause),
             ..Self::default()
         }
     }
@@ -102,9 +153,18 @@ impl<'de> Deserialize<'de> for Messages {
     }
 }
 
+/// One message. A system message of the conversation can also set the
+/// effort, or clear itself at the next user message.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Message {
+    #[serde(rename = "role")]
+    _role: IgnoredAny,
     content: Content,
+    #[serde(default, rename = "output_config")]
+    _output_config: Option<IgnoredAny>,
+    #[serde(default, rename = "clear_at")]
+    _clear_at: Option<IgnoredAny>,
 }
 
 impl Counted for Message {
@@ -113,169 +173,15 @@ impl Counted for Message {
     }
 }
 
-/// A content value, counted as it is read.
-#[derive(Clone, Copy, Default)]
-struct Content(Scan);
-
-impl<'de> Deserialize<'de> for Content {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(ContentVisitor).map(Self)
-    }
-}
-
-/// One content block. Its type and its source type are read with no copy.
-#[derive(Deserialize)]
-pub(super) struct Block {
-    #[serde(rename = "type", deserialize_with = "tag")]
-    kind: BlockKind,
-    #[serde(default)]
-    source: Option<Source>,
-    #[serde(default)]
-    content: Option<Content>,
-}
-
-impl Counted for Block {
-    fn scan(&self) -> Scan {
-        match (self.kind, &self.source) {
-            (BlockKind::Image, source) => Scan {
-                images: 1,
-                image_data_bytes: source
-                    .as_ref()
-                    .filter(|source| source.kind == SourceKind::Base64)
-                    .and_then(|source| source.data)
-                    .map_or(0, |data| data.0),
-                unbounded: None,
-            },
-            (BlockKind::ContainerUpload, _) => Scan::unbounded(UnboundedRequest::Container),
-            (BlockKind::Document, Some(source)) if source.kind == SourceKind::Base64 => {
-                Scan::unbounded(UnboundedRequest::Document)
-            }
-            (_, Some(source)) => source.scan(),
-            (_, None) => self.content.map_or_else(Scan::default, |content| content.0),
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum BlockKind {
-    Image,
-    Document,
-    ContainerUpload,
-    Other,
-}
-
-impl Tag for BlockKind {
-    fn from_tag(tag: &str) -> Self {
-        match tag {
-            "image" => Self::Image,
-            "document" => Self::Document,
-            "container_upload" => Self::ContainerUpload,
-            _ => Self::Other,
-        }
-    }
-}
-
-#[derive(Deserialize)]
-struct Source {
-    #[serde(rename = "type", deserialize_with = "tag")]
-    kind: SourceKind,
-    #[serde(default)]
-    data: Option<TextLength>,
-    #[serde(default)]
-    content: Option<Content>,
-}
-
-impl Source {
-    /// Text and inline data are in the body, nested blocks are counted, and
-    /// every other source, such as a URL or a file, is not in the body.
-    fn scan(&self) -> Scan {
-        match self.kind {
-            SourceKind::Text | SourceKind::Base64 => Scan::default(),
-            SourceKind::Content => self.content.map_or_else(Scan::default, |content| content.0),
-            SourceKind::Other => Scan::unbounded(UnboundedRequest::Document),
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SourceKind {
-    Base64,
-    Text,
-    Content,
-    Other,
-}
-
-impl Tag for SourceKind {
-    fn from_tag(tag: &str) -> Self {
-        match tag {
-            "base64" => Self::Base64,
-            "text" => Self::Text,
-            "content" => Self::Content,
-            _ => Self::Other,
-        }
-    }
-}
-
-/// Whether a request names a tool that the provider runs.
-struct Tools(bool);
-
-impl<'de> Deserialize<'de> for Tools {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer
-            .deserialize_seq(AnyVisitor::<Tool>::new("a list of tools", |tool| {
-                tool.kind == ToolKind::Provider
-            }))
-            .map(Self)
-    }
-}
-
-#[derive(Deserialize)]
-struct Tool {
-    #[serde(default, rename = "type", deserialize_with = "tag")]
-    kind: ToolKind,
-}
-
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-enum ToolKind {
-    #[default]
-    Custom,
-    Client,
-    Provider,
-}
-
-impl Tag for ToolKind {
-    fn from_tag(tag: &str) -> Self {
-        if tag == "custom" {
-            Self::Custom
-        } else if CLIENT_TOOL_TYPES
-            .iter()
-            .any(|prefix| tag.starts_with(prefix))
-        {
-            Self::Client
-        } else {
-            Self::Provider
-        }
-    }
-}
-
-/// Whether a request names an MCP server.
-struct Servers(bool);
-
-impl<'de> Deserialize<'de> for Servers {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer
-            .deserialize_seq(AnyVisitor::<IgnoredAny>::new(
-                "a list of MCP servers",
-                |_| true,
-            ))
-            .map(Self)
-    }
-}
-
 /// Read the request fields of `body`, or `None` when it is no JSON object
-/// with a model, a positive `max_tokens` and a list of messages.
+/// with a model, a positive `max_tokens` and a list of messages, or when it
+/// has a field that the reader does not name.
 pub(super) fn read(body: &[u8]) -> Option<MessagesRequest> {
     serde_json::from_slice::<MessagesRequest>(body)
         .ok()
         .filter(|request| request.max_tokens > 0)
 }
+
+#[cfg(test)]
+#[path = "../_tests_/request_body_tests.rs"]
+mod tests;

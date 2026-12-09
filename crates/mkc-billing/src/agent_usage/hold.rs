@@ -17,7 +17,7 @@ use uuid::Uuid;
 use crate::entitlements::DatabaseEntitlements;
 use crate::error::{ErrorResultExt, Result};
 
-use super::pool::{PoolSnapshot, trial_left};
+use super::pool::PoolSnapshot;
 
 /// How long a hold counts when no answer ends it. It covers the longest
 /// model answer.
@@ -67,22 +67,19 @@ impl DatabaseEntitlements {
         let snapshot =
             PoolSnapshot::for_update(queries, request.organization, request.at, overage.as_ref())?;
         let trial = snapshot.plan == Plan::Free;
-        let (available, held) = if trial {
-            let spent = queries
+        let available = snapshot.mokly_credits_left(|| {
+            queries
                 .lock_trial_credit(request.payer)
-                .context("lock payer trial credit")?;
-            let held = queries
+                .context("lock payer trial credit")
+        })?;
+        let held = if trial {
+            queries
                 .agent_trial_holds(request.payer, request.at)
-                .context("sum payer trial holds")?;
-            (trial_left(spent), held)
+                .context("sum payer trial holds")?
         } else {
-            let held = queries
+            queries
                 .agent_pool_holds(request.organization, request.at)
-                .context("sum workspace pool holds")?;
-            let available = snapshot
-                .credits_left()
-                .saturating_add(snapshot.overage_room());
-            (available, held)
+                .context("sum workspace pool holds")?
         };
         if available <= 0 {
             return Ok(CreditHold::Spent);
