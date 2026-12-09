@@ -243,9 +243,9 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-8` ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint): "`build` fingerprints every inventoried source, the configuration ...")
-      and `:40-41`
-      ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:9-12` ([Fingerprinted Inputs](../../docs/protocol/mokly-export-fingerprint.md#fingerprinted-inputs): "`build` fingerprints every inventoried source, the configuration ...")
+      and `:46-47`
+      ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
       "Before walking the roots, `build` checks every ..."), which bears on G.
       The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded

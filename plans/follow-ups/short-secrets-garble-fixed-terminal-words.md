@@ -12,7 +12,7 @@
     - the warnings in `connect/origin.rs`, `connect/serve/process.rs`, `connect/serve/supervisor.rs`, `connect/serve/report.rs`, `connect/runner/supervisor.rs` and `connect/warnings.rs`, under `crates/mokly-cli/src`
     - the `agent` status line in `crates/mokly-cli/src/connect/runner/channel.rs`
   - The other call sites that option F also changes, about 49 in 14 files of `crates/mokly-cli/src`. Most are in `build_output.rs`, `publish_errors.rs`, `entry_publish.rs`, `build_changes.rs` and `serve_output.rs`.
-  - The rules: `docs/protocol/mokly-connect.md:46`, `docs/protocol/mokly-upload.md:113-118` and `docs/protocol/mokly-terminal-errors.md:112`.
+  - The rules: `docs/protocol/mokly-connect.md:46`, `docs/protocol/mokly-upload.md:113-118` and `docs/protocol/mokly-terminal-errors.md:114`.
 - **Reason:** Option F changes the output of `build`, `publish` and `serve` that `origin/main` ships, and only the user approves that. Decision 181 C does not reach that change.
 
 The letters are those of the check of finding 539. Its option D is commit `98a1b2613`, and E and F remain.
@@ -22,7 +22,7 @@ The letters are those of the check of finding 539. Its option D is commit `98a1b
   - **Fixed copy:** the words that the CLI writes for a failure, a warning or a status, such as `connect requires --endpoint or MOKLY_ENDPOINT`. They hold no input of the user.
   - **Input part:** a part of a line that comes from outside the CLI, such as a URL, a version, a path, an option that the user typed, or the `<reason>` of a system error.
 - **Background:**
-  - The protocol says that the command redacts the code and the token in every terminal line, at `docs/protocol/mokly-connect.md:46` and `docs/protocol/mokly-upload.md:113`. `docs/protocol/mokly-terminal-errors.md:112` says "Secrets are redacted before every line."
+  - The protocol says that the command redacts the code and the token in every terminal line, at `docs/protocol/mokly-connect.md:46` and `docs/protocol/mokly-upload.md:113`. `docs/protocol/mokly-terminal-errors.md:114` says "Secrets are redacted before every line."
   - On `origin/main`, `Style::failure` redacted the typed command or option of `UnknownCommand`, `UnknownOption`, `ShortFlag`, `BooleanAssignment`, `RepeatedOption` and `SeparateHyphen`. It also redacted the detail of `Failure::Syntax`, because a clap error echoes the raw input. The `detail()` text of each other variant printed without the redactor.
   - The test `short_secrets_never_change_codes_or_fixed_error_copy` in `crates/mokly-cli/src/_tests_/output_tests.rs` states that rule. It came to `main` with commit `d935e6a66`, PR #199 of 2026-10-25.
   - Commit `3e7e17ead` of the connect plan made the fixed `detail()` text pass the redactor too, with no recorded decision.

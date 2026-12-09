@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:131-195`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:37-41`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:91-107`, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:131-195`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, and their template installs the exact pinned version.
 
 - **Source:** Design.
@@ -65,10 +65,10 @@
   - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the banner prints before the `agent` lines.
   - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which is at its cap of 250 lines.
   - `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links, the same page, at its cap of 250 lines. Options A, B, D, G and H of the first add a rule for hosts to the section "Secrets" of `docs/protocol/mokly-connect.md`. Option C of the second changes the input that the same section states, and its recommended option A states a new limit on the same page.
-  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:37-41`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
-  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: the same code and a shared pin move. Its option A adds a login kind to the offer that `Program::probe` builds, in the `AgentOffer` that option A here also changes. Each needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
-  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
+  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: the same code and a shared pin move. Its option A adds a login kind to the offer that `Program::probe` builds, in the `AgentOffer` that option A here also changes. Each needs an agent-runner commit and a new pin at `Cargo.toml:37-41`, so one pin move can carry both changes.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:37-41`, so one pin move can carry both changes.
 - **Recommendation:** A. It is the choice that Cal recorded on 2026-12-03, and B rests only on a guess at the cut words.
 - **Action:** ask the user, because his answer of 2026-12-03 stops at "agent-runner should neg", and no option is clearly best until he gives the rest.
 

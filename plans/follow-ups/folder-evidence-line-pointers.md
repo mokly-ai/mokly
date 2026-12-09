@@ -48,7 +48,7 @@
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:54`, and
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:56`, and
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
@@ -239,7 +239,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 54 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 56 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to

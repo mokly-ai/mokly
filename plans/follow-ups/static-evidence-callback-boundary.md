@@ -15,8 +15,8 @@
   `crates/mokly-graph/src/document_composition.rs:18`,
   `crates/mokly-graph/src/session_lookup.rs:73`,
   `crates/mokly-graph/src/temporary.rs:135`,
-  `docs/protocol/mokly-export-fingerprint.md:44-45`
-  ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+  `docs/protocol/mokly-export-fingerprint.md:50-51`
+  ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
   "Bundled modules and PostCSS witnesses are compared ..."), and
   `docs/protocol/mokly-base-preparation.md:71-72`
   ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
@@ -180,8 +180,8 @@
     adds a gate or a test for the class, which the rules reserve for the
     user.
   - Removing the static check. It breaks the rule at
-    `docs/protocol/mokly-export-fingerprint.md:44-45`
-    ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+    `docs/protocol/mokly-export-fingerprint.md:50-51`
+    ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
     "Bundled modules and PostCSS witnesses are compared ...").
   - Delaying the Serve early renders until the capture. It breaks their start
     point in `docs/protocol/mokly-base-preparation.md`.

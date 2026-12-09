@@ -11,7 +11,7 @@
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
   - `crates/mokly-render/src/graph.rs:190` to line 206.
-  - `crates/mokly-graph/src/graph.rs:260` to line 270
+  - `crates/mokly-graph/src/graph.rs:261` to line 271
     (`Graph::prepare_generation`).
   - `crates/mokly-server/src/changes_execution.rs:141` to line 150
     (`ChangesPass::prepare`).
@@ -64,7 +64,7 @@
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:260` to line 270.
+      `crates/mokly-graph/src/graph.rs:261` to line 271.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
