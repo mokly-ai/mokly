@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same authored inputs. Its option E makes a run that finds a changed input generate again instead of failing, so it can hide a write that B here wants to catch. Land B first, or make E report each changed input.
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same test and the same `authored` set. Both items extend the failed-refresh cases.
+  - `plans/follow-ups/stale-detail-fixture-id.md`: the same `authored` set. Its options C and D build the corpus base from the example index, so the generator writes the corpus base or the base leaves the corpus. Then B here must check the cases that stay authored, not the written corpus. The change that lands second keeps the two in step. Neither item waits for the other.
 - **Recommendation:** B. One helper and no extra generation run cover every file that the private fixture directory holds.
 - **Action:** ask the user, because B is a test for a class, which the outcome rules reserve for the user.

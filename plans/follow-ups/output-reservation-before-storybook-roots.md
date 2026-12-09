@@ -105,6 +105,7 @@
     [configured-sidecar-storybook-term-unused.md](./configured-sidecar-storybook-term-unused.md):
     the same file. They cite lines of `static_runtime.rs` that move when B
     splits it. The branch that applies B updates those lines.
+  - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md): the same code. Its option D sends the `map_err` call after `protect_roots` at `crates/mokly-cli/src/static_runtime.rs:234` through one helper, `static_result`. B here removes `Transaction::protect_roots`, so that call goes. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** B. It keeps the source protection rule and the
   existing output lock, and it makes the sentence of `mokly-export.md` true.
 - **Action:** fix after merge, apply B, because it is a Medium and Rare

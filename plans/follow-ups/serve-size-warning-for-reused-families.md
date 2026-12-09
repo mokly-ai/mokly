@@ -74,8 +74,10 @@
     render's warnings to the attempt that owns this backend." The family
     encoder also sends the `detail-size` warning through it. The Serve README
     says so at `crates/mokly-server/README.md:95-96`.
-  - The `build` producer is `identity::finalize`, at
-    `crates/mokly-static/src/identity.rs:43-51`. It encodes every family in
+  - The `build` producer is `Writes::file`, at
+    `crates/mokly-static/src/detail_files.rs:186-192`, which
+    `identity::finalize` reaches through `detail_files::write`, at
+    `crates/mokly-static/src/identity.rs:36`. It encodes every family in
     each build, so `build` has no reuse gap.
   - The record has the code `detail-size`, the subject `entry "{parent path}"`
     and the message `FAMILY_SIZE_WARNING` of
@@ -187,6 +189,12 @@
     warnings of a skipped read and prints them with no read, as B here
     replays the warning of a reused record. The two B options can share one
     store of kept warnings.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+    the same class, another producer. Both items keep the `detail-size`
+    warning that `docs/protocol/mokly-catalogue-serialization.md:105-106`
+    requires. There the static writer of `build` and `publish` drops the
+    warning of a family above the 64 MiB ceiling. No code is shared, and
+    neither item waits for the other.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same function, a weak link. Its option I adds a ready record form to
     `RecentDetails::publish`, a new path that installs a family file with no

@@ -213,6 +213,7 @@
     that `vite-static-build-input-evidence.md` lacks its link to this item.
     Its fix no longer edits this item, because this item already gives the
     pointers, the links, and the split of option D that it listed.
+  - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md): the same code, a weak link. Its option D sends the plain arm at `crates/mokly-cli/src/build_changes.rs:128`, an exit of `settle_changes`, through one helper, `static_result`. B here maps a failed backstop check to the changed-input exit at line 121. The options do not conflict. Neither item waits for the other.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

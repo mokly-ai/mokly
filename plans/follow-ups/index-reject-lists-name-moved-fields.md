@@ -15,7 +15,7 @@
 - **Background:**
   - Each index record decoder refuses the fields of the other record kinds. Both index readers apply these lists, the lenient reader included.
   - The removed records use the same lists. A removed screen and a removed component read their fields with the same `screen` and `component` functions, at `records.rs:189-198`. A removed page, document and use case use the same decoders, at `records.rs:199-201`.
-  - Index 11 moved `propSchema`, `props` and `controls` to the family file. It moved a page's `documentKey` and a document's `documentKeys` to the detail files. Commit `6aae9c8bb` of 2026-12-01 made the move. It left these lists in the index 10 shape.
+  - Index 11 moved `propSchema`, `props` and `controls` to the family file. It moved a page's `documentKey` and a document's `documentKeys` to the detail files. The change that moved these fields out of the index, on 2026-12-01, left these lists in the index 10 shape.
   - The section Versions of `docs/protocol/mokly-catalogue-serialization.md`, at lines 151-154, says that a receiver's check ignores each field that its version does not define. A field that contradicts its own record's kind stays invalid.
   - The version gate already refuses an index of each earlier version. So only a hand-made index or a newer writer of index 11 can send these five names.
   - The fix round deleted the unused `CatalogueRecord` decoder, which followed these lists at the end of `records.rs`. The lines of the lists did not move. The same fix round also corrected the model README, which still placed the moved fields in the index.

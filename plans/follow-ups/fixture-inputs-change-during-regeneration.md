@@ -42,5 +42,6 @@
 - **Related:**
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same write step. Its option C rebuilds that step, and the comparison of E fits just before it.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same authored inputs. With E, a run that writes into its own inputs generates again instead of failing, so E can hide the defect that the test of that item wants to catch. Land that test first, or make E report each changed input.
+  - `plans/follow-ups/stale-detail-fixture-id.md`: the same inputs. Its option C lets the generator write the corpus base from the example index and the authored cases, so option E here must compare both inputs. Neither item waits for the other.
 - **Recommendation:** E. It covers every compared input, whatever changed it, and it adds no lock that a stopped run can leave behind.
 - **Action:** fix after merge, apply E, because the fix rule gives a rare Medium product bug fix after merge, and E is Medium effort.

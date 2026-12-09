@@ -155,6 +155,7 @@
     links, the same file. They change other functions of
     `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
     moves. Neither side waits for the other.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): the same code. Its option A stores the warning flag of each family beside the encode result in `State::Encoded` of `crates/mokly-static/src/detail_files.rs`, so that `Writes::file` also warns for a family above the ceiling. B here moves that result store to a shared helper, which must then keep the flag on both outcomes. The change that lands second keeps the warning of the first. Neither item waits for the other.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

@@ -39,5 +39,6 @@
 - **Related:**
   - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same write step and overlapping runs. Its option E compares the inputs just before this step. The cleanup of a stale staging directory in C must not remove the live staging directory of an overlapping run.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same test and the same `authored` set. Both items extend the failed-refresh cases.
+  - `plans/follow-ups/stale-detail-fixture-id.md`: the same final write step. Its option C adds one generated file, the corpus that both harnesses read, which C here must then write with the other outputs. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix that answers the root question for every failure before the renames, and the fix rule ranks it before the README note of A.
 - **Action:** fix after merge, apply C, because it rebuilds the whole write step, which is more than a review fix of the branch that found it.

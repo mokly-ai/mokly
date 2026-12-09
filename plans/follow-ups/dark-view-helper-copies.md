@@ -16,7 +16,7 @@
   - **Index view:** one item of `views` on a screen or component record of the catalogue index. Since index 11, its type `CatalogueView` holds only `viewport`, `colorScheme` and `comparison`.
 - **Background:**
   - The viewer tests build a fixture index with `indexFixture(edit)` of `catalogue_reader_fixture.ts`, which applies `edit` to a raw copy of the fixture JSON before it reads it.
-  - The fix round moved the shared `withDarkViews` into `catalogue_reader_fixture.ts`, in commit `e5fee1a3b` of 2026-12-08. It takes a list of index or detail views and returns each view followed by its dark twin. It deep-copies each twin with `structuredClone`. It gives a dark detail view its own document key, and an index view has none. Five test files use it.
+  - The fix round moved the shared `withDarkViews` into `catalogue_reader_fixture.ts` on 2026-12-08. It takes a list of index or detail views and returns each view followed by its dark twin. It deep-copies each twin with `structuredClone`. It gives a dark detail view its own document key, and an index view has none. Five test files use it.
   - Before that commit, a local copy in `detail_fence_order.test.ts` and a literal in `details_copy.test.tsx` still wrote `documentKey` on dark index views, after index 11 moved that field into the entry detail.
 - **Problem:**
   - `canvas_compact.test.ts:22-31` and `canvas_workspace_fixture.ts:14-22` hold the same function. It takes a whole index, gives each screen and component the schemes `["light", "dark"]`, and adds a dark twin after each view with a shallow spread. Its name is `withDarkViews`, the name of the shared helper, with another signature.
@@ -37,7 +37,7 @@
   - A lint against a literal dark view object. A new lint needs the user's approval, and it only detects what B removes.
   - Change nothing. It fails the goal, because the copies stay, and one copy already kept a moved field.
 - **Wider fix:** B. It is structural: one helper builds every dark twin, so a change of the view shape edits one place.
-- **Previous examples:** Commit `e5fee1a3b` of 2026-12-08: the fix round moved a local `withDark` of `detail_fence_order.test.ts` and a literal of `details_copy.test.tsx` to the shared `withDarkViews`, after both kept the moved `documentKey` on dark index views.
+- **Previous examples:** On 2026-12-08, the fix round moved a local `withDark` of `detail_fence_order.test.ts` and a literal of `details_copy.test.tsx` to the shared `withDarkViews`, after both kept the moved `documentKey` on dark index views.
 - **Related:**
   - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md): the same code. The copies here edit the index through the `edit` callback of `indexFixture`, which that item asks to check against the index 11 types at run time. B here removes the test-local view literals, the structural form of the same class inside the dark view builders. The options do not conflict, and neither item waits for the other.
 - **Recommendation:** B. It removes every copy of the twin rule at Small effort, not only the two that the review named.

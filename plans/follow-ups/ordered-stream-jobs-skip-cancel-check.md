@@ -276,6 +276,7 @@
     does not cover them. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads whose job skips this item names.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same stop. A failed read of the view pass makes `consume` return `false`. Option C there keeps the stream reading in a validation-only mode after that failure, and option C here skips the admitted jobs once `consume` returns `false`. So a branch that does one must keep the rule of the other.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: the same function, `Writes::file` of `crates/mokly-static/src/detail_files.rs`. Its option A sends the `detail-size` warning before `Writes::file` returns an encode error. C here adds a checkpoint to the same function. The options do not conflict. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

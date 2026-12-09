@@ -11,7 +11,7 @@
     with its `is_err()` assertion at lines 69-83.
   - `crates/mokly-cli/src/_tests_/static_build/support.rs:157-163`: `step`,
     which makes a step fail.
-  - `crates/mokly-cli/src/_tests_/static_build/mocks.rs:82-84`: the failure
+  - `crates/mokly-cli/src/_tests_/static_build/mocks.rs:83-85`: the failure
     of the render step.
 - **Reason:** The test is on `origin/main`, and the branch that found the gap
   did not change its file.
@@ -31,11 +31,12 @@
     and that one abandon happens.
   - The mocks make each step fail with a known error. The render step returns
     `BuildError::Viewer`, at
-    `crates/mokly-cli/src/_tests_/static_build/mocks.rs:82-84`. Each other
+    `crates/mokly-cli/src/_tests_/static_build/mocks.rs:83-85`. Each other
     step returns `mokly_static::error::Error::Invalid` with the step name as
     its `path`, at `crates/mokly-cli/src/_tests_/static_build/support.rs:157-163`.
-    `static_result` wraps that error as `BuildError::Static { source }`, at
-    `crates/mokly-cli/src/static_build.rs:222-227`.
+    `static_result` wraps that error as `BuildError::Static { source }`. Its
+    one definition is at `crates/mokly-cli/src/static_build_stage.rs:58-64`,
+    and `crates/mokly-cli/src/static_build.rs` imports it.
   - The assertion at lines 69-83 stops at `is_err()`. No assertion of the
     loop names its case, so a failure does not say which step failed.
   - The `testing` skill says: "Assert exact values and typed error variants.
@@ -89,7 +90,7 @@
 - **Wider fix:** B, a detection fix that needs the user. The rule of the
   `testing` skill already forbids the pattern, and no structural fix stops a
   new `is_err()` assertion in another file.
-- **Previous examples:** `crates/mokly-model/src/_tests_/public_reader_tests.rs:103`
+- **Previous examples:** `crates/mokly-model/src/_tests_/public_reader_tests.rs:129`
   asserts only `is_err()` for each rejected index of its case loop.
   [contract-violation-table-test.md](./contract-violation-table-test.md)
   records that class in the reader tests of `mokly-model`.
@@ -110,6 +111,17 @@
     shared wider fix, a weak link. That item records the same class in the
     reader tests of `mokly-model`. B here, a lint against assertions that
     stop at `is_err()`, also covers its mutation tables.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+    the same class in the same static build tests. There a static error
+    takes its printed code from a catch-all arm, so a wrong error, and so a
+    wrong code, passes the tests. A here pins the typed error of each
+    failing step, and that item pins the code of each static error. Neither
+    item waits for the other.
+  - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md):
+    the same code, `static_result`. Its options C and D move the one
+    definition to `crates/mokly-cli/src/build.rs`. The fix that lands
+    second updates the pointer in the Background here. Neither item waits
+    for the other.
   - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
 - **Recommendation:** A. It gives each case its typed error at the lowest
   cost. B best protects the codebase, but it adds a gate.
