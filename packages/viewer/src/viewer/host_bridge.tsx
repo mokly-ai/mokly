@@ -19,6 +19,7 @@ import type {
   MoklyViewerProps,
   PickEnd,
 } from "../host/types.js";
+import { inCompactLayout } from "../shell/canvas_layout.js";
 import {
   useOptionalShellFrameRegistry,
   useOptionalShellInspectionController,
@@ -232,6 +233,12 @@ export function ViewerHostBridge({
       cancelPick: () => {
         if (picking.active || picking.activating)
           clearInspection({ reason: "cancelled" });
+      },
+      showPanel() {
+        // The right panel and the dock's control for it show for an entry.
+        const current = latestStore.current;
+        if (inCompactLayout() && current.state.route.view.kind === "target")
+          current.setSheet("panel");
       },
     }),
     [

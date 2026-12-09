@@ -2,8 +2,9 @@
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
-behavior and delivery rules, and the [host tab](#host-tab) section below defines
-the host tab of the right panel.
+behavior and delivery rules. The [host tab](#host-tab) section below defines
+the host tab of the right panel, and [show the panel](#show-the-panel) defines
+how a host opens the panel's sheet.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -62,6 +63,7 @@ interface ViewerHostTab {
   icon: ReactNode;
   content: ReactNode;
   width?: number;
+  sheetHeight?: "compact" | "expanded";
 }
 interface ViewerSlots {
   topBarStart?: ReactNode;
@@ -82,6 +84,7 @@ interface MoklyViewerHandle {
   scrollToInstance(instance: InstanceRef): Promise<void>;
   startPick(): Promise<void>;
   cancelPick(): void;
+  showPanel(): void;
 }
 interface MoklyViewerProps {
   index: IndexSource;
@@ -131,6 +134,13 @@ has no host tab.
 - In the compact layout, the panel's sheet holds the host tab too. While the
   host tab is the current tab, the dock's control for the current tab draws
   `icon` and `label`, and it opens the sheet on the host tab.
+- `sheetHeight`, `compact` or `expanded`, is the height of the panel's sheet
+  in the compact layout while the host tab is current. The sheet takes it when it opens on the host
+  tab, when the host tab becomes current in the open sheet, and when the
+  value changes while the sheet shows the host tab. Between these, the
+  reader's drag or press on the grabber holds. Inspect and Changes keep the
+  sheet's height. When `sheetHeight` is absent, the host tab does not change
+  the sheet's height, and the sheet opens at its compact height.
 - `panelTab` names the current tab. A host that gives `panelTab` also gives
   `onPanelTabChange`, and it controls the tab: a choice of the reader in the
   strip, the sheet or the dock emits `onPanelTabChange` with the chosen tab,
@@ -151,3 +161,26 @@ the panel on it. As for `sidePanel`, the host chooses the panel's width for
 its tab, not the viewer through a fixed wider panel or a named size. One
 number keeps the host tab the same amount wider than Inspect on each side of
 the step.
+
+Decision: the sheet follows a change of `sheetHeight` down as well as up, not
+only up, so that the stage shows again once the host's content no longer
+needs the room. The reader's own height holds until the next change.
+
+## Show The Panel
+
+`showPanel()` shows the right panel on its current tab. Without a call, the
+panel's sheet stays closed until the reader opens it.
+
+- In the compact layout, while an entry shows, the call opens the panel's
+  sheet. When the catalogue's sheet is open, the panel's sheet takes its
+  place, because one sheet opens at a time.
+- The sheet opens at its compact height, or at the host tab's `sheetHeight`
+  while the host tab is current. A panel sheet that is open already keeps
+  its height.
+- In the full layout the panel shows already, and with no entry there is no
+  panel, so the call does nothing.
+
+Decision: one method that opens the sheet, not props that control whether
+the sheet is open and expanded, so that a host can show the panel after an
+action of its own, such as a start, and the viewer keeps the sheet's state
+for every tab.

@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the +, the New branch dialog, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states, also while the link of a running sandbox is offline. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the +, the New branch dialog with the sheet that opens after Create on a phone, the Agent tab with its 440px width, its sheet heights on a phone, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states, also while the link of a running sandbox is offline. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -59,7 +59,8 @@ owns what the panel shows and does.
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
 - After Create, the viewer shows the new branch, and the Agent tab shows its
-  first session.
+  first session. On a phone, the right panel's sheet then opens on the Agent
+  tab, so that the reader sees the session start.
 
 ## The Agent Tab
 
@@ -187,11 +188,21 @@ owns what the panel shows and does.
   log is a region named "Conversation" that a keyboard reader can scroll.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
-  changes the screens. Where a notice or a refusal stands under the log, it
-  opens at its expanded height. The credit line and the line for a skipped
-  login do not expand the sheet, because a line stops no message. The line
-  for a skipped login wraps where it must. While the sheet is closed on the
-  Agent tab, the compact dock names the tab.
+  changes the screens. It takes its expanded height only while a notice or a
+  refusal takes the place of the reader's own composer or stands around it:
+  the sign-in notice in the reader's own session or draft, a
+  [spent notice](./agent-usage-notices.md#the-spent-notice), the
+  [no-login notice](./agent-logins.md#login-order) and the refusal at the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two). When that
+  notice or refusal goes, the sheet takes its compact height again. The
+  reader can still drag the sheet.
+- The line "{starter} runs this session.", the sign-in notice over it in
+  another member's session, the credit line, the line for a skipped login,
+  the [Team card](./agent-sessions.md#limits) and "No sessions on this branch"
+  keep the compact height. Reason: a line stops no message of the reader, and
+  a reader who follows another member's turn needs the stage most.
+- The line for a skipped login wraps where it must. While the sheet is closed
+  on the Agent tab, the compact dock names the tab.
 - While the Agent tab is current, a click on a frame selects the element, as
   in Inspect, and the Agent tab stays current, as the
   [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules

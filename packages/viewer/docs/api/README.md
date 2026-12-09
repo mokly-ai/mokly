@@ -28,13 +28,18 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
 middle of the bar, and `topBarEnd` after the search. `changesStart` adds
 content to the right panel's Changes tab. `hostTab` takes
-`{ id, label, icon, content, width }` and adds one tab to the right panel, after
+`{ id, label, icon, content, width, sheetHeight }` and adds one tab to the right panel, after
 Inspect and Changes: its body holds `content`, and while it is the current
 tab, the compact layout's dock draws `icon` and `label`.
 While the host tab is current, the floating panel uses the optional `width` in
 CSS pixels, minus `28px` below a viewport width of `73.75rem`.
 The canvas keeps clear of the floating panel, which defaults to Inspect's
-width, and the compact layout's sheet uses its own width. Pass `panelTab` with
+width, and the compact layout's sheet uses its own width. The optional
+`sheetHeight`, `"compact"` or `"expanded"`, sets the height of the compact
+layout's panel sheet while the host tab is current: the sheet takes it when it
+opens on the tab, when the tab becomes current in it, and at each change of the
+value, and the reader's drag holds between these. Without it, the sheet opens
+at its compact height. Pass `panelTab` with
 `onPanelTabChange` to choose the shown tab, such as from a control of your
 own. A value that names no tab of the panel shows Inspect. The viewer can
 mount `content` again, for example after a screen change, so keep the tab's
@@ -45,14 +50,20 @@ state, such as a draft or the scroll position of a list, in your own app.
 
 ## `MoklyViewerHandle`
 
-| Method                          | Purpose                                                              |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `select(partial)`               | Merge a partial selection into the current state                     |
-| `highlightInstance(instance)`   | Highlight one exact instance; pass `null` to clear                   |
-| `highlightInstances(instances)` | Atomically highlight several instances; pass an empty array to clear |
-| `scrollToInstance(instance)`    | Bring an exact instance into view                                    |
-| `startPick()`                   | Start component picking after the current view is inspectable        |
-| `cancelPick()`                  | Idempotently cancel active or pending picking                        |
+| Method                          | Purpose                                                               |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `select(partial)`               | Merge a partial selection into the current state                      |
+| `highlightInstance(instance)`   | Highlight one exact instance; pass `null` to clear                    |
+| `highlightInstances(instances)` | Atomically highlight several instances; pass an empty array to clear  |
+| `scrollToInstance(instance)`    | Bring an exact instance into view                                     |
+| `startPick()`                   | Start component picking after the current view is inspectable         |
+| `cancelPick()`                  | Idempotently cancel active or pending picking                         |
+| `showPanel()`                   | Open the right panel's sheet on its current tab in the compact layout |
+
+`showPanel()` opens the panel's sheet only in the compact layout while an entry
+shows, in place of an open catalogue sheet, and at the host tab's `sheetHeight`
+while the host tab is current. In the full layout the panel shows already, so
+the call does nothing.
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The

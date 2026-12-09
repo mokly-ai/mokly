@@ -96,7 +96,7 @@ export function EntryRightPanel({
       label="Panel"
       noun="panel"
       scroll
-      sheet={usePanelSheet()}
+      sheet={usePanelSheet(tab)}
       side="right"
     >
       <PanelTabBody

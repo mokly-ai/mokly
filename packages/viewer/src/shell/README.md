@@ -481,6 +481,12 @@ While it is current, `hostTabWidth` of `host_tab.tsx` gives the layout the
 tab's `width`, where it is a positive finite number. The right panel takes
 it, 28px less below the panel step, and the canvas's end inset follows the
 panel.
+While the panel's sheet shows the host tab, `usePanelSheet` of `sheets.tsx`
+gives the sheet the tab's `sheetHeight` each time that height starts to apply
+or changes, and the reader's drag holds between these. The handle's
+`showPanel` of `viewer/host_bridge.tsx` opens the panel's sheet in the compact
+layout, which `inCompactLayout` of `canvas_layout.ts` reads, while an entry
+shows.
 The store keeps the tab with `store_panel_tab.ts`: a host that passes
 `panelTab` hears each choice of the reader and keeps the tab, and otherwise
 the store selects it and reports each change. A screen's or

@@ -117,6 +117,11 @@ frame at a time:
   control named `Close catalogue` or `Close panel`. A sheet spans the shell's
   width and opens at its compact height. Its grabber expands it, and a strip of
   the canvas stays visible above the expanded sheet.
+- An embedding host can also open the panel's sheet through
+  [`showPanel`](./mokly-viewer-api.md#show-the-panel), and its
+  [host tab](./mokly-viewer-api.md#host-tab) can name the sheet's height while
+  that tab is current. Without them, the sheet opens only through the dock or
+  the selection pill, at its compact height.
 - An entry bar over the top of the canvas names the entry: its title tag, its
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
