@@ -36,6 +36,12 @@ numbers, and each raise renames types and changes readers and docs for numbers
 that no release ships. Static output includes its matching viewer, and a new Serve
 process forces a page load.
 
+The index and entry detail fixtures, such as `docs/protocol/fixtures/catalogue.json`
+and `docs/protocol/fixtures/entry-details.json`, carry no format number in their
+names, so a raise renames none of them. Decision: names without a number,
+because each earlier raise renamed these fixtures by hand, and a reader that a
+rename missed then broke.
+
 The frame probe wire narrows this rule. In a release window, every change of
 the frame messages merges into `main` together with the change that takes the
 wire's new number. A later change of the frame messages waits for the next

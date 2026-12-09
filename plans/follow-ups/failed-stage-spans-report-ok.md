@@ -6,7 +6,7 @@
   `calummoore/smaller-json-milestone-7-family-files-jxf1`, with the
   `output.capture` span that its check found outside the scope.
 - **Location:**
-  - `crates/mokly-static/src/detail_files.rs:110-115`: the static `detail.build`
+  - `crates/mokly-static/src/detail_files.rs:111-116`: the static `detail.build`
     span, and the handling of its result after the span closes.
   - `crates/mokly-server/src/detail_encoding.rs:25`: the Serve
     `detail.build` span, which has no `err` attribute.
@@ -75,12 +75,12 @@
     successful run.
   - In `build` and `publish`, `Encodings::run` runs the shared family
     encoder inside a `detail.build` closure span, at
-    `crates/mokly-static/src/detail_files.rs:110-114`. It stores the result
-    after the span closes, at line 115. `identity::finalize` reaches this code
+    `crates/mokly-static/src/detail_files.rs:111-115`. It stores the result
+    after the span closes, at line 116. `identity::finalize` reaches this code
     through `detail_files::write`, at `crates/mokly-static/src/identity.rs:36`.
     The encoder returns `EncodeError::TooLarge`
     for a family file above 64 MiB, at
-    `crates/mokly-model/src/detail_encoding.rs:109-111`, and it can return
+    `crates/mokly-model/src/detail_encoding.rs:106-108`, and it can return
     internal errors.
   - Before commit `b513abd6d`, which writes one detail file for each family,
     the static code encoded each detail with `json(detail)`. That call could
@@ -89,7 +89,7 @@
     `#[tracing::instrument(name = "detail.build", skip_all)]` at
     `crates/mokly-server/src/detail_encoding.rs:25` has no `err`. Serve
     encodes with `FamilyOutput::Serve` and never gets `TooLarge`. It can still
-    get an internal encoder error, and line 49 returns `EncodeError::Slots`
+    get an internal encoder error, and line 42 returns `EncodeError::Slots`
     when the revision range is missing.
   - `install` in `crates/mokly-static/src/transaction.rs` moves the installed
     output to the backup inside `info_span!("output.capture").in_scope(...)`,
@@ -219,23 +219,16 @@
     `crates/mokly-server/src/detail_encoding.rs:25`, whose status the options
     here change. The counts do not depend on the status. The fixes do not
     conflict.
-  - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md):
-    the same code, the `family` call of
-    `crates/mokly-model/src/detail_encoding.rs` and its two callers. Its
-    options B to E change the `warn` argument that each caller passes to
-    `family`. The options here change how the `detail.build` span of the same
-    call reports a failure. The options do not conflict. The change that
-    lands second adapts to the first.
   - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the
     same code. Its option B moves the entry detail job of
     `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
-    span at line 110, onto a shared stream helper. Neither item waits for the
+    span at line 111, onto a shared stream helper. Neither item waits for the
     other.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
-    the same code. Its option A moves the warning flag that `Encodings::run`
+    the same code. Its option A moves the stored warning that `Encodings::run`
     sets inside the `detail.build` span, at
-    `crates/mokly-static/src/detail_files.rs:110-114`, beside the result. The
-    change that lands second keeps the other's span or flag. Neither item
+    `crates/mokly-static/src/detail_files.rs:111-115`, beside the result. The
+    change that lands second keeps the other's span or stored warning. Neither item
     waits for the other.
   - [capture-encode-span-omits-packing.md](./capture-encode-span-omits-packing.md):
     the same cause. Its span `review.capture-encode` records `ok` before the
@@ -249,7 +242,7 @@
     of the same function. The change that lands second adapts. Neither item
     waits for the other.
   - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): the
-    same code, `crates/mokly-server/src/detail_encoding.rs:47-53`, where a
+    same code, `crates/mokly-server/src/detail_encoding.rs:40-46`, where a
     missing revision range returns `EncodeError::Slots`. That failure is one
     that the Serve `detail.build` span reports as `ok`. Neither item waits for
     the other.

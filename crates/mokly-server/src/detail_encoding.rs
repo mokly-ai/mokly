@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject};
-use mokly_model::detail_encoding::{self, FAMILY_SIZE_WARNING, FamilyOutput};
+use mokly_catalogue::detail_warnings;
+use mokly_model::detail_encoding::{self, FamilyOutput};
 use mokly_model::public_detail::EntryDetail;
 
 use crate::assets::File;
@@ -29,15 +29,8 @@ impl DetailEncoder for EncodedDetails {
         documents: &Arc<dyn Documents>,
     ) -> Result<RevisionFile> {
         let entries = members.iter().map(Arc::as_ref).collect::<Vec<_>>();
-        let encoded = detail_encoding::family(&entries, FamilyOutput::Serve, &|path| {
-            documents.report(
-                &[Warning {
-                    code: "detail-size",
-                    subject: WarningSubject::Entry(path.to_owned()),
-                    message: FAMILY_SIZE_WARNING.into(),
-                }],
-                false,
-            );
+        let encoded = detail_encoding::family(&entries, FamilyOutput::Serve, &|parent| {
+            documents.report(&[detail_warnings::detail_size(parent)], false);
         })?;
         for detail in members {
             Arc::make_mut(detail)

@@ -45,7 +45,7 @@
     - The three raw documents of the corpus carry deliberate defects, a BOM and repeated members, so the check reads only the base.
     - Cost: both parts are tests for the class, so they need the user's approval. The Rust part checks a test input, not product behaviour.
 - **Left out:**
-  - Let the lenient readers refuse unknown fields. It breaks the additive-field rule at `docs/protocol/mokly-catalogue-serialization.md:161-163`, which stays.
+  - Let the lenient readers refuse unknown fields. It breaks the additive-field rule at `docs/protocol/mokly-catalogue-serialization.md:175-177`, which stays.
   - A lint against the text of moved field names, such as `documentKey`, in index edits. It must know today's names, so each format change also changes the lint, and it cannot tell an index view from a detail view. C is better on every point.
   - Build the corpus base from the example index in the fixture generator, option C of `plans/follow-ups/index-corpus-copies-example-index.md`. It removes the copy that drifts for the corpus only, and that item holds it with its own decision. It does not reach the viewer tests.
 - **Wider fix:** D. It is a detection fix for each test input that passes through the three viewer helpers or the corpus base. The structural fixes reach one builder each: the shared `withDarkViews`, which the branch `calummoore/smaller-json-final-review-fixes-3eob` applied to the two tests of the first case and which option B of `plans/follow-ups/dark-view-helper-copies.md` would apply to the copies of a raw index or detail that remain, but not to its two shell-model copies, and option C of `plans/follow-ups/index-corpus-copies-example-index.md` for the corpus base.

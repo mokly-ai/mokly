@@ -163,6 +163,7 @@
     and its task change the options table of
     `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - `plans/follow-ups/guides-cannot-link-protocol-rules.md`: the same cause and a shared fix. Option A here restates the exception in words in nine summaries in seven guides, because `docs/protocol/mokly-build-warnings.md` is not one of the seven published Reference pages, so no checked guide link reaches it. That item asks how a guide links the protocol rule that a step names, with a link that a check reads. Its option E publishes `docs/protocol/mokly-build-warnings.md`, which holds the section Strict Mode, its options D and F let these guide lines link that section, and its option G checks a GitHub link at a commit to it. Neither item waits for the other.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

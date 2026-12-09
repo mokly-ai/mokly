@@ -136,6 +136,12 @@
     misses a reader of its hand-off that #664 added. B here keeps such lists
     complete. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item corrects lists of code places in other items that went stale. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same class. Its option D ends with a step that gives the
+    pattern and the `grep` command that list every line outside the tests that
+    names an `Entry` or a `Component` warning subject: the producers, the
+    matches that read a subject, and the restore of a stored subject. That item thus applies B here to one item. Neither item
+    waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** decide after merge, because B changes a rule of the shared
   skills that the user merged, and no answer of the user covers it.

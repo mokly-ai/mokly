@@ -95,8 +95,8 @@
   - The page writes of a build without Changes read through the stream of the head capture.
   - Since 2026-12-02, the static workspace projection runs one task for each entry detail through the indexed tasks: `comparison_details::project` in `crates/mokly-static/src/comparison_details.rs:19-50`.
   - Since 2026-12-03, that projection runs on the head `Session`, at `comparison_details.rs:38-40`. So no build reaches the task forward of `CapturedGeneration`.
-  - Since 2026-12-06, every build streams the entry detail files through the head generation, just before it writes the index (`crates/mokly-static/src/identity.rs:36` and `crates/mokly-static/src/detail_files.rs:76`).
-  - The stream writes one JSON file for each current family, a parent entry with its authored variants (`crates/mokly-static/src/detail_files.rs:28-30` and `crates/mokly-model/src/projection.rs:187-188`).
+  - Since 2026-12-06, every build streams the entry detail files through the head generation, just before it writes the index (`crates/mokly-static/src/identity.rs:36` and `crates/mokly-static/src/detail_files.rs:77`).
+  - The stream writes one JSON file for each current family, a parent entry with its authored variants (`crates/mokly-static/src/detail_files.rs:29-31` and `crates/mokly-model/src/projection.rs:187-188`).
   - In a build with Changes, that generation is the head `Session` without a view pass (`crates/mokly-cli/src/build_changes.rs:74`), which forwards at `session.rs:212`.
   - In a build without Changes, that generation is the head capture, which forwards to the head `Session` at `capture_generation.rs:139`. It is the head `Session` itself when the capture does not fit its bound (`crates/mokly-compare/src/comparison_capture.rs:117-119`).
   - A build is without Changes at `crates/mokly-cli/src/build_prepare.rs:132-133` for `--no-changes`, and at `build_changes.rs:79-80` when Changes is unavailable before the view pass.

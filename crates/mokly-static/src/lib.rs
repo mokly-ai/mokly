@@ -138,3 +138,7 @@ mod assembly_views_support;
 #[cfg(test)]
 #[path = "_tests_/assembly_views_stop_tests.rs"]
 mod assembly_views_stop_tests;
+
+#[cfg(test)]
+#[path = "_tests_/detail_files_size_tests.rs"]
+mod detail_files_size_tests;

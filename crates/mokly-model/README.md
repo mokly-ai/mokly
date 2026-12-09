@@ -367,8 +367,9 @@ detail fixture as `EntryDetail` values, to tests.
   that the detail encoder hashes.
 - [`src/detail_encoding.rs`](./src/detail_encoding.rs) provides `family` and
   `historical`, the one encoder of the detail files that `mokly-static` and
-  `mokly-server` share. It returns each file's bytes and content id, and it
-  applies the 32 MiB warning and the 64 MiB build limit of a family file.
+  `mokly-server` share. It returns each file's bytes and content id. Above
+  32 MiB, `family` passes the parent's entry to its caller, which builds the
+  warning, and above 64 MiB it refuses a build family.
   It returns `EncodeError::Placement` when a record names a key that no record
   of the family holds.
 - [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
