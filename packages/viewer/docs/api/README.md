@@ -137,14 +137,20 @@ first.
 If a runtime check fails during an active element pick, the viewer ends it
 once with `{ reason: "evidence" }`.
 
-When a frame of an active element pick adopts new usage data, for example after
-you supply newer catalogue data, the viewer waits for the new runtime check of
-that frame. When the new usage is ready and valid and the check passes, the
-element pick goes on in that frame, and the host gets no event. When the new
-usage is not ready or not valid, or the new check fails, the pick ends once
-with `{ reason: "evidence" }`. A click in that frame between the update and the
-restart picks nothing. See the
+When a frame of an active element pick adopts new usage data, the viewer waits
+for the new runtime check of that frame. When the new usage is ready and valid
+and the check passes, the element pick goes on in that frame, and the host gets
+no event. When the new usage is not ready or not valid, or the new check fails,
+the pick ends once with `{ reason: "evidence" }`. A click in that frame between
+the update and the restart picks nothing. See the
 [element pick contract](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick).
+
+Newer catalogue data from your app does not restart a pick. You supply it by
+replacing `index`, and a new `index` object, URL value, origin of `baseUrl`,
+`detail` function, or `frameAdapter` remounts the viewer. The remount ends an
+active pick of either target once with `onPickEnd({ reason: "source-change" })`.
+See the
+[source change rule](../../../../docs/protocol/mokly-viewer-shell-state.md#shell-tree-and-state).
 
 ## Package entry points
 
