@@ -1,7 +1,7 @@
-//! A fake browser: a shell script that records each start, its process, its
-//! profile folder and a child that it starts. It then fails, waits on its
-//! pipe, aborts as Chromium does, or answers its first DevTools command, with
-//! an ending for a start in the sandbox and one for a start without it.
+//! A fake browser: a shell script that records each start, its sandbox, its
+//! proxy switches, its process, its profile folder, its environment and a
+//! child that it starts. Then it takes the ending of a start in the sandbox
+//! or the ending of a start without it.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -18,40 +18,11 @@ use mokly_platform::processes::SystemProcessGroups;
 use tempfile::TempDir;
 use url::Url;
 
+use super::endings::{Ending, shell};
 use super::started::Started;
-
-/// The last line of the error output of a fake browser that fails.
-pub(super) const LAST_LINE: &str =
-    "[1209/070000.000000:ERROR:fake_browser.cc(1)] The fake browser stops.";
-
-/// The last line of the error output of a fake browser that answers.
-pub(super) const ANSWERED: &str =
-    "[1209/070000.000000:ERROR:fake_browser.cc(2)] The fake browser stops after its first answer.";
-
-/// The FATAL line of Chromium when its sandbox cannot start.
-pub(super) const NO_SANDBOX: &str = "[1209/070000.000000:FATAL:zygote_host_impl_linux.cc(127)] No usable sandbox! If you want to live dangerously and need an immediate workaround, you can try using --no-sandbox.";
-
-/// The FATAL line of a fake browser that also stops without the sandbox.
-pub(super) const NO_LIBRARY: &str =
-    "[1209/070000.000000:FATAL:fake_browser.cc(3)] The fake browser misses a library.";
 
 /// The variables that the shell of the fake browser sets itself.
 const SHELL_VARIABLES: [&str; 3] = ["PWD", "SHLVL", "_"];
-
-/// What the fake browser does after it records its start.
-#[derive(Clone, Copy)]
-pub(super) enum Ending {
-    /// Write two lines of error output, the line that ends a stack trace and
-    /// an empty line, and exit 1.
-    Fails,
-    /// Read its DevTools pipe and never answer.
-    Waits,
-    /// Write the FATAL line and a stack trace of 3 KiB, as Chromium does, and
-    /// exit 1.
-    Aborts(&'static str),
-    /// Answer its first DevTools command, write [`ANSWERED`], and exit 1.
-    Answers,
-}
 
 /// A fake browser in its own temporary folder.
 pub(super) struct FakeBrowser {
@@ -72,13 +43,15 @@ impl FakeBrowser {
         let script = format!(
             r#"#!/bin/sh
 sandbox=sandbox
+proxy=
 for argument in "$@"; do
   case "$argument" in
     --user-data-dir=*) profile="${{argument#--user-data-dir=}}" ;;
     --no-sandbox) sandbox=no-sandbox ;;
+    --proxy-*) proxy="$proxy $argument" ;;
   esac
 done
-echo "$sandbox" >> '{starts}'
+printf '%s\n' "$sandbox$proxy" >> '{starts}'
 env > '{environment}'
 sleep 1000 </dev/null >/dev/null 2>&1 3>&- 4>&- &
 printf '%s\n%s\n%s\n' "$$" "$profile" "$!" > '{facts}.part'
@@ -119,8 +92,27 @@ if [ "$sandbox" = sandbox ]; then
     /// For each start in order, `sandbox`, or `no-sandbox` when its arguments
     /// held `--no-sandbox`.
     pub(super) fn starts(&self) -> Vec<String> {
+        self.recorded_starts()
+            .into_iter()
+            .map(|mut start| start.remove(0))
+            .collect()
+    }
+
+    /// For each start in order, its arguments that start with `--proxy-`.
+    pub(super) fn proxies(&self) -> Vec<Vec<String>> {
+        self.recorded_starts()
+            .into_iter()
+            .map(|start| start[1..].to_vec())
+            .collect()
+    }
+
+    /// Each recorded start: its sandbox word, then its proxy arguments.
+    fn recorded_starts(&self) -> Vec<Vec<String>> {
         let starts = fs::read_to_string(self.folder.path().join("starts")).unwrap_or_default();
-        starts.lines().map(str::to_owned).collect()
+        starts
+            .lines()
+            .map(|start| start.split(' ').map(str::to_owned).collect())
+            .collect()
     }
 
     /// The environment of the last start, without the variables that its
@@ -158,39 +150,4 @@ pub(super) fn request() -> PictureRequest {
         scheme: ColorScheme::Light,
         layout: Layout::Frame { full_page: false },
     }
-}
-
-/// The shell lines of an ending.
-fn shell(ending: Ending) -> String {
-    match ending {
-        Ending::Fails => format!(
-            "echo 'The fake browser starts.' >&2\necho '{LAST_LINE}' >&2\necho '[end of stack trace]' >&2\necho >&2\nexit 1\n"
-        ),
-        Ending::Waits => "exec cat <&3 >/dev/null\n".to_owned(),
-        Ending::Aborts(fatal) => {
-            format!(
-                "cat >&2 <<'TRACE'\n{fatal}\n{}TRACE\nexit 1\n",
-                stack_trace()
-            )
-        }
-        Ending::Answers => format!(
-            "dd bs=1 count=1 <&3 >/dev/null 2>&1\nprintf '{{\"id\":1,\"result\":{{}}}}\\000' >&4\necho '{ANSWERED}' >&2\nexit 1\n"
-        ),
-    }
-}
-
-/// A stack trace as Chromium writes it after a FATAL line: 64 frames, 3 KiB,
-/// and the line that ends it.
-fn stack_trace() -> String {
-    let mut trace: String = (0..64u64)
-        .map(|frame| {
-            format!(
-                "#{frame:02} 0x{:012x} (/opt/fake/chrome+0x{:07x})\n",
-                0x5a00_0000_0000 + frame * 0x1000,
-                frame * 0x40
-            )
-        })
-        .collect();
-    trace.push_str("[end of stack trace]\n");
-    trace
 }

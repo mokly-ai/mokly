@@ -56,5 +56,6 @@
   - `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: a weak link, the same page. It changes another section of `skills/plans/references/follow-up-items.md`.
   - `plans/follow-ups/two-follow-ups-hold-stale-facts.md`: an earlier case of this class in follow-up items. Its direct fix corrects two items in place, and C here would have found the stale Settings fact. Neither item waits for the other.
   - `plans/follow-ups/weight-comments-name-deleted-inspector.md`: a weak link, a close class. Its comments name a deleted container, a removed name that the existing removed-name search covers, while this item covers passages with no removed name.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: a weak link, the same section "Keeping an item current", for item pointers into code that a change moves.
 - **Recommendation:** C. Five of the thirteen passages were in `docs/` or a README and two in follow-up items that "Keeping an item current" already covered but did not reach, so only a search that runs at each commit over `docs/`, `plans/` and every `README.md` finds the class, and the `git-commit` section already searches those places at that moment.
 - **Action:** ask the user, because C changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

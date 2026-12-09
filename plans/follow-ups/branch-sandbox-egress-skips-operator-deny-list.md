@@ -1,8 +1,8 @@
 # Branch sandbox egress skips the operator deny list
 
-- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2141 of round 1 with its finding check.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2141 of round 1 with its finding check. Narrowed on 2026-12-09 on the branch `calummoore/agents-panel-m9-connect-release-pin-gjcn`, after Cal answered 2141 with A.
 - **Location:**
   - `crates/mkc-api/src/branch_providers.rs:31-36`: the E2B profile `branch`, with public egress and `denied_destinations(&[])` at `:34`, so the fixed deny list only.
   - `crates/mkc-api/src/build_providers.rs:36` and `:55-58`: the build provider factory, which adds the operator list to the same fixed list.
@@ -14,8 +14,8 @@
   - `infra/helm/mokly-cloud/templates/_builds.tpl:74-77`: renders the list only inside the enabled builds block that starts at `:67`.
   - `docs/ops/environment.md:238`: the ops settings table row of `MKC_E2B_DENIED_DESTINATIONS`.
   - `docs/protocol/cloud/cloud-build-sandbox.md:18-35` and `docs/protocol/cloud/cloud-build-runner.md:225-226`: the egress rule of a build sandbox.
-  - `docs/protocol/cloud/agent-sessions-sandbox.md`: the branch sandbox contract, which states no egress rule.
-- **Reason:** Options B and D move the shipped `builds.deniedDestinations` setting, which is on `origin/main`, so the user must choose, and the session sandbox work keeps the current behaviour without a stated rule until then.
+  - `docs/protocol/cloud/agent-sessions-sandbox.md`, section "Network Reach": the egress rule of branch sandboxes, which decision 2141 A sets.
+- **Reason:** Cal answered 2141 with A on 2026-12-09 and sees the local rules of B or D as optional extra safety, and both move the shipped `builds.deniedDestinations` setting, so the user chooses them after the merge.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -33,11 +33,12 @@
   - The pinned adapter accepts only IP and CIDR allow rules, and it refuses domain names (`crates/sandbox-e2b/src/network.rs:3`).
   - Cloud SQL has no public IP (`infra/terraform/modules/sql/main.tf:50`), and the cluster's IP endpoint is off (`infra/terraform/modules/gke/main.tf:45-47`). So no known deployment address depends on a sandbox deny rule.
   - The fix of the shared key, made in the same session sandbox work on 2026-12-09, reads `MKC_E2B_API_KEY` once in the settings load and passes it to both E2B groups, because the builds loader had read that key as a partial builds group when branch sandboxes were on and builds were off.
-- **Problem:** No requirement says which destinations a branch sandbox can reach, and a destination that the operator denies for builds stays open to every branch sandbox. The branch factory passes an empty operator list: `denied_destinations(&[])` at `crates/mkc-api/src/branch_providers.rs:34`.
-- **Impact if no action:** An operator who denies an address for builds believes that sandboxes cannot reach it, while each branch sandbox, which runs repository code and Claude for hours, still can.
-- **Root question:** Which destinations must a branch sandbox be unable to reach, and who sets them?
+  - Decision 2141 A, Cal, 2026-12-09: the page states the current rule, and the operator list stays for build sandboxes only. Cal's words: "I don't think this is very important, because sandbox providers already have their own hardening and deny rules - but I guess we can add local stuff to be extra safe if we want."
+- **Problem:** A destination that the operator denies for builds stays open to every branch sandbox, as the rule of decision 2141 A states. The branch factory passes an empty operator list: `denied_destinations(&[])` at `crates/mkc-api/src/branch_providers.rs:34`.
+- **Impact if no action:** An operator who must close an address to every sandbox has no setting for branch sandboxes, which run repository code and Claude for hours. The page tells the operator so.
+- **Root question:** Should branch sandboxes also be unable to reach the destinations that the operator denies, as extra safety beside the provider's rules?
 - **Options:**
-  - **A.** State the current rule in `agent-sessions-sandbox.md`: public egress, the fixed deny list, the adapter's list, and no operator list. A destination that the operator denies stays open to branch sandboxes. Cost: the gap stays, and only the page tells the operator. Effort: Small.
+  - **A.** State the current rule in `agent-sessions-sandbox.md`: public egress, the fixed deny list, the adapter's list, and no operator list. A destination that the operator denies stays open to branch sandboxes. Done on 2026-12-09 as decision 2141 A. Effort: Small.
   - **B.** Apply `MKC_E2B_DENIED_DESTINATIONS` to the `branch` profile too, and state the rule. The setting must then load also without the builds group, so the builds loader must stop counting it in its presence test, as the fix of the shared key did for the key. `_builds.tpl`, the branch group of `build_values.py` and `values.schema.json`, `environment.md:238` and the tests change. Effort: Medium.
   - **C.** Give the branch group its own optional list, such as `MKC_E2B_BRANCH_DENIED_DESTINATIONS`, with the limits of the build list, and state the rule. The operator must keep two lists the same. Effort: Medium.
   - **D.** Give the operator list one owner for every kind of sandbox.
@@ -65,5 +66,5 @@
   - `plans/follow-ups/deny-rule-with-zero-prefix-blocks-ipv4.md`: the same parse (`builds.rs:88-109`). With B or D, a `/0` rule blocks all IPv4 for branch sandboxes too, so the clone and the link fail.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: the same boundary. Its rule that Claude has no web tools (`docs/protocol/cloud/agent-sessions.md:69-70`) narrows what E must allow for Claude.
   - `plans/follow-ups/cloud-build-pages-name-code.md`: a weak link. It removes the name `policy::denied_destinations` from `cloud-build-sandbox.md:32`, and D moves that function.
-- **Recommendation:** D. With one list and one owner, no sandbox that runs branch code reaches a destination that the operator denies, and no loader treats the list as its own. If the shipped setting stays where it is, C is next.
-- **Action:** ask the user, because the session sandbox work adds the network reach of a new kind of sandbox that no requirement covers, and the recommended option moves the shipped `builds.deniedDestinations` setting.
+- **Recommendation:** D, as optional extra safety. With one list and one owner, no sandbox that runs branch code reaches a destination that the operator denies, and no loader treats the list as its own. If the shipped setting stays where it is, C is next.
+- **Action:** decide after merge, because B and D change the rule of decision 2141 A and move the shipped `builds.deniedDestinations` setting, which only the user can choose, and Cal sees them as optional.

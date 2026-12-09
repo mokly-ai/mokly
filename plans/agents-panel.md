@@ -90,7 +90,8 @@ Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
 Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
 Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
-reverse. Milestone 33 asked decision 2200 on 2026-12-09.
+reverse. Milestone 33 asked decision 2200 on 2026-12-09. Cal answered
+decision 2141 of Milestone 9 on 2026-12-09.
 
 ### 1. How the agent runs in every place: G
 
@@ -1489,9 +1490,12 @@ freeze.
 ### 182. Work while Codex refuses: A, replaced on 2026-12-08
 
 Replaced on 2026-12-08: Cal moved every action to Claude, in the shared
-`models` skill (`Firna-AI/skills` `435da4b`). No work runs on Codex, so this
-decision no longer applies. The first-pass review runs on Claude Sonnet, and
-every other action on Claude Opus.
+`models` skill (`Firna-AI/skills` `435da4b`). On 2026-12-09 Cal moved the
+`non-ui implementor` and the `first-pass review agent` actions back to Codex
+`gpt-6.2-sol` at `max`, with Claude Opus as their backup model
+(`Firna-AI/skills` `11bfdef`). The skill now sends a blocked request to the
+backup model, so this decision stays replaced. The `models` skill sets the
+model of each action.
 
 Decided 2026-12-06, Cal: **A**. When Codex refuses a step with a rate limit
 or "The endpoint of this login does not serve gpt-6.2-sol", the step waits.
@@ -2319,6 +2323,21 @@ the costs that several options share.
   answer, and each option changes output that `origin/main` ships or a
   decision of Cal.
 
+### 2141. The egress rule of branch sandboxes: A
+
+Decided 2026-12-09, Cal: **A**. `agent-sessions-sandbox.md`, "Network
+Reach", states the current rule: public egress, the sandbox provider's own
+hardening and deny rules, the E2B adapter's private, loopback, link-local
+and metadata denies, and the fixed deny list of three ranges, while the
+operator list `MKC_E2B_DENIED_DESTINATIONS` applies to build sandboxes only.
+Reason, from Cal's answer: the sandbox providers already have their own
+hardening and deny rules, so local rules would only add extra safety. Not
+chosen now: **B**, the operator list for branch sandboxes too. **C**, a list
+of their own. **D**, one owner of the list for every kind of sandbox. **E**,
+an allow list through an egress proxy. B and D stay in
+`plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md` as
+optional extra safety, with the outcome decide after merge.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -2633,10 +2652,7 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     parsers away from the rights of the server's user. Serve runs the
     checkout's code, not content from other sites (finding 2250 and its
     check). Not chosen: a refusal of the picture without the sandbox,
-    because the sandbox cannot start as root and on many hosts. Open: item
-    2279 asks Cal whether a browser without the sandbox blocks other sites,
-    or runs as a separate user as root, in
-    [its follow-up item](./follow-ups/mcp-unsandboxed-browser-loads-other-sites.md).
+    because the sandbox cannot start as root and on many hosts.
   - The browser gets only the variables of the server's environment that it
     needs, such as `HOME`, `PATH` and the locale, font and proxy variables,
     so that content from other sites cannot read a credential of the agent
@@ -2649,6 +2665,25 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     because the server otherwise drops them (finding 2253). The warning of a
     browser without the sandbox is one sentence with its cause, as each
     warning in the list of `mokly-connect.md` is.
+- The orchestrator's call of 2026-12-09 under rule 185, for item 2279 of the
+  review of Milestone 33, which Cal can reverse: a picture browser without
+  Chromium's sandbox loads only the serve origin. Its proxy is a dead address,
+  loopback port 0, where no socket can listen, and only the serve origin
+  bypasses that proxy. Review finding 2282 moved it from port 1, where a
+  container or macOS lets another user listen. The answer line of its picture ends with " · without content from
+  other sites". Reason: a renderer without the sandbox parses each image,
+  font and frame that it loads with the rights of the server's user, and in
+  the branch sandbox that user holds the tokens of the turn. Cost: on a host
+  where the sandbox cannot start, an image, a font or a frame from another
+  site is missing from the picture. Not chosen:
+  - Change nothing, because the exposure then stays on each host where the
+    sandbox cannot start.
+  - A refusal unless a setting allows the browser without the sandbox,
+    because pictures then fail on such a host.
+  - A bound on the age of the Chromium pin of the template, because it
+    protects only the branch sandbox, and only against known bugs.
+  - A separate user as root, because its tests need a root host, and it does
+    nothing for a host where the server does not run as root.
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -4487,8 +4522,8 @@ template, under rule 185. Cal can reverse each one.
     2.106.1; the newest advisory is fixed in 2.97.0 (review 2201 A).
   - **Brings:** one static Go binary, no other package.
   - **Artifact needs:** none. **Licence:** MIT. **Consumers inherit:** none.
-  - **Brings of the one global npm install:** 39 packages with the
-    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. npm
+  - **Brings of the one global npm install:** 39 packages with
+    `@mokly/mokly` 0.27.0, as with 0.26.0, counted on 2026-12-09. npm
     installs them with install scripts off, and one rebuild then runs only
     the script of `@anthropic-ai/claude-code` (review 2200 E). The script of
     `esbuild` stays off, because Mokly uses only esbuild's JavaScript API,
@@ -4602,6 +4637,20 @@ rule 185. Cal can reverse each one.
     under the SIL Open Font Licence and the Bitstream Vera licence. No
     notice is owed, because Mokly runs the image and does not distribute it.
   - **Consumers inherit:** none.
+
+My calls of 2026-12-09 from the release pin of `@mokly/mokly` 0.27.0, under
+rule 185. Cal can reverse each one.
+
+- The release script gives named folders back to root in the start command,
+  and the branch template names `/usr/local`. Reason: the live check of the
+  first build of `mokly-branch-v1` failed, because E2B's template build made
+  `/usr/local` and every file in it writable by every user, so the workload
+  user could replace `node`, `gh`, `claude` and `mokly`. The build template
+  names no folder, because root inside a build sandbox is no boundary
+  (decided 2026-11-30).
+- The first release `mokly-branch-v1` is built and checked, and
+  `docs/ops/branch-template-evidence.md` records it. No environment uses it
+  yet; the deploy steps of the runbook enable it.
 
 **Calls from the sessions on the link (Milestone 10)**
 
@@ -4973,7 +5022,7 @@ One sandbox for each agent branch (decision 180).
       `gh` and Node versions, and the sandbox's interactive lifetime, pause
       and resume.
       Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
-- [ ] Clone the start branch at its newest commit with a Contents-read
+- [x] Clone the start branch at its newest commit with a Contents-read
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
       of `@mokly/mokly` that contains `connect`. The template installs only
@@ -4984,14 +5033,17 @@ One sandbox for each agent branch (decision 180).
       tree, with an absolute `--config`, and with only absolute entries
       outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
       variable.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn` and
+      `calummoore/agents-panel-m9-connect-release-pin-gjcn`.
   - [x] Clone, make the agent branch, and start `connect` right after the
         clone, as item 470 G says, with the template's pin of `0.27.0`.
         Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
-  - [ ] Pin the exact npm release of `@mokly/mokly` that contains `connect`
+  - [x] Pin the exact npm release of `@mokly/mokly` that contains `connect`
         in the template, once Release Please publishes it, and check that
         `npx @mokly/mokly@{version} connect --help` prints the help of
         `connect`. Release 0.27.0 waits for a dependency audit decision of
         Cal's.
+        Branch: `calummoore/agents-panel-m9-connect-release-pin-gjcn`.
 - [x] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
@@ -5734,6 +5786,9 @@ depend on Mokly and Mokly never depends on the cloud.
         the MCP stdio protocol, `list_entries` and `render_entry`, as the
         design calls of 2026-12-09 say.
         Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
+  - [x] Make a picture browser without Chromium's sandbox load only the
+        serve origin, and say so in the answer line, as the call for item
+        2279 says. Branch: `calummoore/agents-panel-m33-mcp-fallback-serve-only`.
   - [ ] Read serve's build errors as decision 2200 answers. The serve pages
         that the answer can change, `mokly-connect.md`, `mokly-serve-host.md`
         and `mokly-terminal-errors.md`, changed on `origin/main` in #783 and

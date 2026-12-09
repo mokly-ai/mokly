@@ -23,7 +23,8 @@ async fn a_screen_view_loads_with_scripts_off_and_takes_its_frame() {
             png: "iVBORw0KGgo=".into(),
             width: 1280,
             height: 800,
-            cut: false
+            cut: false,
+            serve_only: false,
         })
     );
     assert_eq!(
@@ -81,7 +82,8 @@ async fn each_frame_lays_out_at_its_size_in_the_viewer() {
                 png: "iVBORw0KGgo=".into(),
                 width,
                 height,
-                cut: false
+                cut: false,
+                serve_only: false,
             }),
             "{frame:?}"
         );
@@ -119,7 +121,8 @@ async fn a_full_page_takes_the_content_height_from_the_frame_to_4000_pixels() {
                 png: "iVBORw0KGgo=".into(),
                 width: 390,
                 height,
-                cut
+                cut,
+                serve_only: false,
             }),
             "{content}"
         );

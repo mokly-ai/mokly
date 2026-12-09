@@ -73,7 +73,8 @@ async fn a_component_lays_out_again_at_twice_the_offset_of_its_content_box_plus_
                 png: "iVBORw0KGgo=".into(),
                 width,
                 height,
-                cut
+                cut,
+                serve_only: false,
             }),
             "{content}"
         );
@@ -117,7 +118,8 @@ async fn a_component_without_a_content_box_takes_the_desktop_frame() {
             png: "iVBORw0KGgo=".into(),
             width: 1280,
             height: 800,
-            cut: false
+            cut: false,
+            serve_only: false,
         })
     );
     assert_eq!(

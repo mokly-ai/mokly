@@ -69,12 +69,12 @@ class BuildTemplateReleaseTests(unittest.TestCase):
         self.record = self.root / "record.json"
         self.receipt = self.template / "e2b.toml"
 
-    def release(self, key=KEY, mode="ok", memory="8192"):
+    def release(self, key=KEY, mode="ok", memory="8192", extra=()):
         environment = dict(os.environ, **ROUTING, E2B_API_KEY=key, STUB_MODE=mode,
                            STUB_RECORD=str(self.record))
         result = subprocess.run(
             ["node", str(SCRIPT), str(self.root / "sdk"), str(self.template),
-             "mokly-build-v9", "4", memory],
+             "mokly-build-v9", "4", memory, *extra],
             env=environment, capture_output=True, text=True, timeout=30)
         for part in key.split("\n"):
             self.assertNotIn(part, result.stdout + result.stderr)
@@ -110,6 +110,26 @@ class BuildTemplateReleaseTests(unittest.TestCase):
                 record = json.loads(self.record.read_text())
                 self.assertEqual(record["buildOptions"]["memoryMB"], int(memory))
                 self.assertIn(f"; fallocate -l {swap} /swapfile; ", record["template"]["startCommand"])
+
+    def test_root_folders_go_back_to_root_before_the_remount(self):
+        # The branch template gives /usr/local back to root, which E2B's build leaves writable.
+        result = self.release(memory="4096", extra=("/usr/local,/opt/tools",))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        start = json.loads(self.record.read_text())["template"]["startCommand"]
+        self.assertIn("; passwd -l user; chown -R root:root /usr/local; chmod -R go-w /usr/local; "
+                      "chown -R root:root /opt/tools; chmod -R go-w /opt/tools; "
+                      "mount -o remount,nosuid /; ", start)
+
+    def test_a_root_folder_with_shell_syntax_or_no_absolute_path_fails_first(self):
+        for folders in ("usr/local", "/", "/usr/local;id", "/usr/../etc", "/usr/local,", "/a b"):
+            with self.subTest(folders=folders):
+                self.receipt.unlink(missing_ok=True)
+                self.record.unlink(missing_ok=True)
+                result = self.release(extra=(folders,))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("ROOT_FOLDERS must list absolute folders below /", result.stderr)
+                self.assertFalse(self.record.exists())
+                self.assertFalse(self.receipt.exists())
 
     def test_a_malformed_memory_fails_before_the_key_and_the_sdk(self):
         for memory in ("0", "-4096", "4096.5", "lots"):

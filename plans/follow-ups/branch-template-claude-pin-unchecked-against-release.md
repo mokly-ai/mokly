@@ -11,7 +11,7 @@
   - `crates/mokly-cli/src/connect/runner/channel.rs:8` imports `runner_agents::CLAUDE_VERSION`, and `:93-104` prints it in the `agent` line of `mokly connect`.
   - `Cargo.toml:37-43`: the agent-runner revision `ee58a2d` of every runner crate.
   - `docs/ops/branch-template.md`: the release runbook.
-- **Reason:** The template has no release yet, and its first release waits for the npm release of `@mokly/mokly` that contains `connect`.
+- **Reason:** The first template release pins `@mokly/mokly` 0.27.0, whose embedded agent-runner at `c853e2f` pins Claude Code 2.1.318, as the repository's `ee58a2d` does, so the two Claude pins match today, and B and D need a change of the CLI and a later release.
 
 - **Source:** Implementation.
 - **Category:** Repository rule.
@@ -38,7 +38,7 @@
 - **Wider fix:** D. It leaves one pin, the one that the binary holds.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the task that pins the first `@mokly/mokly` release with `connect`. B or D can join that task.
+  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the production check of the `@mokly/mokly` release that the template pins. The pin of 0.27.0 is done, so B or D now needs a later release of the CLI and of the template.
   - `plans/follow-ups/connect-agent-version-rule.md`: the version rule of agent programs on members' own machines. Its answer can change what the runner accepts.
   - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template at the runner's pin, so its pin meets the same problem. B can report both pins.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: its option A moves the agent-runner pin, which then needs a matching `mokly` release and template release. Its option C edits the same template.

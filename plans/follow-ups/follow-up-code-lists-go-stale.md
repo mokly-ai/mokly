@@ -72,6 +72,7 @@
     request can change "Keeping an item current" for both items.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
   - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" in the shared `plans` skill to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request to the skills repository can carry both.
+  - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: a weak link, the same section "Keeping an item current", for item pointers into code that a change moves.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

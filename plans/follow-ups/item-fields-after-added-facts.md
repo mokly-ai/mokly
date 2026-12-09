@@ -261,6 +261,9 @@
     [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
     weak links, the same page, `skills/plans/references/follow-up-items.md`.
     Each also changes that page, so one pull request can change it for all.
+  - [follow-up-code-pointers-go-stale.md](./follow-up-code-pointers-go-stale.md):
+    a weak link, the same section "Keeping an item current", for item pointers
+    into code that a change moves.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

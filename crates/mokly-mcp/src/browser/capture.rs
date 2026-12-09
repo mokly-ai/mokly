@@ -18,6 +18,7 @@ use super::launch::Started;
 use super::lookup::BrowserLookup;
 use super::picture;
 use super::sandbox::Launcher;
+use super::switches::Sandbox;
 
 /// Makes the picture of one document of serve.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BrowserCaptureMock))]
@@ -86,6 +87,11 @@ pub struct Picture {
     pub height: u32,
     /// Whether a side was cut at 4,000 pixels.
     pub cut: bool,
+    /// Whether the browser of the picture ran without the sandbox of
+    /// Chromium. Such a browser loads only the origin of serve, so the
+    /// picture leaves out each image, font, style sheet and frame of another
+    /// site.
+    pub serve_only: bool,
 }
 
 /// Why a picture failed.
@@ -172,7 +178,8 @@ pub struct ServerProcess {
 }
 
 /// Starts one headless Chromium for each picture, in the sandbox of Chromium
-/// while that sandbox can start.
+/// while that sandbox can start. A browser without the sandbox reaches only
+/// the origin of serve, and its picture has `serve_only`.
 pub struct ChromiumCapture {
     lookup: Arc<BrowserLookup>,
     launcher: Arc<Launcher>,
@@ -202,11 +209,18 @@ impl BrowserCapture for ChromiumCapture {
         let launcher = self.launcher.clone();
         Box::pin(async move {
             let program = lookup.find()?;
-            let Started { mut cdp, run } = launcher.start(&program).await?;
+            let Started {
+                mut cdp,
+                run,
+                sandbox,
+            } = launcher.start(&program, &request.url).await?;
             let taken = picture::take(&mut cdp, &request).await;
             let line = run.end().await;
             match taken {
-                Ok(picture) => Ok(picture),
+                Ok(picture) => Ok(Picture {
+                    serve_only: sandbox == Sandbox::Off,
+                    ..picture
+                }),
                 Err(CdpError::Closed) => Err(CaptureError::Stopped { program, line }),
                 Err(CdpError::Load { error_text }) => Err(CaptureError::Load {
                     url: request.url,

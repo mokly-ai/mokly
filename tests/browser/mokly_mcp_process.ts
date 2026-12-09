@@ -46,6 +46,8 @@ function toolContent(value: unknown): ToolContent {
  */
 export class McpProcess {
   readonly #child: ChildProcessWithoutNullStreams;
+  /** The exit status, once the process exited and its output streams ended. */
+  readonly #closed: Promise<number | null>;
   readonly #waiting = new Map<number, (answer: Json) => void>();
   readonly #stderr: string[] = [];
   /** Each standard output line that is not a JSON-RPC answer. */
@@ -65,6 +67,9 @@ export class McpProcess {
         },
         stdio: "pipe",
       },
+    );
+    this.#closed = new Promise((resolve) =>
+      this.#child.once("close", (code: number | null) => resolve(code)),
     );
     this.#child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       this.#stderr.push(chunk);
@@ -130,16 +135,13 @@ export class McpProcess {
     };
   }
 
-  /** End standard input and give the exit status of the process. */
+  /**
+   * End standard input and give the exit status of the process, after its
+   * output streams ended, so that `stderr` then holds each line.
+   */
   async close(): Promise<number | null> {
-    const exited =
-      this.#child.exitCode !== null || this.#child.signalCode !== null
-        ? Promise.resolve(this.#child.exitCode)
-        : new Promise<number | null>((resolve) =>
-            this.#child.once("exit", resolve),
-          );
     this.#child.stdin.end();
-    return exited;
+    return this.#closed;
   }
 
   /** Kill a process that still runs, such as after a failed step. */

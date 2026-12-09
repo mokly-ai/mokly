@@ -57,7 +57,10 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
 }
 
 /// The line after the picture, such as
-/// "example/screens/welcome · Desktop · Light · 1280 × 800 · revision 3".
+/// "example/screens/welcome · Desktop · Light · 1280 × 800 · revision 3". A
+/// picture cut at 4,000 pixels says so, and then a picture of a browser
+/// without the sandbox of Chromium says that it holds no content from other
+/// sites.
 fn caption(path: &str, choice: &Choice, picture: &Picture, revision: u64) -> String {
     let frame = match choice.frame {
         Frame::Mobile => "Mobile",
@@ -74,6 +77,9 @@ fn caption(path: &str, choice: &Choice, picture: &Picture, revision: u64) -> Str
     );
     if picture.cut {
         line.push_str(" · cut at 4,000 pixels");
+    }
+    if picture.serve_only {
+        line.push_str(" · without content from other sites");
     }
     line
 }

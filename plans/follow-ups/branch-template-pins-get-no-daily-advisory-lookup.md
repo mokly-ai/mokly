@@ -32,7 +32,6 @@
 - **Wider fix:** C. A daily lookup needs no operator step and finds each advisory that comes out after the pin.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/mcp-unsandboxed-browser-loads-other-sites.md`: its option C bounds the age of the Chromium pin of the same template with a timed job, which C here can share.
   - `plans/follow-ups/branch-template-record-omits-npm-tree.md`: the same template release record. A record of the npm tree lets a later lookup find the releases that an npm advisory affects.
 - **Recommendation:** C. Only a daily lookup finds an advisory while a release stays deployed.
 - **Action:** decide after merge, because C adds a check to the shipped Dependency Audit workflow and changes its contract, which only the user can approve.

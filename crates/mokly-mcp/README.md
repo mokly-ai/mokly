@@ -23,7 +23,8 @@ not a command.
 - Choose the view of an entry, and make its picture with headless Chromium
   over a DevTools pipe, in the sandbox of Chromium wherever that sandbox
   starts, and with only the variables of the environment that the browser
-  needs.
+  needs. A browser without the sandbox reaches only serve, and the line of
+  its picture says so.
 - Give each failure as a tool error with a fixed text.
 
 ## What This Crate Does
@@ -84,6 +85,18 @@ warning is "the server runs as root". The error line of a browser is the last
 line of its error output that holds `:FATAL:`, or else its last line that
 holds text and does not end a stack trace. The server keeps the last 16 KiB of
 that output.
+
+A browser without the sandbox reaches only the origin of serve, so its
+renderers parse no image, font, style sheet or frame of another site. It gets
+`--proxy-server=http://127.0.0.1:0`: no socket can listen on port 0, so each
+connection to that proxy fails at once on every host, and no other process can
+answer it. It also gets `--proxy-bypass-list=<-loopback>;{scheme}://{host}:{port}`, with the
+origin of the document of its picture and the port always written.
+`<-loopback>` ends the bypass of loopback hosts that Chromium has by default,
+so another port or another name of the same machine also goes to the dead
+proxy. Its picture has `Picture::serve_only`, and `render_entry` then ends the
+line with " · without content from other sites", after " · cut at 4,000
+pixels" when both apply.
 
 Scripts are off in the document and in each of its frames: the browser switch
 `--blink-settings=…,scriptEnabled=false` turns them off in each renderer
@@ -168,22 +181,29 @@ paused clock of Tokio.
 The integration tests under `tests/` run the real boundaries. `HttpServe`
 reads local listeners: a redirect gives its status after one request, and
 each read limit ends the read on the paused clock of Tokio. `ChromiumCapture`
-starts a fake browser, a shell script that records each start, its process,
-its profile folder, its environment and a child that it starts. It has one
-ending for a start in the sandbox and one for a start with `--no-sandbox`:
-it fails, waits, aborts with a FATAL line and a stack trace as Chromium does,
-or answers its first DevTools command. A browser that stops early and a
-dropped picture each leave no process and no profile folder. Each browser
-gets only the variables that it needs. A browser that aborts in the sandbox
-gets a start without it for the rest of the run, with one warning that the
-`tracing` capture of `mokly-test-support` reads. A browser that also aborts
-without the sandbox gives its FATAL line, and the next picture tries the
-sandbox again. As root, each start is without the sandbox. The browser spec
-starts `mokly mcp` with Playwright's Chromium. It reads the size of each PNG
-against the example catalogue, compares the picture of a component with its
-frame in the viewer, and checks against a small test server that no script
-of a document or of its frames runs. Use the `mock` feature to mock the
-traits of the crate in the tests of another crate.
+starts a fake browser, a shell script that records each start, its proxy
+switches, its process, its profile folder, its environment and a child that
+it starts. It has one ending for a start in the sandbox and one for a start
+with `--no-sandbox`: it fails, waits, aborts with a FATAL line and a stack
+trace as Chromium does, answers its first DevTools command, or answers each
+command of a picture. A browser that stops early and a dropped picture each
+leave no process and no profile folder. Each browser gets only the variables
+that it needs. A browser that aborts in the sandbox gets a start without it
+for the rest of the run, with one warning that the `tracing` capture of
+`mokly-test-support` reads. A browser that also aborts without the sandbox
+gives its FATAL line, and the next picture tries the sandbox again. As root,
+each start is without the sandbox. Each start without the sandbox gets the
+dead proxy and the origin of its own document, and its picture says so. A
+start in the sandbox gets neither. The browser spec starts `mokly mcp` with
+Playwright's Chromium. It reads the size of each PNG against the example
+catalogue, compares the picture of a component with its frame in the viewer,
+and checks against a small test server that no script of a document or of
+its frames runs. A wrapper script that refuses each start without
+`--no-sandbox` makes the server fall back, and as root the server starts it
+without the sandbox at once. The spec checks that the frame from another site
+does not load, the line of the picture, and the warning on standard error with
+the cause of its host. Use the `mock` feature to mock the traits of the crate in the
+tests of another crate.
 
 ### Key Code
 
@@ -209,10 +229,12 @@ traits of the crate in the tests of another crate.
   `Executables`. [`sandbox.rs`](./src/browser/sandbox.rs) starts each browser
   in the sandbox first, starts it again without the sandbox, and writes the
   one warning. [`launch.rs`](./src/browser/launch.rs) starts one browser with
-  the variables of [`environment.rs`](./src/browser/environment.rs), and owns
-  its process group and profile folder.
-  [`error_output.rs`](./src/browser/error_output.rs) keeps the end of its
-  error output and finds its error line. [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
+  the variables of [`environment.rs`](./src/browser/environment.rs) and the
+  arguments of [`switches.rs`](./src/browser/switches.rs), which hold the dead
+  proxy of a browser without the sandbox, and owns its process group and
+  profile folder. [`error_output.rs`](./src/browser/error_output.rs) keeps the
+  end of its error output and finds its error line.
+  [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
   connection, [`frames.rs`](./src/browser/frames.rs) reads its NUL-ended
   messages, and [`picture.rs`](./src/browser/picture.rs) holds the steps of a
   picture, the content box script and the frame of a component.

@@ -7,7 +7,8 @@ use mokly_mcp::browser::{BrowserCapture, ServerProcess};
 use mokly_test_support::capture::Trace;
 use tracing::Level;
 
-use super::fake_browser::{ANSWERED, Ending, FakeBrowser, NO_LIBRARY, NO_SANDBOX, request, server};
+use super::endings::{ANSWERED, Ending, NO_LIBRARY, NO_SANDBOX};
+use super::fake_browser::{FakeBrowser, request, server};
 
 /// The fields of each warning that the capture saw, in order.
 fn warnings(trace: &Trace) -> Vec<Vec<(String, String)>> {

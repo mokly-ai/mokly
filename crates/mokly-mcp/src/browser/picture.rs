@@ -62,7 +62,9 @@ const CONTENT_BOX: &str = r#"(() => {
   return box && { x: box[0] + scrollX, y: box[1] + scrollY, width: box[2] - box[0], height: box[3] - box[1] };
 })()"#;
 
-/// Load the document of `request` in a new page and take its picture.
+/// Load the document of `request` in a new page and take its picture. The
+/// picture leaves `serve_only` off, and the capture sets it from the sandbox
+/// of its browser.
 pub(super) async fn take(cdp: &mut Cdp, request: &PictureRequest) -> Result<Picture, CdpError> {
     let mut page = frame_size(request.frame);
     let session_id = load(cdp, request, page).await?;
@@ -101,6 +103,7 @@ pub(super) async fn take(cdp: &mut Cdp, request: &PictureRequest) -> Result<Pict
         width: clip.width,
         height: clip.height,
         cut,
+        serve_only: false,
     })
 }
 

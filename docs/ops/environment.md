@@ -536,6 +536,9 @@ must differ across environments. Optional `perProcess` is an integer from
 1 through 16, default 4. Optional `deniedDestinations` is an array of up to
 32 IP or CIDR strings. An omitted or empty array renders no deny variable;
 the runner still adds its fixed private, metadata and reserved-range denies.
+Branch sandboxes do not use the list, as their
+[network reach](../protocol/cloud/agent-sessions-sandbox.md#network-reach)
+says.
 CIDR prefix lengths use one or two decimal digits for IPv4 and one through
 three for IPv6. CIDR decimal octets can have leading zeros; bare IPs use the
 strict IP grammar. IPv6 zone IDs and dotted netmasks are invalid, matching the
