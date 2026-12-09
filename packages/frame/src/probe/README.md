@@ -9,9 +9,12 @@ built script against the script budget of the
 
 The build uses esbuild, then [`scripts/probe-pool.mjs`](../../scripts/probe-pool.mjs) shares repeated strings
 and native references before Terser minification. The output is ordinary
-JavaScript with no runtime imports, decoder or evaluator. Only explicitly named
-private members are mangled. The pool rejects native-name shadowing and generated
-name collisions; semantic regression tests cover its transformations.
+JavaScript with no runtime imports, decoder or evaluator. Terser mangles each
+private member whose name is `__` and a camelCase word, such as
+`__checkElements`. Every other property name, also a `__` name with a digit or
+an inner underscore, keeps its full length. The pool rejects native-name
+shadowing and generated name collisions; semantic regression tests cover its
+transformations.
 
 ## Validation
 
