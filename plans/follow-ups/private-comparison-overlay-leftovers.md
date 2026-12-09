@@ -26,7 +26,7 @@
   - `compact-viewer-hides-pull-request-context.md:27` says not to change the overlay item, which is deleted.
   - `private-catalogues-lose-changes-and-blocked-cookie-access.md:6` and `:20` cite the blocked-cookie step at `access.spec.ts:183-196`, which is now `access-refusals.spec.ts:31-44`. Its line 52 and `viewer-access-cookie-check-reads-no-cookies.md:6` cite `access.spec.ts:31` and `:67`, which are now `:47` and `:108`.
   - `viewer-access-cookie-check-reads-no-cookies.md:14` quotes the old title of the first test of `access.spec.ts`. Its line 15 cites a comparison step "at about line 222" that is gone. The comparison steps now read `allHeaders()` at `access.spec.ts:82`.
-  - `viewer-credential-rule.md:6`, `:55`, `:68`, and `:77` cite `packages/viewer/README.md:203-204`. The sentence that they name, "reads no cookie, and uses no ambient credential", is now at `README.md:212-213`.
+  - `viewer-credential-rule.md:6`, `:55`, `:68`, and `:77` cite `packages/viewer/README.md:203-204`. The sentence that they name, "reads no cookie, and uses no ambient credential", is now at `README.md:213-214`.
 - **Impact if no action:** Readers of the eight items mistake delivered work for pending work, and follow line pointers to code that moved.
 - **Root question:** How does the repository finish the removal of the private comparison overlay, so that no open item still describes it?
 - **Options:**

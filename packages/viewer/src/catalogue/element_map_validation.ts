@@ -1,12 +1,14 @@
-import { isSafeRepositoryPath } from "@mokly/model";
+import {
+  extendTagChecksum,
+  FNV1A_OFFSET_BASIS,
+  isRegionKey,
+  isSafeRepositoryPath,
+  MAX_ELEMENT_COUNT,
+  tagDigest,
+} from "@mokly/model";
 import type { ElementMapV1, ElementRegion } from "@mokly/model";
 
 import type { ElementMapWire } from "./element_map_wire.js";
-
-const MAX_ELEMENT_ROWS = 1_000_000;
-const FNV1A_OFFSET_BASIS = 2166136261;
-const FNV1A_PRIME = 16777619;
-const encoder = new TextEncoder();
 
 export type ElementMapContentRule =
   | "shape"
@@ -30,7 +32,7 @@ export class ElementMapContentError extends Error {
 export function checkElementMapContent(
   map: ElementMapWire,
 ): asserts map is ElementMapV1 {
-  if (map.rows.length > MAX_ELEMENT_ROWS)
+  if (map.rows.length > MAX_ELEMENT_COUNT)
     throw new ElementMapContentError("rows");
   if (map.count !== map.rows.length) throw new ElementMapContentError("count");
   if (!map.regions.every(validRegion))
@@ -41,7 +43,7 @@ export function checkElementMapContent(
 
 function validRegion([kind, key]: ElementRegion, index: number): boolean {
   if (kind === "root") return index === 0 && key === null;
-  return key !== null && /^[0-9a-f]{64}$/.test(key);
+  return key !== null && isRegionKey(key);
 }
 
 function checkRows({
@@ -123,20 +125,4 @@ function checkPlaces({ count, regions, rows }: ElementMapWire): void {
     if (children === undefined || position > children)
       throw new ElementMapContentError("place");
   }
-}
-
-function extendHash(hash: number, byte: number): number {
-  return Math.imul(hash ^ byte, FNV1A_PRIME) >>> 0;
-}
-
-function tagDigest(tag: string): number {
-  let hash = FNV1A_OFFSET_BASIS;
-  for (const byte of encoder.encode(tag)) hash = extendHash(hash, byte);
-  return hash;
-}
-
-function extendTagChecksum(hash: number, digest: number): number {
-  for (let shift = 0; shift < 32; shift += 8)
-    hash = extendHash(hash, (digest >>> shift) & 0xff);
-  return hash;
 }

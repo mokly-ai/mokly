@@ -113,8 +113,9 @@ commands and the path of the built script.
   all nested ranges, and a grid over the viewport finds the elements that
   can cover a box.
 - [`elements.ts`](./elements.ts) indexes the numbered elements and checks
-  their count and tag checksum. Explicit requests use the index to find the
-  elements to measure or scroll to.
+  their count and tag checksum with the element limit and the tag digest of
+  `@mokly/model`, which the viewer's map reader also uses. Explicit requests
+  use the index to find the elements to measure or scroll to.
 - [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
   model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and

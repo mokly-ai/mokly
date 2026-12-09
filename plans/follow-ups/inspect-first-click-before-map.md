@@ -28,7 +28,7 @@
   calls that the work needs.
   `docs/protocol/mokly-frame-elements.md:84-88` and line 98 give the event
   rules in "Element Under The Pointer".
-  `packages/frame/src/probe/elements.ts:92-99` gives `__eventElement`, and
+  `packages/frame/src/probe/elements.ts:94-101` gives `__eventElement`, and
   `packages/frame/src/probe/runtime.ts:169-170` sends the `click`.
   The mockups are under `examples/basic/specs/design`:
   - `canvas/parts/element_details.tsx:1-26` gives the `loading` and
@@ -109,7 +109,7 @@
     valid, and sends a runtime check to the frame. Before the check passes,
     a click outside every component carries no instance key and no element.
     The frame then sends no event (`docs/protocol/mokly-frame-elements.md:98`,
-    `runtime.ts:169-170`, and `__eventElement` at `elements.ts:92-99`). A click
+    `runtime.ts:169-170`, and `__eventElement` at `elements.ts:94-101`). A click
     inside a component carries its instance key, so it selects the component
     without the map.
   - Cal chose option A on 2026-12-04. Component clicks work at once, and
@@ -256,7 +256,7 @@
 - **Related:**
   - [canvas-tab-links-pair-by-hand.md](./canvas-tab-links-pair-by-hand.md): the same kind of link. The `Action · details` row of the pending state keeps the loading state through a link that the code pairs by hand: `loadingPage` at `examples/basic/specs/design/canvas/parts/instance_records.ts:56`, copied to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65` and used at lines 174-179. Options D and E of that item would move such links into one record. Neither answer depends on the other.
   - [The item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), deleted on 2026-12-08: the same cause. In both items, a frame shows in Inspect before it can select, and each asked what Inspect does meanwhile. Cal chose option B there on 2026-12-04, and the viewer now builds it: in Inspect, a frame's page takes no input until the frame's newest `inspect` call has applied the Inspect state. With option A here, component clicks then start when the Inspect state applies, and element clicks start when the check passes.
-  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`__eventElement` at `elements.ts:92-99`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same rule. Both items rest on the rule that an event names an element only after a passed check (`__eventElement` at `elements.ts:94-101`). Its option E writes each element's number into the page, so numbers need no check. A first click could then carry its element before the map arrives, and only the element's details would wait. Its other options keep the rule.
   - [`layers-instance-copies-selection.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/layers-instance-copies-selection.md), deleted on 2026-12-08: the same code. That item asked whether a selection in Inspect points at the instance or at one copy, when one instance renders in several places. Cal chose its option D on 2026-12-04, and the canvas selection now keeps the chosen copy of an instance beside its key. A canvas click gives the copy that holds the clicked element, and a row and a click on a frame without element details, and before the runtime check passes, give the first copy. Under options A, D, and E here, a component click before the check passes carries no element, so it selects the first copy, as for a frame without element details. Options C and F here give such a click its element.
   - [`page-change-after-check-stops-element-clicks.md` at commit `a203ab735`](https://github.com/mokly-ai/mokly/blob/a203ab735373e43331c9aacf939b8bba4fe956a1/plans/follow-ups/page-change-after-check-stops-element-clicks.md), deleted on 2026-12-08: the same cause. That item asked what Inspect does after a page script changes a checked page, and its option C was E here. On 2026-12-04 Cal chose A here and B there. Under B, the viewer runs the runtime check again after each `geometry` event of a frame that shows in Inspect, and until a check passes again, the frame is a frame without element details. Neither answer adds the flag of E here.
   - [phone-frame-pick-keeps-old-panel.md](./phone-frame-pick-keeps-old-panel.md): the same code. The pending views of this item include the copy of Inspect with the selection cleared, in `ScreenInspect` at `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`. That copy keeps the loading status and the `loadingTo` links. Option A of that item rebuilds the copy as one shell mechanism, which must keep both.

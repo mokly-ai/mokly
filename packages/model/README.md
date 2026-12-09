@@ -4,9 +4,10 @@
 browser code shares: the path and link grammar, the static paths of current
 generated documents, the route and the id grammar of temporary renders, the
 directory names of the viewer namespace, the rule that says when a story page
-links the published Storybook, and the TypeScript types that the Rust model
-crate generates. Each rule has one home here, so the Browse shell, the frame
-code, and the design mockups read the same rule. A host that embeds a
+links the published Storybook, the element map rules that the frame probe and
+the viewer's map reader both check, and the TypeScript types that the Rust
+model crate generates. Each rule has one home here, so the Browse shell, the
+frame code, and the design mockups read the same rule. A host that embeds a
 catalogue uses `@mokly/viewer`, which depends on this package at the exact
 shared version and re-exports the rules that its `./data` entry lists.
 
@@ -30,6 +31,11 @@ shared version and re-exports the rules that its `./data` entry lists.
   its story page shows the link to the published Storybook, under the
   [Storybook links contract](../../docs/protocol/mokly-storybook-links.md#added-and-removed-entries).
   The viewer's Details and the design mockups of the Storybook link call it.
+- The element map rules that the frame probe and the viewer's map reader both
+  check: `MAX_ELEMENT_COUNT`, the element limit; `tagDigest`,
+  `extendTagChecksum`, and `FNV1A_OFFSET_BASIS`, the tag checksum of the
+  [element map checksum page](../../docs/protocol/mokly-element-map-checksum.md);
+  and `isRegionKey`, the key form of an `instance` or a `slot` region.
 - The generated TypeScript types of the Rust model crate, such as
   `CatalogueReadModel` and `EntryDetailV4`.
 - Nothing else. The routes, the other delivery paths, and the prop schema
@@ -102,6 +108,10 @@ rejects the spelled name.
 - [`src/catalogue/delivery_paths.ts`](./src/catalogue/delivery_paths.ts) —
   `currentDocumentPath` with its inverse `currentDocumentRoute`, and
   `RENDERS_PATH` and `RENDER_ID` of temporary renders
+- [`src/catalogue/element_map.ts`](./src/catalogue/element_map.ts) — the
+  element limit, the tag digest and the checksum step, and the region key
+  form of an element map. The viewer's element map tests run it over the
+  shared map corpus of the Rust reader.
 - [`src/catalogue/storybook_link.ts`](./src/catalogue/storybook_link.ts) —
   `showsStorybookLink`, the rule that hides a story page's Storybook link
   while ready Changes reports the entry as added
@@ -124,6 +134,7 @@ rejects the spelled name.
 - [Authoring links](../../docs/protocol/mokly-authoring.md#links)
 - [Path-derived artifact paths](../../docs/protocol/mokly-artifact-paths.md)
 - [Viewer namespace and version gates](../../docs/protocol/mokly-viewer-namespace.md)
+- [Element map checksum and digest](../../docs/protocol/mokly-element-map-checksum.md)
 - [Component controls](../../docs/protocol/mokly-component-controls.md)
 - [Package and consumer boundary](../../docs/architecture/package-boundary.md)
 - [Rust model crate](../../crates/mokly-model/README.md)
