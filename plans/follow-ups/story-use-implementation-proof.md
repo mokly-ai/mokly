@@ -137,6 +137,7 @@
     work that waits. Its option G applies C here to inputs that the record
     cannot tell apart. A here alone drops those input swaps out of Changes,
     so apply that item's fix before A here, or with it.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option C here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** C. B misses React context and code inside content
   without slots, and it removes the proof of every use with an `onClick`. If
   the user keeps the row for function prop edits in the Changes table, apply

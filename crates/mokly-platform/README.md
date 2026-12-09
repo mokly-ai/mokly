@@ -2,8 +2,10 @@
 
 `mokly-platform` isolates operating-system primitives for the Mokly core.
 Use its traits for output transactions, cache locks, child-tree ownership, and
-local volume enumeration.
+local volume enumeration, and its `programs` module to find a program that
+Mokly starts by name.
 `mokly-git`, `mokly-sidecar`, and `mokly-compare` own child processes through
+it. They and `mokly-cli` find each program that they start by name through
 it. `mokly-static` moves output with its exclusive rename. `mokly-sidecar`
 lists the local volumes for its capture hint through it. `mokly-cli` turns off
 transparent huge pages for its process through it. It depends on no other
@@ -16,6 +18,9 @@ workspace crate.
 - Own child process trees or plain groups for helper-free commands. On Unix,
   reach descendants through parent links, also in a new session. On Windows,
   own a kill-on-close job object in both modes.
+- Find a program by name only on the absolute entries of a search path, with
+  the execute check of each platform and the Windows `.exe` and `PATHEXT`
+  forms.
 - Turn off Linux transparent huge pages for the process, and give a child the
   host setting back when the process turned them off itself.
 - Flush cache data with a filesystem barrier or plain file synchronization.
@@ -107,6 +112,20 @@ host. `keep_host_setting` adds the same reset to a command outside the process
 groups, such as a browser. `configure_plain` adds no hook, so a plain-group
 child keeps the flag. On other platforms, these functions change nothing.
 
+`programs::find` returns the first program of a name on an absolute entry of a
+search path, in the order of the entries. It skips each relative or empty
+entry, because such an entry resolves in the current folder of the process or
+of the child. On Unix, the program is a regular file that the process may
+execute, which it checks with `access` through `rustix`. On Windows, it adds
+`.exe` to a name with no extension. `programs::resolve` keeps an absolute
+path, resolves a relative path with a folder part against a given current
+folder, and gives a bare name to `find`. On Windows, `programs::find_launcher`
+returns the first `{name}{extension}` file for the extensions of `PATHEXT`, in
+their order. Each function returns the error of a missing program when it
+finds nothing, so a caller reports it as a failed start. The
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md) gives the
+requirement.
+
 `Flush` uses one Linux `syncfs` for a filesystem. Its per-file fallback uses
 plain Unix `fsync`, which avoids a macOS drive-cache barrier for each data
 file. Windows flushes individual files. The `mokly-compare` cache coordinator
@@ -122,7 +141,8 @@ mount roots. On Linux, the list is empty, because the sidecar classifies Linux
 volumes itself. A failed call leaves a volume out and never fails a compile.
 
 The FFI is isolated in the Unix modules, the Windows module, the flush module,
-the huge page module, and the volume modules. Each unsafe call documents its
+the huge page module, and the volume modules. The program lookup uses no
+`unsafe`. Each unsafe call documents its
 pointer, handle, process-identity, or thread requirements.
 
 ## Quick Start
@@ -161,6 +181,8 @@ the root stays unreaped through `wait` and `kill`, and that the drop reaps it.
 The `AttachFailure` tests check that `stop` calls `kill_unattached` once and
 nothing else, and that the host stop ends a running child before `stop` gives
 it back.
+`tests/programs_tests.rs` checks the program lookup against real files in
+temporary folders, with relative and empty entries in the search path.
 Consumers enable the `mock` feature to use every public trait with unimock.
 The feature also adds `ProcessTree::into_parts`, which gives back the child and
 the guard. Test doubles use it to wrap the host guard, and the guard tests use
@@ -184,6 +206,9 @@ dev-dependency on the crate itself.
 - [`src/processes/tree.rs`](./src/processes/tree.rs) defines `ProcessTree`,
   which owns a child and its guard, waits for the exit without a reap, and
   reaps the child after the guard drops.
+- [`src/programs.rs`](./src/programs.rs) defines `find`, `resolve`, and the
+  Windows `find_launcher`, which find a program only on the absolute entries
+  of a search path.
 - [`src/huge_pages.rs`](./src/huge_pages.rs) defines `turn_off_for_process`,
   which turns off Linux transparent huge pages for the process and records
   whether its call set the flag. Its `keep_host_setting` adds the child reset
@@ -240,6 +265,7 @@ dev-dependency on the crate itself.
 
 - [Rust architecture](../../docs/architecture/rust-core.md).
 - [Runtime shutdown](../../docs/protocol/mokly-runtime.md#shutdown).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Base install bounds and stops](../../docs/protocol/mokly-base-install-processes.md#bounds-and-stops).
 - [Stable capture of the bundle cache](../../docs/protocol/mokly-base-cache.md#stable-capture).
 - [Static output recovery](../../docs/protocol/mokly-export-recovery.md).

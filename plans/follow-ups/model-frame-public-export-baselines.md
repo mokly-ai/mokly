@@ -103,6 +103,12 @@
   on 2026-10-29. Root releases `v0.17.0`, `v0.18.0`, and `v0.19.0` shipped it
   before a later change added its audit. `@mokly/model` and `@mokly/frame`
   then joined in PR #286 with the same gap.
+- **Related:**
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    the same code. Its option B adds a field check beside the export ratchet
+    that reads the generated types that `@mokly/model` exports at the same
+    release tags. The branch that lands second keeps one list of audited
+    packages for both checks. Neither item waits for the other.
 - **Recommendation:** C. It covers both packages now and each later package of
   the shared root release, so the gap cannot recur.
 - **Action:** ask the user, because C extends the public-export ratchet to more

@@ -19,6 +19,7 @@
   - Both mockups draw the fold with the copied `InspectFold` of `examples/basic/specs/design/canvas/parts/inspect.tsx:84`, not with a part of the design library or of `@mokly/ui`.
   - `usageCount` repeats the readiness checks that `WorkspaceUsage` makes in `packages/viewer/src/shell/workspace_usage.tsx:51-61`. `InspectVariants` in `packages/ui/src/inspect-panel/inspect-variants.tsx:117-133` counts the list that it renders itself.
   - The viewer test "the embedded viewer requests a variant parent and shows its usage", at `packages/viewer/tests/embedded_viewer_entry_views.test.tsx:113`, asserts the count for Used by rows only. It sets `parentDetail.affected = []` at line 144 and expects "Usage 2" at line 185, so it holds under either rule.
+  - On 2026-12-08, the large catalogue check of the smaller catalogue JSON change met the difference in conductive, a large Mokly catalogue. In a publication with no earlier version to compare, the entry detail file of `components/common/icon-button` held 1,005 Used by rows and 0 Affected rows, and the heading read "Usage 1005". In the publication of a pull request, where every view changed, the detail file held the same 1,005 Used by rows and 1,014 Affected rows, and the heading read "Usage 2019".
 - **Problem:** No page says whether the Usage count includes the Affected rows, and the product and two design mockups disagree.
 - **Impact if no action:** A reader of a removed or changed component sees one count in the product and another in the design, and a later change can follow either side.
 - **Root question:** What count does the Usage heading show?
@@ -33,5 +34,6 @@
   - `plans/follow-ups/design-copies-of-package-parts.md`: the same code. That item replaces the copied `InspectFold` that both mockups use with the package part. With C here, the mockups then show the count of the package fold.
   - `plans/follow-ups/affected-component-artboards.md`: the same section. That item adds new Affected lists to Usage in the design, and their heading count depends on the answer here.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class of drift. It names this item as one whose pointers a file split moved on 2026-12-08, and it asks how such pointers are found at the change that moves them.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file. That item changes the usage rows in `packages/ui/src/usage-list/usage-list.tsx` and their test in `packages/ui/tests/usage-list.test.tsx`, where option C here adds a Usage fold and a test.
 - **Recommendation:** A. The Usage section holds both lists under one head, so its count names everything that the reader can open, and the product already shows it.
 - **Action:** ask the user, because A decides which side of the mismatch between the mockups and the product is right, and no protocol page states the rule.

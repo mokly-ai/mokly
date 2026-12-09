@@ -220,6 +220,13 @@
     file. Its options B and C move or rewrite the text of
     `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
     a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Loaders
+    and hooks", which the **Location** here names, to a new page, such as
+    `authoring/story-rendering.md`. Option E here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** E, which is C with the rule for a hook without a
   cleanup. C removes the changes of a failed setup, and the rule tells
   authors how to keep a successful setup in its own folder. D isolates every

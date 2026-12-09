@@ -64,7 +64,7 @@
 
     Cost: CI time and a temporary job. Effort: Medium.
 
-  - **F.** Fix the stop in the guard for the case that the evidence names. Add a failing unit test on a mocked process table first. Git commands at `crates/mokly-git/src/system.rs:69` to line 80, render sidecars at `crates/mokly-sidecar/src/process_factory.rs:121` and line 132, and base installs at `crates/mokly-compare/src/process.rs:63` and line 73 attach the same guard. So the fix reaches them too. Cost: without evidence, a fix of the wrong case leaves the failure. Effort: Medium.
+  - **F.** Fix the stop in the guard for the case that the evidence names. Add a failing unit test on a mocked process table first. Git commands at `crates/mokly-git/src/system.rs:69` to line 80, render sidecars at `crates/mokly-sidecar/src/process_factory.rs:136` and line 132, and base installs at `crates/mokly-compare/src/process.rs:63` and line 73 attach the same guard. So the fix reaches them too. Cost: without evidence, a fix of the wrong case leaves the failure. Effort: Medium.
 - **Left out:**
   - Change nothing. It fails the goal, because each failure fails a required CI job.
   - A retry. It lets a real failure pass, so it fails the goal.

@@ -61,5 +61,6 @@
   - [gate-feature-unification-hides-test-features.md](./gate-feature-unification-hides-test-features.md): the same feature. It records that the gate turns on `test-support` of `mokly-model` for every crate, and the lint of B here must accept or reject the `test-support` declarations at `crates/mokly-model/src/lib.rs:8-9` and `:34-36`. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): that item holds open fixes of this item, for its lines 13, 32 and 41 at `986281b08`. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): a weak link, the same file at other lines. It cites `crates/mokly-model/src/detail_records.rs:76-92` and `:190-194`, the file whose test-only counter the **Location** here names. Neither item waits for the other.
+  - `plans/follow-ups/hot-cache-logs-each-eviction.md`: a weak link, the same `crates/mkc-catalogue-server/src/cache.rs`. That item changes the counter lines of the hot cache, beside the test-only accessors that this item names.
 - **Recommendation:** B. It removes the present cases and stops new ones.
 - **Action:** ask the user, because the lint adds a new gate, and only the user can approve a new gate.

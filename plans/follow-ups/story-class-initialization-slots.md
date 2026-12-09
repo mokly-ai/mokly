@@ -157,6 +157,13 @@
     `slotRegion` writes. The status line of
     `docs/protocol/mokly-story-component-uses.md` names both items. Neither
     item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Compare
+    supplied content", which the **Location** here names, to a new page, such as
+    `authoring/story-uses.md`. Option C here changes the text of that section,
+    and that text then goes to the page that takes the section. The branch that
+    lands second updates the path. Neither item waits for the other.
 - **Recommendation:** E. It covers the constructor,
   `getDerivedStateFromProps`, and `UNSAFE_componentWillMount` with one class
   hook that two other items also need. If the user chooses option C of

@@ -14,8 +14,8 @@ use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::{ReturnWake, SidecarPool};
 use mokly_sidecar::pool_admission::PoolCapacity;
 use mokly_sidecar::wire::MethodResult;
-use mokly_sidecar::workers::Diagnostics;
 
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_eager_admission::EagerAdmission;
 use crate::serve_gate::Gate;
 use crate::serve_return::{self, ReturnAdmission};
@@ -62,7 +62,7 @@ impl ServePool {
     }
 
     /// Use the process diagnostic reporter for background return failures.
-    pub(super) fn with_diagnostics(self, diagnostics: Arc<dyn Diagnostics>) -> Self {
+    pub(super) fn with_diagnostics(self, diagnostics: Arc<dyn DiagnosticLines>) -> Self {
         *self
             .gate
             .diagnostics

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::diagnostic::Warning;
+use mokly_cli::redaction::Message;
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison_steps::{Step, Steps};
 use mokly_model::public_metadata::ChangesStatus;
@@ -16,7 +17,7 @@ pub enum PreparationEvent {
     Status(ChangesStatus),
     Cache(PathBuf),
     Warnings(Vec<Warning>),
-    Diagnostic(String),
+    Diagnostic(Message),
 }
 
 #[cfg_attr(test, unimock::unimock(api = PreparationSinkMock))]
@@ -28,7 +29,7 @@ pub(super) trait PreparationEvents: Steps + Reporter + ChangeProgress {
     fn warnings(&self, warnings: Vec<Warning>);
     fn adopt(&self, sink: Arc<dyn PreparationSink>) -> Result<bool>;
     fn discard(&self);
-    fn diagnostic(&self, message: String);
+    fn diagnostic(&self, message: Message);
 }
 
 #[derive(Default)]
@@ -86,7 +87,7 @@ impl ChangeProgress for OrderedEvents {
 }
 
 impl PreparationEvents for OrderedEvents {
-    fn diagnostic(&self, message: String) {
+    fn diagnostic(&self, message: Message) {
         let _ = self.report(PreparationEvent::Diagnostic(message));
     }
     fn warnings(&self, warnings: Vec<Warning>) {

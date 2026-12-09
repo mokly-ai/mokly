@@ -3,6 +3,7 @@
 use crate::errors::Failure;
 use crate::grammar::Cli;
 use crate::parsing::{ParseError, parse};
+use crate::redaction::{Redactor, SafeText};
 
 fn arguments(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
@@ -85,7 +86,7 @@ fn host_origin_is_a_serve_only_value_option() {
         panic!("expected an invalid host origin");
     };
     assert_eq!(
-        failure.detail(),
+        Redactor::default().redact(&failure.message()),
         "invalid value 'null' for '--host-origin <ORIGIN>': host origin must have the form \
          scheme://host[:port] and must not be a file: origin"
     );
@@ -95,12 +96,12 @@ fn host_origin_is_a_serve_only_value_option() {
         panic!("expected an invalid wildcard host origin");
     };
     assert_eq!(
-        failure.detail(),
+        Redactor::default().redact(&failure.message()),
         "invalid value 'https://*' for '--host-origin <ORIGIN>': host origin must not have * in its host"
     );
     let separator = match parse_args(["mokly", "serve", "--host-origin=https://a.example%3Bb"]) {
-        Err(ParseError::Invalid(failure)) => failure.detail(),
-        _ => String::new(),
+        Err(ParseError::Invalid(failure)) => Redactor::default().redact(&failure.message()),
+        _ => SafeText::default(),
     };
     assert_eq!(
         separator,

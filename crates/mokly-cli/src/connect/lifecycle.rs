@@ -14,10 +14,12 @@ use std::time::Duration;
 use tokio::runtime::Builder;
 
 use crate::codes::Code;
+use crate::fixed;
 use crate::output::Style;
 use crate::redaction::Redactor;
 
 use super::lines::Output;
+use super::own_warnings::ConnectWarning;
 use super::run::{ConnectRun, Prepared};
 use super::signals::{SignalSource, StopSignals};
 use super::stop::Stop;
@@ -59,7 +61,7 @@ impl Lifecycle for CommandLifecycle<'_> {
             Err(_) => {
                 output.stderr(&style.error(
                     Code::ServerFailed,
-                    "Connect could not handle terminal signals.",
+                    fixed!("Connect could not handle terminal signals."),
                     redactor,
                 ));
                 1
@@ -68,9 +70,8 @@ impl Lifecycle for CommandLifecycle<'_> {
         if let Some(runner) = prepared.runner
             && let Err(error) = runner.delete()
         {
-            self.warnings.warning(&format!(
-                "Connect could not delete the agent runner files: {error}."
-            ));
+            self.warnings
+                .warning(ConnectWarning::RunnerFilesDeleteFailed(&error));
         }
         status
     }
@@ -92,7 +93,7 @@ impl CommandLifecycle<'_> {
         else {
             output.stderr(&style.error(
                 Code::ServerFailed,
-                "The Connect runtime could not start.",
+                fixed!("The Connect runtime could not start."),
                 redactor,
             ));
             return 1;

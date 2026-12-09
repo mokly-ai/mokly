@@ -240,6 +240,11 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Publication files served from any origin other than the sandbox catalogue
   origin, and cloud chrome outside the viewer's slots or a reimplemented
   Browse, Changes, or catalogue tree.
+- A change that adds a crate with native code or a `-sys` crate, or that
+  changes a build host: check the shared-library list of each binary against
+  the platform set of
+  [Native Runtime Floors](./docs/protocol/npm-release.md#native-runtime-floors),
+  and check that the change records the call.
 - API error reasons that differ between the code,
   `docs/protocol/cloud/rest-api.md`, and the OpenAPI document. Migration
   safety: each new `down.sql` reverses its `up.sql`, and no merged migration
