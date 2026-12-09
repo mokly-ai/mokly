@@ -4355,9 +4355,10 @@ release that contains `mokly connect`
 
 One sandbox for each agent branch (decision 180).
 
-- [ ] Add a branch sandbox template with pinned Mokly CLI, `claude`, `git`,
+- [x] Add a branch sandbox template with pinned Mokly CLI, `claude`, `git`,
       `gh` and Node versions, and the sandbox's interactive lifetime, pause
       and resume.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
 - [ ] Clone the start branch at its newest commit with a Contents-read
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
@@ -4369,57 +4370,79 @@ One sandbox for each agent branch (decision 180).
       tree, with an absolute `--config`, and with only absolute entries
       outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
       variable.
+  - [x] Clone, make the agent branch, and start `connect` right after the
+        clone, as item 470 G says, with the template's pin of `0.27.0`.
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
   - [ ] Pin the exact npm release of `@mokly/mokly` that contains `connect`
         in the template, once Release Please publishes it, and check that
         `npx @mokly/mokly@{version} connect --help` prints the help of
         `connect`. Release 0.27.0 waits for a dependency audit decision of
         Cal's.
-- [ ] Read the sandbox record during the exchange of the connect code, so
+- [x] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
-- [ ] In v1 the host refuses `secret.request` and offers no backend tools,
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] In v1 the host refuses `secret.request` and offers no backend tools,
       as the `mokly-connect` protocol pages say. State this in
       `agent-sessions.md` where the branch sandbox is described.
-- [ ] Add the sandbox's state to the agent branch: starting, running,
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the sandbox's state to the agent branch: starting, running,
       paused or lost. Pause after 10 minutes with no turn and no reader on
       the branch, and resume on the next message.
-- [ ] Count the unpaused branch sandboxes of a workspace in the transaction
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Count the unpaused branch sandboxes of a workspace in the transaction
       that starts or resumes one. Past two, pause the sandbox that has been
       idle longest (decision 154 B). When both run a turn, refuse with
       `agent-sandbox-limit`, `failed-precondition` 400, whose data rows are
       the branch summaries that the caller can read (decision 150 D). Add the
       code to the reason catalogue and `agent-sessions-routes.md` in the same
       change.
-- [ ] Check the pool on each start and resume of a sandbox, before the limit
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Check the pool on each start and resume of a sandbox, before the limit
       of two (decisions 500 E and 501 E).
-- [ ] Pause each running branch sandbox of a workspace when its sandbox time
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Pause each running branch sandbox of a workspace when its sandbox time
       is no longer available (decision 501 E).
-- [ ] Free the place of a lost sandbox at once, and start a new sandbox from
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Free the place of a lost sandbox at once, and start a new sandbox from
       the branch as pushed on the next message, with the log line of
       decision 151 A.
-- [ ] Record the running time of each sandbox for the pools, with
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Record the running time of each sandbox for the pools, with
       `charge_sandbox_time(start, end)` for each interval.
-- [ ] Add the reconciler that destroys each sandbox that no agent branch
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the reconciler that destroys each sandbox that no agent branch
       holds.
-- [ ] Use the repository access rule of Milestone 32 for the clone.
-  - [ ] Take the clone's installation from the repository access rule of
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Use the repository access rule of Milestone 32 for the clone.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] Take the clone's installation from the repository access rule of
         Milestone 32. Do the same for the new sandbox of a lost branch.
-  - [ ] When the rule fails at the clone, fail the start and name the cause
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] When the rule fails at the clone, fail the start and name the cause
         in the log (decision 1200 E).
-- [ ] Propose one decision for a deployment without the branch sandbox
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Propose one decision for a deployment without the branch sandbox
       settings. The decision says what a start gets there. It also says
       whether the panel shows the + there. Builds answer
       `builds-unavailable` in such a deployment. The options check of
       decision 1200 found this on 2026-12-08. Rule 185 makes it a design
       call, "Calls from the session sandbox (Milestone 9)", because no start
       route is on `origin/main`.
-  - [ ] Report `branchSandboxes` in `GET /v1/configuration`, and answer
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] Report `branchSandboxes` in `GET /v1/configuration`, and answer
         `operation-unavailable` to both starts and the send route without the
         settings.
-- [ ] Add the reader route, which records that a reader shows the branch,
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the reader route, which records that a reader shows the branch,
       for the pause rule.
-- [ ] Add the `sandbox` event kind and the branch read's `sandbox`, with
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the `sandbox` event kind and the branch read's `sandbox`, with
       their OpenAPI schema and the generated app types.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m9/`.
 
 ## Milestone 10: Sessions on the link
 
