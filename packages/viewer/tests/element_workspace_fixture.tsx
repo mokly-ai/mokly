@@ -6,7 +6,8 @@
  * `element_canvas_fixture.tsx`, whose Action records the line where the
  * entry uses it, on the frame of the Action's set that the test chooses. The
  * routed entry is the Action, as on the Action's component page. The
- * component titles are those of the Layers fixtures.
+ * component titles are those of the Layers fixtures. The test can render the
+ * same workspace again in another tab.
  */
 
 import type { TestContext } from "node:test";
@@ -152,13 +153,16 @@ export async function renderElementWorkspace(
 ) {
   const data = workspaceData();
   const seen: WorkspaceSeen = {};
+  const workspace = (tab: CanvasMode) => (plan: CanvasFramePlan) => (
+    <Workspace data={data} mode={tab} plan={plan} seen={seen} wide={wide} />
+  );
   const shell = await renderElementShell(
     t,
     { page: WORKSPACE_PAGE, ...options },
     seen,
-    (plan) => (
-      <Workspace data={data} mode={mode} plan={plan} seen={seen} wide={wide} />
-    ),
+    workspace(mode),
   );
-  return { ...shell, seen };
+  /** Render the same workspace again in another tab, which keeps its state. */
+  const showTab = (tab: CanvasMode) => shell.rerender(workspace(tab));
+  return { ...shell, seen, showTab };
 }

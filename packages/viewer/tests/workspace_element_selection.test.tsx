@@ -3,7 +3,8 @@
  * with an instance's marks, named by its tag and first class, the hover
  * outline stands on the frame under the pointer, Inspect's Selection section
  * shows the element with the chip of its holding component, which selects
- * that component, and the compact layout's pill names the element.
+ * that component, and the compact layout's pill names the element in
+ * Inspect only.
  */
 
 import assert from "node:assert/strict";
@@ -212,4 +213,37 @@ test("on a phone, the pill names the selected element, its holder, and its left 
     copy: "r-2",
   });
   assert.equal(seen.store?.state.sheetExpanded, false);
+});
+
+test("on a phone, the pill of an element that Inspect selected shows in Inspect only, and Browse and Changes keep the selection without a pill", async (t) => {
+  const workspace = await renderElementWorkspace(t, {
+    narrow: true,
+    shape: measured,
+    wide: false,
+  });
+  const { container, emit, plan, registry, seen, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  emit(click(ACTION, 3));
+  emit(click(ACTION, 3));
+  await act(flush);
+  // The checks compare the pill's text and whether the views give a pill,
+  // not the pill's element: a failure message that inspects a rendered
+  // element or node walks the whole tree and runs out of memory.
+  const pill = () =>
+    container.querySelector("[data-selection-pill]")?.textContent ?? null;
+  assert.equal(pill(), "button.action in Action padding 10");
+  for (const tab of ["browse", "changes"] as const) {
+    workspace.showTab(tab);
+    await act(flush);
+    assert.equal(pill(), null, tab);
+    assert.equal(seen.views?.pill === null, true, tab);
+    assert.deepEqual(
+      workspace.selected(),
+      { kind: "element", frame: plan.key, element: 3 },
+      tab,
+    );
+  }
+  workspace.showTab("inspect");
+  await act(flush);
+  assert.equal(pill(), "button.action in Action padding 10");
 });
