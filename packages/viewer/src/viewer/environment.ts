@@ -1,11 +1,21 @@
 /** Explicit browser boundaries for application-owned shell roots. */
 
-import type { LoadedIndex } from "../catalogue/sources.js";
-import { deploymentCheck } from "../catalogue/sources.js";
-import type { ViewerEvents, ViewerSelection } from "../host/types.js";
+import { deploymentCheck, type LoadedIndex } from "../catalogue/sources.js";
+import type {
+  ViewerCredentials,
+  ViewerEvents,
+  ViewerSelection,
+} from "../host/types.js";
 import type { ComparisonEnvironment } from "../shell/comparison_context.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import type { EmbeddedShellEnvironment } from "../shell/store_host.js";
+
+/** Apply the embedded viewer's mode to every request it owns. */
+export function embeddedFetch(
+  credentials: ViewerCredentials = "omit",
+): ComparisonEnvironment["fetch"] {
+  return (input, init) => fetch(input, { ...init, credentials });
+}
 
 /** Bind public viewer data to shell selection and navigation behavior. */
 export function viewerShellEnvironment(
@@ -30,35 +40,41 @@ export function viewerShellEnvironment(
 }
 
 /**
- * Keep embedded comparisons pinned to the catalogue that declared them. The
- * Scroll together choice belongs to the mounted viewer, not to one source, so
- * the caller supplies the one it keeps above source replacement.
+ * Use Serve's live comparison route when the source follows Serve. The
+ * mounted viewer keeps its Scroll together choice across catalogue loads.
  */
 export function viewerComparisonEnvironment(
   loaded: LoadedIndex,
-  reportError?: (error: unknown) => void,
-  scrollTogether?: ScrollTogetherPreference,
-  deploymentChanged?: () => void,
-  checkDeployment = true,
+  options: {
+    credentials?: ViewerCredentials | undefined;
+    urlIndex: boolean;
+    live: boolean;
+    reportError?(error: unknown): void;
+    scrollTogether?: ScrollTogetherPreference;
+    deploymentChanged(): void;
+  },
 ): ComparisonEnvironment {
+  const fetch = embeddedFetch(options.credentials);
   return {
     baseUrl: loaded.root,
-    delivery: () => ({
-      kind: "pinned",
-      comparisonUrl: loaded.index.comparisonUrl,
-    }),
-    fetch: (input, init) => fetch(input, init),
-    ...(checkDeployment && deploymentChanged && loaded.index.live === undefined
+    delivery: () =>
+      options.live
+        ? { kind: "live" }
+        : { kind: "pinned", comparisonUrl: loaded.index.comparisonUrl },
+    fetch,
+    ...(options.urlIndex && loaded.index.live === undefined
       ? {
           deploymentCheck: deploymentCheck(
             loaded.root,
             loaded.index.deploymentId,
-            undefined,
-            deploymentChanged,
+            fetch,
+            options.deploymentChanged,
           ),
         }
       : {}),
-    ...(reportError ? { reportError } : {}),
-    ...(scrollTogether ? { scrollTogether } : {}),
+    ...(options.reportError ? { reportError: options.reportError } : {}),
+    ...(options.scrollTogether
+      ? { scrollTogether: options.scrollTogether }
+      : {}),
   };
 }

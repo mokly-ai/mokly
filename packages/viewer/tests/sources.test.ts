@@ -260,10 +260,7 @@ test("an embedded object index does not check deployment before comparison", () 
   const index = indexFixture();
   const environment = viewerComparisonEnvironment(
     { index, root: new URL(`${ORIGIN}/`) },
-    undefined,
-    undefined,
-    () => {},
-    false,
+    { urlIndex: false, live: false, deploymentChanged() {} },
   );
   assert.equal(environment.deploymentCheck, undefined);
 });

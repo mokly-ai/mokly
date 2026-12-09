@@ -9,7 +9,6 @@ import { useMemo } from "react";
 import type { RefObject } from "react";
 
 import { temporaryPreviewAdapter } from "@mokly/frame/internal";
-import { VIEWER_DIRECTORY } from "@mokly/model";
 
 import type {
   ShellCatalogueRoutedEntry,
@@ -34,6 +33,7 @@ import {
   generatedUsage,
   shellFrameUsage,
   stageDocumentKey,
+  temporaryView,
 } from "./stage_sources.js";
 import { useShellStore } from "./store_context.js";
 
@@ -81,10 +81,9 @@ export function useViewFrame(input: ViewFrameInput) {
   const source = preview
     ? generatedFrameSource(preview, fragment, stepIndex)
     : frameSource(entry, view, fragment, stepIndex);
-  const temporary =
-    preview?.path.startsWith(`/${VIEWER_DIRECTORY}/components/renders/`) ??
-    false;
-  const previewAdapter = useMemo(temporaryPreviewAdapter, []);
+  const temporary = temporaryView(preview);
+  const localPreviewAdapter = useMemo(temporaryPreviewAdapter, []);
+  const previewAdapter = registry?.previewAdapter ?? localPreviewAdapter;
   const identity = useMemo<ShellFrameIdentity>(
     () => ({
       entryPath: entry.path,

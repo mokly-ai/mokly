@@ -25,7 +25,11 @@ identity from the metadata's baseline commit. This keeps a late response or
 Retry from replacing an open historical record after the baseline changes.
 `renewPreview` extends a live generation's retention with a non-cached HEAD at
 the removed detail's address for a screen, or the metadata address for a page
-or document. It omits credentials and rejects a different final address.
+or document. It rejects a different final address. The shell supplies the
+credential mode for the renewal and the document reads. The standalone shell
+uses `same-origin`. An embedded viewer uses its `credentials` setting and
+defaults to `omit`.
+[Shell fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
 A failed screen renewal asks the shell data layer to discard and reload that
 route detail under its fences. The preview waits for acceptance before it
 requests documents for the new viewport or scheme. A rejected reload shows the

@@ -11,6 +11,7 @@ import { CANVAS_EVENTS } from "./probe/values.js";
 
 export { FrameError };
 export { cancelFrameMount } from "./adapters/frame_mount.js";
+export { temporaryPostMessageAdapter } from "./adapters/post_message_adapter.js";
 export {
   registerFrameSession,
   releaseFrameSession,

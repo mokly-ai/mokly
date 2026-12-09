@@ -5,6 +5,8 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
+import type { ViewerLiveSource } from "./live_source.js";
+
 export type {
   DetailResult,
   DetailSource,
@@ -153,11 +155,15 @@ export type PanelTabProps =
     };
 /**
  * The catalogue index v10 as an object with its artifact origin, or its
- * absolute HTTP(S) URL; and the detail source of every entry.
+ * absolute HTTP(S) URL. A live source needs a URL index on its origin.
  */
 export type SourceProps = { detail: DetailSource } & (
   | { index: CatalogueReadModel; baseUrl: string | URL }
-  | { index: Exclude<IndexSource, CatalogueReadModel>; baseUrl?: never }
+  | {
+      index: Exclude<IndexSource, CatalogueReadModel>;
+      baseUrl?: never;
+      live?: ViewerLiveSource;
+    }
 );
 
 /**
@@ -166,12 +172,17 @@ export type SourceProps = { detail: DetailSource } & (
  */
 export type ViewerTheme = "auto" | "dark" | "light";
 
+/** Credentials for the embedded viewer's artifact requests. */
+export type ViewerCredentials = "omit" | "include";
+
 export type MoklyViewerProps = SourceProps &
   SelectionProps &
   PanelTabProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
+    /** Artifact request credentials. The default is `omit`. */
+    credentials?: ViewerCredentials;
     frameAdapter?: FrameAdapter;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;

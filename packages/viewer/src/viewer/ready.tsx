@@ -8,13 +8,18 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { temporaryPostMessageAdapter } from "@mokly/frame/internal";
 import { RootState } from "@mokly/ui/shell-layout";
 
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
-import type { LoadedIndex } from "../catalogue/sources.js";
-import { DeploymentChangedError } from "../catalogue/sources.js";
+import {
+  DeploymentChangedError,
+  isObjectSource,
+  type LoadedIndex,
+} from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 import { EntryUnavailableError, viewerFailures } from "../host/failures.js";
+import type { ViewerLiveSource } from "../host/live_source.js";
 import type { MoklyViewerProps, ViewerSelection } from "../host/types.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import { EmbeddedViewerShell } from "../shell/embedded_viewer.js";
@@ -40,11 +45,14 @@ import { embeddedDataSource } from "./index_source.js";
 
 type ReadyProps = MoklyViewerProps & {
   loaded: LoadedIndex;
+  liveSource: ViewerLiveSource | undefined;
+  onLiveDeploymentChanged(selection: ViewerSelection): void;
   onVersionError(error: MoklyVersionError): void;
   adapter: NonNullable<MoklyViewerProps["frameAdapter"]>;
   bridgeOwner: object;
   identifierPrefix: string;
   replaced: () => boolean;
+  retainedSelection: ViewerSelection | undefined;
   /** The mounted viewer's Scroll together choice, kept across sources. */
   scrollTogether: ScrollTogetherPreference;
 };
@@ -62,16 +70,20 @@ export function ReadyViewer(props: ReadyProps) {
   );
   const normalized = useMemo(() => {
     try {
-      return normalizeSelection(
-        model,
-        props.selection ?? { ...defaultSelection, ...defaults },
-      );
+      const retained = props.retainedSelection;
+      const selection = props.selection ??
+        retained ?? { ...defaultSelection, ...defaults };
+      const keepSnapshot =
+        retained !== undefined &&
+        selection.screenPath === retained.screenPath &&
+        selection.snapshotId === retained.snapshotId;
+      return normalizeSelection(model, selection, keepSnapshot);
     } catch (error) {
       // Other errors come from the catalogue, so the catcher shows its failure.
       if (error instanceof UnavailableSelectionError) return undefined;
       throw error;
     }
-  }, [model, props.selection, defaults]);
+  }, [model, props.retainedSelection, props.selection, defaults]);
   const reported = useRef(false);
   const callbacks = useRef(props);
   callbacks.current = props;
@@ -114,15 +126,32 @@ function MountedViewer(
   const [initial] = useState(props.normalized);
   const [source] = useState(() => {
     // One failure object, so another deployment emits `onError` once.
-    return embeddedDataSource(props.index, props.loaded, props.detail, {
-      deploymentChanged: () => report(replacedDeployment, "catalogue"),
-      detailFailed: () => report(new EntryUnavailableError(), "catalogue"),
-    });
+    return embeddedDataSource(
+      props.index,
+      props.loaded,
+      props.detail,
+      {
+        deploymentChanged: () => report(replacedDeployment, "catalogue"),
+        detailFailed: () => report(new EntryUnavailableError(), "catalogue"),
+      },
+      {
+        credentials: props.credentials,
+        ...(props.liveSource ? { live: props.liveSource } : {}),
+      },
+    );
   });
   const interactive = useSyncExternalStore(
     subscribeBrowser,
     browserSnapshot,
     serverSnapshot,
+  );
+  const frameOrigin = source.live ? props.liveSource?.origin : undefined;
+  const previewAdapter = useMemo(
+    () =>
+      interactive && frameOrigin && frameOrigin !== window.location.origin
+        ? temporaryPostMessageAdapter({ frameOrigin })
+        : undefined,
+    [frameOrigin, interactive],
   );
   const environment = useMemo(
     () =>
@@ -150,20 +179,28 @@ function MountedViewer(
     }),
     [props.panelTab, hostTab?.id],
   );
+  const urlIndex = !isObjectSource(props.index);
   const comparisonEnvironment = useMemo(
     () =>
-      viewerComparisonEnvironment(
-        props.loaded,
-        (error) => {
+      viewerComparisonEnvironment(props.loaded, {
+        credentials: props.credentials,
+        urlIndex,
+        live: source.live !== undefined,
+        reportError: (error) => {
           report(error, "comparison");
         },
-        props.scrollTogether,
-        typeof props.index === "string" || props.index instanceof URL
-          ? () => report(replacedDeployment, "catalogue")
-          : undefined,
-        typeof props.index === "string" || props.index instanceof URL,
-      ),
-    [props.loaded, props.scrollTogether, report],
+        scrollTogether: props.scrollTogether,
+        deploymentChanged: () => report(replacedDeployment, "catalogue"),
+      }),
+    [
+      props.credentials,
+      props.loaded,
+      props.scrollTogether,
+      replacedDeployment,
+      report,
+      source,
+      urlIndex,
+    ],
   );
   return (
     <ShellIdentifierProvider prefix={props.identifierPrefix}>
@@ -176,8 +213,12 @@ function MountedViewer(
         embeddedHost={environment}
         frameAdapter={props.adapter}
         frameBaseUrl={props.loaded.root}
+        {...(previewAdapter ? { previewAdapter } : {})}
         index={props.loaded.index}
         interactive={interactive}
+        {...(source.live
+          ? { onLiveDeploymentChanged: props.onLiveDeploymentChanged }
+          : {})}
         onVersionError={props.onVersionError}
         panelTab={panelTab}
         route={(catalogue) =>

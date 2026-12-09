@@ -20,15 +20,15 @@ reads a field. It does not check their other content, so supply the files that
 Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
 again, and `onError` reports it with code `catalogue`. An
-embedded viewer checks `mokly-viewer/deployment.json` only when its index came
-from a URL. It checks with each detail request of an in-shell navigation and
+embedded viewer checks `mokly-viewer/deployment.json` for a static catalogue
+whose index came from a URL. It checks with each detail request of an in-shell navigation and
 before a comparison or removed-entry request. An object index does not request
 the file. The standalone shell keeps the same check for static catalogues. A
-missing or unreadable file changes nothing. It
-fetches a URL with a plain GET, `credentials: "omit"`, and no custom header, and
-it rejects a redirect outside the origin. When another deployment replaces the
-files, the viewer emits one `onError` and keeps its state. A React host
-supplies newer data by replacing `index`. The
+missing or unreadable file changes nothing. The viewer reads index and detail
+URLs with a plain GET and the viewer's credential mode. It rejects a redirect
+outside the origin. When another static deployment replaces the files, the
+viewer emits one `onError` and keeps its state. A React host supplies newer
+data by replacing `index`. The
 [viewer contract](../../../../docs/protocol/mokly-viewer.md#package-and-props)
 defines which details the viewer accepts and how it recovers from a revision
 mismatch.
@@ -177,13 +177,10 @@ Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits
 must satisfy the complete merged props and control bounds.
 
-Every screen and component is a render over props, and the Props tab of the
-inspector derives its controls from the entry's prop schema. In `mokly serve`,
-the standalone shell edits props temporarily through the render capability of
-the live descriptor, and it follows the event stream of publications. An
-embedded `MoklyViewer` and the static output of `mokly build` have no live
-capability: their controls are read-only, they show the saved props, and they
-open no event stream. A temporary edit never enters the index, a detail, a URL,
-or browser storage. The
-[controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)
-owns the boundary.
+The Props tab derives its controls from the entry's prop schema. The
+standalone shell of `mokly serve` and an embedded viewer with an active
+`live` source send temporary edits through Serve's render route. Both
+follow the event stream of publications. The static output and an embedded
+viewer without an active live source show read-only saved props. A temporary
+edit stays out of the index, entry details, URLs, and browser storage.
+[Controls contract](../../../../docs/protocol/mokly-component-controls.md#rendering-boundary)

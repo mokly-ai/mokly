@@ -52,12 +52,14 @@ interface ShellStoreProviderProps {
   embeddedHost?: EmbeddedShellEnvironment;
   frameAdapter?: FrameAdapter;
   frameBaseUrl?: string | URL;
+  previewAdapter?: FrameAdapter;
   /** The validated index the shell starts from. */
   index: CatalogueReadModel;
   /** Details already held before the first render. */
   initialDetails?: readonly (readonly [DetailRequest, EntryDetailV4])[];
   initialState?: ShellInitialState;
   interactive: boolean;
+  onLiveDeploymentChanged?: (selection: ViewerSelection) => void;
   onAppearanceRoute?:
     ((scheme: "dark" | "light" | undefined) => void) | undefined;
   onVersionError?: (error: MoklyVersionError) => void;
@@ -89,9 +91,11 @@ function ShellStoreContents({
   initialDetails,
   initialState,
   interactive,
+  onLiveDeploymentChanged,
   onVersionError,
   onAppearanceRoute,
   panelTab,
+  previewAdapter,
   route,
   source,
 }: ShellStoreProviderProps) {
@@ -118,6 +122,7 @@ function ShellStoreContents({
   const data = useShellDataStore({
     initial,
     interactive,
+    onLiveDeploymentChanged,
     onVersionError,
     setState,
     source,
@@ -186,6 +191,7 @@ function ShellStoreContents({
           <ShellFrameRegistryProvider
             {...(frameAdapter ? { adapter: frameAdapter } : {})}
             {...(frameBaseUrl ? { baseUrl: frameBaseUrl } : {})}
+            {...(previewAdapter ? { previewAdapter } : {})}
           >
             <DisplaySelection.Provider value={state.selection}>
               <ShellFrameEventRouter />

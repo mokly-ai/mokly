@@ -27,7 +27,13 @@ import { ReadyViewer } from "./ready.js";
 /** Mount a catalogue with host-owned slots and isolated runtime state. */
 export function MoklyViewer(props: MoklyViewerProps) {
   const identifierPrefix = `mokly-${useId().replace(/[^A-Za-z0-9_-]/g, "")}-`;
-  const source = useIndexSource(props.index, props.baseUrl);
+  const liveSource = "live" in props ? props.live : undefined;
+  const source = useIndexSource(
+    props.index,
+    props.baseUrl,
+    props.credentials,
+    liveSource,
+  );
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
   const focus = useRetryFocus();
@@ -167,10 +173,15 @@ export function MoklyViewer(props: MoklyViewerProps) {
           adapter={selectedAdapter}
           bridgeOwner={bridgeOwner.current}
           identifierPrefix={identifierPrefix}
+          liveSource={liveSource}
+          onLiveDeploymentChanged={(selection) => {
+            if (!replaced()) source.reload(selection);
+          }}
           onVersionError={(error) =>
             setDetailVersion({ key: source.key, error })
           }
           replaced={replaced}
+          retainedSelection={source.selection}
           scrollTogether={scrollTogether}
         />
       </RetryContent>

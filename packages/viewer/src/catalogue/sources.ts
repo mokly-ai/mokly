@@ -65,8 +65,9 @@ export class DeploymentChangedError extends Error {
 }
 
 /**
- * An ordinary same-origin GET without custom headers or credentials. A
- * redirect outside the origin, a failure status, or another content type fail.
+ * Read JSON with a GET that has no custom headers. The default fetch omits
+ * credentials. A shell's fetch applies its credential mode. Reject a response
+ * from another origin, a failure status, or another content type.
  */
 export async function fetchJson(
   url: URL,

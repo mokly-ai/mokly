@@ -16,6 +16,7 @@ import type { LiveDescriptorV3 } from "@mokly/model";
 
 import { detailKey, type DetailRequest } from "../catalogue/detail_fences.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
+import type { ViewerSelection } from "../host/types.js";
 
 import {
   shellStateWithCatalogue,
@@ -59,6 +60,7 @@ interface Current<T> {
 export function useShellDataStore(input: {
   initial: ShellDataSnapshot;
   interactive: boolean;
+  onLiveDeploymentChanged?: ((selection: ViewerSelection) => void) | undefined;
   onVersionError?: ((error: MoklyVersionError) => void) | undefined;
   setState: Dispatch<SetStateAction<ShellState>>;
   source: ShellDataSource | undefined;
@@ -82,6 +84,14 @@ export function useShellDataStore(input: {
           };
         },
         route: () => latest.current.stateRef.current.route,
+        ...(input.onLiveDeploymentChanged
+          ? {
+              liveDeploymentChanged: () =>
+                latest.current.onLiveDeploymentChanged?.(
+                  latest.current.stateRef.current.selection,
+                ),
+            }
+          : {}),
         versionError: (error) => latest.current.onVersionError?.(error),
         warn: (message, cause) => console.warn(message, cause),
       }),

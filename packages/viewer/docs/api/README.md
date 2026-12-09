@@ -9,6 +9,8 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                                             |
 | `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                                               |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                         |
+| `credentials`                        | `ViewerCredentials`, the credential mode of viewer-owned artifact requests. Defaults to `"omit"`                                                              |
+| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin                                                                             |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                          |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                  |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                               |
@@ -43,6 +45,22 @@ state, such as a draft or the scroll position of a list, in your own app.
 `{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
 `emptyState` replaces only the home body when no entry is selected.
 
+## Live sources and credentials
+
+The root entry exports the `ViewerCredentials` type, `"omit" | "include"`, and
+the `ViewerLiveSource` type. Create a live source with
+`serveLiveSource({ origin })`. It accepts an HTTP(S) origin as a string or a
+`URL` and throws `TypeError` for a path, query, fragment, userinfo, or another
+scheme.
+
+For live streams, `include` sets `EventSource.withCredentials`. Browsers use
+their same-origin credential policy when this flag is false.
+
+An index URL on a different origin triggers the failed catalogue state and
+`onError` with code `catalogue`. When the index advertises live delivery,
+the viewer follows revisions and keeps the selection if Serve restarts.
+[Live source contract](../../../../docs/protocol/mokly-viewer-live.md)
+
 ## `MoklyViewerHandle`
 
 | Method                          | Purpose                                                              |
@@ -63,7 +81,7 @@ order, cancellation, and evidence refresh.
 
 | Import                     | Purpose                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, and the readers of the catalogue index and the entry detail     |
+| `@mokly/viewer`            | `MoklyViewer`, `serveLiveSource`, their types, the frame adapters, `resolveInstance`, and the catalogue index and detail readers |
 | `@mokly/viewer/styles.css` | The scoped stylesheet of an embedded root; import it once                                                                        |
 | `@mokly/viewer/browser`    | Mounts the standalone Browse shell into the stub that `mokly serve` and `mokly build` deliver                                    |
 | `@mokly/viewer/data`       | Pure path functions, directory names, the path grammar, and the prop schema and props value validators, with no React dependency |

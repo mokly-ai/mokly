@@ -44,6 +44,7 @@ const selectionKeys = new Set([
 export function normalizeSelection(
   model: ShellCatalogueReadModel,
   value: ViewerSelection,
+  keepMissingSnapshot = false,
 ): ViewerSelection {
   const resolved =
     typeof value?.screenPath === "string"
@@ -58,7 +59,9 @@ export function normalizeSelection(
       value.snapshotId === undefined ||
       (isHistoricalSnapshotId(value.snapshotId) && value.screenPath !== null)
     ) ||
-    (value.snapshotId !== undefined && entry === undefined) ||
+    (!keepMissingSnapshot &&
+      value.snapshotId !== undefined &&
+      entry === undefined) ||
     !["all", "changes"].includes(value.view) ||
     !["mobile", "desktop", "both"].includes(value.viewport) ||
     !["light", "dark"].includes(value.colorScheme) ||
@@ -71,9 +74,12 @@ export function normalizeSelection(
   )
     throw new UnavailableSelectionError();
   const query = parseSearchQuery(value.search);
+  const snapshotId =
+    resolved?.snapshotId ??
+    (keepMissingSnapshot ? value.snapshotId : undefined);
   return {
     screenPath: value.screenPath,
-    ...(resolved?.snapshotId ? { snapshotId: resolved.snapshotId } : {}),
+    ...(snapshotId ? { snapshotId } : {}),
     view: value.view,
     viewport: value.viewport,
     colorScheme: value.colorScheme,

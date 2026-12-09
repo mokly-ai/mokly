@@ -1,0 +1,214 @@
+import { RENDERS_PATH, VIEWER_DIRECTORY } from "@mokly/model";
+
+import {
+  DEPLOYMENT_PATH,
+  entryDetailPath,
+  INDEX_PATH,
+  LIVE_PATH,
+  removedEntryDetailPath,
+} from "../src/catalogue/delivery_paths.js";
+import { encodeProps } from "../src/components/codec.js";
+
+import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { liveDescriptor } from "./data_fakes.js";
+
+export const SERVE_ORIGIN = "http://127.0.0.1:43127";
+export const APP_ORIGIN = "https://app.example";
+export const HOME_PATH = "product/browse/home";
+export const DETAILS_PATH = "product/browse/details";
+export const COMPONENT_PATH = "components/action/default";
+export const SELECTION_PATH = `/${VIEWER_DIRECTORY}/diffs/selection`;
+export const RENDER_PATH = `/${VIEWER_DIRECTORY}/components/render`;
+export const PREVIEW_PATH = `/${RENDERS_PATH}/edited/index.html`;
+export const INDEX_URL = new URL(INDEX_PATH, SERVE_ORIGIN).href;
+
+class ServeEventStream {
+  readonly CLOSED = 2;
+  onerror: (() => void) | null = null;
+  onmessage:
+    | ((event: { lastEventId: string; data: string; origin: string }) => void)
+    | null = null;
+  readyState = 0;
+
+  constructor(
+    readonly url: string | URL,
+    readonly init?: EventSourceInit,
+  ) {}
+
+  close(): void {
+    this.readyState = this.CLOSED;
+  }
+
+  send(
+    revision: number,
+    deployment: string,
+    origin = new URL(this.url).origin,
+  ): void {
+    this.readyState = 1;
+    this.onmessage?.({
+      lastEventId: String(revision),
+      data: deployment,
+      origin,
+    });
+  }
+
+  fail(closed = true): void {
+    this.readyState = closed ? this.CLOSED : 0;
+    this.onerror?.();
+  }
+}
+
+interface ServeRequest {
+  url: URL;
+  method: string;
+  credentials: RequestCredentials | undefined;
+  headers: Headers;
+  body: RequestInit["body"];
+}
+
+/** Serve answers a single host origin. Record the modes passed to the browser. */
+export function fakeEmbeddedServe() {
+  const index = rawIndexFixture();
+  const details = rawDetailFixtures();
+  const descriptor = liveDescriptor("7".repeat(64));
+  const generation = new URL(
+    `/${VIEWER_DIRECTORY}/diffs/generations/selected/`,
+    SERVE_ORIGIN,
+  );
+  const streams: ServeEventStream[] = [];
+  const requests: ServeRequest[] = [];
+  const detailUrl = (path: string, snapshotId?: string) =>
+    new URL(
+      snapshotId !== undefined && index.comparisonUrl
+        ? removedEntryDetailPath(index.comparisonUrl, path)
+        : entryDetailPath(path),
+      SERVE_ORIGIN,
+    );
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    const method = init?.method ?? "GET";
+    const headers = new Headers(init?.headers);
+    requests.push({
+      url,
+      method,
+      credentials: init?.credentials,
+      headers,
+      body: init?.body,
+    });
+    const pathname = url.pathname;
+    if (url.origin !== SERVE_ORIGIN) return reply(url, 404);
+    if (pathname === `/${INDEX_PATH}`) return json(url, index);
+    if (pathname === `/${DEPLOYMENT_PATH}`)
+      return json(url, { schemaVersion: 1, deploymentId: index.deploymentId });
+    if (pathname === `/${LIVE_PATH}`) return json(url, descriptor);
+    if (pathname === SELECTION_PATH) return reply(generation, 204);
+    if (pathname === generation.pathname) return reply(url, 204);
+    if (pathname === PREVIEW_PATH && method === "HEAD") return reply(url, 200);
+    if (pathname === RENDER_PATH && method === "POST") {
+      if (headers.get("x-mokly-render-token") !== descriptor.render.token)
+        return reply(url, 403);
+      return json(url, {
+        renderId: "edited",
+        revision: index.revision,
+        previewUrl: PREVIEW_PATH,
+        props: encodeProps({ active: true }),
+        usage: { status: "ready", slots: [], instances: [], ranges: [] },
+      });
+    }
+    for (const detail of Object.values(details.current))
+      if (pathname === detailUrl(detail.entry.path).pathname)
+        return json(url, { ...detail, revision: index.revision });
+    for (const [id, detail] of Object.entries(details.removed))
+      if (pathname === detailUrl(detail.entry.path, id).pathname)
+        return method === "HEAD" ? reply(url, 200) : json(url, detail);
+    if (pathname.endsWith(".html"))
+      return reply(
+        url,
+        200,
+        "<!doctype html><title>Snapshot</title>",
+        "text/html",
+      );
+    return reply(url, 404);
+  };
+
+  return {
+    details,
+    detailUrl,
+    generation,
+    index,
+    requests,
+    streams,
+    goLive(revision = 1) {
+      index.revision = revision;
+      index.live = { generation: descriptor.generation };
+    },
+    install() {
+      const previousFetch = globalThis.fetch;
+      const previousEvents = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "EventSource",
+      );
+      globalThis.fetch = fetch;
+      Object.defineProperty(globalThis, "EventSource", {
+        configurable: true,
+        value: class extends ServeEventStream {
+          constructor(url: string | URL, init?: EventSourceInit) {
+            super(url, init);
+            streams.push(this);
+          }
+        },
+      });
+      return () => {
+        globalThis.fetch = previousFetch;
+        if (previousEvents)
+          Object.defineProperty(globalThis, "EventSource", previousEvents);
+        else Reflect.deleteProperty(globalThis, "EventSource");
+      };
+    },
+  };
+}
+
+export type EmbeddedServe = ReturnType<typeof fakeEmbeddedServe>;
+
+/** A live component with a control that applies an edit immediately. */
+export function editableEmbeddedServe(revision: number): EmbeddedServe {
+  const serve = fakeEmbeddedServe();
+  serve.goLive(revision);
+  const entry = serve.index.components.find(
+    ({ path }) => path === COMPONENT_PATH,
+  );
+  const detail = serve.details.current[COMPONENT_PATH];
+  if (!entry || !detail) throw new Error("Missing editable component fixture");
+  entry.controls = { active: { kind: "boolean", label: "Active" } };
+  entry.propSchema = {
+    type: "object",
+    properties: { active: { type: "boolean" } },
+    required: ["active"],
+    additionalProperties: false,
+  };
+  entry.props = encodeProps({ active: false });
+  detail.controlOrder = ["active"];
+  return serve;
+}
+
+function reply(
+  url: URL,
+  status: number,
+  body?: string,
+  contentType = "application/json",
+): Response {
+  const response = new Response(body, {
+    status,
+    headers: {
+      "access-control-allow-origin": APP_ORIGIN,
+      "content-type": contentType,
+    },
+  });
+  Object.defineProperty(response, "url", { value: url.href });
+  return response;
+}
+
+function json(url: URL, value: unknown): Response {
+  return reply(url, 200, JSON.stringify(value));
+}

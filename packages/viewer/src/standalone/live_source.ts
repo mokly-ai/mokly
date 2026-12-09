@@ -4,10 +4,12 @@ import { VIEWER_DIRECTORY } from "@mokly/model";
 
 import { EVENTS_PATH, LIVE_PATH } from "../catalogue/delivery_paths.js";
 import { readLiveDescriptor } from "../catalogue/live_reader.js";
-import { fetchJson } from "../catalogue/sources.js";
+import { fetchJson, type JsonFetch } from "../catalogue/sources.js";
+import type { ViewerCredentials } from "../host/types.js";
 import type { ShellLiveSource } from "../shell/data_source.js";
 
-import { ownOriginFetch, type StandaloneWindow } from "./data_source.js";
+import type { StandaloneWindow } from "./data_source.js";
+import { subscribeServeEvents } from "./live_events.js";
 import {
   failureMessage,
   readRenderResponse,
@@ -17,43 +19,54 @@ import {
 
 /** Serve's live routes on the stub's own origin. */
 export function standaloneLiveSource(win: StandaloneWindow): ShellLiveSource {
-  const root = new URL("/", win.location.href);
+  return serveLiveTransport(
+    new URL("/", win.location.href),
+    "same-origin",
+    win,
+  );
+}
+
+/** Read Serve's live routes on the standalone or embedded artifact origin. */
+export function serveLiveTransport(
+  root: URL,
+  credentials: ViewerCredentials | "same-origin",
+  browser: Pick<StandaloneWindow, "fetch" | "EventSource">,
+): ShellLiveSource {
+  const embedded = credentials !== "same-origin";
+  const fixedRoute = embedded ? { redirect: "error" as const } : {};
+  const fetch: JsonFetch = (url, init) =>
+    browser.fetch(url, { ...init, credentials });
   return {
     async loadDescriptor(signal) {
       const { value } = await fetchJson(
         new URL(LIVE_PATH, root),
         signal,
-        ownOriginFetch(win),
+        fetch,
       );
       return readLiveDescriptor(value);
     },
     subscribe(listener) {
-      let source: EventSource;
-      try {
-        if (!win.EventSource) throw new Error("EventSource is unavailable.");
-        source = new win.EventSource(new URL(EVENTS_PATH, root));
-      } catch {
-        listener.unavailable();
-        return () => {};
-      }
-      let failed = false;
-      source.onmessage = (event: MessageEvent<string>) => {
-        failed = false;
-        listener.message(Number(event.lastEventId), event.data);
-      };
-      source.onerror = () => {
-        if (failed) return;
-        failed = true;
-        listener.unavailable();
-      };
-      return () => source.close();
+      const url = new URL(EVENTS_PATH, root);
+      return subscribeServeEvents(
+        () => {
+          if (!browser.EventSource)
+            throw new Error("EventSource is unavailable.");
+          return embedded
+            ? new browser.EventSource(url, {
+                withCredentials: credentials === "include",
+              })
+            : new browser.EventSource(url);
+        },
+        listener,
+        embedded ? root.origin : undefined,
+      );
     },
     async render(descriptor, request, signal) {
-      const response = await win.fetch(
+      const response = await fetch(
         new URL(`${VIEWER_DIRECTORY}/components/render`, root),
         {
           method: "POST",
-          credentials: "same-origin",
+          ...fixedRoute,
           signal,
           headers: {
             "content-type": "application/json",
@@ -67,10 +80,12 @@ export function standaloneLiveSource(win: StandaloneWindow): ShellLiveSource {
       return readRenderResponse(await response.json(), request);
     },
     async previewExpired(previewUrl, signal) {
-      const response = await win.fetch(new URL(previewUrl, root), {
+      const url = new URL(previewUrl, root);
+      if (embedded && url.origin !== root.origin) return false;
+      const response = await fetch(url, {
         method: "HEAD",
         cache: "no-store",
-        credentials: "same-origin",
+        ...fixedRoute,
         signal,
       });
       return response.status === 410;

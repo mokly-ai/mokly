@@ -16,6 +16,7 @@ export type ComparisonDelivery =
 export interface ComparisonEnvironment {
   baseUrl: string | URL;
   delivery(): ComparisonDelivery;
+  /** Fetch an artifact with the credential mode of the hosting shell. */
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;

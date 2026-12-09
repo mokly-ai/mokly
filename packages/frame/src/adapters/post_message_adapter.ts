@@ -8,7 +8,7 @@ import { hostOrigin, origin } from "../probe/values.js";
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
-import { frameUrl, ownFrame } from "./frame_mount.js";
+import { frameUrl, ownFrame, temporaryFrameUrl } from "./frame_mount.js";
 import {
   frameEvents,
   frameUsage,
@@ -23,7 +23,20 @@ import { probeFrameEvent } from "./probe_events.js";
 export function postMessageAdapter(options: {
   frameOrigin: string;
 }): FrameAdapter {
-  const frameOrigin = options.frameOrigin;
+  return createPostMessageAdapter(options.frameOrigin, frameUrl);
+}
+
+/** Mount a render preview on the Serve origin that owns its probe. */
+export function temporaryPostMessageAdapter(options: {
+  frameOrigin: string;
+}): FrameAdapter {
+  return createPostMessageAdapter(options.frameOrigin, temporaryFrameUrl);
+}
+
+function createPostMessageAdapter(
+  frameOrigin: string,
+  resolveUrl: typeof frameUrl,
+): FrameAdapter {
   if (!origin(frameOrigin)) throw new FrameError("origin");
   return {
     async mount(frame, view) {
@@ -35,7 +48,7 @@ export function postMessageAdapter(options: {
         frameOrigin === win.location.origin
       )
         throw new FrameError("origin");
-      const url = frameUrl(frame, view, frameOrigin);
+      const url = resolveUrl(frame, view, frameOrigin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;

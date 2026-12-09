@@ -25,8 +25,8 @@ define the complete path, header, sandbox, and CSP requirements.
   `X-Content-Type-Options: nosniff` on GET, HEAD, and error responses for every
   [public path](../../../../docs/protocol/mokly-viewer-namespace.md#public-paths)
   of the catalogue. Use
-  `Vary: Origin` when you select the allowed origin dynamically. The viewer uses
-  no wildcard CORS and no credentials; it fetches with `credentials: "omit"`.
+  `Vary: Origin` when you select the allowed origin dynamically. The viewer
+  defaults to `credentials: "omit"`.
   Frames use `sandbox="allow-same-origin allow-scripts"`, so the frame probe
   at `mokly-viewer/client/frame-probe.js` runs inside current documents, and
   the host must ignore the `mokly-host` query parameter for file lookup.
@@ -46,7 +46,12 @@ define the complete path, header, sandbox, and CSP requirements.
   viewer-owned, script-disabled `srcdoc` frames. A restrictive policy must
   allow the catalogue origin for the documented resource types and the inline
   styles of those documents; this grants no script execution.
-- **Serve:** `mokly serve` binds `127.0.0.1`, sends no
-  `Access-Control-Allow-Origin` header on any route, and answers the live
-  descriptor, the event stream, and the control routes to its same-origin shell
-  only. The static output contains none of them.
+- **Credentialed reads:** For a cross-origin request with
+  `credentials="include"`, the server must send the exact origin of the page in
+  `Access-Control-Allow-Origin`. It must also send
+  `Access-Control-Allow-Credentials: true`.
+- **Serve:** `mokly serve` binds `127.0.0.1`. Use `--host-origin` to grant
+  one embedding page access to the live routes. Serve grants access without
+  credentials, so an embedded viewer that reads it directly uses
+  `credentials="omit"`.
+  [Serve host origin](../../../../docs/protocol/mokly-serve-host.md)
