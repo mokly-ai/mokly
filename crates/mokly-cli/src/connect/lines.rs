@@ -12,6 +12,7 @@ use std::time::Duration;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::exchange::LinkToken;
 use mokly_link::wire::status::ServeSource;
+use runner_agents::CLAUDE_VERSION;
 use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
 
@@ -119,6 +120,14 @@ impl LinkOutput {
     }
 }
 
+/// Why the host ended the link.
+pub(super) enum EndReason<'a> {
+    /// The close reason that the host sent, which is input.
+    Host(&'a str),
+    /// The host did not accept the link token.
+    TokenRejected,
+}
+
 /// Write the status lines, warnings, and refusals of one redactor.
 #[derive(Clone, Copy)]
 pub(super) struct Lines<'a> {
@@ -160,9 +169,28 @@ impl Lines<'_> {
         self.status(Message::new().fixed("linked: ").input(url));
     }
 
-    /// End the link with the close reason of the host as input, or with a
-    /// fixed cause.
-    pub(super) fn ended(&self, reason: Message) {
+    /// Say whether the agent runner offers Claude. The offered version is
+    /// input. The version that Mokly needs, `CLAUDE_VERSION`, is compiled
+    /// into the binary, so it is fixed.
+    pub(super) fn agent(&self, offered: Option<&str>) {
+        self.status(match offered {
+            Some(version) => Message::new()
+                .fixed("agent claude ")
+                .input(version)
+                .fixed(": offered"),
+            None => Message::new()
+                .fixed("agent claude: not offered, needs ")
+                .fixed(CLAUDE_VERSION),
+        });
+    }
+
+    /// End the link with the close reason of the host as input, or with the
+    /// fixed cause of a link token that the host did not accept.
+    pub(super) fn ended(&self, reason: EndReason<'_>) {
+        let reason = match reason {
+            EndReason::Host(reason) => Message::new().input(reason),
+            EndReason::TokenRejected => Message::from("token not accepted"),
+        };
         self.status(Message::from("ended by the host: ").append(reason));
     }
 

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:129-193`, which has no banner, and the section "Ends" at `:195-216`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:124-195`, which writes each line of `connect`, with `Lines::warning` at `:132-135`, which takes a `Message` of fixed and input parts, and `Lines::status` at `:188-194`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
+- **Location:** The section "Output" at `docs/protocol/mokly-connect.md:131-195`, which has no banner, and the section "Ends" at `:197-218`. `Lines` at `crates/mokly-cli/src/connect/lines.rs:124-195`, which writes each line of `connect`, with `Lines::warning` at `:132-135`, which takes a `Message` of fixed and input parts, and `Lines::status` at `:188-194`. `Services::run` at `crates/mokly-cli/src/connect/run.rs:98`, which calls `Services::session` at `:114`. `Services::session` exchanges the code at `:153`, before the link opens.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so no member reads the terminal of `connect` yet.
 
 - **Terms:**
@@ -36,6 +36,7 @@
 - **Needs:** The later work for members' own machines.
 - **Done when:** `connect` prints the banner before the link opens, and `docs/protocol/mokly-connect.md` states it.
 - **Related:**
+  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-member-link.md`: the banner prints before the member's link of that item opens. It tells the member that project members can read the session.
   - `plans/follow-ups/connect-members-guide.md`: the guide explains the facts of the banner.
   - `plans/follow-ups/connect-agent-version-rule.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, and the `agent` lines follow the banner.

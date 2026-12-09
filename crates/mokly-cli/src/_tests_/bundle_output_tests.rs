@@ -16,8 +16,9 @@ use crate::diagnostic_lines::DiagnosticLinesMock;
 use super::{Reported, Unavailable};
 
 /// Record each warning as the terminal prints it with the short secret `e`,
-/// which must leave Mokly's own words unchanged.
-fn recorded(messages: Arc<Mutex<Vec<String>>>) -> Unimock {
+/// which must leave Mokly's own words unchanged. The render store tests
+/// record their warnings with it too.
+pub(crate) fn recorded(messages: Arc<Mutex<Vec<String>>>) -> Unimock {
     let redactor = Redactor::default().with_secret(Some("e"));
     Unimock::new(
         DiagnosticLinesMock::line

@@ -5,6 +5,7 @@ use std::path::Path;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
+use crate::build::BUILD_CANCELLED;
 use crate::codes::Code;
 use crate::redaction::{LineFeeds, Message};
 
@@ -69,7 +70,7 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
         Error::FrameProbe { route, reason } => outside(route.clone())
             .fixed(": ")
             .append(outside(without_prefixes(&reason.to_string()))),
-        Error::Cancelled => Message::from("build cancelled"),
+        Error::Cancelled => Message::from(BUILD_CANCELLED),
         Error::Empty => Message::from("The catalogue is empty."),
         Error::Internal(InternalError::Rename { source }) => {
             Message::from("Exclusive rename failed: ")

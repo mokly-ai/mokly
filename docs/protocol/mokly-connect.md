@@ -1,5 +1,7 @@
 # Mokly Connect
 
+Status: The warning `Connect could not accept a local serve request` still treats its own words as input, so a short code can change them. The [accept warning item](../../plans/follow-ups/connect-accept-warning-not-in-list.md) owns the fix.
+
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
@@ -43,8 +45,8 @@ The machine label loses its control characters and is cut to 100 UTF-8 bytes.
 
 ## Secrets
 
-The command redacts the code and the link token in every terminal line, by the
-[token exposure rule](./mokly-upload.md#token-exposure) of publish. It keeps the
+The command redacts the code and the link token as the
+[token exposure rule](./mokly-upload.md#token-exposure) of publish says. It keeps the
 link token in memory only and never prints it. Decision: memory only, because
 the agent runs as the same user and can read every file of that user. Set the
 code in `MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a

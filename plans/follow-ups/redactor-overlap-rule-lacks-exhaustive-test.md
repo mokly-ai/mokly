@@ -1,0 +1,31 @@
+# No exhaustive test of the redactor overlap rule
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, review round 1, the blocked wider fix of finding 2.
+- **Location:** `Redactor::hidden` in `crates/mokly-cli/src/redaction/redactor.rs:70-88`, with the overlap filter at `:80-84` and its comparison at `:83`, and `merge` at `:106-115`. The literal cases in `crates/mokly-cli/src/redaction/_tests_/redactor_tests.rs`. The rule in the section "Token Exposure" of `docs/protocol/mokly-upload.md:111-153`, with its definitions, rule and decision at `:111-128`.
+- **Reason:** The fix is a test for the class, and only the user approves such a test.
+
+- **Terms:**
+  - **Message parts:** each terminal line of the CLI is a `Message` of `crates/mokly-cli/src/redaction/message.rs`. A fixed part is a `&'static str` compiled into the binary, a computed part is a value that Mokly formats, and an input part holds every other text.
+  - **Redactor:** `Redactor::redact` in `crates/mokly-cli/src/redaction/redactor.rs`. It joins the parts, finds every occurrence of every secret in one pass over the joined text, and replaces each hidden range with `[redacted]`. The secrets are the values of `--token`, `--code`, `MOKLY_TOKEN` and `MOKLY_CONNECT_CODE`, the code of the `connect` settings, and the link token.
+  - **Overlap rule:** the part of the token exposure rule that says which matches the redactor hides.
+- **Background:**
+  - The token exposure rule says: Mokly redacts the secrets in input. Each match that overlaps input becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches become one marker. Fixed copy and the numbers that Mokly formats print unchanged, also when they hold the value. No value changes a marker.
+  - `Redactor::hidden` keeps a match when `occurrence.start < input.end && input.start < occurrence.end` for an input part with text. So a match that only touches an input part, and lies wholly in fixed text, stays visible. `merge` joins sorted ranges that overlap, and keeps ranges that only touch apart, so each keeps its own marker.
+  - The literal cases cover a match inside input, a match that crosses each edge of an input part, a percent-encoded match across an edge, overlapping and touching matches, and a short secret next to a marker. The case "a match over an empty input" at `redactor_tests.rs:112-115` already covers a match over three parts: with the secret `kc`, the fixed `the tick`, an empty input part and the fixed `cat` print as `the tickcat`. Only `percent_encoded_secret_across_a_part_edge_is_redacted_in_full` at `redactor_tests.rs:197` checks the `%HH` form of a secret. The branch that built the message parts added a case of a match that only touches an input part: `Message::new().fixed("pick").input("up").fixed("date")` with the secrets `ck` and `da` prints `pickupdate`. That case fails when either comparison at `:83` becomes `<=`.
+- **Problem:** Each literal case checks one chosen shape. No test checks the rule over all small messages, so a change of the filter or of `merge` that no literal case reaches still passes the gate. Examples are a match over three parts whose middle part has text, two input parts next to each other, or two secrets whose matches overlap across an edge.
+- **Impact if no action:** A regression in a shape that no literal case reaches either garbles fixed copy next to input, or prints part of a secret, and the gate still passes.
+- **Root question:** How does the suite prove the overlap rule for every shape of message and secret, not only for the chosen cases?
+- **Options:**
+  - **A.** Keep the literal cases. Add a literal case only when a review finds a new shape. Cost: a regression in a shape that no case reaches still passes the gate, as the Impact says. Effort: Small.
+  - **B.** Add a property test with a generator crate, such as `proptest`. It generates messages and secrets, and checks the output against a reference. Cost: a new dev-dependency, and random cases that differ between runs unless the seed is fixed. Effort: Medium.
+  - **C.** Add an exhaustive test with no new crate. It builds every message of up to three parts over the letters `a` and `b`, up to five letters in total, each part fixed or input, and every set of one or two secrets of one or two letters. For each, it compares `Redactor::redact` with a brute-force reference: mark each occurrence that overlaps an input part with text, merge the marks that overlap, and write one `[redacted]` for each merged mark. The cases are fixed, so each run checks the same cases. Cost: about 9,600 messages times 21 sets of secrets, so about 200,000 redactions of five letters or fewer. That is far below the 300-second limit for each Rust test at `docs/protocol/ci-test-timing.md:32`. The letters `a` and `b` hold no `%`, so C never checks the `%HH` form. The literal test `percent_encoded_secret_across_a_part_edge_is_redacted_in_full` stays the only check of that form. The brute-force reference is a second copy of the rule in test code, which must change with each change of the rule. Effort: Medium.
+- **Left out:**
+  - A runtime guard in the redactor. It repeats the comparison that it checks.
+  - A mutation-testing gate, such as `cargo-mutants`. It is a new gate, it is Large, and it finds missed mutations, not wrong shapes of this rule.
+- **Wider fix:** C. It checks every small shape of the class against one reference, with no new crate.
+- **Previous examples:** `plans/follow-ups/build-poll-three-second-boundary-untested.md`: an exact boundary that no test checked.
+- **Related:** `plans/follow-ups/fixed-parts-accept-any-static-str.md`: a weak link, the same module `crates/mokly-cli/src/redaction/`. Both protect the promise that fixed copy prints unchanged, this item at the redactor and that item at the type of a fixed part.
+- **Recommendation:** C. It covers every small shape with fixed cases and no new dependency, so it is better than B on every point.
+- **Action:** ask the user, because C adds a test for the class, and only the user approves such a test.

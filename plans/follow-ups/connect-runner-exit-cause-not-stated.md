@@ -1,0 +1,33 @@
+# Runner warning's exit cause is not stated
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, review round 1, a problem outside the scope of the review.
+- **Location:** `RunnerSupervisor::run` in `crates/mokly-cli/src/connect/runner/supervisor.rs`, with the cause `it exited` at `:160` and the warning at `:163-170`. The warning list of the section "Output" of `docs/protocol/mokly-connect.md:158-170`, the sentence on its `<reason>` at `:185-186`, and the decision at `:190`. The only test of the warning at `crates/mokly-cli/tests/connect/runner_supervision_tests.rs:51-52`.
+- **Reason:** The recommended fix rewrites a requirement sentence of a protocol page for behaviour that is older than the branch that found it, and no recorded user decision covers that change.
+
+- **Terms:**
+  - **Agent runner:** the runner of agent sessions that `mokly connect` runs inside the `mokly` binary. `RunnerSupervisor::run` starts it again after each stop, with a delay that starts at 1 second and doubles up to 30 seconds.
+  - **Message parts:** each terminal line of the CLI is a `Message` of `crates/mokly-cli/src/redaction/message.rs`. A fixed part prints unchanged. An input part holds every other text, and the redactor hides each secret that overlaps it.
+- **Background:**
+  - The page sentence and the missing test were the same before the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`. That branch changed only the part kind of the cause, from input to a fixed part, so its review put the problem outside its scope.
+  - The page lists the warning `! The agent runner stopped: <reason>. Retrying in <seconds> s.` in plain mode.
+  - The page says: "In the `agent runner stopped` and `runner filter` warnings, `<reason>` is the error of the runner. In the other warnings, it is the error of the operating system, or a short fixed cause in the `MCP server` warning."
+  - The page states the decision: each failure that the command recovers from prints its cause, because the host sees only a `stopped` line.
+  - When the runner returns an error, `RunnerSupervisor::run` adds the error as input. When the runner returns with no error, it adds the fixed cause `it exited`, so the line is `! The agent runner stopped: it exited. Retrying in 1 s.` for the first stop.
+- **Problem:** The page does not name the fixed cause `it exited`, and its sentence says that `<reason>` is always the error of the runner. The only test, `connect_runner_failure_warns_and_restarts_after_the_pause` in `runner_supervision_tests.rs`, checks the error case `[runner-core] runner task failed`, so no test checks the line of a runner that returns with no error.
+- **Impact if no action:** A reader who checks the code against the page finds a cause that the page does not state. A change of the words `it exited`, or a change that sends them as input, passes the gate.
+- **Root question:** How do the page and the tests state the cause of a runner stop that has no error?
+- **Options:**
+  - **A.** Change the page sentence in place: "In the `agent runner stopped` warning, `<reason>` is the error of the runner, or `it exited` when the runner ends with no error. In the `runner filter` warning, it is the error of the runner." Keep the page within its 250 lines, the cap of the gate for protocol pages, so the edit must add no line. Add a test beside `connect_runner_failure_warns_and_restarts_after_the_pause`: a runner double that returns `Ok(())` once, and the expected line `! The agent runner stopped: it exited. Retrying in 1 s.` Cost: it changes a requirement sentence of the page, so it needs the user's decision that the code side is right. Effort: Small.
+  - **B.** Do the test of A, and change the code instead of the page: print no cause for a stop with no error, such as `! The agent runner stopped. Retrying in 1 s.` Cost: it changes the output and adds a second form of the warning, which the list then must name. Effort: Small.
+- **Left out:** Change nothing. The page then keeps a sentence that the code contradicts, so it fails the goal.
+- **Wider fix:** None. The `documentation` skill already says that a doc changes with the behaviour, and a test of every warning line would be a test for the class, which only the user approves.
+- **Previous examples:** The `MCP server` warning has short fixed causes, and the page names them as "a short fixed cause in the `MCP server` warning".
+- **Related:**
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: the same warning. It covers a reason text of the runner error that names no real cause.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: the same function and test file. It covers the order of the warning, the force stop and the delay.
+  - `plans/follow-ups/connect-accept-warning-not-in-list.md`: a weak link. It also changes the warning list of the same page, which is at its cap of 250 lines.
+  - `plans/follow-ups/connect-member-banner.md`, `plans/follow-ups/connect-agent-version-rule.md` and `plans/follow-ups/connect-codex-agent.md`: weak links. Each adds lines to the same section "Output" of `docs/protocol/mokly-connect.md`, which is at its cap of 250 lines, so the edits must share the free lines.
+- **Recommendation:** A. The decision in force, that each recovered failure prints its cause, already covers `it exited`, so only the page sentence and a test lag.
+- **Action:** ask the user, because option A rewrites the requirement sentence at `docs/protocol/mokly-connect.md:185-186` for behaviour that is older than the branch that found it, and no recorded user decision covers that change.

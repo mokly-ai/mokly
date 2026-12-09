@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, and `settings` at `:72-111`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:214-217`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:93-113`, a `Message` of fixed words with the offered version as input. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
+- **Location:** `ClaudeLookup` and `PathClaude` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, and `settings` at `:72-111`, which sets only the Claude program. The lookup at `crates/mokly-cli/src/entry_connect.rs:214-217`. The `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:93-113`, a `Message` of fixed words with the offered version as input. The section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:131-195`. In `Firna-AI/agent-runner` at commit `00656b3`: `CODEX_VERSION` at `crates/runner-agents/src/driver.rs:19`, and the `codex` field of `AgentSettings` at `crates/runner-core/src/settings.rs:200-202`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so `connect` offers only Claude.
 
 - **Terms:**
@@ -38,6 +38,7 @@
 - **Needs:** The session template, and the Codex choice of sessions with its logins in the model gateway of `mkc-api`. The agents panel work builds them.
 - **Done when:** A branch sandbox offers Codex at its pin in its `hello`, and `connect` prints the Codex `agent` line.
 - **Related:**
+  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-agent-version-rule.md`: on a member's machine, its rule decides which Codex versions agent-runner offers.
   - `plans/follow-ups/connect-machine-logins.md`: decision 15 D lets the machine login serve both agents.
   - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, on a page near its cap of 250 lines.

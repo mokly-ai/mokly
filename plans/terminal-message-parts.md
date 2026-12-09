@@ -46,6 +46,19 @@ Design calls, each made by the orchestrator of this branch on 2026-12-08:
   described it, covers the call sites of the CLI. The follow-up item
   `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`
   asks Cal about structured parts from the producing crates.
+- A fixed part is a `&'static str` compiled into the binary: Mokly's copy,
+  and a constant such as `CLAUDE_VERSION` of the pinned agent runner,
+  because no runtime text reaches it.
+- Two `connect` lines keep input that holds Mokly's own text until their
+  follow-up items land: the accept warning `Connect could not accept a
+local serve request`, which the warning layer prints as one input part
+  (`plans/follow-ups/connect-accept-warning-not-in-list.md`), and the
+  bundled `serve` line, which adds Mokly's own version as input (finding
+  201 of the review, which has its own follow-up item).
+- The printed warning subject has one source in `mokly-catalogue`, and the
+  CLI's own texts have one constant each. The CLI's copies of
+  `mokly-static` sentences stay in the follow-up item about library
+  messages.
 - The help text counts as fixed copy, because the help contract fixes its
   bytes. A shipped escaped `\u000a` between graph diagnostics keeps its
   bytes.

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use mokly_static::error::Error;
 
-use crate::build::BuildError;
+use crate::build::{BUILD_CANCELLED, BuildError, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::{detail, display_path, without_prefixes};
@@ -82,10 +82,8 @@ pub(crate) fn cause(error: &BuildError) -> Message {
         BuildError::Shutdown { primary, shutdown } => cause(primary)
             .fixed("\nRender shutdown failed: ")
             .append(cause(shutdown)),
-        BuildError::Cancelled => Message::from("build cancelled"),
-        BuildError::Viewer => {
-            Message::from("Build or reinstall the matching @mokly/viewer package.")
-        }
+        BuildError::Cancelled => Message::from(BUILD_CANCELLED),
+        BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
         _ => Message::new().input_lines(without_prefixes(&error.to_string())),
     }
 }

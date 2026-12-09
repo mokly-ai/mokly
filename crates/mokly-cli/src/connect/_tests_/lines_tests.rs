@@ -5,10 +5,12 @@ use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use runner_agents::CLAUDE_VERSION;
+
 use crate::output::{Mode, Style};
 use crate::redaction::{Redactor, SafeText};
 
-use super::{Lines, Output, Reporter};
+use super::{EndReason, Lines, Output, Reporter};
 
 #[test]
 fn status_lines_keep_mokly_words_and_numbers_for_a_short_code_and_redact_input() {
@@ -17,13 +19,31 @@ fn status_lines_keep_mokly_words_and_numbers_for_a_short_code_and_redact_input()
             name: "linked",
             code: "e",
             write: |lines| lines.linked("https://viewer.example/e"),
-            expected: "Mokly connect linked: https://vi[redacted]w[redacted]r.[redacted]xampl[redacted]/[redacted]\n",
+            expected: "Mokly connect linked: https://vi[redacted]w[redacted]r.[redacted]xampl[redacted]/[redacted]\n".into(),
         },
         StatusCase {
             name: "reconnecting",
             code: "5",
             write: |lines| lines.reconnecting(Duration::from_secs(5)),
-            expected: "Mokly connect reconnecting in 5 s\n",
+            expected: "Mokly connect reconnecting in 5 s\n".into(),
+        },
+        StatusCase {
+            name: "agent not offered",
+            code: version_digit(),
+            write: |lines| lines.agent(None),
+            expected: format!("Mokly connect agent claude: not offered, needs {CLAUDE_VERSION}\n"),
+        },
+        StatusCase {
+            name: "ended with a rejected token",
+            code: "e",
+            write: |lines| lines.ended(EndReason::TokenRejected),
+            expected: "Mokly connect ended by the host: token not accepted\n".into(),
+        },
+        StatusCase {
+            name: "branch invalid",
+            code: "e",
+            write: |lines| lines.branch_invalid(),
+            expected: "Mokly connect branch name not sent: it breaks the branch grammar\n".into(),
         },
     ];
     for case in cases {
@@ -36,11 +56,20 @@ fn status_lines_keep_mokly_words_and_numbers_for_a_short_code_and_redact_input()
         });
         assert_eq!(
             *output.0.lock().unwrap(),
-            [Line::Stdout(case.expected.into())],
+            [Line::Stdout(case.expected)],
             "{}",
             case.name
         );
     }
+}
+
+/// A one-digit code that occurs in `CLAUDE_VERSION`. It comes from the
+/// constant, so the case still covers a digit of the version after a bump.
+fn version_digit() -> &'static str {
+    let start = CLAUDE_VERSION
+        .find(|character: char| character.is_ascii_digit())
+        .expect("CLAUDE_VERSION holds a digit");
+    &CLAUDE_VERSION[start..=start]
 }
 
 #[test]
@@ -66,7 +95,7 @@ struct StatusCase {
     name: &'static str,
     code: &'static str,
     write: fn(Lines<'_>),
-    expected: &'static str,
+    expected: String,
 }
 
 fn plain() -> Style {

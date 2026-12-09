@@ -122,10 +122,10 @@ becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches
 become one marker. Fixed copy and the numbers that Mokly formats print
 unchanged, also when they hold the value. No value changes a marker.
 
-Decision in force: Mokly redacts only input, so a short value such as `e` cannot
-change Mokly's words or a marker. Rejected: whole-line redaction, because a
-short value garbles Mokly's words; a minimum length, because a short value in
-input prints; whole-word matching, because a value in a URL or a path prints.
+Decision in force: Mokly redacts only input, so a short value such as `e` changes
+fixed copy only inside a match that reaches into input, and never changes a marker.
+Rejected: whole-line redaction, because a short value garbles fixed copy; a minimum
+length, because a short value in input prints; whole-word matching, because a value in a URL or a path prints.
 
 A value matches text that spells each of its bytes literally or as a `%HH`
 escape in either hex case. A `%` in the text matches a literal `%` in the value,

@@ -52,6 +52,7 @@ The letters are those of the finding and its check.
 - **Wider fix:** B. It is structural, because one function serves every call site. It waits for the user, because it changes the error code that `build` and `serve` print.
 - **Previous examples:** The three sibling handlers of `build`, `serve` and `publish` named in the **Background**.
 - **Related:**
+  - `plans/follow-ups/fixed-parts-accept-any-static-str.md`: option D here passes the folder text to `Style::error` as a `&'static str`. If option B there lands first, that text must be a literal of its `fixed!` macro.
   - `plans/follow-ups/publish-unreadable-folder-names-git.md`: the same failure in `publish`, and option E here. After D, the rich output of `connect` also shows the `git-failed` headline and hint, which name Git. The answer there covers both commands.
   - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same folder read in `prepare`. Its options B, D, G and H start `connect` from a folder outside the work tree, so the new case of D must still hold for them.
   - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`: a weak link. It cuts step prose from `crates/mokly-cli/tests/README.md`, and D adds a case to the paragraph of `failure_tests.rs` there.

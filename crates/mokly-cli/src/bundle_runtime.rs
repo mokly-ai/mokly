@@ -114,11 +114,7 @@ impl Reported {
             .diagnostics
             .lines_for_source_root(root)
             .unwrap_or_else(|| self.diagnostics.clone());
-        let prefix = if self.mode == Mode::Plain {
-            "[mokly/warning] "
-        } else {
-            "  ! "
-        };
+        let prefix = self.mode.warning_prefix();
         if effects.warnings.entry {
             diagnostics.line(
                 &Message::new()
@@ -163,4 +159,4 @@ impl BundleStore for Reported {
 
 #[cfg(test)]
 #[path = "_tests_/bundle_output_tests.rs"]
-mod bundle_output_tests;
+pub(crate) mod bundle_output_tests;

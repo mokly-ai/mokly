@@ -82,11 +82,12 @@ impl Diagnostics for ServeLines {
 }
 impl RebuildReporter for ServeLines {
     fn watcher_rescan(&self) {
-        let text = "Watch notifications were lost. Rescanning catalogue inputs.";
+        let mut text = SafeText::from(self.style.mode.warning_prefix());
+        text.push_fixed("Watch notifications were lost. Rescanning catalogue inputs.");
         let line = if self.style.mode == Mode::Plain {
-            SafeText::from("[mokly/warning] ") + &SafeText::from(text)
+            text
         } else {
-            (SafeText::from("  ! ") + &SafeText::from(text)).bounded(self.style.columns)
+            text.bounded(self.style.columns)
         };
         self.terminal.stderr(&(line + &SafeText::from("\n")));
     }

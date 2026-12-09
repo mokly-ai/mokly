@@ -18,6 +18,17 @@ pub enum Mode {
     Rich,
 }
 
+impl Mode {
+    /// The prefix of a warning line, with the space before its text:
+    /// `[mokly/warning] ` in plain mode and `  ! ` in rich mode.
+    pub fn warning_prefix(self) -> &'static str {
+        match self {
+            Self::Plain => "[mokly/warning] ",
+            Self::Rich => "  ! ",
+        }
+    }
+}
+
 /// Reporter selected for one invocation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Reporter {

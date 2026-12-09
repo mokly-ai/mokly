@@ -133,11 +133,7 @@ impl StoreObserver for Reported {
         TraceStoreObserver.state(stats);
     }
     fn warning(&self, warning: StoreWarning) {
-        let prefix = if self.mode == Mode::Plain {
-            "[mokly/warning] "
-        } else {
-            "  ! "
-        };
+        let prefix = self.mode.warning_prefix();
         let message = match warning {
             StoreWarning::Entry(_) => "A cached document could not be reused. Rendering it again.",
             StoreWarning::Directory => {

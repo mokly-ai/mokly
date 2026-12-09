@@ -27,7 +27,8 @@ pub enum LineFeeds {
 /// text. Only the redaction module reads the parts.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
-    /// Copy from Mokly's source code. Never redacted, never escaped.
+    /// A `&'static str` compiled into the binary, such as Mokly's copy or a
+    /// constant like `CLAUDE_VERSION`. Never redacted, never escaped.
     Fixed(&'static str),
     /// A value that Mokly formats. Never redacted, never escaped.
     Computed(String),
@@ -44,7 +45,9 @@ impl Message {
         Self::default()
     }
 
-    /// Add copy from Mokly's source code, which prints unchanged.
+    /// Add a `&'static str` compiled into the binary, such as Mokly's copy or
+    /// a constant like `CLAUDE_VERSION`. No runtime text reaches it, so it
+    /// prints unchanged.
     pub fn fixed(mut self, text: &'static str) -> Self {
         self.parts.push(Part::Fixed(text));
         self

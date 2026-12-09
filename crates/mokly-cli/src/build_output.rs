@@ -6,9 +6,8 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
-use serde_json::Value;
 
-use crate::build::{BuildError, BuildSummary, strict_count};
+use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::output::{Mode, Style};
@@ -17,40 +16,31 @@ use crate::publication::failure::{BuildFailure, Category};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::{recovery_output, render_errors, static_errors};
 
-/// The detail of a cancelled build.
-const CANCELLED: &str = "build cancelled";
-
 /// Format a warning with one exact subject and no change to its diagnostic payload.
 pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> SafeText {
     warnings
         .iter()
         .map(|warning| {
-            let message = subject(&warning.subject)
+            let line = Message::new()
+                .fixed(style.mode.warning_prefix())
+                .append(subject(&warning.subject))
                 .fixed(": ")
                 .input(&warning.message);
             if style.mode == Mode::Plain {
-                let line = Message::new().fixed("[mokly/warning] ").append(message);
                 return redactor.redact(&line.fixed("\n"));
             }
-            let line = Message::new().fixed("  ! ").append(message);
             redactor.redact(&line).bounded(style.columns) + &SafeText::from("\n")
         })
         .collect()
 }
 
-/// The subject that `Warning::printed_subject` prints: the subject kind is
-/// fixed, and the path, which that method quotes as a JSON string, is input.
+/// The subject that `Warning::printed_subject` prints, from the same parts:
+/// the kind word is fixed, and the printed path is input.
 fn subject(subject: &WarningSubject) -> Message {
-    let (kind, path) = match subject {
-        WarningSubject::Route(path) => return Message::new().input(path),
-        WarningSubject::Entry(path) => ("entry ", path),
-        WarningSubject::Component(path) => ("component ", path),
-        WarningSubject::Folder(path) => ("folder ", path),
-        WarningSubject::Configuration(path) => ("configuration ", path),
-    };
-    Message::new()
-        .fixed(kind)
-        .input(Value::String(path.clone()))
+    subject
+        .printed_kind()
+        .map_or_else(Message::new, Message::from)
+        .input(subject.printed_path())
 }
 
 /// Catalogue counts shared by build and Serve without comparison status. The
@@ -89,7 +79,7 @@ pub fn failure(style: &Style, failure: &BuildError, redactor: &Redactor, cwd: &P
 
 fn failure_detail(style: &Style, failure: &BuildError, redactor: &Redactor) -> SafeText {
     if pre_installation::cancelled(failure) && !matches!(failure, BuildError::Shutdown { .. }) {
-        return style.error(Code::BuildInvalid, CANCELLED, redactor);
+        return style.error(Code::BuildInvalid, BUILD_CANCELLED, redactor);
     }
     warnings(style, &warning_records(failure), redactor)
         + &failure_diagnostics(style, failure, redactor)
@@ -140,7 +130,7 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
         | BuildError::Cancelled
         | BuildError::Static {
             source: mokly_static::error::Error::Cancelled,
-        } => style.error(Code::BuildInvalid, CANCELLED, redactor),
+        } => style.error(Code::BuildInvalid, BUILD_CANCELLED, redactor),
         BuildError::Shutdown { primary, shutdown } => {
             let cancelled = pre_installation::cancelled(primary);
             let code = if cancelled {
@@ -157,7 +147,7 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
                 }
             };
             let primary = if cancelled {
-                Message::from(CANCELLED)
+                Message::from(BUILD_CANCELLED)
             } else {
                 recovery_output::cause(primary)
             };

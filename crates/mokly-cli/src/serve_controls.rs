@@ -56,14 +56,13 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
 /// The warning that Serve prints when the browser cannot open. The error
 /// text is input.
 fn browser_warning(style: &Style, error: &io::Error, redactor: &Redactor) -> SafeText {
-    let message = Message::new()
+    let line = Message::new()
+        .fixed(style.mode.warning_prefix())
         .fixed("The browser could not open: ")
         .input(error);
     if style.mode == Mode::Plain {
-        let line = Message::new().fixed("[mokly/warning] ").append(message);
         return redactor.redact(&line.fixed("\n"));
     }
-    let line = Message::new().fixed("  ! ").append(message);
     redactor.redact(&line).bounded(style.columns) + &SafeText::from("\n")
 }
 

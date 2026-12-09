@@ -106,9 +106,24 @@ fn secret_across_a_part_edge_is_redacted_in_full() {
 }
 
 #[test]
-fn empty_input_leaves_the_fixed_text_around_it_unchanged() {
-    let message = Message::new().fixed("the tick").input("").fixed("cat");
-    assert_eq!(redactor(&["kc"]).redact(&message), "the tickcat");
+fn matches_that_reach_no_input_text_leave_the_fixed_text_unchanged() {
+    let cases: [(&str, &[&str], Message, &str); 2] = [
+        (
+            "a match over an empty input",
+            &["kc"],
+            Message::new().fixed("the tick").input("").fixed("cat"),
+            "the tickcat",
+        ),
+        (
+            "matches that end where input starts and start where it ends",
+            &["ck", "da"],
+            Message::new().fixed("pick").input("up").fixed("date"),
+            "pickupdate",
+        ),
+    ];
+    for (case, secrets, message, expected) in cases {
+        assert_eq!(redactor(secrets).redact(&message), expected, "{case}");
+    }
 }
 
 #[test]

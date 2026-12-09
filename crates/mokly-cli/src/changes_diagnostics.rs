@@ -6,7 +6,7 @@ use mokly_compare::error::Error;
 use mokly_git::error;
 use mokly_graph::error::GraphError;
 
-use crate::build::BuildChanges;
+use crate::build::{BUILD_CANCELLED, BuildChanges};
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;
@@ -186,7 +186,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
             source: CatalogueError::Runtime { source },
         } => Message::new().input(&source.message),
         Error::Graph { source } => graph_detail(source),
-        Error::Cancelled => Message::from("build cancelled"),
+        Error::Cancelled => Message::from(BUILD_CANCELLED),
         _ => Message::new().input(error),
     };
     if mode == Mode::Plain {

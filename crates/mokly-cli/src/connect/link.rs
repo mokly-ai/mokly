@@ -8,11 +8,9 @@ use mokly_link::socket::{CloseCode, LinkEnd, Socket};
 use mokly_link::wire::exchange::AcceptedExchange;
 use tokio_util::sync::CancellationToken;
 
-use crate::redaction::Message;
-
 use super::backoff::{Backoff, Retry};
 use super::handler::Handler;
-use super::lines::Lines;
+use super::lines::{EndReason, Lines};
 use super::runner::channel::ChannelSlot;
 use super::serve::supervisor::ServeAddress;
 use super::stop::Stop;
@@ -54,14 +52,14 @@ impl Link<'_> {
                         Some(LinkEnd::PeerClosed(close))
                             if matches!(close.code, CloseCode::ENDED | CloseCode::REPLACED) =>
                         {
-                            self.ended(Message::new().input(&close.reason));
+                            self.ended(EndReason::Host(&close.reason));
                             return;
                         }
                         Some(_) => None,
                     }
                 }
                 Ok(Err(DialError::TokenRejected)) => {
-                    self.ended(Message::from("token not accepted"));
+                    self.ended(EndReason::TokenRejected);
                     return;
                 }
                 Ok(Err(DialError::Unavailable { retry_after, .. })) => retry_after,
@@ -110,8 +108,8 @@ impl Link<'_> {
         self.session_stop.cancel();
     }
 
-    /// Print the end with its reason, input or a fixed cause, and end the session.
-    fn ended(&self, reason: Message) {
+    /// Print the end with its reason and end the session.
+    fn ended(&self, reason: EndReason<'_>) {
         self.lines.ended(reason);
         self.session_stop.cancel();
     }

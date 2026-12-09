@@ -23,6 +23,14 @@ use crate::changes_output::ChangeDiagnostic;
 use crate::grammar::Build;
 use crate::pre_installation;
 
+/// The detail of a cancelled build. Each diagnostic of a cancelled build
+/// prints it.
+pub(crate) const BUILD_CANCELLED: &str = "build cancelled";
+
+/// The detail of an unavailable viewer package: the step that fixes it.
+pub(crate) const VIEWER_UNAVAILABLE: &str =
+    "Build or reinstall the matching @mokly/viewer package.";
+
 /// Validated catalogue counts and warnings for terminal presentation.
 #[derive(Clone, Debug)]
 pub struct BuildSummary {
@@ -80,7 +88,7 @@ pub enum BuildError {
         path: PathBuf,
     },
     /// The matching viewer package is unavailable.
-    #[error("[mokly-cli/build] Build or reinstall the matching @mokly/viewer package.")]
+    #[error("[mokly-cli/build] {}", VIEWER_UNAVAILABLE)]
     Viewer,
     /// Static output or its recovery failed.
     #[error("[mokly-cli/build] {source}")]
@@ -97,7 +105,7 @@ pub enum BuildError {
         source: mokly_git::error::Error,
     },
     /// The command was interrupted before successful completion.
-    #[error("[mokly-cli/build] build cancelled")]
+    #[error("[mokly-cli/build] {}", BUILD_CANCELLED)]
     Cancelled,
     /// Graph preparation or complete view rendering failed.
     #[error("[mokly-cli/build] rendering failed: {source}")]

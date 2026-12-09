@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:93-113`, a `Message` of fixed words with the offered version as input, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:129-193`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: the pins at `crates/runner-agents/src/driver.rs:15-19`, `Program::probe` at `crates/runner-agents/src/program.rs:21-53` with its exact check at `:42`, and `AgentOffer` at `crates/runner-protocol/src/handshake.rs:70-80`. In this repository: the pin of the runner crates at `Cargo.toml:36-40`, the `agent` line at `crates/mokly-cli/src/connect/runner/channel.rs:93-113`, a `Message` of fixed words with the offered version as input, the section "Agent Programs" at `docs/protocol/mokly-connect-agents.md:54-61`, and the section "Output" at `docs/protocol/mokly-connect.md:131-195`.
 - **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, and their template installs the exact pinned version.
 
 - **Source:** Design.
@@ -58,6 +58,7 @@
 - **Wider fix:** None. Option E of decision 18 was the wider fix, and Cal did not choose it.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/connect-runner-exit-cause-not-stated.md`: a weak link. It changes the sentence on the warnings in the same section "Output" of `docs/protocol/mokly-connect.md`, on a page at its cap of 250 lines.
   - `plans/follow-ups/connect-codex-agent.md`: the rule covers Codex on a member's machine too. In a branch sandbox, Codex keeps the exact pin.
   - `plans/follow-ups/connect-machine-states-in-panel.md`: draw the warning of the panel with the machine screens.
   - `plans/follow-ups/connect-machine-logins.md`: the machine's own programs of this rule read the machine login of that item.

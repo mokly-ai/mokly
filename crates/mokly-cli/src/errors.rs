@@ -102,15 +102,9 @@ pub enum Failure {
 }
 
 impl Failure {
-    /// Human detail without the stable protocol prefix.
-    pub fn detail(&self) -> String {
-        let (before, input, after) = self.parts();
-        format!("{before}{}{after}", input.unwrap_or_default())
-    }
-
-    /// The detail as a message: Mokly's fixed copy, and as input the typed
-    /// command or option, or the clap text of a syntax failure, which echoes
-    /// the raw input.
+    /// The detail without the stable protocol prefix, as a message: Mokly's
+    /// fixed copy, and as input the typed command or option, or the clap text
+    /// of a syntax failure, which echoes the raw input.
     pub fn message(&self) -> Message {
         let (before, input, after) = self.parts();
         let message = Message::new().fixed(before);

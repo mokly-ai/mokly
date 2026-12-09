@@ -652,12 +652,16 @@ changed.
   [`src/redaction/mod.rs`](./src/redaction/mod.rs) select the reporter, fix the error
   categories and recovery copy, and redact tokens and terminal controls.
   `select` in `output.rs` returns `Reporter::Text` with a `Mode`, or
-  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. Each terminal line is
-  a `Message` of fixed parts, which are Mokly's own `&'static str` copy,
-  computed parts, and input parts, which hold every other text. A computed
-  part is a value whose type implements `Computed`, such as an integer, a
-  `SocketAddr`, or a newtype whose doc comment proves that its text holds no
-  input. `Redactor::redact` hides each secret occurrence that overlaps an
+  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. `Mode::warning_prefix`
+  gives the warning prefix of each mode, `[mokly/warning]` in plain mode or
+  an indented `!` in rich mode, with the space before the text, which the
+  build, Serve, and cache warning writers share. Each terminal line is
+  a `Message` of fixed, computed, and input parts. A fixed part is a
+  `&'static str` compiled into the binary, such as Mokly's copy or a constant
+  like `CLAUDE_VERSION`. A computed part is a value whose type implements
+  `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
+  comment proves that its text holds no input. An input part holds every
+  other text. `Redactor::redact` hides each secret occurrence that overlaps an
   input part, in one pass over the original text, escapes the control
   characters of input, and returns `SafeText`. `SafeText` is the only text
   that `Terminal` and the `connect` `Output` trait accept, and each of its
