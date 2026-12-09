@@ -168,7 +168,11 @@ The [package README](./README.md) describes the public entry points and usage.
   cycle of the positions in its instance and slot records
 - [`src/catalogue/detail_members.ts`](./src/catalogue/detail_members.ts) —
   gives each member of a detail file its decoded entry, with the head fields
-  that it owns
+  that it owns, or a component variant's own controls
+- [`src/catalogue/member_controls.ts`](./src/catalogue/member_controls.ts) —
+  gives a family member the prop schema, the controls and the control order
+  that it uses: the head's, with a component variant's own controls in place
+  of the head's controls
 - [`src/shell/public_reasons.ts`](./src/shell/public_reasons.ts) — the
   detail reasons that the comparison details show, for a record that
   Changes lists

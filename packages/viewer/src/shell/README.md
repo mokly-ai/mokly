@@ -613,8 +613,8 @@ controlled hosts and history. Headings, crumbs, Details and previous-preview loo
 the resolved removed record and route.
 
 `workspace_data.ts` describes shell data. Its `entry` is always the exact
-routed screen, component parent, or component variant; component routes retain
-their parent schema separately for controls. A screen or component parent reads
+routed screen, component parent, or component variant; component routes also
+retain their parent component's record. A screen or component parent reads
 its lists from its own decoded entry. A current component variant reads Used by
 and Affected from its parent's entry in the same family file, while its own
 entry supplies its other workspace facts. Every value is projected only from
