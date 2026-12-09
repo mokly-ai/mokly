@@ -41,6 +41,8 @@ export const sentences: Partial<
     },
   ],
   "product/settings/billing/unavailable": ["Billing opens soon."],
+  "product/operator/users/none": ["No users yet."],
+  "product/operator/workspaces/none": ["No workspaces yet."],
   "product/settings/sections/mac-app": [
     "Your name, email and GitHub connection",
   ],

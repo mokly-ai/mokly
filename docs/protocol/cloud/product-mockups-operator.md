@@ -29,7 +29,10 @@ Each screen has the `empty`, `loading` and `error` variants. The user detail
 and the workspace detail each have their own states, so each is a screen
 beside its list, in the list's folder. Each detail also has a `not-found`
 variant: a user or a workspace that does not exist or was deleted, with a way
-back to its list. A user row and a user's last-active fact show "Not recorded"
+back to its list. Each list also has a `none` variant: a fresh
+environment whose list holds no record while no search is given, which draws
+the empty search field over "No users yet." or "No workspaces yet." and no
+Next page. A user row and a user's last-active fact show "Not recorded"
 for an account with no last-active date.
 
 The section draws records only. A row that opens a record is one link over its

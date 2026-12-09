@@ -4,6 +4,7 @@ import {
   OperatorWorkspacesEmptyScreen,
   OperatorWorkspacesErrorScreen,
   OperatorWorkspacesLoadingScreen,
+  OperatorWorkspacesNoneScreen,
   OperatorWorkspacesScreen,
 } from "../../../../screens/product/operator/workspaces-screen";
 
@@ -13,6 +14,7 @@ const screens = {
   empty: OperatorWorkspacesEmptyScreen,
   loading: OperatorWorkspacesLoadingScreen,
   error: OperatorWorkspacesErrorScreen,
+  none: OperatorWorkspacesNoneScreen,
 };
 
 export default defineScreen({
@@ -30,7 +32,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "none"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, context) => {
@@ -61,6 +65,14 @@ export default defineScreen({
         "Operator workspaces — the list read failed: the search field stays, with Try again and the reference. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "operator", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "none",
+      title: "Workspaces · None yet",
+      description:
+        "Operator workspaces — a fresh environment: the list holds no record and no search is given, so it says “No workspaces yet.” under the empty search field and offers no page. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "operator", "empty"],
+      props: { state: "none" },
     },
   ],
 });

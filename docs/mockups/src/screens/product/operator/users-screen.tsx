@@ -43,6 +43,7 @@ const users: ListCopy = {
   search: { label: "Search by email", name: "operator-user-email" },
   unmatched: unmatchedUserSearch,
   noMatch: "No matching users",
+  none: "No users yet.",
   loading: "Loading users",
   failed: "Users couldn’t load",
   rows: operatorUsers.map(userRow),
@@ -67,4 +68,9 @@ export function OperatorUsersLoadingScreen({
 
 export function OperatorUsersErrorScreen({ viewport }: { viewport: Viewport }) {
   return <ListPane copy={users} viewport={viewport} state="error" />;
+}
+
+/** A fresh environment: the list holds no record and no search is given. */
+export function OperatorUsersNoneScreen({ viewport }: { viewport: Viewport }) {
+  return <ListPane copy={users} viewport={viewport} state="none" />;
 }

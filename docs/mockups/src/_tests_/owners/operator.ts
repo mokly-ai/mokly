@@ -20,6 +20,12 @@ export const operatorOwners = {
       "components/resource-state.tsx",
     ],
   },
+  // A fresh environment's list draws no control: the line the list's own
+  // module writes is its declared sentence.
+  "product/operator/users/none": {
+    region: "pane",
+    files: ["operator/users.tsx"],
+  },
   "product/operator/users/detail": {
     region: "pane",
     files: ["operator/user.tsx", "components/resource-state.tsx"],
@@ -36,6 +42,10 @@ export const operatorOwners = {
       "operator/parts.tsx",
       "components/resource-state.tsx",
     ],
+  },
+  "product/operator/workspaces/none": {
+    region: "pane",
+    files: ["operator/workspaces.tsx"],
   },
   "product/operator/workspaces/detail": {
     region: "pane",

@@ -139,6 +139,7 @@ Design calls of 2026-12-09 from the mockups, each mine:
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
 
+- The users list keeps its "No users yet." state as a guard, though the operator's own account always fills the list. Added 2026-12-09 from the mockups.
 - The overview history holds the 90 newest stored days, stated in the protocol doc like the 10 newest builds. It keeps the response small. Added 2026-12-09 from Milestone 5.
 
 - A request with the wrong method on an operator path keeps the API's usual 400 `method-not-allowed`. The paths are already public in the OpenAPI document of this public repository, so `not-found` there would hide nothing. Added 2026-12-09 from Milestone 3.
@@ -216,9 +217,10 @@ Screenshots of each drawn screen, desktop light, desktop dark and mobile, are in
 - [x] Workspaces list with search by slug or name, and workspace detail: plan, subscription state, seats, members with roles, projects, GitHub installations, and recent builds and publications.
 - [x] The **Operator** item in the account menu, shown only to operators.
 - [x] The not-found state of the user detail and the workspace detail, and "Not recorded" for an account with no last-active date.
+- [x] The "no records, no search" state of the users list and the workspaces list, which the app build found missing.
 - [ ] The controls and confirmation dialogs of the actions that items 4 to 7 choose. Waits for items 4 to 7.
-- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the mockups show.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the mockups show.
 
 ## Milestone 2: Documentation and protocol
 

@@ -5,7 +5,7 @@ import { stateScreenPath } from "../../../fixtures/product-states";
 import { Action, Pending, StateMessage } from "../page-parts";
 
 import type { RecordRow } from "./parts";
-import { NextPage, RecordList, SearchField } from "./parts";
+import { NextPage, NoneYet, RecordList, SearchField } from "./parts";
 import { ReadFailed } from "./record-states";
 import type { OperatorPaneId } from "./surface";
 import { OperatorSurface, operatorPath } from "./surface";
@@ -20,6 +20,8 @@ export interface ListCopy {
   unmatched: string;
   /** The empty state's title when a search matches nothing. */
   noMatch: string;
+  /** What the list says when it holds no record and no search is given. */
+  none: string;
   /** The read's name while it runs. */
   loading: string;
   /** The failed read's title. */
@@ -30,11 +32,16 @@ export interface ListCopy {
 /**
  * A list of every tenant's records: the search field, the first page newest
  * first, and the next page. A search that matches nothing keeps what the
- * operator typed and offers to clear it. While the list is read, the field,
+ * operator typed and offers to clear it. A list with no record at all, in a
+ * fresh environment, says so under the empty field and offers no page. While
+ * the list is read, the field,
  * one row and the page control draw their waiting forms. A failed read keeps
  * the field, so the search can run again from it.
  */
-function List({ copy, state }: { copy: ListCopy; state: ScreenState }) {
+/** A list's states, and the list that holds no record and no search. */
+export type ListState = ScreenState | "none";
+
+function List({ copy, state }: { copy: ListCopy; state: ListState }) {
   const waiting = state === "loading";
   return (
     <div className="fo-stack">
@@ -57,6 +64,8 @@ function List({ copy, state }: { copy: ListCopy; state: ScreenState }) {
         />
       ) : state === "error" ? (
         <ReadFailed title={copy.failed} retry={operatorPath(copy.pane)} />
+      ) : state === "none" ? (
+        <NoneYet>{copy.none}</NoneYet>
       ) : (
         <>
           <RecordList
@@ -80,7 +89,7 @@ export function ListPane({
 }: {
   copy: ListCopy;
   viewport: Viewport;
-  state: ScreenState;
+  state: ListState;
 }) {
   return (
     <OperatorSurface

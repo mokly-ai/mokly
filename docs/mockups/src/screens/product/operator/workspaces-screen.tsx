@@ -42,6 +42,7 @@ const workspaces: ListCopy = {
   search: { label: "Search by name or address", name: "operator-workspace" },
   unmatched: unmatchedWorkspaceSearch,
   noMatch: "No matching workspaces",
+  none: "No workspaces yet.",
   loading: "Loading workspaces",
   failed: "Workspaces couldn’t load",
   rows: operatorWorkspaces.map(workspaceRow),
@@ -74,4 +75,13 @@ export function OperatorWorkspacesErrorScreen({
   viewport: Viewport;
 }) {
   return <ListPane copy={workspaces} viewport={viewport} state="error" />;
+}
+
+/** A fresh environment: the list holds no record and no search is given. */
+export function OperatorWorkspacesNoneScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return <ListPane copy={workspaces} viewport={viewport} state="none" />;
 }

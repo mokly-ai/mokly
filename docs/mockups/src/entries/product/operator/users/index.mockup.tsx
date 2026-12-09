@@ -4,6 +4,7 @@ import {
   OperatorUsersEmptyScreen,
   OperatorUsersErrorScreen,
   OperatorUsersLoadingScreen,
+  OperatorUsersNoneScreen,
   OperatorUsersScreen,
 } from "../../../../screens/product/operator/users-screen";
 
@@ -13,6 +14,7 @@ const screens = {
   empty: OperatorUsersEmptyScreen,
   loading: OperatorUsersLoadingScreen,
   error: OperatorUsersErrorScreen,
+  none: OperatorUsersNoneScreen,
 };
 
 export default defineScreen({
@@ -30,7 +32,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "none"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, context) => {
@@ -61,6 +65,14 @@ export default defineScreen({
         "Operator users — the list read failed: the search field stays, with Try again and the reference. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "operator", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "none",
+      title: "Users · None yet",
+      description:
+        "Operator users — a fresh environment: the list holds no record and no search is given, so it says “No users yet.” under the empty search field and offers no page. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "operator", "empty"],
+      props: { state: "none" },
     },
   ],
 });
