@@ -14,8 +14,8 @@
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:30-31`, the view pass task at
   `crates/mokly-compare/src/pass_slot_reads.rs:92-119`, and the entry detail
-  task and its consumer at `crates/mokly-static/src/detail_files.rs:96-117`
-  and `:161-196`.
+  task and its consumer at `crates/mokly-static/src/detail_files.rs:97-118`
+  and `:161-192`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, and neither branch that found it could make
   that change: the first branch fixed only its own reads, and the second
@@ -87,13 +87,13 @@
     `identity::finalize` (`crates/mokly-static/src/assembly.rs:257`), which
     runs them through the ordered stream of the head generation
     (`crates/mokly-static/src/identity.rs:36` and
-    `crates/mokly-static/src/detail_files.rs:76`). Its task, `Encodings::run`
-    at lines 96-117, skips when the command signal is set (lines 105-108), but
-    it has no stop skip. The doc comment of `Encodings`, at lines 89-90,
+    `crates/mokly-static/src/detail_files.rs:77`). Its task, `Encodings::run`
+    at lines 97-118, skips when the command signal is set (lines 106-109), but
+    it has no stop skip. The doc comment of `Encodings`, at lines 90-91,
     states this cancel skip. A failed write of a detail file makes
     `Writes::consume` return `false` (lines 161-168), and the tasks that the
     stream already admitted still encode their families. Its consumer,
-    `Writes::file` at lines 172-196, returns `Error::Cancelled` for a slot
+    `Writes::file` at lines 172-192, returns `Error::Cancelled` for a slot
     whose task saw the signal, and `InternalError::IncompleteDetails` for a
     slot that no task filled (line 184).
   - Collection jobs check through `Session::input`
@@ -126,7 +126,7 @@
     each job checks the command signal before it starts. A skipped job stores
     no result, and the consumer's own cancellation check returns the error.
     The entry detail consumer, `Writes::file` at
-    `crates/mokly-static/src/detail_files.rs:172-196`, has no such check: a
+    `crates/mokly-static/src/detail_files.rs:172-192`, has no such check: a
     skipped slot stays `Waiting`, line 184 returns
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
@@ -166,9 +166,9 @@
     scheduler test, because it drives `Projections::run` through a mock
     schedule and fails once the task check is gone. In the entry detail
     stream, remove the cancel check of `Encodings::run`
-    (`crates/mokly-static/src/detail_files.rs:105-108`), which the scheduler
+    (`crates/mokly-static/src/detail_files.rs:106-109`), which the scheduler
     check makes redundant. The doc comment of `Encodings`
-    (`crates/mokly-static/src/detail_files.rs:89-90`) states that cancel skip
+    (`crates/mokly-static/src/detail_files.rs:90-91`) states that cancel skip
     of the task, so rewrite it to say that the scheduler skips the job. The
     detail stream reaches that check:
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
@@ -278,7 +278,6 @@
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same stop. A failed read of the view pass makes `consume` return `false`. Option C there keeps the stream reading in a validation-only mode after that failure, and option C here skips the admitted jobs once `consume` returns `false`. So a branch that does one must keep the rule of the other.
   - `plans/follow-ups/oversized-family-loses-size-warning.md`: the same function, `Writes::file` of `crates/mokly-static/src/detail_files.rs`. Its option A sends the `detail-size` warning before `Writes::file` returns an encode error. C here adds a checkpoint to the same function. The options do not conflict. The change that lands second adapts. Neither item waits for the other.
   - `plans/follow-ups/failed-stage-spans-report-ok.md`: the same function, `Encodings::run` of `crates/mokly-static/src/detail_files.rs`. Its options change the `detail.build` span there, and C here removes the cancel check of the same function. The change that lands second adapts. Neither item waits for the other.
-  - `plans/follow-ups/size-warning-subject-and-message.md`: the same functions. Its options change the `detail-size` warning of `Writes::file` at `crates/mokly-static/src/detail_files.rs:186-192` and the flag callback of `Encodings::run` at `:111-113`. C here adds a checkpoint to `Writes::file` and removes the cancel check of `Encodings::run`. The change that lands second adapts. Neither item waits for the other.
   - `plans/follow-ups/input-failures-discard-warnings.md`: a weak link, the same producer. Its **Location** names `Writes::file`, the `detail-size` producer, and its options change when `build` collects and prints that warning. C here adds a checkpoint to `Writes::file`. The change that lands second keeps the warning of the first. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.

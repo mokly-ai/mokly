@@ -8,7 +8,7 @@
 - **Location:**
   - `crates/mokly-server/src/detail_publication.rs:64-78` and `:120-130`: the
     stamp branches of `RecentDetails::publish`, and `stamp`.
-  - `crates/mokly-server/src/detail_encoding.rs:42-46`: the `detailId` writes
+  - `crates/mokly-server/src/detail_encoding.rs:35-39`: the `detailId` writes
     of `EncodedDetails::encode`.
   - `crates/mokly-server/src/evidence.rs:120-176` and `:179-193`:
     `publish_family` and `write_usage` of usage completion.
@@ -16,7 +16,7 @@
     rebuild.
   - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-208`: the
     share check of the Changes publication, and `rebuilt`.
-  - `crates/mokly-model/src/detail_encoding.rs:184-193`: the encoder check of
+  - `crates/mokly-model/src/detail_encoding.rs:181-190`: the encoder check of
     one revision for each family.
 - **Reason:** The fix changes how Serve stores the family identity across its
   publication paths and the tests that read typed details, while every
@@ -68,7 +68,7 @@
     depend on it, because the detail identity preimage sets `revision` to
     `0`.
   - The shared encoder requires the parent's `revision` on every member, at
-    `crates/mokly-model/src/detail_encoding.rs:184-193`. Usage completion and
+    `crates/mokly-model/src/detail_encoding.rs:181-190`. Usage completion and
     the rebuild build and replace each family whole, so their members always
     share one stored revision.
   - Serve keeps one in-memory `EntryDetail` for each member, which its
@@ -97,7 +97,7 @@
       The changed entry has two owners then, `next.details` and the member
       list, so the stamp copies it a second time. On a miss, the encoder then
       writes the same new `detailId` into each member, at
-      `crates/mokly-server/src/detail_encoding.rs:42-46`.
+      `crates/mokly-server/src/detail_encoding.rs:35-39`.
     - Rebuild: `encode_details` keeps each new entry in `sources`, at
       `crates/mokly-server/src/replacement.rs:80-83`. Meanwhile the encoder
       writes the family `detailId`, or `stamp` writes the `detailId` of an
@@ -149,7 +149,7 @@
       entries of the record or of the previous snapshot.
     - `DetailEncoder::encode` reads the members and returns the family
       `detailId` with the file, in place of the writes at
-      `crates/mokly-server/src/detail_encoding.rs:42-46`. Each record keeps
+      `crates/mokly-server/src/detail_encoding.rs:35-39`. Each record keeps
       that `detailId` beside its file, and the previous snapshot gives the
       `detailId` of its index record. `detail_family::install` takes the
       `detailId` for the index.
@@ -245,12 +245,6 @@
     stage span with `error` unless the span records `ok`, so
     `EncodedDetails::encode` records `ok` after the encode succeeds. The fixes
     do not conflict.
-  - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md):
-    the same function, a weak link. Its options B to E change the warning
-    callback of `EncodedDetails::encode`, at
-    `crates/mokly-server/src/detail_encoding.rs:32-41`. C here changes the
-    `detailId` writes and the result of the same function. The change that
-    lands second adapts to the first.
   - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
     a part of the same fix, a weak link. Its option D makes
     `DetailView.usage` an `Arc<CatalogueUsage>`, which is one case of option A

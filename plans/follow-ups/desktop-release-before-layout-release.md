@@ -1,10 +1,14 @@
-# Release the desktop viewer before the new layout
+# Release desktop before the index 11 CLI
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-02, from the plan of the branch
   `calummoore/comparison-copies-by-reference-nvrk`: an unchecked post-merge
-  task of the plan that the branch deleted.
+  task of the plan that the branch deleted. Updated on 2026-12-10, from the
+  plan `plans/smaller-catalogue-json.md` of the branch
+  `calummoore/json-optimisation-plan-4bg8`, which its pull request deletes:
+  its first two unchecked post-merge tasks, "Release the format change" and
+  the merge of the desktop release pull request that holds the merge commit.
 - **Location:** None.
 - **Reason:** The order of two releases matters, and both releases come
   after the merge.
@@ -38,6 +42,41 @@
     Its npm release and desktop release both need the merge commit.
     [Index 11 cutover](../../docs/ops/mokly-release-cutover.md#index-11-cutover)
     describes that rollout.
+  - The index 11 merge is the pull request of the branch
+    `calummoore/json-optimisation-plan-4bg8`. It changes every format of the
+    smaller catalogue JSON work at once: catalogue index 11, entry detail 5,
+    one family detail file for each parent and its variants, one release and
+    one cutover. On 2026-11-28 the user chose one pull request for every
+    milestone, then one release: "we're not live yet".
+  - On 2026-12-01 the plan of that branch made this call: the cutover
+    includes a desktop release that holds the merge commit. Its reason: the
+    desktop shell ships the web export inside its package, so an installed
+    shell keeps the viewer of its own release. It opens the version error for
+    every index 11 publication until it updates.
+  - The Deploy run of the merge commit deploys the receiver and the app with
+    the merge, with no package release. From then on the receiver accepts
+    only catalogue index 11, and the app's viewer reads only entry detail 5.
+    Step 2 of the Index 11 Cutover at
+    `docs/ops/mokly-release-cutover.md:18-23` merges the desktop release pull
+    request that holds the merge commit.
+  - Until the first npm release that writes index 11 ships, the receiver
+    refuses every upload from a released CLI with HTTP 426, at
+    `docs/ops/mokly-release-cutover.md:24-30`. So the first index 11
+    publications of customers and of cloud builds come with that release.
+    The preview capture of a labelled pull request publishes with the
+    workspace CLI, under `docs/ops/preview.md`, so it writes index 11 from
+    the merge.
+  - On 2026-12-10 the latest release of the feed `mokly-ai/mokly-desktop`
+    was `v0.5.0`, of 2026-12-03, which reads index 10. The newest npm release
+    was 0.27.0, which writes index 10. `.release-please-manifest.json` gave
+    `"packages": "0.5.0"` for the desktop component and `".": "0.27.0"` for
+    the npm component.
+  - Release Please sets `bump-minor-pre-major: true` for the npm component in
+    `release-please-config.json`. So the breaking format change gives the
+    npm release 0.28.0, unless another release comes first.
+  - A tag does not prove an npm release. On 2026-12-02 the tag of 0.25.0
+    came at 20:30 UTC, and its npm publish failed at 21:04 UTC. npm has no
+    0.25.0, and 0.25.1 was the first npm release of index 10.
   - `docs/guides/start/upgrade.md` ("Upgrade to comparisons that reuse
     current pages") tells embedders to upgrade `@mokly/viewer` with the CLI.
   - Customers and cloud builds publish with released CLIs. A cloud build runs
@@ -98,12 +137,23 @@
      `gh api repos/mokly-ai/mokly-desktop/releases/latest --jq .tag_name`
      prints its `v{version}`.
   3. Then merge the npm release pull request, whose CLI writes the new
-     index 11 format.
+     index 11 format. This merge releases the format change. The user merges
+     both release pull requests.
+  4. Check that npm got the release: `npm view @mokly/mokly dist-tags`
+     prints it as `latest`. Check that `crates/mokly-model/src/versions.rs`
+     at its tag `v{version}` gives catalogue index 11. When the npm publish
+     failed, the next release that npm gets is the first release of index
+     11, as 0.25.1 was for index 10.
+  5. The later steps of the Index 11 Cutover, from the raise of the CLI
+     floor on, use that release. `plans/follow-ups/index-11-cutover-after-release.md`
+     holds them.
 - **Impact if no action:** An older desktop app shows the version error
   when it opens a publication built with index 11. This lasts until the
   desktop app updates. Once the npm release ships
   first, no later step can restore the order, so the task gets harder later.
-- **Needs:** The desktop release pull request and the npm release pull
+  Without the npm release, every upload from a released CLI, cloud builds
+  included, gets HTTP 426, and no later step of the cutover can run.
+- **Needs:** The merge of the index 11 change into `main`. The desktop release pull request and the npm release pull
   request after the merge, and the right to merge them. A Mac for the hand
   smoke test that `docs/protocol/cloud/desktop-distribution.md:247-250`
   requires before a desktop release pull request merges: install from the
@@ -111,8 +161,23 @@
   updates**.
 - **Done when:** The desktop release with the merged viewer is the latest
   release of `mokly-ai/mokly-desktop` before the npm release pull request
-  whose CLI writes index 11 merges.
+  whose CLI writes index 11 merges. Then npm lists that npm release as
+  `latest`.
 - **Related:**
+  - [index-11-cutover-after-release.md](./index-11-cutover-after-release.md):
+    the next steps of the same cutover. It raises the CLI floor to the npm
+    release of step 3 here, publishes new commits with it and records the
+    capture again. It waits for that release.
+  - [conductive-index-11-cloud-sizes.md](./conductive-index-11-cloud-sizes.md):
+    it measures conductive in the cloud with the npm release of step 3 here.
+    It waits for that release.
+  - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md)
+    and [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md):
+    the publish proof needs the npm release of step 3 here, because every
+    released CLI gets HTTP 426 until then. Both wait for that release.
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md):
+    its smoke switch comes after the floor raise, which comes after the npm
+    release of step 3 here.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     the same section, `docs/protocol/mokly-format-versions.md` (Comparison
     Generation Layout), and the same cause. The layout has no number, so an

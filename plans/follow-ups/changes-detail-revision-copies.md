@@ -204,7 +204,7 @@
         family that they encode. Usage completion is `evidence::complete` at
         `crates/mokly-server/src/evidence.rs:43`. `stamp` at
         `crates/mokly-server/src/detail_publication.rs:120-130` and the
-        `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:42-46`
+        `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:35-39`
         call `Arc::make_mut` on members that the previous snapshot or the
         rebuild sources still own.
       - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
@@ -494,7 +494,7 @@
       reference to that usage record, a marker for the unset workspace, and
       the `detailId` of the file. The encoder sets one `detailId` for the
       whole family, the digest of its canonical preimage, and writes it into
-      each member, at `crates/mokly-server/src/detail_encoding.rs:42-46`. A
+      each member, at `crates/mokly-server/src/detail_encoding.rs:35-39`. A
       share gives the new members the id of the record that they share, so
       the slot must keep the id of its file.
     - The rebuild compares each of its members with the reference and the
@@ -559,7 +559,7 @@
     `serde_json::Value` that `canonical::to_string` builds for each encode of
     the index (`encode_index`, `crates/mokly-server/src/snapshot.rs:255`) and
     that `canonical::detail_preimage` builds for each detail encode
-    (`crates/mokly-model/src/detail_encoding.rs:132`, which Serve reaches
+    (`crates/mokly-model/src/detail_encoding.rs:129`, which Serve reaches
     through `detail_encoding::family` at
     `crates/mokly-server/src/detail_encoding.rs:32`). So it changes the
     detail encodes, which took 37 to 46 ms of the first edit in the split of
@@ -575,7 +575,7 @@
     members, and that item holds the fix. Its option C changes
     `RecentDetails::publish`, and option I here adds a record form to the
     same function. The later change adapts to the earlier one. The copy of
-    unchanged members at `crates/mokly-server/src/detail_encoding.rs:42-46`
+    unchanged members at `crates/mokly-server/src/detail_encoding.rs:35-39`
     and the stamp in `crates/mokly-server/src/detail_publication.rs` share
     one cause: a per-member `EntryDetail` that repeats family data. The Rust
     readers no longer have that cause: they return one `DetailFileRead` for

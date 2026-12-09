@@ -118,7 +118,7 @@
     a weak link, the input of the ratchet. That item lays out
     `docs/guides/start/upgrade.md`, the only file whose code spans count as
     removal notes, and
-    its options D and E move or retire the steps of each release. Under C
+    its options D, E and F move or retire steps of that page. Under C
     here, the removals of `@mokly/model` and `@mokly/frame` also need code
     spans on that page. Neither item waits for the other.
 - **Recommendation:** C. It covers both packages now and each later package of

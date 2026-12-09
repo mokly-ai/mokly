@@ -13,8 +13,8 @@
     rows that current and historical files take.
   - `crates/mokly-model/src/projection_usage.rs:103-114`: the readiness check
     of the current lists, which reads only the current views.
-  - `crates/mokly-model/src/detail_encoding.rs:113-127`, `:164-178` and
-    `:229-230`: the encoder, which writes both lists from the workspace.
+  - `crates/mokly-model/src/detail_encoding.rs:112-126`, `:163-177` and
+    `:231-232`: the encoder, which writes both lists from the workspace.
   - `crates/mokly-static/src/comparison_output.rs:44`, `:49` and `:50-53`,
     the calls of `projection_removed::details_from_usage`,
     `projection_removed::workspaces` and `WorkspaceProjection::apply` in
@@ -94,8 +94,8 @@
     `crates/mokly-static/src/comparison_details.rs:78`, and
     Serve at `crates/mokly-server/src/changes_detail.rs:103-110`.
   - The encoder writes `usedBy` and `affected` from the workspace of the
-    parent, at `crates/mokly-model/src/detail_encoding.rs:164-178` and
-    `:229-230`. A workspace with both lists gives a file with both lists.
+    parent, at `crates/mokly-model/src/detail_encoding.rs:163-177` and
+    `:231-232`. A workspace with both lists gives a file with both lists.
   - No native comparison gives a view usage that is not ready. The graph
     composes every document with ready usage, at
     `crates/mokly-html/src/composition.rs:218` and
@@ -152,7 +152,7 @@
     to omit the lists, not the build to stop.
   - Omission of only the list that lacks its proof: the rule ties both lists
     to the workspace. The encoder rejects a workspace with one list, at
-    `crates/mokly-model/src/detail_encoding.rs:175-180`.
+    `crates/mokly-model/src/detail_encoding.rs:172-177`.
   - A Changes status of `unavailable` when a comparison view has usage that
     is not ready: B is better on every point. It gives the same proof, and
     only the lists wait, while Changes stays usable.
@@ -187,12 +187,11 @@
     when a file gets a workspace, so it changes that share test. The change that
     lands second adapts. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
-    it records the stale lines of the encoder at lines 16 to 17 and 97 to 98
-    here, which a later branch fixes. It also records three missing
-    **Related** links between this item and
-    `revision-slot-found-by-search.md`,
-    `serve-copies-unchanged-family-members.md` and
-    `size-warning-subject-and-message.md`. Neither item waits for the other.
+    it records text problems of this item that a later branch fixes, among
+    them two missing **Related** links between this item and
+    `revision-slot-found-by-search.md` and
+    `serve-copies-unchanged-family-members.md`. Neither item waits for the
+    other.
   - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
     the same function: its option D changes the comparison flags of
     `WorkspaceProjection::workspace` at
