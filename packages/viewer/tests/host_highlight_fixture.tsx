@@ -4,8 +4,10 @@
  * layer. The phone frame of Welcome stands at x 100 of the viewport at 100%,
  * so the frame's document pixels are the viewport's, shifted by 100 on x. The
  * host's label layer stands at x 10, y 20. The selection stands at the box
- * that it holds, with its name tag 26px to 6px above it. Every other part has
- * no box, so each label takes the size that a label takes before it draws.
+ * that it holds, with its name tag 26px to 6px above it. Each label draws 90
+ * by 19 pixels, wider than the guess of a label that has not drawn, so a
+ * layer that measures its labels places them and hides them under the name
+ * tag at that size. Every other part has no box.
  */
 
 import type { TestContext } from "node:test";
@@ -116,6 +118,8 @@ function layout(t: TestContext): void {
     function (this: Element) {
       if (this.hasAttribute("data-mokly-label-layer"))
         return new DOMRect(10, 20, 1000, 700);
+      if (this.classList.contains("mbk-highlight-label"))
+        return new DOMRect(0, 0, 90, 19);
       const selection = this.closest(".mbk-canvas-selection");
       if (!(selection instanceof HTMLElement)) return new DOMRect();
       const read = (name: string) =>
@@ -137,9 +141,15 @@ interface Moves {
 }
 
 /** The canvas selection, which moves in a render of its own. */
-function Selection({ moves }: { moves: Moves }) {
+function Selection({
+  moves,
+  start,
+}: {
+  moves: Moves;
+  start: CanvasSelectionBox;
+}) {
   const elements = useShellRoot()?.elements;
-  const [box, setBox] = useState(FIRST);
+  const [box, setBox] = useState(start);
   moves.move = setBox;
   return (
     <CanvasSelection
@@ -159,12 +169,14 @@ function Root({ children }: { children: ReactNode }) {
 }
 
 /**
- * Render a host's layer with the highlight beside the canvas selection at the
- * first Action. The Action's component is titled Action.
+ * Render a host's layer with the highlight beside the canvas selection at
+ * `start`, the first Action unless the test gives another box. The Action's
+ * component is titled Action.
  */
 export async function renderHostHighlight(
   t: TestContext,
   highlight: HostHighlight,
+  start: CanvasSelectionBox = FIRST,
 ) {
   // The view unmounts before the DOM goes, as the hooks run in this order.
   let unmount = () => {};
@@ -179,7 +191,7 @@ export async function renderHostHighlight(
   const view = render(
     <ShellRootProvider>
       <Root>
-        <Selection moves={moves} />
+        <Selection moves={moves} start={start} />
         <ViewerInspectionLayer
           model={{
             components: [{ path: "components/action", title: "Action" }],

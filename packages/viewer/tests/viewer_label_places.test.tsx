@@ -4,6 +4,7 @@ import { test, type TestContext } from "node:test";
 import { act, within } from "@testing-library/react";
 
 import type { Box } from "@mokly/frame";
+import type { CanvasSelectionBox } from "@mokly/ui/canvas-selection";
 
 import { ShellFrameRegistry } from "../src/shell/frame_registry.js";
 import type { Area } from "../src/shell/highlight_label_places.js";
@@ -86,11 +87,23 @@ test("a host's label draws no chip where the selection's name tag covers it", (t
   );
 });
 
+/** Each label that a host's layer draws, with its text and its place. */
+function drawnLabels(container: HTMLElement) {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(".mbk-highlight-label"),
+    (label) => ({
+      text: label.textContent,
+      left: label.style.left,
+      top: label.style.top,
+    }),
+  );
+}
+
 /**
- * Render a host's highlight of the first Action, whose label stands at x 122,
- * y 138 to 157 of the layer. The name tag of the selection at the first
- * Action stands at x 121 to 191, y 134 to 154 of the layer, so it covers the
- * label. Moved to the second Action, it stands at y 166 to 186.
+ * Render a host's highlight of the first Action, whose label draws at x 122
+ * to 212 and y 138 to 157 of the layer. The name tag of the selection at the
+ * first Action stands at x 121 to 191, y 134 to 154 of the layer, so it
+ * covers the label. Moved to the second Action, it stands at y 166 to 186.
  */
 async function expectLabelGivesWay(
   t: TestContext,
@@ -98,18 +111,11 @@ async function expectLabelGivesWay(
   text: string,
 ) {
   const host = await renderHostHighlight(t, highlight);
-  const labels = () =>
-    Array.from(
-      host.container.querySelectorAll<HTMLElement>(".mbk-highlight-label"),
-      (label) => ({
-        text: label.textContent,
-        left: label.style.left,
-        top: label.style.top,
-      }),
-    );
-  assert.deepEqual(labels(), []);
+  assert.deepEqual(drawnLabels(host.container), []);
   await host.moveSelection(SECOND);
-  assert.deepEqual(labels(), [{ text, left: "122px", top: "138px" }]);
+  assert.deepEqual(drawnLabels(host.container), [
+    { text, left: "122px", top: "138px" },
+  ]);
 }
 
 test("a host's instance label draws no chip while the selection's name tag covers it, and draws again once the selection moves away", async (t) => {
@@ -118,6 +124,45 @@ test("a host's instance label draws no chip while the selection's name tag cover
 
 test("a host's element label draws no chip while the selection's name tag covers it, and draws again once the selection moves away", async (t) => {
   await expectLabelGivesWay(t, ELEMENT_HIGHLIGHT, "span.label");
+});
+
+/**
+ * A selection at document x 60, y 180. Its name tag stands at x 149 to 219
+ * and y 134 to 154 of the layer: over the first Action's label, drawn 90px
+ * wide, but clear of the label's first 14px, the width of a label that has
+ * not drawn.
+ */
+const PAST_GUESS: CanvasSelectionBox = {
+  x: 60,
+  y: 180,
+  width: 107,
+  height: 26,
+};
+
+/**
+ * Render a host's highlight of the first Action with the selection at the
+ * second Action, so that the label draws, then move the selection to
+ * `PAST_GUESS`, whose name tag covers only the label's drawn width.
+ */
+async function expectDrawnLabelGivesWay(
+  t: TestContext,
+  highlight: HostHighlight,
+  text: string,
+) {
+  const host = await renderHostHighlight(t, highlight, SECOND);
+  assert.deepEqual(drawnLabels(host.container), [
+    { text, left: "122px", top: "138px" },
+  ]);
+  await host.moveSelection(PAST_GUESS);
+  assert.deepEqual(drawnLabels(host.container), []);
+}
+
+test("a host's instance label gives way at its drawn width, where the name tag covers it only past the width of a label that has not drawn", async (t) => {
+  await expectDrawnLabelGivesWay(t, INSTANCE_HIGHLIGHT, "Action · primary");
+});
+
+test("a host's element label gives way at its drawn width, where the name tag covers it only past the width of a label that has not drawn", async (t) => {
+  await expectDrawnLabelGivesWay(t, ELEMENT_HIGHLIGHT, "span.label");
 });
 
 const NEAR_TOP: Box = { x: 20, y: 10, width: 40, height: 20 };
