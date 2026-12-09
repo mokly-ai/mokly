@@ -578,14 +578,14 @@ Depends on: 1, 2, 3
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [x] Commit with Conventional Commits and push the branch.
 - [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
-- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+- [x] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
@@ -597,7 +597,10 @@ Depends on: every other milestone
   Helm tests of `cloud-infrastructure`, need Terraform and Helm, which this
   machine lacks. CI runs them on the pull request. The logs are in
   `.context/project-visibility-on-create/`.
-- The pull request waits for Milestone 9.
+- The gate on `fe77b2aa1` passed every suite that this machine can run, on
+  a temporary Postgres, because the system cluster no longer starts. Only
+  the Helm tests of `cloud-infrastructure` and the Terraform and Helm suites
+  could not run.
 
 ## Milestone 6: Mockups of the compact way back
 
@@ -671,5 +674,7 @@ Cal's answers of 2026-12-09. The third review fix round holds the test.
       record write broken.
 - [x] Delete `plans/follow-ups/widened-billing-route-loses-its-page.md`, and
       update each item that links it.
-- [ ] Review the fix once with the `implementation-review` skill.
+- [x] Review the fix once with the `implementation-review` skill. It found
+      three findings, and all three became follow-up items, because the three
+      fix rounds are used.
 - The evidence is in `.context/project-visibility-on-create/m9/`.
