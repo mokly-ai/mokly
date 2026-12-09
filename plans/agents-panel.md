@@ -5054,6 +5054,14 @@ From the report of work item A of Milestone 11, the same day:
     run the old messages of a preview database. This replaces the first
     migration of work item A, which kept the messages after the last Stop
     waiting. The migration is on this branch only.
+40. A steer that the API queues between the runner's end of its turn and the
+    projection of that end stays in the queue, because the end's delete came
+    first. So the projector deletes the waiting commands of the turn again in
+    the transaction of the end, and deletes the row of a `message` that the
+    runner answered with `turn_not_running`. Call 6 then looks for a waiting
+    `turn` command of an earlier turn only. Reason: a leftover `message` row of
+    an ended turn would hold every later turn of its session until the sandbox
+    ends, and the runner would answer it again on each new channel.
 
 **Replaced design calls**
 
