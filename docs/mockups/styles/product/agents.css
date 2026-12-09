@@ -1,9 +1,9 @@
 /* What the drawings of the agents panel place around the package's Agent
    tab parts and on the stage, which only the drawings draw until the panel
-   ships: the refusal of Open pull request around the branch line, the
-   refusal of a message at the workspace's limit around the composer, and
+   ships: the refusal of Open pull request around the branch line, and
    what the panel adds to the stage. The package's parts draw the tab, its
-   log, its lines, its notices and its composer with their own rules. The
+   log, its lines, its notices, its composer and the refusal frame around
+   the composer with their own rules. The
    drawing modules import this sheet, so Mokly bundles it into their own
    entries, and the application never loads it. Every rule is scoped to the
    renderer's wrapper, the element that carries `data-color-scheme`, and
@@ -44,25 +44,6 @@
     align-items: center;
     min-height: var(--mk-layout-row-min);
   }
-}
-
-/* A refused send stands around the composer, through the write-failure
-   fragment, with the panel's inset around it: the cause directly above the
-   composer's box and Details beneath it. The rows that the cause counts
-   stand above the fragment. */
-[data-color-scheme] .fo-agent-refusal {
-  display: grid;
-  flex: none;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
-}
-[data-color-scheme] .fo-agent-refusal > .fo-write-failure {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: var(--mk-space-2);
-}
-[data-color-scheme] .fo-agent-refusal .fo-error-details {
-  margin-top: 0;
 }
 
 /* Live in the stage's tag row, in the signal ink on its soft tint, the size

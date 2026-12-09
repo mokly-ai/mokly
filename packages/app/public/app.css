@@ -88,13 +88,11 @@ body {
   flex: 1 1 auto;
 }
 
-/* The Agent tab's refusals, which the application composes around the
-   package's Agent tab parts, as the drawings' own sheet `agents.css` does. A
-   refused Open pull request stands around the branch line in the tab's head:
-   the cause above it at the line's side inset, Details beneath it, and the
-   head's hairline under both. A refused send stands around the composer's
-   box, in a frame with the panel's inset, under the rows that a refusal at
-   the workspace's limit counts; at rest the frame holds the composer alone. */
+/* The refusal of Open pull request, which the application composes around
+   the package's branch line, as the drawings' own sheet `agents.css` does:
+   in the tab's head, the cause above the line at the line's side inset,
+   Details beneath it, and the head's hairline under both. The package's
+   refusal frame draws a refused send around the composer itself. */
 .mbk-agent-tab-head > .fo-write-failure {
   grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
@@ -116,18 +114,4 @@ body {
     align-items: center;
     min-height: var(--mk-layout-row-min);
   }
-}
-.fo-agent-refusal {
-  display: grid;
-  flex: none;
-  gap: var(--mk-space-2);
-  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
-}
-.fo-agent-refusal > .fo-write-failure {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: var(--mk-space-2);
-}
-.fo-agent-refusal .fo-error-details {
-  margin-top: 0;
 }

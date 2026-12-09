@@ -9,6 +9,7 @@ import {
   AgentAside,
   AgentLine,
   AgentNotice,
+  AgentRefusal,
 } from "../src/agent-notices/agent-notices.js";
 
 import { assertSameElement } from "./dom-assertions.js";
@@ -98,5 +99,41 @@ test("an aside stands in the composer's place by default, or above the composer"
       ["Alex runs this session.", "composer"],
       ["Starts a new branch from main", "above"],
     ],
+  );
+});
+
+test("a refusal frame holds the host's rows above the fragment with its control, and keeps the control's node when the rows go", () => {
+  const { container, rerender } = render(
+    <AgentRefusal rows={<ul aria-label="Branches running turns" />}>
+      <div className="fragment">
+        <p role="alert">Two branches are running turns.</p>
+        <textarea aria-label="Message Claude" />
+      </div>
+    </AgentRefusal>,
+  );
+  const frame = container.firstElementChild;
+  assert.equal(frame?.getAttribute("data-frame"), "panel");
+  assert.deepEqual(
+    [...(frame?.children ?? [])].map((part) =>
+      part.getAttribute("aria-label") === null
+        ? part.firstElementChild?.className
+        : part.getAttribute("aria-label"),
+    ),
+    ["Branches running turns", "fragment"],
+  );
+  const field = screen.getByRole("textbox", { name: "Message Claude" });
+  rerender(
+    <AgentRefusal frame="plain">
+      <div className="fragment">
+        <p role="alert">Two branches are running turns.</p>
+        <textarea aria-label="Message Claude" />
+      </div>
+    </AgentRefusal>,
+  );
+  assert.equal(frame?.children.length, 1);
+  assert.equal(frame?.getAttribute("data-frame"), "plain");
+  assertSameElement(
+    screen.getByRole("textbox", { name: "Message Claude" }),
+    field,
   );
 });

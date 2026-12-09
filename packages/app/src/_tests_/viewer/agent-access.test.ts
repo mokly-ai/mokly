@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { ApiError, unexpectedError } from "../../api/errors";
 import type { Project, Session, Workspace } from "../../api/types";
-import { agentAccess } from "../../viewer/agent-access";
+import { agentAccess, followsAgentBranch } from "../../viewer/agent-access";
 import { configuration } from "../data/agent-fixtures";
 
 type Input = Parameters<typeof agentAccess>[0];
@@ -181,4 +181,39 @@ test("a direct grant needs evidence for writes and preserves the private plan ga
     access({ workspace: { status: "error", error: unavailable } }),
     { kind: "workspace-error", error: unavailable },
   );
+});
+
+test("every member follows the shown agent branch for the pill", () => {
+  const follows = (over: Partial<Parameters<typeof followsAgentBranch>[0]>) =>
+    followsAgentBranch({
+      session,
+      project,
+      configuration: { status: "ready", value: configuration() },
+      ...over,
+    });
+  // A member with no connected GitHub account has no Agent tab, and still
+  // reads the branch, so the pill says what the stage shows.
+  const noGitHub = { ...session.user, githubConnected: false };
+  assert.equal(
+    access({ session: { ...session, user: noGitHub } }).kind,
+    "hidden",
+  );
+  assert.equal(follows({ session: { ...session, user: noGitHub } }), true);
+  assert.equal(
+    follows({ project: { ...project, repositoryConnected: false } }),
+    true,
+  );
+  // A reader without member access, and a deployment without branch
+  // sandboxes or with its configuration still unread, read nothing.
+  assert.equal(follows({ session: { ...session, workspaceIds: [] } }), false);
+  assert.equal(
+    follows({
+      configuration: {
+        status: "ready",
+        value: configuration({ branchSandboxes: false }),
+      },
+    }),
+    false,
+  );
+  assert.equal(follows({ configuration: { status: "loading" } }), false);
 });

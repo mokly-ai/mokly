@@ -283,8 +283,11 @@ waiting. Under the log, `AgentNotice` draws a notice of what stops the next
 message, with its title, an optional line, the host's rows, actions and
 details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
 line over the composer with a glyph, its words, an optional control and the
-`warning` tone, and a line under another joins it; and `AgentAside` a quiet
-line in the composer's place or above it. `AgentComposer` draws the
+`warning` tone, and a line under another joins it; `AgentAside` a quiet
+line in the composer's place or above it; and `AgentRefusal` the frame of a
+refused send, at rest too, with the host's rows above the host's
+write-failure fragment and its control, which it lays out in one column,
+under the log or, `plain`, in a host's frame. `AgentComposer` draws the
 composer's frame around the host's field, attach clip with its popover above
 it, model menu and end controls: under the log in the `panel` frame, as the
 `box` alone inside a host's frame, or `plain` in a dialog's body. Its words
@@ -723,8 +726,9 @@ override the desktop layout rules.
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
   — `AgentStartSteps`: the start of the sandbox and its steps
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
-  — `AgentNotice`, `AgentLine`, and `AgentAside`: the notice, the quiet line
-  over the composer, and the aside under the log
+  — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
+  notice, the quiet line over the composer, the aside under the log, and the
+  frame of a refused send around its control
 - [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
   — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
   composer's frame in its three frames, the model menu's face, and the

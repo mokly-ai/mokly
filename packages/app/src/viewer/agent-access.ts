@@ -72,3 +72,26 @@ export function agentAccess(input: {
     spent: project.agentMinutesSpent,
   };
 }
+
+/**
+ * Whether the viewer follows the read of the agent branch that it shows, so
+ * that the pill can say Starting, Live or Paused. Every reader with member
+ * access follows it where the deployment runs branch sandboxes, also one
+ * without the Agent tab, such as a member with no connected GitHub account,
+ * because the pill says what the stage shows, and the branch read needs only
+ * member access. Without member access the read answers `not-found`.
+ */
+export function followsAgentBranch(input: {
+  session: Session;
+  project: Project;
+  configuration: Resource<Configuration>;
+}): boolean {
+  const { session, project, configuration } = input;
+  return (
+    configuration.status === "ready" &&
+    configuration.value.branchSandboxes &&
+    (project.canAdmin ||
+      project.canRequestBuilds ||
+      session.workspaceIds.includes(project.workspaceId))
+  );
+}

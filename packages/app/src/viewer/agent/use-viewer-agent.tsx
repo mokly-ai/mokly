@@ -15,11 +15,13 @@ import { useViewerConfiguration } from "../../data/viewer-configuration";
 import { branchPath } from "../../navigation/paths";
 import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
-import { agentAccess } from "../agent-access";
+import { agentAccess, followsAgentBranch } from "../agent-access";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
 
 import { agentCopy } from "./copy";
+import { newBranchShows } from "./new-branch-access";
+import type { NewBranchShows } from "./new-branch-access";
 import { handOffStart, takeStart } from "./start-handoff";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView } from "./state";
@@ -50,6 +52,10 @@ export interface ViewerAgent {
   access: AgentAccess;
   /** The followed agent branch, which the bar's pill also reads. */
   follow: AgentFollowState | undefined;
+  /** What the bar draws of New branch's +. */
+  newBranch: NewBranchShows;
+  /** Show a branch that a start made, with the Agent tab current. */
+  onStarted: (created: AgentBranchCreated) => void;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
   /** The right panel's tab: the tab that the host names, and its choices. */
@@ -60,8 +66,8 @@ export interface ViewerAgent {
 /**
  * The agents panel of the viewer: the access rule, the one follow of the
  * shown branch, and the Agent tab in the right panel, 440px wide. After a
- * start from a draft, the viewer of the new branch names the Agent tab and
- * opens the right panel's sheet on a phone.
+ * start from a draft or from the New branch dialog, the viewer of the new
+ * branch names the Agent tab and opens the right panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
   session: Session;
@@ -91,7 +97,15 @@ export function useViewerAgent(input: {
     configuration: configuration.state,
   });
   const tabAccess = access.kind === "hidden" ? undefined : access;
-  const shown = tabAccess !== undefined && branch !== undefined;
+  // The pill follows the branch for every member, the tab only with access.
+  const follows =
+    tabAccess !== undefined ||
+    followsAgentBranch({
+      session,
+      project,
+      configuration: configuration.state,
+    });
+  const shown = follows && branch !== undefined;
   const [panelTab, setPanelTab] = useState<string>();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [naming, setNaming] = useState(false);
@@ -205,6 +219,13 @@ export function useViewerAgent(input: {
   return {
     access,
     follow: watch.state,
+    newBranch: newBranchShows({
+      access,
+      configuration: configuration.state,
+      session,
+      project,
+    }),
+    onStarted,
     hostTab,
     panel: { tab: named, onChange: setPanelTab },
     viewerRef,

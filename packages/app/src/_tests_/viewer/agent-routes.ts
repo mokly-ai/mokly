@@ -4,10 +4,12 @@ import type { ApiReason } from "../../api/reasons";
 import type { Project, Session } from "../../api/types";
 import type {
   AgentBranch,
+  AgentBranchCreated,
   AgentBranchPullRequest,
 } from "../../data/agent-branches";
 import type { AgentSession } from "../../data/agent-sessions";
 import { liveProjectUrl } from "../../data/live-client";
+import type { StartBranch } from "../../viewer/panels/start-from";
 import { failureFor } from "../failures";
 import { apiOrigin } from "../origins";
 
@@ -29,6 +31,21 @@ export interface AgentDouble {
   pullRequest: AgentBranchPullRequest;
   readerReports: number;
   sent: string[];
+  /** What the New branch dialog reads and starts, where a test opens it. */
+  start?: StartDouble;
+}
+
+/** The New branch dialog's routes: the name, the start branches and the start. */
+export interface StartDouble {
+  suggestion: string;
+  branches: StartBranch[];
+  /** Each `search` that the start branches route took, in order. */
+  searches: (string | null)[];
+  /** The answer of a start, and the refusal of the next start, if any. */
+  created: AgentBranchCreated;
+  refuse?: { reason: ApiReason; data?: unknown };
+  /** The body of each start that the route took. */
+  bodies: unknown[];
 }
 
 function envelope(reason: ApiReason, data?: unknown) {
@@ -69,6 +86,26 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
   const json = (body: unknown, status = 200) =>
     route.fulfill({ status, json: body });
   const [kind, id, tail] = path;
+  const start = double.start;
+  if (start && kind === "start-branches") {
+    const search = url.searchParams.get("search");
+    start.searches.push(search);
+    const items = start.branches.filter(
+      (branch) =>
+        search === null ||
+        branch.name.toLowerCase().includes(search.toLowerCase()),
+    );
+    return json({ items, nextCursor: null });
+  }
+  if (start && kind === "agent-branches" && id === "name-suggestion")
+    return json({ name: start.suggestion });
+  if (start && kind === "agent-branches" && id === undefined) {
+    start.bodies.push(request.postDataJSON());
+    const refusal = start.refuse;
+    start.refuse = undefined;
+    if (refusal) return route.fulfill(envelope(refusal.reason, refusal.data));
+    return json(start.created, 201);
+  }
   if (kind === "agent-sessions" && id === undefined) {
     const named = url.searchParams.get("branch") === double.branch.name;
     return json({ items: named ? double.sessions : [], nextCursor: null });
@@ -169,7 +206,10 @@ export async function routeAgent(
           })),
   );
   await page.route(
-    (url) => below(url, projectId)?.[0]?.startsWith("agent-") === true,
+    (url) => {
+      const kind = below(url, projectId)?.[0];
+      return kind?.startsWith("agent-") === true || kind === "start-branches";
+    },
     (route) => {
       const path = below(new URL(route.request().url()), projectId) ?? [];
       return agentAnswer(double, route, path);

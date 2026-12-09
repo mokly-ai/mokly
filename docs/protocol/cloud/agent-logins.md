@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: No turn uses a stored login or Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login, also over the composer of each draft.
+Status: No turn uses a stored login or Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login, also over the composer of each draft.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of

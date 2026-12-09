@@ -1,7 +1,5 @@
 # Agent Sessions: Names And Tabs
 
-Status: The API proposes branch names, names each session and stores the hidden tabs, but the app has no New branch dialog and shows no tab row. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the New branch dialog with its read of the proposed name, and the tab row with its × and its session history.
-
 This is the names and tabs sub-contract of [Agent sessions](./agent-sessions.md):
 the name of each agent branch, the title of each session, the tabs that each
 reader hid, and their routes.

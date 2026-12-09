@@ -4,16 +4,24 @@ import type { Owner } from "../app-regions";
  * The application files that draw the agents panel and the New branch
  * dialog. The Agent tab of `viewer/agent-panel.tsx` writes every label of its
  * region in `viewer/agent/copy.ts`, so that file answers for the panel's
- * drawings. Until the New branch dialog exists, its drawings wait for it, so
- * the label comparison skips them. The bar of a member with no connected
- * GitHub account has no + and no Agent tab, which the application's bar
- * already draws, so the slot bar's files answer for it, as for the other
- * drawings whose subject is the bar.
+ * drawings. The New branch dialog of `viewer/panels/new-branch.tsx` writes
+ * every word of its own in `viewer/panels/new-branch-copy.ts`, such as
+ * Create, and its field, its foot and its notices say the words of the Agent
+ * tab's composer and notices, so those two files answer for the dialog's
+ * body, and the notices' file alone where a notice stands in place of the
+ * field and the foot. The bar of a member with no
+ * connected GitHub account has no + and no Agent tab, which the
+ * application's bar already draws, so the slot bar's files answer for it, as
+ * for the other drawings whose subject is the bar.
  */
 const panel = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
 const dialog = {
   region: "panel",
-  pending: "viewer/panels/new-branch.tsx",
+  files: ["viewer/panels/new-branch-copy.ts", "viewer/agent/copy.ts"],
+} as const;
+const dialogNotice = {
+  region: "panel",
+  files: ["viewer/agent/copy.ts"],
 } as const;
 
 export const agentPanelOwners = {
@@ -64,8 +72,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch": dialog,
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
   "product/viewer/standalone/agent/new-branch/attach": dialog,
-  "product/viewer/standalone/agent/new-branch/spent": dialog,
-  "product/viewer/standalone/agent/new-branch/sign-in": dialog,
+  "product/viewer/standalone/agent/new-branch/spent": dialogNotice,
+  "product/viewer/standalone/agent/new-branch/sign-in": dialogNotice,
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [

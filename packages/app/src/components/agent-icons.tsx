@@ -1,10 +1,12 @@
 import {
+  ArrowRight,
   ArrowUp,
   Check,
   ChevronDown,
   ChevronRight,
   Circle,
   Coins,
+  CornerDownLeft,
   Eye,
   File,
   FilePen,
@@ -68,6 +70,8 @@ const glyphs = {
   chevron: ChevronDown,
   disclosure: ChevronRight,
   file: File,
+  arrow: ArrowRight,
+  enter: CornerDownLeft,
 } as const satisfies Record<string, LucideIcon>;
 
 /** A glyph name of the Agent tab. */

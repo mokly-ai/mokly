@@ -92,11 +92,15 @@ test("a message refused at the workspace's limit draws its cause above the compo
   const composer = only(fragment, "mbk-agent-composer-box");
   const details = only(fragment, "fo-error-details");
   assert.deepEqual(order, [cause, composer, details]);
-  const refusal = fragment.parentNode as Element;
+  // The package's refusal frame holds the rows above its slot, and the slot
+  // holds the fragment alone.
+  const slot = fragment.parentNode as Element;
+  assert.deepEqual(childElements(slot), [fragment]);
+  const refusal = slot.parentNode as Element;
   const rows = childElements(refusal);
   assert.deepEqual(
     rows.map((part) =>
-      part === fragment
+      part === slot
         ? "fragment"
         : attribute(part, "aria-label") === agentCopy.limit.rows
           ? "rows"

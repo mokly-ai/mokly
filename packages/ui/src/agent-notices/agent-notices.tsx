@@ -1,9 +1,10 @@
 /**
  * The frames that stand under the Agent tab's log, over the composer or in
  * its place: a notice of what stops the next message, a quiet line over the
- * composer, such as a credit line or the line of a skipped login, and an
- * aside, such as the line that names a session's starter in the composer's
- * place. The host gives every word, glyph and control.
+ * composer, such as a credit line or the line of a skipped login, an aside,
+ * such as the line that names a session's starter in the composer's place,
+ * and the frame of a refused send around the composer. The host gives every
+ * word, glyph and control.
  */
 
 import type { ReactNode } from "react";
@@ -111,5 +112,35 @@ export function AgentAside({
     <p className="mbk-agent-aside mbk-reset" data-place={place}>
       {children}
     </p>
+  );
+}
+
+/**
+ * The frame of a refused send, which stands at rest too, so a refusal that
+ * comes or goes keeps the control's node and the reader's focus: the host's
+ * optional rows above, such as the branches that a refusal at the
+ * workspace's limit counts, then the slot that holds the host's write-failure
+ * fragment with its control, such as the composer. The frame lays the
+ * fragment out in one column, each part as wide as the frame and 8px apart,
+ * so the cause stands directly above the control and the details directly
+ * beneath it. `panel` keeps the panel's inset under the log, and `plain`
+ * drops it in a host's frame that keeps its own, such as a dialog's body.
+ */
+export function AgentRefusal({
+  children,
+  frame = "panel",
+  rows,
+}: {
+  /** The host's write-failure fragment, which holds the control. */
+  children: ReactNode;
+  frame?: AgentNoticeFrame | undefined;
+  /** The host's rows that the refusal names, above the fragment. */
+  rows?: ReactNode;
+}) {
+  return (
+    <div className="mbk-agent-refusal mbk-reset" data-frame={frame}>
+      {filled(rows) && rows}
+      <div className="mbk-agent-refusal-slot mbk-reset">{children}</div>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { AgentAside, AgentLine } from "@mokly/ui/agent-notices";
+import { AgentAside, AgentLine, AgentRefusal } from "@mokly/ui/agent-notices";
 
 import { ContentList } from "../../../entries/design/content-list.mockup";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
@@ -91,31 +91,34 @@ export function SkippedLoginNotice({ login }: { login: LoginScope }) {
  * request reference beneath it. One row for each running branch that the
  * reader can read, with its start branch and the session whose turn runs,
  * stands above the fragment, so that nothing parts the cause from the
- * composer. The composer keeps the message, and its Send reads Try again,
+ * composer, in the package's refusal frame. The composer keeps the message, and its Send reads Try again,
  * because the same send passes once a turn ends.
  */
 export function LimitRefusal({ message }: { message: string }) {
   const copy = agentCopy.limit;
   return (
-    <div className="fo-agent-refusal">
-      <ContentList
-        moklyInstance="agent-running-branches"
-        label={copy.rows}
-        rows={runningBranches.map((branch) => ({
-          id: branch.id,
-          title: branch.name,
-          detail: copy.from(branch.from) + " · " + branch.session,
-          meta: agentCopy.working,
-          status: "warning",
-        }))}
-      />
+    <AgentRefusal
+      rows={
+        <ContentList
+          moklyInstance="agent-running-branches"
+          label={copy.rows}
+          rows={runningBranches.map((branch) => ({
+            id: branch.id,
+            title: branch.name,
+            detail: copy.from(branch.from) + " · " + branch.session,
+            meta: agentCopy.working,
+            status: "warning",
+          }))}
+        />
+      }
+    >
       <WriteFailure
         moklyInstance="agent-limit-failure"
         cause={copy.cause}
         reference={failureReference}
         control={<SessionComposer value={message} retry frame="box" />}
       />
-    </div>
+    </AgentRefusal>
   );
 }
 

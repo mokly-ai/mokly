@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the +, the New branch dialog with the sheet that opens after Create on a phone, the Agent tab with its 440px width, its sheet heights on a phone, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states, also while the link of a running sandbox is offline. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
+Status: The stage shows no live screens, and the log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline, and so the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -40,6 +40,12 @@ owns what the panel shows and does.
   The dialog keeps its top row, and the spent notice of
   [Agent usage](./agent-usage-notices.md#the-spent-notice) stands in place of its
   field and its foot.
+- A start that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
+  refuses reports its cause by the
+  [Write failure](./folio-chrome.md#compositions) rule, with the dialog's field
+  and foot as the control, as the Agent tab reports a refused message: the
+  rows of the running branches above, the cause directly above the field, and
+  Details beneath. The field keeps the message, and Create reads Try again.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the

@@ -101,3 +101,35 @@
 .mbk-agent-notice + .mbk-agent-aside[data-place="composer"] {
   margin-top: 12px;
 }
+
+/* The frame of a refused send, at rest too: the host's rows above the slot
+   that holds the host's write-failure fragment with its control. The frame
+   lays the fragment out in one column, each part as wide as the frame and
+   8px apart, and the fragment's details take no margin of their own, so the
+   cause stands directly above the control and the details directly beneath
+   it. At rest the fragment draws no box, and the control stands alone. */
+.mbk-agent-refusal {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+.mbk-agent-refusal[data-frame="panel"] {
+  padding: 12px 16px 16px;
+}
+
+.mbk-agent-refusal-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.mbk-agent-refusal > .mbk-agent-refusal-slot > * {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 8px;
+}
+
+.mbk-agent-refusal > .mbk-agent-refusal-slot > * > details {
+  margin-top: 0;
+}

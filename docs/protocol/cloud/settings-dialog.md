@@ -1,7 +1,5 @@
 # Settings Dialog
 
-Status: The Billing pane does not take `settingsSection=pool` yet. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it.
-
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never

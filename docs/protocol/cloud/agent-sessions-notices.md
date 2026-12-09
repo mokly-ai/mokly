@@ -1,7 +1,5 @@
 # Agent Sessions: Notices
 
-Status: The API sends these notices, but no panel reads them yet. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's reads and its poll rule, and its read after a `connect-link` notice.
-
 This is the notices sub-contract of [Agent sessions](./agent-sessions.md): the
 live notices of agent branches and sessions, and the reads of the agents panel
 that follow them.

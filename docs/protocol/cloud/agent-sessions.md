@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions, the sessions' events and the [branch sandboxes](./agent-sessions-sandbox.md), and it serves their routes, but no session runs Claude yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
+Status: The API stores agent branches, their sessions, the sessions' events and the [branch sandboxes](./agent-sessions-sandbox.md), and it serves their routes, but no session runs Claude yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new

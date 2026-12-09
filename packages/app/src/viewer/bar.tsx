@@ -9,8 +9,11 @@ import { ViewerSlotSourceBoundary } from "./slot-source";
 /** One of the five cloud actions, whichever control carries it now. */
 export type ViewerAction = Exclude<ViewerSlotName, "more">;
 
-/** An action More can carry: every one but the publication, which stays. */
-export type MoreAction = Exclude<ViewerAction, "switcher">;
+/**
+ * An action More can carry: every one but the publication and New branch's +
+ * joined to it, which stay.
+ */
+export type MoreAction = Exclude<ViewerAction, "switcher" | "newBranch">;
 
 /**
  * Where one composition of the bar puts the five cloud actions. More carries

@@ -1,7 +1,5 @@
 # Billing
 
-Status: The agents panel does not show the Team card yet. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it.
-
 Billing puts every workspace on a plan and lets its owners pay for Team
 through Stripe. This document owns the plan catalogue, seat counting, the
 billing roles, and the copy each billing state shows.

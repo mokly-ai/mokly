@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import "../../../../styles/product/agents-new-branch.css";
 import { ToneLabel } from "../../../components/button-parts";
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { Panel } from "../../../entries/design/panel.mockup";

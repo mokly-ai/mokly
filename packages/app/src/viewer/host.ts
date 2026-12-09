@@ -25,9 +25,19 @@ export type ViewerScheme = "light" | "dark";
  */
 export type ViewerTheme = "light" | "dark";
 
-/** A logical cloud control that can occupy fallback and package chrome. */
+/**
+ * A logical cloud control that can occupy fallback and package chrome. The
+ * publication pill carries New branch's + joined to it, which is a control of
+ * its own.
+ */
 export type ViewerSlotName =
-  "projects" | "switcher" | "history" | "share" | "account" | "more";
+  | "projects"
+  | "switcher"
+  | "newBranch"
+  | "history"
+  | "share"
+  | "account"
+  | "more";
 
 /** The typed form of the viewer's URL keys. */
 export interface ViewerSelection {

@@ -1,22 +1,12 @@
-import { ResponsiveMenu } from "@firna/ui/popover";
-import { useMemo, useRef, useState } from "react";
-import type { View } from "react-native";
-
-import {
-  AgentComposer,
-  AgentModelFace,
-  AgentPopoverStatus,
-} from "@mokly/ui/agent-composer";
+import { AgentComposer } from "@mokly/ui/agent-composer";
 import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Action } from "../../components/action";
-import { AgentIcon } from "../../components/agent-icons";
 import { MessageField } from "../../components/message-field";
-import { PopoverSurface } from "../../components/popover-surface";
 import type { Write } from "../../settings/write";
 
+import { ModelMenu, useAttachClip } from "./composer-parts";
 import { composerCopy } from "./copy";
-import { choiceKey, modelChoices } from "./model";
 import type { ModelChoice } from "./model";
 
 /**
@@ -24,62 +14,6 @@ import type { ModelChoice } from "./model";
  * attach clip, the model menu, Stop while a turn runs, and Send. A message
  * during a turn steers it, so the field stays open while Claude works.
  */
-
-/** The model menu: the chosen model and effort, and the choices it offers. */
-function ModelMenu({
-  choice,
-  onChoose,
-}: {
-  choice: ModelChoice;
-  onChoose: (choice: ModelChoice) => void;
-}) {
-  const anchor = useRef<View>(null);
-  const [open, setOpen] = useState(false);
-  const label = composerCopy.model(choice.name, choice.effortName);
-  const entries = useMemo(
-    () =>
-      modelChoices.map((offered) => ({
-        id: choiceKey(offered),
-        label: offered.name,
-        secondary: offered.effortName,
-        type: "item" as const,
-        selected: choiceKey(offered) === choiceKey(choice),
-        onPress: () => onChoose(offered),
-      })),
-    [choice, onChoose],
-  );
-  return (
-    <>
-      <Action
-        label={label}
-        tone="quiet"
-        size="sm"
-        singleLine
-        hasPopup="menu"
-        expanded={open}
-        buttonRef={anchor}
-        onPress={() => setOpen((current) => !current)}
-        content={
-          <AgentModelFace
-            model={choice.name}
-            effort={choice.effortName}
-            chevron={<AgentIcon name="chevron" size={12} />}
-          />
-        }
-      />
-      <ResponsiveMenu
-        label={label}
-        anchorRef={anchor}
-        open={open}
-        onClose={() => setOpen(false)}
-        entries={entries}
-        align="start"
-        minWidth={200}
-        maxHeight={320}
-      />
-    </>
-  );
-}
 
 /** What the composer sends and how it says so. */
 export interface ComposerSend {
@@ -110,7 +44,7 @@ export function Composer({
   onChoose: (choice: ModelChoice) => void;
   frame?: AgentComposerFrame;
 }) {
-  const [soon, setSoon] = useState(false);
+  const attach = useAttachClip();
   return (
     <AgentComposer
       frame={frame}
@@ -124,24 +58,8 @@ export function Composer({
           testID="agent-message"
         />
       }
-      attach={
-        <Action
-          label={composerCopy.attach}
-          icon="attach"
-          iconOnly
-          tone="quiet"
-          size="sm"
-          expanded={soon}
-          onPress={() => setSoon((current) => !current)}
-        />
-      }
-      popover={
-        soon && (
-          <PopoverSurface>
-            <AgentPopoverStatus>{composerCopy.attachSoon}</AgentPopoverStatus>
-          </PopoverSurface>
-        )
-      }
+      attach={attach.clip}
+      popover={attach.popover}
       model={<ModelMenu choice={choice} onChoose={onChoose} />}
       end={
         <>

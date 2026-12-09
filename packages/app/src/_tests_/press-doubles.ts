@@ -2,6 +2,12 @@ import type { Button as PackageButton } from "@firna/ui/button";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
+ * The package's own button heights, which a placeholder of a control's box
+ * reads, and which need no stand-in.
+ */
+export { buttonHeight } from "@firna/ui/button";
+
+/**
  * Stand-ins for the two modules a press passes through that Node cannot run:
  * the package Button, which only a page can press, and Expo Router, which
  * cannot load outside its runtime. A logic test resolves `@firna/ui/button` and

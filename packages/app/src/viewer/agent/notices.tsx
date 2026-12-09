@@ -1,4 +1,5 @@
 import { AgentAside, AgentLine, AgentNotice } from "@mokly/ui/agent-notices";
+import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
 import { Action } from "../../components/action";
 import { ContentList } from "../../components/controls";
@@ -19,13 +20,15 @@ import type { Spent } from "./state";
 
 /**
  * The sign-in notice of a member whose GitHub token Mokly cannot use, with
- * its one way on, Sign in with GitHub.
+ * its one way on, Sign in with GitHub. `frame` is `plain` in a dialog's body,
+ * such as the New branch dialog's.
  */
-export function SignInNotice() {
+export function SignInNotice({ frame }: { frame?: AgentNoticeFrame }) {
   const signIn = useGitHubSignIn();
   const { write } = signIn;
   return (
     <AgentNotice
+      frame={frame}
       title={noticeCopy.signIn.title}
       actions={write.around(
         <Action
@@ -53,14 +56,18 @@ export function SpentNotice({
   spent,
   owner,
   onOpenBilling,
+  frame,
 }: {
   spent: Spent;
   owner: boolean;
   onOpenBilling: () => void;
+  /** `plain` in a dialog's body, such as the New branch dialog's. */
+  frame?: AgentNoticeFrame;
 }) {
   const words = spentWords(spent, owner);
   return (
     <AgentNotice
+      frame={frame}
       title={words.title}
       detail={words.detail}
       actions={
@@ -87,13 +94,17 @@ export function NoLoginNotice({
   detail,
   onConnect,
   onOpenBilling,
+  frame,
 }: {
   detail: string | undefined;
   onConnect: () => void;
   onOpenBilling: (() => void) | undefined;
+  /** `plain` in a dialog's body, such as the New branch dialog's. */
+  frame?: AgentNoticeFrame;
 }) {
   return (
     <AgentNotice
+      frame={frame}
       title={noticeCopy.noLogin.title}
       detail={detail}
       actions={

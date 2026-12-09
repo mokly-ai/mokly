@@ -35,6 +35,19 @@ function canvasDepth(compact: boolean): ViewStyle {
       };
 }
 
+/** The width of a wide panel's card on a pointer surface, in px. */
+const wideWidth = 620;
+
+/**
+ * A wide panel's card stands near the top of a pointer surface, as the
+ * catalogue's New branch dialog does, rather than in its middle: 18vh below
+ * the top of the viewer, which the frame's own 24px inset is part of.
+ */
+const nearTop: ViewStyle = {
+  marginTop: "calc(18vh - 24px)" as unknown as number,
+  marginBottom: "auto",
+};
+
 /** A body's claim on a part of its panel, which returns the claim's release. */
 type Claim = () => () => void;
 
@@ -146,17 +159,35 @@ function PanelKeyFooter({ rowActive }: KeyState) {
  * because the frame owns neither. The landmark carries `fo-canvas-panel`, which
  * the shared Canvas panel sheet draws the bar, the body and the rows under. The
  * body can claim the bar's lead, show the key footer, and close the panel.
+ *
+ * A panel whose bar holds its own row, such as the New branch dialog's top
+ * row, passes it as `header`: the title then stays the document's heading for
+ * assistive technology alone. Such a panel can be `wide`, a card of the
+ * dialog's own width near the top of the viewer, and can keep its Close for
+ * the compact sheet alone, because a pointer surface closes it with Escape or
+ * a press outside it. `className` names the panel for the shared sheets.
  */
 export function ViewerPanel({
   id,
   title,
   subtitle,
+  header,
+  wide = false,
+  closeOnPointer = true,
+  className,
   onClose,
   children,
 }: {
   id: string;
   title: string;
   subtitle?: string;
+  /** The row that the bar holds in place of the visible title. */
+  header?: ReactNode;
+  /** The dialog's card, 620px wide, near the top of a pointer surface. */
+  wide?: boolean;
+  /** Whether a pointer surface draws Close too, or the compact sheet alone. */
+  closeOnPointer?: boolean;
+  className?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -176,36 +207,51 @@ export function ViewerPanel({
       size="md"
       scroll={false}
       placement={compact ? "bottom-sheet" : "center"}
-      surfaceStyle={[overlaySurface(compact, 480), canvasDepth(compact)]}
+      surfaceStyle={[
+        overlaySurface(compact, wide ? wideWidth : 480),
+        canvasDepth(compact),
+        wide && !compact ? nearTop : undefined,
+      ]}
       bodyStyle={overlayFrameBody}
       headerStyle={hiddenFrameHeader}
       testID={"viewer-panel-" + id}
     >
       <main
         id="main"
-        className={
-          led
-            ? "fo-viewer-panel-live fo-canvas-panel fo-canvas-panel-searching"
-            : "fo-viewer-panel-live fo-canvas-panel"
-        }
+        className={[
+          "fo-viewer-panel-live fo-canvas-panel",
+          led ? "fo-canvas-panel-searching" : undefined,
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         <div className="fo-viewer-panel-bar">
           <div className="fo-viewer-panel-heading">
-            <h1 className={led ? "fo-sr-only" : "fo-viewer-panel-title"}>
+            <h1
+              className={
+                led || header !== undefined
+                  ? "fo-sr-only"
+                  : "fo-viewer-panel-title"
+              }
+            >
               {title}
             </h1>
+            {header}
             {subtitle && !led && (
               <span className="fo-viewer-panel-subtitle">{subtitle}</span>
             )}
             {led && <div className="fo-canvas-panel-search" ref={setLead} />}
           </div>
-          <Action
-            label="Close"
-            tone="quiet"
-            size="sm"
-            onPress={onClose}
-            testID={"close-" + id}
-          />
+          {(closeOnPointer || compact) && (
+            <Action
+              label="Close"
+              tone="quiet"
+              size="sm"
+              onPress={onClose}
+              testID={"close-" + id}
+            />
+          )}
         </div>
         <div className="fo-viewer-panel-body">
           <PanelContext.Provider value={slots}>

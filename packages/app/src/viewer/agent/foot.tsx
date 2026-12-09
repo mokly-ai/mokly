@@ -1,9 +1,8 @@
 import { useCallback } from "react";
 
-import { AgentAside } from "@mokly/ui/agent-notices";
+import { AgentAside, AgentRefusal } from "@mokly/ui/agent-notices";
 
 import { formError, nonRetryable } from "../../api/form-error";
-import { RefusalFrame } from "../../components/refusal-frame";
 import { writeFailure } from "../../components/write-failure";
 import type { AgentFollowWrite } from "../../data/agent-follow-state";
 import { stopAgentSessionTurn } from "../../data/agent-sessions";
@@ -95,8 +94,9 @@ function OwnComposer({
           {agentCopy.startsFrom(foot.startsFrom)}
         </AgentAside>
       )}
-      <RefusalFrame>
-        {foot.limit && <LimitRows branches={foot.limit.branches} />}
+      <AgentRefusal
+        rows={foot.limit && <LimitRows branches={foot.limit.branches} />}
+      >
         {writeFailure(
           cause,
           shown,
@@ -113,7 +113,7 @@ function OwnComposer({
             onChoose={tab.setModel}
           />,
         )}
-      </RefusalFrame>
+      </AgentRefusal>
     </>
   );
 }
