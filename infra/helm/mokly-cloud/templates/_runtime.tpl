@@ -16,13 +16,13 @@ capabilities:
     - --auto-iam-authn
     - --health-check
     - --http-address=0.0.0.0
-    - --http-port=9090
+    - --http-port={{ include "mkc.sqlProxyHealthPort" . }}
     - --port=5432
     - {{ printf "%s:%s:mkc-%s" .Values.project .Values.region (include "mkc.environment" .) | quote }}
   securityContext:
     {{- include "mkc.security" . | nindent 4 }}
   startupProbe:
-    httpGet: { path: /startup, port: 9090 }
+    httpGet: { path: /startup, port: {{ include "mkc.sqlProxyHealthPort" . }} }
     failureThreshold: 60
     periodSeconds: 2
   resources:
@@ -35,6 +35,13 @@ capabilities:
   value: "2"
 - name: MKC_BIND
   value: {{ printf "0.0.0.0:%v" .Values.api.port | quote }}
+- name: MKC_POD_IP
+  valueFrom:
+    fieldRef: { fieldPath: status.podIP }
+- name: MKC_CONNECT_INTERNAL_ADDRESS
+  value: {{ printf "$(MKC_POD_IP):%d" (int .Values.api.connectPort) | quote }}
+- name: MKC_CONNECT_LINKS_PER_PROCESS
+  value: {{ printf "%d" (int .Values.api.connectLinksPerProcess) | quote }}
 - name: MKC_ENV
   value: {{ ternary "preview" "production" (hasPrefix "preview-pr-" (include "mkc.environment" .)) }}
 {{ include "mkc.databaseEnv" (dict "root" . "identity" "api") }}
@@ -171,3 +178,5 @@ capabilities:
 - name: PORT
   value: {{ .Values.app.port | quote }}
 {{- end -}}
+
+{{- define "mkc.sqlProxyHealthPort" -}}9090{{- end -}}

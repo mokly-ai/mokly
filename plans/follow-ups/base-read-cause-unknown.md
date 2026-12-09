@@ -80,7 +80,7 @@
     `crates/mokly-cli/src/serve_changes.rs:169` to line 174. Its detail holds
     the same "unknown" text.
   - In rich mode, that block ends with the hint "Fix the reported comparison
-    input and retry.", at `crates/mokly-cli/src/output.rs:170`.
+    input and retry.", at `crates/mokly-cli/src/output.rs:185`.
   - Serve rich mode also prints a `! Changes unavailable` line with that
     detail, at `crates/mokly-cli/src/serve_output.rs:187` to line 196.
   - Serve gives no "base validation failed" reason. Only

@@ -3,7 +3,11 @@ import fs from "node:fs/promises";
 
 import { NODE_ENGINE_RANGE } from "../../packages/mokly/src/version.mjs";
 
-import { NATIVE_TARGETS, nativeTarget } from "./targets.mjs";
+import {
+  NATIVE_TARGETS,
+  THIRD_PARTY_NOTICES,
+  nativeTarget,
+} from "./targets.mjs";
 
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const PEERS = { react: ">=19.0.0", "react-dom": ">=19.0.0" };
@@ -204,7 +208,10 @@ function validateCliOrNative(metadata, name) {
     assert.deepEqual(metadata.os, [target.os]);
     assert.deepEqual(metadata.cpu, [target.cpu]);
     assert.deepEqual(metadata.libc, target.libc ? [target.libc] : undefined);
-    assert.deepEqual(metadata.files, [`bin/${target.executable}`]);
+    assert.deepEqual(metadata.files, [
+      `bin/${target.executable}`,
+      ...(target.hasThirdPartyNotices ? [THIRD_PARTY_NOTICES] : []),
+    ]);
     for (const field of [
       "dependencies",
       "optionalDependencies",

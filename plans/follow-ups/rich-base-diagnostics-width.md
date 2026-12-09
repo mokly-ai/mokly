@@ -101,8 +101,8 @@
   - **F.** Stop the cut of every rich error, warning, and diagnostic line. A
     long line then wraps at the terminal edge without its indent. The user
     sees the full failure text. About ten `bounded` calls in eight files
-    under `crates/mokly-cli/src` change. Examples are `output.rs:173`,
-    `:187`, and `:189`, `build_output.rs:32`, `one_shot/phases.rs:87`,
+    under `crates/mokly-cli/src` change. Examples are `output.rs:207`,
+    `:222`, and `:224`, `build_output.rs:32`, `one_shot/phases.rs:87`,
     `changes_output.rs:85`, `publish_errors.rs:185`, and
     `serve_progress.rs:242`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:52` to line 60,

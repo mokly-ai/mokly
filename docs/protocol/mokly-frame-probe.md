@@ -84,7 +84,8 @@ numeric geometry and input values, and focus visibility.
 
 ## Delivery Constraints
 
-Served documents and comparison snapshots stay byte-unmodified. No snapshot
+Comparison snapshots stay byte-unmodified. Served documents do too, unless
+Serve has a [host origin](./mokly-serve-host.md#frame-probe). No snapshot
 embeds the script. A pinned after pane presents a current document with the
 script and its metadata inert, because the pane frame runs no script. No pane
 negotiates a session. Local script-disabled frames keep the same-origin

@@ -369,6 +369,14 @@
     list. Its option C watches a setup file that no dependency directory
     admits, outside the repository. The fix that lands second must keep the
     dependency admission of E and that watch.
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same Serve
+    test and the same manifest. When the fixture writes
+    `installed/node_modules/fixture-native/package.json` just before Serve
+    starts, Serve rebuilds once more after its first build, with the warm
+    worker and the old `Before`. Since 2026-12-07 the test waits for the
+    document text `>After</h1>`. Each watch-only case of option E must also
+    wait for the text `After`, not only for a new revision, unless that item
+    lands first.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

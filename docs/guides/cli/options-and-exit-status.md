@@ -27,6 +27,7 @@ Boolean options take no value. There are no silent positional arguments.
 | `--sidecars {count}`             | all                | Set the positive JavaScript worker count.                            |
 | `--debug-timings`                | all                | Select plain output and print timing records.                        |
 | `--port {port}`                  | `serve`            | Select a starting port. Zero selects a free port.                    |
+| `--host-origin {origin}`         | `serve`            | Let one host page origin read and frame the catalogue.               |
 | `--watch`                        | `serve`            | Watch inputs. This is the default.                                   |
 | `--no-watch`                     | `serve`            | Serve one snapshot.                                                  |
 | `--open`                         | `serve`            | Open the reported address in a browser.                              |

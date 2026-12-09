@@ -25,6 +25,8 @@
 - **Impact if no action:** Public docs can describe behaviour that the product does not have, and the Plans and billing page can contradict live billing.
 - **Needs:** The deployed production product and site. The review is read-only. Grade the code effort of each later edit from its own scope.
 - **Done when:** A dated result names the deployed app and site revisions. It covers the routes, fields and labels of all 13 ahead pages, the eight cloud pages and the five Review and edit pages, billing and the domain deployment. No cloud page then carries `status: "ahead"` without a reason. The result also covers every marked drawing, and the search of the Task then lists no drawing in the site or its mockups.
-- **Related:** `plans/follow-ups/site-builds-page-names-pinned-cli.md` corrects the Publish row of `apps/site/src/content/docs/cloud/builds.md`, a page that this pass rewords.
+- **Related:**
+  - `plans/follow-ups/site-builds-page-names-pinned-cli.md` corrects the Publish row of `apps/site/src/content/docs/cloud/builds.md`, a page that this pass rewords.
+  - `plans/follow-ups/connect-codex-agent.md`: the site draws the agent Codex, and the pass keeps it only when agent sessions support it. That item lets `mokly connect` offer Codex, which agent sessions need. Until it lands, `mokly connect` offers only Claude.
 
 Source: [the public site post-merge task](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/public-site.md?plain=1#L294-L303) and [the billing post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/billing.md?plain=1#L1090-L1106) of the deleted plans.

@@ -24,6 +24,9 @@ preview visible in under five seconds, cold and warm, on the large fixture of
 the [timings contract](./mokly-timings.md). A listening socket or an empty
 stub does not satisfy that target. No validation is skipped to meet it.
 
+A [host origin](./mokly-serve-host.md) lets one host page on another origin
+read the catalogue, frame its documents, and call the render route.
+
 ## Foreground Documents
 
 A request for `/static/mokly-generated/<route>` renders the document on first

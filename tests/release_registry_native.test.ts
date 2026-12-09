@@ -54,6 +54,7 @@ async function verifyNative(
   );
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, ".context"));
+  const target = nativeTarget(name);
   const report: PackageReport = {
     name,
     version: "0.15.0",
@@ -61,10 +62,11 @@ async function verifyNative(
     integrity: "sha512-fixture",
     shasum: "a".repeat(40),
     files: [
-      `bin/${nativeTarget(name).executable}`,
+      `bin/${target.executable}`,
       "LICENSE",
       "README.md",
       "package.json",
+      ...(target.hasThirdPartyNotices ? ["THIRD-PARTY-NOTICES"] : []),
     ].map((path) => ({ path, size: 1 })),
   };
   const commands: string[][] = [];

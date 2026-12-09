@@ -52,10 +52,132 @@ Each process test that starts Serve gives its child a temporary home through
 the fixture repository. So the render store and the other Mokly caches stay out
 of the host cache and out of the watched catalogue on macOS, Linux, and
 Windows. The test keeps that owner alive until the child stops. These tests
-keep their exact output checks: a Serve start that fails before it listens
-writes no stdout, and the listening line is the first line that they parse.
+keep their exact output checks. A plain Serve start that fails before it
+listens writes no stdout. On success, the listening line comes first.
 [`process_support/html.rs`](./process_support/html.rs) holds the shared HTML
 fixture writes and the complete native-process shutdown.
+
+[`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
+JSON state lines, program exit status, and plain diagnostics on stderr.
+
+The connect tests build one test binary,
+[`connect_tests.rs`](./connect_tests.rs), from the modules in
+[`connect/`](./connect/). The binary runs only on Unix.
+[`connect/host.rs`](./connect/host.rs) starts a test host on loopback in the
+test process. The host answers each exchange request and each WebSocket
+upgrade with a scripted reply. After a 101 answer, it runs the host role of
+`mokly-link` on the socket. [`connect/doubles.rs`](./connect/doubles.rs) holds
+the pauses, the Git reader, and the idle runner of the tests that run the
+command in the test process.
+[`connect/serve_double.rs`](./connect/serve_double.rs) holds their fake serve.
+
+[`connect/lifecycle_tests.rs`](./connect/lifecycle_tests.rs) runs the real
+lifecycle of the command on its own thread, through
+[`connect/lifecycle_fixture.rs`](./connect/lifecycle_fixture.rs). Its stop
+signals come from the controlled signal source of
+[`connect/signal_fixture.rs`](./connect/signal_fixture.rs). A runner double
+holds the graceful stop, and its force stop of the agents waits until the test
+releases it. One test sends two signals with delivery times one second apart.
+It checks that the second signal starts the force stop while the graceful stop
+waits, and that the command returns only after the test releases the force
+stop. It also checks that the force stop ends the agent while the run folder
+still exists, and that the folder is gone after the command returns. Another
+test puts a file in the place of the run folder, so the deletion fails. It
+checks the warning with the cause, and that the command keeps the exit status
+of a refused exchange. A third test gives the lifecycle a signal source that
+cannot open. It checks the `server-failed` line and status 1. It also checks
+that the command sends no exchange and starts no serve, and that the run folder
+is gone.
+
+[`connect/signal_tests.rs`](./connect/signal_tests.rs) runs the same lifecycle
+fixture with the helpers of
+[`connect/signal_fixture.rs`](./connect/signal_fixture.rs). These helpers are a
+controlled signal source that delivers the times that a test sends, a clock
+that reports each read, and a runner double. That runner double blocks the
+command thread, and then it holds the graceful stop. One test sends a second
+signal 999 ms after the first. It checks that the command counts this signal
+as a copy, so the graceful stop still closes the link with code 1000. It also
+checks that the command runs the force stop of the agents on this graceful
+path, while the run folder still exists. Another test gives `SystemSignals`
+the reporting clock. It sends two real `SIGINT`s to
+the test process, one second apart on that clock, while the command thread is
+blocked. It checks that the two signals still force the stop and that the run
+folder is gone.
+
+The runner tests in [`connect/runner_tests.rs`](./connect/runner_tests.rs) run
+the real composition of agent-runner with a stub `claude`. Each test writes
+the stub into its own folder through [`connect/claude.rs`](./connect/claude.rs),
+from [`connect/fixtures/claude.py`](./connect/fixtures/claude.py), with the
+pinned version of Claude. The stub needs `python3`.
+[`connect/runner_backend.rs`](./connect/runner_backend.rs) drives the runner
+protocol from the test host, over the runner channel of the link.
+[`connect/runner_shutdown_tests.rs`](./connect/runner_shutdown_tests.rs) stops
+that composition. One of its tests holds a turn open with a stub that ignores
+`SIGTERM`. It forces the stop after the goodbye, and it checks that the stub
+process is gone when the command returns.
+[`connect/runner_restart_shutdown_tests.rs`](./connect/runner_restart_shutdown_tests.rs)
+runs that composition through a restart of the runner.
+
+[`connect/process_tests.rs`](./connect/process_tests.rs) runs the real `mokly`
+binary in a temporary Git checkout, with a stub viewer and its own temporary
+home. It sends one screen request through the link to the bundled serve and
+checks the allowed origin in its response. On Linux it checks the host origin
+option and JSON reporter setting of the child process. The binary starts with
+relative and empty entries in `PATH`, `LD_LIBRARY_PATH`, and `PYTHONPATH`. The
+test reads the environment of the serve child. It checks that the child gets
+only their absolute entries, and no connect code or endpoint.
+[`connect/process_runner.rs`](./connect/process_runner.rs) then runs one turn.
+The stub of that turn calls both helpers of the real binary. It also records
+the fixed origin from the `mokly` server entry. The test checks that serve
+answers on that origin, and that serve refuses a `Host` that is not a loopback
+name. The test then stops the binary with `SIGTERM`.
+
+[`connect/process_shutdown_tests.rs`](./connect/process_shutdown_tests.rs)
+runs the real binary while a Claude stub that ignores `SIGTERM` holds a turn
+open. The test sends `SIGHUP` and waits for the goodbye. It then waits for
+`SIGNAL_COPY_WINDOW` in real time, so that the binary does not count the next
+signal as a copy. It sends `SIGINT` and checks that the binary exits with
+status 0, that the stub ends, that the binary reaped the stub before it
+exited, and that the run folder is gone.
+
+[`connect/failure_tests.rs`](./connect/failure_tests.rs) runs the real binary
+into each start failure that ends `connect` before the link: `cli-invalid`,
+`config-missing`, `config-invalid`, and `git-failed`. Each case starts in its
+own temporary folder, with a cleared environment and its own home. One input
+causes the failure of each case, and each other input is valid, so the test
+does not depend on the order of the checks. `GIT_CEILING_DIRECTORIES` keeps
+Git from a repository around that folder. The test checks status 1, an empty stdout,
+and a stderr that holds the exact error line and no other line. The test also
+checks that no code reaches stderr, and that the test host gets no request.
+
+Each process test declares the programs its child uses. The child's `PATH`
+starts with a private folder that links to those programs. Each child gets
+`git`. The stderr test also gets `cat` for its fake serve. With the Claude
+stub, the private folder links to the interpreter that `python3` reports
+through `sys.executable`, and the stub folder comes next. The child's `PATH`
+has no inherited folders.
+[`connect/stderr_tests.rs`](./connect/stderr_tests.rs) runs the real binary
+with a shell script as the checkout's CLI. The script writes the code and the
+link token on serve's stderr, also in the last line before an exit and during
+the stop, and the test checks that each one reaches the output redacted. This
+command runs every test whose name
+contains `connect`, the unit tests under `src/` included:
+
+```bash
+cargo nextest run -p mokly-cli -E 'test(connect)'
+```
+
+[`connect/native_dependency_tests.rs`](./connect/native_dependency_tests.rs)
+checks the Unix build of the binary, not the command. One test checks that
+`libgit2-sys` builds its bundled libgit2. The other reads the shared libraries
+of the `mokly` binary of the test build, with `readelf -d` on Linux and
+`otool -L` on macOS. It runs the tool with `LC_ALL=C`, because a translated
+tool prints text that the test cannot read. It fails when the tool lists no
+shared library, because every dynamic binary needs a system library. It also
+fails when the file name of a listed library starts with `libz.` or
+`libgit2.`, so a library such as `libzstd.so.1` passes. The test needs
+`readelf` or `otool`. The names of these two tests do not contain `connect`,
+so the command above does not select them.
 
 A test that publishes only to reach the upload step uses
 `rejecting_endpoint()` in [`publish_support`](./publish_support/mod.rs). Its

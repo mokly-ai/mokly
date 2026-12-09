@@ -1,0 +1,55 @@
+# Session template does not pin the connect release
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-08, from the first unchecked task under "Post-merge follow-up (non-blocking)" of the Mokly connect plan `plans/mokly-connect.md`, on the branch `calummoore/agents-panel-mokly-connect-plan-o4ll`, whose pull request deletes the plan.
+- **Location:**
+  - The version of the CLI: `packages/mokly/package.json` and `.release-please-manifest.json`. Both say 0.26.0 at commit `74df4b87a`, a release without `connect`.
+  - The release rules: the section "Release Management" of `docs/protocol/npm-release-management.md`, and the glibc floor of the Linux packages in `docs/protocol/npm-release.md:79` and `scripts/release/native_build.mjs:4`.
+  - The pin of agent-runner: `Cargo.toml:36-40`.
+  - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:129-141`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:383-395`.
+  - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
+  - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:43` and `:61`.
+  - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.
+  - The session template is not in this repository yet. `infra/e2b/build` holds only the template of the cloud builds.
+- **Reason:** The npm release that holds `connect` exists only after the merge, when the Release Please pull request of the npm packages merges, and the session template and the session host are open work of the agents panel.
+
+- **Terms:**
+  - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host over one outbound WebSocket, starts `mokly serve` for the checkout, and runs the agent runner inside the `mokly` binary.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch. It holds the checkout, `git`, `gh`, the Mokly MCP server, the embedded runner and `claude`.
+  - **Session template:** the E2B template of the branch sandbox. It installs the Mokly CLI, `claude`, `git`, `gh` and Node at pinned versions.
+  - **Live screens:** the screens that the `mokly serve` of the sandbox renders from the files of the sandbox, which the viewer of the app shows without a publish.
+  - **Session host:** the host of the agents panel on the catalogue domain. It sends each screen request of a reader to the API replica that holds the link of the sandbox.
+- **Background:**
+  - Design call D5 of the brainstorm of 2026-12-02: Mokly's session sandbox template pins the CLI version that it uses for `connect`. Members of later own machines run `npx @mokly/mokly@latest connect` instead, which is later work.
+  - Decision 12 E, Cal, 2026-12-02: one link in every place, so Mokly's own sandboxes also run `mokly connect`.
+  - Decision 180, Cal, 2026-12-04, sets v1: only Mokly's own E2B sandboxes, which run `connect`, and only Claude. One sandbox serves a branch and all its sessions.
+  - The agents panel work, on the branch `calummoore/adding-agents-panel-plan-brrd`, holds these open tasks. Its sandbox work adds the branch sandbox template with pinned versions of the Mokly CLI, `claude`, `git`, `gh` and Node. It clones the start branch, makes the agent branch, and starts `mokly connect` with a one-use code in `MOKLY_CONNECT_CODE`. Its task says: "The template pins the npm release of `@mokly/mokly` that contains `connect`." That work waits for the merge of `connect` and for this release.
+  - Its screens work reaches the serve of each branch through the internal screen route of the API, with the session host on the catalogue domain. It adds the `live` prop of `MoklyViewer` and `serveLiveSource` to `@mokly/viewer`, with a credentialed transport. It keeps the screens of the start branch on the stage until serve is ready, then shows the live screens.
+  - A screen request goes from the session host to the internal route on port 8090 of the API replica that holds the link, then over the link to `connect`, which forwards it to its own serve on loopback.
+  - Release Please makes the npm release. A push to `main` creates or updates one release pull request for the CLI and the shared packages. Its merge publishes `@mokly/mokly` with the tag `vX.Y.Z`. An ordinary push publishes nothing. So the first release that holds `connect` is the first release after the merge whose version is above 0.26.0.
+  - The released Linux binaries need glibc 2.28 or newer. The live proof of 2026-12-07 ran a workspace build, which needs glibc 2.38, so it used the E2B template `mokly-build-v11`. The public E2B `base` template has glibc 2.36, which is enough for a released CLI.
+  - The embedded runner offers `claude` only at its exact version pin, the constant `runner_agents::CLAUDE_VERSION` of agent-runner at the pinned commit `c853e2f` in `Cargo.toml:36-40`. At agent-runner `00656b3` the pin was Claude Code 2.1.318, and the live proof of 2026-12-07 used that version. Nobody checked the value at `c853e2f` when this item was written, because no local copy of that commit existed. Read it in `crates/runner-agents/src/driver.rs` of agent-runner at that commit.
+  - `connect` prints one `agent` line for each agent, `Mokly connect agent claude {version}: offered` or `Mokly connect agent claude: not offered, needs {version}`, when the runner sends its first `hello`. The runner sends it only on a runner channel, and the API opens that channel only when a runner handler is registered. At commit `74df4b87a` the running API registers none. The agents panel work adds it, when it carries the sessions on the link. So the `agent` line shows only after that work runs.
+  - The other output lines of `connect`: `Mokly connect serve: checkout {version}` or `Mokly connect serve: bundled {version}` names the CLI that serves, and `Mokly connect linked: {viewer-url}` follows a successful exchange. The row of the link in the table `connect_links` has `serve_state` `ready` when Serve is ready.
+  - `connect` takes the exchange URL from `MOKLY_ENDPOINT` or `--endpoint` and the code from `MOKLY_CONNECT_CODE` or `--code`. In v1 the API passes the sandbox ID as the machine label. The exchange answer gives `connect` the origin of the app, which `connect` passes to serve as `--host-origin`.
+  - In v1 no route creates a code. `create_code` of `ConnectService` stores the code of a sandbox start, which works once and expires after 10 minutes. At commit `74df4b87a`, no production code calls it. The agents panel work adds the caller.
+  - The API serves the live screens with no runner handler. Agent turns need the runner handler of the agents panel, which is not part of this task.
+- **Task:**
+  - After the merge, check that the Release Please pull request of the npm packages merged and published a `@mokly/mokly` release that holds `connect`. Check that `npx @mokly/mokly@{version} connect --help` prints the help of `connect`.
+  - Pin that exact version in the session template, not a range and not `latest`. Install Claude Code there at the value of `runner_agents::CLAUDE_VERSION` at the agent-runner commit that `Cargo.toml` pins.
+  - When the session template, the start of `connect` and the session host run in production, start a branch sandbox in production. Open its branch in the app.
+  - Check that `connect` prints its `serve` and `linked` lines, that the row of the link in `connect_links` has `serve_state` `ready`, and that the viewer shows the live screens of the branch.
+  - When the runner handler of the agents panel runs in production, also check that `connect` prints `Mokly connect agent claude {version}: offered`.
+  - Edit a screen file in the sandbox, and check that the viewer shows the change without a publish.
+- **Impact if no action:** A template with an older CLI has no `connect`, and a template with a later CLI can send a link version that the API refuses with 426 `connect-unsupported-version`. The live screens of v1 then never show, and nobody sees it until a member opens a branch.
+- **Needs:** The npm release that holds `connect`. The session template, the start of `connect` in it, and the session host of the agents panel work, deployed to production. A production account with a project that has a branch.
+- **Done when:** The session template pins the exact version of a `@mokly/mokly` release that holds `connect`. A branch sandbox in production shows the live screens of its branch in the viewer, and an edit in the sandbox shows on the stage without a publish.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: the session template is the host of `connect` in v1. That item asks how the template starts `connect`, such as from a folder outside the work tree with only absolute `PATH` entries. Decide it before the template ships.
+  - `plans/follow-ups/connect-agent-version-rule.md`: in v1 the template installs Claude Code at the exact pin, so the exact check of the runner holds.
+  - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template later, at the pin of agent-runner.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. It names the same host, the template that passes the code in `MOKLY_CONNECT_CODE`, and asks whether other processes of the user can read that code.
+  - `plans/follow-ups/connect-link-unproven-through-connect-service.md` and `plans/follow-ups/connect-deploy-checks-never-ran-on-main-preview.md`: the two other post-merge tasks of the same plan. They prove the cloud side of the link on main-preview, before production relies on it.
+
+Source: [the post-merge tasks](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L2586-L2604), [design call D5](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L1142-L1143) and [decision 180](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `74df4b87a`.

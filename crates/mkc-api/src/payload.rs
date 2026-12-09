@@ -10,6 +10,7 @@ use crate::billing::views::{Billing, HostedSession};
 use crate::builds::history::HistoryEntry;
 use crate::builds::views::{Build, Log};
 use crate::configuration::ConfigurationView;
+use crate::connect::views::LinkGrant;
 use crate::contract::pages::page_items;
 use crate::github::views;
 use crate::health::HealthView;
@@ -45,6 +46,8 @@ pub(crate) enum Payload {
     Health(HealthView),
     /// The optional configuration that the API has.
     Configuration(ConfigurationView),
+    /// Credential and locations granted by a connect code exchange.
+    ConnectLinkGrant(LinkGrant),
     Build(Build),
     BuildLog(Log),
     History(Page<HistoryEntry>),

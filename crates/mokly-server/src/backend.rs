@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
-use axum::body::Bytes;
 use axum::http::HeaderValue;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_content_types::delivered_content_type;
@@ -16,9 +15,9 @@ use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
 use crate::assets::{File, Stylesheet};
 use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
-use crate::backend_preview::ArtifactBytes;
 use crate::background_read::BackgroundRead;
 use crate::error::{Result, ServerError};
+use crate::host_origin::HostHeaders;
 use crate::public_read::PublicReader;
 use crate::validator::Fingerprint;
 use crate::warnings::RenderWarnings;
@@ -62,6 +61,8 @@ pub trait Documents: Send + Sync {
 
 /// Native graph adapter with one document lock per declared route.
 pub struct GraphDocuments {
+    /// The configured host enables the probe for document delivery.
+    pub(crate) host_origin: Option<HostHeaders>,
     /// Immutable graph generation.
     pub generation: Arc<dyn RenderGeneration>,
     /// Confined working-tree reads, separate from captured source bytes.
@@ -97,6 +98,7 @@ impl GraphDocuments {
             .map(|route| (route.clone(), Arc::new(Mutex::new(None))))
             .collect();
         Self {
+            host_origin: None,
             generation,
             public,
             streams,
@@ -106,6 +108,12 @@ impl GraphDocuments {
             stylesheets: Mutex::default(),
             authored_assets: AuthoredAssets::default(),
         }
+    }
+
+    /// Enable the hosted frame probe in current and temporary documents.
+    pub fn with_host_origin(mut self, host_origin: Option<HostHeaders>) -> Self {
+        self.host_origin = host_origin;
+        self
     }
     /// Render a declared route and record its usage. A foreground render reports its
     /// warnings here; a background render leaves them to the usage pass.
@@ -155,10 +163,9 @@ impl Documents for GraphDocuments {
     }
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
-        Ok(self.render(route, true)?.map(|artifact| File {
-            bytes: Bytes::from_owner(ArtifactBytes(artifact.clone())),
-            content_type: artifact.content_type.clone(),
-        }))
+        self.render(route, true)?
+            .map(|artifact| self.document_file(route, artifact))
+            .transpose()
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)

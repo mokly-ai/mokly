@@ -36,5 +36,6 @@
   - `plans/follow-ups/agent-rules-pass-their-length-target.md`: its option B moves each rule for one area out of `AGENTS.md`, to the README nearest its code. Option A here puts the rule in `docs/ops/README.md`, and option B here adds it to `AGENTS.md`.
   - `plans/follow-ups/preview-proof-runs-not-recorded.md`: its task records a passing preview run in `docs/ops/preview-verification.md`, the verification record of option A. That task cannot pass while GitHub blocks every `pull_request_target` run of `Preview`.
   - `plans/follow-ups/browser-integrity-check-unmanaged.md`: the same class. Two runbooks need a manual Cloudflare setting that no check reads.
+  - `plans/follow-ups/deploy-render-proof-counts-an-older-chart.md`: options that conflict. Its option E moves a dated proof of `docs/ops/deploy.md` to a verification record, as option A here does, and its option B moves it to a pull request description. Its move waits for the answer here.
 - **Recommendation:** C. The rule is not specific to this repository, so its home is the shared `documentation` skill.
 - **Action:** ask the user, because the rule has three homes with real trade-offs: A and B apply at once but only to this repository, and C reaches every repository but waits for a change of the shared skills.

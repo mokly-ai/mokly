@@ -15,6 +15,7 @@ import { NATIVE_TARGETS } from "../scripts/release/targets.mjs";
 
 import { bootstrapFixture } from "./helpers/bootstrap_fixture.js";
 import { repositoryRoot } from "./helpers/fixture.js";
+import { readPackedNotices } from "./helpers/release_fixture.js";
 
 test("native archive verification binds all five inventories to version and source", async (t) => {
   const fixture = await bootstrapFixture(t);
@@ -91,9 +92,16 @@ test("native dependency inspection accepts system TLS and rejects crypto shared 
 
 test("every packed native target rejects test hooks in its executable bytes", async (t) => {
   const fixture = await bootstrapFixture(t);
+  const commonNotices = await fs.readFile(
+    path.join(
+      repositoryRoot,
+      "packages/native-linux-x64-gnu/THIRD-PARTY-NOTICES",
+    ),
+  );
   for (const target of NATIVE_TARGETS) {
+    const source = path.join(repositoryRoot, target.directory);
     const directory = path.join(fixture.root, target.directory);
-    await fs.cp(path.join(repositoryRoot, target.directory), directory, {
+    await fs.cp(source, directory, {
       recursive: true,
       filter: (source) => path.basename(source) !== "bin",
     });
@@ -111,6 +119,19 @@ test("every packed native target rejects test hooks in its executable bytes", as
     ]);
     await fs.writeFile(binary, clean);
     const accepted = await pack();
+    const sourceNotices = target.hasThirdPartyNotices
+      ? await fs.readFile(path.join(source, "THIRD-PARTY-NOTICES"))
+      : undefined;
+    assert.deepEqual(
+      sourceNotices,
+      target.hasThirdPartyNotices ? commonNotices : undefined,
+      `${target.name} source notices differ from the common copy`,
+    );
+    assert.deepEqual(
+      await readPackedNotices(accepted.archivePath),
+      sourceNotices,
+      `${target.name} packed notices must match its source inventory and bytes`,
+    );
     await inspectPackedManifest(accepted.archivePath, accepted.report);
 
     await fs.writeFile(

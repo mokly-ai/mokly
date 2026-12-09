@@ -30,6 +30,7 @@
   - `plans/follow-ups/probe-error-withholds-geometry.md`: its option A also changes the probe size under the same cap.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its option C needs probe bytes under the same cap.
   - `plans/follow-ups/static-stage-frame-deployment-mix.md`: its option B needs probe bytes under the same cap to send the `documentKey` of a page.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: a weak link. Its option C also needs probe bytes under the same cap.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): an example. That item names this item in its **Background** as a question to the user before a byte count. Its option B puts the count first, as the **Recommendation** here does.
 - **Recommendation:** B. It removes both kinds of repeated read, where A keeps every style read. Do the work in this order:
   1. At the time of the fix, draft A and B. The items under **Related** can change the probe size before then.

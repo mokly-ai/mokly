@@ -22,7 +22,7 @@
 - **Left out:** A new length rule for runbooks and READMEs, because it changes a repository rule, which is a separate decision.
 - **Wider fix:** None. No check covers the length of a runbook.
 - **Previous examples:** None in this repository.
-- **Related:** `plans/follow-ups/active-plans-pass-300-lines.md`: the same class for two active plans. Both ask whether to split a long doc that no repository rule caps.
+- **Related:** `plans/follow-ups/active-plans-pass-300-lines.md`: the same class for two active plans. Both ask whether to split a long doc that no repository rule caps. `plans/follow-ups/deploy-render-proof-counts-an-older-chart.md`: the same file. Its options B and E move a dated record out of `docs/ops/deploy.md`, and a split moves the section that holds it.
 - **Recommendation:** B. `docs/ops/deploy.md` has 902 lines, far more than any other doc here, so its split gives back the most reading time for the least churn.
 - **Action:** ask the user, because no rule of this repository requires a split, so the split is a choice between reading time and churn in the runbooks.
 
