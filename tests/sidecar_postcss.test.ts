@@ -22,7 +22,7 @@ test("PostCSS factories run once per explicit context and keep helper locations"
     bundleParams({
       entryFiles: ["page.mockup.ts"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
     }),
   );
   const process = () =>
@@ -47,7 +47,7 @@ test("PostCSS factories run once per explicit context and keep helper locations"
     bundleParams({
       entryFiles: ["definition-links.mjs"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
     }),
   );
   assert.notEqual(first.generation, second.generation);

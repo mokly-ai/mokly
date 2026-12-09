@@ -61,6 +61,9 @@ const values = [
   "upload-incomplete",
   "upload-expired",
   "upload-failed",
+  "connect-code-invalid",
+  "connect-unsupported-version",
+  "connect-token-invalid",
 ] as const satisfies readonly ApiReason[];
 
 /** All generated values, checked for missing and extra entries at compile time. */

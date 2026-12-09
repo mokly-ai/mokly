@@ -1,7 +1,6 @@
 //! Real native graph and local HTTP fixture for end-to-end delivery checks.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -31,6 +30,7 @@ use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
 use mokly_server::backend::GraphDocuments;
 use mokly_server::clock::MonotonicClock;
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::public_read::ConfinedReader;
 use mokly_server::publication::{Publications, SharedPublication};
@@ -43,6 +43,11 @@ use mokly_source_interface::tree::SourceTree;
 use tempfile::TempDir;
 use tokio::sync::watch;
 
+#[path = "host_fixture.rs"]
+pub(super) mod host_fixture;
+
+use self::host_fixture::{copy, install_comparison};
+
 pub struct Harness {
     pub root: TempDir,
     pub generation: Arc<dyn RenderGeneration>,
@@ -54,20 +59,9 @@ pub struct Harness {
     pub public: Arc<ConfinedReader>,
     pub url: String,
     pub client: reqwest::Client,
+    host_origin: Option<HostHeaders>,
     stop: watch::Sender<bool>,
     handle: tokio::task::JoinHandle<mokly_server::error::Result<()>>,
-}
-
-pub fn copy(source: &Path, destination: &Path) {
-    fs::create_dir_all(destination).unwrap();
-    for entry in fs::read_dir(source).unwrap() {
-        let entry = entry.unwrap();
-        if entry.file_type().unwrap().is_dir() {
-            copy(&entry.path(), &destination.join(entry.file_name()));
-        } else {
-            fs::copy(entry.path(), destination.join(entry.file_name())).unwrap();
-        }
-    }
 }
 
 impl Harness {
@@ -75,14 +69,15 @@ impl Harness {
         Self::with_lifecycle(Arc::new(FixedLifecycle)).await
     }
     pub async fn with_lifecycle(lifecycle: Arc<dyn mokly_server::shutdown::Lifecycle>) -> Self {
-        Self::with_fixture(lifecycle, |_| {}).await
+        Self::with_fixture(lifecycle, |_| {}, None).await
     }
     pub async fn with_edit(edit: fn(&Path)) -> Self {
-        Self::with_fixture(Arc::new(FixedLifecycle), edit).await
+        Self::with_fixture(Arc::new(FixedLifecycle), edit, None).await
     }
-    async fn with_fixture(
+    pub(super) async fn with_fixture(
         lifecycle: Arc<dyn mokly_server::shutdown::Lifecycle>,
         edit: fn(&Path),
+        host_origin: Option<HostHeaders>,
     ) -> Self {
         let root = TempDir::new().unwrap();
         copy(
@@ -155,12 +150,15 @@ impl Harness {
             repo_root: config.repo_root.clone(),
             policy: Arc::new(policy),
         });
-        let docs = Arc::new(GraphDocuments::new(
-            generation.clone(),
-            public.clone(),
-            Arc::new(TracingWarnings),
-            Arc::new(TemporaryAssets),
-        ));
+        let docs = Arc::new(
+            GraphDocuments::new(
+                generation.clone(),
+                public.clone(),
+                Arc::new(TracingWarnings),
+                Arc::new(TemporaryAssets),
+            )
+            .with_host_origin(host_origin.clone()),
+        );
         let projector: &dyn SnapshotFactory = &Projector {
             deployment_id: "a".repeat(64),
             render_token: "b".repeat(64),
@@ -178,7 +176,7 @@ impl Harness {
             )
             .unwrap();
         let publications = Arc::new(SharedPublication::new(snapshot.clone()));
-        let app = Arc::new(Application::new(
+        let mut app = Application::new(
             publications.clone(),
             Arc::new(MemoryPreviews::new(
                 Arc::new(MonotonicClock::default()),
@@ -189,12 +187,16 @@ impl Harness {
                 Arc::new(mokly_server::diagnostics::TracingDiagnostics),
             )),
             Arc::new(mokly_server::diagnostics::TracingDiagnostics),
-        ));
+        );
+        if host_origin.is_some() {
+            app.comparisons = Some(install_comparison(&publications, &generation));
+        }
+        app.host_origin = host_origin.clone();
         let runtime: &dyn ServerRuntime = &TokioServer;
         let server = runtime.bind(0).await.unwrap();
         let url = format!("http://{}", server.address());
         let (stop, receiver) = watch::channel(false);
-        let handle = tokio::spawn(server.run(app, receiver, lifecycle));
+        let handle = tokio::spawn(server.run(Arc::new(app), receiver, lifecycle));
         Self {
             root,
             generation,
@@ -206,6 +208,7 @@ impl Harness {
             public,
             url,
             client: reqwest::Client::new(),
+            host_origin,
             stop,
             handle,
         }
@@ -223,12 +226,15 @@ impl Harness {
         replacement_generation: Arc<dyn RenderGeneration>,
     ) -> Arc<Snapshot> {
         let previous = self.publications.current();
-        let documents = Arc::new(GraphDocuments::new(
-            replacement_generation.clone(),
-            self.public.clone(),
-            Arc::new(TracingWarnings),
-            Arc::new(TemporaryAssets),
-        ));
+        let documents = Arc::new(
+            GraphDocuments::new(
+                replacement_generation.clone(),
+                self.public.clone(),
+                Arc::new(TracingWarnings),
+                Arc::new(TemporaryAssets),
+            )
+            .with_host_origin(self.host_origin.clone()),
+        );
         let projector = Projector {
             deployment_id: "a".repeat(64),
             render_token: "b".repeat(64),
@@ -279,19 +285,4 @@ pub(super) fn published_details(snapshot: &Snapshot) -> BTreeMap<String, EntryDe
         .keys()
         .map(|path| (path.clone(), snapshot.detail(path).unwrap()))
         .collect()
-}
-
-pub fn headers(response: &reqwest::Response) {
-    headers_with_cache(response, "no-store");
-}
-
-pub fn headers_with_cache(response: &reqwest::Response, expected: &str) {
-    assert_eq!(response.headers()["cache-control"], expected);
-    assert_eq!(response.headers()["x-content-type-options"], "nosniff");
-    assert!(
-        response
-            .headers()
-            .get("access-control-allow-origin")
-            .is_none()
-    );
 }

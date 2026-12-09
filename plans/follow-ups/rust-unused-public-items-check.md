@@ -44,5 +44,6 @@
   - [result-adapter-helper-functions.md](./result-adapter-helper-functions.md): the same class, unused Rust code that `rustc` does not report. Its items are trait implementations, which option B here cannot see. Neither item waits for the other.
   - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md): a case of the widened class. Its line 149 says that only tests call `Snapshot::detail`, a `pub fn` at `crates/mokly-server/src/snapshot.rs:70`, which option B here would report. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): that item holds open fixes of this item, for its lines 1, 13 and 27-28. Neither item waits for the other.
+  - `plans/follow-ups/unused-rust-dependency-check.md`: the same class, dead Rust code that no check finds, for unused dependencies. Both add a Rust check to the repository suite, so one answer of the user can settle both. Neither item waits for the other.
 - **Recommendation:** B. A check that resolves references finds the class that only reviews found so far, while C finds only the items whose type no other crate uses, such as `ExactBytes::is_empty`, and misses `EncodedView::usage`.
 - **Action:** ask the user, because option B adds a new gate, and only the user can add one.

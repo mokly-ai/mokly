@@ -132,7 +132,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   remembers each setup failure by its generation and folder, and it throws
   that failure again for each later story of that pair.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
-  renders screens and Mokly components.
+  renders screens and Mokly components inside the renderer that
+  `handleRenderer` gives.
+- [`src/sidecar/part-renderers.ts`](./part-renderers.ts) holds
+  `partOfFile`, the one rule that gives the part of an entry module or a
+  stories file, `filedParts`, the parts of the entry modules and stories files
+  of a request, `rendererFiles`, the renderer module of each part once, in
+  part order, `graphRenderers`, the renderer modules that a Vite folder graph
+  runs, and `handleRenderer`. On both compile paths, `handleRenderer` gives a
+  screen or component render the renderer of the part of the module that its
+  handle names, from the exports of the graph of that module.
 - [`src/sidecar/render-markup.ts`](./render-markup.ts) holds `renderMarkup`,
   which renders React to static markup, collects styles, and checks the
   markup for invalid markers and reserved elements.
@@ -164,8 +173,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   from its output checks fail the request.
 - [`src/sidecar/storybook-folders.ts`](./storybook-folders.ts) holds
   `storybookFolder`, which gives the Storybook folder of a stories file from
-  the `storybookFolders` bundle param, with `.storybook` for a file without
-  one, and `storybookFolders`, the sorted folders of the stories files.
+  the part of the file, or none when the part names none, and
+  `storybookFolders`, the sorted folders of the stories files.
   `storybookPeer` gives the Storybook React module selected for a folder.
   `storybookCandidates` gives the `main` or `preview` file names of a folder in
   Storybook's extension order. `probePreviews` makes the original preview
@@ -292,8 +301,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   each Storybook folder, keyed by the folder. On esbuild, the entry loads each
   preview with `require`, so a CommonJS preview and an ES module preview give
   Storybook the same exports. On Vite, it imports each preview as a namespace.
-  When its caller defers the renderer, the entry leaves the renderer out, and
-  `entryModule` returns the path of the renderer.
+  The entry imports the renderer of each part once, and its `renderers`
+  export maps each part that names a renderer to its module. A Vite folder
+  graph names the renderer modules that it defers. The entry then leaves them
+  out of its imports and exports `loadRenderers`, a loader of each by its
+  module, and `entryModule` returns the absolute path of each with its module.
   `configuredFiles` in
   [`src/sidecar/configured-files.ts`](./configured-files.ts), the
   first plugin of each attempt, resolves each of its imports to the canonical
@@ -567,7 +579,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that Node loads.
   `ConfiguredModuleFiles` in
   [`src/sidecar/module-configured-files.ts`](./module-configured-files.ts)
-  holds the configured entry, stories, renderer, and PostCSS files and each
+  holds the configured entry and stories files, the renderer of each part,
+  the PostCSS file, and each
   added preview file. Its `has` matches the queried path directly or compares
   its real path with the configured files' real paths on the render side.
   `ModulePaths` skips the workspace package source rule for these files, so
@@ -745,45 +758,60 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
 - [`vite-compiler.ts`](./vite-compiler.ts) compiles `vite` requests into a
   `ViteRecipe` with incomplete reuse evidence that holds only the link targets
-  of the preview probe. It keeps one `ViteContext` for each Storybook folder
-  that `probeStorybookSetups` gives, and it sends `fresh-worker-required` when
-  that list or a folder probe changes. It also sends it when
+  of the preview probe. It keeps one `ViteContext` for each setup of the
+  parts. `probeStorybookSetups` finds the Storybook folders of the parts that
+  exist, and `partSetups` gives each part the setup of its folder, or the app
+  setup of its base folder. It sends `fresh-worker-required` when the setups
+  or a folder probe change. It also sends it when
   `storybookSetupsCurrent` finds a changed probe at the end of a compile. It
-  compiles each folder's graph, records that folder's module fetches, and
-  gives the probes to `viteRecipe`. It runs the `@storybook/react` framework
+  compiles the graph of each setup, records the module fetches of that graph,
+  and gives the probes to `viteRecipe`. It runs the `@storybook/react` framework
   fallback only after `ViteContext` admits the setup, so a request that needs
   a fresh worker stops before it loads `main.*`. It gives the fallback the
   `main.*` results that Storybook's setup loaded, so the fallback reuses them.
   [`vite-entries.ts`](./vite-entries.ts) holds `viteEntries`, which gives
-  each folder a virtual entry. With several folders, an entry module goes to
-  the folder of its discovered root, and a stories file goes to its Storybook
-  folder. A file whose folder does not exist goes to the first folder. Each
-  virtual entry then holds only the preview of its own folder. With several
-  folders, each folder graph with a renderer defers its import from the
-  virtual entry: `entryModule` exports `loadRenderer`, which imports the
-  renderer, for each graph with entry modules. A graph without entry modules
-  has no renderer.
+  each setup a virtual entry, in the configuration order of the first part
+  that uses the setup. With several setups, each entry module and stories
+  file goes to the graph of the setup of its part. Each virtual entry then
+  holds only the preview of its own Storybook folder, and the entry of an app
+  setup holds none. With one setup, the one graph imports the renderer of
+  each part. With several setups, each graph defers the renderer of each part
+  whose entry modules or stories files compile in it, which `graphRenderers`
+  gives, also when the graph has no entry module. The renderer of a part
+  without such files goes to the graph of the setup of the part.
+  [`vite-setups.ts`](./vite-setups.ts) holds `ViteGraphSetup`, the setup of
+  one graph, and its name: the Storybook folder, or `./` and the base folder
+  of an app setup. `partSetups` gives the setup of each part, `graphSetups`
+  each setup once, `fileSetup` the setup of the part of a file,
+  `stylesheetSetup` the setup of the owner of a `transformViteCss` request,
+  and `reactSetup` the setup of the first part with an entry module or a
+  stories file, which selects React. `namedSetup` and `appSetupFolder` read a
+  name.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
   each importer, its written specifier, the module that the specifier selects
   with its query variant, and the file of that module. It also returns the
-  `ViteRendererState` that `walkVite` gives for the deferred renderer import
-  of the graph. It adds the file that supplies the code of a mocked module to
-  the consumed files. Its setup digest adds the automock or spy mode of each
-  module of the graph that a mock replaces without a `__mocks__` file.
+  `ViteRendererState` that `walkVite` gives for each deferred renderer import
+  of the graph, by renderer module. It adds the file that supplies the code
+  of a mocked module to the consumed files. Its setup digest adds the
+  automock or spy mode of each module of the graph that a mock replaces
+  without a `__mocks__` file.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
-  of one side by folder. Its `open` collects the changes of every context,
-  sends each watched event to every server, and gives every graph the React
-  peers of the first graph that has an entry. When it opens two or more folder
-  graphs, it also gives the `ViteLookup` of each graph one shared
-  `ViteOwnerAliases`.
+  of one side by setup. Its `open` collects the changes of every context,
+  sends each watched event to every server, and opens the graph that
+  `reactSetup` names first, so that every graph gets the React peers of that
+  graph. When it opens two or more graphs, also with an app setup, it gives
+  the `ViteLookup` of each graph one shared `ViteOwnerAliases`.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
-  Vite server for the JavaScript and stylesheet requests of one Storybook
-  folder of a side, or of a side without a folder. Its setup key takes only
-  the bundle params that `open` classifies as setup inputs, so a change to the
-  entry files, the stories files, or their Storybook folders keeps the
-  server. The setup stores whether the last `bundle` request had stories
+  Vite server for the JavaScript and stylesheet requests of one setup of a
+  side: Storybook's merged setup of a folder, or the app setup of a base
+  folder. Its setup key takes only the bundle params that `open` classifies as
+  setup inputs, so a change to any other field keeps the server. The
+  classification in `ViteContext.open` is the one list of these fields.
+  [Inputs And Serve](../../../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve)
+  gives the rule that a change to the entry files or the stories files keeps
+  the setup. The setup stores whether the last `bundle` request had stories
   files. A `bundle` request that changes this value makes the server transform
   every module again, and a `transformViteCss` request keeps it. The setup
   also keeps its `ViteJsxSources`. The classification names every
@@ -798,7 +826,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `loadViteProjectConfig` and starts Vite without HTTP, file watching, hot
   reload, dependency pre-bundling, or pre-transform requests. Unless the
   config sets a root, its Vite root is the parent of its Storybook folder,
-  else the configuration directory. It adds the `.env` files of Storybook's
+  else the base folder of its app setup. It adds the `.env` files of Storybook's
   setup to the env inputs.
   [`vite-setup-environment.ts`](./vite-setup-environment.ts) holds
   `withViteRequestEnvironment`, which sets `NODE_ENV` to `development` for
@@ -823,7 +851,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of the `viteConfigPath` builder option, from the directory of the setup.
   `loadOptionalViteConfig` loads the optional file the same way, inside the
   source root, and calls its default export, which must be a function, with a
-  `MoklyViteLoaders` object.
+  `MoklyViteLoaders` object. The object names the Storybook folder and the
+  setup folder of the setup, whose Vite config `app()` loads.
   [`vite-config-bundle.ts`](./vite-config-bundle.ts) uses
   esbuild for the config and local imports without writing a file. It runs the
   result as ESM or CommonJS by config type. Installed JavaScript stays external
@@ -862,7 +891,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteOwnerAliases`, which maps the parent directory of each Storybook folder
   to the `ViteLookup` of its graph, under the
   [workspace package alias rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#workspace-package-aliases).
-  Two folders with one parent give that directory no owner. Its `resolve`
+  Two folders with one parent give that directory no owner. The graph of an
+  app setup owns no package. It applies no owner alias to a file of the
+  workspace package that holds its base folder. Its `resolve`
   reads the workspace package of a repository importer with
   `WorkspaceSources.package`. It walks from the package root up to the source
   root, and the first mapped directory gives the owner, or no owner on a tie.
@@ -910,15 +941,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [CommonJS default import rules](../../../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation).
 - [`vite-graph.ts`](./vite-graph.ts) records every fetch from the virtual entry
   of a graph before evaluation and builds its module graph. `walkVite`
-  records one fetch for each URL and importer. It walks the deferred renderer
-  import of a folder graph after the other imports, and it keeps the fetches
-  and the edges of that branch only when the renderer compiles. Its
-  `ViteRendererState` is absent, ready, or failed with the `bundle-failed`
-  message. A module whose code a `__mocks__` file supplies imports that file
-  in the module graph, with the digest of its bytes.
+  records one fetch for each URL and importer. It walks each deferred renderer
+  import of a folder graph after the other imports, one renderer at a time,
+  with `walkRenderer`. `walkRenderer` stages the fetches and the edges of the
+  branch of one renderer apart from the graph, and `walkVite` keeps them only
+  when that renderer compiles. The `ViteRendererState` of each deferred renderer is
+  ready, or failed with the `bundle-failed` message. A module whose code a
+  `__mocks__` file supplies imports that file in the module graph, with the
+  digest of its bytes.
   [`vite-recipe.ts`](./vite-recipe.ts) holds `viteRecipe`, which builds the
   compiled recipe. With several folders, the recipe keeps the fetches, the
-  declaring exports, the import resolutions, the renderer state, the module
+  declaring exports, the import resolutions, the renderer states, the module
   graph, and the setup digest of each graph. The bundle result keeps the union
   of the module graphs, which drives watching. Every recipe keeps one list of
   Node built-ins for the side, and the `storybookSetups` probes. The `main.*`
@@ -977,12 +1010,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   its live export object and its declaring export names to the map that it
   gave `RegistryBridge.useModules`, under its module name with its query
   variant. So a lookup also sees a module that a story loader imports later.
-  `replayViteRenderer` of [`vite-renderer.ts`](./vite-renderer.ts) loads the
-  renderer of a graph only when its entries hold a screen or a component. For
-  such a graph, it throws the `bundle-failed` message of a failed renderer
-  state, and it loads a ready renderer through the `loadRenderer` import of
-  the virtual entry. [`vite-urls.ts`](./vite-urls.ts) converts URLs, IDs, query
-  variants, and virtual names to files and logical names. `viteModuleName`
+  `replayViteRenderers` of [`vite-renderer.ts`](./vite-renderer.ts) gives a
+  folder graph the renderer of each part that it loads, by part. It loads the
+  renderer of a part only when an entry of that part in the graph exports a
+  screen or a component, through the `loadRenderers` export of the virtual
+  entry. It throws the `bundle-failed` message of a failed renderer state
+  when the graph needs that renderer: to render, or for its CSS when the
+  graph renders a story of the part. [`vite-urls.ts`](./vite-urls.ts)
+  converts URLs, IDs, query variants, and virtual names to files and logical
+  names. `viteModuleName`
   keeps the query variant of a module on its logical name.
   [`vite-errors.ts`](./vite-errors.ts) reports transform and resolve failures
   with the logical module, plugin, and, once loaded, the installed and tested
@@ -998,20 +1034,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 ### Storybook's Vite Setup
 
 - [`vite-project-config.ts`](./vite-project-config.ts) chooses the config of
-  each setup of a side. `probeStorybookSetups` probes each candidate Storybook
-  folder of the roots in root configuration order, the default `.storybook`
-  included. It gives the existing folders and one probe for each candidate:
-  the real directory of the folder, or `null` when the folder is absent.
-  `storybookSetupsCurrent` probes the candidates again and compares the
-  results. `stylesheetFolder` selects the folder of a `transformViteCss`
-  request, as the Vite stylesheet list below says. `loadViteProjectConfig`
-  gives the merged Storybook setup of one folder, or the app config of the
-  configuration directory without a folder.
+  each setup of a side. `probeStorybookSetups` probes the Storybook folder of
+  each part once, in configuration order. It gives the existing folders and
+  one probe for each folder: the real directory of the folder, or `null` when
+  the folder is absent. `storybookSetupsCurrent` probes the folders again and
+  compares the results. `loadViteProjectConfig` gives the merged Storybook
+  setup of one folder, or the app config of the setup folder of an app setup.
   With an optional file, it gives
   the result of the file's default export, which it calls with
-  `storybookFolder` and the lazy `app()` and `storybook()` loaders. `app()`
-  loads the app config of the folder's parent, or of the configuration
-  directory without a folder. `storybook()` throws without a folder.
+  `storybookFolder`, `setupFolder`, and the lazy `app()` and `storybook()`
+  loaders. `app()` loads the app config of the setup folder: the folder's
+  parent, or the base folder of an app setup. `storybook()` throws without a
+  folder.
 - [`storybook-vite.ts`](./storybook-vite.ts) holds `loadStorybookVite`, which
   builds the merged setup of one folder as Storybook's Vite builder does. It
   names the folder's parent once, as the folder's Storybook working directory.
@@ -1144,21 +1178,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `transformViteCss`. It first checks the requested path with Vite's own
   `isCSSRequest`. A path that Vite does not read as a stylesheet, such as
   `Action.CSS`, fails with "Vite reads only a lowercase stylesheet suffix". It
-  requests one stylesheet through the setup as an inline module. A request for
-  a stylesheet that JavaScript imports names the Storybook folder of its
-  graph. For another request, `stylesheetFolder` selects the folder under the
-  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
-  With one folder, it is that folder. With several folders, it is the
-  `rootStorybookFolder` of the request when that folder exists, then the
-  deepest folder whose parent directory holds the stylesheet, unless two
-  folders share that parent, and then the first folder. The core leaves out
-  `rootStorybookFolder` when the deepest roots name different folders. With
-  several folders, the request opens every folder graph, so the owner aliases
-  also apply on a fresh worker, and the result adds the setup and env inputs
-  of the other graphs. When the request names no graph folder and two or more
-  folders are candidates, the result carries the folder probes as
-  `storybookSetups`, and a probe that changed during the transform sends
-  `fresh-worker-required`.
+  requests one stylesheet through the setup as an inline module.
+  `stylesheetSetup` takes the setup from the `owner` of the request, under the
+  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file):
+  the setup of the graph that imports the stylesheet, or the setup of the
+  owner part of a stylesheet that no graph imports, which depends on whether
+  the Storybook folder of that part exists. A request without an owner, for
+  the one graph of a single setup, takes the setup of the first part. With
+  several setups, the request opens every graph, so the owner aliases also
+  apply on a fresh worker, and the result adds the setup and env inputs of the
+  other graphs. When the request names no graph and two or more folders are
+  candidates, the result carries the folder probes as `storybookSetups`, and a
+  probe that changed during the transform sends `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
@@ -1221,7 +1252,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that graph. `imports` takes the `ViteImportResolution` records of a graph.
   `split` gives the clause that names a split between two graphs: a record of
   each graph with the same written specifier, and for a relative specifier
-  with importers in the same directory.
+  with importers in the same directory. The clause names a graph by its
+  Storybook folder, or the graph of an app setup by its base folder.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) holds the path
   helpers of the bridge. `walkDeclaringPaths` visits, in sorted order, every
   path of at most three own data properties from each declaring export, and it
@@ -1239,8 +1271,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   graph of its entry.
 - [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
   `BundleExports`, the exports of an evaluated graph on both compile paths:
-  its entry modules, its stories files, its renderer, and the previews of its
-  Storybook folders. `EvaluatedGraph` pairs them with the authoring runtime of
+  its entry modules, its stories files, the renderer of each part, the
+  loader of each renderer that a Vite folder graph defers, and the previews of
+  its Storybook folders. A folder graph holds only the renderers that it
+  loads. `EvaluatedGraph` pairs them with the authoring runtime of
   the graph.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes
   the render scope and collects the styles of one render with the runtime and
@@ -1278,11 +1312,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   an index, which gives its own output or error. The index gives the same
   bytes as `registryStyles`.
 - [`src/sidecar/postcss.ts`](./postcss.ts) holds `PostcssWorkers`,
-  which owns the PostCSS child processes. Its `prepare` starts the child of a
-  [prepared context](../../../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts)
-  with the roots and resolution settings of the `prepareContext` request. That
-  child processes no stylesheet before the first `process` call
-  of its context, and that call takes the child, also after the child failed.
+  which owns the PostCSS child processes. Its `prepare` starts the child of one
+  module of a
+  [prepared context](../../../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts)
+  with the roots and resolution settings of the `prepareContext` request. A
+  context keeps one prepared child for each module. That child processes no
+  stylesheet before the first `process` call of its context and module, and
+  that call takes the child, also after the child failed.
   `dispose` also stops a start whose path lookup still runs, so that start
   forks no child.
 - [`src/sidecar/postcss-module.ts`](./postcss-module.ts) holds

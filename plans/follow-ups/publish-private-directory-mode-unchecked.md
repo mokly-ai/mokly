@@ -183,6 +183,10 @@
     `create_in_root` and the same paragraph of
     `docs/protocol/mokly-upload.md`. Its option A checks `/tmp` before
     `/var/tmp`, which changes the order that the Background here gives.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. It
+    changes the hint of `connect-unsupported-platform` in the same table of
+    `crates/mokly-cli/src/codes.rs` and
+    `docs/protocol/mokly-terminal-errors.md`.
 - **Recommendation:** G. It tells the user when the volume leaves the
   directory open, and it keeps each `publish` that works today. C best
   protects the codebase: it puts the same check in one allocator that the

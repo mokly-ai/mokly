@@ -8,10 +8,11 @@ import { ViteContext, viteModulePaths } from "./vite-context.js";
 import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import type { VitePeers } from "./vite-react-peers.js";
+import type { ViteGraphSetup } from "./vite-setups.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
 
 interface GraphRequest {
-  folder: string | undefined;
+  setup: ViteGraphSetup;
   entry?: string;
 }
 
@@ -19,30 +20,42 @@ export type OpenViteGraph = Awaited<ReturnType<ViteContext["open"]>>;
 
 /** Keep server lifetimes and watched events together for one side. */
 export class ViteContexts {
-  private readonly contexts = new Map<string | undefined, ViteContext>();
+  private readonly contexts = new Map<string, ViteContext>();
 
   constructor(private readonly diagnostic: (line: string) => void) {}
 
+  /**
+   * Open the graph of each requested setup and of each setup that this side
+   * opened before, keyed by the name of the graph. The graph named `react`
+   * opens first, so that its setup selects the one React runtime of every
+   * graph. With two or more setups, the graphs share the owner aliases of
+   * their Storybook folders.
+   */
   async open(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
     require: ConsumerRequire,
     params: BundleParams,
     requests: GraphRequest[],
-  ): Promise<Map<string | undefined, OpenViteGraph>> {
+    react?: string,
+  ): Promise<Map<string, OpenViteGraph>> {
     const requested = new Map(
-      requests.map((request) => [request.folder, request]),
+      requests.map((request) => [request.setup.key, request]),
     );
-    const all: GraphRequest[] = [
+    const known: GraphRequest[] = [
       ...requested.values(),
-      ...[...this.contexts.keys()]
-        .filter((folder) => !requested.has(folder))
-        .map((folder) => ({ folder })),
+      ...[...this.contexts.values()]
+        .filter(({ graph }) => !requested.has(graph.key))
+        .map(({ graph }) => ({ setup: graph })),
+    ];
+    const all = [
+      ...known.filter(({ setup }) => setup.key === react),
+      ...known.filter(({ setup }) => setup.key !== react),
     ];
     const changes = new Map(
       await Promise.all(
-        all.map(async ({ folder }) => {
-          const context = this.context(folder);
-          return [folder, await context.changes()] as const;
+        all.map(async ({ setup }) => {
+          const context = this.context(setup);
+          return [setup.key, await context.changes()] as const;
         }),
       ),
     );
@@ -51,40 +64,44 @@ export class ViteContexts {
       for (const [file, event] of change.events) events.set(file, event);
     let peers: VitePeers | undefined;
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
-    const opened = new Map<string | undefined, OpenViteGraph>();
-    const owners =
-      all.filter(({ folder }) => folder !== undefined).length > 1
-        ? new ViteOwnerAliases()
-        : undefined;
-    for (const request of all) {
-      const { folder, entry } = request;
-      const graph = await this.context(folder).open(
+    const opened = new Map<string, OpenViteGraph>();
+    const owners = all.length > 1 ? new ViteOwnerAliases() : undefined;
+    for (const { setup, entry } of all) {
+      const graph = await this.context(setup).open(
         vite,
         require,
         params,
         await viteModulePaths(params),
-        { entry, peers, runtimeKey, changed: changes.get(folder)!, events },
+        {
+          entry,
+          peers,
+          runtimeKey,
+          changed: changes.get(setup.key)!,
+          events,
+        },
       );
-      if (folder !== undefined)
+      const { lookup } = graph.input;
+      const root = lookup.paths.sourceRoot;
+      if (setup.storybook === undefined)
+        await owners?.app(path.resolve(root, setup.folder), lookup);
+      else
         await owners?.add(
-          path.dirname(
-            path.resolve(graph.input.lookup.paths.sourceRoot, folder),
-          ),
-          graph.input.lookup,
+          path.dirname(path.resolve(root, setup.storybook)),
+          lookup,
         );
       if (entry !== undefined) peers ??= graph.input.peers;
-      if (requested.has(folder)) opened.set(folder, graph);
+      if (requested.has(setup.key)) opened.set(setup.key, graph);
     }
     for (const { input } of opened.values()) input.lookup.ownerAliases = owners;
     return opened;
   }
 
-  context(folder: string | undefined): ViteContext {
-    let context = this.contexts.get(folder);
+  context(setup: ViteGraphSetup): ViteContext {
+    let context = this.contexts.get(setup.key);
     if (!context)
       this.contexts.set(
-        folder,
-        (context = new ViteContext(folder, this.diagnostic)),
+        setup.key,
+        (context = new ViteContext(setup, this.diagnostic)),
       );
     return context;
   }

@@ -2,17 +2,28 @@
 
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::output::{Mode, Style, bounded, select};
+use crate::output::{Mode, Reporter, Style, bounded, select};
+use crate::parsing::{ParseError, parse};
 use crate::redaction::Redactor;
 
 #[test]
 fn reporter_selection_follows_the_protocol_precedence() {
-    assert_eq!(select(true, Some("rich"), None, true), Mode::Plain);
-    assert_eq!(select(false, Some("plain"), None, true), Mode::Plain);
-    assert_eq!(select(false, Some("rich"), Some("1"), false), Mode::Rich);
-    assert_eq!(select(false, None, Some("1"), true), Mode::Plain);
-    assert_eq!(select(false, Some("unknown"), Some(""), true), Mode::Rich);
-    assert_eq!(select(false, None, None, false), Mode::Plain);
+    let plain = Reporter::Text(Mode::Plain);
+    let rich = Reporter::Text(Mode::Rich);
+    assert_eq!(select(true, Some("rich"), None, true, false), plain);
+    assert_eq!(select(false, Some("plain"), None, true, false), plain);
+    assert_eq!(select(false, Some("rich"), Some("1"), false, false), rich);
+    assert_eq!(select(false, None, Some("1"), true, false), plain);
+    assert_eq!(select(false, Some("unknown"), Some(""), true, false), rich);
+    assert_eq!(select(false, None, None, false, false), plain);
+    assert_eq!(select(true, Some("json"), None, true, true), plain);
+    assert_eq!(
+        select(false, Some("json"), Some("1"), false, true),
+        Reporter::Json
+    );
+    assert_eq!(select(false, Some("json"), Some("1"), true, false), plain);
+    assert_eq!(select(false, Some("json"), None, true, false), rich);
+    assert_eq!(Reporter::Json.text_mode(), Mode::Plain);
 }
 
 #[test]
@@ -158,5 +169,50 @@ fn short_secrets_never_change_codes_or_fixed_error_copy() {
         };
         let output = style.failure(&failure, &redactor);
         assert!(output.starts_with("[mokly/cli-invalid] unknown option: "));
+        for (failure, line) in [
+            (
+                Failure::ConnectEndpointRequired,
+                "[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT\n",
+            ),
+            (
+                Failure::EndpointRequired,
+                "[mokly/cli-invalid] publish requires --endpoint or MOKLY_ENDPOINT\n",
+            ),
+        ] {
+            assert_eq!(style.failure(&failure, &redactor), line, "{secret}");
+        }
     }
+}
+
+/// Clap removes ESC sequences from its own error text, so the value holds
+/// U+009B, the one-character control sequence introducer, which clap keeps.
+#[test]
+fn syntax_failures_redact_echoed_secrets_and_escape_controls() {
+    let arguments = ["mokly", "serve", "--port=env-secret\u{9b}31m"].map(String::from);
+    let Err(ParseError::Invalid(failure @ Failure::Syntax { .. })) = parse(&arguments) else {
+        panic!("expected a syntax failure");
+    };
+    let redactor = Redactor::collect(&[], Some("env-secret"));
+    let plain = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: false,
+        columns: 100,
+    };
+    let detail =
+        "invalid value '[redacted]\\u009b31m' for '--port <PORT>': invalid digit found in string";
+    assert_eq!(
+        plain.failure(&failure, &redactor),
+        format!("[mokly/cli-invalid] {detail}\n")
+    );
+    let rich = Style {
+        mode: Mode::Rich,
+        ..plain
+    };
+    assert_eq!(
+        rich.failure(&failure, &redactor),
+        format!(
+            "✖ The command could not be understood.  [mokly/cli-invalid]\n  {detail}\n  Run `mokly --help` to see commands.\n"
+        )
+    );
 }

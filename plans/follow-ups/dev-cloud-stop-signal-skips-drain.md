@@ -7,7 +7,7 @@
 - **Reason:** A Low product bug with the likelihood Rare. The fix rule defers it.
 - **Category:** product bug.
 
-- **Background:** `npm run dev:cloud` runs each server in its own process group, so the terminal's Ctrl+C reaches only the launcher. The launcher then sends SIGTERM to each group. The API and the catalogue server drain their active requests only on SIGINT, which a terminal sends when you start them alone.
+- **Background:** `npm run dev:cloud` runs each server in its own process group, so the terminal's Ctrl+C reaches only the launcher. The launcher then sends SIGTERM to each group. The API and the catalogue server drain their active requests only on SIGINT, which a terminal sends when you start them alone. Since commit `56c586ed0`, the API also drains on SIGTERM, at `crates/mkc-api/src/application_shutdown.rs:16-28`. Only the catalogue server still drains on Ctrl+C alone, at `crates/mkc-catalogue-server/src/application.rs:139`. So the Problem, the Impact and option C hold only for the catalogue server, and option A still drains both servers, because the API drains on SIGINT too.
 - **Problem:** SIGTERM ends both Rust servers at once, without the drain.
 - **Impact if no action:** A Ctrl+C at the moment of an upload or a download cuts it off. The same request finishes when the server runs alone in a terminal.
 - **Root question:** Which stop signal should the local stack use, so that each server shuts down as it does when you start it alone in a terminal?
@@ -18,6 +18,5 @@
 - **Left out:** A longer grace period. The first signal stays the same.
 - **Wider fix:** C. The default stop of any supervisor then reaches the drain.
 - **Previous examples:** Both cloud images set `STOPSIGNAL SIGINT` for these binaries.
-- **Related:** None.
 - **Recommendation:** A. It matches the manual terminal steps for all three services in a one-line change.
 - **Action:** fix after merge, apply A, because the fix rule defers a Low Rare product bug.

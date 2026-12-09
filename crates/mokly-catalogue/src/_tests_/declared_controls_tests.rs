@@ -45,9 +45,8 @@ fn prepare(parsed: &ParsedEntry, kind: EntryKind) -> Result<PreparedEntries, Iss
             files: None,
             path: None,
             transparent: None,
-            storybook: None,
         },
-        storybook: ".storybook".into(),
+        storybook: Default::default(),
         directory: "/repo/specs".into(),
         identity: "/repo/specs".into(),
     };

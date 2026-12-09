@@ -2,9 +2,13 @@
 
 mod evidence_tests;
 mod family_response;
+mod host_access_tests;
+mod host_documents_tests;
+mod host_render_tests;
 mod lifecycle_tests;
 mod live_tests;
 mod publication_tests;
+mod response_headers;
 mod routes_tests;
 mod safety_tests;
 mod shared_detail_tests;

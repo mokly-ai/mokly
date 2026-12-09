@@ -19,6 +19,7 @@ import type {
   DeclaringExports,
   ValueKey,
 } from "./registry-paths.js";
+import { appSetupFolder } from "./vite-setups.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -48,6 +49,17 @@ function firstMatch(previous: Match | undefined, next: Match): Match {
 
 function preferredKey(keys: ValueKey[], module: string | undefined) {
   return keys.find((key) => key.module === module) ?? keys[0];
+}
+
+/**
+ * The name of a graph in a split clause: `the Vite setup of` and the base
+ * folder of an app setup, or `folder` and the Storybook folder.
+ */
+function graphName(graph: string, folder: string): string {
+  const base = appSetupFolder(graph);
+  return base === undefined
+    ? `${folder}${JSON.stringify(graph)}`
+    : `the Vite setup of ${JSON.stringify(base)}`;
 }
 
 function sameImport(a: ViteImportResolution, b: ViteImportResolution): boolean {
@@ -270,7 +282,7 @@ export class RegistryBridge {
                 record.file !== request.file && sameImport(request, record),
             );
           if (match)
-            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in the Storybook folder ${JSON.stringify(graph)} and ${JSON.stringify(match.file)} in ${JSON.stringify(folder)}`;
+            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in ${graphName(graph, "the Storybook folder ")} and ${JSON.stringify(match.file)} in ${graphName(folder, "")}`;
         }
       }
     }

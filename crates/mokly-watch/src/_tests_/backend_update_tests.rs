@@ -22,11 +22,7 @@ fn failed(
     source: notify::Error,
 ) -> Box<UpdatePathsError> {
     let remaining = operations.split_off(index + 1);
-    Box::new(UpdatePathsError {
-        source,
-        origin: operations.pop(),
-        remaining,
-    })
+    Box::new(UpdatePathsError::new(source, operations.pop(), remaining))
 }
 
 #[test]
@@ -35,11 +31,11 @@ fn an_unknown_applied_prefix_keeps_previous_attachment_state_for_retry() {
         PathUpdatesMock::apply
             .next_call(matching!(_))
             .answers(&|_, _| {
-                Err(Box::new(UpdatePathsError {
-                    source: notify::Error::generic("batch reply lost"),
-                    origin: None,
-                    remaining: vec![],
-                }))
+                Err(Box::new(UpdatePathsError::new(
+                    notify::Error::generic("batch reply lost"),
+                    None,
+                    vec![],
+                )))
             }),
         PathUpdatesMock::apply
             .next_call(matching!((operations) if operations.len() == 3))

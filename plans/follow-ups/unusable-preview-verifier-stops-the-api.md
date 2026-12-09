@@ -36,5 +36,6 @@
 - **Previous examples:**
   - The 64-hex value of the old deploy, which the entrypoint check of 2026-11-25 now ignores.
   - On 2026-09-19 a stable API crash-looped after a mounted webhook secret reached it with 20 bytes. `plans/follow-ups/rollout-skips-secret-shape-checks.md` records that case.
+- **Related:** `plans/follow-ups/preview-password-rollout.md`: the post-merge task that stores the first verifier in `mkc-preview-sign-in-password`, which the deploy copies into the Secret `preview-sign-in` of each preview.
 - **Recommendation:** B. A preview with an unusable verifier then stays usable with an email link, as with a missing verifier. The seed contract sentence also becomes true.
 - **Action:** ask the user, because option B reverses the startup rule of `docs/protocol/cloud/preview-sign-in.md`, and no user decision covers that change.

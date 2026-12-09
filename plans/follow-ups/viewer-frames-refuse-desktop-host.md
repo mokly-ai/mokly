@@ -3,7 +3,7 @@
 - **Severity:** High (estimate: without the proof, a broken release leaves every desktop user without previews). **Effort:** Medium (estimate: two proofs, each with one smoke repository update, one cloud build and one manual check, and two release merges before the second). **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-30, from the post-merge tasks of the deleted `plans/desktop-app-shell.md`, on the branch `calummoore/plans-skill-update`. Narrowed on 2026-12-01, on the branch `calummoore/preview-could-not-be-loaded-baib`, which made the code change. Widened on 2026-12-01 with a proof before the smaller catalogue cutover, after the releases `@mokly/mokly` 0.24.0 and desktop 0.4.1.
-- **Location:** `packages/frame/src/probe/values.ts:119` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, `.github/workflows/desktop-release.yml:161-164`, the `mokly-build-smoke` repository, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/values.ts:123-124` (`hostOrigin`), `crates/mkc-catalogue-server/src/frame_probe.rs`, `packages/desktop/src/_tests_/viewer.ts`, `.github/workflows/desktop-release.yml:161-164`, the `mokly-build-smoke` repository, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** The proof needs the cloud probe deploy and an installed desktop shell with a compatible adapter and index reader. The proof after the index 11 cutover also needs the index 11 releases of Mokly and the desktop shell.
 
 - **Terms:**
@@ -93,3 +93,5 @@
     both use the desktop and npm release paths. The original host-origin
     fix `b267fde0e` already shipped in `v0.24.0` and `desktop-v0.4.1`.
     Neither item waits for the other.
+  - [frame-probe-host-check-admits-invalid-origins.md](./frame-probe-host-check-admits-invalid-origins.md): a weak link. The same function, `hostOrigin` in `packages/frame/src/probe/values.ts:123-124`. That item corrects its comment, or makes it refuse more values. The desktop origin `mokly-app://desktop` must still pass it, and the check here shows that in an installed shell.
+  - [desktop-local-mode-needs-serve-contract.md](./desktop-local-mode-needs-serve-contract.md): work that waits. Local mode frames its screens in the desktop shell through the same frame probe rule, so this proof covers its frames too.

@@ -191,6 +191,10 @@
     of test double, in the cloud app. That item removes the map-backed
     stand-in for the resource hook of the app. This item adds the rule to
     the shared skills.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: the same fix site. Its
+    option B adds a break for an order of steps to the section "Prove that
+    each test can fail" of `skills/testing/SKILL.md`, so one skills branch
+    can carry both rules.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review. The one text must also answer whether a stand-in that keeps no

@@ -6,7 +6,7 @@
   `calummoore/storybook-track-f-failed-stories-omid`, as a problem outside
   its scope.
 - **Location:**
-  - `docs/guides/start/upgrade.md:71-72`, a bullet of the section "Update
+  - `docs/guides/start/upgrade.md:86-87`, a bullet of the section "Update
     your authoring".
   - `docs/protocol/mokly-storybook.md`, sections "The Entry And Its
     Variants" and "Args And Props".

@@ -1,4 +1,5 @@
-//! Published Storybook addresses and the folder identities used by render keys.
+//! The Storybook folder of each part, the address of its published Storybook,
+//! and the folder identities used by render keys.
 
 use std::collections::BTreeMap;
 
@@ -6,52 +7,80 @@ use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::public_records::CatalogueStory;
 use url::Url;
 
-use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
+use crate::config::relative;
+use crate::config_types::{Config, DEFAULT_STORYBOOK_FOLDER, ResolvedConfig, StorybookConfig};
 use crate::config_validation::invalid;
 use crate::definition_provider::ProvidedStory;
+use crate::discovery::{SourceFile, SourceKind};
 use crate::error::Result;
 
-impl RootConfig {
+impl StorybookConfig {
     /// Base address of the published Storybook, when configured.
-    pub fn storybook_url(&self) -> Option<&str> {
-        match &self.storybook {
-            Some(StorybookConfig::Options { url, .. }) => url.as_deref(),
-            _ => None,
+    pub fn url(&self) -> Option<&str> {
+        match self {
+            Self::Options { url, .. } => url.as_deref(),
+            Self::Folder(_) => None,
         }
-    }
-}
-
-impl ResolvedRoot {
-    /// Root settings for render and comparison keys, using the effective folder.
-    pub fn render_key_settings(&self) -> RootConfig {
-        RootConfig {
-            storybook: Some(self.storybook_key()),
-            ..self.input.clone()
-        }
-    }
-
-    fn storybook_key(&self) -> StorybookConfig {
-        StorybookConfig::Folder(self.storybook.as_str().into())
     }
 }
 
 impl ResolvedConfig {
-    /// Project authored settings with each configured root's effective Storybook folder.
+    /// The repository-relative Storybook folder of a part: the folder that its
+    /// `storybook` field names, or else `.storybook` in its base folder, which
+    /// counts only when it exists.
+    pub fn storybook_folder(&self, part: usize) -> String {
+        let folder = self
+            .part_storybook(part)
+            .map_or(DEFAULT_STORYBOOK_FOLDER, StorybookConfig::folder);
+        relative(&self.part_local_path(part, folder), &self.repo_root)
+    }
+
+    /// Base address of the published Storybook of a part, when configured.
+    pub fn storybook_url(&self, part: usize) -> Option<&str> {
+        self.part_storybook(part)?.url()
+    }
+
+    /// Give each compiled stories file the Storybook folder of its part.
+    pub fn storybook_folders(&self, files: &[SourceFile]) -> BTreeMap<String, String> {
+        files
+            .iter()
+            .filter(|file| file.kind == SourceKind::Stories)
+            .map(|file| {
+                let part = self.part_index_for_root(file.root_index);
+                (file.path.clone(), self.storybook_folder(part))
+            })
+            .collect()
+    }
+
+    /// Project authored settings with the effective Storybook folder of each
+    /// part, without `url`, in the flat shape and in each part of the parts shape.
     pub fn render_key_settings(&self) -> Config {
         let mut input = self.input.clone();
-        if let Some(roots) = &mut input.roots {
-            for (index, root) in self.roots.iter().enumerate() {
-                if let Some(authored) = roots.get_mut(root.configured_index(index)) {
-                    authored.storybook = Some(root.storybook_key());
+        let folder = |part| Some(StorybookConfig::Folder(self.storybook_folder(part)));
+        match &mut input.parts {
+            Some(parts) => {
+                for (index, part) in parts.iter_mut().enumerate() {
+                    part.storybook = folder(index);
                 }
             }
+            None => input.storybook = folder(0),
         }
         input
     }
+
+    /// The authored `storybook` field of a part.
+    fn part_storybook(&self, part: usize) -> Option<&StorybookConfig> {
+        match &self.input.parts {
+            Some(parts) => parts.get(part)?.storybook.as_ref(),
+            None => self.input.storybook.as_ref(),
+        }
+    }
 }
 
-pub(crate) fn validate(root: &RootConfig, index: usize) -> Result<()> {
-    if let Some(url) = root.storybook_url()
+/// Check the published Storybook URL of a part, whose `storybook` field messages
+/// name as `setting`.
+pub(crate) fn validate(storybook: Option<&StorybookConfig>, setting: &str) -> Result<()> {
+    if let Some(url) = storybook.and_then(StorybookConfig::url)
         && !Url::parse(url).is_ok_and(|parsed| {
             matches!(parsed.scheme(), "http" | "https")
                 && parsed.host().is_some()
@@ -62,7 +91,7 @@ pub(crate) fn validate(root: &RootConfig, index: usize) -> Result<()> {
         })
     {
         return Err(invalid(format!(
-            "roots[{index}].storybook.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
+            "{setting}.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
         )));
     }
     Ok(())

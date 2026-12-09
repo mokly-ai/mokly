@@ -1,0 +1,46 @@
+# Order tests skip some step swaps
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from branch `calummoore/mokly-connect-runner-pin-c853e2f-and-aoch`, review round 1, the blocked wider fix of finding 490.
+- **Location:**
+  - The shared skills repository `Firna-AI/skills` at commit `435da4b`: `skills/testing/SKILL.md:68-88`, the section "Prove that each test can fail".
+  - The example: the test `connect_runner_failure_warns_and_restarts_after_the_pause` and its double `FailOnce` in `crates/mokly-cli/tests/connect/runner_supervision_tests.rs`.
+  - The order that the example tests: `docs/protocol/mokly-connect-agents.md:43-49`, and `RunnerSupervisor::run` in `crates/mokly-cli/src/connect/runner/supervisor.rs:160-165`.
+- **Reason:** The fix changes the shared `testing` skill in another repository, and only the owner of that repository can approve the change.
+
+- **Terms:**
+  - **Break check:** the step of "Prove that each test can fail" that changes the code under test to a wrong form on purpose, to see the test fail.
+  - **Restart force stop:** `EmbeddedRunner::force_stop_agents_for_restart`. It kills each agent process of a runner start that stopped early, and it waits for each exit.
+  - **Shared skills repository:** `Firna-AI/skills`, which holds the agent skills, such as `testing`. The section "Shared skills" of `AGENTS.md`, at lines 44 to 63, tells agents when to read each skill. It names `deterministic-tests`, which at commit `435da4b` is the reference `skills/testing/references/deterministic-tests.md` of the `testing` skill.
+- **Background:**
+  - `mokly connect` runs an embedded agent runner, and it starts the runner again after each early stop.
+  - `docs/protocol/mokly-connect-agents.md:43-49` states three steps in order: the `agent runner stopped` warning, the kill of each agent process of the stopped runner, and the restart delay. The delay starts only after each of these processes has exited.
+  - `RunnerSupervisor::run` prints the warning `The agent runner stopped: {reason}. Retrying in {seconds} s.`, awaits the restart force stop, and then waits the delay.
+  - The test `connect_runner_failure_warns_and_restarts_after_the_pause` uses the double `FailOnce`. The double fails the first runner start at once, records each call, and holds the restart force stop until the test releases it.
+  - The section "Prove that each test can fail" of the shared `testing` skill lists these breaks: revert the change, flip the condition, return a default, make each wait return at once, and remove each condition of a guard in turn. It names no break for an order of steps.
+- **Problem:**
+  - The test did not fail when a change moved the restart force stop above the warning. It checked the warning text only after the delay started, when both steps had run in either order.
+  - The break checks of the implementor swapped the restart force stop and the delay. They did not swap the warning and the restart force stop, so they did not find the gap.
+  - The branch that found the gap added an assertion of the warning text while the double holds the restart force stop. That fixes this test only.
+  - The class: a test of an order that the spec states, whose break checks swap some pairs of steps but not each adjacent pair.
+- **Impact if no action:** A new test of an ordered rule can miss a swap of two of its steps. A later change can then break the order, and no test fails.
+- **Root question:** How does an author prove that a test of an ordered rule fails for each wrong order of its steps?
+- **Options:**
+  - **A.** Change nothing. The direct fix protects this test only. Effort: Small.
+  - **B.** Add one more break to "Prove that each test can fail" of `skills/testing/SKILL.md`: for a test of an order that the spec states, swap each adjacent pair of steps in turn, and see a case fail. It needs a branch of the shared skills repository and the approval of its owner. It prevents the class only when agents follow it. Effort: Small.
+  - **C.** Make the order a compile rule in the code, with a type marker. For example, the warning returns a marker value, and the restart force stop takes that value as a parameter. The marker must know each order, so it fixes this order only, and it adds a parameter that no runner reads. Effort: Small.
+  - **D.** Add a mutation-testing gate, such as `cargo-mutants` on the changed lines. The usual mutation operators do not swap two statements, so it does not find this class. It adds a gate, which needs the user. Effort: Large.
+- **Left out:**
+  - A lint: no lint can tell which steps the spec orders.
+  - A rule in the `AGENTS.md` of this repository: the class is not specific to this repository, so the rule would split the testing rules across two homes.
+  - A rule in the review prompt of the `implementation-review` skill: it acts after the test is written, and B acts before.
+- **Wider fix:** B. It is a rule, not a structural fix. C fixes one order only, and D does not detect a swap of two statements.
+- **Previous examples:** Skills commit `6aca0f9` of 2026-12-04 took the same path for two other breaks. It added the break for a wait and the break for each condition of a guard to the same section of `skills/testing/SKILL.md`. Mokly reviews had found tests that passed without those breaks: a wait that passed when it returned at once, and a dispatch test that passed without one guard condition. Cal approved that change on 2026-12-04.
+- **Related:**
+  - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same fix site. Its options also change `skills/testing/SKILL.md` and need a branch of the shared skills repository, so one skills branch can carry both rules.
+  - `plans/follow-ups/removal-proof-each-requirement.md`: the same kind of cause in the same skill. A break proof covers only part of what the test must catch: one requirement of a removed test there, one pair of steps here. Its fix changes `skills/testing/references/removing-tests.md`, so one skills branch can carry both rules.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: a weak link, the same supervisor code and the same ordered restart rule. Its options B and D change `supervisor.rs:156-165`. Its recommended option C changes only agent-runner, not this file. Its option B adds a step to the restart rule, so a test of the new order needs the break of option B here.
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: a weak link. It also asks the user for a change to the shared `testing` skill, in `skills/testing/references/deterministic-tests.md`. It shares no file and no cause with this item. One skills branch can carry both answers.
+- **Recommendation:** B. It puts the missing break where an author reads before a test of an order, and it adds no gate.
+- **Action:** ask the user, because B changes the shared `testing` skill, a rule in force for every repository of the owner of the skills.

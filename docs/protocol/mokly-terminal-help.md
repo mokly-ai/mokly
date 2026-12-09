@@ -35,6 +35,7 @@ Options:
       --sidecars <SIDECARS>      Sidecar count; defaults to MOKLY_SIDECARS or the core count
       --debug-timings            Write timing JSON to stderr and select plain output
       --port <PORT>              Starting port, 0 through 65535 (default 4173)
+      --host-origin <ORIGIN>     Let one host page origin read and frame the catalogue
       --watch                    Watch source files (the default)
       --no-watch                 Serve one snapshot without watching files
       --open                     Open the catalogue after its URL is ready
@@ -59,6 +60,7 @@ Options:
       --sidecars <SIDECARS>      Sidecar count; defaults to MOKLY_SIDECARS or the core count
       --debug-timings            Write timing JSON to stderr and select plain output
       --port <PORT>              Starting port, 0 through 65535 (default 4173)
+      --host-origin <ORIGIN>     Let one host page origin read and frame the catalogue
       --watch                    Watch source files (the default)
       --no-watch                 Serve one snapshot without watching files
       --open                     Open the catalogue after its URL is ready

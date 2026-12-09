@@ -19,15 +19,23 @@ export function Button() {
 }
 ```
 
-A stylesheet imported by the renderer comes before the entry's imported
-stylesheet.
+A stylesheet imported by the renderer of the entry's part comes before the
+entry's imported stylesheet.
 Configured shared and scheme-specific sheets come before these imported sheets.
 A page receives no automatic stylesheet links. Link its own CSS in the complete
 document.
 
-Without the Vite adapter, Mokly removes the renderer's stylesheets from
-the entry's JavaScript imports and its `@import` chain. With the
-[Vite adapter](/docs/authoring/vite/), you can also import stylesheets such as
+Each [part](/docs/authoring/config/#parts) has its own renderer. Every screen,
+component, and story page of a part links the CSS that its part's renderer
+imports, with or without the Vite adapter. This includes an HTML screen with
+no React content. An HTML entry can use a React component of another part as a
+custom element. Its page then also links the renderer CSS of that part, after
+the CSS of its own part. The links of other parts follow the order of the
+parts in the configuration, so the global rules of a later part win.
+
+Without the Vite adapter, Mokly removes the stylesheets of the renderer of the
+entry's part from the entry's JavaScript imports and its `@import` chain. With
+the [Vite adapter](/docs/authoring/vite/), you can also import stylesheets such as
 `.scss` files. Mokly removes the renderer's stylesheets only from JavaScript
 imports. A renderer stylesheet imported with `@import` appears again in the
 entry's imported CSS.
@@ -43,9 +51,16 @@ For CSS shared by a Storybook folder's stories, see
 In generated stylesheet and asset routes, Mokly replaces a leading `.` in
 each path segment with `dot-`. For example, the stylesheet bundle for
 `.storybook/preview.tsx` uses `styles/dot-storybook/preview.tsx.css` under
-`static/mokly-generated/`. When the route of a renderer stylesheet names a
-Storybook folder, a folder name that cannot form a route, such as `@acme`,
-becomes `x~` and the hexadecimal bytes of the name, such as `x~4061636d65`.
+`static/mokly-generated/`.
+
+With several Vite setups, each setup can bundle its own copy of a renderer
+stylesheet. The first copy uses the route of the renderer module. Each later
+copy gets a route that names its setup. For a Storybook setup, the route names the Storybook
+folder. For the app setup of a part, it names the part's base folder and
+`vite-app`, such as `styles/apps/site/vite-app/src/renderer.tsx.css`. In these
+routes, a folder name that cannot form a route, such as `@acme`, becomes `x~`
+and the hexadecimal bytes of the name, such as `x~4061636d65`. A base folder at
+the repository root becomes `x~`.
 
 ## CSS Modules
 
@@ -142,8 +157,10 @@ With the [Vite adapter](/docs/authoring/vite/), Mokly does not use the `postcss`
 field. For Vite's default CSS transformer, use the PostCSS config that Vite
 loads.
 
-Without the adapter, name a config-relative module in `mokly.config.json`.
-Mokly supplies PostCSS. Install the plugins in your repository.
+Without the adapter, name a module in the `postcss` field of a part. The path
+is relative to the part's base folder. In a flat configuration, set `postcss`
+at the top level, relative to `mokly.config.json`. Mokly supplies PostCSS.
+Install the plugins in your repository.
 
 ```json
 {
@@ -180,6 +197,22 @@ Plugin file and directory dependency messages supply the watch inputs.
 For Tailwind, prefer `source(none)` with explicit `@source` paths. This keeps
 scans inside authored source trees. Use `@reference` when a CSS Module needs
 Tailwind context without another emitted copy.
+
+Each part's module transforms the CSS that the part's mockups and stories
+import. A configured stylesheet, a declared stylesheet, a renderer, or a
+preview file that only one part uses takes the module of that part. When
+several parts use the same file, Mokly picks one of them:
+
+1. The part with the deepest root that holds the file.
+2. When no root of these parts holds the file, the part with the deepest setup
+   folder that holds it. The setup folder is the parent of the part's
+   Storybook folder, or the part's base folder when it has no Storybook
+   folder.
+3. Otherwise, the first of these parts in the configuration.
+
+When two parts tie at step 1 or 2, the first of them in the configuration
+wins. Mokly transforms the file once, with the module of the part that it
+picks.
 
 With or without the Vite adapter, import shared CSS from the renderer.
 If Mokly must prune the file from an entry, use a JavaScript import in
@@ -221,9 +254,11 @@ apply to JavaScript imports of every supported stylesheet language.
 
 ## Configure stylesheet rules
 
-Add ordered route rules to `mokly.config.json`. Local stylesheet paths are
-relative to that configuration file. A rule matches the entry's
-`path/index.html`, before viewport and color-scheme suffixes are added.
+Add ordered route rules to the `stylesheets` field of a part. Local
+stylesheet paths are relative to the part's base folder, which is the
+directory of `mokly.config.json` in a flat configuration. A rule matches the
+entry's `path/index.html`, before viewport and color-scheme suffixes are
+added.
 
 ```json
 {
@@ -239,7 +274,8 @@ relative to that configuration file. A rule matches the entry's
 }
 ```
 
-The first matching rule applies. Shared links come first. The scheme's links
+The first matching rule of the entry's part applies. The rules of other parts
+never apply, and two parts can use the same `match`. Shared links come first. The scheme's links
 follow them. An HTTP or HTTPS URL stays external and is never fetched during
 a build. A page and a Markdown document receive no configured links. A page
 links its own CSS; a Markdown document uses Mokly's document styles.
@@ -254,7 +290,7 @@ An import names a local file, so an HTTP or HTTPS stylesheet loads from a rule.
 
 In Changes, the comparison details name the bundle that holds each changed
 rule. A configured or declared local stylesheet is a bundle of its own.
-CSS that an entry, the renderer, or a Storybook preview imports is part of
+CSS that an entry, a renderer, or a Storybook preview imports belongs to
 that module's bundle.
 
 With the [Vite adapter](/docs/authoring/vite/), configured and component-declared
@@ -267,7 +303,8 @@ to the output path. For example, `design/base.scss` becomes
 
 ## Place component styles
 
-A JavaScript component can declare its public stylesheet list. The document
+A JavaScript component can declare its public stylesheet list. Write each
+local path relative to the base folder of the component's part. The document
 links the files of components that actually render, in first-render order.
 `$componentStylesheets` places those links among shared links. Without the
 marker, they follow shared links and precede scheme-specific links. A file

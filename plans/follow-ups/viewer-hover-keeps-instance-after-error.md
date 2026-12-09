@@ -27,5 +27,6 @@
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its option A adds an estimated 55 bytes under the same cap.
+  - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md): a weak link. Its option C also needs probe bytes under the same cap.
 - **Recommendation:** A. It clears the viewer's hover without changing the probe's events. C changes the events that all adapter hosts receive and needs a byte count. B leaves the hover on.
 - **Action:** fix after merge, apply A, because it is outside that branch's diff.

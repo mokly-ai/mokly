@@ -29,7 +29,7 @@ test("A bundle preparation changes neither the generation nor its reuse", async 
     params: {
       ...params,
       capture: "serveEdit",
-      preparation: { context: "attempt", postcss: "postcss.mjs" },
+      preparation: { context: "attempt", modules: ["postcss.mjs"] },
     },
   });
   assert.ok(
@@ -49,7 +49,7 @@ test("A bundle preparation changes neither the generation nor its reuse", async 
     params: {
       ...params,
       capture: "serveEdit",
-      preparation: { context: "next", postcss: "postcss.mjs" },
+      preparation: { context: "next", modules: ["postcss.mjs"] },
     },
   });
   assert.ok(reused && typeof reused === "object" && "generation" in reused);
@@ -112,7 +112,7 @@ test("Bundle failure releases its prepared child before returning the error", as
   );
   context.after(() => session.dispose());
   await session.call({ id: 0, method: "hello", params: {} });
-  const preparation = { context: "failed", postcss: "postcss.mjs" };
+  const preparation = { context: "failed", modules: ["postcss.mjs"] };
   await session.call({
     id: 1,
     method: "prepareContext",
@@ -164,7 +164,7 @@ test("Session disposal during compilation stops preparation before compilation r
   );
   context.after(() => session.dispose());
   await session.call({ id: 0, method: "hello", params: {} });
-  const preparation = { context: "stopped", postcss: "postcss.mjs" };
+  const preparation = { context: "stopped", modules: ["postcss.mjs"] };
   await session.call({
     id: 1,
     method: "prepareContext",

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from html.parser import HTMLParser
+from http.client import HTTPConnection, HTTPSConnection
 import json
 import os
 from pathlib import Path
@@ -15,9 +16,12 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import smoke_admission
+import smoke_connect
 
 
 USER_AGENT = "mkc-smoke"
+# The sample nonce of RFC 6455; the API checks only that it decodes to 16 bytes.
+WEBSOCKET_KEY = "dGhlIHNhbXBsZSBub25jZQ=="
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -59,6 +63,23 @@ class HttpClient:
         request_headers = dict(headers)
         request_headers["User-Agent"] = USER_AGENT
         return self.request(Request(url, data=body, headers=request_headers, method="POST"))
+
+    def upgrade(self, url, token):
+        """Send an HTTP/1.1 WebSocket upgrade; urllib would replace Connection with close."""
+        parsed = urlsplit(url)
+        connection_type = HTTPSConnection if parsed.scheme == "https" else HTTPConnection
+        connection = connection_type(parsed.hostname, parsed.port, timeout=10)
+        try:
+            connection.request("GET", parsed.path, headers={
+                "User-Agent": USER_AGENT, "Connection": "Upgrade", "Upgrade": "websocket",
+                "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": WEBSOCKET_KEY,
+                "Authorization": "Bearer " + token,
+            })
+            response = connection.getresponse()
+            return Response(response.status, {k.lower(): v for k, v in response.getheaders()},
+                            response.read(2 * 1024 * 1024))
+        finally:
+            connection.close()
 
     def resolve(self, host):
         socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
@@ -212,6 +233,8 @@ def checks(client, app, api, domain, revision, preview, desktop_client, results)
     })
     check("billing-webhook-forged", lambda: require_webhook(
         forged, 401, "webhook-signature-invalid", "Forged billing webhook contract failed"))
+    check("connect-exchange", lambda: smoke_connect.exchange(client, api))
+    check("connect-link-upgrade", lambda: smoke_connect.link_upgrade(client, api))
 
 
 def main():

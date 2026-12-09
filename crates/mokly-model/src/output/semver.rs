@@ -1,6 +1,17 @@
-//! Exact SemVer grammar without a machine-integer bound on numeric identifiers.
+//! The `moklyVersion` rule: an exact SemVer of at most 255 UTF-8 bytes, with no
+//! machine-integer bound on numeric identifiers.
 
-pub(crate) fn valid(value: &str) -> bool {
+/// Longest `moklyVersion` in UTF-8 bytes.
+const MOKLY_VERSION_BYTES: usize = 255;
+
+/// Check a `moklyVersion` value: an exact SemVer of at most 255 UTF-8 bytes.
+/// A numeric identifier can pass `u64::MAX`, because the grammar sets no bound.
+/// The upload manifest and the CLI version of the link both use this rule.
+pub fn mokly_version(value: &str) -> bool {
+    value.len() <= MOKLY_VERSION_BYTES && valid(value)
+}
+
+fn valid(value: &str) -> bool {
     let (version, build) = value
         .split_once('+')
         .map_or((value, None), |(version, build)| (version, Some(build)));

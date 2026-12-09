@@ -30,7 +30,7 @@ fn every_method_and_result_round_trips() {
         ("hello", json!({}), json!({"version":"fixture-version"})),
         (
             "bundle",
-            json!({"entryFiles":[],"renderer":null,"storiesFiles":[],"moduleResolution":{},"sourceRoot":"/checkout","configurationDirectory":".","repositoryRoots":[]}),
+            json!({"entryFiles":[],"storiesFiles":[],"moduleResolution":{},"sourceRoot":"/checkout","configurationDirectory":".","repositoryRoots":[]}),
             json!({"generation":"g","compiled":compiled("g"),"modules":[{"path":"specs/a.tsx","imports":["ui/button.tsx"]}]}),
         ),
         (

@@ -74,7 +74,7 @@ test("Vite recompiles config and catalogue imports when a build becomes the rend
     "<html><head></head><body>source head / source head</body></html>",
   );
 
-  params.renderer = build;
+  params.parts = [{ renderer: build }];
   await assert.rejects(worker.sidecar.call("bundle", params), {
     code: "fresh-worker-required",
   });

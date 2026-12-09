@@ -126,7 +126,7 @@ fn a_vite_module_edit_moves_only_the_documents_that_import_it() {
     consumer.replace(
         "mokly.config.json",
         "\"roots\":",
-        "\"vite\": true,\n  \"roots\":",
+        "\"compiler\": \"vite\",\n  \"roots\":",
     );
     consumer.write(
         "vite.config.ts",
@@ -143,7 +143,7 @@ fn editing_a_repaired_next_postcss_config_moves_the_story_document_keys() {
     consumer.replace(
         "mokly.config.json",
         "\"roots\":",
-        "\"vite\": true,\n  \"roots\":",
+        "\"compiler\": \"vite\",\n  \"roots\":",
     );
     consumer.write(
         ".storybook/main.mjs",
@@ -179,7 +179,7 @@ fn vite_sides_with_different_plugin_inputs_move_every_javascript_key() {
         side.replace(
             "mokly.config.json",
             "\"roots\":",
-            "\"vite\": true,\n  \"roots\":",
+            "\"compiler\": \"vite\",\n  \"roots\":",
         );
         side.replace(
             "specs/t/t.mockup.tsx",

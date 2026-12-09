@@ -34,6 +34,7 @@ pub mod family_validation;
 #[cfg(any(test, feature = "test-support"))]
 #[path = "_tests_/fixture_entry_details.rs"]
 pub mod fixture_entry_details;
+pub mod host_origin;
 pub mod inference;
 pub mod limits;
 pub mod material;

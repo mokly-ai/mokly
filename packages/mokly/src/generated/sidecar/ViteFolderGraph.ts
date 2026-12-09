@@ -8,7 +8,9 @@ import type { ViteRendererState } from "./ViteRendererState.js";
 // prettier-ignore
 export type ViteFolderGraph = {
 /**
- * Repository-relative Storybook folder.
+ * The setup of the graph, which names the graph: the repository-relative
+ * Storybook folder of a Storybook setup, or `./` and the repository-relative
+ * base folder of an app setup, as [`ViteFolderGraph::app_setup`] gives it.
  */
 folder: string,
 /**
@@ -16,9 +18,11 @@ folder: string,
  */
 roots: Array<string>,
 /**
- * State of this graph's deferred renderer import.
+ * The state of each deferred renderer import of this graph, by the
+ * repository-relative renderer module that the parts name. A renderer that
+ * the graph does not defer has no state.
  */
-renderer: ViteRendererState,
+renderers: { [key in string]: ViteRendererState },
 /**
  * Each fetch indexed by the requested URL and importer.
  */

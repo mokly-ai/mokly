@@ -8,7 +8,7 @@ import { nativeBuild } from "./native_build.mjs";
 import { inspectNativeTls } from "./native_tls.mjs";
 import { savePackage, sourceIdentity } from "./package_set.mjs";
 import { inspectPackedManifest } from "./packed_manifest.mjs";
-import { nativeTarget } from "./targets.mjs";
+import { nativeTarget, THIRD_PARTY_NOTICES } from "./targets.mjs";
 
 /** Build a release binary, or pack an explicitly supplied cross-built binary. */
 export async function packNative(
@@ -56,7 +56,9 @@ export async function packNative(
   const stage = path.join(artifact, "registration-source");
   if (options.registration) {
     await fs.mkdir(path.join(stage, "bin"), { recursive: true });
-    for (const file of ["README.md", "LICENSE", `bin/${target.executable}`])
+    const files = ["README.md", "LICENSE", `bin/${target.executable}`];
+    if (target.hasThirdPartyNotices) files.push(THIRD_PARTY_NOTICES);
+    for (const file of files)
       await fs.copyFile(path.join(packageRoot, file), path.join(stage, file));
     await fs.writeFile(
       path.join(stage, "package.json"),
