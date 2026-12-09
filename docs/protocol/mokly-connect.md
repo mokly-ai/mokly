@@ -43,8 +43,8 @@ the Plan URL of publish, so that each host chooses its own paths.
 
 ## Secrets
 
-The command redacts the code and the link token in every terminal line, by the
-[token exposure rule](./mokly-upload.md#token-exposure) of publish. It keeps the
+The command redacts the code and the link token as the
+[token exposure rule](./mokly-upload.md#token-exposure) of publish says. It keeps the
 link token in memory only and never prints it. Decision: memory only, because
 the agent runs as the same user and can read every file of that user. Set the
 code in `MOKLY_CONNECT_CODE`, not with `--code`, because every user can read a
@@ -171,6 +171,7 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not use the machine ID file. This run uses a temporary ID.
 ! The agent runner stopped: <reason>. Retrying in <seconds> s.
 ! Connect could not start the local serve origin: <reason>.
+! Connect could not accept a local serve request: <reason>.
 ! Connect could not register the Mokly MCP server: <reason>.
 ! Connect could not prepare the agent runner files: <reason>.
 ! Connect could not prepare the agent runner filter: <reason>.
@@ -186,15 +187,20 @@ the stderr of serve, and `too long to read` when it drops a serve report line
 over its limit. The `local serve origin`, `MCP server`, `runner files` and
 `runner filter` warnings come when the command cannot open its origin, register
 the server, or prepare the files or the output filter of the runner, as
-[Mokly Connect Agents](./mokly-connect-agents.md) says. `<reason>` is the error
-of the runner in `agent runner stopped` and `runner filter`, a short fixed
-cause in `MCP server`, and else the error of the operating system. The command
-escapes control characters in each warning. Decision: each recovered failure
-prints its cause, because the host sees only a `stopped` line.
+[Mokly Connect Agents](./mokly-connect-agents.md) says. The `local serve
+request` warning comes each time the origin cannot accept a request, once each
+second while the cause lasts. `<reason>` is the error of the runner in `agent
+runner stopped`, or `it exited` when the runner ends with no error, and in
+`runner filter`. It is a short fixed cause in `MCP server`, and else the error
+of the operating system. The command redacts the input of each warning as
+[Secrets](#secrets) says, and escapes the control characters of that input.
+Decision: each recovered failure prints its cause, because the host sees only a
+`stopped` line.
 
 The command writes each stderr line of serve to its own stderr, and each
-warning of the agent runner and of Mokly's own libraries as a warning line. A
-serve line above 64 KiB becomes the `too long to show` warning.
+warning of the agent runner and of Mokly's own libraries as a warning line,
+each redacted as [Secrets](#secrets) says. A serve line above 64 KiB becomes
+the `too long to show` warning.
 
 ## Ends
 

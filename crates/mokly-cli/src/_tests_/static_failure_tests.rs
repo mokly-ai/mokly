@@ -111,7 +111,7 @@ fn static_errors_show_safe_paths_bounded_entries_and_each_cause_once() {
             columns: 200,
         };
         for sample in &samples {
-            outputs.push(failure(&style, sample, &redactor, Path::new("/repo")));
+            outputs.push(failure(&style, sample, &redactor, Path::new("/repo")).to_string());
         }
     }
     let output = outputs.join("\n");

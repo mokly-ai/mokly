@@ -8,7 +8,7 @@
   was its option D and is option B here, and the problem outside the scope
   that the check of that finding found.
 - **Location:**
-  - `crates/mokly-cli/src/entry.rs:88-96` and `:108-132`: the command
+  - `crates/mokly-cli/src/entry.rs:97-105` and `:117-141`: the command
     dispatch of `main`, first for `connect` and then for the other commands,
     where option B installs the default.
   - `crates/mokly-git/src/checkout.rs:145`: `Checkout::new` makes the
