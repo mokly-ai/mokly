@@ -26,5 +26,7 @@
 - **Left out:** None.
 - **Wider fix:** B. One peer resolver then serves both compile paths without a build.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/one-shot-esbuild-services-outside-compile.md`: the same esbuild builds of `withVitePeers` and `currentViteToolchain`. They start or keep the esbuild service of the sidecar, which that item asks how `build` and `publish` end. B here removes these builds, so the Vite adapter then calls esbuild only for its configuration. Neither item waits for the other.
 - **Recommendation:** B. It removes the workaround and keeps one peer rule for both compile paths. C is also sound when the Vite path's peer table already comes from its own lookup.
 - **Action:** fix after merge, apply B, because `paths.ts` changes in other tracks now.

@@ -33,7 +33,7 @@
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 53, 59, and 70,
+  `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 55, 61, and 72,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
   `plans/follow-ups/marked-reuse-link-retarget.md:11`, lines 12, 50, and 55,
@@ -46,12 +46,12 @@
   `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, 70,
-  and 103, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
+  and 103,
   `plans/follow-ups/large-benchmark-sampling-cleanup.md:35`,
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:59` and line 60,
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:72` and line 73,
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
@@ -225,6 +225,10 @@
       `docs/protocol/mokly-sidecar-memory.md:4` for the 1 GiB memory limit.
       Line 4 is now in the page introduction. The sentence "The memory limit
       is 1 GiB of resident memory" is at line 9.
+    - Resolved on 2026-12-09: the branch
+      `calummoore/build-esbuild-memory-after-config-parts-nfgj` rewrote
+      `esbuild-memory-after-bundle.md` and cites line 9. Its two pointers
+      above need no fix.
     - `large-benchmark-sampling-cleanup.md:35` cites
       `crates/mokly-sidecar/src/process_factory.rs:107` for the call of
       `ProcessGroups::configure`. #662 wrote line 107, but the call
@@ -256,7 +260,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 56 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 73 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to
@@ -399,10 +403,11 @@
     the folder evidence branch was rejected, because it adds a scope round
     of about thirty minutes before the final gate. The behaviour prose stays
     correct, and the cited source files resolve.
-  - The shared `documentation` skill already holds the wider rule for this
-    class: a doc that contradicts the changed code gets fixed, and a change
-    that removes or renames a name searches `docs/`, `plans/`, and every
-    `README.md` for it.
+  - No rule of the shared skills makes a branch find the line pointers that
+    it moves. The `documentation` skill searches `docs/`, `plans/`, and
+    every `README.md` only for a name that a change removes or renames.
+    `follow-up-code-pointer-symbols.md` asks the user for a rule for code
+    pointers since 2026-12-09.
 - **Problem:** This inventory recorded 57 pointers in 20 follow-up items
   that cited wrong source lines, mostly because the code moved. It keeps
   38 of the 52 that this item first recorded. The perf follow-up refresh of
@@ -413,22 +418,24 @@
   `large-benchmark-sampling-cleanup.md` leave 50 pointers in 17 items. The
   widening of 2026-12-05 adds 11 pointers in 4 items, and the widening of
   2026-12-08 adds 11 pointers in 8 items, 7 of them new here, so 72
-  pointers in 28 items stay wrong. The second widening of 2026-12-08 adds 33
-  pointers in 15 items. Two of these items,
+  pointers in 28 items stayed wrong. The second widening of 2026-12-08 adds
+  33 pointers in 15 items. Two of these items,
   `capture-totals-use-extra-handoff.md` and
   `follow-up-text-errors-2026-12-03.md`, were on the list before both
   widenings of 2026-12-08. A third, `timing-reason-names-shared-list.md`,
   came with the first widening, which also found its pointer at line 39. So
   the second widening adds 32 new pointers in 12 new items, and 104 pointers
-  in 40 items stay wrong. Twenty of the pointers of the second widening cite
-  a protocol page or a crate README.
+  in 40 items stayed wrong. Twenty of the pointers of the second widening
+  cite a protocol page or a crate README. On 2026-12-09 the rewrite of
+  `esbuild-memory-after-bundle.md` resolved its 2 pointers, so 102 pointers
+  in 39 items stay wrong.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 40 items get true source pointers again
+- **Root question:** How do these 39 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 104 pointers that are still wrong
+  - **A.** In a later branch, re-anchor the 102 pointers that are still wrong
     at that branch's commit. Cost: the next move can break them again.
     Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
@@ -438,15 +445,16 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: `follow-up-protocol-pointers-by-section.md` asks the user
-    for the class rule, its option G, so this item proposes no other wider
-    fix.
+    and a symbol: `follow-up-code-pointer-symbols.md` asks the user for that
+    rule, and `follow-up-protocol-pointers-by-section.md` asks for the class
+    rule, its option G, so this item does not ask it a second time.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None in this item, because
-  `follow-up-protocol-pointers-by-section.md` asks the user for the class
-  rule, its option G.
+- **Wider fix:** None in this item. The wider fix of this class is option B
+  of `follow-up-code-pointer-symbols.md`, a rule of the shared skills that
+  needs the user's answer. `follow-up-protocol-pointers-by-section.md` also
+  asks the user for the class rule, its option G.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
@@ -479,7 +487,9 @@
     points to each protocol rule with a section link and the opening words of
     the rule. That item now also holds G for code pointers: an item names code
     by path and symbol with no line number, which conflicts with B here. This
-    item proposes no rule of its own. One branch can fix the code pointers here and
+    item proposes no rule for code pointers, because
+    `follow-up-code-pointer-symbols.md` asks for it. One branch can fix the
+    code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other. The widening of 2026-12-08 adds pointers into
     protocol pages and crate READMEs, and that item covers those doc
@@ -490,7 +500,26 @@
     the same class and the same fix, for 16 other items and more. Their
     recommended option also re-anchors each moved code pointer with a symbol
     beside it. One branch can fix all three items.
-- **Recommendation:** B. It fixes the 104 remaining pointers and keeps them
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and the same fix, for the pointers that other branches
+    moved. Two items hold pointers of both items, at different lines:
+    `jsconfig-resolution-input.md`, line 69 there and lines 13, 55, 61, and
+    72 here, and `marked-reuse-link-retarget.md`, lines 13 and 53 there and
+    lines 11, 12, 50, and 55 here. One branch can fix both items and read
+    each of these two items once. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same pointers. Its lines 72 and 73 cite `render_runtime.rs:138-140`
+    and `entry.rs:77`, which the **Location** here holds, and its option B
+    also corrects those pointers. One branch can fix both.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    the same class of stale facts and pointers in other items. One branch
+    can fix both. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the wider fix of this class. It asks the user whether each code pointer
+    in an item carries a symbol beside its line, as a rule of the shared
+    `plans` skill. Option B here is that form for the pointers of this
+    item. Neither item waits for the other.
+- **Recommendation:** B. It fixes the 102 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

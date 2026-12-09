@@ -82,6 +82,9 @@
     branch changed and that name a file that the merge changed. It would not
     list the pointers here, because the edits that moved their lines did not
     write them.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class, moved line pointers in other items. Neither item waits
+    for the other.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

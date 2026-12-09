@@ -57,5 +57,6 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field. Its option B reads the outcome of the **Action** field, the words before its first comma, and option B here limits that field to one sentence.
   - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same prompt. Its option B adds a point to the prompt of the item check, which option B here also changes. One pull request to the skills repository can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): the same template, whose **Location** slot its option B changes, so the same pull request to the skills repository can carry it too.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
 - **Action:** ask the user, because B changes the shared skills of every repository that uses them.

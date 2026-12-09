@@ -158,9 +158,16 @@
     `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h` found the
     third on 2026-12-08. The branch
     `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8` re-anchored a
-    fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` now
-    cites `crates/mokly-cli/README.md:705` for the sentences on the term of
-    `configured_sidecar`.
+    fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` then
+    cited `crates/mokly-cli/README.md:705` for the sentences on the term of
+    `configured_sidecar`. #790, commit `3a7df65c5`, changed that pointer to
+    `:739` to line 744, and #786, commit `4eb670d7f`, changed it to `:744`
+    to line 749. On 2026-12-09, after the merge of #786 into the branch
+    `calummoore/build-esbuild-memory-after-config-parts-nfgj`, the sentences
+    start at line 749, with
+    "`configured_sidecar` in the source phase tells whether one configuration
+    needs a sidecar". `follow-up-line-references-drift.md` re-anchors that
+    pointer.
     Cost: the next edit above a rule can move the line again. Effort: Small.
     - `disabled-github-copy-includes-cleanup-settings.md` cites lines 412-413
       of `docs/ops/environment.md` for the paragraph "GitHub App
@@ -258,7 +265,9 @@
     pointers. Its option D proposed file-and-symbol anchors for code pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     57 line pointers into code that moved, in 13 items, at its first check.
-    After its widening of 2026-12-05, it records 61 in 21 items.
+    After its widening of 2026-12-05, it recorded 61 in 21 items, and after
+    its two widenings of 2026-12-08, 104 in 40 items. On 2026-12-09 it
+    records 102 in 39 items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
@@ -464,16 +473,22 @@
     the same class for line pointers into code. Its option B names the symbol
     beside each pointer and keeps the line, and G here names the symbol in
     place of the line. The options conflict: if Cal chooses G, it replaces the
-    form of B there. One change to the skills can cover both.
+    form of B there. That item proposes no change to the skills, because
+    `follow-up-code-pointer-symbols.md` asks for the rule for code pointers.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class, mostly line pointers into code that later commits moved.
-    Its three doc pointers, one into `product-accounts-and-roles.md` and two
-    into `packages/desktop/README.md`, take the form of D here. Its option B
-    names the symbol beside each code pointer and keeps the line, and G here
-    names the symbol in place of the line. The options conflict: if Cal
-    chooses G, it replaces the form of B there.
+    Its doc pointers, one into `product-accounts-and-roles.md`, two into
+    `packages/desktop/README.md`, and 22 into READMEs since 2026-12-09, take
+    the form of D here. Its comparison of 2026-12-09 listed the pointer
+    `crates/mokly-cli/README.md:705` of the sentence on
+    `configured-sidecar-storybook-term-unused.md` in option A here. Later on
+    2026-12-09 that sentence became history with the current line beside it,
+    so that item leaves the pointer here. Its options B and D name the symbol
+    beside each code pointer and keep the line, and its option E, like G
+    here, names the symbol in place of the line. The options conflict: if Cal
+    chooses G, it replaces the form of B and D there.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same cause and fix. It corrects stale facts and pointers of seventeen
+    the same cause and fix. It corrects stale facts and pointers of eighteen
     items in one pass, and one of its pointers is among the 12 above. Its
     options also interact with this item: its open pass re-anchors line
     pointers into code that miss their targets, and if the user answers this
@@ -540,6 +555,12 @@
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same places in the shared skills, for code pointers. D here keeps
+    "path and line" for code, and that item asks the user whether a code
+    pointer also carries a symbol. G here, a path and a symbol with no line,
+    is the form of option D there. One pull request to the skills
+    repository can carry both rules. Neither item waits for the other.
 - **Recommendation:** I. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. G gives each code pointer a path and a symbol that

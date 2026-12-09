@@ -38,6 +38,7 @@ pub(super) fn bundle_request(modules: &[&str]) -> BundleRequest {
             context: "attempt".into(),
             modules: modules.iter().map(|module| (*module).into()).collect(),
         }),
+        end_service: false,
     }
 }
 
