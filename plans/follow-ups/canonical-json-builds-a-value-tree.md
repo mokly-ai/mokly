@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 47: the wider fix that the branch split off, with the two problems of the same cause that the review check found.
-- **Location:** `crates/mokly-model/src/canonical.rs:43-58` (`to_string` and `encode_value`) and lines 88-110 (`detail_preimage`), `crates/mokly-model/src/detail_encoding.rs:131-149` (`encode`, the path of every family and historical detail file), `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the `canonical::to_string` call near line 169), `crates/mokly-static/src/identity.rs:19-23` (`json`), `crates/mokly-server/src/snapshot.rs:244-256` (`encode` and `encode_index`), `crates/mokly-server/src/detail_encoding.rs:12-50`, `crates/mokly-model/src/element_map_encoding.rs` (`ElementMapV1::encode_canonical`), `docs/protocol/mokly-catalogue-serialization.md` (section "Canonical Bytes").
+- **Location:** `crates/mokly-model/src/canonical.rs:43-58` (`to_string` and `encode_value`) and lines 88-110 (`detail_preimage`), `crates/mokly-model/src/detail_encoding.rs:128-146` (`encode`, the path of every family and historical detail file), `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the `canonical::to_string` call near line 169), `crates/mokly-static/src/identity.rs:19-23` (`json`), `crates/mokly-server/src/snapshot.rs:244-256` (`encode` and `encode_index`), `crates/mokly-server/src/detail_encoding.rs:12-43`, `crates/mokly-model/src/element_map_encoding.rs` (`ElementMapV1::encode_canonical`), `docs/protocol/mokly-catalogue-serialization.md` (section "Canonical Bytes").
 - **Reason:** The fix changes the bytes path of every exported JSON file, which goes past the purpose of the branch that found the problem.
 
 - **Source:** Review.
@@ -19,8 +19,8 @@
   - Commit `cb8067bb2` of 2026-11-22 removed a second, sorted copy of the tree. The first tree stays.
   - The static index goes through `json` at `crates/mokly-static/src/identity.rs:19-23`.
   - The Serve index and the other snapshot files go through `crates/mokly-server/src/snapshot.rs:244-256`.
-  - Every family and historical detail file takes its bytes and its id in `encode` at `crates/mokly-model/src/detail_encoding.rs:131-149`, which calls `canonical::detail_preimage` at line 132.
-  - The static build reaches that `encode` through `crates/mokly-static/src/detail_files.rs:111`, and Serve through `crates/mokly-server/src/detail_encoding.rs:32`.
+  - Every family and historical detail file takes its bytes and its id in `encode` at `crates/mokly-model/src/detail_encoding.rs:128-146`, which calls `canonical::detail_preimage` at line 129.
+  - The static build reaches that `encode` through `crates/mokly-static/src/detail_files.rs:112`, and Serve through `crates/mokly-server/src/detail_encoding.rs:32`.
   - The comparison code in `crates/mokly-compare/src` also calls `to_string` to build keys.
   - The deployment id and the detail ids hash these bytes, so one changed byte changes the ids.
   - `serde_json` spells each number (`canonical.rs:1-4`).

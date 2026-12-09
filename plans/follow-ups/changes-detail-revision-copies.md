@@ -559,7 +559,7 @@
     `serde_json::Value` that `canonical::to_string` builds for each encode of
     the index (`encode_index`, `crates/mokly-server/src/snapshot.rs:255`) and
     that `canonical::detail_preimage` builds for each detail encode
-    (`crates/mokly-model/src/detail_encoding.rs:132`, which Serve reaches
+    (`crates/mokly-model/src/detail_encoding.rs:129`, which Serve reaches
     through `detail_encoding::family` at
     `crates/mokly-server/src/detail_encoding.rs:32`). So it changes the
     detail encodes, which took 37 to 46 ms of the first edit in the split of
