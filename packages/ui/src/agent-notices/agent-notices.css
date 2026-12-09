@@ -1,0 +1,103 @@
+/* A notice under the log on the muted surface, over the composer or in its
+   place, with the panel's inset, or without one in a host's frame. */
+.mbk-agent-notice {
+  display: grid;
+  flex: none;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--cv-border);
+  border-radius: 10px;
+  background: var(--cv-surface-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-notice[data-frame="panel"] {
+  margin: 12px 16px 0;
+}
+
+.mbk-agent-notice[data-frame="panel"]:last-child {
+  margin-bottom: 16px;
+}
+
+.mbk-agent-notice-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.mbk-agent-notice-detail {
+  margin: 0;
+  color: var(--cv-text-secondary);
+}
+
+.mbk-agent-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* A quiet line over the composer, such as the credit line and the line of
+   a skipped login: its glyph in muted ink, or in the warning ink. A line
+   with a control at its end keeps 4px above and below the control, so it
+   stays near a plain line's height. A line under another joins it as one
+   group over the composer. */
+.mbk-agent-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--cv-border);
+  color: var(--cv-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-line[data-action] {
+  padding-block: 4px;
+}
+
+.mbk-agent-line + .mbk-agent-line {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.mbk-agent-line > .mbk-agent-glyph {
+  color: var(--cv-text-muted);
+}
+
+.mbk-agent-line[data-tone="warning"] > .mbk-agent-glyph {
+  color: var(--mbk-status-changed-ink);
+}
+
+.mbk-agent-line-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* A quiet aside in the composer's place under a hairline, or above the
+   composer. After a notice, the hairline keeps the notice's gap. */
+.mbk-agent-aside {
+  flex: none;
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mbk-agent-aside[data-place="composer"] {
+  border-top: 1px solid var(--cv-border);
+}
+
+.mbk-agent-aside[data-place="above"] {
+  padding-bottom: 0;
+}
+
+.mbk-agent-notice + .mbk-agent-aside[data-place="composer"] {
+  margin-top: 12px;
+}

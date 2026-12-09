@@ -132,7 +132,7 @@ The protocol doc of each kind defines the writes that send it, its `id`, its
 `sequence` and the reads that follow it:
 
 - `build` and `build-log`: [Cloud build API](./cloud-build-api.md#live-notices).
-- `agent-branch`, `agent-session` and `agent-event`: [Agent sessions](./agent-sessions.md#notices).
+- `agent-branch`, `agent-session` and `agent-event`: [Agent sessions: notices](./agent-sessions-notices.md).
 - `connect-link`: [Connected machines](./connected-machines.md#notices).
 
 Only the writes that the doc of a kind names send its notices. The read of a

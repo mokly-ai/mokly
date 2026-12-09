@@ -38,7 +38,7 @@ session history.
 - Mokly starts the title when it stores the first message. Until the title is
   set, the session's tab says Untitled.
 - The write of the title sends an `agent-session` notice, as
-  [Notices](./agent-sessions.md#notices) says.
+  [Notices](./agent-sessions-notices.md) says.
 - A title never changes after it is set. Mokly writes a title only while the
   session has none.
 - A small model, Claude Haiku 5.5 of Anthropic with thinking off, names the
@@ -94,7 +94,7 @@ session history.
 - Every reader with member access hides and shows tabs, reviewers included.
   Decision: no role and no GitHub account, rather than the rules of a start,
   because a hidden tab changes only the reader's own view.
-- A hide or a show sends no [notice](./agent-sessions.md#notices). Decision:
+- A hide or a show sends no [notice](./agent-sessions-notices.md). Decision:
   no notice, rather than a notice to every member, because a hide or a show
   changes only the reader's own view, and each notice goes to every member of
   the project.

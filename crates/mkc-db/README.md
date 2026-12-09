@@ -40,7 +40,7 @@ Build triggers call it on build and log chunk inserts. A build update calls
 it when a field of the build view or the stored log completion flag changes.
 See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
 Agent branch, session and event triggers call it for the writes listed in
-[Agent session notices](../../docs/protocol/cloud/agent-sessions.md#notices).
+[Agent session notices](../../docs/protocol/cloud/agent-sessions-notices.md).
 A sandbox record trigger sends the `agent-branch` notice of the record's branch
 on each insert and on each update that changes its state or its setup step.
 GitHub branch and pull request triggers send an `agent-branch` notice for

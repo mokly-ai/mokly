@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The Billing pane does not take `settingsSection=pool` yet. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -156,6 +158,15 @@ An empty `settings` value shows the index; an unknown value opens the first
 available pane. `returnTo` handling and authorization follow the navigation
 protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
+
+The settings address of Billing takes the optional key `settingsSection=pool`,
+in the `?settings=billing` form and in the route form. With it, the Billing
+pane scrolls the agent pool into view and moves the focus to the pool's
+heading. Other panes ignore the key, and every address without it keeps its
+meaning. Each **Open billing** of the agents panel opens this address, as
+[Agent usage: notices](./agent-usage-notices.md#the-spent-notice) says.
+Reason: an optional key changes no address that already ships.
+
 Mobile and the durable deep-link form use routes:
 
 | Route                                     | Pane               |
