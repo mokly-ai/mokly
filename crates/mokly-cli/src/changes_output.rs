@@ -97,7 +97,7 @@ pub fn summary_with_duration(
                 .diagnostics
                 .iter()
                 .map(|diagnostic| {
-                    let safe = redactor.redact(&Message::new().input(diagnostic));
+                    let safe = redactor.redact(&Message::new().text(diagnostic));
                     let mut line = if style.mode == Mode::Plain {
                         safe
                     } else {

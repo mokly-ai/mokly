@@ -56,7 +56,7 @@ pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
             .collect(),
         _ => vec![ChangeDiagnostic {
             code: Code::BuildInvalid,
-            message: Message::new().input(error),
+            message: Message::new().text(&error.text()),
         }],
     };
     append_scripts_hint(error, &mut diagnostics);
@@ -191,7 +191,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         } => Message::new().text(&source.message),
         Error::Graph { source } => graph_detail(source),
         Error::Cancelled => Message::from(BUILD_CANCELLED),
-        _ => Message::new().input(error),
+        _ => Message::new().text(&error.text()),
     };
     if mode == Mode::Plain {
         with_scripts_hint(error, detail)
@@ -251,3 +251,7 @@ fn with_scripts_hint(error: &Error, detail: Message) -> Message {
 #[cfg(test)]
 #[path = "_tests_/scripts_hint_tests.rs"]
 mod scripts_hint_tests;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_text_tests.rs"]
+mod comparison_text_tests;

@@ -120,7 +120,7 @@ impl Engine {
                 .diagnostics
                 .iter()
                 .map(|message| ReviewDiagnostic {
-                    message: message.clone(),
+                    message: message.joined(),
                 })
                 .collect(),
         };

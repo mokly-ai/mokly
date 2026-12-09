@@ -331,12 +331,12 @@ Depends on: 6
 
 Depends on: 7
 
-- [ ] Add `text` to the error types of `mokly-static` and `mokly-compare`,
+- [x] Add `text` to the error types of `mokly-static` and `mokly-compare`,
       and make `Pairing::diagnostics` a list of `MessageText`.
-- [ ] Move `static_errors.rs`, `changes_diagnostics.rs` and
+- [x] Move `static_errors.rs`, `changes_diagnostics.rs` and
       `changes_output.rs`, and delete the identical copies of
       `static_errors::detail`.
-- [ ] Add the short-secret tests of a static error and a comparison message.
+- [x] Add the short-secret tests of a static error and a comparison message.
 
 ## Milestone 9: Sidecar host sentences and errors
 

@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_model::axes::EntryKind;
 use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::{CatalogueModel, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::move_types::{EntryPair, MovePair, Pairing};
 
@@ -143,9 +146,9 @@ impl<'a> Candidates<'a> {
             if matches.len() > 1 {
                 self.blocked_after.insert(*index);
                 self.result.diagnostics.push(ambiguous(
-                    "added",
+                    fixed!("added"),
                     &self.after.entries[*index],
-                    "removed",
+                    fixed!("removed"),
                     matches
                         .iter()
                         .map(|index| self.before.entries[*index].metadata.path.clone())
@@ -157,9 +160,9 @@ impl<'a> Candidates<'a> {
             if matches.len() > 1 {
                 self.blocked_before.insert(*index);
                 self.result.diagnostics.push(ambiguous(
-                    "removed",
+                    fixed!("removed"),
                     &self.before.entries[*index],
-                    "added",
+                    fixed!("added"),
                     matches
                         .iter()
                         .map(|index| self.after.entries[*index].metadata.path.clone())
@@ -240,12 +243,24 @@ fn slug(entry: &ModelEntry) -> String {
         .to_ascii_lowercase()
 }
 
-fn ambiguous(side: &str, entry: &ModelEntry, other: &str, mut paths: Vec<String>) -> String {
+/// The diagnostic of an entry of the `side` side, such as `added`, that
+/// matches more than one entry of the `other` side: the side words and the
+/// entry kind are fixed, and each path is input, in UTF-16 order.
+fn ambiguous(side: Fixed, entry: &ModelEntry, other: Fixed, mut paths: Vec<String>) -> MessageText {
     paths.sort_by(|left, right| compare_utf16(left, right));
-    format!(
-        "{side} {} {} matches {other} entries {}; declare movedFrom to pair it",
-        entry.content.kind().as_str(),
-        entry.metadata.path,
-        paths.join(" and ")
-    )
+    let mut text = MessageText::from(side)
+        .fixed(fixed!(" "))
+        .fixed(entry.content.kind().as_fixed())
+        .fixed(fixed!(" "))
+        .input(&entry.metadata.path)
+        .fixed(fixed!(" matches "))
+        .fixed(other)
+        .fixed(fixed!(" entries "));
+    for (index, path) in paths.iter().enumerate() {
+        if index > 0 {
+            text.push_fixed(fixed!(" and "));
+        }
+        text.push_input(path);
+    }
+    text.fixed(fixed!("; declare movedFrom to pair it"))
 }

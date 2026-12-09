@@ -2,6 +2,7 @@
 #![warn(unreachable_pub)]
 
 pub mod error;
+mod error_text;
 pub mod file_read;
 pub mod filesystem;
 pub mod location;

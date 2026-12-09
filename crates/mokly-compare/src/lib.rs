@@ -21,6 +21,7 @@ pub mod commands;
 pub mod dependencies;
 pub mod dependency_paths;
 pub mod error;
+mod error_text;
 pub mod extraction;
 pub mod extraction_snapshots;
 pub mod git_tree;
