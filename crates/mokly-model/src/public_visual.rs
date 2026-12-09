@@ -6,6 +6,10 @@ use ts_rs::TS;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
 use crate::public_records::{CatalogueStory, CatalogueVisual};
 
+/// An uninhabited marker for fields that a current record cannot hold.
+#[derive(Clone, Debug, Serialize)]
+pub enum Absent {}
+
 /// Literal screen record discriminant.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 pub enum CatalogueScreenKind {
@@ -43,6 +47,10 @@ pub struct CatalogueScreenParent {
     pub fields: CatalogueScreenFields,
     /// Content id of the family detail file.
     pub detail_id: String,
+    /// Absent on a current screen parent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "never")]
+    pub variant_of: Option<Absent>,
 }
 
 /// Current screen variant that reads its parent's detail file.
@@ -54,6 +62,10 @@ pub struct CatalogueScreenVariant {
     pub fields: CatalogueScreenFields,
     /// Parent screen path.
     pub variant_of: String,
+    /// Absent on a current screen variant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "never")]
+    pub detail_id: Option<Absent>,
 }
 
 /// Current screen parent or variant.
@@ -141,6 +153,10 @@ pub struct CatalogueComponentParent {
     pub fields: CatalogueComponentFields,
     /// Content id of the family detail file.
     pub detail_id: String,
+    /// Absent on a current component parent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "never")]
+    pub variant_of: Option<Absent>,
 }
 
 /// Current component variant that reads its parent's detail file.
@@ -152,6 +168,10 @@ pub struct CatalogueComponentVariant {
     pub fields: CatalogueComponentFields,
     /// Parent component path.
     pub variant_of: String,
+    /// Absent on a current component variant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "never")]
+    pub detail_id: Option<Absent>,
 }
 
 /// Current component parent or variant.

@@ -122,10 +122,12 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                     Some(parent) => CatalogueScreen::Variant(CatalogueScreenVariant {
                         fields,
                         variant_of: parent.clone(),
+                        detail_id: None,
                     }),
                     None => CatalogueScreen::Parent(CatalogueScreenParent {
                         fields,
                         detail_id: String::new(),
+                        variant_of: None,
                     }),
                 });
             }
@@ -149,10 +151,12 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                     Some(parent) => CatalogueComponent::Variant(CatalogueComponentVariant {
                         fields,
                         variant_of: parent.clone(),
+                        detail_id: None,
                     }),
                     None => CatalogueComponent::Parent(CatalogueComponentParent {
                         fields,
                         detail_id: String::new(),
+                        variant_of: None,
                     }),
                 });
             }

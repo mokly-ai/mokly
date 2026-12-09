@@ -25,7 +25,7 @@ export function movedComponentModel(): ShellCatalogueReadModel {
   const model = rawIndexFixture();
   const [parent, variant] = model.components;
   assert.ok(parent && "detailId" in parent);
-  assert.ok(variant && "variantOf" in variant);
+  assert.ok(variant?.variantOf !== undefined);
   const moved = (
     slug: string,
     title: string,

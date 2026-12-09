@@ -6,10 +6,7 @@ import type {
   EntryKind,
 } from "@mokly/model";
 
-import type {
-  ShellCatalogueReadModel,
-  ShellCatalogueRoutedEntry,
-} from "../src/catalogue/scoped_types.js";
+import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
 import { rawIndexFixture } from "./catalogue_reader_fixture.js";
@@ -21,6 +18,9 @@ import {
   publishedScreenVariant,
   publishedUseCase,
 } from "./published_entries_fixture.js";
+
+type CurrentTreeRecord = ShellCatalogueReadModel[
+  "screens" | "components" | "documents" | "pages" | "useCases"][number];
 
 function publishedComponentVariant(
   path: string,
@@ -37,7 +37,7 @@ export function treeRecord(
   kind: EntryKind = "page",
   title = path,
   extra: { variantOf?: string; tags?: string[] } = {},
-): ShellCatalogueRoutedEntry {
+): CurrentTreeRecord {
   const omitted = { status: "omitted" } as const;
   const { variantOf, ...metadata } = extra;
   const record =
@@ -92,7 +92,7 @@ export function folderNode(
 
 /** Supply the index tree explicitly. This helper does not derive it from paths. */
 export function treeModel(
-  entries: readonly ShellCatalogueRoutedEntry[],
+  entries: readonly CurrentTreeRecord[],
   tree: readonly CatalogueNode[],
 ): ShellCatalogueReadModel {
   return {
@@ -109,7 +109,7 @@ export function treeModel(
 }
 
 export function treeHierarchy(
-  entries: readonly ShellCatalogueRoutedEntry[],
+  entries: readonly CurrentTreeRecord[],
   tree: readonly CatalogueNode[],
 ) {
   return createCatalogue(treeModel(entries, tree)).hierarchy;

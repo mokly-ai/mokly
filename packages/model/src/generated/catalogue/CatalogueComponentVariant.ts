@@ -15,6 +15,10 @@ export type CatalogueComponentVariant = {
  */
 variantOf: string,
 /**
+ * Absent on a current component variant.
+ */
+detailId?: never,
+/**
  * Literal entry kind.
  */
 kind: CatalogueComponentKind,
