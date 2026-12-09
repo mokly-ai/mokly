@@ -130,7 +130,7 @@
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
-    (`crates/mokly-cli/src/static_build.rs:140-143`,
+    (`crates/mokly-cli/src/static_build.rs:142-145`,
     `crates/mokly-cli/src/pre_installation.rs:19-25`). So B also needs the
     checkpoint change that C gives `Writes::file`.
     Cost: covers only the stream, does not reach the view pass, and changes

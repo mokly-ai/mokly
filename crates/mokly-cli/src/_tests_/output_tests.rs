@@ -2,9 +2,10 @@
 
 use crate::codes::Code;
 use crate::errors::Failure;
-use crate::output::{Mode, Reporter, Style, bounded, select};
+use crate::fixed;
+use crate::output::{Mode, Reporter, Style, select};
 use crate::parsing::{ParseError, parse};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 
 #[test]
 fn reporter_selection_follows_the_protocol_precedence() {
@@ -41,7 +42,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     assert_eq!(
         style.error(
             Code::CliInvalid,
-            "a/b== a%2Fb%3D%3D env-secret\n\x1b",
+            Message::new().input("a/b== a%2Fb%3D%3D env-secret\n\x1b"),
             &redactor
         ),
         "[mokly/cli-invalid] [redacted] [redacted] [redacted]\\u000a\\u001b\n"
@@ -54,7 +55,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     };
     insta::assert_snapshot!(style.error(
         Code::BuildInvalid,
-        "specs/home.screen.html:2:1 unknown element",
+        Message::new().input("specs/home.screen.html:2:1 unknown element"),
         &redactor
     ));
     assert!(
@@ -83,7 +84,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     };
     assert!(
         style
-            .error(Code::CliInvalid, "bad argument", &redactor)
+            .error(Code::CliInvalid, fixed!("bad argument"), &redactor)
             .starts_with("x ")
     );
 }
@@ -98,7 +99,11 @@ fn rich_error_hints_print_in_full_when_the_terminal_is_narrow() {
     };
     assert_eq!(
         style
-            .error(Code::CliInvalid, "bad argument", &Redactor::default())
+            .error(
+                Code::CliInvalid,
+                fixed!("bad argument"),
+                &Redactor::default()
+            )
             .lines()
             .last(),
         Some("  Run `mokly --help` to see commands.")
@@ -109,19 +114,16 @@ fn rich_error_hints_print_in_full_when_the_terminal_is_narrow() {
 fn redaction_matches_mixed_case_percent_escapes_without_matching_similar_text() {
     let redactor = Redactor::collect(&[], Some("a/b=="));
     for value in ["a%2fb%3d%3d", "a%2Fb%3D%3d", "a%2fb=="] {
-        assert_eq!(redactor.safe(value), "[redacted]", "{value}");
+        assert_eq!(
+            redactor.redact(&Message::new().input(value)),
+            "[redacted]",
+            "{value}"
+        );
     }
-    assert_eq!(redactor.safe("a%2fb%3d%3e"), "a%2fb%3d%3e");
-}
-
-#[test]
-fn truncation_preserves_complete_sequences_and_unicode_columns() {
-    assert_eq!(bounded("abcdef", 4), "abc…");
-    assert_eq!(bounded("界界界", 5), "界界…");
-    assert_eq!(bounded("\x1b[31mabcdef\x1b[0m", 4), "\x1b[31mabc…\x1b[0m");
-    assert_eq!(bounded("abc\x1b[31", 80), "abc");
-    assert_eq!(bounded("abcdef", 1), "…");
-    assert_eq!(bounded("abc", 0), "abc");
+    assert_eq!(
+        redactor.redact(&Message::new().input("a%2fb%3d%3e")),
+        "a%2fb%3d%3e"
+    );
 }
 
 #[test]
@@ -134,11 +136,19 @@ fn upload_cancellation_and_transport_have_distinct_recovery_copy() {
         columns: 80,
     };
     assert_eq!(
-        plain.error(Code::UploadCancelled, "ignored provider text", &redactor),
+        plain.error(
+            Code::UploadCancelled,
+            fixed!("ignored provider text"),
+            &redactor
+        ),
         "[mokly/upload-failed] Publication was cancelled. Run mokly publish again when you are ready.\n"
     );
     assert_eq!(
-        plain.error(Code::UploadTransport, "ignored provider text", &redactor),
+        plain.error(
+            Code::UploadTransport,
+            fixed!("ignored provider text"),
+            &redactor
+        ),
         "[mokly/upload-failed] The catalogue upload did not complete. Check the endpoint and connection, then retry.\n"
     );
     let rich = Style {
@@ -146,10 +156,18 @@ fn upload_cancellation_and_transport_have_distinct_recovery_copy() {
         columns: 100,
         ..plain
     };
-    let cancellation = rich.error(Code::UploadCancelled, "ignored provider text", &redactor);
+    let cancellation = rich.error(
+        Code::UploadCancelled,
+        fixed!("ignored provider text"),
+        &redactor,
+    );
     assert_eq!(cancellation.lines().count(), 2);
     assert!(!cancellation.contains("connection"));
-    let transport = rich.error(Code::UploadTransport, "ignored provider text", &redactor);
+    let transport = rich.error(
+        Code::UploadTransport,
+        fixed!("ignored provider text"),
+        &redactor,
+    );
     assert_eq!(transport.lines().count(), 2);
     assert!(!transport.contains("cancelled"));
 }

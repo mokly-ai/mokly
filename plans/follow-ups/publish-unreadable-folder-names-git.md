@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, a new problem of the check of finding 540, outside the scope of that review.
-- **Location:** the `env::current_dir()` branch at `crates/mokly-cli/src/entry_publish.rs:84-95`, `Code::GitFailed` and `Code::PublishDirectory` in `crates/mokly-cli/src/codes.rs`, `Style::error` in `crates/mokly-cli/src/output.rs`, and the code table and the publish directory rule of `docs/protocol/mokly-terminal-errors.md:138` and `:193-198`.
+- **Location:** the `env::current_dir()` branch at `crates/mokly-cli/src/entry_publish.rs:85-95`, `Code::GitFailed` and `Code::PublishDirectory` in `crates/mokly-cli/src/codes.rs`, `Style::error` in `crates/mokly-cli/src/output.rs`, and the code table and the publish directory rule of `docs/protocol/mokly-terminal-errors.md:140` and `:195-200`.
 - **Reason:** The lines of `entry_publish.rs` are on `origin/main`, and the reviewed branch does not change that file.
 
 - **Terms:**
@@ -12,8 +12,8 @@
 - **Background:**
   - When `publish` cannot read the current folder, it prints `Code::GitFailed` with the detail `The working directory could not be read.`
   - In plain output that is `[mokly/git-failed] The working directory could not be read.`
-  - In rich output the headline is "Git information could not be read." and the hint is "Check the repository and configured base.", from `Code::GitFailed`. The code table at `docs/protocol/mokly-terminal-errors.md:138` states them.
-  - The same page gives one failure its own headline under a shared wire code. The publish build directory uses `export-invalid` with the headline "The publish build directory could not be prepared." and its own hint, at `:191-196`. The code is `Code::PublishDirectory`.
+  - In rich output the headline is "Git information could not be read." and the hint is "Check the repository and configured base.", from `Code::GitFailed`. The code table at `docs/protocol/mokly-terminal-errors.md:140` states them.
+  - The same page gives one failure its own headline under a shared wire code. The publish build directory uses `export-invalid` with the headline "The publish build directory could not be prepared." and its own hint, at `:195-200`. The code is `Code::PublishDirectory`.
   - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md` makes `connect` print the same plain line for the same failure.
 - **Problem:** In rich output, the unreadable folder shows a headline and a hint that name Git and the configured base, not the folder.
 - **Impact if no action:** A user whose folder was deleted, or whose parent folder denies the search, looks at Git first. The same happens in `connect` after the fix of the item above.
@@ -30,6 +30,5 @@
 - **Related:**
   - `plans/follow-ups/connect-unreadable-folder-gets-work-tree-error.md`: the same failure in `connect`, with the same plain line after its fix. Its option E is B here, and its option B is C here. The answer here covers both commands.
   - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: a weak link. It changes the hint of `Code::PublishDirectory`, the model of option B.
-  - `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: a weak link. Its option F changes the interface of `Style::error`, which B uses.
 - **Recommendation:** B. The headline and the hint then name the folder in both commands, at a small cost. C best protects the codebase, because one function then serves every command that reads the folder, but it also changes the output of `build` and `serve`.
 - **Action:** ask the user, because B changes the rich output of `publish` that `origin/main` ships and adds a stated headline to `docs/protocol/mokly-terminal-errors.md`, and no recorded user decision covers that change.

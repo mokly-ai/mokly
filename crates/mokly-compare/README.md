@@ -84,8 +84,8 @@ without a Windows verbatim drive or network prefix. The
 [base cache contract](../../docs/protocol/mokly-base-cache.md) owns the
 location, the byte bounds, the receipts, the leases, and eviction. The CLI
 shares one cache announcement across the namespaces that it opens. `build`
-and `publish` share it through one `OnceReporter`. The CLI uses `plain_line`
-for the exact cache announcement.
+and `publish` share it through one `OnceReporter`. The CLI writes the words
+of the cache announcement itself.
 
 `CachedBundles` implements the `BundleStore` of `mokly-sidecar` over a
 `dyn BundleCache`. `CachedBundles::new` takes that cache and the running Mokly

@@ -8,7 +8,7 @@
   removed it as outside the scope, because the cited sentences and the
   retention code are unchanged from `origin/main`.
 - **Location:**
-  - `docs/protocol/mokly-upload.md:225-226`: the section Output.
+  - `docs/protocol/mokly-upload.md:238-239`: the section Output.
   - `docs/protocol/mokly-upload.md:86-91`: the cleanup and retention
     paragraph of the section CLI.
   - `docs/protocol/mokly-upload-validation.md:37-38`.
@@ -62,7 +62,7 @@
     - `dirty_checkout_blocks_build_and_escape_paths_without_exposing_the_token`,
       at line 108: a dirty checkout prints nothing on standard output.
   - The protocol and one guide promise more:
-    - `docs/protocol/mokly-upload.md:225-226`: "Failed publication leaves the
+    - `docs/protocol/mokly-upload.md:238-239`: "Failed publication leaves the
       complete built directory in place; it is not rolled back."
     - `docs/protocol/mokly-upload-validation.md:37-38`: "Failed publication
       leaves the complete built directory in place."

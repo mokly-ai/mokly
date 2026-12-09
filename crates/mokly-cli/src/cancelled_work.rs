@@ -21,6 +21,7 @@ use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::{Child, Node, SourceTree};
 
+use crate::build::BUILD_CANCELLED;
 use crate::cancellation::Cancellation;
 use crate::cancelled_stream::CancellableStream;
 
@@ -144,7 +145,7 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
         Err(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Cancelled,
-                message: "build cancelled".into(),
+                message: BUILD_CANCELLED.as_str().to_owned(),
             },
         })
     } else {
