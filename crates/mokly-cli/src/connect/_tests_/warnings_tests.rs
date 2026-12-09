@@ -8,8 +8,9 @@ use tracing_subscriber::{Registry, layer::SubscriberExt};
 use crate::connect::lines::Output;
 use crate::output::{Mode, Style};
 use crate::redaction::Redactor;
+use crate::warnings::WarningLayer;
 
-use super::{Reporter, WarningLayer, WarningSink};
+use super::{Reporter, WarningSink};
 
 #[derive(Default)]
 struct Recorded(Mutex<Vec<String>>);
@@ -43,7 +44,7 @@ fn connect_redacts_runner_and_mokly_warnings_across_reporter_swap() {
         ))
     };
     let sink = WarningSink::new(reporter(None));
-    let subscriber = Registry::default().with(WarningLayer::new(sink.clone()));
+    let subscriber = Registry::default().with(WarningLayer::new(Arc::new(sink.clone())));
     with_default(subscriber, || {
         tracing::warn!(target: "mokly_link", "Exchange uses {code}");
         sink.replace(reporter(Some("first-link+")));

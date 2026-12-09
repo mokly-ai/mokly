@@ -16,6 +16,7 @@ use tokio::runtime::Builder;
 use crate::codes::Code;
 use crate::output::Style;
 use crate::redaction::Redactor;
+use crate::warnings::Warnings;
 
 use super::lines::Output;
 use super::run::{ConnectRun, Prepared};

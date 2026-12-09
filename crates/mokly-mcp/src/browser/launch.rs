@@ -12,28 +12,25 @@ use std::sync::Arc;
 use mokly_platform::descriptors::pass_descriptors;
 use mokly_platform::processes::{ProcessGroup, ProcessGroups, ProcessTree, Unattached};
 use tempfile::TempDir;
-use tokio::io::AsyncReadExt;
 use tokio::net::unix::pipe;
 use tokio::task::{self, JoinHandle};
 
 use super::capture::CaptureError;
 use super::cdp::Cdp;
+use super::error_output::{error_line, tail};
 use super::frames::MAX_MESSAGE;
 
 /// The descriptor that the browser reads the commands from.
 const BROWSER_READS: RawFd = 3;
 /// The descriptor that the browser writes the answers and the events to.
 const BROWSER_WRITES: RawFd = 4;
-/// The bytes of the error output of the browser that the server keeps.
-const STDERR_TAIL: usize = 2048;
 
 /// The switches of Playwright's default headless Chromium that the picture
-/// needs, after the pipe and the profile folder. `scriptEnabled=false` turns
-/// scripts off in each renderer process from its start, so a frame in another
-/// process, such as a frame from another site or a sandboxed frame, runs no
-/// script either.
-const SWITCHES: [&str; 17] = [
-    "--no-sandbox",
+/// needs, after the pipe and the profile folder, except its `--no-sandbox`.
+/// `scriptEnabled=false` turns scripts off in each renderer process from its
+/// start, so a frame in another process, such as a frame from another site or
+/// a sandboxed frame, runs no script either.
+const SWITCHES: [&str; 16] = [
     "--hide-scrollbars",
     "--mute-audio",
     "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4,scriptEnabled=false",
@@ -58,12 +55,24 @@ pub(super) struct Started {
     pub(super) run: BrowserRun,
 }
 
-/// Start `program` in its own process group with a private profile folder.
+/// Whether a browser starts in the sandbox of Chromium.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Sandbox {
+    /// The sandbox of Chromium holds each renderer process.
+    On,
+    /// The browser starts with `--no-sandbox`.
+    Off,
+}
+
+/// Start `program` in its own process group with a private profile folder,
+/// with only the variables of `environment`.
 pub(super) fn start(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
+    environment: &[(OsString, OsString)],
+    sandbox: Sandbox,
 ) -> Result<Started, CaptureError> {
-    match spawn(program, groups) {
+    match spawn(program, groups, environment, sandbox) {
         Ok(started) => Ok(started),
         Err(source) => Err(CaptureError::Start {
             program: program.to_owned(),
@@ -75,6 +84,8 @@ pub(super) fn start(
 fn spawn(
     program: &Path,
     groups: &Arc<dyn ProcessGroups>,
+    environment: &[(OsString, OsString)],
+    sandbox: Sandbox,
 ) -> Result<Started, Box<dyn StdError + Send + Sync>> {
     let profile = tempfile::Builder::new()
         .prefix("mokly-mcp-browser-")
@@ -87,7 +98,9 @@ fn spawn(
     let mut child = {
         let mut command = Command::new(program);
         command
-            .args(arguments(profile.path()))
+            .args(arguments(profile.path(), sandbox))
+            .env_clear()
+            .envs(environment.iter().map(|(name, value)| (name, value)))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
@@ -132,7 +145,7 @@ fn spawn(
     })
 }
 
-fn arguments(profile: &Path) -> Vec<OsString> {
+fn arguments(profile: &Path, sandbox: Sandbox) -> Vec<OsString> {
     let mut profile_switch = OsString::from("--user-data-dir=");
     profile_switch.push(profile);
     let mut arguments: Vec<OsString> = [
@@ -144,6 +157,9 @@ fn arguments(profile: &Path) -> Vec<OsString> {
     .map(OsString::from)
     .collect();
     arguments.push(profile_switch);
+    if sandbox == Sandbox::Off {
+        arguments.push("--no-sandbox".into());
+    }
     arguments.extend(SWITCHES.into_iter().map(OsString::from));
     arguments
 }
@@ -162,7 +178,7 @@ struct Parts {
 
 impl BrowserRun {
     /// End the browser: kill its process group, wait for the root, and then
-    /// delete the profile folder. Give the last line of its error output.
+    /// delete the profile folder. Give the error line of its error output.
     pub(super) async fn end(mut self) -> Option<String> {
         let Parts {
             tree,
@@ -174,7 +190,7 @@ impl BrowserRun {
             Some(reader) => reader.await.unwrap_or_default(),
             None => Vec::new(),
         };
-        last_line(&output)
+        error_line(&output)
     }
 }
 
@@ -210,30 +226,4 @@ fn stop(tree: ProcessTree, profile: TempDir) {
     if let Err(error) = profile.close() {
         tracing::warn!(%error, "could not delete the profile folder of the browser");
     }
-}
-
-/// Read the error output to its end, and keep its last bytes.
-async fn tail(mut stderr: pipe::Receiver) -> Vec<u8> {
-    let mut kept = Vec::new();
-    let mut chunk = [0; 4096];
-    loop {
-        match stderr.read(&mut chunk).await {
-            Ok(0) | Err(_) => return kept,
-            Ok(read) => {
-                kept.extend_from_slice(&chunk[..read]);
-                if kept.len() > STDERR_TAIL {
-                    kept.drain(..kept.len() - STDERR_TAIL);
-                }
-            }
-        }
-    }
-}
-
-/// The last line of the kept error output that holds text.
-fn last_line(output: &[u8]) -> Option<String> {
-    String::from_utf8_lossy(output)
-        .lines()
-        .map(str::trim)
-        .rfind(|line| !line.is_empty())
-        .map(str::to_owned)
 }

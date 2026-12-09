@@ -96,7 +96,7 @@ pub(super) fn main() -> ExitCode {
     }
     #[cfg(unix)]
     if let Some(Verb::Mcp(_)) = &cli.command {
-        return entry_mcp::run(terminal.as_ref());
+        return entry_mcp::run(terminal, &style, &redactor);
     }
     let environment = Environment {
         sidecars: env::var("MOKLY_SIDECARS").ok(),

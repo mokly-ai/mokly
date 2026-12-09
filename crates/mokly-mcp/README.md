@@ -21,7 +21,9 @@ not a command.
 - Read the catalogue index and the documents of serve at the origin of
   `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
 - Choose the view of an entry, and make its picture with headless Chromium
-  over a DevTools pipe.
+  over a DevTools pipe, in the sandbox of Chromium wherever that sandbox
+  starts, and with only the variables of the environment that the browser
+  needs.
 - Give each failure as a tool error with a fixed text.
 
 ## What This Crate Does
@@ -41,9 +43,12 @@ index must have the index version of this build. Unknown fields are ignored,
 because the serve of a checkout can be another Mokly release. `list_entries`
 gives one compact JSON object with the current entries sorted by path. A
 screen gives its viewports and colour schemes, and a component its colour
-schemes only. The JSON text holds at most 50,000 characters. When the entries
-do not fit, it keeps the first entries that fit, whole, and adds `omitted`,
-the number of the others, and a `hint` to give `query`.
+schemes only. While Changes is ready, an entry gives its `change`: `added`,
+`changed` or `unmodified`. A current entry with the change `removed`, which
+only an index that breaks its contract holds, gives no `change`. The JSON
+text holds at most 50,000 characters. When the entries do not fit, it keeps
+the first entries that fit, whole, and adds `omitted`, the number of the
+others, and a `hint` to give `query`.
 
 `render_entry` chooses the view, reads its document from serve, and then asks
 `BrowserCapture` for the picture. A screen takes the first view of the index
@@ -60,6 +65,26 @@ origin error, and the server still starts.
 name by name, then the app bundles on macOS. It starts the browser with a
 private profile folder, in its own process group, with the DevTools pipe on
 descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
+The browser gets only these variables of `ServerProcess::environment`, each
+when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
+`XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
+proxy variables in upper and lower case.
+
+The browser starts in the sandbox of Chromium. It has answered when it
+answers its first DevTools command, `Browser.getVersion`. When a browser in
+the sandbox stops before it answers, a browser with `--no-sandbox` starts in
+its place. When that browser answers, each later browser of the run also
+starts without the sandbox, and the server writes one `tracing` warning, "The
+picture browser runs without Chromium's sandbox: {cause}.", with the error
+line of the first browser as its cause. When it stops too, the picture fails
+with its error line, and the next picture tries the sandbox again. When
+`ServerProcess::root` is set, each browser starts with `--no-sandbox` at once,
+because Chromium refuses its sandbox as root, and the cause of the one
+warning is "the server runs as root". The error line of a browser is the last
+line of its error output that holds `:FATAL:`, or else its last line that
+holds text and does not end a stack trace. The server keeps the last 16 KiB of
+that output.
+
 Scripts are off in the document and in each of its frames: the browser switch
 `--blink-settings=…,scriptEnabled=false` turns them off in each renderer
 process from its start, and `Emulation.setScriptExecutionDisabled` stays on
@@ -83,7 +108,7 @@ use std::future::pending;
 use std::sync::Arc;
 
 use mokly_mcp::BoxFuture;
-use mokly_mcp::browser::{BrowserLookup, ChromiumCapture, SystemExecutables};
+use mokly_mcp::browser::{BrowserLookup, ChromiumCapture, ServerProcess, SystemExecutables};
 use mokly_mcp::serve::{HttpServe, ServeOrigin};
 use mokly_mcp::server::{McpServer, StdioServer};
 use mokly_mcp::tools::McpTools;
@@ -98,7 +123,13 @@ async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
         &[],
         Arc::new(SystemExecutables),
     );
-    let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups));
+    // Each browser gets only the variables that it needs. Set `root` when the
+    // effective user is root, such as from `rustix::process::geteuid()`.
+    let server = ServerProcess {
+        environment: std::env::vars_os().collect(),
+        root: false,
+    };
+    let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server);
     let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
     let server = StdioServer::new(Arc::new(tools), "0.0.0");
     // Serve until standard input ends. A future that a signal completes
@@ -137,14 +168,22 @@ paused clock of Tokio.
 The integration tests under `tests/` run the real boundaries. `HttpServe`
 reads local listeners: a redirect gives its status after one request, and
 each read limit ends the read on the paused clock of Tokio. `ChromiumCapture`
-starts a fake browser, a shell script that records its process, its profile
-folder and a child that it starts. A browser that stops early and a dropped
-picture each leave no process and no profile folder. The browser spec starts
-`mokly mcp` with Playwright's Chromium. It reads the size of each PNG against
-the example catalogue, compares the picture of a component with its frame in
-the viewer, and checks against a small test server that no script of a
-document or of its frames runs. Use the `mock` feature to mock the traits of
-the crate in the tests of another crate.
+starts a fake browser, a shell script that records each start, its process,
+its profile folder, its environment and a child that it starts. It has one
+ending for a start in the sandbox and one for a start with `--no-sandbox`:
+it fails, waits, aborts with a FATAL line and a stack trace as Chromium does,
+or answers its first DevTools command. A browser that stops early and a
+dropped picture each leave no process and no profile folder. Each browser
+gets only the variables that it needs. A browser that aborts in the sandbox
+gets a start without it for the rest of the run, with one warning that the
+`tracing` capture of `mokly-test-support` reads. A browser that also aborts
+without the sandbox gives its FATAL line, and the next picture tries the
+sandbox again. As root, each start is without the sandbox. The browser spec
+starts `mokly mcp` with Playwright's Chromium. It reads the size of each PNG
+against the example catalogue, compares the picture of a component with its
+frame in the viewer, and checks against a small test server that no script
+of a document or of its frames runs. Use the `mock` feature to mock the
+traits of the crate in the tests of another crate.
 
 ### Key Code
 
@@ -165,10 +204,15 @@ the crate in the tests of another crate.
   `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the tolerant index
   decoder.
 - [`src/browser/capture.rs`](./src/browser/capture.rs) defines
-  `BrowserCapture` and `ChromiumCapture`. [`lookup.rs`](./src/browser/lookup.rs)
-  finds the browser through `Executables`.
-  [`launch.rs`](./src/browser/launch.rs) starts it and owns its process group
-  and profile folder. [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
+  `BrowserCapture`, `ChromiumCapture` and `ServerProcess`.
+  [`lookup.rs`](./src/browser/lookup.rs) finds the browser through
+  `Executables`. [`sandbox.rs`](./src/browser/sandbox.rs) starts each browser
+  in the sandbox first, starts it again without the sandbox, and writes the
+  one warning. [`launch.rs`](./src/browser/launch.rs) starts one browser with
+  the variables of [`environment.rs`](./src/browser/environment.rs), and owns
+  its process group and profile folder.
+  [`error_output.rs`](./src/browser/error_output.rs) keeps the end of its
+  error output and finds its error line. [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
   connection, [`frames.rs`](./src/browser/frames.rs) reads its NUL-ended
   messages, and [`picture.rs`](./src/browser/picture.rs) holds the steps of a
   picture, the content box script and the frame of a component.

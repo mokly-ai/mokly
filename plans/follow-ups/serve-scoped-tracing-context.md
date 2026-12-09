@@ -132,6 +132,11 @@
   `crates/mokly-graph/src/workers.rs` used the same span-only pattern. On
   2026-11-17, the parallel comparison branch added `WorkerContext` to carry
   the dispatch too.
+- **Related:**
+  - [cli-commands-drop-tracing-warnings.md](./cli-commands-drop-tracing-warnings.md):
+    a weak link, the same function. Its option C changes the global
+    subscriber that `serve_trace::install` builds, and a test of that option
+    that captures a warning with a scoped subscriber meets the hops here.
 - **Recommendation:** D. One shared helper keeps the span and the subscriber
   together at every thread hop. It adds no public behaviour.
 - **Action:** fix after merge, apply D, because the hops are outside the

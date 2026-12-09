@@ -31,13 +31,26 @@ pub(super) struct EntryLine<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     variant_of: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    change: Option<ChangeKind>,
+    change: Option<ListedChange>,
     #[serde(skip_serializing_if = "Option::is_none")]
     viewports: Option<Vec<Viewport>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     color_schemes: Option<Vec<ColorScheme>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     steps: Option<Vec<&'a str>>,
+}
+
+/// The change of a current entry against the base. A current entry is never
+/// removed, so the list has no such value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum ListedChange {
+    /// The base has no such entry.
+    Added,
+    /// The entry differs from the base.
+    Changed,
+    /// The entry is the same as in the base.
+    Unmodified,
 }
 
 /// Read the index of serve and give the entry list as one JSON text, within
@@ -106,20 +119,34 @@ fn entries<'a>(index: &'a CatalogueReadModel, query: Option<&str>) -> Vec<EntryL
 
 /// The fields that every kind of entry has.
 fn line(entry: &CatalogueEntry, kind: EntryKind) -> EntryLine<'_> {
-    let change = match entry.changes {
-        CatalogueChanges::Ready { kind, .. } if kind != ChangeKind::Removed => Some(kind),
-        _ => None,
-    };
     EntryLine {
         path: &entry.path,
         kind,
         title: &entry.title,
         source_path: &entry.details.source_path,
         variant_of: None,
-        change,
+        change: listed_change(&entry.changes),
         viewports: None,
         color_schemes: None,
         steps: None,
+    }
+}
+
+/// The listed change of an entry: its kind while Changes is ready, and no
+/// change for `removed`, which an index that breaks its contract can give a
+/// current entry.
+fn listed_change(changes: &CatalogueChanges) -> Option<ListedChange> {
+    match changes {
+        CatalogueChanges::Ready { kind, .. } => match kind {
+            ChangeKind::Added => Some(ListedChange::Added),
+            ChangeKind::Changed => Some(ListedChange::Changed),
+            ChangeKind::Unmodified => Some(ListedChange::Unmodified),
+            ChangeKind::Removed => None,
+        },
+        CatalogueChanges::Preparing
+        | CatalogueChanges::Pending
+        | CatalogueChanges::Unavailable
+        | CatalogueChanges::Disabled => None,
     }
 }
 

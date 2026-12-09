@@ -140,6 +140,7 @@
     `crates/mokly-platform/tests/plain_group_tests.rs` wait for a reader thread
     that can block. They have the deadline of option C here, but no failure
     message. Option A of that item gives them one.
+  - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of these tests has a limit.
 - **Recommendation:** C. It makes most waits fail at once and bounds the rest,
   at the lowest cost.
 - **Action:** ask the user, because C changes the shared `testing` skill, a

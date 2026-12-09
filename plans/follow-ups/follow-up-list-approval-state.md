@@ -127,6 +127,10 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here changes its list. Neither item waits
     for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    a weak link, the same page. Its option B adds a rule to "Keeping an item
+    current" of `references/follow-up-items.md`. Neither item waits for the
+    other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

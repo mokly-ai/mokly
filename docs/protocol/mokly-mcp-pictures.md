@@ -119,10 +119,35 @@ then control it. The browser ends when the server ends. When a picture ends,
 fails or is cancelled, the server ends the browser and each process that the
 browser started.
 
-The browser runs without the sandbox of Chromium. Decision: no Chromium
-sandbox, as Playwright's default, because serve already runs the code of the
-checkout as the same user. That sandbox also fails as root and in many
-containers.
+The browser runs in the sandbox of Chromium. When a browser with the sandbox
+stops before it answers, the server starts the browser again without the
+sandbox. When that browser answers, the server starts each later browser
+without the sandbox too, for the rest of its run. When the server runs as
+root, each browser starts without the sandbox. At the first browser without
+the sandbox, the server writes one warning line to standard error:
+
+```text
+! The picture browser runs without Chromium's sandbox: {cause}.
+```
+
+`{cause}` is "the server runs as root", or else the error line of the browser
+with the sandbox. Without an error line, it is "the browser in the sandbox
+stopped before it answered".
+
+Decision: the sandbox first, because a document can load images, fonts and
+frames from other sites, and the sandbox keeps their parsers away from the
+rights of the server's user. A refusal of the picture without the sandbox was
+rejected, because the sandbox cannot start as root and on many hosts. A
+browser without the sandbox that loads only serve was not chosen, because its
+picture then differs from the member's frame. Decision: a browser that also
+stops without the sandbox turns nothing off, because its cause is not the
+sandbox.
+
+The browser gets only the variables of the server's environment that it needs:
+`HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`, `XDG_` and
+`FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the proxy
+variables. Decision: the other variables, such as a credential of the agent,
+stay out of the browser, so that content from other sites cannot read them.
 
 A picture has a limit of 120 seconds.
 
@@ -131,7 +156,11 @@ A picture has a limit of 120 seconds.
 | `MOKLY_BROWSER` is not valid         | MOKLY_BROWSER must be the absolute path of a Chromium executable.                                          |
 | No browser is found                  | No Chromium browser was found. Install Chromium or Google Chrome, or set MOKLY_BROWSER to the path of one. |
 | The picture passes its limit         | The browser did not finish the picture in 120 seconds.                                                     |
-| The browser stops early              | The browser {program} stopped before it answered: {last error line}.                                       |
+| The browser stops early              | The browser {program} stopped before it answered: {error line}.                                            |
 | The browser does not start           | The browser {program} could not start: {cause}.                                                            |
 | The browser cannot load the document | The browser could not load {url}: {cause}.                                                                 |
 | The browser cannot make the picture  | The browser could not make the picture: {message}.                                                         |
+
+`{error line}` is the last line of the browser's error output that holds
+`:FATAL:`, or else its last line that holds text and does not end a stack
+trace. Without such a line, it is "no output".

@@ -1,44 +1,19 @@
 //! `ChromiumCapture` with a fake browser: a picture that fails and a picture
 //! whose future drops each end the browser, the child that it started, and its
-//! profile folder.
+//! profile folder, and each browser gets only the variables that it needs.
 
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::env;
+use std::ffi::OsString;
 
-use mokly_mcp::browser::{
-    BrowserCapture, BrowserLookup, ChromiumCapture, Frame, Layout, PictureRequest,
-    SystemExecutables,
-};
-use mokly_model::axes::ColorScheme;
-use mokly_platform::processes::SystemProcessGroups;
-use url::Url;
+use mokly_mcp::browser::{BrowserCapture, ServerProcess};
 
-use super::fake_browser::{Ending, FakeBrowser, LAST_LINE};
-
-/// The capture of the system, with `MOKLY_BROWSER` set to the fake browser.
-fn capture(browser: &FakeBrowser) -> ChromiumCapture {
-    let lookup = BrowserLookup::new(
-        Some(browser.program().into()),
-        None,
-        &[],
-        Arc::new(SystemExecutables),
-    );
-    ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups))
-}
-
-/// A picture of a document that the fake browser never loads.
-fn request() -> PictureRequest {
-    PictureRequest {
-        url: Url::parse("http://127.0.0.1:9/page/index.html").unwrap(),
-        frame: Frame::Desktop,
-        scheme: ColorScheme::Light,
-        layout: Layout::Frame { full_page: false },
-    }
-}
+use super::fake_browser::{Ending, FakeBrowser, LAST_LINE, request, server};
 
 #[tokio::test]
 async fn a_browser_that_stops_early_gives_its_last_error_line_and_leaves_nothing() {
     let browser = FakeBrowser::write(Ending::Fails);
-    let picture = capture(&browser).capture(request()).await;
+    let picture = browser.capture(server()).capture(request()).await;
     assert_eq!(
         picture.map_err(|error| error.message()),
         Err(format!(
@@ -52,7 +27,7 @@ async fn a_browser_that_stops_early_gives_its_last_error_line_and_leaves_nothing
 #[tokio::test]
 async fn a_dropped_picture_ends_its_browser_and_leaves_nothing() {
     let browser = FakeBrowser::write(Ending::Waits);
-    let capture = capture(&browser);
+    let capture = browser.capture(server());
     // The picture runs until the browser has recorded its facts. Then the
     // select ends, and its drop ends the picture.
     let started = tokio::select! {
@@ -62,4 +37,41 @@ async fn a_dropped_picture_ends_its_browser_and_leaves_nothing() {
         started = browser.started() => started,
     };
     started.expect_gone().await;
+}
+
+#[tokio::test]
+async fn each_browser_gets_only_the_variables_of_the_server_that_it_needs() {
+    let path = env::var("PATH").unwrap();
+    let variable = |name: &str, value: &str| (OsString::from(name), OsString::from(value));
+    let browser = FakeBrowser::write(Ending::Fails);
+    let capture = browser.capture(ServerProcess {
+        environment: vec![
+            variable("PATH", &path),
+            variable("MOKLY_MCP_TEST_SECRET", "a credential of the agent"),
+            variable("HOME", "/home/agent"),
+            variable("HOMEBREW_PREFIX", "/opt/homebrew"),
+            variable("LC_ALL", "C"),
+            variable("XDG_RUNTIME_DIR", "/run/user/1000"),
+            variable("no_proxy", "localhost"),
+        ],
+        root: false,
+    });
+    capture.capture(request()).await.unwrap_err();
+    let environment = browser.environment();
+    // The names come first, so that a failure shows no value of a variable
+    // that the test did not give.
+    assert_eq!(
+        environment.keys().collect::<Vec<_>>(),
+        ["HOME", "LC_ALL", "PATH", "XDG_RUNTIME_DIR", "no_proxy"]
+    );
+    assert_eq!(
+        environment,
+        BTreeMap::from([
+            ("HOME".to_owned(), "/home/agent".to_owned()),
+            ("LC_ALL".to_owned(), "C".to_owned()),
+            ("PATH".to_owned(), path),
+            ("XDG_RUNTIME_DIR".to_owned(), "/run/user/1000".to_owned()),
+            ("no_proxy".to_owned(), "localhost".to_owned()),
+        ])
+    );
 }

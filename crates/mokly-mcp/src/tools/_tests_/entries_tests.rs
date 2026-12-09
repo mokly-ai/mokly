@@ -85,6 +85,22 @@ async fn an_index_with_fields_that_this_mokly_does_not_know_still_lists_its_entr
 }
 
 #[tokio::test]
+async fn a_current_entry_with_a_removed_change_is_listed_without_a_change() {
+    // Serve never gives a current entry the change `removed`, and the strict
+    // reader refuses one. So the test changes the fixture after that check.
+    let mut body: Value = serde_json::from_str(&fixture()).unwrap();
+    body["screens"][1]["changes"] = json!({"status": "ready", "kind": "removed", "included": true});
+    let tools = tools(index(&body.to_string()), Unimock::new(()));
+    assert_eq!(
+        text(&tools, ToolName::ListEntries, json!({"query": "empty"})).await,
+        (
+            r#"{"revision":7,"changesStatus":"ready","entries":[{"path":"shop/cart/empty","kind":"screen","title":"Empty cart","sourcePath":"specs/cart.tsx","variantOf":"shop/cart","viewports":["mobile","desktop"],"colorSchemes":["light"]}]}"#.to_owned(),
+            false
+        )
+    );
+}
+
+#[tokio::test]
 async fn each_failed_index_read_gives_its_tool_error() {
     for (body, message) in [
         (

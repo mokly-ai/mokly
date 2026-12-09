@@ -72,7 +72,11 @@ optional field. A strict read was rejected for that reason.
 The server uses the
 [MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#stdio).
 Each message is one JSON-RPC 2.0 message on one line of UTF-8 that ends with
-LF. Standard output carries only answers.
+LF. Standard output carries only answers. Standard error carries the warning
+lines of the server, each `! {message}`, such as the warning of a
+[browser without the sandbox](./mokly-mcp-pictures.md#browser). The server
+also writes each warning of Mokly's own libraries as such a line. It redacts
+each line and escapes its control characters, as `connect` does.
 
 The server knows the protocol versions `2024-11-05`, `2025-03-26`,
 `2025-06-18` and `2025-11-25`. The `initialize` answer repeats the version of

@@ -3687,6 +3687,7 @@ dependencies = [
  "async-trait",
  "mokly-model",
  "mokly-platform",
+ "mokly-test-support",
  "reqwest",
  "serde",
  "serde_json",

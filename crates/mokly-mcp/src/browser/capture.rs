@@ -1,6 +1,7 @@
 //! The picture boundary and its Chromium implementation.
 
 use std::error::Error as StdError;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,9 +14,10 @@ use crate::BoxFuture;
 use crate::cause::root_cause;
 
 use super::cdp::CdpError;
-use super::launch::{self, Started};
+use super::launch::Started;
 use super::lookup::BrowserLookup;
 use super::picture;
+use super::sandbox::Launcher;
 
 /// Makes the picture of one document of serve.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BrowserCaptureMock))]
@@ -108,7 +110,9 @@ pub enum CaptureError {
     Stopped {
         /// The browser executable.
         program: PathBuf,
-        /// The last line of the error output of the browser.
+        /// The error line of the browser: the last line of its error output
+        /// that holds `:FATAL:`, or else its last line that holds text and
+        /// does not end a stack trace.
         line: Option<String>,
     },
     /// The browser could not load the document.
@@ -155,19 +159,36 @@ impl CaptureError {
     }
 }
 
-/// Starts one headless Chromium for each picture.
+/// What the process of the server gives each browser that it starts. It
+/// derives no `Debug`, because its environment can hold a credential.
+#[derive(Clone)]
+pub struct ServerProcess {
+    /// The variables of the server's environment. Each browser gets only the
+    /// ones that it needs.
+    pub environment: Vec<(OsString, OsString)>,
+    /// Whether the effective user of the server is root. Chromium refuses its
+    /// sandbox as root, so each browser then starts without it.
+    pub root: bool,
+}
+
+/// Starts one headless Chromium for each picture, in the sandbox of Chromium
+/// while that sandbox can start.
 pub struct ChromiumCapture {
     lookup: Arc<BrowserLookup>,
-    groups: Arc<dyn ProcessGroups>,
+    launcher: Arc<Launcher>,
 }
 
 impl ChromiumCapture {
-    /// Find the browser with `lookup` at each picture, and own its processes
-    /// with `groups`.
-    pub fn new(lookup: BrowserLookup, groups: Arc<dyn ProcessGroups>) -> Self {
+    /// Find the browser with `lookup` at each picture, own its processes with
+    /// `groups`, and start it with what `server` gives it.
+    pub fn new(
+        lookup: BrowserLookup,
+        groups: Arc<dyn ProcessGroups>,
+        server: ServerProcess,
+    ) -> Self {
         Self {
             lookup: Arc::new(lookup),
-            groups,
+            launcher: Arc::new(Launcher::new(groups, server)),
         }
     }
 }
@@ -178,10 +199,10 @@ impl BrowserCapture for ChromiumCapture {
         request: PictureRequest,
     ) -> BoxFuture<'static, Result<Picture, CaptureError>> {
         let lookup = self.lookup.clone();
-        let groups = self.groups.clone();
+        let launcher = self.launcher.clone();
         Box::pin(async move {
             let program = lookup.find()?;
-            let Started { mut cdp, run } = launch::start(&program, &groups)?;
+            let Started { mut cdp, run } = launcher.start(&program).await?;
             let taken = picture::take(&mut cdp, &request).await;
             let line = run.end().await;
             match taken {

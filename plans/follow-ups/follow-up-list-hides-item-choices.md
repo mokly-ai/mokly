@@ -38,5 +38,6 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): a weak link, the same page. Its option C adds a rule for copied claims to `references/follow-up-items.md` of the `plans` skill, where C here adds a rule for open choices. Neither item waits for the other.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same fix. Its option B also makes the listing helper print the outcome of each **Action** line beside the kind, as option B here does. Both ask how the list shows pending choices, so one change of the script can serve both. Neither item waits for the other.
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): the same code. Its option B changes the likelihood points of the score of `follow-ups.sh`, and option D here changes its effort points. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same page. Its option B adds a rule to "Keeping an item current" of `references/follow-up-items.md`. Neither item waits for the other.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.

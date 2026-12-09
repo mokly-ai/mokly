@@ -1,20 +1,33 @@
-//! A `mokly mcp` process with piped standard streams, and local HTTP
-//! listeners that answer one fixed status.
+//! A `mokly mcp` process with piped standard streams, local HTTP listeners
+//! that answer one fixed status or one body, and a fake browser that cannot
+//! start in the sandbox of Chromium.
 
+use std::fs;
 use std::io::{BufRead, BufReader, Lines, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
 use serde_json::Value;
+use tempfile::TempDir;
 
 /// The `initialize` request of a client.
 pub const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"command_tests","version":"1"}}}"#;
 
 /// A `ping` request with the ID 9.
 pub const PING: &str = r#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#;
+
+/// A small catalogue index that serve can give: the fixture of the tool tests
+/// of `mokly-mcp`, which check it with the strict index reader of the model.
+pub const INDEX: &str = include_str!("../../../mokly-mcp/src/tools/_tests_/fixtures/index.json");
+
+/// The FATAL line of Chromium when its sandbox cannot start.
+pub const NO_SANDBOX: &str =
+    "[1209/070000.000000:FATAL:zygote_host_impl_linux.cc(127)] No usable sandbox!";
 
 /// The hang guard of one exit: at least three times the two seconds that the
 /// command gives a read of standard input that does not end.
@@ -27,18 +40,30 @@ pub type Answers = Lines<BufReader<ChildStdout>>;
 /// and no body, on a thread that runs until the test process ends. Give the
 /// origin of the listener.
 pub fn answering(status: u16) -> String {
+    listen(status, "")
+}
+
+/// Listen on a free port of 127.0.0.1, and answer each request with 200 and
+/// `body`, on a thread that runs until the test process ends. Give the origin
+/// of the listener.
+pub fn serving(body: &'static str) -> String {
+    listen(200, body)
+}
+
+fn listen(status: u16, body: &'static str) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            answer(&stream, status);
+            answer(&stream, status, body);
         }
     });
     origin
 }
 
-/// Read the head of one request, up to its empty line, and answer `status`.
-fn answer(stream: &TcpStream, status: u16) {
+/// Read the head of one request, up to its empty line, and answer `status`
+/// with `body`.
+fn answer(stream: &TcpStream, status: u16, body: &str) {
     let mut reader = BufReader::new(stream);
     let mut line = String::new();
     loop {
@@ -49,21 +74,32 @@ fn answer(stream: &TcpStream, status: u16) {
             Ok(_) => {}
         }
     }
-    let head =
-        format!("HTTP/1.1 {status} Status\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+    let head = format!(
+        "HTTP/1.1 {status} Status\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        body.len()
+    );
     let mut writer = stream;
     let _ = writer.write_all(head.as_bytes());
+    let _ = writer.write_all(body.as_bytes());
 }
 
-/// Start `mokly mcp` with `environment` applied to its command, and give the
-/// process with its input and its answers.
-pub fn start(environment: impl FnOnce(&mut Command)) -> (Child, ChildStdin, Answers) {
+/// The `mokly mcp` command of the crate's binary, with piped standard output
+/// and standard error.
+pub fn command() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
     command
         .arg("mcp")
-        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    command
+}
+
+/// Start `mokly mcp` with a piped standard input and with `environment`
+/// applied to its command, and give the process with its input and its
+/// answers.
+pub fn start(environment: impl FnOnce(&mut Command)) -> (Child, ChildStdin, Answers) {
+    let mut command = command();
+    command.stdin(Stdio::piped());
     environment(&mut command);
     let mut child = command.spawn().unwrap();
     let input = child.stdin.take().unwrap();
@@ -96,4 +132,41 @@ pub fn exit(mut child: Child) -> (ExitStatus, String) {
     let mut text = String::new();
     stderr.read_to_string(&mut text).unwrap();
     (status.unwrap(), text)
+}
+
+/// A fake browser in its own temporary folder. Without `--no-sandbox`, it
+/// writes [`NO_SANDBOX`] and exits 1. With it, it answers its first DevTools
+/// command and exits 1 with no error output.
+pub struct FakeBrowser {
+    folder: TempDir,
+}
+
+impl FakeBrowser {
+    /// Write the script as an executable file.
+    pub fn write() -> Self {
+        let browser = Self {
+            folder: tempfile::tempdir().unwrap(),
+        };
+        let script = format!(
+            r#"#!/bin/sh
+for argument in "$@"; do
+  if [ "$argument" = --no-sandbox ]; then
+    dd bs=1 count=1 <&3 >/dev/null 2>&1
+    printf '{{"id":1,"result":{{}}}}\000' >&4
+    exit 1
+  fi
+done
+echo '{NO_SANDBOX}' >&2
+exit 1
+"#
+        );
+        fs::write(browser.program(), script).unwrap();
+        fs::set_permissions(browser.program(), fs::Permissions::from_mode(0o755)).unwrap();
+        browser
+    }
+
+    /// The absolute path of the script, the value of `MOKLY_BROWSER`.
+    pub fn program(&self) -> PathBuf {
+        self.folder.path().join("fake-browser")
+    }
 }

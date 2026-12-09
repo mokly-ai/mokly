@@ -460,10 +460,16 @@ command takes no options of its own. Like `connect`, it builds only on Unix,
 and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
 command. The binary starts it before `options::validate`. It reads
 `MOKLY_SERVE_ORIGIN`, `MOKLY_BROWSER`, and `PATH`, composes the server with the
-system services, and exits 0 when standard input ends. On SIGTERM, SIGINT or
-SIGHUP, it ends as at the end of standard input: it stops each running call,
-so each browser ends and each profile folder goes, and then it exits 0. Its
-handlers take these signals before it reads standard input. It exits 1 with
+system services, and exits 0 when standard input ends. It gives the server its
+environment, of which each picture browser gets only the variables that it
+needs, and whether its effective user is root, as whom each picture browser
+starts without Chromium's sandbox. A `tracing` layer writes each warning and
+error with a message of the Mokly crates as one plain, redacted warning line
+on standard error, such as the warning that the picture browser runs without
+Chromium's sandbox. On SIGTERM, SIGINT or SIGHUP, it ends as at the end of
+standard input: it stops each running call, so each browser ends and each
+profile folder goes, and then it exits 0. Its handlers take these signals
+before it reads standard input. It exits 1 with
 one error line when its runtime, its signal handlers or its HTTP client cannot
 start, or when standard input or standard output fails. The
 [MCP server contract](../../docs/protocol/mokly-mcp.md) and the
@@ -813,13 +819,17 @@ changed.
   `None` when nothing is left, and `prepare_connect_environment` then removes
   the variable.
 - [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
-  builds a runtime with two worker threads, reads the three variables, composes
+  first installs the `WarningLayer` with `PlainWarnings`, which writes each
+  warning in the plain mode through the redactor to standard error. It builds
+  a runtime with two worker threads, reads the three variables, composes
   `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
-  serves standard input and output with `StdioServer`. Before the serve, it
-  takes SIGTERM, SIGINT and SIGHUP with the signal handlers of Tokio, and the
-  first of them completes the stop future of the server. After the serve, it
-  gives blocking work up to two seconds, so that a read of standard input that
-  never ends cannot hold the exit.
+  serves standard input and output with `StdioServer`. `ChromiumCapture` gets
+  a `ServerProcess` with the environment of the process and the root check of
+  `rustix::process::geteuid`. Before the serve, it takes SIGTERM, SIGINT and
+  SIGHUP with the signal handlers of Tokio, and the first of them completes
+  the stop future of the server. After the serve, it gives blocking work up to
+  two seconds, so that a read of standard input that never ends cannot hold
+  the exit.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -913,10 +923,12 @@ changed.
   which accepts exactly those arguments.
   [`mcp.rs`](./src/connect/runner/mcp.rs) defines `McpFile` and
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
-- [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines
-  `WarningLayer`, which writes each WARN and ERROR event with a message of a
-  `runner_` or `mokly_` target through the current `Reporter`. Its
-  `WarningSink` switches to the reporter with the link token after the
+- [`src/warnings.rs`](./src/warnings.rs) defines `WarningLayer`, which writes
+  each WARN and ERROR event with a message of a `runner_` or `mokly_` target
+  through a `Warnings` writer. `connect` and `mcp` install it.
+  [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines the
+  `WarningSink` of `connect`, which writes each warning through the current
+  `Reporter`, and switches to the reporter with the link token after the
   exchange.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the

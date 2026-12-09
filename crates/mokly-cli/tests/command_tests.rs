@@ -5,11 +5,13 @@ mod mcp_command;
 
 use std::fs;
 #[cfg(unix)]
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Output};
 
 use mokly_cli::version::VERSION;
+#[cfg(unix)]
+use rustix::process::geteuid;
 use serde_json::Value;
 #[cfg(unix)]
 use serde_json::json;
@@ -154,16 +156,60 @@ fn mcp_reads_serve_without_a_proxy_and_exits_one_when_standard_output_closes() {
 fn mcp_exits_one_when_standard_input_fails() {
     let directory = tempfile::TempDir::new().unwrap();
     // A read of a folder fails, so the first read of standard input fails.
-    let output = Command::new(env!("CARGO_BIN_EXE_mokly"))
-        .arg("mcp")
+    let mut child = mcp_command::command()
         .stdin(fs::File::open(directory.path()).unwrap())
-        .output()
+        .spawn()
         .unwrap();
-    let error = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(output.status.code(), Some(1), "{error}");
-    assert!(output.stdout.is_empty());
+    let mut answers = child.stdout.take().unwrap();
+    let (status, error) = mcp_command::exit(child);
+    let mut output = Vec::new();
+    answers.read_to_end(&mut output).unwrap();
+    assert_eq!(status.code(), Some(1), "{error}");
+    assert!(output.is_empty());
     assert_eq!(error.lines().count(), 1, "{error}");
     assert!(error.contains("standard input failed"), "{error}");
+}
+
+#[cfg(unix)]
+#[test]
+fn mcp_writes_a_warning_of_the_server_as_one_line_on_standard_error() {
+    let serve = mcp_command::serving(mcp_command::INDEX);
+    let browser = mcp_command::FakeBrowser::write();
+    let (child, input, answers) = mcp_command::start(|command| {
+        command
+            .env("MOKLY_SERVE_ORIGIN", &serve)
+            .env("MOKLY_BROWSER", browser.program());
+    });
+    {
+        let (mut input, mut answers) = (input, answers);
+        mcp_command::request(&mut input, &mut answers, mcp_command::INITIALIZE);
+        let rendered = mcp_command::request(
+            &mut input,
+            &mut answers,
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"render_entry","arguments":{"path":"guide/start"}}}"#,
+        );
+        let stopped = format!(
+            "The browser {} stopped before it answered: no output.",
+            browser.program().display()
+        );
+        assert_eq!(
+            rendered["result"],
+            json!({"content": [{"type": "text", "text": stopped}], "isError": true})
+        );
+    }
+    // Chromium refuses its sandbox as root, so a server that runs as root
+    // starts the browser without the sandbox at once.
+    let cause = if geteuid().is_root() {
+        "the server runs as root"
+    } else {
+        mcp_command::NO_SANDBOX
+    };
+    let (status, stderr) = mcp_command::exit(child);
+    assert_eq!(status.code(), Some(0), "{stderr}");
+    assert_eq!(
+        stderr,
+        format!("! The picture browser runs without Chromium's sandbox: {cause}.\n")
+    );
 }
 
 #[cfg(unix)]

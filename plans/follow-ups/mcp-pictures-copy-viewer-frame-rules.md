@@ -43,5 +43,6 @@
   - `plans/follow-ups/mcp-index-version-gate-copy.md`: the same class, a second copy of a rule that another package owns, for the index reads of the server. The fixes share nothing.
   - `plans/follow-ups/component-frames-keep-stale-size.md`: a weak link. It asks at which size a component frame lays out its next document for the measurement. The server copies that rule and always measures at 1280 × 800, so its answer can change a copied rule.
   - `plans/follow-ups/changes-lands-on-unseen-component-mobile-view.md`: a weak link. Its answer can change whether a component has a mobile document, which the server's copy of the view rule skips today.
+  - `plans/follow-ups/mcp-unsandboxed-browser-loads-other-sites.md`: a weak link. Options D and E here picture the viewer frame in the same browser, so its sandbox choice applies to them too.
 - **Recommendation:** E. The server then pictures what the viewer shows, so no frame rule can drift, and a route made for one frame keeps the server free of the shell's markup.
 - **Action:** decide after merge, because E adds a viewer route that no requirement covers, so it is blocked until the user chooses.

@@ -55,7 +55,12 @@ of standard output, sends `ping`, and expects exit 1 with one error line. A
 second case gives a folder as standard input, so its first read fails, and
 expects exit 1 with one error line. The third case sends SIGTERM, SIGINT and
 SIGHUP, each to its own server after a `ping` answer, with standard input
-still open, and expects exit 0. Each exit has a hang guard of 10 seconds.
+still open, and expects exit 0. The fourth case serves the index fixture of
+`mokly-mcp` from a local listener and points `MOKLY_BROWSER` at a fake
+browser that stops in Chromium's sandbox and answers without it. It expects
+the tool error of the picture, exit 0, and the warning that the browser runs
+without the sandbox as the only line on standard error. Each exit has a hang
+guard of 10 seconds.
 
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets

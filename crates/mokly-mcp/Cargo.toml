@@ -25,6 +25,7 @@ unimock = { version = "0.6.8", optional = true }
 url = { version = "2.5.8", default-features = false, features = ["std"] }
 
 [target."cfg(unix)".dev-dependencies]
+mokly-test-support = { workspace = true }
 tokio = { version = "1.53.3", features = ["test-util"] }
 unimock = "0.6.8"
 

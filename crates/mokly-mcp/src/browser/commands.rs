@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Serialize)]
 #[serde(tag = "method", content = "params")]
 pub(super) enum Command<'a> {
+    /// Ask the browser for its version: the first command, which shows that
+    /// the browser answers.
+    #[serde(rename = "Browser.getVersion")]
+    Version {},
     /// Open a page target.
     #[serde(rename = "Target.createTarget")]
     CreateTarget {

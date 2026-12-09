@@ -8,15 +8,22 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
+use mokly_cli::output::{Mode, Style, warning_line};
+use mokly_cli::redaction::Redactor;
 use mokly_cli::version::VERSION;
+use mokly_cli::warnings::{WarningLayer, Warnings};
 use mokly_mcp::BoxFuture;
-use mokly_mcp::browser::{BrowserLookup, ChromiumCapture, MACOS_BUNDLES, SystemExecutables};
+use mokly_mcp::browser::{
+    BrowserLookup, ChromiumCapture, MACOS_BUNDLES, ServerProcess, SystemExecutables,
+};
 use mokly_mcp::serve::{HttpServe, ServeOrigin};
 use mokly_mcp::server::{McpServer, StdioServer};
 use mokly_mcp::tools::McpTools;
 use mokly_platform::processes::SystemProcessGroups;
+use rustix::process::geteuid;
 use tokio::io::{BufReader, stdin, stdout};
 use tokio::signal::unix::{SignalKind, signal};
+use tracing_subscriber::{Registry, layer::SubscriberExt};
 
 use crate::terminal::Terminal;
 
@@ -25,11 +32,38 @@ use crate::terminal::Terminal;
 /// a signal.
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
+/// Writes each warning of the server as one plain, redacted warning line on
+/// standard error, which the MCP client may log.
+struct PlainWarnings {
+    terminal: Arc<dyn Terminal>,
+    style: Style,
+    redactor: Redactor,
+}
+
+impl Warnings for PlainWarnings {
+    fn warning(&self, text: &str) {
+        self.terminal
+            .stderr(&warning_line(&self.style, &self.redactor.safe(text), false));
+    }
+}
+
 /// Serve until standard input ends or a SIGTERM, SIGINT or SIGHUP comes, then
 /// stop each running call and exit 0. Exit 1 with one error line when the
 /// runtime, the signal handlers or the HTTP client cannot start, or when
-/// standard input or standard output fails.
-pub(super) fn run(terminal: &dyn Terminal) -> ExitCode {
+/// standard input or standard output fails. Each warning of the Mokly crates
+/// is one plain warning line on standard error.
+pub(super) fn run(terminal: Arc<dyn Terminal>, style: &Style, redactor: &Redactor) -> ExitCode {
+    let warnings = PlainWarnings {
+        terminal: terminal.clone(),
+        style: Style {
+            mode: Mode::Plain,
+            ..style.clone()
+        },
+        redactor: redactor.clone(),
+    };
+    let _ = tracing::subscriber::set_global_default(
+        Registry::default().with(WarningLayer::new(Arc::new(warnings))),
+    );
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -84,7 +118,9 @@ fn stop_signals() -> io::Result<BoxFuture<'static, ()>> {
 }
 
 /// Read the settings of the environment, compose the server, and serve until
-/// the input ends or `stop` completes.
+/// the input ends or `stop` completes. Each browser gets the variables of the
+/// environment that it needs, and it starts without Chromium's sandbox when
+/// the effective user is root.
 async fn serve(stop: BoxFuture<'static, ()>) -> Result<(), Box<dyn Error>> {
     let origin = ServeOrigin::from_setting(env::var_os("MOKLY_SERVE_ORIGIN").as_deref());
     let bundles: &'static [&'static str] = if cfg!(target_os = "macos") {
@@ -98,7 +134,11 @@ async fn serve(stop: BoxFuture<'static, ()>) -> Result<(), Box<dyn Error>> {
         bundles,
         Arc::new(SystemExecutables),
     );
-    let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups));
+    let server = ServerProcess {
+        environment: env::vars_os().collect(),
+        root: geteuid().is_root(),
+    };
+    let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server);
     let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
     let server: &dyn McpServer = &StdioServer::new(Arc::new(tools), VERSION);
     server

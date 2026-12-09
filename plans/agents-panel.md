@@ -2128,12 +2128,17 @@ the costs that several options share.
 - **Source:** Implementation.
 - **Category:** Docs or spec.
 - **Location:**
-  - `docs/protocol/mokly-mcp.md`, section "Build Errors".
-  - `docs/protocol/mokly-connect-agents.md`, section "Mokly MCP Server".
+  - `docs/protocol/mokly-mcp.md`: section "Build Errors", for each option; the
+    opening paragraph, for C, D, E, H and I; section "Entry List", for F and
+    J; section "Protocol", for H and I; section "Command", for I.
+  - `docs/protocol/mokly-mcp-pictures.md`: section "Answer", for F and J;
+    section "Browser", for I.
+  - `docs/protocol/mokly-connect-agents.md`, section "Mokly MCP Server", for
+    C, D, E, H and I.
   - `docs/protocol/mokly-viewer-namespace.md`, the routes under
-    `mokly-viewer/`, for A, F, G and I.
-  - `docs/protocol/mokly-format-versions.md`, a row for the new route of A, F
-    and G.
+    `mokly-viewer/`, for A, F, G, I and J.
+  - `docs/protocol/mokly-format-versions.md`, a row for the new route of A, F,
+    G and J.
   - `docs/protocol/mokly-serve-host.md`, section "JSON Reporter", and
     `docs/protocol/mokly-connect.md`, for B.
   - `docs/protocol/cloud/agent-sessions-sandbox.md`, section "The Mokly MCP
@@ -2151,8 +2156,12 @@ the costs that several options share.
   - **Shipped check:** the command of the guide "Validate a catalogue",
     `npx mokly build --strict --no-changes --out {folder}`.
 - **Background:**
-  - Decision 176 A gives the server three tools. One of them reads serve's
-    build errors, so that Claude checks its work before it ends a turn.
+  - Decision 176 A gives the server three abilities. It lists the catalogue's
+    entries, renders a screen to a picture, and reads serve's build errors,
+    so that Claude checks its work before it ends a turn. The section "The
+    Mokly MCP Server" of `docs/protocol/cloud/agent-sessions-sandbox.md`
+    records them as three tools, in the decision line that base commit
+    `8906201c2` wrote on 2026-12-04.
   - `mokly-connect-agents.md` on `origin/main` says that the server reads the
     entries, the pictures and the build errors from serve, through the serve
     origin.
@@ -2169,10 +2178,11 @@ the costs that several options share.
     accepts `--host-origin`. No published release does yet: release 0.26.0
     has no host-origin code.
   - This branch reaches `origin/main` only with the agents panel branch. So
-    the serve part of A, B, F or G is in the next release only through its
-    own earlier pull request. Without it, a checkout that pins the next
-    release runs a serve without the new output, and only F then answers that
-    this serve cannot report build errors.
+    the serve part of A, B, F, G, I or J is in the next release only through
+    its own earlier pull request. Without it, a checkout that pins the next
+    release runs a serve without the new output. Only F and J then answer
+    that this serve cannot report build errors. Under I, that serve has no MCP
+    route.
 - **Problem:** No output of serve that the server can read holds a build
   error, or tells whether serve has taken the newest edit. So the third tool
   has nothing to read, and a picture of `render_entry` gives no sign of a
@@ -2193,7 +2203,9 @@ the costs that several options share.
     the same codes from another process, which can run another Mokly
     release.
   - The two other tools never report a failed rebuild. Source: the words
-    "three tools" of decision 176 A, and the Milestone 33 brief. Its reason
+    "three tools" of the decision line of decision 176 A in
+    `agent-sessions-sandbox.md`, and the Milestone 33 brief. Cal's answer
+    names three abilities, not three tools. Its reason
     does not hold, because decision 176 A chose the purpose, "so that Claude
     checks its work", and not that one tool alone reports a failure. F drops
     it.
@@ -2607,6 +2619,36 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     input ends it with status 1, as a failed standard output does. Reason: an
     MCP client can end a slow server with a signal (the check of finding
     2204).
+- My calls of 2026-12-09, from review round 2 of Milestone 33. They replace
+  parts of the calls above, which stay as the record:
+  - The picture browser runs in Chromium's own sandbox. When a browser with
+    the sandbox stops before its first answer, the server starts it again
+    without the sandbox. When that browser answers, each later browser of
+    the run starts without the sandbox. As root, each browser starts without
+    it. The server writes one warning with the cause to standard error. A
+    browser that also fails without the sandbox turns nothing off, because
+    its cause is not the sandbox. It replaces "It runs without Chromium's
+    sandbox, as Playwright's default does". Reason: a document can load
+    images, fonts and frames from other sites, and the sandbox keeps their
+    parsers away from the rights of the server's user. Serve runs the
+    checkout's code, not content from other sites (finding 2250 and its
+    check). Not chosen: a refusal of the picture without the sandbox,
+    because the sandbox cannot start as root and on many hosts. Open: item
+    2279 asks Cal whether a browser without the sandbox blocks other sites,
+    or runs as a separate user as root, in
+    [its follow-up item](./follow-ups/mcp-unsandboxed-browser-loads-other-sites.md).
+  - The browser gets only the variables of the server's environment that it
+    needs, such as `HOME`, `PATH` and the locale, font and proxy variables,
+    so that content from other sites cannot read a credential of the agent
+    (the check of finding 2275).
+  - The error of a browser that stops before it answers names the `:FATAL:`
+    line of its error output, because Chromium ends that output with a long
+    stack trace (the probe of check 2250).
+  - `mokly mcp` writes each warning of the `mokly_` crates to standard error
+    through the warning layer of `connect`, which both commands now share,
+    because the server otherwise drops them (finding 2253). The warning of a
+    browser without the sandbox is one sentence with its cause, as each
+    warning in the list of `mokly-connect.md` is.
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -4515,7 +4557,14 @@ One sandbox for each agent branch (decision 180).
 - [ ] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
       template, on `PATH` or in `MOKLY_BROWSER`, and pin its version as the
       template pins its other tools, so that the Mokly MCP server can make
-      pictures. Milestone 33 found this on 2026-12-09.
+      pictures. Make Chromium's own sandbox start there: run the agent as a
+      user other than root, and give the browser user namespaces, because
+      a template that remounts `/` with `nosuid`, as the build template at
+      `infra/e2b/build/build-template.mjs` does, stops Chromium's setuid
+      helper. Nobody has checked user namespaces in the E2B kernel yet. The
+      assertion test of the template starts one browser with the sandbox.
+      Milestone 33 found this on 2026-12-09, and its review finding 2250
+      added the sandbox.
 
 ## Milestone 10: Sessions on the link
 
