@@ -14,7 +14,7 @@
   - `crates/mokly-compare/src/projection_workspace.rs:63-90`: the
     classification, the parent and the affected rows that
     `WorkspaceProjection::workspace` reads by path.
-  - `crates/mokly-compare/src/projection_affected.rs:38-63`: the consumer set
+  - `crates/mokly-compare/src/projection_affected.rs:39-76`: the consumer set
     and the related components of the affected index, keyed by the path of
     each link target.
   - `crates/mokly-compare/src/projection_inputs.rs:79-83`: `variant_path` of
@@ -68,18 +68,20 @@
     88-90.
   - The affected index keys its consumer set and its related components by
     the path of each link target, at
-    `crates/mokly-compare/src/projection_affected.rs:38-63`. The related
+    `crates/mokly-compare/src/projection_affected.rs:39-76`. The related
     components name every consumer of an affected use. The consumer set holds
-    only each consumer with an eligible affected use, by the one decision of
-    `view_can_compare` at `:39-44`. Each target already knows its side, from
-    its `removed` flag. The index keys its rows by the `changedComponentId` of
-    each review record, at lines 111-114. For
+    only each consumer with an eligible affected use, by the one decision at
+    `:40-57`. That decision reads the view that `Context::shown_view`, at
+    `crates/mokly-compare/src/projection_context.rs:101-117`, finds by path
+    in the classification map and the removed set. Each target already knows
+    its side, from its `removed` flag. The index keys its rows by the
+    `changedComponentId` of each review record, at lines 124-127. For
     a moved component, the comparison sets that id to the current path, at
     `crates/mokly-compare/src/affected.rs:80-84`.
   - The same merged map gives `variant_path` of an input change, at
     `crates/mokly-compare/src/projection_inputs.rs:79-83`. It also gives the
     titles of changed components and of instances, at
-    `crates/mokly-compare/src/projection_affected.rs:55-60` and
+    `crates/mokly-compare/src/projection_affected.rs:68-73` and
     `crates/mokly-compare/src/projection_inputs.rs:70-76`.
   - Static output and Serve run this projection for the historical files of
     removed screens and components, in `Output::append` at
@@ -203,7 +205,8 @@
     `can_compare`, a function that this item
     changes. Neither item waits for the other.
   - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
-    the same code. `eligible` and `view_can_compare` read `can_compare`, which
+    the same code. `eligible` and the eligibility decision at
+    `crates/mokly-compare/src/projection_affected.rs:40-57` read `can_compare`, which
     this item changes. Its option D adds the shown views of each consumer to
     the one eligibility decision that fills the consumer set, which this item
     keys by path.
@@ -214,6 +217,7 @@
     and `:79-83` into a record of carried changes. The branch that lands
     second keeps the fix of the first. Neither item waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes the change snapshot at `crates/mokly-compare/src/snapshots.rs:167-175`, beside lines 45-55 here. Neither item waits for the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): the same code. Its options B, C and D change which uses fill the related components of `crates/mokly-compare/src/projection_affected.rs:61-76`, which this item keys by side as well as by path. The branch that lands second keeps the fix of the first. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

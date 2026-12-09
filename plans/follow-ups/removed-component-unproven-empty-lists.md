@@ -198,6 +198,14 @@
     `WorkspaceProjection::workspace` at
     `crates/mokly-compare/src/projection_workspace.rs:94-106`, where B here
     changes when a file gets a workspace.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same function. That item reads the evidence that
+    `affected::collect` records for each enclosing component, as it is. Its
+    option A changes only protocol text. Its option B changes the related
+    components. Its options C and D also change the affected rows that the
+    projection takes from that evidence. Only B here changes `collect`,
+    to add a completeness field to the same evidence. Neither item waits for
+    the other.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.

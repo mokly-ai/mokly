@@ -539,17 +539,22 @@ one.
   viewer shows every view of a screen, but only the Desktop views of a
   component, so the Mobile view of a component is never eligible. A ready
   component record is eligible exactly when one of its views is eligible. Its
-  `comparison.kind` gives the rendered change of its views, so a metadata
-  edit leaves it `unmodified` while `changes.kind` reads `changed`. A
-  component record can read `comparison.kind: "changed"` with
-  `comparison.eligible: false`. A change only in a component's Mobile view, or
-  a new Dark view beside Unmodified Light views, no longer makes the
-  component's flags true on its own, in the index or in
-  `workspace.comparisonEligible` of its detail. Such a component does not make
-  its own row compare, so it alone writes no file into the comparison
-  generation. A changed component that an entry uses only in an Added view no
-  longer makes `workspace.comparisonEligible` of that entry true. If your code
-  reads `comparison.eligible` to learn whether an entry changed, read
+  `comparison.kind` gives the rendered change of its views, so it aggregates
+  the review states of all its views, including the views that an edit
+  removed, while its `changes.kind` gives the change of the entry. When the
+  only change of a component removes its Dark scheme, the record's
+  `comparison.kind` reads `changed`, while the `comparison.kind` of each view
+  that the record lists reads `unmodified`. A component record can read
+  `comparison.kind: "changed"` with `comparison.eligible: false`. A change
+  only in a component's Mobile view, or a new Dark view beside Unmodified
+  Light views, no longer makes the component's flags true on its own, in the
+  index or in `workspace.comparisonEligible` of its detail. Such a component
+  does not make its own row compare, so it alone writes no file into the
+  comparison generation. A changed component that an entry uses only in an
+  Added view, or only in another entry's view, for example with the props
+  that a screen passes to the entry, no longer makes
+  `workspace.comparisonEligible` of that entry true. If your code reads
+  `comparison.eligible` to learn whether an entry changed, read
   `changes.kind` for the change of the entry, and `changes.included` while
   `changes.status` is `ready` for its membership in Changes.
 - If the catalogue and the embedding application use different origins, serve

@@ -1,6 +1,6 @@
 # Entry Details
 
-Status: No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the [enclosing component rows item](../../plans/follow-ups/enclosing-component-rows-borrow-other-uses.md) settles which uses the list counts.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the detail files that the

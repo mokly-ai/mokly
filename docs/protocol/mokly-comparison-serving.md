@@ -81,14 +81,14 @@ build writes no generation file, because a reader opens one only for the
 before pane of a compared row or for a removed entry. Setting `comparisonUrl`
 to `null` was rejected, because readers take `null` as a build without a ready
 comparison. Decision: a row compares by either kind of flag, because the
-viewer opens a before pane from either one, and both kinds follow the views
-that the frames show under the
-[flag rule](./mokly-changes-controls.md#screen-controls). A row rule from a
-second copy of the viewer's rule of shown views was rejected, because a drift
-between the copies drops the before files of a compared row and breaks its
-before pane. The detail flag alone was rejected, because an entry omits its
-workspace until its [usage lists](./mokly-entry-details.md#usage-lists) are
-proven, while the index flags need no usage list.
+viewer opens a before pane from either one, and the
+[flag rule](./mokly-changes-controls.md#screen-controls) sets both kinds. A
+row rule from a second copy of the viewer's rule of shown views was rejected,
+because a drift between the copies drops the before files of a compared row
+and breaks its before pane. The detail flag alone was rejected, because an
+entry omits its workspace until its
+[usage lists](./mokly-entry-details.md#usage-lists) are proven, while the
+index flags need no usage list.
 
 Every other generation of `build` holds only the before files that a reader
 opens, and both viewer faces. A kept document is a before snapshot that the

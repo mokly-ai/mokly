@@ -637,6 +637,8 @@
     change the same writer and its close. The change that lands second
     adapts. Neither item waits for the other.
   - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-build-pass.md:173` under option A there moves the lines that this item cites. Neither item waits for the other.
+  - [affected-view-check-has-two-copies.md](./affected-view-check-has-two-copies.md): a weak link, the same rule. Its option A moves the two copies of `affectedViewShown`, which the calls at `packages/viewer/src/shell/workspace_views.ts:115-123` and `packages/viewer/src/shell/comparison_eligible_frames.ts:133` reach, to one shared function. The calls and the rule that this item cites stay the same. Neither item waits for the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): a weak link. The rule of an eligible Unmodified view, at lines 193-195 here, reads `relatedComponents`. Options B, C and D there limit that list to the entry's own uses. The rule also needs the usage of the view itself to hold the changed component, so neither item waits for the other.
 - **Recommendation:** C. It removes each before file that no reader opens
   and keeps both faces, as the user decided on 2026-11-28.
 - **Action:** fix after merge, apply C, because the user decided the rule

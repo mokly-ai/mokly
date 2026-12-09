@@ -43,13 +43,13 @@ aggregates the review states of all its views, not the entry's `changes.kind`,
 so a record whose `comparison.kind` is Changed can be ineligible. The detail's
 `workspace.comparisonEligible` is true when one of the views that the entry's
 frames show is eligible, or when a changed component's Affected link to one of
-those views is eligible under the Affected link rule below. The core's index
-readers reject a component's eligible Mobile view. They also reject a ready
-component record that is eligible while none of its views is eligible, that is
-ineligible while one of its views is eligible, or that is eligible with a
-`comparison.kind` other than Changed or Removed. Decision: each published flag
-is true only when a reader can select that comparison, so that the flags, the
-viewer, and the
+those views is eligible under the Affected link rule below, with the entry's
+own usage of that view as the proof. The core's index readers reject a
+component's eligible Mobile view. They also reject a ready component record
+that is eligible while none of its views is eligible, that is ineligible while
+one of its views is eligible, or that is eligible with a `comparison.kind`
+other than Changed or Removed. Decision: each published flag is true only when
+a reader can select that comparison, so that the flags, the viewer, and the
 [before side rule](./mokly-comparison-serving.md#before-side-of-a-build) give
 one answer. Flags from the aggregate kind of the entry were rejected, because
 they mark comparisons that no reader can select, such as a change only in a

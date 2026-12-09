@@ -7,7 +7,7 @@ use mokly_model::catalogue::EntryMetadata;
 use mokly_model::public_metadata::ChangeKind;
 use mokly_model::review::ReviewState;
 
-use crate::comparison_types::{ComparisonResult, EntryClassification};
+use crate::comparison_types::{ComparisonResult, DocumentComparison, EntryClassification};
 
 pub(crate) struct Context<'a> {
     pub(crate) metadata: BTreeMap<&'a str, &'a EntryMetadata>,
@@ -97,29 +97,23 @@ impl<'a> Context<'a> {
         kind == EntryKind::Component || (kind == EntryKind::Screen && !self.removed.contains(path))
     }
 
-    /// Affected links use the displayed scheme, including the viewer's Light fallback.
-    pub(crate) fn view_can_compare(
+    /// Find the view an Affected link opens, including the viewer's Light fallback.
+    pub(crate) fn shown_view(
         &self,
         path: &str,
-        kind: EntryKind,
         viewport: Viewport,
         color_scheme: ColorScheme,
-    ) -> bool {
-        if !self.can_compare(path, kind) {
-            return false;
-        }
-        self.classifications
-            .get(path)
-            .and_then(|entry| {
-                let find = |scheme| {
-                    entry.documents.iter().find(|document| {
-                        document.key.viewport == Some(viewport)
-                            && document.key.color_scheme == scheme
-                    })
-                };
-                find(color_scheme).or_else(|| find(ColorScheme::Light))
+    ) -> Option<&DocumentComparison> {
+        let entry = self.classifications.get(path)?;
+        let include_removed = self.removed.contains(path);
+        let find = |scheme| {
+            entry.documents.iter().find(|document| {
+                document.key.viewport == Some(viewport)
+                    && document.key.color_scheme == scheme
+                    && (include_removed || document.state != ReviewState::Removed)
             })
-            .is_none_or(|document| document.state != ReviewState::Added)
+        };
+        find(color_scheme).or_else(|| find(ColorScheme::Light))
     }
 
     pub(crate) fn view_kind(state: ReviewState) -> ChangeKind {

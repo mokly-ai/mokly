@@ -1,15 +1,15 @@
 //! Index affected consumers and accumulate their rows in evidence order.
-//! Each consumer is the entry whose views its evidence names, so a component
-//! variant's own detail names the changed component and can compare.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
 use mokly_model::projection_usage::{UsageAccumulator, UsageConsumer, UsageOccurrence};
 use mokly_model::public_detail::{RelatedComponent, UsageRow, VisualKind};
+use mokly_model::review::ReviewState;
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
-use crate::comparison_types::ComparisonResult;
+use crate::comparison_types::{ComparisonResult, ViewKey};
+use crate::material::mapped;
 use crate::projection_context::Context;
 use crate::projection_reference::References;
 
@@ -23,6 +23,7 @@ pub(crate) struct Affected {
 pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affected {
     let mut output = Affected::default();
     let references = References::new(result);
+    let own_uses = own_uses(result);
     let mut related_seen = BTreeSet::new();
     let mut rows_by_component = BTreeMap::<&str, UsageAccumulator<'_>>::new();
     for effect in &result.review.affected {
@@ -36,12 +37,24 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                 continue;
             };
             let consumer = target.metadata.path.as_str();
-            let comparison_eligible = context.view_can_compare(
-                consumer,
-                kind,
-                evidence.context.viewport,
-                evidence.context.color_scheme,
-            );
+            let comparison_eligible = context.can_compare(consumer, kind)
+                && context
+                    .shown_view(
+                        consumer,
+                        evidence.context.viewport,
+                        evidence.context.color_scheme,
+                    )
+                    .is_none_or(|view| match view.state {
+                        ReviewState::Added => false,
+                        ReviewState::Changed => true,
+                        ReviewState::Removed => kind == EntryKind::Component,
+                        ReviewState::Unchanged | ReviewState::IgnoredOnly => own_uses.contains(&(
+                            effect.changed_component_id.as_str(),
+                            effect.consumer.kind,
+                            consumer.to_ascii_lowercase(),
+                            view.key,
+                        )),
+                    });
             if comparison_eligible {
                 output.consumers.insert(consumer.into());
             }
@@ -113,4 +126,36 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
         .map(|(path, rows)| (path.to_owned(), rows.into_rows()))
         .collect();
     output
+}
+
+type OwnUse<'a> = (&'a str, ConsumerKind, String, ViewKey);
+
+/// Index each changed component's uses by the entry that rendered the view.
+/// Accepted pairs carry base evidence to its current owner, including transfers.
+fn own_uses(result: &ComparisonResult) -> BTreeSet<OwnUse<'_>> {
+    let paths = result.pairing.paths(
+        &result.before.catalogue().model,
+        &result.after.catalogue().model,
+    );
+    let mut uses = BTreeSet::new();
+    for effect in &result.review.affected {
+        for evidence in &effect.evidence {
+            let view = &evidence.context;
+            let mut path = match evidence.side {
+                ReviewSide::Before => mapped(&view.entry.path, &paths),
+                ReviewSide::After => view.entry.path.clone(),
+            };
+            path.make_ascii_lowercase();
+            uses.insert((
+                effect.changed_component_id.as_str(),
+                view.kind,
+                path,
+                ViewKey {
+                    viewport: Some(view.viewport),
+                    color_scheme: view.color_scheme,
+                },
+            ));
+        }
+    }
+    uses
 }
