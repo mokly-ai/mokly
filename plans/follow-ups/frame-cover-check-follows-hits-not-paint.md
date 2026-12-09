@@ -82,5 +82,6 @@
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same code and the same probe budget. Its option D keeps the cut and the hit result of each candidate in the candidate's entry. The paint test of A can join that entry.
   - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md) and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): an increase in documents that pass a box limit can change their Likelihood Rare grades.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same probe budget. The change that lands second measures the probe again.
+  - [first-click-large-page-long-task.md](./first-click-large-page-long-task.md): the cost of the same cover check. On the largest example views, `elementsFromPoint` in `covers` took 63–87 ms of a 145–320 ms long task at the first click. A change of the rule here changes that cost, so one branch can take both and measure again.
 - **Recommendation:** A. It gives back visible area to 679 elements on 99 example documents at Medium effort, with no emulation of paint order that can be wrong. B best protects the codebase against the class.
 - **Action:** ask the user, because A and B have real trade-offs: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.

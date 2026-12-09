@@ -6243,8 +6243,9 @@ which Milestone 30 draws.
         `plans/follow-ups/selection-taller-than-sheet-strip.md`, and fix the
         links to them.
         Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
-- [ ] Measure the tree on the example and with `npm run benchmark:large`.
+- [x] Measure the tree on the example and with `npm run benchmark:large`.
       Save the numbers under `.context/element-inspection/`.
+      Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
 - [x] Add UI tests, and browser specs in Serve, in a static build, and with
       `postMessageAdapter`.
       Branch: `calummoore/element-inspection-layers-tree-m19-igr2`.
@@ -6252,7 +6253,7 @@ which Milestone 30 draws.
 Evidence: `.context/element-inspection/m19/` holds the ledger `ledger.md`,
 the briefs under `prompts/`, the reports under `reports/`, the logs under
 `logs/`, the screenshots under `screens/`, and the benchmark under
-`benchmark/`.
+`benchmark/`, with its numbers in `benchmark/summary.md`.
 
 ## Milestone 20: The frame's Inspect state
 

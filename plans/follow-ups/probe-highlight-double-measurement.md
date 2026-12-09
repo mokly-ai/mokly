@@ -25,6 +25,7 @@
 - **Wider fix:** None, because this is one duplicate.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` stopped hover from measuring the page on every animation frame.
 - **Related:**
+  - `plans/follow-ups/first-click-large-page-long-task.md`: the same cost. One full measurement of a large page held a long task of 145–320 ms at the first canvas click. B here, which lets a later list reuse a kept result, can lower it.
   - `plans/follow-ups/probe-error-withholds-geometry.md`: the active measurement at `runtime.ts:83` is in the `try` block whose `catch` that item changes.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: both change how frame errors reach the host.
   - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same code. Its options edit `host_bridge_events.ts` and `inspection_layer.tsx`, the files of the failed-list path that A adds here.

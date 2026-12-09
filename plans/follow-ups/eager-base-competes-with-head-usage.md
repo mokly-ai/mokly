@@ -363,6 +363,7 @@
   `plans/follow-ups/background-base-render-pool.md` records base jobs that
   held the shared render workers while foreground renders waited.
 - **Related:**
+  - [large-benchmark-release-build-limit.md](./large-benchmark-release-build-limit.md): each arm of the rounds here runs a cold acceptance build, which the harness stops after 600 s. A cold build took 541 s on 4 CPUs.
   - [eager-base-postcss-edit-peak-variance.md](./eager-base-postcss-edit-peak-variance.md): occasional higher edit peaks after head usage. That task covers memory spread, while this item covers CPU contention during usage.
   - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
     the accepted warm readiness cost before usage. Its options can move more
