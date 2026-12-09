@@ -9,7 +9,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
 import { test } from "./browser_test.js";
-import { layersHead, layersTree } from "./layers_actions.js";
+import { expectMarkedLayer, layersHead } from "./layers_actions.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
@@ -142,9 +142,7 @@ test("an instance deep link selects its instance once the destination detail arr
   await expect(
     page.locator('[data-inspect-section="selection"]'),
   ).toContainText("View details");
-  await expect(
-    layersTree(page).getByRole("treeitem", { selected: true }),
-  ).toHaveAccessibleName(/^Action · /u);
+  await expectMarkedLayer(page, "Action · details");
   await expect(page).toHaveURL(new RegExp(`[?&]instance=${instance}(?:&|$)`));
 });
 

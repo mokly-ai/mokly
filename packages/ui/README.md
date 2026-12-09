@@ -265,13 +265,16 @@ with its name, or a slot with its name and writer), and its `marked` flag.
 Rows indent 12px for each level from an 8px root inset and draw one guide for
 each ancestor level.
 A name never wraps or ends in an ellipsis: the rows' region scrolls both ways,
-and the hover and selected fills span its scroll width. The rows form a tree
+and the hover and selected fills span its scroll width. The marked row keeps
+its selected fill under the pointer. The rows form a tree
 widget with one tab stop: Up, Down, Home, and End move between the rows, Right
 opens a row or moves into an open one, Left closes it or moves to its parent,
 and Enter does what a press does. A press on a component row or an element row
 reaches `onSelect`, a press on a slot row or on a disclosure reaches
 `onDisclosure`, and the pointer on a row reaches `onHover`. A new marked row
-takes the tab stop. After each change of the rows, and at each size change
+takes the tab stop, and while a row holds the focus, the focus too, so the
+keys act from the new marked row. A cleared selection leaves the focus and
+the tab stop on the focused row. After each change of the rows, and at each size change
 of the rows region, the tree keeps the marked row in view in the region with
 a row of room above and below it and its start in view sideways, and no
 other scroller moves. A new mark waits until the region has a box, such as
@@ -287,7 +290,13 @@ lower hairline, which a drag, Up and Down by 16px, Home and End, and a double
 click move. Its share is a fraction of the split's height, two fifths
 (`STARTING_SHARE`) by default, and each share that it reports to `onShare`
 and `onShareCommit` keeps the tree's head and three rows above it and the
-Selection head below it. The host keeps the share. Below the layout
+Selection head below it. The tree writes its share at each render, the
+host's or the starting share, as the percentage `--mbk-layers-share`, which
+the split's stylesheet reads. The separator measures its bounds at its first
+render and at each size change of the split and the head, and announces them
+as its range in whole percent, rounded inward, with its value clamped into
+the range. Home, End, and a drag stop at the same bounds. The host keeps the
+share. Below the layout
 breakpoint, in the phone's Inspect sheet, the split draws no separator and
 the tree takes up to two fifths of the sheet's body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,

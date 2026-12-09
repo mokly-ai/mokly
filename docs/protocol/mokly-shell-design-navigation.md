@@ -1,5 +1,7 @@
 # Shell Navigation Design
 
+Status: On a phone, a route change while the catalogue's drawer is closed can leave the active row out of view when the drawer opens. [The follow-up item for the hidden drawer](../../plans/follow-ups/catalogue-row-scroll-in-hidden-drawer.md) fixes it.
+
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the design of the Browse catalogue: the panel that floats over the
 canvas, and its tree.

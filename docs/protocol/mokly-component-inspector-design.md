@@ -1,5 +1,7 @@
 # Component Inspector Design
 
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
+
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the

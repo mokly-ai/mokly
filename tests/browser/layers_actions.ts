@@ -16,6 +16,19 @@ export const layersTree = (scope: Page | Locator) =>
 export const layer = (scope: Page | Locator, name: string) =>
   layersTree(scope).getByRole("treeitem", { name, exact: true });
 
+/** The marked row of the Layers tree, the selection's row. */
+export const markedLayer = (scope: Page | Locator) =>
+  layersTree(scope).getByRole("treeitem", { selected: true });
+
+/** Expect the tree to mark one row, whose whole name is `name`. */
+export async function expectMarkedLayer(
+  scope: Page | Locator,
+  name: string,
+): Promise<void> {
+  await expect(markedLayer(scope)).toHaveCount(1);
+  await expect(markedLayer(scope)).toHaveAccessibleName(name);
+}
+
 /** The head of the Layers tree, with its label and its lines. */
 export const layersHead = (scope: Page | Locator) =>
   scope.getByRole("region", { name: "Layers" }).locator(".mbk-layers-head");
@@ -68,18 +81,16 @@ export async function pressLayer(row: Locator, name: string): Promise<void> {
 export function markedRowRoom(
   scope: Page | Locator,
 ): Promise<{ above: number; below: number }> {
-  return layersTree(scope)
-    .getByRole("treeitem", { selected: true })
-    .evaluate((row) => {
-      const region = row.closest(".mbk-layers-scroll");
-      if (!region) throw new Error("the marked row has no scroll region");
-      const top = region.getBoundingClientRect().top + region.clientTop;
-      const { top: rowTop, bottom: rowBottom } = row.getBoundingClientRect();
-      return {
-        above: rowTop - top,
-        below: top + region.clientHeight - rowBottom,
-      };
-    });
+  return markedLayer(scope).evaluate((row) => {
+    const region = row.closest(".mbk-layers-scroll");
+    if (!region) throw new Error("the marked row has no scroll region");
+    const top = region.getBoundingClientRect().top + region.clientTop;
+    const { top: rowTop, bottom: rowBottom } = row.getBoundingClientRect();
+    return {
+      above: rowTop - top,
+      below: top + region.clientHeight - rowBottom,
+    };
+  });
 }
 
 /**

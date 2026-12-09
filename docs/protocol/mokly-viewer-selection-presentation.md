@@ -1,5 +1,7 @@
 # Canvas Selection Presentation
 
+Status: A Layers row's outline can stay after its row goes from under a resting pointer, and it then hides the frame's own hover outline and the outline of a host's element pick. [The follow-up item for the row outline](../../plans/follow-ups/layers-row-outline-outlives-row.md) ends it.
+
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines how the canvas draws a selected instance, a selected frame, and the
 hover outline, when the tags on a frame hide, which sizes the selection shows,

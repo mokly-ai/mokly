@@ -7,13 +7,13 @@
   option D of its check.
 - **Location:** `packages/ui/src/layers-tree/layers-rows.tsx:27-28` (the
   comment of `onHover`, which promises `undefined` when the row leaves) and
-  `:166-167` (the `onPointerEnter` and `onPointerLeave` of each row);
+  `:186-187` (the `onPointerEnter` and `onPointerLeave` of each row);
   `packages/viewer/src/shell/workspace_layers.tsx:96-98` (the viewer's
   `onHover`, which maps a row id through the current rows);
   `packages/viewer/src/shell/workspace_selection_view.tsx:99` (the state
   `row`, which keeps the last target until a leave clears it);
   `packages/viewer/src/shell/canvas_hover_reader.ts:93-99` (a held row takes
-  the place of the frame's hover); and `packages/ui/README.md:273`.
+  the place of the frame's hover); and `packages/ui/README.md:274`.
 - **Reason:** The bug needs a resting pointer and a change of the tree at the
   same moment, which normal use seldom meets.
 
@@ -24,6 +24,15 @@
   - **Layers tree:** the tree at the top of Inspect, from `@mokly/ui/layers-tree`,
     which the viewer's `WorkspaceLayers` draws from the Layers model.
 - **Background:**
+  - The rules: `docs/protocol/mokly-viewer-layers.md`, section "Pointer And
+    Keys", says that a row's outline shows what a press of the row selects.
+    `docs/protocol/mokly-viewer-selection-presentation.md`, section "Hover
+    Outline", says that the hover outline on a frame shows what a click at
+    the pointer selects, and that during a host's element pick it follows
+    the pick rules. `docs/protocol/mokly-viewer-element-host-features.md`,
+    section "Element Pick", says that during a pick, in every tab, the hover
+    outline shows the element under the pointer. The status line of each
+    page links this item.
   - The package tree reports a hover with `onPointerEnter` and
     `onPointerLeave` on each row. The workspace keeps the last target in its
     state `row` until a leave clears it.
@@ -72,7 +81,7 @@
     frame each end or move the outline, in every host, with no viewer change.
     The effect runs on a change of `rows` only, because the viewer's
     callbacks are new at each render. Update the comment of `onHover` and
-    `packages/ui/README.md:273`. Add a case to
+    `packages/ui/README.md:274`. Add a case to
     `packages/ui/tests/layers-tree-keys.test.tsx`: enter a row, update the
     rows without it, and expect `["hover", undefined]`. Add a case to
     `packages/viewer/tests/workspace_layers_hover.test.tsx`, with the
@@ -114,3 +123,9 @@
 - **Action:** fix after merge, apply D, because the bug needs a resting
   pointer and a tree change at the same moment, which normal use seldom
   meets.
+- **Done when:** a row that goes or changes under a resting pointer ends or
+  moves its outline, the frame's own hover and a pick's outline show again,
+  tests check both, and this item's part of the status lines of
+  `docs/protocol/mokly-viewer-layers.md`,
+  `docs/protocol/mokly-viewer-selection-presentation.md`, and
+  `docs/protocol/mokly-viewer-element-host-features.md` is gone.

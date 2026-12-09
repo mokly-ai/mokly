@@ -26,6 +26,10 @@
   - **Route installation:** a counter of the shell store that each new route
     raises.
 - **Background:**
+  - The rule: `docs/protocol/mokly-shell-design-navigation.md` says that
+    catalogue-link navigation opens the active section and every folder on
+    the active row's path and scrolls that row into view. The page's status
+    line links this item.
   - `useNavigationScroll` scrolls the current row into view with
     `scrollIntoView({ block: "nearest" })` when the route installation
     changes, and then stores that installation in `scrolledRoute`, so the
@@ -65,3 +69,6 @@
   of its own.
 - **Action:** fix after merge, apply A, because the bug is older than the
   branch that found it and needs the helper of the related item.
+- **Done when:** the drawer opens with the current row in view after a route
+  change made while it was closed, a test checks it, and the status line of
+  `docs/protocol/mokly-shell-design-navigation.md` is gone.

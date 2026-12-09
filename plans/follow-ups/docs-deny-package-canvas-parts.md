@@ -75,9 +75,11 @@
     `examples/basic/design-library/panels/floating-panel.css:45-46`, but the
     shipped panel body at `packages/ui/src/floating-panel/floating-panel.css:84-88`
     draws the browser's scrollbar. So the mockups do not show the product's
-    panel scrollbar. The same review made every scroll thumb of the shell a
-    control graphic that draws in the control edge colour, so a hairline
-    thumb in the mockups also breaks that rule. Option C removes the drift.
+    panel scrollbar. The same review made each scroll thumb that the shell
+    draws in its own colour a control graphic in the control edge colour,
+    and a scroller that keeps the browser's own scrollbar stays outside that
+    rule. The mockups' panel body draws its thumb in its own hairline colour,
+    so it also breaks that rule. Option C removes the drift.
   - The Canvas artboards and the design tests address the parts by their own
     classes. For example, `tests/fixtures/design/expectations.json` scopes
     link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.

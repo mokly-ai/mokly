@@ -18,6 +18,7 @@
   - **Restore:** the reducer action that puts back the selection from before a click, when that click follows a link.
   - **Served count:** `revealed`, the highest reveal count for which `WorkspaceInspect` has scrolled Selection to its top.
 - **Background:**
+  - The rule: `docs/protocol/mokly-viewer-layers-layout.md`, section "Place And Size", and `docs/protocol/mokly-component-inspector-design.md`, section "Inspect", say that a new selection scrolls the details to the Selection section. The status line of each page links this item.
   - In Inspect, a click on a frame selects an instance and raises the reveal count. `WorkspaceInspect` then scrolls its Selection section to the top, once, also when the request arrived while Inspect was hidden.
   - A ⌘, Ctrl, or middle click on a link inside an instance makes the frame send a click event and then a navigation event. The viewer then puts the old selection back with `restore`, which replaces the whole state and so lowers the count.
   - `WorkspaceInspect` scrolls only when the count is higher than the served count. The branch `calummoore/element-inspection-browse-and-inspect-62jf` added the served count, so that a request that arrives while Inspect is hidden waits until Inspect shows. Before that branch, the effect ran at each change of the count, so it lost no scroll.
@@ -46,3 +47,4 @@
   - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the restore of the link record in the listener of `useCanvasClicks`. Its option B changes when a restore happens, and this item keeps the scroll to Selection right after a restore. Neither item waits for the other.
 - **Recommendation:** B. It serves each rise once, ignores a fall, needs no reducer change, and has neither the scroll-after-every-modified-click defect of A and C nor their cost. D, the wider fix, best protects the codebase, but `WorkspaceInspect` is today the only reader of the count, so B fixes every reader, and D's change of four actions, their dispatchers, and their tests buys protection only for a reader that does not exist yet.
 - **Action:** fix after merge, apply B, because the lost scroll needs a rare order of events and the branch that found it changed no click handler.
+- **Done when:** a selection after a restore scrolls Selection into view, the unit test of `WorkspaceInspect` checks the case "the count falls, then rises", and this item's part of the status lines of `docs/protocol/mokly-viewer-layers-layout.md` and `docs/protocol/mokly-component-inspector-design.md` is gone.

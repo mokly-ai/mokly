@@ -1,6 +1,6 @@
 # Element Host Features
 
-Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the [instance pick restore item](../../plans/follow-ups/instance-pick-takes-clicks-while-restoring.md) holds the click.
+Status: While an instance pick restores after a usage update, a click in the updated frame still picks, and its other frames leave mode `pick`, until the [instance pick restore item](../../plans/follow-ups/instance-pick-takes-clicks-while-restoring.md) holds the click. A Layers row's outline that stays after its row goes from under a resting pointer hides the pick's hover outline, until [the follow-up item for the row outline](../../plans/follow-ups/layers-row-outline-outlives-row.md) ends it.
 
 This continues the [element selection contract](./mokly-viewer-element-selection.md#host-features).
 It defines the element features of a host.

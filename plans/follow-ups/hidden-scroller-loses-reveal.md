@@ -32,6 +32,11 @@
     the panel sheet, and the selection pill above it names the selection and
     opens the sheet too.
 - **Background:**
+  - The rule: `docs/protocol/mokly-viewer-layers-layout.md`, section "Place
+    And Size", and `docs/protocol/mokly-component-inspector-design.md`, section
+    "Inspect", say that the details scroll apart from the tree, so a new
+    selection scrolls them to the Selection section. The status line of each
+    page links this item.
   - Several parts of the shell scroll once for each request, and they mark
     the request as served when they scroll. A scroller that hides with
     `display: none` has no box, so a scroll then moves nothing, and the
@@ -101,3 +106,7 @@
   Selection, and the catalogue can use it next.
 - **Action:** fix after merge, apply A, because the gap is older than the
   branch that found it, and the review deferred the Medium helper.
+- **Done when:** a selection made while its scroller hides scrolls the
+  details to Selection once the scroller shows, a test checks it, and this
+  item's part of the status lines of `docs/protocol/mokly-viewer-layers-layout.md`
+  and `docs/protocol/mokly-component-inspector-design.md` is gone.

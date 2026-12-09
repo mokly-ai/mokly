@@ -2,42 +2,23 @@
  * The Layers model of the frame that Inspect lists: the frame that holds the
  * selection, else the first frame that the canvas draws. Inspect computes it
  * once, and the Layers head and the Selection section both take its
- * element-details line, so the two places never disagree. The model follows
- * the frame's newest mounted session: a mount, a replacement, a disposal, a
- * usage revision, and each change of the session's element state. A frame
- * without a session waits while it holds a page, which its mount reads, and
- * is unavailable while it holds none, such as a removed variant's frame.
+ * element-details line, so the two places never disagree. The model's
+ * sources come from `frameLayersSources`, the one rule of the model for a
+ * frame with or without a session. The hook follows the frame's newest
+ * mounted session: a mount, a replacement, a disposal, a usage revision, and
+ * each change of the session's element state.
  */
 
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 
-import type { CatalogueUsage } from "@mokly/model";
-
 import type { CanvasFramePlan } from "./canvas_frames.js";
-import { frameSessions } from "./canvas_selection_frames.js";
-import {
-  FRAME_USAGE_UNAVAILABLE,
-  type FrameElementState,
-} from "./frame_element_session.js";
-import {
-  useOptionalShellFrameRegistry,
-  type ShellFrameSession,
-} from "./frame_registry.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import {
   frameLayersSources,
   layersModel,
+  type FrameLayersSources,
   type LayersModel,
 } from "./layers_model.js";
-
-/** The sources of the model at one moment, with the session they came from. */
-interface FrameLayersSources {
-  session: ShellFrameSession | undefined;
-  usage: CatalogueUsage;
-  elements: FrameElementState;
-}
-
-const PENDING: CatalogueUsage = { status: "pending" };
-const UNAVAILABLE: CatalogueUsage = { status: "unavailable" };
 
 export function useFrameLayers(
   frame: CanvasFramePlan | undefined,
@@ -60,18 +41,7 @@ export function useFrameLayers(
   // The snapshot keeps its identity while its sources stay the same.
   const kept = useRef<FrameLayersSources>(undefined);
   const snapshot = useCallback((): FrameLayersSources => {
-    const session =
-      registry && frame
-        ? frameSessions(registry.values(), [frame]).get(frame.key)
-        : undefined;
-    const next: FrameLayersSources =
-      registry && session
-        ? { session, ...frameLayersSources(registry, session) }
-        : {
-            session,
-            usage: frame?.view ? PENDING : UNAVAILABLE,
-            elements: FRAME_USAGE_UNAVAILABLE,
-          };
+    const next = frameLayersSources(registry, frame);
     const last = kept.current;
     if (
       last !== undefined &&

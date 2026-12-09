@@ -1048,10 +1048,12 @@ focus, and the first frame takes focus once its page takes input.
 
 `layers_model.ts` builds the model of one frame's
 [Layers tree](../../../../docs/protocol/mokly-viewer-layers.md) from the frame's
-usage and its element state, which `frameLayersSources` reads from a registry
-session. While the frame's page loads, its usage waits until the mount adopts
-it. The model gives the head's usage line and element-details line as
-states, not copy; the element-details line and the checked map come from
+usage and its element state, which `frameLayersSources` reads for a canvas
+frame: from its newest session, else pending usage while the frame's plan
+holds a page and unavailable usage while it holds none. While the frame's
+page loads, its usage waits until the mount adopts it. The model gives the
+head's usage line and element-details line as the records of
+`@mokly/ui/layers-tree`, states and not copy; the element-details line and the checked map come from
 `frame_element_details.ts`. While the usage is ready, its tree holds the
 element, component, and slot rows of a frame with element details, which
 `layers_element_links.ts` links, or the component rows alone, which

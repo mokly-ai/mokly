@@ -16,6 +16,7 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 
 import { LayersHead } from "./layers-head.js";
 import {
+  STARTING_SHARE,
   usageListsRows,
   type LayersSeparator,
   type LayersTreeHead,
@@ -40,8 +41,8 @@ export {
 } from "./layers-records.js";
 export type { LayersRowActions } from "./layers-rows.js";
 
-/** The share that the split's stylesheet reads, as a CSS property. */
-type ShareStyle = CSSProperties & Record<"--mbk-layers-share", number>;
+/** The share that the split's stylesheet reads, as a CSS percentage. */
+type ShareStyle = CSSProperties & Record<"--mbk-layers-share", string>;
 
 export function LayersTree({
   frame,
@@ -80,10 +81,11 @@ export function LayersTree({
   const tree = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const shown = usageListsRows(head.usage) ? rows : [];
-  const style: ShareStyle | undefined =
-    separator?.share === undefined
-      ? undefined
-      : { "--mbk-layers-share": separator.share };
+  // The tree always writes its share, the host's or the starting share, so
+  // the stylesheet holds no copy of the starting share.
+  const style: ShareStyle = {
+    "--mbk-layers-share": `${(separator?.share ?? STARTING_SHARE) * 100}%`,
+  };
   return (
     <section
       aria-label="Layers"

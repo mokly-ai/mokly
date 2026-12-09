@@ -1,19 +1,26 @@
 # Inspect's split draws outside its bounds
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-09, from review round 1 of pull request #797, the branch
   `calummoore/element-inspection-layers-tree-m19-igr2`: finding 4 and its
-  repeat 202, with the check of each.
+  repeat 202, with the check of each. Updated on 2026-12-09 from review
+  round 2 of the same pull request: the drawn share of finding 303 (option
+  B), and the copied bound values of finding 304 (option D of its check).
 - **Location:** `packages/ui/src/layers-tree/layers-tree.css:268-270` (the
-  wide cap `max-height: calc(var(--mbk-layers-share, 0.4) * 100%)`) and
-  `:284-287` (the sheet's cap of 40%), `packages/ui/src/layers-tree/layers-separator.tsx:38-68`
-  (`measure` and `moved`, the bounds of a move), `:13-24` (the bound
-  values), and `:118-126` (the separator's value);
-  `packages/ui/src/layers-tree/layers-tree.tsx:86` (where the tree writes
-  `--mbk-layers-share`); `packages/ui/src/layers-tree/layers-head.tsx:69-73` (the
+  wide cap `max-height: var(--mbk-layers-share, none)`) and `:284-287` (the
+  sheet's cap of 40%); `packages/ui/src/layers-tree/layers-separator.tsx`:
+  the bound values `ROW_HEIGHT`, `TREE_END`, and `DETAILS_HEAD` (lines
+  19-26), `measure` (the bounds), `useSplitBounds` (the measured bounds state,
+  with its `ResizeObserver`), `percents` (the range and the value), and
+  `moved` (a move inside the bounds);
+  `packages/ui/src/layers-tree/layers-tree.tsx:86-88` (where the tree writes
+  `--mbk-layers-share` at each render, a percentage of the host's share or
+  `STARTING_SHARE`); `packages/ui/src/layers-tree/layers-head.tsx:69-73` (the
   element-details line, which makes the head taller),
-  `packages/viewer/src/shell/store_inspect_split.ts:28-34` (the kept share),
+  `packages/viewer/src/shell/store_inspect_split.ts:28-34` (`storedInspectShare`,
+  which parses a stored share) and `:57-63` (`setInspectShare`, which sets the
+  kept share),
   and `packages/viewer/src/standalone/preferences.ts:44` (the read of the
   stored share).
 - **Reason:** The bug needs a kept share and a change of the split's height,
@@ -49,7 +56,19 @@
     in the host.
   - The stylesheet then draws the tree up to the share of the split's height
     with no bound. A double click restores the starting share without the
-    bounds (`layers-separator.tsx:130-136`).
+    bounds.
+  - Review round 2 of pull request #797 gave the separator one measured
+    bounds state on 2026-12-09: `useSplitBounds` measures the bounds at the
+    first render and at each size change of the split and the head. The
+    separator's range, Home, and End read it, the bounds round inward to whole
+    percent, and the value is the share bounded into the range. The drawn
+    tree does not read it yet.
+  - The bound values copy the stylesheet: `TREE_END = 9` is the rows
+    region's 8px bottom padding and the tree's 1px hairline of
+    `layers-tree.css`, `DETAILS_HEAD = 32` is the Selection section's 14px
+    padding and 18px head of `packages/ui/src/inspect-panel/inspect-panel.css`,
+    and `ROW_HEIGHT = 24` is a row's height. A change of the stylesheet alone
+    moves the drawn parts and leaves the bounds behind.
   - The catalogue's width, which the layout page names as the split's model,
     keeps its bound at each width (`useNavigationBounds` at
     `packages/viewer/src/shell/nav_resize.ts:92-113`, and
@@ -78,22 +97,37 @@
   bounds after each change of the split's height or the head's height, for
   every share that it draws: kept, starting, or restored?
 - **Options:**
-  - **A.** Bound the drawn tree in the package. Observe the split's height
-    and the head's height with a `ResizeObserver`, and draw the cap between
-    the bounds of that moment, with the upper bound winning where they cross.
-    Bound every share that the tree draws: the kept share, the starting share,
-    and the share of a double click. Write the bounded cap into a custom
-    property that only the wide rule at `layers-tree.css:268-270` reads, as
-    `--mbk-layers-share` is today, not an inline `max-height`, which would
-    beat the sheet's media rule at `:284-287`, so that the sheet keeps its
-    cap of 40% with no bounds, and keep the browser case "the phone's
-    Inspect sheet draws no separator, and its tree takes up to two fifths of
-    the sheet's body at each height, also with a share kept from a wide
-    window" of `tests/browser/layers_tree.spec.ts` passing. Take the
-    separator's value from the bounded share. Keep the host's share as the reader set it. Add a package test
-    with a split and a head that change their heights, with the
-    `ResizeObserver` stub of `packages/ui/tests/layers-tree-keys.test.tsx`.
-    Effort: Small.
+  - **A.** Bound the drawn tree in the package with the measured bounds
+    state that the separator already keeps. `useSplitBounds` is private to
+    `layers-separator.tsx`, and `LayersSeparatorHandle` calls it, so move it
+    into `LayersTree`, or pass its state up, so that the range, the value,
+    and the drawn tree read one measure. It already observes the split and
+    the head, and the separator's value already takes the bounded share.
+    Bound every share that the tree draws: the kept share, the starting
+    share, and the share of a double click. Write the bounded cap into the
+    custom property that only the wide rule at `layers-tree.css:268-270`
+    reads, `--mbk-layers-share`, not an inline `max-height`, which would beat
+    the sheet's media rule at `:284-287`, so that the sheet keeps its cap of
+    40% with no bounds, and keep the browser case "the phone's Inspect sheet
+    draws no separator, and its tree takes up to two fifths of the sheet's
+    body at each height, also with a share kept from a wide window" of
+    `tests/browser/layers_tree.spec.ts` passing. Keep the host's share as the
+    reader set it. Read the bound values from the drawn parts at the moment
+    of the measure, as `measure` already reads the head: a row's height and
+    the rows region's end for the lower bound, and the Selection head for the
+    upper bound, so that `TREE_END` and `DETAILS_HEAD` go. They copy
+    `layers-tree.css:16` (the hairline), `:57` (the 8px padding), and `:79`
+    (the 24px row), and `packages/ui/src/inspect-panel/inspect-panel.css:14`
+    (the 14px padding) and `:28` (the 18px head). State the rule for a value
+    that a script and a stylesheet share in section "Development" of
+    `packages/ui/README.md`. Add a package test with a split and a head that
+    change their heights, with the `resize` and `renderSplit` helpers of
+    `packages/ui/tests/layers-separator.test.tsx` and its case "a split or a
+    head that changes its height measures the range again, which the value,
+    Home, and End follow". Cost: the Selection head that the upper bound
+    reads is a child that the host renders in `InspectSplit`, a tree with
+    no rows has no row to measure, and the package tests stub more drawn
+    sizes. Effort: Medium.
   - **B.** Let the package report its bounds as shares at each size change
     through a new callback, and let the host limit its kept share, as
     `setNavigationMaximum` limits the catalogue's width. It adds a public
@@ -102,11 +136,16 @@
   - **C.** Draw both bounds in the stylesheet: `min-height: 32px` on
     `.mbk-inspect-details`, so that the flex layout shrinks the tree first,
     and the wide cap
-    `max(var(--mbk-layers-floor, 0px), calc(var(--mbk-layers-share, 0.4) * 100%))`,
+    `max(var(--mbk-layers-floor, 0px), var(--mbk-layers-share))`, with the
+    share that the tree writes at each render,
     where the package writes the floor from a measure of the head at each
     change. Cost: the bound values live in the stylesheet and in
-    `measure()`, the separator's value keeps the unbounded share, and the
-    test must be a browser case, because happy-dom computes no layout.
+    `measure()`, the test must be a browser case, because happy-dom computes
+    no layout, and the formula fails the test "the design palettes declare
+    every token that a @mokly/ui stylesheet reads" of
+    `tests/design_appearance.test.ts:252-284`: its `var(--mbk-layers-share)`
+    has no fallback, and `--mbk-layers-floor` is no listed component
+    parameter, so both need an entry with a neutral fallback.
     Effort: Small.
 - **Left out:**
   - A bound when the standalone shell reads the stored share, because it
@@ -124,6 +163,15 @@
 - **Previous examples:** None found. The catalogue's width keeps its bound at
   each width.
 - **Related:**
+  - `plans/follow-ups/hidden-scroller-loses-reveal.md` and
+    `plans/follow-ups/inspect-reveal-skipped-after-restore.md`: a weak link.
+    They share the status line of `docs/protocol/mokly-viewer-layers-layout.md`,
+    and each Done when removes its own part.
+  - `plans/follow-ups/separator-misses-splitter-pattern.md`: the same
+    separator's value and its `aria-controls`. Neither item waits for the
+    other.
+  - `plans/follow-ups/starting-values-in-script-and-css.md`: the same class of
+    copied values in other package parts. Neither item waits for the other.
   - `plans/follow-ups/mockups-inspect-split-own-markup.md`: the mockups' own
     copy of this split, with the same cap and the sheet's 40%. Its option A
     makes the mockups render `InspectSplit`, which then takes the bounds of A
@@ -134,8 +182,14 @@
   - `plans/follow-ups/right-panel-tabs-share-one-scroller.md`: the same split
     and tab body. Its option B gives each tab body its own scroller, which
     keeps the split's height. Neither item waits for the other.
-- **Recommendation:** A. It keeps one bound rule in the package, where the
+- **Recommendation:** A. It keeps one bound rule in the package, with the
+  state that the separator already measures, where the
   implementor's call of 2026-12-09 above puts it, bounds the starting share that B
   leaves open, and its test runs in milliseconds.
 - **Action:** fix after merge, apply A, because a rare product bug that is not
   High waits for a branch after the merge.
+- **Done when:** the drawn split stays inside the separator's bounds after
+  each change of the split's height or the head's height, for the kept, the
+  starting, and the restored share; a test checks it; the bound values come
+  from the drawn parts; and this item's part of the status line of
+  `docs/protocol/mokly-viewer-layers-layout.md` is gone.

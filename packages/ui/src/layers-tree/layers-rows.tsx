@@ -78,8 +78,11 @@ function press(row: LayersTreeRow, actions: LayersRowActions): void {
 /**
  * The tree widget in its rows region. The row that holds the tab stop is
  * the row that the reader last moved to, else the selection's row, else the
- * first row. A new selection takes the tab stop. The rule of
- * `layers-keep.ts` keeps the selection's row in view in the region.
+ * first row. A new selection takes the tab stop, and while a row holds the
+ * focus, the focus too, so the keys act from the row that holds both. A
+ * cleared selection leaves the focus and the tab stop on the focused row.
+ * The rule of `layers-keep.ts` keeps the selection's row in view in the
+ * region.
  */
 export function LayersRowsTree({
   actions: host,
@@ -117,6 +120,23 @@ export function LayersRowsTree({
   const focusMove = useRef(false);
 
   const rowAt = (index: number) => list.current?.children.item(index);
+  // The marked row of the last commit, so a change of it moves the focus.
+  const lastMark = useRef(markedId);
+  useLayoutEffect(() => {
+    if (lastMark.current === markedId) return;
+    lastMark.current = markedId;
+    const items = list.current;
+    const focused = items?.ownerDocument.activeElement;
+    if (!items || !focused || focused.parentElement !== items) return;
+    const item = rowAt(marked);
+    if (item instanceof HTMLElement) {
+      // The keep rule scrolls the new marked row into view.
+      if (item !== focused) item.focus({ preventScroll: true });
+      return;
+    }
+    const row = rows[[...items.children].indexOf(focused)];
+    if (row) setMoved({ id: row.id, marked: undefined });
+  });
   useLayoutEffect(() => {
     const region = regionRef.current;
     const item = rowAt(active);

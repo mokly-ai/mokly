@@ -2761,7 +2761,7 @@ each heading that another file links, with a pointer to the new page.
   "Compact Layout" of `docs/protocol/mokly-viewer-selection-canvas.md`.
 - `docs/protocol/mokly-viewer-layers-layout.md` took the sections "Place And
   Size" and "Indent And Width" of `docs/protocol/mokly-viewer-layers.md`,
-  which keeps both headings with a pointer.
+  which keeps the heading "Place And Size" with a pointer to both.
 - `docs/protocol/mokly-viewer-instance-copies.md` took the section "Instance
   Copies" of `docs/protocol/mokly-viewer-selection-canvas.md`, which keeps the
   heading with a pointer.
@@ -4295,6 +4295,9 @@ reports of the implementors are in `.context/element-inspection/m19/`.
   and 1.83:1 in Dark. The orchestrator made this call in review round 1 of
   pull request #797, finding 201. `plans/follow-ups/scroll-thumb-theme-role.md`
   holds the wider fix, a theme role for scroll thumbs.
+  Note of 2026-12-09: the orchestrator's call on finding 502 of review round
+  2 narrowed the control rule to the thumbs that the shell colours. See the
+  round 2 calls below.
 
 The implementors of the milestone made these calls on the same day. The
 orchestrator accepted each one.
@@ -4311,6 +4314,9 @@ orchestrator accepted each one.
     the marked row, else the first row. A new selection takes the tab stop
     back. Reason: Tab into the tree then lands on the selection. Rejected:
     always the first row.
+    Note of 2026-12-09: the orchestrator's call on finding 301 of review
+    round 2, below, adds that a new selection's row also takes the focus
+    while a row holds it.
   - A new marked row scrolls into view inside the rows' region only, with one
     24px row of room above and below. Sideways, when the row's start is out
     of view, or less than 48px of it shows, the region puts the row's start
@@ -4376,6 +4382,8 @@ orchestrator accepted each one.
     percent, such as `40 percent`, and its title is the catalogue
     separator's `Drag to resize. Use arrow keys for precise control.`
     Rejected: values in pixels.
+    Note of 2026-12-09: the orchestrator's call on finding 303 of review
+    round 2, below, replaced the range of 0 to 100 with the measured bounds.
   - The separator's focus draws the accent grip with its halo and a 2px
     accent line along the hairline, and a 2px `Highlight` outline in forced
     colours. Reason: the catalogue's separator draws an accent line along its
@@ -4539,6 +4547,115 @@ orchestrator accepted each one.
   - The library inventory row and the data item of the Layers tree moved to
     `docs/protocol/mokly-design-component-library.md`, because the part now
     renders a package component, as every part of that page does.
+
+The orchestrator of the Milestone 19 workspace made these calls on
+2026-12-09, in review round 2 of pull request #797. Each settles an edge case
+inside a recorded decision or call, under the process of 2026-12-05.
+
+- Finding 301, D: while a row of the Layers tree holds the focus, a new
+  selection's row takes the focus too, without a scroll of its own, because
+  the keep rule scrolls it into view. A selection without a row, such as a
+  cleared selection or a frame, leaves the focus on its row, and that row
+  keeps the tab stop. The keys act on the tab stop, which is then always the
+  focused row. Reason: the focus, the tab stop, the keys, and the keep rule's
+  scroll stay on one row, so Enter never presses another row after an Escape
+  that steps up or a canvas click. Rejected: keys that read the focused row
+  while the tab stop moves away, under which Tab can stop inside the tree and
+  the keep rule can scroll the focused row out of view; a focus that goes to
+  the first row on a clear; a focused row that keeps the tab stop while the
+  tree holds the focus; and `aria-activedescendant` on the tree. The section
+  "Pointer And Keys" of `docs/protocol/mokly-viewer-layers.md` states it.
+  `plans/follow-ups/widgets-key-from-stored-tab-stop.md` holds the wider fix,
+  one roving tab stop for the package's widgets with one tab stop.
+- Finding 302, A: the selected fill wins under the pointer. The hover rule of
+  the Layers rows leaves out the marked row. Reason: a row that the reader
+  just pressed must read as selected, as the catalogue tree's active row and
+  the tag chip do. Rejected: a mixed fill of both states, which needs a new
+  colour, a contrast check, and a mockup state. The section "Indent And
+  Width" of `docs/protocol/mokly-viewer-layers-layout.md` states it.
+  `plans/follow-ups/hover-fill-covers-selected-state.md` holds the wider fix,
+  one shared hover rule that skips a selected, pressed, or current element.
+- Finding 303, C: the separator's range is its measured bounds. The package
+  measures them at the first render and at each size change of the split and
+  the head, with a `ResizeObserver`. The range, Home, and End read that one
+  state. The bounds round inward to whole percent, and the value is the share
+  bounded into the range, so it stays inside it. Before the split has a box,
+  the range is 0 to 100, and a move measures the bounds at once. Reason: a
+  screen reader then hears a range that the keys reach. Rounding the value and
+  the bounds apart let the value leave the range: a calculation over split
+  heights from 300 to 1600px found 413 such cases after Home and 62 after End.
+  Rejected: the fixed range of 0 to 100; a measured range with the value
+  rounded apart; a value in pixels; and a place between the bounds as the
+  value. The section "Place And Size" of
+  `docs/protocol/mokly-viewer-layers-layout.md` states it. The rest, a bound
+  on the drawn share, joins
+  `plans/follow-ups/inspect-split-draws-outside-its-bounds.md`.
+- Finding 304 (and its repeat 405): the tree writes its share at each render,
+  as a percentage in `--mbk-layers-share`, from the host's share or else
+  `STARTING_SHARE`, and the wide rule reads `var(--mbk-layers-share, none)`.
+  Reason: the starting share then has one declaration, and the neutral
+  fallback `none` repeats no script value, so the test "the design palettes
+  declare every token that a @mokly/ui stylesheet reads" of
+  `tests/design_appearance.test.ts` keeps its rule. Rejected: a fraction with
+  a fallback of 1, which keeps a unitless formula; a wide rule with no
+  fallback, which fails that test; a test that compares the two copies; the
+  stylesheet as the source of the share, which the separator cannot read at
+  its first render; and a change of the test's rule. The copied bound values
+  `TREE_END` and `DETAILS_HEAD` join
+  `plans/follow-ups/inspect-split-draws-outside-its-bounds.md`, and the same
+  copy in other package parts is
+  `plans/follow-ups/starting-values-in-script-and-css.md`.
+- Finding 305 (and its repeat 402), C: the Layers model types its head, its
+  usage line, its element-details status, and its rows' disclosure with the
+  package's records `LayersTreeHead`, `LayersUsageLine`,
+  `ElementDetailsStatus`, and `LayersDisclosure`, and deletes its own copies.
+  Its interface that shared the name `LayersTree` with the package component
+  becomes `LayersTreeModel`. Reason: each record that the model gives a
+  package component has one declaration, in the package. Rejected: one
+  declaration in `@mokly/model`; a type test that the copies stay equal;
+  aliases in the model; a converter in the container; and the viewer's row
+  and layer records built from the package's with `Extract`.
+  `plans/follow-ups/viewer-copies-package-records.md` holds two older copies
+  of the same class.
+- Finding 401, D: one pure function of the registry and the frame plan gives
+  the Layers model's sources. With a session, it gives the newest session's
+  sources. Without one, it gives pending usage while the plan holds a page,
+  else unavailable usage. The hook only subscribes. Reason: one rule in the
+  model decides the head of a frame without a session, and a test without
+  React reaches both cases. Rejected: the rule in the React hook, a boolean
+  that the hook still computes, and two rules side by side. The example of
+  a frame that holds no page in `docs/protocol/mokly-viewer-layers.md` names
+  a removed variant's frame, which the canvas never plans;
+  `plans/follow-ups/layers-page-names-unplanned-frame.md` corrects it.
+- Finding 403, C: the explorer fixture's slot Action gets its own instance
+  id, `slot`, and both specs that follow a Used by link check the exact
+  marked row by its name. Reason: the deep-link spec had loosened its check to
+  any Action, and two rows of the fixture shared the name `Action · action`.
+  Rejected: the prefix check, a helper that checks a name that two rows
+  share, the row's `aria-level`, and a data attribute with the instance key.
+- Finding 502, D: the control rule of `docs/protocol/mokly-viewer-palette.md`
+  covers each scroll thumb that the shell draws in its own colour, and a
+  scroller that keeps the browser's own scrollbar is outside the rule. The
+  follow-up items that quoted the rule say the same. Reason: WCAG's non-text
+  contrast leaves out a component whose look the browser sets, and the final
+  call of finding 201 of round 1 keeps the other scrollers on the browser's
+  scrollbar. Rejected: a theme thumb on every scroller now, which changes the
+  look of every scroller; the base sentence without the thumb, which loses
+  the clearer requirement; and the browser's scrollbar for the Layers regions
+  too. The Props checkbox's native outline, which the rule also does not
+  match, is `plans/follow-ups/palette-rule-misses-native-checkbox.md`.
+
+The viewer's implementor made this call in the same round. The orchestrator
+accepted it.
+
+- Finding 403: the first spec that follows a Used by link of the explorer
+  fixture expects the footer Action, `Finish`, in Selection and the marked
+  row `Action · footer`, not the slot's Action. Reason: a Used by row's link
+  names the first instance of the catalogue's list, whose order follows the
+  instance keys, so the slot's new key `slot` moved it after `footer`; the
+  order is deterministic, and the spec keeps its meaning, a Used by link that
+  selects a real screen instance whose row the tree marks by its exact name.
+  The implementor recorded no rejected option.
 
 ### Size and cost
 

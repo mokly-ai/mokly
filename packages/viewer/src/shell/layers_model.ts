@@ -14,6 +14,11 @@
  *   a component row for each instance range, and a slot row for each slot
  *   range when the frame has element details, and its component rows alone
  *   without them.
+ * - A frame without a mounted session waits while its plan holds a page,
+ *   which its mount reads next, and is unavailable while it holds none, such
+ *   as a screen's frame of a viewport or a scheme without a view.
+ * The head and the rows take the records of `@mokly/ui/layers-tree`, which
+ * draws them.
  */
 
 import type {
@@ -22,11 +27,13 @@ import type {
   ComponentSlotRecord,
   ElementMapV1,
 } from "@mokly/model";
+import type { LayersTreeHead, LayersUsageLine } from "@mokly/ui/layers-tree";
 
+import type { CanvasFramePlan } from "./canvas_frames.js";
+import { frameSessions } from "./canvas_selection_frames.js";
 import {
   checkedElements,
   elementDetailsLine,
-  type ElementDetailsLine,
 } from "./frame_element_details.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
@@ -55,20 +62,8 @@ export interface LayersInput {
   titles: ReadonlyMap<string, string>;
 }
 
-export type LayersUsageLine =
-  | { kind: "waiting" }
-  | { kind: "unavailable" }
-  | { kind: "empty" }
-  | { kind: "count"; instances: number; components: number };
-
-export interface LayersHead {
-  usage: LayersUsageLine;
-  /** The element-details line while the usage is ready, if one shows. */
-  elementDetails: ElementDetailsLine;
-}
-
 /** The rows of a frame's tree, and what their names read. */
-export interface LayersTree {
+export interface LayersTreeModel {
   links: LayersLinks;
   /** The checked map, while the frame has element details. */
   map: ElementMapV1 | undefined;
@@ -80,9 +75,9 @@ export interface LayersTree {
 }
 
 export interface LayersModel {
-  head: LayersHead;
+  head: LayersTreeHead;
   /** The tree, while the usage is ready. */
-  tree: LayersTree | undefined;
+  tree: LayersTreeModel | undefined;
 }
 
 export function layersModel({
@@ -130,19 +125,51 @@ function usageLine(usage: ReadyUsage): LayersUsageLine {
   };
 }
 
+/** The model's inputs of a frame, and the session they came from. */
+export interface FrameLayersSources extends Pick<
+  LayersInput,
+  "elements" | "usage"
+> {
+  session: ShellFrameSession | undefined;
+}
+
 /**
- * The model's inputs of a frame's session: its usage as the guard of
- * `frameUsageState` gives it, and its element state. A frame without a
- * session holds no page and has no element details.
+ * The model's inputs of a mounted session: its usage as the guard of
+ * `frameUsageState` gives it, and its element state.
  */
-export function frameLayersSources(
+export function sessionLayersSources(
   registry: ShellFrameRegistry,
-  session: ShellFrameSession | undefined,
+  session: ShellFrameSession,
 ): Pick<LayersInput, "elements" | "usage"> {
   return {
     usage: frameUsageState(session),
-    elements: session
-      ? registry.elements.getState(session)
-      : FRAME_USAGE_UNAVAILABLE,
+    elements: registry.elements.getState(session),
+  };
+}
+
+// Constants, so that a caller can keep the identity of unchanged sources.
+const PENDING: CatalogueUsage = { status: "pending" };
+const UNAVAILABLE: CatalogueUsage = { status: "unavailable" };
+
+/**
+ * The model's inputs of a canvas frame: those of its newest mounted session,
+ * else pending usage while the plan holds a page and unavailable usage while
+ * it holds none, with no element details. No frame, such as on a canvas that
+ * draws none, holds no page.
+ */
+export function frameLayersSources(
+  registry: ShellFrameRegistry | undefined,
+  frame: CanvasFramePlan | undefined,
+): FrameLayersSources {
+  const session =
+    registry && frame
+      ? frameSessions(registry.values(), [frame]).get(frame.key)
+      : undefined;
+  if (registry && session)
+    return { session, ...sessionLayersSources(registry, session) };
+  return {
+    session,
+    usage: frame?.view ? PENDING : UNAVAILABLE,
+    elements: FRAME_USAGE_UNAVAILABLE,
   };
 }

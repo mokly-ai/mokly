@@ -28,7 +28,7 @@ export const COMPONENT_PARAMETERS = new Map([
   ],
   [
     "--mbk-layers-share",
-    "the Layers tree sets the share of Inspect's split that the reader chose",
+    "the Layers tree writes its share of Inspect's split at each render: the reader's share or the starting share",
   ],
   [
     "--mokly-top-bar-inset-start",

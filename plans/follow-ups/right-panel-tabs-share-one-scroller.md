@@ -43,7 +43,7 @@
   - [design-panels-scroll-only-in-chromium.md](./design-panels-scroll-only-in-chromium.md): the scroll of the panels of the design mockups. Neither answer depends on the other.
   - [inspect-split-draws-outside-its-bounds.md](./inspect-split-draws-outside-its-bounds.md): the same split. Its fix measures the split's height, so B here must keep the split as high as the panel body. Neither item waits for the other.
   - [hidden-scroller-loses-reveal.md](./hidden-scroller-loses-reveal.md): the same scroll model of the panel, and the scroll of Inspect to Selection while the phone's sheet is closed. Neither item waits for the other.
-  - [scroll-thumb-theme-role.md](./scroll-thumb-theme-role.md): B adds a scroll region for each tab body, which then needs a thumb colour that meets the control rule.
+  - [scroll-thumb-theme-role.md](./scroll-thumb-theme-role.md): B adds a scroll region for each tab body. Such a region keeps the browser's own scrollbar, which the palette's control rule leaves out, or draws its thumb in its own colour, which must then meet that rule.
   - [docs-deny-package-canvas-parts.md](./docs-deny-package-canvas-parts.md): a weak link. Its option C makes the mockups' floating panel render the package `FloatingPanel`, so the scroll model of B reaches the mockups.
   - [mockups-inspect-split-own-markup.md](./mockups-inspect-split-own-markup.md): the mockups' own copy of the split, which must follow the change of B. Neither item waits for the other.
 - **Recommendation:** B. Each tab gets its own offset, and no hidden tab can move the one that shows.

@@ -9,13 +9,14 @@
  */
 
 import type { ComponentSlotRecord } from "@mokly/model";
+import type { LayersDisclosure } from "@mokly/ui/layers-tree";
 
 import type { CanvasSelected } from "./canvas_selection.js";
 import { elementName } from "./frame_element_targets.js";
 import { rangeIndex } from "./holding_component.js";
 import { copiesOf, firstCopy, keptCopy } from "./instance_copies.js";
 import { NO_ROW } from "./layers_links.js";
-import type { LayersTree } from "./layers_model.js";
+import type { LayersTreeModel } from "./layers_model.js";
 import { isRowOpen, type LayersOpenRows } from "./layers_open_rows.js";
 
 /** What one row of the tree names. */
@@ -37,13 +38,13 @@ export type LayersLayer =
 export interface LayersRow {
   id: string;
   depth: number;
-  disclosure: "open" | "closed" | "none";
+  disclosure: LayersDisclosure;
   marked: boolean;
   layer: LayersLayer;
 }
 
 /** A row's id, which names the same row in each tree of one frame. */
-function rowId(tree: LayersTree, row: number): string {
+function rowId(tree: LayersTreeModel, row: number): string {
   const { elements } = tree.links;
   if (row < elements) return `element:${row}`;
   const { id, target } = tree.usage.ranges[row - elements]!;
@@ -51,18 +52,18 @@ function rowId(tree: LayersTree, row: number): string {
   return target.kind === "slot" ? `slot:${id}:${target.slotKey}` : `root:${id}`;
 }
 
-function title(tree: LayersTree, componentId: string | undefined): string {
+function title(tree: LayersTreeModel, componentId: string | undefined): string {
   if (componentId === undefined) return "";
   return tree.titles.get(componentId) ?? componentId;
 }
 
-function writer(tree: LayersTree, slot: ComponentSlotRecord | undefined) {
+function writer(tree: LayersTreeModel, slot: ComponentSlotRecord | undefined) {
   if (!slot || slot.owner.kind === "entry") return tree.entryTitle;
   return title(tree, tree.instances.get(slot.owner.instanceKey)?.componentId);
 }
 
 /** What a row names. */
-function rowLayer(tree: LayersTree, row: number): LayersLayer {
+function rowLayer(tree: LayersTreeModel, row: number): LayersLayer {
   const { elements } = tree.links;
   if (row < elements && tree.map)
     return { kind: "element", element: row, name: elementName(tree.map, row) };
@@ -98,7 +99,7 @@ function rowLayer(tree: LayersTree, row: number): LayersLayer {
  * makes it. A frame, and no selection, have no row.
  */
 function selectionRow(
-  tree: LayersTree,
+  tree: LayersTreeModel,
   selected: CanvasSelected | undefined,
 ): number | undefined {
   const { elements } = tree.links;
@@ -118,7 +119,7 @@ function selectionRow(
  * row, which is the marked row. A selection without a row has no path.
  */
 export function layersPath(
-  tree: LayersTree | undefined,
+  tree: LayersTreeModel | undefined,
   selected: CanvasSelected | undefined,
 ): readonly string[] {
   const row = tree && selectionRow(tree, selected);
@@ -135,7 +136,7 @@ export function layersPath(
 
 /** The rows under open rows, in page order, with the marked row. */
 export function layersRows(
-  tree: LayersTree,
+  tree: LayersTreeModel,
   state: LayersOpenRows,
   marked: string | undefined,
 ): LayersRow[] {

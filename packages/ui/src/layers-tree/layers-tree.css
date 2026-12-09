@@ -140,7 +140,7 @@
   color: var(--cv-text-muted);
 }
 
-:is(a, [role="treeitem"]).mbk-layer:hover,
+:is(a, [role="treeitem"]).mbk-layer:not([data-layer-marked]):hover,
 .mbk-layer[data-layer-hovered] {
   background-color: var(--chrome-hover);
 }
@@ -266,7 +266,7 @@
 }
 
 .mbk-inspect-split > .mbk-layers {
-  max-height: calc(var(--mbk-layers-share, 0.4) * 100%);
+  max-height: var(--mbk-layers-share, none);
 }
 
 .mbk-inspect-details {

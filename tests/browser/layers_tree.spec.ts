@@ -50,6 +50,17 @@ test("a canvas click marks its row on the opened path, a row press selects an el
   await expect(drawnSelection(page, "h2")).toBeVisible();
   await expect(selectionValue(page, "data-element-tag")).toHaveText("h2");
   await expect(layer(page, "h2")).toHaveAttribute("aria-selected", "true");
+  // The pointer still rests on the pressed row, which keeps the selected
+  // fill, not the hover fill.
+  const selectedFill = await layer(page, "h2").evaluate((row) => {
+    const probe = row.ownerDocument.createElement("span");
+    probe.style.backgroundColor = "var(--cv-signal-soft)";
+    row.append(probe);
+    const fill = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return fill;
+  });
+  await expect(layer(page, "h2")).toHaveCSS("background-color", selectedFill);
   // The outline is hidden from assistive technology, so its mark, which
   // names the kind of what it shows, finds it.
   await toolbar.hover();

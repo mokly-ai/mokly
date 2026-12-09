@@ -32,8 +32,13 @@
     Ownership", asks 3:1 for required control graphics, and asks the theme
     for scrollbar values. Since 2026-12-09, the control rule of
     `docs/protocol/mokly-viewer-palette.md` names the scroll thumb: every
-    control outline, grip, scroll thumb, field border, and focus ring uses
-    `--chrome-control-edge` or `--mbk-accent-deep`.
+    control outline, grip, field border, and focus ring, and each scroll
+    thumb that the shell draws in its own colour, uses
+    `--chrome-control-edge` or `--mbk-accent-deep`. A scroller that keeps
+    the browser's own scrollbar is outside the rule. The catalogue column,
+    the panel body of Browse and Changes, the tag picker's chips, and the
+    host slots of the embedded layout keep the browser's scrollbar, which
+    the theme's `color-scheme` draws in its Light or Dark look.
   - The branch that added the Layers tree, `calummoore/element-inspection-layers-tree-m19-igr2`,
     gave the Layers rows and Inspect's details each their own scroll region
     with a thin thumb. They first drew the hairline colour, about 1.57:1 on
@@ -52,8 +57,9 @@
   match the mockups.
 - **Impact if no action:** A new scroll region can again draw a thumb under
   the 3:1 of a control graphic, and only a review finds it.
-- **Root question:** How does every scroll thumb of the shell get a colour
-  that meets the control rule without a choice by hand?
+- **Root question:** How does each scroll thumb that the shell draws in its
+  own colour get a colour that meets the control rule without a choice by
+  hand?
 - **Options:**
   - **A.** Add a theme role for scroll thumbs to `palette-roles.mjs`, with the
     value of the control edge colour, run `npm run palette:generate`, and
@@ -89,6 +95,11 @@
   `plans/follow-ups/canvas-mockup-contrast-and-overlap.md`: the mockups'
   thumbs.
 - **Related:**
+  - `plans/follow-ups/palette-rule-misses-native-checkbox.md`: the same
+    control rule, whose exception for a native control that item widens.
+  - `plans/follow-ups/inspect-split-draws-outside-its-bounds.md`: a weak link.
+    Its option C adds `min-height: 32px` to `.mbk-inspect-details`, whose
+    thumb A here changes. Neither item waits for the other.
   - `plans/follow-ups/canvas-mockup-contrast-and-overlap.md`: the mockups'
     panel body thumb at `examples/basic/design-library/panels/floating-panel.css:45`
     stays under 3:1. A here or B fixes it too.

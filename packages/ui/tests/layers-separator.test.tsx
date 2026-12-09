@@ -1,9 +1,9 @@
 import "./dom.js";
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import {
   InspectSplit,
@@ -12,6 +12,48 @@ import {
 } from "../src/layers-tree/layers-tree.js";
 
 import { READY, ROWS } from "./layers-tree-fixture.js";
+
+/**
+ * The resize observers that the separators hold, which a test reports a
+ * size change to, as the browser does after a layout.
+ */
+const observers = new Map<ResizeObserverCallback, Set<Element>>();
+const previous = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+Object.defineProperty(globalThis, "ResizeObserver", {
+  configurable: true,
+  writable: true,
+  value: class Observer {
+    #callback: ResizeObserverCallback;
+    constructor(callback: ResizeObserverCallback) {
+      this.#callback = callback;
+      observers.set(callback, new Set());
+    }
+    observe(target: Element) {
+      observers.get(this.#callback)?.add(target);
+    }
+    unobserve() {}
+    disconnect() {
+      observers.delete(this.#callback);
+    }
+  },
+});
+after(() => {
+  if (previous) Object.defineProperty(globalThis, "ResizeObserver", previous);
+  else Reflect.deleteProperty(globalThis, "ResizeObserver");
+});
+
+/** Report a size change of the element to each observer of it. */
+function resize(element: Element) {
+  act(() => {
+    for (const [callback, targets] of observers)
+      if (targets.has(element)) callback([], {} as unknown as ResizeObserver);
+  });
+}
+
+/** Give an element a size that happy-dom does not compute. */
+function size(element: Element, name: string, value: number) {
+  Object.defineProperty(element, name, { configurable: true, value });
+}
 
 /**
  * A split 800px high whose tree draws `tree` pixels with a 60px head, and
@@ -45,10 +87,11 @@ function renderSplit(
   const split = container.querySelector(".mbk-inspect-split")!;
   const layers = container.querySelector(".mbk-layers")!;
   const head = container.querySelector(".mbk-layers-head")!;
-  Object.defineProperty(split, "clientHeight", { value: 800 });
-  Object.defineProperty(layers, "offsetHeight", { value: tree });
-  Object.defineProperty(head, "offsetHeight", { value: 60 });
-  return { container, layers };
+  size(split, "clientHeight", 800);
+  size(layers, "offsetHeight", tree);
+  size(head, "offsetHeight", 60);
+  resize(split);
+  return { container, head, layers, split };
 }
 
 function separator(): HTMLElement {
@@ -64,7 +107,7 @@ test("the split holds the tree and then the details, and the tree carries its sh
     [...split.children].map((child) => child.className),
     ["mbk-layers mbk-reset", "mbk-inspect-details mbk-reset"],
   );
-  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 0.25;");
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 25%;");
   assert.deepEqual(
     [
       "aria-orientation",
@@ -74,8 +117,45 @@ test("the split holds the tree and then the details, and the tree carries its sh
       "aria-valuetext",
       "tabindex",
     ].map((name) => separator().getAttribute(name)),
-    ["horizontal", "100", "0", "25", "25 percent", "0"],
+    // The bounds, 141 and 768 of 800px, round inward.
+    ["horizontal", "96", "18", "25", "25 percent", "0"],
   );
+});
+
+test("without a host share, the tree writes the starting share, which the separator announces", () => {
+  const { layers } = renderSplit([]);
+  assert.equal(layers.getAttribute("style"), "--mbk-layers-share: 40%;");
+  assert.equal(separator().getAttribute("aria-valuenow"), "40");
+});
+
+test("a split or a head that changes its height measures the range again, which the value, Home, and End follow", () => {
+  const calls: unknown[][] = [];
+  const { head, split } = renderSplit(calls, { share: 0.95, tree: 760 });
+  const range = () =>
+    ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((name) =>
+      separator().getAttribute(name),
+    );
+  assert.deepEqual(range(), ["18", "96", "95"]);
+  // 141 and 318 of 350px, 40.3 and 90.9 percent, round inward, and the
+  // kept share is clamped into the range.
+  size(split, "clientHeight", 350);
+  resize(split);
+  assert.deepEqual(range(), ["41", "90", "90"]);
+  // A head of 120px: 120 + 72 + 9 of 350px, 57.4 percent.
+  size(head, "offsetHeight", 120);
+  resize(head);
+  assert.deepEqual(range(), ["58", "90", "90"]);
+  // Home and End stop at the bounds of the range that the separator
+  // announces, also before a later size change is reported.
+  size(split, "clientHeight", 600);
+  fireEvent.keyDown(separator(), { key: "Home" });
+  fireEvent.keyDown(separator(), { key: "End" });
+  assert.deepEqual(calls, [
+    ["share", 201 / 350],
+    ["commit", 201 / 350],
+    ["share", 318 / 350],
+    ["commit", 318 / 350],
+  ]);
 });
 
 test("Up and Down move the separator by 16px from the drawn tree, and Home and End choose its bounds", () => {
