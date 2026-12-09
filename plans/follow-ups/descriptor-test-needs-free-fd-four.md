@@ -1,0 +1,32 @@
+# Descriptor test needs fd 4 free on macOS
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from pull request #811 of the branch `calummoore/agents-panel-m9-root-folder-check-gjcn`, CI run 48330629428, which changed only the E2B release script and its Python test.
+- **Location:**
+  - `crates/mokly-platform/tests/descriptor_tests.rs:28-62`: the test `the_child_gets_each_pipe_at_its_number_from_any_source_number`, which runs three cases in one process.
+  - `crates/mokly-platform/tests/descriptor_tests.rs:68-75` (`place`) and `:87-91` (`onto`): `onto` requires that the target number is free in the test process, and panics with "descriptor {number} must be free in the test process".
+  - `crates/mokly-platform/src/descriptors.rs:30` (`pass_descriptors`): the function that the test covers.
+- **Reason:** The test came with the Mokly MCP server work of Milestone 33, and the change whose CI failed did not touch it, so one fix on the primary branch reaches every open branch.
+
+- **Source:** CI.
+- **Category:** Test.
+- **Terms:**
+  - **Descriptor number:** the small integer by which a process names an open file. The kernel gives each new open the lowest free number of the process.
+- **Background:**
+  - `pass_descriptors` puts each passed pipe end of a child process on a fixed number, also when the parent holds a source on a target number. The test checks three cases: sources above the targets, sources on their own targets 3 and 4, and sources swapped.
+  - For the last two cases, the test moves the pipe ends onto 3 and 4 of its own process with `dup2`, after it checks that each number is free. The file holds one test, because no other test may open files in the same process.
+  - In CI run 48330629428, attempt 1, the job "Native (macos-26, shard 3/5)" failed: `FAIL [0.015s] mokly-platform::descriptor_tests the_child_gets_each_pipe_at_its_number_from_any_source_number`, with "descriptor 4 must be free in the test process" at `descriptor_tests.rs:91:5`. The rerun of the failed jobs, attempt 2, passed.
+  - Each case closes its own low numbers before the next case, so the suspected source is another open in the same process that takes number 4 between the case's `lift` calls and its `onto`. Examples are a lazy open of a macOS system library, or a thread of the test harness. Nobody has reproduced it yet.
+- **Problem:** The test needs number 4 to be free in a process where other code can open a file at any time, so the macOS native job fails now and then without a code change.
+- **Impact if no action:** A pull request that does not touch the code gets a red required CI job on macOS until someone reruns it, and a rerun can hide a real failure of the same test.
+- **Root question:** How does the test check sources on the target numbers without depending on which numbers other code in its process holds?
+- **Options:**
+  - **A.** Keep the test, and rerun the job when it fails. It costs nothing in code, and every flake costs a rerun. Effort: Small.
+  - **B.** First reproduce the flake on macOS by repeating the test, and record which open holds number 4, for example from the list of `/dev/fd` at the failure. Then run each case in a fresh child process: the test runs its own binary again with an environment variable that names one case, so that the child process holds only the standard numbers and runs no other code before the case. Record the pass counts before and after. Effort: Medium.
+  - **C.** Choose the target numbers at run time: take two free numbers above 2 just before the case, and give them to the child's script. The test then checks the same property, but another open can still take a number between the check and the `dup2`. Effort: Small.
+- **Left out:** A longer wait or a retry inside the test, because it hides the race and the `testing` skill refuses a retry in a test.
+- **Wider fix:** B. A child process that runs nothing else holds each number that the case needs, so no other code can take it.
+- **Previous examples:** None found.
+- **Recommendation:** B. Isolated state is the deterministic fix that the `testing` skill names for a flaky test.
+- **Action:** fix after merge, apply B, because the test is flaky, the failing change did not touch it, and the rerun passed.
