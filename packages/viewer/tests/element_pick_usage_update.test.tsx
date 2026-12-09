@@ -2,9 +2,9 @@
  * A usage update of a frame of an active element pick: the pick goes on and
  * the frame picks again after its new runtime check passes, or the pick ends
  * once with `evidence`, or with `error` when the frame rejects the restart.
- * An update during the pick's activation cancels the activation. While a
- * frame restarts, a newer update, an end of the pick, a frame error, and a
- * click in another frame keep their own outcomes.
+ * An update during the pick's activation cancels the activation. The cases
+ * of a restart that waits while another event comes are in
+ * `element_pick_restart_waits.test.tsx`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -28,7 +28,7 @@ test("a ready usage update keeps the element pick and starts the frame's pick ag
   calls.length = 0;
   // The frame picks again, or the end of the pick stops it.
   const settled = next("pick:true", "pick:false");
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   await act(() => settled);
   await act(flush);
   assert.deepEqual(host.picks, ["start"]);
@@ -65,7 +65,7 @@ test("a usage update whose new runtime check fails ends the element pick once wi
   const host = await usageUpdateHost(t, mounted);
   await act(() => host.handle().startPick("element"));
   calls.length = 0;
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   // The update, the map read, and the check settle in one turn of tasks.
   await act(flush);
   assert.deepEqual(host.picks, ["start", { reason: "evidence" }]);
@@ -83,7 +83,7 @@ test("a usage update that the frame rejects ends the element pick once with evid
   const host = await usageUpdateHost(t, mounted);
   await act(() => host.handle().startPick("element"));
   calls.length = 0;
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   // The rejected update settles in one turn of tasks.
   await act(flush);
   assert.deepEqual(host.picks, ["start", { reason: "evidence" }]);
@@ -102,7 +102,7 @@ test("a ready usage update whose frame rejects the restart ends the element pick
     if (active) throw new FrameError("unavailable");
   };
   calls.length = 0;
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   // The update, the check, and the rejected start settle in one turn of tasks.
   await act(flush);
   assert.deepEqual(host.picks, ["start", { reason: "error" }]);
@@ -133,7 +133,7 @@ test("a click in a frame whose pick starts again after a passed check picks noth
   };
   // The frame starts to pick again, or the end of the pick stops it.
   const restarting = next("pick:true", "pick:false");
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   await act(() => restarting);
   const click = { type: "click", key: null, boxes: [], element: 0 } as const;
   host.emit(click);
@@ -164,7 +164,7 @@ test("a ready usage update while the element pick activates cancels the activati
     pick.catch(() => undefined);
     await held;
   });
-  host.update(readyUpdate(1));
+  host.update(readyUpdate());
   starting.resolve();
   await act(async () => {
     await assert.rejects(pick, { code: "disposed" });
@@ -182,115 +182,4 @@ test("a ready usage update while the element pick activates cancels the activati
     "update",
   ]);
   assert.deepEqual(host.errors, []);
-});
-
-test("a newer ready usage update while the first restart waits ends nothing and starts the frame's pick once", async (t) => {
-  // Check 1 starts the pick, and check 2 is the first restart's.
-  const firstRestartCheck = deferred<void>();
-  const { calls, mounted, next } = recordingMount(async (call) => {
-    if (call === 2) await firstRestartCheck.promise;
-  });
-  const host = await usageUpdateHost(t, mounted);
-  await act(() => host.handle().startPick("element"));
-  calls.length = 0;
-  const checking = next("check");
-  host.update(readyUpdate(1));
-  await act(() => checking);
-  // The newer usage differs, so it starts its own restart.
-  const settled = next("pick:true", "pick:false");
-  host.update(readyUpdate(2));
-  await act(() => settled);
-  firstRestartCheck.resolve();
-  await act(flush);
-  assert.deepEqual(host.picks, ["start"]);
-  assert.deepEqual(calls, [
-    "update",
-    "check",
-    "update",
-    "check",
-    "off",
-    "pick:true",
-  ]);
-  assert.deepEqual(host.errors, []);
-});
-
-test("a click in another frame of the element pick selects its element while one frame restarts", async (t) => {
-  const desktop = recordingMount();
-  const mobile = recordingMount();
-  const host = await usageUpdateHost(t, desktop.mounted, {
-    mobile: { elementMap: true, mounted: mobile.mounted },
-  });
-  await act(() => host.handle().startPick("element"));
-  // The Desktop frame's next pick start settles only on release.
-  const restart = deferred<void>();
-  desktop.mounted.pickElements = async (active) => {
-    desktop.record(`pick:${active}`);
-    if (active) await restart.promise;
-  };
-  const restarting = desktop.next("pick:true", "pick:false");
-  host.update(readyUpdate(1));
-  await act(() => restarting);
-  host.emit({ type: "click", key: null, boxes: [], element: 0 }, "mobile");
-  const whileRestarting = [...host.picks];
-  restart.resolve();
-  await act(flush);
-  assert.deepEqual(whileRestarting, [
-    "start",
-    { reason: "selected", element: host.mobileElement },
-  ]);
-  assert.deepEqual(host.picks, whileRestarting);
-  assert.deepEqual(host.errors, []);
-});
-
-test("a cancel while a restart waits for its check ends the element pick once with cancelled and starts no frame pick after it", async (t) => {
-  // Check 1 starts the pick, and check 2 is the restart's.
-  const restartCheck = deferred<void>();
-  const { calls, mounted, next } = recordingMount(async (call) => {
-    if (call === 2) await restartCheck.promise;
-  });
-  const host = await usageUpdateHost(t, mounted);
-  await act(() => host.handle().startPick("element"));
-  calls.length = 0;
-  const checking = next("check");
-  host.update(readyUpdate(1));
-  await act(() => checking);
-  act(() => host.handle().cancelPick());
-  restartCheck.resolve();
-  await act(flush);
-  assert.deepEqual(host.picks, ["start", { reason: "cancelled" }]);
-  // The cancel stops the frame's pick and releases the claim, and the
-  // restart then starts nothing.
-  assert.deepEqual(calls, ["update", "check", "pick:false", "off"]);
-  assert.deepEqual(host.errors, []);
-});
-
-test("an error event of a frame whose pick starts again ends the element pick once with error before the start settles", async (t) => {
-  const { mounted, next, record } = recordingMount();
-  const host = await usageUpdateHost(t, mounted);
-  await act(() => host.handle().startPick("element"));
-  // The frame's next pick start settles only on release.
-  const restart = deferred<void>();
-  mounted.pickElements = async (active) => {
-    record(`pick:${active}`);
-    if (active) await restart.promise;
-  };
-  const restarting = next("pick:true", "pick:false");
-  host.update(readyUpdate(1));
-  await act(() => restarting);
-  host.emit({ type: "error", code: "invalid-boundary" });
-  const beforeStart = {
-    picks: [...host.picks],
-    errors: host.errors.map(({ code }) => code),
-  };
-  restart.resolve();
-  await act(flush);
-  assert.deepEqual(beforeStart, {
-    picks: ["start", { reason: "error" }],
-    errors: ["frame"],
-  });
-  assert.deepEqual(host.picks, beforeStart.picks);
-  assert.deepEqual(
-    host.errors.map(({ code }) => code),
-    ["frame"],
-  );
 });

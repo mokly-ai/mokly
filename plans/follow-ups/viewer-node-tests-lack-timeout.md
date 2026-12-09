@@ -30,5 +30,7 @@
   - `plans/follow-ups/ci-timeout-duration-report.md`: the same rule. It audits the job timeouts against the three-times rule of `docs/protocol/ci-test-timing.md`, and its option C adds a silence guard for hung tests. A runner limit here would let the viewer job guard stay generous. Neither answer depends on the other.
   - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same hang. Its option B names the cause of an equal update at the call, and A here bounds the hang that such an update causes in a Node test. Neither answer depends on the other.
   - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same harness. Its option D extends `packages/viewer/tests/usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
+  - `plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`: the same harness. Its options B and D add tests through `packages/viewer/tests/usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
+  - `plans/follow-ups/element-pick-end-at-mount-replacement.md`: the same harness. Its option B adds tests through `usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
 - **Recommendation:** A. It applies the hang-guard rule that the timing page already states for Rust to the Node tests, with one argument.
 - **Action:** ask the user, because A adds a test-runner timeout, a new check that the rules reserve for the user.

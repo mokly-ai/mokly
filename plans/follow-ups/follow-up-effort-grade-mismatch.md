@@ -76,7 +76,14 @@
 - **Wider fix:** C. It removes the duplicate grade from the score.
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
-  `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
+  `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it. On
+  2026-12-09 round 2 of the review of the branch
+  `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request
+  #787, found the same mismatch in
+  `plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`: a
+  fix of an item check changed its recommendation from option A, Small, to
+  option B, Medium, and left Small on its first line, so `scripts/follow-ups.sh`
+  scored it one point high. Its finding 88 set the first line to Medium.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same class, an item slot that breaks a rule of the layout. Both wait for the user, who can answer them together.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the

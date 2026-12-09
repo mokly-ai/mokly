@@ -122,3 +122,38 @@ test("turning on Highlight components ends an active instance pick once with can
   assert.equal(toggle.checked, true);
   assert.deepEqual(host.errors, []);
 });
+
+test("a host that starts a pick again inside the onPickEnd of another owner's claim gets the new pick", async (t) => {
+  const host = await elementHost(t, { mounted: listedMount() });
+  await act(() => host.handle().startPick());
+  // The fixture's onPickEnd records each end with `picks.push`, so this host
+  // starts a pick again inside the onPickEnd of the first cancelled end.
+  let again: Promise<void> | undefined;
+  const record = host.picks.push.bind(host.picks);
+  host.picks.push = (...ends) => {
+    const length = record(...ends);
+    if (
+      !again &&
+      ends.some((end) => end !== "start" && end.reason === "cancelled")
+    )
+      again = host.handle().startPick();
+    return length;
+  };
+  await act(async () => {
+    // The new pick takes the claim from the highlight.
+    await assert.rejects(host.handle().highlightInstances([host.instance]), {
+      code: "disposed",
+    });
+  });
+  assert.ok(again);
+  const newPick = again;
+  await act(async () => {
+    await assert.doesNotReject(newPick);
+  });
+  // A copy leaves out the wrapped `push`.
+  assert.deepEqual(
+    [...host.picks],
+    ["start", { reason: "cancelled" }, "start"],
+  );
+  assert.deepEqual(host.errors, []);
+});

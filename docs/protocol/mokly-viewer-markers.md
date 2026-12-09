@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the [pick end callback item](../../plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md) delivers the pick events after the viewer's work.
 
 ## Purpose And Boundary
 

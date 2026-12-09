@@ -7410,8 +7410,13 @@ items: the click of an instance pick while it restores,
 `plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`, which a
 status line of `docs/protocol/mokly-viewer-element-host-features.md` links,
 and the three end paths at another owner,
-`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`. The findings
-file is in the review folder of the branch under `.context/reviews/`.
+`plans/follow-ups/pick-end-at-another-owner-has-three-paths.md`. Review round
+2 of 2026-12-09, at `35784797c`, found five Low findings: four fixed, the tests
+of the restart's later checks, the status lines of three items, the revision of
+the Node harness's builder, and two item facts, and one, the claim watch's id
+check, removed by its check; the branch merged Milestone 8 at `c618e9335` in
+the same round. The findings file is in the review folder of the branch under
+`.context/reviews/`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

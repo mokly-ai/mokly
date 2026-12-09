@@ -35,8 +35,18 @@ import { fixtureMap, screenPath, usage } from "./frame_element_host_fixture.js";
 import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
 
-/** The usage of the next revision: the same targets, a new prop value. */
-export function readyUpdate(revision: number): CatalogueUsage {
+/** The revision of the latest ready usage that `readyUpdate` built. */
+let revision = 0;
+
+/**
+ * The ready usage of the next revision: the same targets, and a new prop
+ * value at each call. The frame hook ignores a usage of equal value, so a
+ * test must not send a usage equal to the frame's current usage, such as the
+ * same built usage twice or a repeated status, because a wait for its effect
+ * then hangs. Each call gives a new revision, so a ready update cannot repeat.
+ */
+export function readyUpdate(): CatalogueUsage {
+  revision += 1;
   const next = structuredClone(usage) as CatalogueUsage;
   if (next.status !== "ready") throw new Error("Expected ready usage");
   const [action] = next.instances;
@@ -223,7 +233,12 @@ export async function usageUpdateHost(
       assert.ok(receive);
       act(() => receive(event));
     },
-    /** Give a frame new usage, as a host's newer detail does. */
+    /**
+     * Give a frame new usage, as a host's newer detail does. The frame hook
+     * ignores a usage of equal value, so a test must not send a usage equal
+     * to the frame's current usage, such as the same built usage twice or a
+     * repeated status, because a wait for its effect then hangs.
+     */
     update: (next: CatalogueUsage, viewport: HarnessViewport = "desktop") => {
       assert.ok(controls.setUsage);
       const setUsage = controls.setUsage;
