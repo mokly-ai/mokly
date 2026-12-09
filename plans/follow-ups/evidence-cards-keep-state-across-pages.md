@@ -236,6 +236,7 @@
     `ComparisonEvidence` and its host in `workspace_evidence.tsx`. C here adds
     a prop to the component and to each host, beside the paired props that
     that item names at `workspace_evidence.tsx:82`. They do not conflict.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): a weak link, the same file at other lines. This item cites `resourceEvidence` at `packages/viewer/src/catalogue/scoped_types.ts:90`, and option B of that item replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
 - **Recommendation:** B. It fixes both page placements with the smallest
   change. It keeps the stepper mounted, so keyboard focus survives in the
   embedded viewer. It does not wait on the variant set question. C best

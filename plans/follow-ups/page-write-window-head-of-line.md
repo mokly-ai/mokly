@@ -187,6 +187,7 @@
     Its option D keeps embed bytes with each view in the window of the view
     pass, and option D here puts a byte bound on the views that wait in that
     window.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item changes the encode results that the stream hands to `Writes::file`. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build

@@ -16,10 +16,10 @@
     the Changes publication and of usage completion.
   - `crates/mokly-cli/src/serve_warnings.rs:75-88`: `begin`, which clears the
     seen set after a successful attempt.
-  - `crates/mokly-server/src/backend.rs:53`: the doc comment of
-    `Documents::report`, which starts at line 54.
+  - `crates/mokly-server/src/backend.rs:52`: the doc comment of
+    `Documents::report`, which starts at line 53.
   - `docs/protocol/mokly-build-warnings.md:82-83` and
-    `crates/mokly-server/README.md:95-96`: the text that names the encoder as
+    `crates/mokly-server/README.md:99-100`: the text that names the encoder as
     the Serve producer.
 - **Reason:** The defect needs a family file above 32 MiB, which is rare, and
   the fix moves the Serve report across every publication path.
@@ -46,11 +46,11 @@
     attempt prints its collected warnings once, sorted and deduplicated,
     immediately before its `Catalogue ready` line. Lines 164-165 say that the
     next attempt after a successful repair starts with an empty seen set.
-    `docs/protocol/mokly-terminal-output.md:122-124` also says that Serve
+    `docs/protocol/mokly-terminal-output.md:123-125` also says that Serve
     reports each state's build warnings immediately before `Catalogue ready`.
   - `docs/protocol/mokly-shell-delivery.md:146-147` requires that a family
     whose content does not change keeps the `detailId` and the bytes of its
-    file. The Serve README says at `crates/mokly-server/README.md:57-67` that
+    file. The Serve README says at `crates/mokly-server/README.md:61-71` that
     Serve decides this before it encodes a file.
   - Three places share a family file with no encode:
     - The reuse branch of `RecentDetails::publish`, at
@@ -70,10 +70,10 @@
     attempt failed. `take_new` removes a repeat within one attempt, at
     `:171-176`.
   - The doc comment of `Documents::report` at
-    `crates/mokly-server/src/backend.rs:53` says "Deliver a background
+    `crates/mokly-server/src/backend.rs:52` says "Deliver a background
     render's warnings to the attempt that owns this backend." The family
     encoder also sends the `detail-size` warning through it. The Serve README
-    says so at `crates/mokly-server/README.md:95-96`.
+    says so at `crates/mokly-server/README.md:99-100`.
   - The `build` producer is `Writes::file`, which sends the warning at
     `crates/mokly-static/src/detail_files.rs:186-192`. `identity::finalize`
     reaches it through `detail_files::write`, at
@@ -132,7 +132,7 @@
     - The new report replaces the callback of `EncodedDetails::encode`.
     - Update the producer sentence at
       `docs/protocol/mokly-build-warnings.md:82-83`, the Serve README at
-      `crates/mokly-server/README.md:95-96`, and the doc comment of
+      `crates/mokly-server/README.md:99-100`, and the doc comment of
       `Documents::report`. Each then names the producers that it has.
     - Move the test of the Serve record to the new report. Add a reuse case:
       an attempt that reuses the large family prints the warning again.

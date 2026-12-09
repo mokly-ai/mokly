@@ -61,7 +61,7 @@
       `err` attribute does for a function.
     - A span that opens with `status = "ok"` and records `error` on a
       failure. `render.inputs.seed` uses it at
-      `crates/mokly-graph/src/render_inputs.rs:210-221`, and `watch.action`
+      `crates/mokly-graph/src/render_inputs.rs:211-222`, and `watch.action`
       at `crates/mokly-cli/src/serve_rebuild.rs:133-146`. The instrumented
       function `serve.background` at
       `crates/mokly-server/src/background.rs:90` also opens with `ok`.
@@ -125,7 +125,7 @@
     and for `output.capture`. Give the Serve `detail.build` function the
     `err` attribute. Cost: a new public helper and a README line in a crate
     that both callers already use, such as `mokly-catalogue`, which already
-    depends on `tracing` at `crates/mokly-catalogue/Cargo.toml:25`. It adds
+    depends on `tracing` at `crates/mokly-catalogue/Cargo.toml:26`. It adds
     one more pattern beside the three of the Background and the `err`
     attribute. A later closure span must still use the helper, and a span
     that skips it reports `ok` on a failure. Effort: Medium.

@@ -7,7 +7,7 @@
 - **Location:** `xtask/scripts/mokly-fixtures.mjs:164-169` (the version check)
   and `:204-208` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
   and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
-  `crates/mokly-graph/src/config_key.rs:9-24`,
+  `crates/mokly-graph/src/config_key.rs:10-53`,
   `docs/protocol/ci-verification.md:131-133`, and
   `docs/protocol/cloud/mokly-fixture-regeneration.md:92-95`, `:107-108`, and
   `:135-136`.

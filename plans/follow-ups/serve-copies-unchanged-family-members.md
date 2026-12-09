@@ -51,7 +51,7 @@
     index already holds the `detailId` of each family, on the record of its
     parent. `Snapshot::detail` at `crates/mokly-server/src/snapshot.rs:69-76`
     already gives each typed detail the revision of the snapshot. Only tests
-    call it, at `crates/mokly-server/tests/http/support.rs:280` and
+    call it, at `crates/mokly-server/tests/http/support.rs:286` and
     `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:151-152`.
   - Three production lines read a stored `detail_id`:
     - `detail_family::install` copies the parent's id into the index, at
@@ -61,7 +61,7 @@
     - `stamp` compares it with the id of the member, at line 122.
   - The reads in `RecentDetails::publish` and `stamp` only carry the id from
     a stored entry to a new one. C below removes them with `stamp`.
-  - The Serve README at `crates/mokly-server/README.md:69-89` says that a
+  - The Serve README at `crates/mokly-server/README.md:73-93` says that a
     shared family keeps the typed `revision` of the publication that built
     it. No response serves that value, because every served file takes the
     current revision from `RevisionFile`. The `detailId` and the bytes do not
@@ -163,9 +163,9 @@
       stops the comparison of member revisions. The rewrite keeps
       `RecentDetails::matching` and `each_member` for the reuse of a whole
       file, and it changes only the call in `changes_detail::apply`.
-    - Update the reuse section of `crates/mokly-server/README.md:57-101`. A
+    - Update the reuse section of `crates/mokly-server/README.md:61-105`. A
       stored entry keeps the empty `detail_id` of its projection, and the
-      README says so, as it says for `revision` at lines 69-89.
+      README says so, as it says for `revision` at lines 73-93.
     - Add two tests. After one view of a variant completes, its parent and its
       other variants are `Arc::ptr_eq` with the previous snapshot. After the
       Changes inputs of one member change, its siblings are `Arc::ptr_eq`

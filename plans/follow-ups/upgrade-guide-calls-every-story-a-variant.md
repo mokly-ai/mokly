@@ -41,7 +41,7 @@
     `calummoore/mokly-storybook-integration`. That commit did not change the
     upgrade guide.
   - The integration branch merged into `main` on 2026-12-03 as `e7631becf`
-    (#664). On `main`, `docs/protocol/mokly-storybook.md:91` says "The first
+    (#664). On `main`, `docs/protocol/mokly-storybook.md:107` says "The first
     included story in source order is the parent page." Release v0.26.0
     contains #664 and ships the stale bullet. So the line is already wrong on
     `main` and in a release.

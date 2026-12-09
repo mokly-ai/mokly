@@ -106,7 +106,7 @@
     selects `"mokly"`, so no field, `"mokly"`, and `{ "name": "mokly" }` give
     the same JSON bytes at the five sites that serialize the projection.
     `stylesheets::attempt` formats the projection with `{:?}` instead, at
-    `stylesheets.rs:55-57`, and `Debug` ignores `skip_serializing_if`. So
+    `stylesheets.rs:64-66`, and `Debug` ignores `skip_serializing_if`. So
     those three forms give three different settings strings there. `"vite"`
     and `{ "name": "vite" }` both turn the Vite adapter on with no optional
     file, but they give different bytes at every site.

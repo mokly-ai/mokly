@@ -104,6 +104,7 @@
     missed three copies that came after 2026-11-29: two package copies and
     one mockup copy. A review added them. B here would give that list its
     pattern and its command.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class. That item records stale facts and lists in follow-up items that a later branch fixes by hand, and B here keeps such lists checkable. Neither item waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

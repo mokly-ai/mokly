@@ -94,7 +94,7 @@
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.
   - **E.** Keep `mokly-server` unchanged. In
-    `crates/mokly-cli/src/serve_delivery.rs:148`, give `ChangesPass` a CLI
+    `crates/mokly-cli/src/serve_delivery.rs:153`, give `ChangesPass` a CLI
     wrapper around the shared publications. It forwards each `Publications`
     method and calls `PurgeDelay` when a ready `changes` call returns
     `Ok(true)`. A method that the wrapper misses silently uses the trait

@@ -239,6 +239,7 @@
     moves `comparison_details::project` onto a typed helper over the indexed
     tasks, whose forwards A here tests for that projection.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose `CapturedGeneration` stream forward this item names.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): a weak link, the same file. This item names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and option A of that item changes the encode results that the stream hands to `Writes::file`. Neither item waits for the other.
 - **Recommendation:** A. It is the best option that needs no approval and
   no runtime change, and B, which removes the silent fallback, waits for the
   user's approval first.

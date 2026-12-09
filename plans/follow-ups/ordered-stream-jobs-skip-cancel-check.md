@@ -192,7 +192,7 @@
     test, because it drives `Encodings::run` through a mock schedule and
     fails once the task check is gone. Cost: a skipped render-key
     job leaves its module on the whole-bundle key
-    (`crates/mokly-graph/src/render_inputs.rs:152-154`), so show that no later
+    (`crates/mokly-graph/src/render_inputs.rs:153-155`), so show that no later
     work uses that key after a cancel. Test the cancel skip in
     `crates/mokly-cli/src/_tests_/comparison_cancellation_tests.rs` and the
     stop skip beside `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`.

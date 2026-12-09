@@ -10,7 +10,7 @@
   (`encode`), the two calls that the review found.
   `crates/mokly-model/src/readers.rs:176` and
   `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and `:81`,
-  six calls that a later review named. `Cargo.toml:71-80`, the
+  six calls that a later review named. `Cargo.toml:79-88`, the
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
@@ -42,7 +42,7 @@
     `encode` expects only Mokly JSON shapes with string map keys. #284
     replaced its `Result` with `InternalError::Model` by this call.
     `encode` also writes the HTTP body of a preview render, at
-    `crates/mokly-server/src/preview_route.rs:105`, not only a publication.
+    `crates/mokly-server/src/preview_route.rs:111`, not only a publication.
   - `RevisionFile::new` searches the encoded index for its `revision`. The
     three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
@@ -85,10 +85,11 @@
       only JSON data or strings, not an invariant of a Serve index. Under
       option B, each needs a type whose encode cannot fail. Under option C,
       each returns a typed encode error to its caller.
-  - `Cargo.toml:78-80` already denies `unwrap_used`, `expect_used`, and
-    `panic` for Clippy. `:75` sets `unsafe_code = "forbid"`, and `:74` sets
+  - `Cargo.toml:86-88` already denies `unwrap_used`, `expect_used`, and
+    `panic` for Clippy. `:83` sets `unsafe_code = "forbid"`, and `:82` sets
     `missing_docs = "warn"`. All 31 `mkc-*` crates set
-    `[lints] workspace = true`. No `mokly-*` crate and not `xtask` sets it.
+    `[lints] workspace = true`. Of the `mokly-*` crates only `mokly-link`
+    sets it, and `xtask` does not.
   - The Mokly Clippy stage, `rust_clippy` at
     `xtask/src/check/rust_commands.rs:167-169`, runs
     `cargo clippy --locked -p mokly-* -p xtask --all-targets -- -D warnings`
@@ -106,7 +107,7 @@
     each undocumented public item.
 - **Problem:** The shared `rust` skill forbids the `expect` calls that #284
   added under a user decision, and no lint checks either rule in the Mokly
-  crates. So each review finds a rule break that the user decided on purpose.
+  crates other than `mokly-link`. So each review finds a rule break that the user decided on purpose.
 - **Impact if no action:** Each review of the Mokly crates can report these
   calls again, and new calls of both kinds come in with no check.
 - **Root question:** Which rule applies to an impossible state of

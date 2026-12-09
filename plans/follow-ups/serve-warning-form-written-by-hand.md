@@ -49,5 +49,6 @@
   - `plans/follow-ups/rich-base-diagnostics-width.md`: the same calls. Its option F stops the cut of every rich error, warning, and diagnostic line, so it changes the `bounded` calls of these copies and of `ServeDiagnostics::emit`.
   - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak link, the same function. Its options change how `open` in `serve_controls.rs` starts its program, and A changes the warning branch of `open`.
   - `plans/follow-ups/connect-accept-warning-not-in-list.md`: a weak link. Its option C makes one typed list of the warnings that `connect` writes itself, in the connect warning form.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): a weak link, the same file. The options here change `warnings` at `crates/mokly-cli/src/build_output.rs:21-37`, which prints the `detail-size` warning that option A of that item keeps. Neither item waits for the other.
 - **Recommendation:** A. It removes the six copies at the lowest cost, and it keeps each output byte and each caller of `warning_line`.
 - **Action:** fix after merge, apply A, because it keeps every output byte, so no requirement changes and no condition of the decision test holds, and it changes five files outside the diff of the branch that found it.

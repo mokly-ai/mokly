@@ -105,12 +105,12 @@
       `packages/mokly/src/sidecar/workspace-lookups.ts:223`
       (`WorkspaceLookups.marked`). So the removal of the salt alone would not
       make a warm root and a fresh root equal.
-  - `crates/mokly-graph/src/render_inputs.rs:147` to line 171 gives the
+  - `crates/mokly-graph/src/render_inputs.rs:148` to line 172 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
-    - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
+    - Document keys read it at `crates/mokly-graph/src/planning.rs:170`, and
       fragment keys at `crates/mokly-graph/src/fragments.rs:66`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
@@ -163,7 +163,7 @@
       `crates/mokly-server/src/comparison_requests.rs:206` (`retain`). So its
       files never match across a restart, with or without the salt.
     - Each process has its own `deploymentId`, from
-      `crates/mokly-cli/src/serve_delivery.rs:101` (`states`). So an open
+      `crates/mokly-cli/src/serve_delivery.rs:104` (`states`). So an open
       shell reloads the whole page after a restart. A reload keeps the browser
       cache. So the reload does not prevent that reuse.
     - The sidecar inputs of a render store key hash the toolchain and the

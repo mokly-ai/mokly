@@ -36,11 +36,11 @@
     - `crates/mokly-cli/src/build_changes.rs:73` and `:85` call `head.error(source)`, which makes `BuildError::Rendering`, at `crates/mokly-cli/src/build_prepare.rs:146-151`.
     - `crates/mokly-cli/src/static_runtime.rs:215` makes `BuildError::Catalogue`.
     - `crates/mokly-cli/src/changes_static.rs:25` makes `mokly_compare::base_render::BasePreparationError`.
-    - `crates/mokly-cli/src/changes_base.rs:181` makes `mokly_compare::error::Error::Catalogue`.
+    - `crates/mokly-cli/src/changes_base.rs:186` makes `mokly_compare::error::Error::Catalogue`.
   - The production code of `mokly-cli` has no `#[from]` and no `#[track_caller]` helper today.
   - The call sites live in two targets:
-    - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:35` declares as a private module.
-    - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:99-100`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.
+    - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:38` declares as a private module.
+    - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:102-103`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.
   - `mokly-cli` has `publish = false` in its `Cargo.toml`, and no other crate of the workspace depends on it.
   - On `origin/main`, `static_result` is a private function of `static_build.rs`, at line 271. On the branch, a merge of `main` copied it into the new `static_build_stage.rs` and kept the copy in `static_build.rs`. The fix round deleted the copy in `static_build.rs`.
   - The error rules of the `rust` skill also say that error-contract modules "with an internal fallback normally derive `internal_error::ErrorContract`", and that "result adapters are a fallback only when the shared derive cannot be used cleanly". `static_result` is such a result adapter. The derive does not apply here: `BuildError` has no `Internal(#[from] InternalError)` fallback variant, and no `mokly-*` crate depends on the external `internal-error` crate, which only the `mkc-*` crates of Mokly Cloud use.

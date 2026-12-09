@@ -190,6 +190,7 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): a weak link, the same function, `detail` in `crates/mokly-model/src/projection_details.rs`. This item cites the revision that `detail` sets at line 98, and options C and D of that item change the fields that it writes at lines 124-133. Neither item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

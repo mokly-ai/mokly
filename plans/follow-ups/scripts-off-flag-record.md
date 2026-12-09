@@ -13,9 +13,9 @@
   `base_error` at lines 253-259,
   `BuildBase::pass_error` at `crates/mokly-compare/src/base_for_build.rs:102-113`,
   `StaticBase::admit` at `crates/mokly-cli/src/changes_static.rs:19-32`,
-  `scripts_off` at `crates/mokly-cli/src/changes_base.rs:56`, `:94-97`,
-  `:146-148`, and `:219`, `BasePreparationError::new` at
-  `crates/mokly-cli/src/changes_base.rs:64` and `:68`,
+  `scripts_off` at `crates/mokly-cli/src/changes_base.rs:57`, `:95-98`,
+  `:147-149`, and `:224`, `BasePreparationError::new` at
+  `crates/mokly-cli/src/changes_base.rs:65` and `:69`,
   `crates/mokly-cli/src/base_render_admission.rs:15` to line 38, and
   `crates/mokly-cli/src/serve_changes_base.rs:163` and `:170`.
 - **Reason:** On 2026-10-29 the user kept this wider fix out of the pull
@@ -45,7 +45,7 @@
     after a scripts-off tier-two install, also to render failures in
     capture.
   - `NativeBase::prepare` in `crates/mokly-cli/src/changes_base.rs` computes
-    the flag after the dependency install, at lines 146-148.
+    the flag after the dependency install, at lines 147-149.
   - The flag travels in each provider result: `PreparedBase` on success and
     `BasePreparationError` on failure. Both are public types in
     `base_render.rs`. A kept base holds the flag in `KeptBase`, in
@@ -67,10 +67,10 @@
   - The provided method `BaseRenderAdmission::admit` puts the flag into the
     `PreparedBase` or the `BasePreparationError` that it returns.
     `NativePhases::admit` of `NativeBase` passes the flag to the admission and
-    returns its result, at `changes_base.rs:53-59`.
+    returns its result, at `changes_base.rs:54-60`.
   - `NativeBase` copies the flag into a `BasePreparationError` at
-    `changes_base.rs:97` and into a `PreparedBase` at line 219. It builds an
-    error with a false flag at lines 64 and 68, before any install.
+    `changes_base.rs:98` and into a `PreparedBase` at line 224. It builds an
+    error with a false flag at lines 65 and 69, before any install.
   - In Serve, `Changes::classify` copies the flag onto each `Error::Base` that
     it builds, through `base_error` in
     `crates/mokly-compare/src/base_classification.rs`: a preparation failure,

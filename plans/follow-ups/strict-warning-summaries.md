@@ -6,14 +6,14 @@
 - **Location:**
   - The rule: the section Strict Mode of
     `docs/protocol/mokly-build-warnings.md:175`.
-  - The CLI help: `crates/mokly-cli/src/grammar.rs:111` and `:137`, and its
-    copy at `docs/protocol/mokly-terminal-help.md:84` and `:120`.
+  - The CLI help: `crates/mokly-cli/src/grammar.rs:116` and `:142`, and its
+    copy at `docs/protocol/mokly-terminal-help.md:86` and `:122`.
   - The README and the guides: `README.md:166` and `:173`,
     `docs/guides/start/build.md:52`, `docs/guides/cli/check.md:16`,
     `docs/guides/cli/build.md:26`, `docs/guides/cli/publish.md:33` and
-    `:105-106`, `docs/guides/cli/serve.md:70`,
+    `:105-106`, `docs/guides/cli/serve.md:71`,
     `docs/guides/authoring/screens.md:236-237`, and
-    `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
+    `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
   - The protocol pages: `docs/protocol/mokly-upload.md:84-85`,
     `docs/protocol/mokly-export.md:37-40`,
     `docs/protocol/mokly-package.md:91-92`, and
@@ -44,13 +44,13 @@
   - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
     `docs/guides/cli/publish.md:33` and `:105-106`.
-  - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236-237`,
-    and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
+  - `docs/guides/cli/serve.md:71`, `docs/guides/authoring/screens.md:236-237`,
+    and `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
   - `docs/protocol/mokly-upload.md:84-85`, and the
     [Command](../../docs/protocol/mokly-export.md#command) section of
     `docs/protocol/mokly-export.md`, at lines 37-40.
   - `docs/protocol/mokly-package.md:91-92`, and
-    `docs/protocol/mokly-terminal-help.md:84` and `:120`.
+    `docs/protocol/mokly-terminal-help.md:86` and `:122`.
   - `examples/basic/specs/design/library/README.md:353-354`.
   - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
     validation and publish that this repository runs uses `--strict`, so
@@ -58,7 +58,7 @@
     warning never fails a strict run, as
     `docs/protocol/cloud/preview-capture.md:18` says for the captures of this
     repository.
-  - The CLI help in `grammar.rs`. The `publish` help at line 137 says "Fail
+  - The CLI help in `grammar.rs`. The `publish` help at line 142 says "Fail
     on every build warning before uploading.".
   - On 2026-12-02, the second fix round of the review of the branch
     `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected three
@@ -72,7 +72,7 @@
     lines 132-135, also says "a counted warning" and links the Strict Mode
     rule. So this list drops it too.
   - On 2026-12-02 this list also gained
-    `docs/guides/cli/options-and-exit-status.md:34`, whose table says that
+    `docs/guides/cli/options-and-exit-status.md:35`, whose table says that
     `--strict` requires a warning-free build.
 - **Impact if no action:** A user can expect a failed exit when only a
   `base-dependencies` warning exists.

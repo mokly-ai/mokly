@@ -9,8 +9,8 @@
   boundary as the wider fix.
 - **Location:** `crates/mokly-cli/src/base_render_admission.rs:15` to line
   39, `crates/mokly-cli/src/changes_static.rs:18-32`,
-  `crates/mokly-cli/src/changes_base.rs:53-58` and `:212-221`,
-  `crates/mokly-cli/src/changes_base_sources.rs:24-46`,
+  `crates/mokly-cli/src/changes_base.rs:54-59` and `:217-226`,
+  `crates/mokly-cli/src/changes_base_sources.rs:25-47`,
   `crates/mokly-graph/src/types.rs:127`,
   `crates/mokly-graph/src/document_composition.rs:18`,
   `crates/mokly-graph/src/session_lookup.rs:73`,
@@ -47,7 +47,7 @@
 - **Background:**
   - The rule in force is in
     [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md),
-    at lines 43-44:
+    at lines 44-45:
     "Bundled modules and PostCSS witnesses are compared before document
     callbacks run." Since 2026-12-03,
     `docs/protocol/mokly-base-preparation.md:71-72`
@@ -65,7 +65,7 @@
     callback ran before the check.
   - On 2026-11-19 the branch chose to inject a policy at the common start.
     `NativeBase` calls `BaseRenderAdmission::admit` after graph preparation, at
-    `crates/mokly-cli/src/changes_base.rs:53-58`. `admit` runs `check`, and
+    `crates/mokly-cli/src/changes_base.rs:54-59`. `admit` runs `check`, and
     then it starts early renders through
     `RenderGeneration::prefetch_comparison`, at
     `crates/mokly-cli/src/base_render_admission.rs:24`. `build` and
@@ -154,7 +154,7 @@
   - **D.** Split the base provider into a prepared-key phase and an
     admitted-render phase for every caller. A render handle then exists only
     after the admission. `NativePhases`, at
-    `crates/mokly-cli/src/changes_base_sources.rs:24-46`, already splits
+    `crates/mokly-cli/src/changes_base_sources.rs:25-47`, already splits
     `NativeBase` into `validate` and `admit`, and Serve's eager path calls
     them apart. But `validate` already returns the render handle,
     `PreparedBase.generation` at `crates/mokly-compare/src/base_render.rs:55`.
@@ -197,14 +197,14 @@
     `BasePreparationError` carries the scripts-off flag. `admit` builds that
     error. `NativeBase` passes
     the flag from `PreparedBase` to `admit` at
-    `crates/mokly-cli/src/changes_base.rs:53-58`. A fix of either item touches
+    `crates/mokly-cli/src/changes_base.rs:54-59`. A fix of either item touches
     the same code.
 - **Related:**
   - `plans/follow-ups/scripts-off-flag-record.md` changes how
     `BasePreparationError` carries the scripts-off flag. `admit` builds that
     error. `NativeBase` passes
     the flag from `PreparedBase` to `admit` at
-    `crates/mokly-cli/src/changes_base.rs:53-58`. A fix of either item touches
+    `crates/mokly-cli/src/changes_base.rs:54-59`. A fix of either item touches
     the same code.
   - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
     the same exits of `settle_changes`, at
