@@ -22,7 +22,9 @@
 - **Left out:** A check that reads the protocol docs. The `documentation` skill moves code names out of them, so such a check covers less after each alignment.
 - **Wider fix:** B. It covers findings 4 and 6 and every later README.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix.
+- **Related:**
+  - `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix.
+  - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md): the same class, for paths. It asks how a change finds each line that still names a deleted or renamed file. It leaves out a check that each path in a follow-up item exists, and that check comes back if B here is taken. Neither item waits for the other.
 - **Recommendation:** B. The Key Code sections are now the only home of code references, so they need the protection that the protocol docs had.
 - **Action:** ask the user, because condition 3 holds: B adds a new gate check.
 

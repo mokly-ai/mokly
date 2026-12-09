@@ -118,7 +118,7 @@
   `docs/protocol/mokly-export-browser.md`,
   `packages/viewer/docs/concepts/README.md` and
   `packages/viewer/docs/deployment/README.md`. Two comparison pages still
-  state comparison triggers, `docs/protocol/mokly-comparison-serving.md:149-150`
+  restate the comparison triggers, `docs/protocol/mokly-comparison-serving.md:148-151`
   and `docs/protocol/mokly-selected-comparisons.md:46-49`.
   [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)
   records that open rest.
@@ -156,8 +156,8 @@
     line 91, the sentence before the summary at line 92. Neither item waits
     for the other.
   - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
-    the same class. Two comparison pages restate a deployment-file trigger
-    that the section Fetch And Fences lacks, as the summaries here restate
+    the same class. Two comparison pages restate the comparison triggers
+    that the section Fetch And Fences states, as the summaries here restate
     the Strict Mode rule. Neither item waits for the other.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
     and its task change the options table of

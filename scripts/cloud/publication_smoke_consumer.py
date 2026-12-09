@@ -102,7 +102,7 @@ def install_published_cli(workspace, now=None, floor=None):
 
 
 def workspace_cli(root):
-    """Use the built workspace executable while the cloud build runner's CLI floor predates a release that this receiver accepts."""
+    """Return the built workspace executable, which the smoke publishes with in place of an installed release."""
     package = root / "packages/mokly"
     metadata = json.loads((package / "package.json").read_bytes())
     executable = package / metadata["bin"]["mokly"]

@@ -53,8 +53,9 @@
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
     URL.
   - A static catalogue requests the deployment file with the detail requests
-    of an in-shell navigation, and before it opens a comparison or a removed
-    entry, under `docs/protocol/mokly-shell-fences.md:15-24`. An embedded
+    of an in-shell navigation, before it opens a comparison or a removed
+    entry, and on each change of the shown views or the mode of an open
+    comparison, under `docs/protocol/mokly-shell-fences.md:15-24`. An embedded
     viewer checks only when it fetched the index from a URL. That section,
     Fetch And Fences, holds the deployment-file triggers. The viewer, export
     and viewer guide pages link it and do not restate them, so the new
@@ -72,7 +73,7 @@
     in-shell visit to a screen whose family file arrived with another entry.
     `routeDetailDelivery` keeps the stage loading until that check answers,
     at `packages/viewer/src/shell/data_requests.ts:114-115`.
-    `docs/protocol/mokly-shell-fences.md:19-21` states that rule.
+    `docs/protocol/mokly-shell-fences.md:20-22` states that rule.
   - Three loads run with no check at all: the first load, a later navigation
     whose details the shell already holds, at `data_detail_loader.ts:84-99`,
     and a frame load after the check answered.
@@ -153,7 +154,7 @@
     - On a change, the shell performs a full page load, and an embedded
       viewer emits one `onError`.
     - It adds one deployment read to the first load and to each navigation.
-      `docs/protocol/mokly-shell-fences.md:15` says that the first load
+      `docs/protocol/mokly-shell-fences.md:15-16` says that the first load
       reads no deployment file, so that rule and the list of requests
       change.
     - A mixed frame stays visible until the check answers. A resource that a
@@ -267,11 +268,12 @@
     option B here does. Both spend the same 13,312-byte probe budget, so the
     first change to land reduces the bytes left for the second.
   - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
-    the same section. Its option A states the comparison triggers once in
-    the section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`.
-    Option A here adds a trigger to that section, and option C here can
-    change its triggers. The branch that lands second keeps the change of the
-    other. Neither item waits for the other.
+    the same section. Its option A replaces the comparison triggers of the
+    two comparison pages with a link to the section Fetch And Fences of
+    `docs/protocol/mokly-shell-fences.md`, which states them. Option A here
+    adds a trigger to that section, and option C here can change its
+    triggers. When C here changes a comparison trigger before A there lands,
+    C also edits the two comparison pages. Neither item waits for the other.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

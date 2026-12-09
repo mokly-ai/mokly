@@ -67,23 +67,27 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:17-19`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:17-19`. It runs the check again on
+    each change of the shown views or the mode of an open comparison, once
+    for each change and not once for each row, under
+    `docs/protocol/mokly-shell-fences.md:19-20`. An embedded viewer runs it
     only when it fetched the index from a URL, so an object index runs no
-    check, under `docs/protocol/mokly-shell-fences.md:21-22`.
+    check, under `docs/protocol/mokly-shell-fences.md:22-23`.
   - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`,
     at lines 15-24, holds the deployment-file triggers. The viewer, export and
     viewer guide pages link it and do not restate them. So the deployment
     checks of A, D, and G here edit that section as new triggers.
-  - Of the comparison triggers, that section holds only the check "before it
-    opens a comparison", at `mokly-shell-fences.md:17-19`. The check on a
-    change of the shown views or the mode of an open comparison, at
-    `packages/viewer/src/shell/comparison_request.ts:81`, is stated only at
+  - That section holds both comparison triggers: the check before it opens
+    a comparison, and the check on a change of the shown views or the mode
+    of an open comparison. The viewer makes the first in `requestComparison`,
+    at `packages/viewer/src/shell/comparison_request.ts:44`, and the second
+    in `renewComparison`, at `:81`.
     `docs/protocol/mokly-comparison-serving.md:148-151` and
-    `docs/protocol/mokly-selected-comparisons.md:46-49`. A new comparison
-    trigger edits those two pages too.
+    `docs/protocol/mokly-selected-comparisons.md:46-49` restate both
+    triggers, so a new comparison trigger edits those two pages too.
     [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)
-    records them, and its option A moves those two statements into that
-    section.
+    records them, and its option A replaces those two statements with a link
+    to that section.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
     under `static/`, under `docs/protocol/mokly-comparison-panes.md:36-39`.
@@ -276,9 +280,9 @@
     `static-tabs-mix-held-details.md`, so a branch asks the user before it
     applies either fix.
   - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
-    the same fact. Its option A states the comparison triggers once in the
-    section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, and
-    links that section from the two comparison pages. After it, a new
+    the same fact. Its option A replaces the comparison triggers of the two
+    comparison pages with a link to the section Fetch And Fences of
+    `docs/protocol/mokly-shell-fences.md`, which states them. After it, a new
     comparison trigger of A, D or G here edits only that section. Neither
     item waits for the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment

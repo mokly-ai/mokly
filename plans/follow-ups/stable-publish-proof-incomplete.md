@@ -10,6 +10,7 @@
 - **Terms:**
   - **Publish proof:** The runbook procedure in `docs/ops/deploy.md` that publishes with the published CLI and checks the result through the deployed edge.
   - **User-content domain:** The separate registrable domain that serves each publication from its own sandbox origin.
+  - **CLI floor:** `MIN_MOKLY_VERSION` at `crates/mkc-build-sandbox/src/versions.rs:6`, now 0.25.0, the oldest Mokly release that a cloud build may run.
 - **Background:** The list below gives the history.
   - The publish proof first ran on 2026-09-20 against `main-preview`, with `@mokly/mokly@0.11.0`. Its catalogue checks were left for after the merge.
   - The storage scaling change of 2026-09-28 and the delta upload change of 2026-10-02 each asked for the proof again after a reset.
@@ -40,9 +41,14 @@
     the receiver needs index 11 and npm releases still write index 10.
     Neither item waits for the other.
   - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md):
-    the same proof of the published package. That item asks when the
-    required publish smoke changes from the workspace CLI to the newest npm
-    release. Until then, the publish proof here is the only test of the
-    published package against the receiver. Neither item waits for the other.
+    the same proof of the published package. That item asks how each format
+    change passes the required publish smoke before its release, and then
+    proves the published package after that release. Under option A there,
+    for this format change, the smoke keeps the workspace CLI until the CLI
+    floor rises after the first release that writes index 11. Until then, the
+    publish proof here is the only test of the published package against the
+    receiver. Its option B raises the floor before that release, and its
+    option C switches the smoke at that release. Neither item waits for the
+    other.
 
 Source: [the initial scope post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-initial-scope.md?plain=1#L2824-L2856) and [the delta upload post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-delta-upload.md?plain=1#L514-L524) of the deleted plans.

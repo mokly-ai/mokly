@@ -182,7 +182,6 @@ test("a detail of another version keeps the readers' typed version error", async
   await assert.rejects(detail("guide"), (error) => {
     assert.ok(error instanceof MoklyVersionError);
     assert.equal(error.boundary, "detail");
-    assert.equal(error.supported, 5);
     return true;
   });
 });

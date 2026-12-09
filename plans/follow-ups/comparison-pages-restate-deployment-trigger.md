@@ -1,4 +1,4 @@
-# Comparison pages restate a deployment-file trigger
+# Comparison pages restate the deployment-file triggers
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
@@ -30,20 +30,27 @@
     `docs/protocol/mokly-export-browser.md` and the viewer guides
     `packages/viewer/docs/concepts/README.md` and
     `packages/viewer/docs/deployment/README.md` link that section.
-  - That section says that a static catalogue requests the file "with each
-    detail request from that in-shell navigation, and before it opens a
-    comparison or a removed entry". It does not name a change of the shown
-    views or of the mode of an open comparison. It also says that an
-    unreadable or missing deployment file changes nothing.
+  - That section says that a static catalogue requests the file with each
+    detail request of an in-shell navigation, and before it opens a
+    comparison or a removed entry. At lines 19-20 it says: "It requests the
+    file again on each change of the shown views or the mode of an open
+    comparison, once for each change and not for each row." It also says
+    that an unreadable or missing file changes nothing.
   - `docs/protocol/mokly-comparison-serving.md:148-151` says: "A static shell
     checks `mokly-viewer/deployment.json` before it opens a comparison,
-    changes its view or mode, or opens a removed entry." #224
-    (`f93afceaa`, 2026-10-29) added this rule.
+    changes its view or mode, or opens a removed entry. Serve has no
+    deployment file and performs no such request." #224 (`f93afceaa`,
+    2026-10-29) added this rule.
   - `docs/protocol/mokly-selected-comparisons.md:46-49` says that the shell
     checks the deployment file "once for each change, when it opens the
     comparison or changes the shown views or the mode, not once for each
-    row". #488 (`6d4f4f6cf`, 2026-11-24) added this sentence.
-  - The viewer code does what the two comparison pages say:
+    row". Its link for the deployment file goes to the section Static
+    Navigation of `docs/protocol/mokly-export-delivery.md`. #488
+    (`6d4f4f6cf`, 2026-11-24) added this sentence.
+  - The Serve column of the route table at
+    `docs/protocol/mokly-shell-delivery.md:25` gives the deployment file as
+    absent in Serve.
+  - The viewer code does what the three pages say:
     - Each comparison row has a key of its scope, the mode and the viewport
       and scheme of each shown frame, at
       `packages/viewer/src/shell/comparison_presentation.ts:121-152`.
@@ -63,58 +70,69 @@
       `packages/viewer/tests/comparison_row_static.test.tsx:34` expects one
       check when the reader selects Overlay and a second one when the reader
       selects Difference.
-  - So the code makes the trigger that the two comparison pages name, also
-    when a change of the key joins a pending operation and its check. The one
-    home of the triggers lacks this trigger.
-- **Problem:** Two comparison pages restate the deployment-file triggers,
-  and they hold one trigger, a change of the shown views or the mode, that
-  the one home of the triggers lacks.
-- **Impact if no action:** A reader of the one home misses a trigger that the
-  code makes. A later change of the comparison triggers must edit three
-  pages, and a missed page states a wrong rule.
+  - So the three pages agree with the code today. The two comparison pages
+    restate triggers that the one home already states.
+- **Problem:** Two comparison pages restate the comparison triggers of the
+  deployment check. The section Fetch And Fences states the same triggers as
+  their one home.
+- **Impact if no action:** Today no reader gets a wrong rule. A later change
+  of the comparison triggers must edit three pages, and a missed page then
+  states a wrong rule.
 - **Root question:** Where do the pages state that a static shell checks the
-  deployment file when the reader changes an open comparison?
+  deployment file when the reader opens or changes a comparison?
 - **Options:**
-  - **A.** State the trigger once in the section Fetch And Fences of
-    `docs/protocol/mokly-shell-fences.md`: before it opens a comparison,
-    changes the shown views or the mode of an open comparison, or opens a
-    removed entry, once for each change and not once for each row. Replace
-    the deployment sentences of the two comparison pages with a link to that
-    section, and keep on each page what only that page states. The
-    behaviour does not change. Effort: Small.
-  - **B.** Add the trigger to the section Fetch And Fences, and keep both
-    comparison sentences. The three pages then agree today. Cost: a later
-    change of the comparison triggers edits three pages. Effort: Small.
-  - **C.** Change nothing. Cost: the one home stays incomplete, and the two
-    copies stay. Effort: Small.
-- **Left out:** Remove the trigger from the code, so that the section Fetch
-  And Fences is right. It fails the goal: the check before the panes change
-  stops a comparison from mixing a new deployment with the loaded index, and
-  the two comparison pages require it.
+  - **A.** Replace the static deployment sentences of the two comparison
+    pages with a link to the section Fetch And Fences, and keep on each page
+    only what that section does not state. The behaviour does not change. A
+    moves the later line pointers of
+    `docs/protocol/mokly-comparison-serving.md`. Effort: Small.
+    - Fetch And Fences does not say that Serve requests no deployment file.
+      `docs/protocol/mokly-viewer.md:69-70` says that "Serve viewers do not"
+      request it, and the route table at
+      `docs/protocol/mokly-shell-delivery.md:25` gives the file as absent in
+      Serve.
+    - So A keeps the sentence "Serve has no deployment file and performs no
+      such request." of `docs/protocol/mokly-comparison-serving.md`, in its
+      section Serve, after the new link.
+  - **B.** Keep both comparison sentences, and add to each a link to the
+    section Fetch And Fences as the home of the triggers. A reader then finds
+    the home. Cost: the two copies stay, and a later change of the
+    comparison triggers still edits three pages. Effort: Small.
+  - **C.** Change nothing. Cost: the two copies stay, and nothing on the two
+    comparison pages points a reader to the home. Effort: Small.
+- **Left out:**
+  - Remove the trigger from the code. It fails the goal: the check before
+    the panes change stops a comparison from mixing a new deployment with
+    the loaded index, and all three pages require it.
+  - Make the two comparison pages the home of the comparison triggers, and
+    remove those triggers from the section Fetch And Fences. A is better on
+    every point: it also leaves one statement of each trigger, and it keeps
+    all triggers in one section, as the fix of 2026-12-09 chose.
 - **Wider fix:** A. It leaves one statement of each trigger, so a later
   change edits one page. The `documentation` skill already says that each
   fact lives in one place, so no new rule is needed.
 - **Previous examples:** On 2026-12-09 the same fix pass removed the
-  restated triggers from the viewer, export and viewer guide pages, and left
-  the section Fetch And Fences as their one home.
+  restated triggers from the viewer, export and viewer guide pages, left the
+  section Fetch And Fences as their one home, and added to that section the
+  check on a change of the shown views or the mode of an open comparison.
 - **Related:**
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): it
-    records the same fact, that the comparison checks are also stated in the
-    two comparison pages. Its options A, D and G add comparison triggers.
-    After A here, they edit only the section Fetch And Fences. Its option C,
-    which the user chose on 2026-12-02, binds each deployment to its own fixed
-    addresses, which can change the triggers. Neither item waits for the
-    other.
+    records the same fact, that the two comparison pages restate the
+    comparison checks. Its options A, D and G add comparison triggers to the
+    section Fetch And Fences. Until A here lands, they also edit the two
+    comparison pages. Its option C, which the user chose on 2026-12-02,
+    binds each deployment to its own fixed addresses, which can change the
+    triggers. Neither item waits for the other.
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md):
-    the same section. Its option A changes the triggers in the section Fetch
-    And Fences. The branch that lands second keeps the sentence of the
-    other. Neither item waits for the other.
+    the same triggers. Its option A changes the navigation triggers in the
+    section Fetch And Fences. A here edits only the two comparison pages, so
+    the two options do not conflict. Neither item waits for the other.
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
     the same section. Its option A adds a deployment check after the stage
     frames load, and its option C, which the user chose on 2026-12-02, binds
     the viewer to a deployment-specific origin, which can change the
-    triggers. The branch that lands second keeps the change of the other.
-    Neither item waits for the other.
+    triggers. When C there changes a comparison trigger before A here lands,
+    C also edits the two comparison pages. Neither item waits for the other.
   - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
     the same page. A here replaces the deployment sentences of
     `docs/protocol/mokly-comparison-serving.md:148-151`, so it moves the
@@ -125,7 +143,7 @@
     that left the section Fetch And Fences as the home of the triggers, and
     names the two comparison pages here as the open rest. Neither item waits
     for the other.
-- **Recommendation:** A. It completes the one home at the same cost as B,
+- **Recommendation:** A. It removes the two copies at the same cost as B,
   and it leaves no copy to drift.
 - **Action:** fix after merge, apply A, because the two sentences come from
   `main` and lie outside the change that found them.
