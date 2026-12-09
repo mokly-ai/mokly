@@ -4,6 +4,7 @@
 //! command computes, and input, such as the viewer URL or the error of the
 //! operating system. The redactor turns it into [`SafeText`] once, so a short
 //! code or link token hides only the input and never changes Mokly's words.
+//! Each warning of the command is a case of [`ConnectWarning`].
 
 use std::fmt::Display;
 use std::sync::Arc;
@@ -20,6 +21,7 @@ use crate::output::{Style, warning_line};
 use crate::redaction::{Message, Redactor, SafeText};
 
 use super::exchange::ExchangeFailure;
+use super::own_warnings::ConnectWarning;
 
 /// Output streams for the command. Each line is safe text, so its input has
 /// passed the redactor.
@@ -55,19 +57,23 @@ impl Reporter {
         }
     }
 
-    /// Write a warning line. Only the input parts of the message are redacted.
-    pub(super) fn warning(&self, message: &Message) {
-        self.lines().warning(message);
+    /// Write a warning of the command. Only its reason is redacted.
+    pub(super) fn warning(&self, warning: ConnectWarning<'_>) {
+        self.lines().warning(warning);
+    }
+
+    /// Write a tracing warning of the agent runner or of a Mokly library. Its
+    /// whole text is one input part, because the command cannot tell the fixed
+    /// words of a library from its values.
+    pub(super) fn library_warning(&self, text: &str) {
+        let message = Message::new().input(text);
+        self.output
+            .stderr(&warning_line(&self.style, &message, &self.redactor, false));
     }
 
     /// Warn that a child process could not be ended. The cause is input.
     pub(super) fn child_end_failed(&self, source: &dyn Display) {
-        self.warning(
-            &Message::new()
-                .fixed("A child process could not be ended: ")
-                .input(source)
-                .fixed("."),
-        );
+        self.warning(ConnectWarning::ChildEndFailed(source));
     }
 
     /// Relay one stderr line of serve. The whole line is input.
@@ -104,12 +110,7 @@ impl LinkOutput {
         let runner_filter = match filter.register_token(&SensitiveString::new(token)) {
             Ok(()) => Some(Arc::new(filter)),
             Err(error) => {
-                reporter.warning(
-                    &Message::new()
-                        .fixed("Connect could not prepare the agent runner filter: ")
-                        .input(error)
-                        .fixed("."),
-                );
+                reporter.warning(ConnectWarning::RunnerFilterPrepareFailed(&error));
                 None
             }
         };
@@ -137,10 +138,9 @@ pub(super) struct Lines<'a> {
 }
 
 impl Lines<'_> {
-    /// Write a warning line. Only the input parts of the message are redacted.
-    pub(super) fn warning(&self, message: &Message) {
-        self.output
-            .stderr(&warning_line(self.style, message, self.redactor, false));
+    /// Write a warning of the command. Only its reason is redacted.
+    pub(super) fn warning(&self, warning: ConnectWarning<'_>) {
+        self.output.stderr(&warning.line(self.style, self.redactor));
     }
 
     pub(super) fn branch_invalid(&self) {

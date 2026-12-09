@@ -1,7 +1,5 @@
 # Mokly Connect
 
-Status: The warning `Connect could not accept a local serve request` still treats its own words as input, so a short code can change them. The [accept warning item](../../plans/follow-ups/connect-accept-warning-not-in-list.md) owns the fix.
-
 `mokly connect` links a checkout to a host over the
 [connect link](./mokly-connect-link.md). It starts a `mokly serve` for the
 checkout, runs the agent runner inside the `mokly` binary, and keeps one
@@ -164,6 +162,7 @@ In plain mode, each warning is `! {message}`:
 ! Connect could not use the machine ID file. This run uses a temporary ID.
 ! The agent runner stopped: <reason>. Retrying in <seconds> s.
 ! Connect could not start the local serve origin: <reason>.
+! Connect could not accept a local serve request: <reason>.
 ! Connect could not register the Mokly MCP server: <reason>.
 ! Connect could not prepare the agent runner files: <reason>.
 ! Connect could not prepare the agent runner filter: <reason>.
@@ -182,8 +181,9 @@ the runner stops before the command ends. Its `<seconds>` is the delay before
 the runner starts again. The `local serve origin`, `MCP server`, `runner files`
 and `runner filter` warnings come when the command cannot open its origin,
 register the server, or prepare the files or the output filter of the runner,
-as [Mokly Connect Agents](./mokly-connect-agents.md) says. In the `agent runner stopped` warning, `<reason>`
-is the error of the runner, or `it exited` when the runner ends with no error. In the `runner filter` warning, it is the error of the runner.
+as [Mokly Connect Agents](./mokly-connect-agents.md) says. The `local serve request`
+warning comes each time the origin cannot accept a request, once each second while the cause lasts.
+In the `agent runner stopped` warning, `<reason>` is the error of the runner, or `it exited` when the runner ends with no error. In the `runner filter` warning, it is the error of the runner.
 In the other warnings, it is the error of the operating system, or a short
 fixed cause in the `MCP server` warning. The command redacts the input of each
 warning as [Secrets](#secrets) says, and escapes the control characters of that input.

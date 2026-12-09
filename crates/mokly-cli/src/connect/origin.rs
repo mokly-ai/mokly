@@ -17,11 +17,11 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinSet;
 use tokio_util::task::AbortOnDropHandle;
 
-use crate::redaction::Message;
-
 use super::forward::{self, Source};
 use super::lines::Lines;
+use super::own_warnings::ConnectWarning;
 use super::serve::supervisor::ServeAddress;
+use super::warnings::WarningSink;
 
 /// Bind the command's local HTTP listener.
 #[async_trait]
@@ -54,17 +54,20 @@ struct LocalListener {
 
 impl Forwarding {
     /// Start forwarding before the exchange, if loopback binding succeeds.
-    pub(super) async fn start(binder: &dyn OriginBinder, lines: Lines<'_>) -> Self {
+    ///
+    /// The listener task outlives `lines`, so it writes its warnings through
+    /// `warnings`, which redacts with the current secrets: the code, and also
+    /// the link token after the exchange.
+    pub(super) async fn start(
+        binder: &dyn OriginBinder,
+        lines: Lines<'_>,
+        warnings: WarningSink,
+    ) -> Self {
         let upstream = ServeAddress::default();
-        let local = match LocalListener::bind(binder, upstream.clone()).await {
+        let local = match LocalListener::bind(binder, upstream.clone(), warnings).await {
             Ok(listener) => Some(listener),
             Err(error) => {
-                lines.warning(
-                    &Message::new()
-                        .fixed("Connect could not start the local serve origin: ")
-                        .input(error)
-                        .fixed("."),
-                );
+                lines.warning(ConnectWarning::OriginStartFailed(&error));
                 None
             }
         };
@@ -78,25 +81,49 @@ impl Forwarding {
 }
 
 impl LocalListener {
-    async fn bind(binder: &dyn OriginBinder, upstream: ServeAddress) -> io::Result<Self> {
+    async fn bind(
+        binder: &dyn OriginBinder,
+        upstream: ServeAddress,
+        warnings: WarningSink,
+    ) -> io::Result<Self> {
         let listener = binder.bind().await?;
+        let address = listener.local_addr()?;
+        let task = tokio::spawn(accept(Box::new(listener), upstream, warnings));
         Ok(Self {
-            address: listener.local_addr()?,
-            _task: AbortOnDropHandle::new(tokio::spawn(accept(listener, upstream))),
+            address,
+            _task: AbortOnDropHandle::new(task),
         })
     }
 }
 
-async fn accept(listener: TcpListener, upstream: ServeAddress) {
+/// Accept the connections of the local origin.
+#[async_trait]
+trait Connections: Send + Sync {
+    /// Wait for the next connection.
+    async fn accept(&self) -> io::Result<TcpStream>;
+}
+
+#[async_trait]
+impl Connections for TcpListener {
+    async fn accept(&self) -> io::Result<TcpStream> {
+        let (socket, _) = TcpListener::accept(self).await?;
+        Ok(socket)
+    }
+}
+
+/// Forward each local connection to the current Serve. After a failed accept,
+/// warn and try again after 1 second, so the warning repeats each second while
+/// the cause lasts.
+async fn accept(listener: Box<dyn Connections>, upstream: ServeAddress, warnings: WarningSink) {
     let mut clients = JoinSet::new();
     loop {
         tokio::select! {
             result = listener.accept() => match result {
-                Ok((socket, _)) => {
+                Ok(socket) => {
                     clients.spawn(connection(socket, upstream.clone()));
                 }
                 Err(error) => {
-                    tracing::warn!(%error, "Connect could not accept a local serve request");
+                    warnings.warning(ConnectWarning::OriginAcceptFailed(&error));
                     tokio::time::sleep(Duration::from_secs(1)).await;
                 }
             },
@@ -115,3 +142,7 @@ async fn connection(socket: TcpStream, upstream: ServeAddress) {
         .serve_connection(TokioIo::new(socket), proxy)
         .await;
 }
+
+#[cfg(test)]
+#[path = "_tests_/origin_tests.rs"]
+mod origin_tests;

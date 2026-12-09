@@ -33,7 +33,6 @@
 - **Previous examples:** The branch `calummoore/mokly-connect-544-f-terminal-message-npqp` made `ServeUrl` in `crates/mokly-cli/src/computed_values.rs`, `PublishSummary` in `crates/mokly-cli/src/one_shot_summary.rs` and `UploadLabel` in `crates/mokly-cli/src/one_shot/counts.rs` computed for the same reason. Commit `4f08db92d` made `CLAUDE_VERSION` a fixed part of the `agent claude` line.
 - **Related:**
   - `plans/follow-ups/fixed-parts-accept-any-static-str.md`: the same definition of a fixed part. Its option B takes only literals as fixed parts, so `VERSION` from `env!` could not pass. Then B here needs the newtype of C.
-  - `plans/follow-ups/connect-accept-warning-not-in-list.md`: a weak link. It is the other `connect` line whose own words a short code still changes.
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: a weak link. Its option A rewrites the definition of input in the same section "Token Exposure" of `docs/protocol/mokly-upload.md`. If that rewrite lands first, check that the version of the running binary stays fixed copy under the new text.
 - **Recommendation:** B. It prints the text of `VERSION` unchanged from either source, cannot print reported text as fixed, and stays in `connect/lines.rs` and its test.
 - **Action:** fix after merge, apply B, because the token exposure rule already makes the version of the running binary fixed copy, and this Rare product bug of Low severity costs the same to fix after the merge.

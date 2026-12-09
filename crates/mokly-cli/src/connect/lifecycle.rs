@@ -15,9 +15,10 @@ use tokio::runtime::Builder;
 
 use crate::codes::Code;
 use crate::output::Style;
-use crate::redaction::{Message, Redactor};
+use crate::redaction::Redactor;
 
 use super::lines::Output;
+use super::own_warnings::ConnectWarning;
 use super::run::{ConnectRun, Prepared};
 use super::signals::{SignalSource, StopSignals};
 use super::stop::Stop;
@@ -68,12 +69,8 @@ impl Lifecycle for CommandLifecycle<'_> {
         if let Some(runner) = prepared.runner
             && let Err(error) = runner.delete()
         {
-            self.warnings.warning(
-                &Message::new()
-                    .fixed("Connect could not delete the agent runner files: ")
-                    .input(error)
-                    .fixed("."),
-            );
+            self.warnings
+                .warning(ConnectWarning::RunnerFilesDeleteFailed(&error));
         }
         status
     }
