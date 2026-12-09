@@ -16,6 +16,7 @@ use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
+use crate::tag_prefixes::without_leading_tag;
 use crate::{recovery_output, render_errors, static_errors};
 
 /// Format a warning with one exact subject and no change to its diagnostic payload.
@@ -216,16 +217,17 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             redactor,
         ),
         BuildError::Catalogue {
-            source: CatalogueError::ConfigMissing { searched },
-        } => {
-            let message = Message::new()
-                .fixed(fixed!("no mokly.config.json found; searched: "))
-                .input(searched.join(", "));
-            style.error(Code::ConfigMissing, message, redactor)
-        }
-        BuildError::Catalogue { source } => {
-            style.error(Code::BuildInvalid, Message::new().input(source), redactor)
-        }
+            source: source @ CatalogueError::ConfigMissing { .. },
+        } => style.error(
+            Code::ConfigMissing,
+            Message::new().text(&without_leading_tag(&source.text())),
+            redactor,
+        ),
+        BuildError::Catalogue { source } => style.error(
+            Code::BuildInvalid,
+            Message::new().text(&source.text()),
+            redactor,
+        ),
     }
 }
 
@@ -252,3 +254,7 @@ mod build_output_tests;
 #[cfg(test)]
 #[path = "_tests_/static_failure_tests.rs"]
 mod static_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/catalogue_failure_tests.rs"]
+mod catalogue_failure_tests;

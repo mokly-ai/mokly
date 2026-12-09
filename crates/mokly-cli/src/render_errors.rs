@@ -67,15 +67,16 @@ pub(crate) fn has_location_lines(code: diagnostic::Code) -> bool {
 }
 
 /// The text of a catalogue issue: its location, entry path, and inner code
-/// tag around its message. An issue with location lines is a block that
-/// keeps the line feeds of its input. Another issue stays on one line.
+/// tag around its message. The fixed words of the message stay fixed, and
+/// its values are input. An issue with location lines is a block that keeps
+/// the line feeds of its message. Another issue stays on one line.
 pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
     let feeds = if has_location_lines(issue.code) {
         LineFeeds::Keep
     } else {
         LineFeeds::Escape
     };
-    let message = Message::new().input_with(&issue.message, feeds);
+    let message = Message::new().text_with(&issue.message, feeds);
     let tag = Message::new()
         .fixed(fixed!("[mokly/"))
         .computed(CatalogueCode(issue.code))

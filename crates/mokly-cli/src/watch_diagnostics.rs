@@ -25,7 +25,8 @@ pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> 
 }
 
 /// One issue in the watched layout: its location and entry path, then its
-/// own code and message on the same line.
+/// own code and message on the same line. The fixed words of the message stay
+/// fixed, and its values are input.
 fn issue_line(issue: &Issue) -> Message {
     let mut prefix = Message::new();
     if !issue.message_has_location {
@@ -46,7 +47,7 @@ fn issue_line(issue: &Issue) -> Message {
         .fixed(fixed!("[mokly/"))
         .computed(CatalogueCode(issue.code))
         .fixed(fixed!("] "))
-        .input(&issue.message)
+        .text(&issue.message)
 }
 
 #[cfg(test)]

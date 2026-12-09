@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::catalogue::{FolderRecord, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::diagnostic::{Code, Issue};
 use crate::identity::{list, location};
@@ -19,7 +21,9 @@ pub(crate) fn validate(records: &[FolderRecord], entries: &[ModelEntry]) -> Vec<
     for group in groups.values().filter(|group| group.len() > 1) {
         issues.push(list(
             Code::DuplicateFolder,
-            format!("folder {} is defined twice:", group[0].path),
+            MessageText::from(fixed!("folder "))
+                .input(&group[0].path)
+                .fixed(fixed!(" is defined twice:")),
             group
                 .iter()
                 .map(|record| location(&record.source))
@@ -54,13 +58,11 @@ pub(crate) fn validate(records: &[FolderRecord], entries: &[ModelEntry]) -> Vec<
         }
         let at = location(&record.source);
         if children.is_empty() && own.is_none() {
-            issues.push(
-                Issue::new(
-                    Code::UnusedFolder,
-                    format!("{at} describes folder {path}, but no entry is below it"),
-                )
-                .at(record.source.clone()),
-            );
+            let message = at
+                .fixed(fixed!(" describes folder "))
+                .input(path)
+                .fixed(fixed!(", but no entry is below it"));
+            issues.push(Issue::new(Code::UnusedFolder, message).at(record.source.clone()));
             continue;
         }
         for slug in record
@@ -70,13 +72,14 @@ pub(crate) fn validate(records: &[FolderRecord], entries: &[ModelEntry]) -> Vec<
             .filter(|slug| slug.as_str() != "...")
         {
             if !children.contains(slug.as_str()) {
-                issues.push(
-                    Issue::new(
-                        Code::UnknownFolderChild,
-                        format!("{at}: order names {slug}, which is not a child of {path}"),
-                    )
-                    .at(record.source.clone()),
-                );
+                let message = at
+                    .clone()
+                    .fixed(fixed!(": order names "))
+                    .input(slug)
+                    .fixed(fixed!(", which is not a child of "))
+                    .input(path);
+                issues
+                    .push(Issue::new(Code::UnknownFolderChild, message).at(record.source.clone()));
             }
         }
     }

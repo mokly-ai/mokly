@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::diagnostic::{Code, Issue};
 use crate::relationships;
@@ -32,7 +34,8 @@ pub(crate) fn register(entries: &[ModelEntry]) -> (ElementRegistry, Vec<Issue>) 
                     } else {
                         Code::HtmlElement
                     },
-                    format!("invalid or reserved component element {element}"),
+                    MessageText::from(fixed!("invalid or reserved component element "))
+                        .input(element),
                 )
                 .at(entry.metadata.source.clone()),
             );
@@ -47,10 +50,12 @@ pub(crate) fn register(entries: &[ModelEntry]) -> (ElementRegistry, Vec<Issue>) 
                     } else {
                         Code::HtmlElement
                     },
-                    format!(
-                        "component element {element} is registered by {} and {}",
-                        earlier.source_path, entry.metadata.source.path
-                    ),
+                    MessageText::from(fixed!("component element "))
+                        .input(element)
+                        .fixed(fixed!(" is registered by "))
+                        .input(&earlier.source_path)
+                        .fixed(fixed!(" and "))
+                        .input(&entry.metadata.source.path),
                 )
                 .at(entry.metadata.source.clone()),
             );
@@ -140,10 +145,14 @@ fn visit(
                         .map_or(path, |entry| entry.metadata.source.path.as_str())
                 })
                 .collect();
-            issues.push(Issue::new(
-                Code::HtmlElement,
-                format!("component cycle: {}", cycle.join(" -> ")),
-            ));
+            let mut message = MessageText::from(fixed!("component cycle: "));
+            for (position, path) in cycle.into_iter().enumerate() {
+                if position > 0 {
+                    message.push_fixed(fixed!(" -> "));
+                }
+                message.push_input(path);
+            }
+            issues.push(Issue::new(Code::HtmlElement, message));
             continue;
         }
         if !done.insert(path.into()) {

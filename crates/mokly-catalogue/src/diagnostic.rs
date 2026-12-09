@@ -151,8 +151,10 @@ impl Code {
 pub struct Issue {
     /// Stable diagnostic code.
     pub code: Code,
-    /// Exact contract text. Identity messages include their source attribution.
-    pub message: String,
+    /// Exact contract text: Mokly's fixed words and the input values, such as
+    /// authored names, paths, and parser text. Identity messages include their
+    /// source attribution.
+    pub message: MessageText,
     /// One-based source coordinate, when available.
     pub location: Option<SourceLocation>,
     /// Final entry identity, separate from the exact diagnostic text.
@@ -162,8 +164,10 @@ pub struct Issue {
 }
 
 impl Issue {
-    /// Build a diagnostic without a source coordinate.
-    pub fn new(code: Code, message: impl Into<String>) -> Self {
+    /// Build a diagnostic without a source coordinate. The message is fixed
+    /// words, such as `fixed!("…")`, or a [`MessageText`] of fixed words and
+    /// input values.
+    pub fn new(code: Code, message: impl Into<MessageText>) -> Self {
         Self {
             code,
             message: message.into(),

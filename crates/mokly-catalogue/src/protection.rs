@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use globset::GlobSet;
+use mokly_model::fixed;
 
 use crate::config::relative;
 use crate::config_types::ResolvedConfig;
@@ -78,7 +79,9 @@ impl SourcePolicy {
                 Ok(globs) => globs,
                 Err(reason) => {
                     let root = config.root_setting(configured);
-                    return Err(invalid(format!("{root}.files: {reason}")));
+                    return Err(invalid(
+                        root.fixed(fixed!(".files: ")).append(reason.text()),
+                    ));
                 }
             };
             roots.push(RootMatch {

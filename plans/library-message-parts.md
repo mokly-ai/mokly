@@ -291,11 +291,11 @@ Depends on: 2b
 
 Depends on: 3
 
-- [ ] Make `Issue.message` a `MessageText`, and build each issue of each
+- [x] Make `Issue.message` a `MessageText`, and build each issue of each
       producer from fixed words and input values. Add `CatalogueError::text`.
-- [ ] Move the CLI readers: `issue_text`, the watched diagnostics, and the
+- [x] Move the CLI readers: `issue_text`, the watched diagnostics, and the
       catalogue error lines of `build_output.rs`.
-- [ ] Add the short-secret test of a catalogue issue.
+- [x] Add the short-secret test of a catalogue issue.
 
 ## Milestone 5: Runtime and props diagnostics
 

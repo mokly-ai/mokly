@@ -5,9 +5,11 @@ use std::path::{Path, PathBuf};
 
 use globset::GlobSet;
 use mokly_model::canonical::compare_utf16;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
-use crate::config::relative;
+use crate::config::{relative, source_failure};
 use crate::config_types::{ResolvedConfig, ResolvedRoot};
 use crate::config_validation::invalid;
 use crate::discovery::{Inventory, SourceFile, SourceKind};
@@ -84,11 +86,8 @@ impl Walk<'_> {
                             continue;
                         }
                         Err(error) => {
-                            return Err(invalid(format!(
-                                "{}: {}",
-                                relative(&directory, &self.config.repo_root),
-                                error.code()
-                            )));
+                            let display = relative(&directory, &self.config.repo_root);
+                            return Err(source_failure(&display, &error));
                         }
                     };
                     children.sort_by(|a, b| compare_utf16(&a.name, &b.name));
@@ -118,11 +117,10 @@ impl Walk<'_> {
                 Ok(node) => node,
                 Err(error) if error.is_vanished() => None,
                 Err(error) => {
-                    return Err(invalid(format!(
-                        "{}: {}",
-                        relative(path, &self.config.repo_root),
-                        error.code()
-                    )));
+                    return Err(source_failure(
+                        &relative(path, &self.config.repo_root),
+                        &error,
+                    ));
                 }
             };
             self.candidates.insert(path.into(), node.clone());
@@ -139,15 +137,25 @@ impl Walk<'_> {
             let owner = match self.root.storybook_entry() {
                 Some((main, entry)) => {
                     let (part, _) = self.config.configured_root(self.configured);
-                    let storybook = self.config.part_setting(part, "storybook");
-                    format!("{storybook} ({main} stories[{entry}])")
+                    self.config
+                        .part_setting(part, fixed!("storybook"))
+                        .fixed(fixed!(" ("))
+                        .input(main)
+                        .fixed(fixed!(" stories["))
+                        .input(entry)
+                        .fixed(fixed!("])"))
                 }
-                None => format!("{}.files", self.config.root_setting(self.configured)),
+                None => self
+                    .config
+                    .root_setting(self.configured)
+                    .fixed(fixed!(".files")),
             };
-            return Err(invalid(format!(
-                "file {} resolves outside repoRoot; matched {owner}",
-                relative(path, &self.config.repo_root)
-            )));
+            return Err(invalid(
+                MessageText::from(fixed!("file "))
+                    .input(relative(path, &self.config.repo_root))
+                    .fixed(fixed!(" resolves outside repoRoot; matched "))
+                    .append(owner),
+            ));
         }
         if let Some((first, owner)) = self.owners.get(&node.identity) {
             if *owner == self.configured && self.root.from_storybook_main() {
@@ -156,11 +164,14 @@ impl Walk<'_> {
                     .push(relative(path, &self.config.repo_root));
                 return Ok(Some((node.identity, false)));
             }
-            return Err(invalid(format!(
-                "file {first} is matched by {} and {}",
-                self.config.root_setting(*owner),
-                self.config.root_setting(self.configured)
-            )));
+            return Err(invalid(
+                MessageText::from(fixed!("file "))
+                    .input(first)
+                    .fixed(fixed!(" is matched by "))
+                    .append(self.config.root_setting(*owner))
+                    .fixed(fixed!(" and "))
+                    .append(self.config.root_setting(self.configured)),
+            ));
         }
         self.owners.insert(
             node.identity.clone(),

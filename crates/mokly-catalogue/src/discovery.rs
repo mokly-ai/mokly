@@ -6,9 +6,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_model::canonical::compare_utf16;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::config::{normalize, relative};
+use crate::config::{normalize, relative, source_failure};
 use crate::config_types::ResolvedConfig;
 use crate::config_validation::invalid;
 use crate::discovery_folders::FolderRecords;
@@ -111,11 +113,7 @@ impl Discovery for Discoverer {
                 Ok(None) => Some(normalize(path)),
                 Err(error) if error.is_vanished() => Some(normalize(path)),
                 Err(error) => {
-                    return Err(invalid(format!(
-                        "{}: {}",
-                        relative(path, &config.repo_root),
-                        error.code()
-                    )));
+                    return Err(source_failure(&relative(path, &config.repo_root), &error));
                 }
             },
             None => None,
@@ -135,16 +133,21 @@ impl Discovery for Discoverer {
             let configured = root.configured_index(index);
             if root.pending_storybook() {
                 let folder = config.storybook_folder(config.part_index_for_root(index));
-                let folder = display_folder(&folder);
-                return Err(invalid(format!("{folder}/main.* has not been loaded")));
+                return Err(invalid(
+                    MessageText::new()
+                        .input(display_folder(&folder))
+                        .fixed(fixed!("/main.* has not been loaded")),
+                ));
             }
             let globs = match globs::for_root(root) {
                 Ok(globs) => globs,
                 Err(reason) => {
-                    return Err(invalid(format!(
-                        "{}.files: {reason}",
-                        config.root_setting(configured)
-                    )));
+                    return Err(invalid(
+                        config
+                            .root_setting(configured)
+                            .fixed(fixed!(".files: "))
+                            .append(reason.text()),
+                    ));
                 }
             };
             let mut walk = Walk {
@@ -180,20 +183,23 @@ impl Discovery for Discoverer {
             if !files.iter().any(|file| !file.excluded) {
                 not_searched.sort_by(|a, b| compare_utf16(a, b));
                 not_searched.dedup();
-                let suffix = if not_searched.is_empty() {
-                    String::new()
-                } else {
-                    format!("; not searched: {}", not_searched.join(", "))
-                };
                 let directory = if root.from_storybook_main() {
                     let folder = config.storybook_folder(config.part_index_for_root(index));
                     display_folder(&folder).to_owned()
                 } else {
                     root.input.dir.clone()
                 };
-                return Err(invalid(format!(
-                    "root matches no file: {directory}{suffix}"
-                )));
+                let mut message =
+                    MessageText::from(fixed!("root matches no file: ")).input(directory);
+                for (position, path) in not_searched.iter().enumerate() {
+                    message.push_fixed(if position == 0 {
+                        fixed!("; not searched: ")
+                    } else {
+                        fixed!(", ")
+                    });
+                    message.push_input(path);
+                }
+                return Err(invalid(message));
             }
             root_start = index + 1;
             file_start = inventory.files.len();

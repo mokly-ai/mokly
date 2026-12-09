@@ -208,7 +208,7 @@ fn a_loader_failure_preserves_the_typed_error_without_preparing_a_catalogue() {
             .next_call(matching!(_, _))
             .returns(Err(CatalogueError::Config(Issue::new(
                 Code::ConfigInvalid,
-                "bad root",
+                MessageText::new().input("bad root"),
             )))),
     ));
     let service: &dyn BuildService = &CatalogueBuild {

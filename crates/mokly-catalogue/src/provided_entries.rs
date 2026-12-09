@@ -174,10 +174,10 @@ fn resolve(
         EntryReference::Handle(handle) => match handles.get(handle) {
             Some(path) => Some(path.clone()),
             None => {
-                issues.push(Issue::new(
-                    Code::UnknownLinkDefinition,
-                    format!("definition handle {handle} is not exported by an entry module"),
-                ));
+                let message = MessageText::from(fixed!("definition handle "))
+                    .input(handle)
+                    .fixed(fixed!(" is not exported by an entry module"));
+                issues.push(Issue::new(Code::UnknownLinkDefinition, message));
                 None
             }
         },

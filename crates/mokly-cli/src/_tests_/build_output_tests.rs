@@ -31,7 +31,7 @@ fn configuration_tags_survive_inside_build_failures() {
         let issue = || {
             Issue::new(
                 diagnostic::Code::ConfigInvalid,
-                "invalid inventoried source bad",
+                MessageText::from(fixed!("invalid inventoried source ")).input("bad"),
             )
         };
         let build = BuildError::Catalogue {

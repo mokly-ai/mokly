@@ -92,7 +92,9 @@ pub(crate) fn validate(
     {
         checker.fail(
             Code::HtmlElement,
-            "page must start with <!doctype html> and contain one html, head and body element",
+            fixed!(
+                "page must start with <!doctype html> and contain one html, head and body element"
+            ),
             0,
         );
     }
@@ -130,7 +132,7 @@ impl Checker<'_> {
     fn location(&self, offset: usize) -> SourceLocation {
         self.role.location(self.template, offset)
     }
-    fn fail(&mut self, code: Code, message: impl Into<String>, offset: usize) {
+    fn fail(&mut self, code: Code, message: impl Into<MessageText>, offset: usize) {
         self.result
             .issues
             .push(Issue::new(code, message).at(self.location(offset)));
@@ -152,11 +154,11 @@ impl Checker<'_> {
             && !self.failed.contains(&parent.path)
             && !parent.slots.iter().any(|slot| slot == name)
         {
-            self.fail(
-                Code::HtmlSlot,
-                format!("component {} does not declare slot {name}", parent.path),
-                offset,
-            );
+            let message = MessageText::from(fixed!("component "))
+                .input(&parent.path)
+                .fixed(fixed!(" does not declare slot "))
+                .input(name);
+            self.fail(Code::HtmlSlot, message, offset);
         }
     }
     fn start(&mut self, tag: StartTag) {
@@ -170,7 +172,7 @@ impl Checker<'_> {
         {
             self.fail(
                 Code::HtmlElement,
-                format!("forbidden element {name}"),
+                MessageText::from(fixed!("forbidden element ")).input(&name),
                 tag.span.start,
             );
         } else if self.role.check_elements()
@@ -180,7 +182,7 @@ impl Checker<'_> {
         {
             self.fail(
                 Code::HtmlElement,
-                format!("unknown element {name}"),
+                MessageText::from(fixed!("unknown element ")).input(&name),
                 tag.span.start,
             );
         }
@@ -201,7 +203,7 @@ impl Checker<'_> {
             if !self.role.slots().is_some_and(|slots| slots.contains(&slot)) {
                 self.fail(
                     Code::HtmlSlot,
-                    format!("undeclared slot placeholder {slot}"),
+                    MessageText::from(fixed!("undeclared slot placeholder ")).input(slot),
                     tag.span.start,
                 );
             }
@@ -240,7 +242,9 @@ impl Checker<'_> {
                     }
                     _ => self.fail(
                         Code::HtmlProps,
-                        format!("mokly-if {text:?} must name a declared boolean prop"),
+                        MessageText::from(fixed!("mokly-if "))
+                            .input(format!("{text:?}"))
+                            .fixed(fixed!(" must name a declared boolean prop")),
                         value.span.start,
                     ),
                 }
@@ -249,7 +253,7 @@ impl Checker<'_> {
             {
                 self.fail(
                     Code::HtmlAttribute,
-                    "mokly-viewport must be mobile or desktop",
+                    fixed!("mokly-viewport must be mobile or desktop"),
                     value.span.start,
                 );
             } else if component.is_some()

@@ -43,6 +43,8 @@ pub mod pre_installation;
 
 pub mod static_errors;
 
+mod tag_prefixes;
+
 pub mod static_admission;
 
 pub mod publication_signals;

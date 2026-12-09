@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use jsonschema::error::ValidationErrorKind;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
 use crate::config_parts::part_setting;
@@ -22,7 +24,10 @@ pub const CONFIG_SCHEMA: &str = include_str!("../../../packages/mokly/config.sch
 pub fn parse(text: &str, path: &str) -> Result<Config> {
     let value: Value = match serde_json::from_str(text) {
         Ok(value) => value,
-        Err(error) => return Err(json_error(path, &error, format!("invalid JSON: {error}"))),
+        Err(error) => {
+            let message = MessageText::from(fixed!("invalid JSON: ")).input(&error);
+            return Err(json_error(path, &error, message));
+        }
     };
     config_parts::shape(&value)?;
     config_compiler::shape(&value)?;
@@ -40,13 +45,17 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
                 let name = unexpected.first().cloned().unwrap_or_default();
                 (
                     format!("{pointer}/{name}"),
-                    format!("unknown configuration field: {name}"),
+                    MessageText::from(fixed!("unknown configuration field: ")).input(name),
                 )
             }
-            ValidationErrorKind::FalseSchema if pointer.ends_with("/files") => {
-                (pointer.into(), format!("{} requires dir", setting(pointer)))
-            }
-            _ => (pointer.into(), format!("{}: {error}", setting(pointer))),
+            ValidationErrorKind::FalseSchema if pointer.ends_with("/files") => (
+                pointer.into(),
+                setting(pointer).fixed(fixed!(" requires dir")),
+            ),
+            _ => (
+                pointer.into(),
+                setting(pointer).fixed(fixed!(": ")).input(&error),
+            ),
         };
         return Err(CatalogueError::Config(
             Issue::new(Code::ConfigInvalid, message).at(at(
@@ -58,38 +67,57 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
     }
     let mut config: Config = match serde_json::from_value(value) {
         Ok(config) => config,
-        Err(error) => return Err(invalid(format!("{path}: {error}"))),
+        Err(error) => {
+            return Err(invalid(
+                MessageText::new()
+                    .input(path)
+                    .fixed(fixed!(": "))
+                    .input(error),
+            ));
+        }
     };
     let named = config.parts.is_some();
     let parts = config.effective_parts();
     for (part, value) in parts.iter().enumerate() {
         storybook_links::validate(
             value.storybook.as_ref(),
-            &part_setting(named, part, "storybook"),
+            &part_setting(named, part, fixed!("storybook")),
         )?;
         let mut directories = BTreeSet::new();
         for (index, root) in value.roots.iter().flatten().enumerate() {
-            let setting = part_setting(named, part, &format!("roots[{index}]"));
+            let setting = part_setting(
+                named,
+                part,
+                MessageText::from(fixed!("roots["))
+                    .input(index)
+                    .fixed(fixed!("]")),
+            );
             if !root.dir.is_empty() && !directories.insert(&root.dir) {
-                return Err(invalid(format!(
-                    "{setting}.dir: duplicate directory {}",
-                    root.dir
-                )));
+                return Err(invalid(
+                    setting
+                        .fixed(fixed!(".dir: duplicate directory "))
+                        .input(&root.dir),
+                ));
             }
             if let Some(files) = &root.files
                 && let Err(reason) = globs::compile(files, GlobSyntax::Posix)
             {
-                return Err(invalid(format!("{setting}.files: {reason}")));
+                return Err(invalid(
+                    setting.fixed(fixed!(".files: ")).append(reason.text()),
+                ));
             }
         }
         let mut matches = BTreeSet::new();
         for (index, rule) in value.stylesheets.iter().flatten().enumerate() {
             if !matches.insert(&rule.r#match) {
-                let setting = part_setting(named, part, &format!("stylesheets[{index}].match"));
-                return Err(invalid(format!(
-                    "{setting}: duplicate match {}",
-                    rule.r#match
-                )));
+                let field = MessageText::from(fixed!("stylesheets["))
+                    .input(index)
+                    .fixed(fixed!("].match"));
+                return Err(invalid(
+                    part_setting(named, part, field)
+                        .fixed(fixed!(": duplicate match "))
+                        .input(&rule.r#match),
+                ));
             }
         }
     }
@@ -100,13 +128,16 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
         .flat_map(|watch| watch.rules.iter().flatten())
     {
         if let Err(reason) = globs::compile(&rule.paths, GlobSyntax::Posix) {
-            return Err(invalid(format!("watch.rules.paths: {reason}")));
+            return Err(invalid(
+                MessageText::from(fixed!("watch.rules.paths: ")).append(reason.text()),
+            ));
         }
         for path in &rule.paths {
             if !watch_paths.insert(path) {
-                return Err(invalid(format!(
-                    "watch.rules.paths: duplicate watch path {path}"
-                )));
+                return Err(invalid(
+                    MessageText::from(fixed!("watch.rules.paths: duplicate watch path "))
+                        .input(path),
+                ));
             }
         }
     }
@@ -147,9 +178,14 @@ fn normalize_source_packages(packages: &mut SourcePackages, path: &str, text: &s
                 let pointer =
                     format!("/moduleResolution/sourcePackages/{package_key}/{folder_key}");
                 let position = json_positions(text).get(&pointer).copied().unwrap_or(0);
-                let message = format!(
-                    "moduleResolution.sourcePackages[{package:?}]: duplicate build folder {directory:?} from {previous:?} and {build:?}"
-                );
+                let message = MessageText::from(fixed!("moduleResolution.sourcePackages["))
+                    .input(format!("{package:?}"))
+                    .fixed(fixed!("]: duplicate build folder "))
+                    .input(format!("{directory:?}"))
+                    .fixed(fixed!(" from "))
+                    .input(format!("{previous:?}"))
+                    .fixed(fixed!(" and "))
+                    .input(format!("{build:?}"));
                 return Err(CatalogueError::Config(
                     Issue::new(Code::ConfigInvalid, message).at(at(path, text, position)),
                 ));
@@ -172,7 +208,7 @@ fn source_folder(path: &str) -> String {
     if path.is_empty() { ".".into() } else { path }
 }
 
-fn json_error(path: &str, error: &serde_json::Error, message: String) -> CatalogueError {
+fn json_error(path: &str, error: &serde_json::Error, message: MessageText) -> CatalogueError {
     CatalogueError::Config(Issue::new(Code::ConfigInvalid, message).at(SourceLocation {
         path: path.into(),
         line: error.line(),
@@ -181,11 +217,17 @@ fn json_error(path: &str, error: &serde_json::Error, message: String) -> Catalog
     }))
 }
 
-pub(crate) fn invalid(message: impl Into<String>) -> CatalogueError {
+/// A configuration error of one issue without a source coordinate: fixed
+/// words, such as `fixed!("…")`, or a [`MessageText`] of fixed words and input
+/// values.
+pub(crate) fn invalid(message: impl Into<MessageText>) -> CatalogueError {
     CatalogueError::Config(Issue::new(Code::ConfigInvalid, message))
 }
 
-fn setting(pointer: &str) -> String {
+/// The setting at a JSON pointer of the configuration, such as `roots[0].dir`,
+/// as input, because the configuration names its keys. The empty pointer is
+/// Mokly's word `configuration`.
+fn setting(pointer: &str) -> MessageText {
     let mut text = String::new();
     for part in pointer.trim_start_matches('/').split('/') {
         if part.bytes().all(|c| c.is_ascii_digit()) && !part.is_empty() {
@@ -198,9 +240,9 @@ fn setting(pointer: &str) -> String {
         }
     }
     if text.is_empty() {
-        "configuration".into()
+        MessageText::from(fixed!("configuration"))
     } else {
-        text
+        MessageText::new().input(text)
     }
 }
 

@@ -9,7 +9,7 @@ use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::relative;
 use crate::config_compiler::CompilerName;
-use crate::config_parts::part_setting_text;
+use crate::config_parts::part_setting;
 use crate::config_types::{Config, ResolvedConfig};
 use crate::diagnostic::{Warning, WarningSubject, json_quoted};
 use crate::discovery::{SourceFile, SourceKind};
@@ -122,7 +122,7 @@ fn collect_vite_replaced_settings(
         .into_iter()
         .enumerate()
         .filter(|(_, part)| part.postcss.is_some())
-        .map(|(index, _)| part_setting_text(named, index, fixed!("postcss")));
+        .map(|(index, _)| part_setting(named, index, fixed!("postcss")));
     for field in fields {
         warnings.push(warning(replaced_setting(field)));
     }

@@ -10,6 +10,7 @@ use mokly_static::frame_probe_error::FrameProbeFailure;
 use crate::build::BUILD_CANCELLED;
 use crate::codes::Code;
 use crate::redaction::{LineFeeds, Message};
+use crate::tag_prefixes;
 
 /// Static ownership and recovery failures retain export-invalid; author metadata is build-invalid.
 pub fn code(error: &Error) -> Code {
@@ -127,20 +128,13 @@ fn listed(entries: &[String], feeds: LineFeeds) -> Message {
     text
 }
 
-/// Remove implementation tags for display only; classification uses enum variants.
+/// Remove implementation tags for display only; classification uses enum
+/// variants. The module `tag_prefixes` holds the rule.
 pub fn without_prefixes(text: &str) -> String {
-    let mut result = String::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("[mokly-") {
-        result.push_str(&rest[..start]);
-        let Some(end) = rest[start..].find("] ") else {
-            result.push_str(&rest[start..]);
-            return result;
-        };
-        rest = &rest[start + end + 2..];
-    }
-    result.push_str(rest);
-    result
+    tag_prefixes::kept(text)
+        .into_iter()
+        .map(|range| &text[range])
+        .collect()
 }
 
 /// Display a path with its native separators and escaped control characters.

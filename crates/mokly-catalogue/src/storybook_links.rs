@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::public_records::CatalogueStory;
 use url::Url;
 
@@ -79,7 +81,7 @@ impl ResolvedConfig {
 
 /// Check the published Storybook URL of a part, whose `storybook` field messages
 /// name as `setting`.
-pub(crate) fn validate(storybook: Option<&StorybookConfig>, setting: &str) -> Result<()> {
+pub(crate) fn validate(storybook: Option<&StorybookConfig>, setting: &MessageText) -> Result<()> {
     if let Some(url) = storybook.and_then(StorybookConfig::url)
         && !Url::parse(url).is_ok_and(|parsed| {
             matches!(parsed.scheme(), "http" | "https")
@@ -90,9 +92,14 @@ pub(crate) fn validate(storybook: Option<&StorybookConfig>, setting: &str) -> Re
                 && parsed.fragment().is_none()
         })
     {
-        return Err(invalid(format!(
-            "{setting}.url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got {url:?}"
-        )));
+        return Err(invalid(
+            setting
+                .clone()
+                .fixed(fixed!(
+                    ".url: expected an absolute HTTP or HTTPS URL without a query, fragment, or user info. Got "
+                ))
+                .input(format!("{url:?}")),
+        ));
     }
     Ok(())
 }

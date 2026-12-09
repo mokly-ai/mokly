@@ -88,14 +88,18 @@ fn catalogue_failures_keep_plain_compatibility_and_rich_source_diagnostics() {
         let error = BuildError::Catalogue {
             source: CatalogueError::Invalid {
                 warnings: vec![],
-                issues: vec![Issue::new(Code::HtmlElement, "unknown element ui-hero").at(
-                    SourceLocation {
+                issues: vec![
+                    Issue::new(
+                        Code::HtmlElement,
+                        MessageText::from(fixed!("unknown element ")).input("ui-hero"),
+                    )
+                    .at(SourceLocation {
                         path: "specs/home.screen.html".into(),
                         line: 12,
                         column: 5,
                         export: None,
-                    },
-                )],
+                    }),
+                ],
             },
         };
         reporter.watched_catalogue_failure(&Batch::default(), Path::new("/repo"), &[], &error);

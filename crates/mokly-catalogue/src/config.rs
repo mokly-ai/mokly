@@ -4,6 +4,9 @@ use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
+use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::config_inputs::validate_inputs;
@@ -37,38 +40,34 @@ impl ConfigLoader for Loader {
         let lexical_file = file.clone();
         let file = match self.tree.project(&file) {
             Ok(Some(node)) if node.kind == FileKind::File => node.identity,
-            Ok(None) => return Err(invalid(format!("{}: ENOENT", relative(&file, cwd)))),
+            Ok(None) => {
+                return Err(invalid(
+                    MessageText::new()
+                        .input(relative(&file, cwd))
+                        .fixed(fixed!(": ENOENT")),
+                ));
+            }
             Ok(Some(_)) => {
-                return Err(invalid(format!(
-                    "{} must be a regular JSON file",
-                    relative(&file, cwd)
-                )));
+                return Err(invalid(
+                    MessageText::new()
+                        .input(relative(&file, cwd))
+                        .fixed(fixed!(" must be a regular JSON file")),
+                ));
             }
-            Err(error) => {
-                return Err(invalid(format!(
-                    "{}: {}",
-                    relative(&file, cwd),
-                    error.code()
-                )));
-            }
+            Err(error) => return Err(source_failure(&relative(&file, cwd), &error)),
         };
         let bytes = match self.tree.read(&file) {
             Ok(bytes) => bytes,
-            Err(error) => {
-                return Err(invalid(format!(
-                    "{}: {}",
-                    relative(&file, cwd),
-                    error.code()
-                )));
-            }
+            Err(error) => return Err(source_failure(&relative(&file, cwd), &error)),
         };
         let text = match String::from_utf8(bytes) {
             Ok(text) => text,
             Err(_) => {
-                return Err(invalid(format!(
-                    "{}: configuration must be UTF-8 JSON",
-                    relative(&lexical_file, cwd)
-                )));
+                return Err(invalid(
+                    MessageText::new()
+                        .input(relative(&lexical_file, cwd))
+                        .fixed(fixed!(": configuration must be UTF-8 JSON")),
+                ));
             }
         };
         let declared_root = serde_json::from_str::<serde_json::Value>(&text)
@@ -97,9 +96,14 @@ impl ConfigLoader for Loader {
         let directory = file.parent().unwrap_or(cwd);
         let repository = normalize(&directory.join(input.repo_root.as_deref().unwrap_or(".")));
         let mut identities = BTreeMap::new();
-        let repo_node = project(self.tree.as_ref(), &repository, ".", &mut identities)?;
+        let repo_node = project(
+            self.tree.as_ref(),
+            &repository,
+            &MessageText::from(fixed!(".")),
+            &mut identities,
+        )?;
         let Some(repo_node) = repo_node.filter(|node| node.kind == FileKind::Directory) else {
-            return Err(invalid("repoRoot must name an existing directory"));
+            return Err(invalid(fixed!("repoRoot must name an existing directory")));
         };
         let tree = self.tree.as_ref();
         let bases = config_parts::bases(
@@ -138,13 +142,7 @@ fn find(tree: &dyn SourceTree, cwd: &Path) -> Result<PathBuf> {
         match tree.project(&file) {
             Ok(Some(node)) if node.kind == FileKind::File => return Ok(file),
             Ok(_) => {}
-            Err(error) => {
-                return Err(invalid(format!(
-                    "{}: {}",
-                    relative(&file, cwd),
-                    error.code()
-                )));
-            }
+            Err(error) => return Err(source_failure(&relative(&file, cwd), &error)),
         }
         if !directory.pop() {
             return Err(CatalogueError::ConfigMissing { searched });
@@ -156,7 +154,7 @@ fn find(tree: &dyn SourceTree, cwd: &Path) -> Result<PathBuf> {
 pub(crate) fn project(
     tree: &dyn SourceTree,
     path: &Path,
-    display: &str,
+    display: &MessageText,
     identities: &mut BTreeMap<PathBuf, Option<Node>>,
 ) -> Result<Option<Node>> {
     if let Some(node) = identities.get(path) {
@@ -167,8 +165,21 @@ pub(crate) fn project(
             identities.insert(path.into(), node.clone());
             Ok(node)
         }
-        Err(error) => Err(invalid(format!("{display}: {}", error.code()))),
+        Err(error) => Err(invalid(
+            display.clone().fixed(fixed!(": ")).input(error.code()),
+        )),
     }
+}
+
+/// The configuration error of a source-tree failure at a displayed path: the
+/// path and the code of the source tree are input.
+pub(crate) fn source_failure(display: &str, error: &SourceError) -> CatalogueError {
+    invalid(
+        MessageText::new()
+            .input(display)
+            .fixed(fixed!(": "))
+            .input(error.code()),
+    )
 }
 
 pub(crate) fn invalid_path_text(path: &str) -> bool {
