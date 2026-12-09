@@ -3454,6 +3454,131 @@ My calls of 2026-12-08, under decision 181 C. Cal can reverse each one.
   Cal asked to include that item where this change makes it apply, and only
   the Anthropic part comes from the title call.
 
+**Calls from the session sandbox (Milestone 9)**
+
+My calls of 2026-12-09, under rule 185, because no part of the branch sandbox,
+the agent session routes or their reasons is on `origin/main`. Cal can reverse
+each one. The records:
+
+- One row of the new table `agent_branch_sandboxes` for each sandbox of an
+  agent branch. Its ID is also the `sandbox_id` of the connect codes and links,
+  the provider's sandbox handle and the machine label. Its state is
+  `starting`, `running`, `paused` or `ended`, and an ended row keeps its end
+  cause. A branch has at most one row that has not ended. Reason: a lost
+  sandbox ends its record, so its code and its link token stop working, and the
+  next message makes a new record, so the new sandbox gets a new checkout
+  identity, as `connected-machines.md` says.
+- The branch read gains `sandbox`: `state`, which is `starting`, `running`,
+  `paused`, or `lost` when the newest row ended, and `step`, which is
+  `cloning`, `starting-screens`, `installing` or null. A change of either sends
+  the branch's `agent-branch` notice. Reason: Milestone 13 lists each branch
+  with its state, and draws "Starting the sandbox" with its steps for every
+  session of the branch, because the sessions share the sandbox.
+- `starting` lasts from the start or the resume until the provider work is done
+  and the link is online. A first start and a start after a loss also clone,
+  start `connect` and install the dependencies first. `running` then means that
+  the sandbox is ready for a turn. Reason: Milestone 11 can then let the first
+  turn wait for `running`.
+- A new event kind `sandbox` with a `cause` goes to every session of the branch
+  when its sandbox ends: `lost`, or the cause of a failed start. A failed start
+  names `start-branch-missing`, `clone-failed`, `start-failed`, or the cause of
+  the repository access rule: `no-repository`, `repository-not-selected`,
+  `installation-missing`, `installation-suspended`,
+  `installation-disconnected` or `installation-elsewhere`. The event has no
+  actor. Reason: decision 151 A asks for the line of a lost sandbox and
+  decision 1200 E for the cause of a refused clone, and a reader of any session
+  of the branch must see why its sandbox stopped. The start steps leave no
+  event, because the branch read gives them while they run.
+- One row of the new table `agent_sandbox_intervals` for each unpaused period
+  of a sandbox, with a charge mark. Reason: these are "the API's records of
+  unpaused branch sandboxes" of `agent-usage.md`, and the meter then needs no
+  state of its own.
+
+The rules:
+
+- A reader shows the branch while the app reports it. The new route `POST
+/v1/projects/{projectId}/agent-branches/{branchId}/reader` takes no body,
+  needs member access of any role and CSRF, and answers 204. It records the
+  time while the branch's sandbox is `starting` or `running`, and it never
+  resumes or starts a sandbox. The app reports when it shows the branch and
+  once a minute while it shows it. Reason: the API has no other sign of a
+  reader, and a report keeps the rule apart from the transport of the live
+  screens. A screen request through the link, the live channel and the reads
+  were left out, because the live stage holds one event stream open, the live
+  channel names no branch, and a read writes nothing.
+- The sandbox pauses 10 minutes after the latest of its start or resume, the
+  newest event of a session of the branch, the end of the newest turn of the
+  branch, and the newest reader report, unless a turn of the branch runs. A
+  pass each minute pauses each such sandbox.
+- The limit transaction locks the workspace row, counts the workspace's
+  `starting` and `running` sandboxes other than the branch's own, and at two
+  pauses the sandbox idle longest among those that run no turn and are not
+  `starting`. A `starting` sandbox counts as busy, because its message waits to
+  join the first turn. With none to pause, the start or the message gets
+  `agent-sandbox-limit` with `data: {branches}`. Each row is
+  `{branch, session}` for a busy branch that the caller can read: the branch
+  read, and the session that runs the turn, or, while the sandbox starts, the
+  session whose message started it.
+- The meter charges each interval each minute with `charge_sandbox_time`, for
+  the whole seconds since its charge mark, and moves the mark in the same
+  transaction. The charge of each part takes an interval ID made from the
+  interval row and the start of the part. When a charge leaves the workspace
+  with no sandbox time, the same transaction pauses each `starting` and
+  `running` sandbox of the workspace (decision 501 E). Reason: the pool sees
+  running time within a minute, and the ledger stays exact.
+- A sandbox is lost when its start or resume fails or stops without an end,
+  when its link is not online 3 minutes after the provider work, or when its
+  link stays offline for 5 minutes while it runs and the provider reports no
+  paused sandbox. A sandbox that the provider paused on its own becomes
+  `paused`. The lost record ends, its place and its interval close, every
+  session of the branch gets the `sandbox` line, and the provider sandbox is
+  destroyed. Reason: a reconnect after a deploy or a resume takes at most
+  about 90 seconds, as the delays of the link say.
+- The provider's own timeout is 15 minutes, and the API renews it every 5
+  minutes for each unpaused sandbox. Reason: when every API replica stops, the
+  provider pauses each sandbox within 15 minutes, so no sandbox runs unwatched.
+- Provider work runs as one job on the record: create, resume, pause or
+  destroy, with a job ID and a lease that any replica can claim. A job that
+  ends writes only while its job ID is still the record's. The setting
+  `MKC_BRANCH_SANDBOXES_PER_PROCESS`, 1 to 16 and 4 by default, caps the jobs
+  that one process runs at once, as the design's cap for each process asks.
+- The start job applies the repository access rule in its own transaction and
+  ends the record with the rule's cause when it fails. It mints a Contents read
+  token of the linked repository on the rule's installation and clones with
+  it, from a file outside the work tree that it deletes before `connect`
+  starts. A first start clones the start branch and makes the agent branch. A
+  start after a loss clones the agent branch when GitHub has it, and else the
+  start branch, as `agent-sessions-sandbox.md` says.
+- The start job issues the connect code and starts `mokly connect` from
+  `/home/user` with `--name {record ID}`, the absolute `--config`
+  `/workspace/repo/{configPath}`, `MOKLY_ENDPOINT` set to the exchange URL of
+  the API origin, `MOKLY_CONNECT_CODE`, a fixed `PATH` of
+  `/usr/local/bin:/usr/bin:/bin` and no `LD_` or `DYLD_` variable, right after
+  the clone (item 470 G). Its output goes to a file outside the work tree.
+- The start job then installs the dependencies in the lockfile order of the
+  cloud builds, with a 10-minute limit. A failed or late install does not fail
+  the start, because serve runs from the bundled CLI and Claude can install
+  again.
+- The exchange reads the sandbox record of its code in its transaction, and
+  refuses a code whose record is missing or ended with `connect-code-invalid`.
+  The link checks read the record in place of the link's own end.
+- The reconciler lists the sandboxes of the branch inventory every 5 minutes
+  and destroys each one whose record is missing or ended, or was made by
+  another create operation, as the build reconciliation does.
+- A deployment without the branch sandbox settings, `MKC_E2B_API_KEY`,
+  `MKC_E2B_BRANCH_TEMPLATE` and `MKC_E2B_BRANCH_DEPLOYMENT_ID`, reports
+  `branchSandboxes: false` in `GET /v1/configuration`, and the app then shows
+  neither the + nor the Agent tab. Both starts and the send route answer 503
+  `operation-unavailable` there, from the operation gate. Reason: the
+  configuration answer gives one field for each optional configuration of that
+  gate, as `rest-api-surface.md` says, and no sandbox can start there. This
+  settles the decision that the TODO of this milestone asked for.
+- The template is `infra/e2b/branch`: the Debian base and Node of the build
+  template, Git, `gh` at a pinned release with its checksum, Claude Code at the
+  version of the runner's pin, and `@mokly/mokly` at one exact version, with
+  2 vCPUs and 4 GiB, as `agent-usage.md` prices the minute. The user has no
+  sudo, as in the build template.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -3759,6 +3884,11 @@ One sandbox for each agent branch (decision 180).
       tree, with an absolute `--config`, and with only absolute entries
       outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
       variable.
+  - [ ] Pin the exact npm release of `@mokly/mokly` that contains `connect`
+        in the template, once Release Please publishes it, and check that
+        `npx @mokly/mokly@{version} connect --help` prints the help of
+        `connect`. Release 0.27.0 waits for a dependency audit decision of
+        Cal's.
 - [ ] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
@@ -3795,7 +3925,16 @@ One sandbox for each agent branch (decision 180).
       settings. The decision says what a start gets there. It also says
       whether the panel shows the + there. Builds answer
       `builds-unavailable` in such a deployment. The options check of
-      decision 1200 found this on 2026-12-08.
+      decision 1200 found this on 2026-12-08. Rule 185 makes it a design
+      call, "Calls from the session sandbox (Milestone 9)", because no start
+      route is on `origin/main`.
+  - [ ] Report `branchSandboxes` in `GET /v1/configuration`, and answer
+        `operation-unavailable` to both starts and the send route without the
+        settings.
+- [ ] Add the reader route, which records that a reader shows the branch,
+      for the pause rule.
+- [ ] Add the `sandbox` event kind and the branch read's `sandbox`, with
+      their OpenAPI schema and the generated app types.
 
 ## Milestone 10: Sessions on the link
 
@@ -3939,6 +4078,15 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47
 - [ ] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
+- [ ] Show the + and the Agent tab only where `GET /v1/configuration`
+      reports `branchSandboxes: true`, as the calls from the session sandbox
+      of Milestone 9 say.
+- [ ] Report the reader of the shown agent branch to the reader route of
+      Milestone 9 when the branch shows, and once a minute while it shows,
+      so that its sandbox pauses only 10 minutes after the last reader leaves.
+- [ ] Draw "Starting the sandbox" from the branch read's `sandbox.step`, and
+      the line of each `sandbox` event of the log from its `cause`, with the
+      words of `agent-sessions-sandbox.md`.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
       link of a 200 answer, the sign-in notice for `github-sign-in-required`,
       and a line for `pull-request-no-commits`, `start-branch-missing` and

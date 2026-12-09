@@ -18,6 +18,7 @@ mod pull_request_refusal_tests;
 mod pull_request_support;
 mod pull_request_tests;
 mod runtime;
+mod sandbox_view_tests;
 pub(crate) mod seed;
 mod settings;
 mod start_branch_tests;

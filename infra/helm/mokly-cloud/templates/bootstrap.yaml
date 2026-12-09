@@ -79,7 +79,7 @@ spec:
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-anthropic-api-key/versions/latest"
         path: "anthropic-api-key"
       {{- end }}
-      {{- if and (eq $name "api") $.Values.builds.enabled }}
+      {{- if and (eq $name "api") (or $.Values.builds.enabled $.Values.branchSandboxes.enabled) }}
       - resourceName: "projects/{{ $.Values.project }}/secrets/mkc-{{ include "mkc.environment" $ }}-e2b-api-key/versions/latest"
         path: "e2b-api-key"
       {{- end }}

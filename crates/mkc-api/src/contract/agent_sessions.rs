@@ -7,12 +7,11 @@
 
 use utoipa::OpenApi;
 
+use crate::agent_sessions::event_views::AgentSessionEvent;
 use crate::agent_sessions::input::{
     CreateAgentBranch, CreateAgentBranchSession, EventQuery, SendAgentSessionMessage,
 };
-use crate::agent_sessions::views::{
-    AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
-};
+use crate::agent_sessions::views::{AgentBranchCreated, AgentBranchView, AgentSessionView};
 use crate::payload::Page;
 
 use super::parameters::{Csrf, Cursor, Limit, Origin};

@@ -95,7 +95,9 @@ bound to an opaque sandbox ID, its project and its branch.
 `ConnectCodes::connect_code` locks the code row until the transaction ends,
 and `consume_connect_code` reports whether it used an unused, unexpired code.
 `ConnectLinks` inserts a link offline, marks the current link of a sandbox
-replaced and reads the current link as `LinkState`.
+replaced and reads the current link as `LinkState`. A sandbox ended when no
+sandbox record with its ID has not ended, so the link of a sandbox ID with no
+record counts as ended.
 
 `ConnectSockets` holds the queries of the link listener in `mkc-api`.
 `find_connect_token` looks up a link by the SHA-256 of its token and returns
@@ -171,7 +173,10 @@ pages and event windows. A branch name is unique in its project, and a name
 conflict returns `false` so the service can choose another name. A start locks
 the workspace and reads its plan. The service creates the branch when needed,
 the session and its first message in one transaction. Session log writes lock
-the session and give each message or stop its sequence.
+the session and give each message, stop or `sandbox` event its sequence. A
+`sandbox` event has no actor and carries the `SandboxEndCause` of its branch's
+sandbox; it is not a message, so the stop check and the first message read
+skip it.
 `agent_branch_name_exists` checks whether a project has a branch name.
 `hide_agent_session_tab`, `show_agent_session_tab` and
 `hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
@@ -181,7 +186,26 @@ reported a tip for its name in the linked repository, and its
 linked repository as its head and base. An open one into the start branch
 comes first, then any open one, then any other, each by the highest number.
 `first_agent_session` returns the `FirstSession` of a branch: the title and
-the first message of its oldest session.
+the first message of its oldest session. The read also gives the
+`BranchSandboxFact` of the branch: the state and setup step of its sandbox
+record that has not ended, or `Lost` when it has none.
+
+The sandbox traits own the branch sandbox records, one for each sandbox of an
+agent branch, whose ID is also the connect `sandbox_id`. A branch has at most
+one record that has not ended. Every write transaction locks the workspace row
+first, then sandbox records, then interval rows, then session rows.
+`AgentSandboxes` holds the queries of the API's transactions: the insert of a
+`starting` record at setup `cloning` with its `create` job and its first open
+interval, the lock of the current record of a branch, the locked list of the
+`UnpausedSandbox` records of a workspace with their busy flag, idle time and
+session, the pause and the resume with their intervals and jobs, the reader
+report, and the `SandboxBinding` that the connect exchange compares with its
+code. `AgentSandboxJobs` holds the worker's queries: the job claim with a
+lease, the job writes that hold only while the job ID is still the record's,
+the end of a record with its cause and its `destroy` job, one `sandbox` event
+for each session of a branch, and the reads of the idle, stale, offline and
+renewal passes and of the reconciler. `AgentSandboxIntervals` holds the
+meter's due intervals, its interval lock and the move of a charge mark.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization. They retain confirmed seat and metered item
@@ -287,9 +311,12 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub facts (`AgentBranchRead`, `BranchPullRequest` and `FirstSession`), and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns`, `NewAgentTurn` and `AgentTurnPayer`, the turn records that the model gateway writes, checks and revokes, and the payer of a turn that its usage sink charges.
+- [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
+- [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
+- [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.
 

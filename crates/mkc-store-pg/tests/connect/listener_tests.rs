@@ -1,16 +1,17 @@
 //! Socket ownership, state writes and the replica sweeper in Postgres.
 
-use diesel::prelude::*;
 use mkc_store_interface::connect_link::{LinkState, ServeSource, ServeState};
 use mkc_store_interface::connect_socket::{FinalSocketStatus, LinkCheck, SocketClaim, TokenLink};
 
 use crate::fixture::{
-    FIRST_LINK, PROJECT, REPLICA, SANDBOX, SECOND_LINK, address, database, end, link, now, read,
-    time, write,
+    FIRST_LINK, PROJECT, REPLICA, SANDBOX, SECOND_LINK, address, database, end_sandbox, link, now,
+    read, time, write,
 };
 
 #[path = "heartbeat_tests.rs"]
 mod heartbeat_tests;
+#[path = "record_tests.rs"]
+mod record_tests;
 #[path = "route_tests.rs"]
 mod route_tests;
 #[path = "sweep_tests.rs"]
@@ -18,7 +19,7 @@ mod sweep_tests;
 
 #[test]
 fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
-    let (store, schema) = database().expect("the connect store tests require Postgres");
+    let (store, _schema) = database().expect("the connect store tests require Postgres");
     let store = store.as_ref();
     let first = link(FIRST_LINK, now());
     write(store, |queries| queries.insert_connect_link(&first));
@@ -177,11 +178,7 @@ fn socket_queries_fence_claims_write_status_and_read_lifecycle_flags() {
 
     let second = link(SECOND_LINK, offline);
     write(store, |q| q.insert_connect_link(&second));
-    end(
-        &mut PgConnection::establish(schema.scoped_url()).unwrap(),
-        SECOND_LINK,
-        offline,
-    );
+    end_sandbox(store, SANDBOX, offline);
     token.ended = true;
     assert_eq!(
         read(store, |q| q.find_connect_token(&first.token_hash)),

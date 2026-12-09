@@ -56,6 +56,7 @@ pub(super) fn settings(
         github,
         billing: None,
         builds: None,
+        branch_sandboxes: None,
         secret_keys,
         mokly_claude_key: mokly_key,
         http_loopback,

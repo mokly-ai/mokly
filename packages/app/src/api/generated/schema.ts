@@ -1435,6 +1435,8 @@ export interface components {
              */
             onGitHub: boolean;
             pullRequest: components["schemas"]["AgentBranchPullRequest"] | null;
+            /** @description The state of the branch's sandbox and its setup step. */
+            sandbox: components["schemas"]["AgentBranchSandbox"];
         };
         AgentBranchCreated: {
             branch: components["schemas"]["AgentBranch"];
@@ -1459,6 +1461,16 @@ export interface components {
              * @description The pull request on GitHub, with the repository's current name.
              */
             url: string;
+        };
+        /** @description The sandbox of an agent branch. */
+        AgentBranchSandbox: {
+            /**
+             * @description The state of the branch's current sandbox, or `lost` when the branch has none.
+             * @enum {string}
+             */
+            state: "starting" | "running" | "paused" | "lost";
+            /** @description The setup step while the sandbox starts and its setup is not done, else null. */
+            step: ("cloning" | "starting-screens" | "installing") | null;
         };
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
@@ -1519,6 +1531,11 @@ export interface components {
             creditsLow: boolean;
             creditsSpent: boolean;
         };
+        /**
+         * @description Why the branch's sandbox ended: `lost`, or the cause of a failed start.
+         * @enum {string}
+         */
+        AgentSandboxCause: "lost" | "start-branch-missing" | "clone-failed" | "start-failed" | "no-repository" | "repository-not-selected" | "installation-missing" | "installation-suspended" | "installation-disconnected" | "installation-elsewhere";
         AgentSession: {
             /** Format: uuid */
             id: string;
@@ -1567,6 +1584,14 @@ export interface components {
             actor: components["schemas"]["AgentSessionActor"];
             /** @enum {string} */
             kind: "stop";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            cause: components["schemas"]["AgentSandboxCause"];
+            /** @enum {string} */
+            kind: "sandbox";
         };
         Anchor: {
             /** Format: uuid */

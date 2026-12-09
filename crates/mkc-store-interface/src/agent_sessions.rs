@@ -9,6 +9,7 @@ use mkc_domain::values::{Plan, SessionAgent};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::agent_sandboxes::{BranchSandboxFact, SandboxEndCause};
 use crate::error::Result;
 
 /// Historical member identity as recorded at the time of an action.
@@ -37,7 +38,7 @@ pub struct AgentBranch {
     pub created_at: DateTime<Utc>,
 }
 
-/// An agent branch with the GitHub facts that its read shows.
+/// An agent branch with the GitHub and sandbox facts that its read shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentBranchRead {
     /// The stored branch.
@@ -47,6 +48,8 @@ pub struct AgentBranchRead {
     pub on_github: bool,
     /// The branch's pull request in the linked repository, if it has one.
     pub pull_request: Option<BranchPullRequest>,
+    /// The state of the branch's current sandbox record.
+    pub sandbox: BranchSandboxFact,
 }
 
 /// The pull request that an agent branch's read shows.
@@ -143,6 +146,11 @@ pub enum SessionEventKind {
         /// The member who stopped the turn.
         actor: SessionActor,
     },
+    /// The end of the branch's sandbox. It has no actor and is not a message.
+    Sandbox {
+        /// Why the sandbox ended.
+        cause: SandboxEndCause,
+    },
 }
 
 /// A numbered record from an agent session's log.
@@ -196,7 +204,7 @@ pub trait AgentSessions {
         after: i64,
         limit: i64,
     ) -> Result<Vec<SessionEvent>>;
-    /// Check whether the last event of a locked session is a message.
+    /// Check whether the last message or stop event of a locked session is a message.
     fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool>;
     /// Claim the oldest session with no title whose title claim is absent or ended at `now`,
     /// and hold it until `until`. Return none when no session waits for a title.

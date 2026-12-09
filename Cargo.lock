@@ -2982,6 +2982,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mkc-branch-sandbox"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "futures-util",
+ "internal-error",
+ "sandbox-interface",
+ "semver",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "unimock",
+ "uuid",
+]
+
+[[package]]
 name = "mkc-build-interface"
 version = "0.1.0"
 dependencies = [

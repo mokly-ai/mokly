@@ -58,11 +58,7 @@ impl BuildConfigProvider for BuildEnvironmentConfig {
         if !github_configured {
             return Err(Error::Invalid("MKC_GITHUB_APP_ID"));
         }
-        if !(1..=63).contains(&deployment_id.len())
-            || !deployment_id
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        {
+        if !valid_deployment_id(&deployment_id) {
             return Err(Error::Invalid(keys[2]));
         }
         let per_process = match ceiling {
@@ -84,6 +80,14 @@ impl BuildConfigProvider for BuildEnvironmentConfig {
             per_process,
         }))
     }
+}
+
+/// Whether `value` is a deployment ID: 1 to 63 lowercase letters, digits and hyphens.
+pub(crate) fn valid_deployment_id(value: &str) -> bool {
+    (1..=63).contains(&value.len())
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 fn destinations(value: &str) -> Result<Vec<String>> {

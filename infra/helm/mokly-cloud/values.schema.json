@@ -8,6 +8,7 @@
     "project",
     "database",
     "builds",
+    "branchSandboxes",
     "maintenance"
   ],
   "properties": {
@@ -200,6 +201,36 @@
                 { "required": ["deniedDestinations"] }
               ]
             }
+          }
+        }
+      ]
+    },
+    "branchSandboxes": {
+      "type": "object",
+      "required": ["enabled"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "template": { "type": "string" },
+        "deploymentId": { "type": "string" },
+        "perProcess": { "type": "integer", "minimum": 1, "maximum": 16 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "enabled": { "const": true } } },
+          "then": {
+            "required": ["template", "deploymentId"],
+            "properties": {
+              "template": { "minLength": 1 },
+              "deploymentId": { "pattern": "^[a-z0-9-]{1,63}$" }
+            }
+          },
+          "else": {
+            "properties": {
+              "template": { "maxLength": 0 },
+              "deploymentId": { "maxLength": 0 }
+            },
+            "not": { "required": ["perProcess"] }
           }
         }
       ]

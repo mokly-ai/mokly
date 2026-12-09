@@ -4,7 +4,8 @@ SELECT b.id, b.project_id, b.name, b.start_branch, b.creator_id, b.creator_name,
         WHERE t.repository_id = r.id AND t.name = b.name AND t.head_sha IS NOT NULL
     ) AS on_github,
     pr.number AS pull_number, pr.open AS pull_open, pr.merged AS pull_merged,
-    r.full_name AS repository
+    r.full_name AS repository,
+    s.state AS sandbox_state, s.setup AS sandbox_setup
 FROM agent_branches b
 LEFT JOIN github_project_repositories l ON l.project_id = b.project_id
 LEFT JOIN github_repositories r ON r.id = l.repository_id
@@ -15,4 +16,5 @@ LEFT JOIN LATERAL (
     ORDER BY p.open DESC, (p.open AND p.base_ref = b.start_branch) DESC, p.number DESC
     LIMIT 1
 ) pr ON true
+LEFT JOIN agent_branch_sandboxes s ON s.agent_branch_id = b.id AND s.state <> 'ended'
 WHERE b.project_id = $1 AND b.id = $2

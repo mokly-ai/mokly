@@ -184,11 +184,11 @@ Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
 to the live sockets of their project. Only members hold a live socket, so these
 notices reach only the readers that the reads admit.
 
-| Kind            | Sent on                                                                                                                                              | `id`           | `sequence`                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
-| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
-| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                     | The session ID | The session's `lastSequence` |
-| `agent-event`   | A new event of a session                                                                                                                             | The session ID | The event's `sequence`       |
+| Kind            | Sent on                                                                                                                                                                                                                  | `id`           | `sequence`                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------- |
+| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, a new sandbox of the branch or a change of its state or setup step, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
+| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                                                                                         | The session ID | The session's `lastSequence` |
+| `agent-event`   | A new event of a session                                                                                                                                                                                                 | The session ID | The event's `sequence`       |
 
 A new event raises the session's `lastSequence` to the event's `sequence`. The
 `agent-event` notice carries that value, so the new event sends no
@@ -201,6 +201,12 @@ A hide or a show of a session's tab sends no notice, as
 A `message` event takes its `body` from the stored message. The write that
 adds the event also stores the message. No write changes a stored message. So
 the `agent-event` notice covers the `body`.
+
+When a branch's sandbox ends, each session of the branch gets one `sandbox`
+event, with the `cause` of the end and no actor. Its `agent-event` notice is
+the notice of any new event. A `sandbox` event is not a message. The start
+steps of a sandbox leave no event, because the branch read gives them, and
+each change of them sends the branch's `agent-branch` notice.
 
 Mokly stores the pushes and the pull requests of GitHub, as
 [GitHub App](./github-app.md#event-handlers) says. A stored push or pull

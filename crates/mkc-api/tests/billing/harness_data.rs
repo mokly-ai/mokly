@@ -68,6 +68,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
         mail: Mail::Log,
         github: None,
         builds: None,
+        branch_sandboxes: None,
         preview_sign_in: None,
         billing: Some(BillingSettings {
             secret_key: SECRET_KEY.into(),

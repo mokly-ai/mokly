@@ -70,6 +70,7 @@ capabilities:
   value: {{ .Values.github.appSlug | quote }}
 {{- end }}
 {{- include "mkc.buildEnv" . }}
+{{- include "mkc.branchSandboxEnv" . }}
 {{- if .Values.billing.enabled }}
 - name: MKC_BILLING
   value: stripe

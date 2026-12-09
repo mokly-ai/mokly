@@ -82,11 +82,11 @@ starts offline, the replacement sets the replacement time of the current link
 of a sandbox, and the state read maps the stored serve columns to the typed
 `ServeState`.
 
-`connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox. No
-sandbox record exists yet, so a sandbox counts as ended when its current link
-has an end time. Only tests set the end time of the current link. The
-token lookup, the check, the screen route read, the claim and the end step
-take the end of a sandbox only from this predicate. The claim refreshes the
+`connect_sandbox.rs` holds the one SQL predicate for the end of a sandbox: a
+sandbox ended when no sandbox record with its ID has not ended, so the link of
+a sandbox ID with no record counts as ended. The token lookup, the check, the
+screen route read, the claim and the end step take the end of a sandbox only
+from this predicate. The claim refreshes the
 replica heartbeat and its address and claims the link row in one statement.
 Each claim stores a later change time than the row holds, also when the clock
 moves back. The release and the serve and branch writes share one condition:
@@ -158,11 +158,33 @@ project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
 hidden tabs of a reader among given sessions. The branch read is one statement,
 `branch_read.sql`. It joins the project's linked repository, the stored tip of
-the branch's name and the branch's pull request by head ref. The first session
+the branch's name, the branch's pull request by head ref, and the branch's
+sandbox record that has not ended. A `sandbox` event writes no actor and its
+`sandbox_cause`; the stop check and the first message read skip it. The first session
 read gives the title and the first message of a branch's oldest session. A title
 claim holds the oldest session with no title and no live claim, and skips a
 session that another transaction locked. A title write fills only an empty title
 and ends the claim. Only the write sends a live notice.
+
+The sandbox record queries keep at most one record that has not ended for each
+branch: an insert into a branch that has one inserts nothing and returns
+`false`. Its conflict target names the predicate of the partial unique index as
+a literal, because Postgres matches a bound parameter of a generic plan to no
+partial index. An insert, a resume, a pause and an end open or close the
+record's interval in the same transaction, and a close never sets an end before
+the interval's start. The limit's lock and the idle pass share
+`activity.sql`: a record is busy while it starts or while a turn of its branch
+has not ended and its token has not expired, and its idle time is the latest of
+its start, its reader report, the event at the last sequence of each session of
+its branch and its branch's newest turn end. The limit locks the unpaused
+records of a workspace with `FOR UPDATE OF`. A job claim takes the due jobs with
+`FOR UPDATE SKIP LOCKED`, the never claimed ones first and then the oldest
+claim, and each job write changes the record only while its job ID still
+matches. A job finish turns a `starting` record `running` only after its setup is
+done. A reader report and a renewal never move a time back. The interval
+queries list the open intervals with at least one uncharged second and the
+closed intervals with uncharged time, and move a charge mark only forward and
+never past the interval's end.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and
@@ -284,6 +306,8 @@ and provider calls stay in the service.
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, read the payer of a turn with `agent_turn_payer`, and record a revocation or an end.
+- [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.
+- [Sandbox record tests](./tests/agent_sandboxes_tests.rs) check the inserts, locks, pauses, resumes, ends, reader reports, limit facts, job claims, fenced job writes, `sandbox` events, pass reads and intervals against Postgres; the [branch read tests](./tests/agent_sessions/branch_read_tests.rs) check the sandbox fact, the [sandbox notice cases](./tests/agent_sessions/sandbox_notice_cases.rs) the record notices, and the [connect record tests](./tests/connect/record_tests.rs) the end of a link whose record ended or is missing.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
 - [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, payers, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.

@@ -54,6 +54,7 @@ mkc-auth = { path = "crates/mkc-auth" }
 mkc-billing = { path = "crates/mkc-billing" }
 mkc-billing-interface = { path = "crates/mkc-billing-interface" }
 mkc-billing-stripe = { path = "crates/mkc-billing-stripe" }
+mkc-branch-sandbox = { path = "crates/mkc-branch-sandbox" }
 mkc-build-interface = { path = "crates/mkc-build-interface" }
 mkc-build-sandbox = { path = "crates/mkc-build-sandbox" }
 mkc-config = { path = "crates/mkc-config" }

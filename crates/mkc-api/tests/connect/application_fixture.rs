@@ -26,8 +26,9 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use super::fixture::{EXCHANGE_PATH, Harness, LINK_PATH, PEER, body, now};
+use super::fixture::{EXCHANGE_PATH, Harness, LINK_PATH, PEER, now};
 use super::machine_fixture::{GUARD, guarded};
+use super::record_fixture::body_of;
 
 /// Bound API server, with its client and shutdown signal.
 pub(super) struct HttpApi {
@@ -115,7 +116,10 @@ impl HttpApi {
         service.api_origin = self.origin.clone();
         service.app_origin = self.app_origin.clone();
         service
-            .exchange(&serde_json::to_vec(&body(&issued.code)).unwrap(), PEER)
+            .exchange(
+                &serde_json::to_vec(&body_of(sandbox, &issued.code)).unwrap(),
+                PEER,
+            )
             .unwrap()
     }
 
@@ -176,6 +180,7 @@ pub(super) fn settings(schema: &ScratchSchema, bind: SocketAddr, files: &Path) -
         mail: Mail::Log,
         github: None,
         builds: None,
+        branch_sandboxes: None,
         billing: None,
         preview_sign_in: None,
         secret_keys: Vec::new(),

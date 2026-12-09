@@ -7,13 +7,17 @@ use crate::command::CommandSpec;
 use crate::error::{Error, Result, reject};
 
 use super::environment::{Environment, text};
-use super::{build_pins, pins};
+use super::{branch_pins, build_pins, pins};
 
 /// Workflows that install cargo-nextest for the Rust test suites.
 const NEXTEST_WORKFLOWS: [&str; 2] = [
     ".github/workflows/ci.yml",
     ".github/workflows/blacksmith-testbox.yml",
 ];
+/// The E2B template of cloud builds.
+const BUILD_DOCKERFILE: &str = "infra/e2b/build/e2b.Dockerfile";
+/// The E2B template of branch sandboxes, which also pins Claude Code.
+const BRANCH_DOCKERFILE: &str = "infra/e2b/branch/e2b.Dockerfile";
 
 pub(super) struct ToolchainCheck {
     pub(super) environment: Arc<dyn Environment>,
@@ -34,9 +38,17 @@ impl ToolchainCheck {
         let mut violations = pins::rust(&text(environment, "rust-toolchain.toml")?, &pins)?;
         let node = text(environment, ".nvmrc")?;
         violations.extend(pins::compare(".nvmrc", "version", &pins.node, node.trim()));
-        let dockerfile = text(environment, "infra/e2b/build/e2b.Dockerfile")?;
-        violations.extend(build_pins::e2b_node(&dockerfile, &node));
-        violations.extend(build_pins::e2b_base(&dockerfile));
+        let build = text(environment, BUILD_DOCKERFILE)?;
+        let branch = text(environment, BRANCH_DOCKERFILE)?;
+        for (path, dockerfile) in [(BUILD_DOCKERFILE, &build), (BRANCH_DOCKERFILE, &branch)] {
+            violations.extend(build_pins::e2b_node(path, dockerfile, &node));
+            violations.extend(build_pins::e2b_base(path, dockerfile));
+        }
+        violations.extend(branch_pins::claude(
+            environment,
+            BRANCH_DOCKERFILE,
+            &branch,
+        )?);
         violations.extend(pins::package(
             Path::new("package.json"),
             &text(environment, "package.json")?,

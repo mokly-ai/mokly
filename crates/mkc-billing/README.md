@@ -126,7 +126,7 @@ queries they call are tested in `mkc-store-pg`.
 
 ### Key Code
 
-- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, and charge each answer on Mokly credits with `charge_model_usage`.
+- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, charge each answer on Mokly credits with `charge_model_usage`, and charge the time of a sandbox interval with `charge_sandbox_time`, which callers reach through `dyn Entitlements`.
 - [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.

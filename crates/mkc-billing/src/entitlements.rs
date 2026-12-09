@@ -72,6 +72,20 @@ pub trait Entitlements: Send + Sync {
         usage: &ModelUsage,
         at: DateTime<Utc>,
     ) -> Result<AgentCharge>;
+    /// Charge the unpaused time of the agent branch `branch` from `start` to `end` in the
+    /// caller's serializable transaction, split at each pool reset. Return the combined
+    /// allocation and the pool of the final slice.
+    ///
+    /// A repeated `interval_id` charges nothing again and returns the first allocation.
+    fn charge_sandbox_time(
+        &self,
+        queries: &mut dyn Queries,
+        interval_id: Uuid,
+        organization: OrganizationId,
+        branch: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<AgentCharge>;
 }
 
 /// Database-backed entitlement policy with startup price verification.
@@ -222,6 +236,26 @@ impl Entitlements for DatabaseEntitlements {
         self.charge(
             queries,
             model_entry(entry_id, organization, payer, usage, at),
+        )
+    }
+
+    fn charge_sandbox_time(
+        &self,
+        queries: &mut dyn Queries,
+        interval_id: Uuid,
+        organization: OrganizationId,
+        branch: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<AgentCharge> {
+        DatabaseEntitlements::charge_sandbox_time(
+            self,
+            queries,
+            interval_id,
+            organization,
+            branch,
+            start,
+            end,
         )
     }
 }

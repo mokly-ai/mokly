@@ -23,6 +23,7 @@ use super::notice_cases::{
     assert_cases, collect_notices, record_case, record_title_cases, records, send_fence, time,
     user_row,
 };
+use super::sandbox_notice_cases::record_sandbox_cases;
 
 #[test]
 fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
@@ -277,6 +278,14 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             project,
             "agent_branch_id",
             vec![agent_session_notice(session.id, 2)],
+            &mut cases,
+        );
+
+        record_sandbox_cases(
+            store.as_ref(),
+            &mut connection,
+            project,
+            (second_branch.id, session.id),
             &mut cases,
         );
 

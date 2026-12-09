@@ -7,10 +7,11 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::agent_logins::views::AgentLoginView;
+use crate::agent_sessions::event_views::AgentSessionEvent;
 use crate::agent_sessions::start_branches::StartBranchView;
 use crate::agent_sessions::views::{
     AgentBranchCreated, AgentBranchNameSuggestion, AgentBranchPullRequestView, AgentBranchView,
-    AgentSessionEvent, AgentSessionView,
+    AgentSessionView,
 };
 use crate::billing::agent_pool::AgentPool;
 use crate::billing::views::{Billing, HostedSession};

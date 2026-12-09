@@ -62,6 +62,16 @@ Only API receives build settings and the `e2b-api-key` CSI entry. Prune gets
 environment without a secret mount. See
 [Build template](../../../docs/ops/build-template.md) before enabling builds.
 
+`branchSandboxes` defaults to `enabled: false`. Stable app-config JSON can
+enable it with `template` and `deploymentId`, plus optional `perProcess`
+(1–16, default 4). The API alone receives `MKC_E2B_BRANCH_TEMPLATE`,
+`MKC_E2B_BRANCH_DEPLOYMENT_ID` and `MKC_BRANCH_SANDBOXES_PER_PROCESS`. The
+`e2b-api-key` CSI entry, which builds use too, renders once when either group
+is enabled. Enabled branch sandboxes require GitHub and a deployment ID apart
+from the build one. Partial groups, settings beside a disabled group and PR
+enablement fail render. See
+[Branch template](../../../docs/ops/branch-template.md) before enabling them.
+
 Namespace mode renders StatefulSet/Service `postgres` with the pinned
 `postgres.image` digest, `postgres.storageSize: 2Gi`,
 `postgres.storageClassName: standard-rwo`, and PVC `data-postgres-0`. The
@@ -340,6 +350,7 @@ template change, review every generated diff, then rerun the checks.
 - `templates/_validation.tpl` — `mkc.validateRuntimeEnv`, which rejects runtime assertions that differ from the release origins and storage.
 - `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges, and `mkc.sqlProxyHealthPort`, the health port 9090 that the Cloud SQL proxy and the connect port check of `mkc.validate` both use.
 - `templates/_builds.tpl` — `mkc.validateBuilds`, which fails a render that enables builds in a PR preview, without GitHub, with fewer than two API replicas or with a malformed denied destination, and `mkc.buildEnv`, the API's cloud build settings.
+- `templates/_branch_sandboxes.tpl` — `mkc.validateBranchSandboxes`, which fails a render that enables branch sandboxes in a PR preview, without GitHub, with a padded template or with the build deployment ID, and `mkc.branchSandboxEnv`, the API's branch sandbox settings.
 - `templates/_init.tpl` and `files/wait-for-api.mjs` — the namespace-mode init containers: `wait-for-postgres` and `migrate` for the API, and the catalogue's `wait-for-api` gate that polls the API health for the intended revision.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.
@@ -354,6 +365,7 @@ template change, review every generated diff, then rerun the checks.
 - `../tests/check.py` — the Helm lint, golden renders and rejected-input cases.
 - `../tests/api_secrets_contract.py` — the API-only CSI entries `secret-keys` and `anthropic-api-key`, which `agentLogins.enabled` and `moklyCredits.enabled` turn on in stable releases, and the two refused `moklyCredits.enabled` renders: in a PR release and without `agentLogins.enabled`.
 - `../tests/build_contract.py` — the build settings, the API-only `e2b-api-key` entry and the rejected build configurations.
+- `../tests/branch_sandbox_contract.py` — the branch sandbox settings beside builds and alone, the one API-only `e2b-api-key` entry and the rejected groups. It compares the render with both groups on to `golden/<environment>-branch-sandboxes.yaml`, which the settings parity reads. The other goldens keep branch sandboxes off.
 - `../tests/title_key_contract.py` — the check of the optional `title-key` mount: the stable API only, only with the flag, and never in a PR preview.
 - `../tests/connect_contract.py` — the API's `connect` port and settings, its NetworkPolicies, the stable connect route, and `check_connect_port_rejections`, the renders that refuse a connect port equal to `api.port` or to 9090 in Cloud SQL mode and accept 9090 in namespace mode.
 
@@ -368,5 +380,6 @@ template change, review every generated diff, then rerun the checks.
 - [Cloud build runner](../../../docs/protocol/cloud/cloud-build-runner.md)
 - [Desktop application](../../../docs/protocol/cloud/desktop-app.md)
 - [Build template](../../../docs/ops/build-template.md)
+- [Branch template](../../../docs/ops/branch-template.md)
 - [Environments](../../../docs/ops/environment.md)
 - [Architecture](../../../docs/architecture/cloud.md)

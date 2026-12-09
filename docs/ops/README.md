@@ -20,4 +20,5 @@
 - [Mokly keys](./mokly-keys.md) — Mokly's own Anthropic API keys: the first key, a new key, the refusal alert and billing failures.
 - [Scheduled maintenance](./maintenance.md) — auth, build, GitHub and publication cleanup windows and recovery.
 - [Build template](./build-template.md) — publish and verify E2B releases, enable stable builds and rotate keys.
+- [Branch template](./branch-template.md) — publish and check the E2B template of the branch sandboxes, pin it in an environment, roll it back and disable it.
 - [Check recovery](./check-recovery.md) — dead-letter alert inspection and requeue.

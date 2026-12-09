@@ -132,7 +132,11 @@ orphan counts. It needs only the store and the file store. See
 `repository_access` is the one repository access rule: the project's linked
 repository, which an installation still selects, on an installation that is
 connected, not suspended and bound to the project's workspace. It returns that
-`RepositoryAccess` or none. `BuildEligibility::access` checks that builds are
+`RepositoryAccess` or none. `repository_access_or_refusal` applies the same
+rule and gives the `RepositoryRefusal` of the first check that fails: no
+project or link, a repository that no installation selects, a missing,
+suspended or disconnected installation, or an installation of another
+workspace. `BuildEligibility::access` checks that builds are
 configured and then applies the rule, and the API's project reads report the
 rule's result. `BuildEligibility` also shares the plan check with API project
 capabilities. Its `configured` method has no default; every implementation
@@ -300,7 +304,7 @@ preview-seed exchanges.
 - [check_provider.rs](./src/check_provider.rs) — `GitHubCheckRuns`, the `CheckRuns` adapter over the GitHub App `Checks` client that authorizes delivery through the project's installation and recovers a create whose response was lost.
 - [check_rerequests.rs](./src/check_rerequests.rs) — `CheckRerequests` and `PublicationCheckRerequests`, the atomic consumption of verified rerequest marks into fresh due check events.
 - [check_recovery.rs](./src/check_recovery.rs) — `CheckRecovery`, the dead-letter requeue and count.
-- [build_eligibility.rs](./src/build_eligibility.rs) — `repository_access`, the repository access rule that builds and the API's project reads share, and `BuildEligibility`, which adds the builds setting and the plan check.
+- [build_eligibility.rs](./src/build_eligibility.rs) — `repository_access`, the repository access rule that builds and the API's project reads share, `repository_access_or_refusal` and `RepositoryRefusal`, the same rule with the cause of a refusal, and `BuildEligibility`, which adds the builds setting and the plan check.
 - [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler` rechecks eligibility and supersedes older builds. `BuildWorker` claims, runs, renews, finalizes, and requeues attempts on shutdown.
 - [build_worker/outcome.rs](./src/build_worker/outcome.rs) and [build_worker/reason.rs](./src/build_worker/reason.rs) — `finish`, which maps a runner and upload outcome to an `Ending`, whose infrastructure variant must carry the safe reason that `reason::log` writes after the commit.
 - [build_check_worker.rs](./src/build_check_worker.rs), [build_reconciliation.rs](./src/build_reconciliation.rs) and [build_maintenance.rs](./src/build_maintenance.rs) — `BuildChecksWorker`, the build check outbox delivery; `BuildReconciler`, the cleanup of orphaned managed sandboxes; and `BuildMaintenance`, the terminal-build pruning and build check dead-letter requeue.

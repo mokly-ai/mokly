@@ -4,6 +4,7 @@
 
 mod agent_logins;
 mod agent_overage_delivery;
+mod agent_sandboxes;
 mod agent_sessions;
 mod agent_turns;
 mod agent_usage;

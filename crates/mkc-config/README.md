@@ -11,7 +11,8 @@ inventory with each setting's deployment, default and limit.
 ## Responsibilities
 
 Validate deployment origins, the listener, the Postgres URL, the optional
-GitHub, billing, cloud build and preview sign-in settings, the desktop client
+GitHub, billing, cloud build, branch sandbox and preview sign-in settings, the
+desktop client
 flag, the connect link listener, the explicit mail delivery selection, the
 catalogue origin and storage, trusted proxies and maintenance retention.
 
@@ -98,6 +99,16 @@ Optional `MKC_E2B_DENIED_DESTINATIONS` accepts at most 32 comma-separated IPs
 or CIDRs. Optional settings without the group also fail. Values have no
 Debug or serialization implementation.
 
+`BranchSandboxConfigProvider` reads the all-or-none `MKC_E2B_BRANCH_TEMPLATE`
+and `MKC_E2B_BRANCH_DEPLOYMENT_ID` group into `Settings.branch_sandboxes`.
+Either one, or `MKC_BRANCH_SANDBOXES_PER_PROCESS`, turns the group on. The group
+then requires both, the `MKC_E2B_API_KEY` that builds share, and the GitHub
+configuration. The deployment ID follows the build deployment ID rule and must
+differ from `MKC_E2B_DEPLOYMENT_ID`. Optional
+`MKC_BRANCH_SANDBOXES_PER_PROCESS` accepts 1–16 and defaults to 4. The API key
+alone does not turn the group on. Values have no Debug or serialization
+implementation.
+
 `Settings.connect` holds the `ConnectSettings` of the connect link listener.
 Optional `MKC_CONNECT_INTERNAL_ADDRESS` is the IP address and port of the
 internal screen listener, and it defaults to `127.0.0.1:0`, a free loopback
@@ -170,6 +181,7 @@ check compares the documented and the rendered settings in both directions.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration, and `WEB_ORIGIN`, GitHub's own web origin, which tells a development origin from GitHub's.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
+- [branch_sandboxes.rs](./src/branch_sandboxes.rs) — `BranchSandboxSettings`, `BranchSandboxConfigProvider` and `BranchSandboxEnvironmentConfig`, the all-or-none E2B branch sandbox group with its own deployment ID, which requires the shared API key and the GitHub settings.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
 - [title_key.rs](./src/title_key.rs) — `read_title_key`, `TitleKey` and `TitleSecret`, the optional key of the session title calls.
 - [mokly_keys.rs](./src/mokly_keys.rs) — `read_mokly_key`, `MoklyKey` and `MoklySecret`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.
