@@ -16,6 +16,7 @@ import {
 import type { ClipState } from "./agent-composer";
 import { RunsLine } from "./agent-notices";
 import { AgentLog, PanelState } from "./agent-panel";
+import type { PullRequestOffer } from "./agent-tabs";
 import {
   AlexTurn,
   FailedTurn,
@@ -124,17 +125,21 @@ export function StoppedPanel({
  * A draft tab from the row's +: Untitled, shown after the branch's other
  * tabs, with its empty session and the composer, whose clip leads to the
  * drawing of its popover, or shows the popover. While the workspace gets no
- * new sandbox time, the spent notice takes the composer's place.
+ * new sandbox time, the spent notice takes the composer's place, and while
+ * Mokly cannot use the reader's GitHub token, the sign-in notice does.
  */
 export function DraftTabPanel({
   viewport,
   screen,
   next,
+  pullRequest = "offered",
 }: {
   viewport: Viewport;
   screen: string;
   /** The composer's clip, or the notice in the composer's place. */
   next: { clip: ClipState } | { footer: ReactNode };
+  /** What the branch line offers of the pull request. */
+  pullRequest?: PullRequestOffer;
 }) {
   return (
     <BranchPanel
@@ -143,6 +148,7 @@ export function DraftTabPanel({
         ...pushedHead(screen),
         tabs: [...bothTabs, { session: "draft" }],
         current: 2,
+        pullRequest,
       }}
       {...("clip" in next ? { composer: { clip: next.clip } } : next)}
     >

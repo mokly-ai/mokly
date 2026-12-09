@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  AgentSignInDefaultBranchScreen,
   AgentSignInReaderScreen,
   AgentSignInScreen,
 } from "../../../../../screens/product/viewer/agent-wait-screens";
@@ -9,6 +10,7 @@ import {
 const screens = {
   default: AgentSignInScreen,
   reader: AgentSignInReaderScreen,
+  "default-branch": AgentSignInDefaultBranchScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "reader"] } },
+    properties: { state: { enum: ["default", "reader", "default-branch"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +44,14 @@ export default defineScreen({
         "Agent — the same token while Cal reads Alex's session, which only Alex runs. The sign-in notice stands over the line that says Alex runs this session, because Cal still adds sessions and opens the pull request with his own token.",
       tags: ["product", "canvas", "viewer", "agent", "reader"],
       props: { state: "reader" },
+    },
+    {
+      slug: "default-branch",
+      title: "Agent · Sign in with GitHub again · Default branch",
+      description:
+        "Agent — the same token on main, a branch that Mokly did not make. The sign-in notice takes the place of the composer and of its line that the first message starts a new branch.",
+      tags: ["product", "canvas", "viewer", "agent", "default-branch"],
+      props: { state: "default-branch" },
     },
   ],
 });

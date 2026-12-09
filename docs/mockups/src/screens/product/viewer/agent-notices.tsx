@@ -110,37 +110,34 @@ export function AgentBlock({
  * The refusal of a message at the workspace's limit, while both of its
  * running branch sandboxes run turns, by the Write failure rule: the
  * composer's Send made the write, so the refusal stands around the
- * composer, through the registered write-failure fragment. The cause stands
- * above, announced as an alert, then one row for each running branch that
- * the reader can read, with its start branch and the session whose turn
- * runs, which the cause counts. The composer keeps the message, and its
- * Send reads Try again, because the same send passes once a turn ends.
- * Details with the request reference stand beneath it.
+ * composer, through the registered write-failure fragment, with the cause
+ * directly above the composer, announced as an alert, and Details with the
+ * request reference beneath it. One row for each running branch that the
+ * reader can read, with its start branch and the session whose turn runs,
+ * stands above the fragment, so that nothing parts the cause from the
+ * composer. The composer keeps the message, and its Send reads Try again,
+ * because the same send passes once a turn ends.
  */
 export function LimitRefusal({ message }: { message: string }) {
   const copy = agentCopy.limit;
   return (
     <div className="fo-agent-refusal">
+      <ContentList
+        moklyInstance="agent-running-branches"
+        label={copy.rows}
+        rows={runningBranches.map((branch) => ({
+          id: branch.id,
+          title: branch.name,
+          detail: copy.from(branch.from) + " · " + branch.session,
+          meta: agentCopy.working,
+          status: "warning",
+        }))}
+      />
       <WriteFailure
         moklyInstance="agent-limit-failure"
         cause={copy.cause}
         reference={failureReference}
-        control={
-          <>
-            <ContentList
-              moklyInstance="agent-running-branches"
-              label={copy.rows}
-              rows={runningBranches.map((branch) => ({
-                id: branch.id,
-                title: branch.name,
-                detail: copy.from(branch.from) + " · " + branch.session,
-                meta: agentCopy.working,
-                status: "warning",
-              }))}
-            />
-            <AgentComposer value={message} retry />
-          </>
-        }
+        control={<AgentComposer value={message} retry />}
       />
     </div>
   );

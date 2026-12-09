@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: No agent branch has a sandbox yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox, its start, its pause, also when the workspace's sandbox time ends, the limit of two with its `agent-sandbox-limit` refusal, a lost sandbox, and its minutes, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) its link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: No agent branch has a sandbox yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the sandbox, its start, its pause, also when the workspace's sandbox time ends, the limit of two with its `agent-sandbox-limit` refusal, a lost sandbox, and its minutes, the [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) its link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -112,10 +112,10 @@ the cloud.
   The rows are not links.
 - On a message to a paused branch, the refusal shows in the Agent tab by the
   [Write failure](./folio-chrome.md#compositions) rule, with the composer as
-  the control: the cause directly above, announced as an alert, then the
-  rows, the composer, and Details with the request reference beneath it. The
-  composer keeps the message, and its Send is named Try again, because the
-  same send passes once a turn ends.
+  the control: the rows, then the cause directly above the composer,
+  announced as an alert, the composer, and Details with the request reference
+  beneath it. The composer keeps the message, and its Send is named Try
+  again, because the same send passes once a turn ends.
 - Decision: the limit counts unpaused sandboxes and pauses the one idle
   longest, rather than counting paused sandboxes with a Stop sandbox control
   in the notice, or no limit, so that a start waits only while both

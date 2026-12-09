@@ -85,11 +85,14 @@
 }
 
 /* A refused send stands around the composer, through the write-failure
-   fragment: the cause and the rows that it counts above the composer, at
-   the composer's side inset, and Details beneath it. The composer inside
-   keeps its box and gives its own inset to the refusal. */
+   fragment: the cause directly above the composer, at the composer's side
+   inset, and Details beneath it. The rows that the cause counts stand above
+   the fragment. The composer inside keeps its box and gives its own inset
+   to the refusal. */
 [data-color-scheme] .fo-agent-refusal {
+  display: grid;
   flex: none;
+  gap: var(--mk-space-2);
   padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
 }
 [data-color-scheme] .fo-agent-refusal > .fo-write-failure {

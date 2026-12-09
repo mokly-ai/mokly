@@ -83,10 +83,12 @@ const agentSessionSituations = [
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
   // A draft tab, the popover that a press on its composer's clip opens, and
-  // the spent notice in the composer's place before any send.
+  // the spent notice and the sign-in notice in the composer's place before
+  // any send.
   besideAgent("draft"),
   variantOf("draft", "attach"),
   variantOf("draft", "spent"),
+  variantOf("draft", "sign-in"),
   besideAgent("history"),
   // The branch line links the pull request that Open pull request opened
   // or found. Its variants draw each refusal after which Open pull request
@@ -118,10 +120,12 @@ const agentSessionSituations = [
   besideAgent("reviewer"),
   variantOf("reviewer", "no-sessions"),
   besideAgent("no-login"),
-  // A GitHub token that Mokly cannot use, in Cal's own session and in
-  // Alex's, which Cal reads but does not run.
+  // A GitHub token that Mokly cannot use, in Cal's own session, in Alex's,
+  // which Cal reads but does not run, and on the default branch, which
+  // Mokly did not make.
   besideAgent("sign-in"),
   variantOf("sign-in", "reader"),
+  variantOf("sign-in", "default-branch"),
   // A turn that skipped the starter's refused login, and one that skipped
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),

@@ -220,10 +220,11 @@ function OpenPullRequest({
 
 /**
  * The branch line under the tab row: the start branch, then the commits of
- * the agent branch and what it offers of its pull request. The start
- * branch's name is never shortened: where the line is too narrow, as on a
- * phone, the name wraps and the commits move under it, so every reader,
- * also one who cannot hover, reads the whole name.
+ * the agent branch and what it offers of its pull request, on their own
+ * row under the name. The start branch's name is never shortened: where the
+ * line is too narrow, as on a phone, the name wraps, so every reader, also
+ * one who cannot hover, reads the whole name. The row of the commits keeps
+ * its place whatever its words say.
  */
 export function BranchLine({
   commits,

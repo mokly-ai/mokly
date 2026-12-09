@@ -4,8 +4,8 @@
  * A message that the workspace's limit refuses stands inside the
  * write-failure fragment, around the composer that sent it. The sign-in
  * notice of a GitHub token that Mokly cannot use stands in place of the New
- * branch dialog's field, and over the line that names the starter in
- * another member's session.
+ * branch dialog's field and of each draft's composer, and over the line
+ * that names the starter in another member's session.
  */
 
 import assert from "node:assert/strict";
@@ -85,24 +85,24 @@ test("a message refused at the workspace's limit draws its cause above the compo
   assert.ok(cause);
   assert.equal(more.length, 0);
   assert.equal(label(cause), agentCopy.limit.cause);
-  // The cause, the rows that it counts, the composer and Details, in order.
+  // The cause, the composer and Details, in order, and the rows that the
+  // cause counts above the fragment, so that nothing parts the cause from
+  // the composer.
   const order = childElements(fragment);
-  assert.equal(order[0], cause);
   const composer = only(fragment, "fo-agent-composer");
   const details = only(fragment, "fo-error-details");
+  assert.deepEqual(order, [cause, composer, details]);
+  const refusal = fragment.parentNode as Element;
+  const rows = childElements(refusal);
   assert.deepEqual(
-    order.map((part) =>
-      part === cause
-        ? "cause"
-        : part === composer
-          ? "composer"
-          : part === details
-            ? "details"
-            : attribute(part, "aria-label") === agentCopy.limit.rows
-              ? "rows"
-              : "other",
+    rows.map((part) =>
+      part === fragment
+        ? "fragment"
+        : attribute(part, "aria-label") === agentCopy.limit.rows
+          ? "rows"
+          : "other",
     ),
-    ["cause", "rows", "composer", "details"],
+    ["rows", "fragment"],
   );
   assert.ok(label(details).includes(failureReference));
   assert.ok(label(composer).includes(keptMessage));
@@ -146,6 +146,23 @@ test("in another member's session, the sign-in notice stands over the line that 
   );
 });
 
+test("each draft draws the sign-in notice in place of its composer, with no Open pull request", () => {
+  for (const path of [
+    pathOf(agentPanelSituations, "sign-in", agentPath + "/draft"),
+    pathOf(agentPanelSituations, "default-branch", agentPath + "/sign-in"),
+  ]) {
+    const page = drawnPage(path);
+    assert.deepEqual(signInOffers(page), ["product/account/sign-in"], path);
+    assert.deepEqual(byLabel(page, "mkc-agent-message-label"), [], path);
+    assert.deepEqual(byClassName(page, "fo-agent-starts"), [], path);
+    assert.deepEqual(
+      actions(page).filter(([, name]) => name === agentCopy.openPullRequest),
+      [],
+      path,
+    );
+  }
+});
+
 test("the New branch dialog draws the sign-in notice in place of its field and its foot", () => {
   const path = pathOf(agentBarSituations, "sign-in", agentPath + "/new-branch");
   const page = drawnPage(path);
@@ -162,5 +179,15 @@ function byLabel(page: ReturnType<typeof drawnPage>, id: string): Element[] {
   return elements(
     page.main,
     (element) => attribute(element, "aria-labelledby") === id,
+  );
+}
+
+/** Every element of one class on a page. */
+function byClassName(
+  page: ReturnType<typeof drawnPage>,
+  name: string,
+): Element[] {
+  return elements(page.main, (element) =>
+    (attribute(element, "class") ?? "").split(/\s+/).includes(name),
   );
 }

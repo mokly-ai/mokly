@@ -117,10 +117,12 @@
   gap: 6px;
   min-width: 0;
 }
-/* The start branch's name is never shortened. Where the line is too narrow
-   for the whole name and the commits, the commits move under it, at the
-   line's end, and a name wider than the line wraps where it must, with the
-   glyph beside its first line. */
+/* The start branch's name is never shortened: a name wider than the line
+   wraps where it must, with the glyph beside its first line. The commits
+   and what the line offers of the pull request always stand on their own
+   row under it, at the line's end, so that no change of their words, such
+   as Open pull request's working word, a link or a new commit count, moves
+   them or the log. */
 [data-color-scheme] .fo-agent-branch-from {
   flex: 1 1 auto;
   align-items: flex-start;
@@ -134,9 +136,9 @@
   overflow-wrap: anywhere;
 }
 [data-color-scheme] .fo-agent-branch-end {
-  flex: none;
+  flex: 1 0 100%;
+  justify-content: flex-end;
   gap: var(--mk-space-2);
-  margin-inline-start: auto;
   white-space: nowrap;
 }
 /* A branch's name reads in mono at the line's own size, which the base
