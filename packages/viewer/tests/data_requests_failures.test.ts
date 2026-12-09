@@ -15,7 +15,7 @@ import {
 } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
-test("out-of-table and array property positions and cycles fail route detail delivery", async () => {
+test("positions that name no record and cycles fail route detail delivery", async () => {
   const request = { path: "product/browse/home" };
   const file = detailFileFixture(request);
   const [head, ...members] = file.entries;
@@ -27,13 +27,22 @@ test("out-of-table and array property positions and cycles fail route detail del
       records,
       entries: [{ ...head, views: [{ ...view, usage }, ...views] }, ...members],
     });
+  const instance = {
+    id: "action",
+    componentId: "components/action",
+    owner: { kind: "entry" },
+    props: {},
+  };
   const position = (at: unknown) =>
-    detail(file.records, {
-      status: "ready",
-      instances: [at],
-      slots: [],
-      ranges: [],
-    });
+    detail(
+      { ...file.records, instances: [instance] },
+      {
+        status: "ready",
+        instances: [at],
+        slots: [],
+        ranges: [],
+      },
+    );
   // The fixture's records, with its first view's valid positions.
   const records = (name: "cycle" | "outside-table") => {
     const fixture = detailRecordsFixture(name);
@@ -43,6 +52,7 @@ test("out-of-table and array property positions and cycles fail route detail del
   for (const [name, received] of [
     [1, position(1)],
     ["length", position("length")],
+    ["0", position("0")],
     ["cycle", records("cycle")],
     ["outside-table", records("outside-table")],
   ] as const) {
@@ -59,6 +69,7 @@ test("out-of-table and array property positions and cycles fail route detail del
   assert.deepEqual(outcomes, [
     [1, "failed"],
     ["length", "failed"],
+    ["0", "failed"],
     ["cycle", "failed"],
     ["outside-table", "failed"],
   ]);

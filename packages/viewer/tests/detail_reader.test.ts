@@ -186,13 +186,17 @@ test("the shared record fixture decodes into every field of its expected records
   );
 });
 
-test("a record position outside its table or a cycle throws a position error that names it", () => {
-  // Each edit of the family closes a cycle through one position that no key
-  // reads: the source slot of a slot, then the owner of a slot.
+test("a record position that names no record or a cycle throws a position error that names it", () => {
   const family = detailRecordsFixture("family");
   const withSlots = (slots: readonly unknown[]) =>
     readEntryDetail({ ...family, records: { ...family.records, slots } });
   const slots = family.records.slots;
+  const textSlotOwner = withSlots(
+    slots.map((slot, at) =>
+      at === 0 ? { ...slot, owner: { kind: "instance", instance: "0" } } : slot,
+    ),
+  );
+  // The cycles use a slot's source and owner, which its key does not read.
   const sourceSlotCycle = withSlots(
     slots.map((slot, at) => (at === 0 ? { ...slot, sourceSlot: 0 } : slot)),
   );
@@ -207,6 +211,7 @@ test("a record position outside its table or a cycle throws a position error tha
       detailRecordsFixture("outside-table"),
       "Missing detail record at position 2",
     ],
+    ["text slot owner", textSlotOwner, 'Missing detail record at position "0"'],
     [
       "cycle",
       detailRecordsFixture("cycle"),
