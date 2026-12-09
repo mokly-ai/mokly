@@ -129,7 +129,7 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
 - **Problem:** After a Serve restart, or when Serve reads an evicted document
   back from the store, a short secret such as `e` garbles the words of a
   restored warning: `mark[redacted]r in raw t[redacted]xt <script> is
-  ignor[redacted]d`. A fresh render of the same document prints
+ignor[redacted]d`. A fresh render of the same document prints
   `marker in raw text <script> is ignored`. Views of one entry merge equal
   warnings, so when some views come from the store, the render order decides
   which copy prints.
@@ -211,8 +211,7 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
 - **Recommendation:** F. It keeps one copy of each word with a plain lookup,
   and the record change needs no migration. The first recommendation was A;
   the options check of 2026-12-09 changed it, because A is "change nothing"
-  for restored warnings, which Cal rejected for the same garbling in item
-  580. E is the choice when the stored format must stay. D best protects the
+  for restored warnings, which Cal rejected for the same garbling in item 580. E is the choice when the stored format must stay. D best protects the
   codebase.
 - **Action:** ask the user, because F and D change a stored format on
   `origin/main`, which Rule 185 gives to Cal, and E keeps it at the cost of a
@@ -388,7 +387,7 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request into `main`. Its description says that it
       depends on no open pull request, starts with the `Needs an answer before
-      merge` section, lists each changed line of shipped output with an
+    merge` section, lists each changed line of shipped output with an
       example, and gives the decisions and the design calls of this plan
       with their dates, a permalink to this plan, and the follow-up items
       that the change adds.
