@@ -18,6 +18,7 @@ pub(crate) struct ConfigurationView {
     github: bool,
     billing: bool,
     agent_logins: bool,
+    branch_sandboxes: bool,
     #[schema(required, inline)]
     preview_password: Option<PreviewPassword>,
 }
@@ -64,6 +65,9 @@ impl ApiDispatcher {
                 .agent_logins
                 .as_deref()
                 .map(DispatchTarget::AgentLogins),
+            Some(OptionalConfiguration::BranchSandboxes) => {
+                self.branch_sandboxes.then_some(DispatchTarget::Standard)
+            }
         };
         target.ok_or(ApiError::OperationUnavailable)
     }
@@ -77,6 +81,7 @@ impl ApiDispatcher {
                 OptionalConfiguration::GitHub => view.github = configured,
                 OptionalConfiguration::Billing => view.billing = configured,
                 OptionalConfiguration::AgentLogins => view.agent_logins = configured,
+                OptionalConfiguration::BranchSandboxes => view.branch_sandboxes = configured,
                 OptionalConfiguration::PreviewSignIn => {
                     if configured {
                         view.preview_password =

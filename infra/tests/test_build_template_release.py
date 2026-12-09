@@ -69,12 +69,12 @@ class BuildTemplateReleaseTests(unittest.TestCase):
         self.record = self.root / "record.json"
         self.receipt = self.template / "e2b.toml"
 
-    def release(self, key=KEY, mode="ok"):
+    def release(self, key=KEY, mode="ok", memory="8192"):
         environment = dict(os.environ, **ROUTING, E2B_API_KEY=key, STUB_MODE=mode,
                            STUB_RECORD=str(self.record))
         result = subprocess.run(
             ["node", str(SCRIPT), str(self.root / "sdk"), str(self.template),
-             "mokly-build-v9", "2", "4096"],
+             "mokly-build-v9", "4", memory],
             env=environment, capture_output=True, text=True, timeout=30)
         for part in key.split("\n"):
             self.assertNotIn(part, result.stdout + result.stderr)
@@ -87,7 +87,7 @@ class BuildTemplateReleaseTests(unittest.TestCase):
         self.assertEqual(record["seen"], {key: None for key in ROUTING})
         self.assertEqual(record["buildOptions"], {
             "apiKey": KEY, "apiUrl": "https://api.e2b.dev", "debug": False,
-            "cpuCount": 2, "memoryMB": 4096, "skipCache": True})
+            "cpuCount": 4, "memoryMB": 8192, "skipCache": True})
         self.assertEqual(record["name"], "mokly-build-v9")
         start = (
             'sudo -n sh -c "set -eu; fallocate -l 4GiB /swapfile; chmod 600 /swapfile; '
@@ -99,6 +99,28 @@ class BuildTemplateReleaseTests(unittest.TestCase):
         self.assertEqual(record["template"], {
             "dockerfile": "FROM e2bdev/base\n", "startCommand": start,
             "readyCommand": "test -e /run/mokly-template-ready"})
+
+    def test_the_swap_file_takes_half_of_the_memory(self):
+        # The branch template's 4096 MiB gets 2 GiB; a size of no whole GiB stays in MiB.
+        for memory, swap in (("4096", "2GiB"), ("3072", "1536MiB")):
+            with self.subTest(memory=memory):
+                self.receipt.unlink(missing_ok=True)
+                result = self.release(memory=memory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                record = json.loads(self.record.read_text())
+                self.assertEqual(record["buildOptions"]["memoryMB"], int(memory))
+                self.assertIn(f"; fallocate -l {swap} /swapfile; ", record["template"]["startCommand"])
+
+    def test_a_malformed_memory_fails_before_the_key_and_the_sdk(self):
+        for memory in ("0", "-4096", "4096.5", "lots"):
+            with self.subTest(memory=memory):
+                self.receipt.unlink(missing_ok=True)
+                self.record.unlink(missing_ok=True)
+                result = self.release(memory=memory)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("MEMORY_MB must be a positive integer", result.stderr)
+                self.assertFalse(self.record.exists())
+                self.assertFalse(self.receipt.exists())
 
     def test_the_receipt_names_the_exact_build(self):
         result = self.release()

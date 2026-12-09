@@ -37,7 +37,7 @@
   - Change nothing: it fails the goal, because a later column that a list misses fails no test.
   - A lint that matches column names in the SQL and the Rust text: it cannot prove that a change sends a notice, so it fails the goal, and C catches each break that it would catch.
   - Guards written as exclusions, such as `to_jsonb(OLD) - 'last_sequence' - 'runner_id'`: a later column that the read does not show would then notify on each write until someone excludes it. On the session row, that breaks the rule that an event append sends only its `agent-event` notice.
-  - A session row without `last_sequence` and `runner_id`: not a real choice. The event append takes each sequence from an update of that row (`crates/mkc-store-pg/src/agent_sessions/events.rs:100-104`), and `agent_runner_states` references `runner_id`.
+  - A session row without `last_sequence` and `runner_id`: not a real choice. The event append takes each sequence from an update of that row (`crates/mkc-store-pg/src/agent_sessions/events.rs:120-124`), and `agent_runner_states` references `runner_id`.
   - Notices sent from the Rust writers: the live channel requires a trigger on each table, so that every writer notifies.
 - **Wider fix:** C. It covers every notice trigger and keeps the typed reads. D is the structural alternative, but it gives up the typed reads and still needs exception lists.
 - **Previous examples:** the build notice test, which proves 2 of its 18 listed columns. The agent notice test at commit `a74a30c5f`, which proved 2 of its 15 listed columns, until commit `060d8e679` added a named case for each reachable column.

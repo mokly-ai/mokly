@@ -84,7 +84,14 @@ impl AgentSessionsApi for AgentSessionsService {
                     false,
                     "create agent branch session",
                     &mut |queries, member| {
-                        member.create_session(queries, &actor, branch, &input.message, &creation)
+                        member.create_session(
+                            queries,
+                            &actor,
+                            branch,
+                            &input.message,
+                            &creation,
+                            self.runtime.as_ref(),
+                        )
                     },
                 )?;
                 self.title_wake.notify_one();
@@ -119,7 +126,9 @@ impl AgentSessionsApi for AgentSessionsService {
                 run(
                     false,
                     "send agent session message",
-                    &mut |queries, member| member.send(queries, user, id, at, &kind),
+                    &mut |queries, member| {
+                        member.send(queries, user, id, at, &kind, self.runtime.as_ref())
+                    },
                 )
             }
             Action::Stop(id) => {
@@ -128,6 +137,14 @@ impl AgentSessionsApi for AgentSessionsService {
                 run(false, "stop agent session turn", &mut |queries, member| {
                     member.stop(queries, user, id, at, &kind)
                 })
+            }
+            Action::ReportReader(branch) => {
+                let at = self.runtime.now();
+                run(
+                    false,
+                    "report agent branch reader",
+                    &mut |queries, member| member.report_reader(queries, branch, at),
+                )
             }
             Action::Hide(id) => {
                 let at = self.runtime.now();

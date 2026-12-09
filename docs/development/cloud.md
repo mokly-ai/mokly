@@ -273,6 +273,8 @@ directories and the [architecture doc](../architecture/cloud.md) the components.
 | [mkc-live-pg](../../crates/mkc-live-pg/README.md)                                 | The Postgres relay for live notices and client events                                                      |
 | [mkc-build-interface](../../crates/mkc-build-interface/README.md)                 | The contracts for one cloud build attempt: runner, steps, outcomes, redacted output                        |
 | [mkc-build-sandbox](../../crates/mkc-build-sandbox/README.md)                     | The runner that executes one build in a one-shot sandbox                                                   |
+| [mkc-branch-sandbox](../../crates/mkc-branch-sandbox/README.md)                   | The provider steps of one agent branch sandbox: create, clone, `mokly connect`, install, pause, resume     |
+| [mkc-agent-sandboxes](../../crates/mkc-agent-sandboxes/README.md)                 | The worker of the agent branch sandboxes: jobs, minute passes, the meter and the reconciler                |
 | [mkc-mokly-contract](../../crates/mkc-mokly-contract/README.md)                   | Validation of the Mokly upload artifacts within fixed limits                                               |
 | [mkc-billing](../../crates/mkc-billing/README.md)                                 | Billing policy, plan gates, and the Stripe webhook and seat workers                                        |
 | [mkc-billing-interface](../../crates/mkc-billing-interface/README.md)             | The typed billing-provider traits that the services depend on                                              |

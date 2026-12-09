@@ -5,7 +5,7 @@
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
 - **Location:**
   - The rule: the section "Limits" at `docs/protocol/cloud/connected-machines.md:222-246`, whose decision at `:241-246` applies no cap for each user account to branch sandboxes.
-  - The count: `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:29-120`.
+  - The count: `Exchange::run` at `crates/mkc-api/src/connect/exchange.rs:39-130`.
   - The end of a link: `end_sandbox_connect_links` at `crates/mkc-store-pg/src/connect_replica.rs:74-84`.
   - The refusal on the machine: the refusal line at `crates/mokly-cli/src/connect/exchange.rs:49-52`, the answer classes at `:154-162`, and the answers of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:76-92`.
   - A new reason: `crates/mkc-api/src/connect_error.rs`, `crates/mkc-api/src/contract/reasons.rs:8-10`, `packages/app/src/api/reasons.ts:64-66`, the section "Connect Routes" at `docs/protocol/cloud/rest-api.md:54-77`, its row in the section "Reason Catalogue" at `:93-157`, which `cargo xtask openapi-lint` checks as `:179-184` of that section says, the data rule of that section at `:186-190`, and `docs/api/openapi.json`.
@@ -37,10 +37,10 @@
   - `connect` reads no text from a refused exchange. It prints only "The host refused the exchange with status {status}." So a message that names the open sessions needs a new rule in `docs/protocol/mokly-connect-link.md`.
   - That page has 250 lines, its cap. So the new rule needs other text of the page to move.
   - `connect` retries after 429 with `Retry-After`, after 503, and after 500, 502 or 504. So the refusal of the cap must use another answer.
-  - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:78-81` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
+  - The section "Connect Routes" of `docs/protocol/cloud/rest-api.md:76-79` gives a refused connect code, an unaccepted link version and a refused link token their own reasons, so that each reason keeps one meaning. Decision 201 D, Cal, 2026-12-04, chose these new reasons over reused ones.
   - No reason of the catalogue means a full account cap. So the refusal gets a new reason, which the later work names. The design of 2026-12-03 planned to ask the user for this reason, before decision 201 D set the pattern.
   - The new reason needs a row in the section "Reason Catalogue" of `docs/protocol/cloud/rest-api.md`. `cargo xtask openapi-lint` checks the OpenAPI document against that table. It also rejects a mention of a reason that the table does not list, in a description or in protocol prose.
-  - A refusal that names the open sessions in its `data` needs a data type of its own, by the rule of the section "Reason Catalogue" at `docs/protocol/cloud/rest-api.md:190-194`.
+  - A refusal that names the open sessions in its `data` needs a data type of its own, by the rule of the section "Reason Catalogue" at `docs/protocol/cloud/rest-api.md:191-195`.
   - `docs/protocol/cloud/connected-machines.md` has 250 lines, the cap of a protocol page.
   - Every option below counts the open links of a member, not sessions. This assumption treats one link of a member's machine as one active session.
   - Its source is design call D14 of 2026-12-02 in its first form: "One connected checkout runs one active session at a time." A host keeps one link for each checkout.

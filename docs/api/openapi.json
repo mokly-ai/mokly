@@ -4233,9 +4233,11 @@
         },
         "x-reasons": [
           "agent-minutes-spent",
+          "agent-sandbox-limit",
           "csrf-rejected",
           "internal-error",
           "not-found",
+          "operation-unavailable",
           "payload-too-large",
           "permission-denied",
           "plan-required",
@@ -4321,9 +4323,11 @@
         },
         "x-reasons": [
           "agent-minutes-spent",
+          "agent-sandbox-limit",
           "csrf-rejected",
           "internal-error",
           "not-found",
+          "operation-unavailable",
           "payload-too-large",
           "permission-denied",
           "plan-required",
@@ -4671,9 +4675,11 @@
         },
         "x-reasons": [
           "agent-minutes-spent",
+          "agent-sandbox-limit",
           "csrf-rejected",
           "internal-error",
           "not-found",
+          "operation-unavailable",
           "payload-too-large",
           "permission-denied",
           "session-expired",
@@ -4839,6 +4845,74 @@
           "start-branch-missing",
           "unauthenticated",
           "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/reader": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Record that a reader shows the agent branch, while its sandbox starts or runs. The report never starts or resumes a sandbox.",
+        "operationId": "reportAgentBranchReader",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Report recorded, or the branch's sandbox is paused or lost."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
           "validation-failed"
         ]
       }
@@ -7028,7 +7102,8 @@
           "creator",
           "createdAt",
           "onGitHub",
-          "pullRequest"
+          "pullRequest",
+          "sandbox"
         ],
         "properties": {
           "id": {
@@ -7067,6 +7142,10 @@
                 "type": "null"
               }
             ]
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/AgentBranchSandbox",
+            "description": "The state of the branch's sandbox and its setup step."
           }
         },
         "additionalProperties": false
@@ -7127,6 +7206,43 @@
             "type": "string",
             "format": "uri",
             "description": "The pull request on GitHub, with the repository's current name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchSandbox": {
+        "type": "object",
+        "description": "The sandbox of an agent branch.",
+        "required": [
+          "state",
+          "step"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "The state of the branch's current sandbox, or `lost` when the branch has none.",
+            "enum": [
+              "starting",
+              "running",
+              "paused",
+              "lost"
+            ]
+          },
+          "step": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cloning",
+                  "starting-screens",
+                  "installing"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The setup step while the sandbox starts and its setup is not done, else null."
           }
         },
         "additionalProperties": false
@@ -7308,6 +7424,39 @@
         },
         "additionalProperties": false
       },
+      "AgentSandboxCause": {
+        "type": "string",
+        "description": "Why the branch's sandbox ended: `lost`, or the cause of a failed start.",
+        "enum": [
+          "lost",
+          "start-branch-missing",
+          "clone-failed",
+          "start-failed",
+          "no-repository",
+          "repository-not-selected",
+          "installation-missing",
+          "installation-suspended",
+          "installation-disconnected",
+          "installation-elsewhere"
+        ]
+      },
+      "AgentSandboxLimit": {
+        "type": "object",
+        "description": "The busy branches whose sandboxes hold both places of a workspace's limit of two.",
+        "required": [
+          "branches"
+        ],
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusyAgentBranch"
+            },
+            "description": "One row for each busy branch that the caller can read, oldest branch first."
+          }
+        },
+        "additionalProperties": false
+      },
       "AgentSession": {
         "type": "object",
         "required": [
@@ -7454,6 +7603,38 @@
                 "type": "string",
                 "enum": [
                   "stop"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "The end of the branch's sandbox. The event has no actor.",
+            "required": [
+              "sequence",
+              "createdAt",
+              "cause",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cause": {
+                "$ref": "#/components/schemas/AgentSandboxCause"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "sandbox"
                 ]
               }
             },
@@ -8065,6 +8246,25 @@
         },
         "additionalProperties": false
       },
+      "BusyAgentBranch": {
+        "type": "object",
+        "description": "A branch whose sandbox runs a turn or starts, with the session of that turn or start.",
+        "required": [
+          "branch",
+          "session"
+        ],
+        "properties": {
+          "branch": {
+            "$ref": "#/components/schemas/AgentBranch",
+            "description": "The branch, as its read gives it."
+          },
+          "session": {
+            "$ref": "#/components/schemas/AgentSession",
+            "description": "The session that runs the turn, or, while the sandbox starts, the session whose\nmessage started it, as its read gives it to the caller."
+          }
+        },
+        "additionalProperties": false
+      },
       "Callback": {
         "type": "object",
         "required": [
@@ -8221,6 +8421,7 @@
           "github",
           "billing",
           "agentLogins",
+          "branchSandboxes",
           "previewPassword"
         ],
         "properties": {
@@ -8231,6 +8432,9 @@
             "type": "boolean"
           },
           "agentLogins": {
+            "type": "boolean"
+          },
+          "branchSandboxes": {
             "type": "boolean"
           },
           "previewPassword": {
@@ -8917,6 +9121,57 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-sandbox-limit"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentSandboxLimit"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
                       "slug-taken",
                       "slug-reserved"
                     ],
@@ -9190,6 +9445,7 @@
         "additionalProperties": false,
         "x-reasons": [
           "agent-minutes-spent",
+          "agent-sandbox-limit",
           "already-member",
           "build-already-active",
           "build-already-published",

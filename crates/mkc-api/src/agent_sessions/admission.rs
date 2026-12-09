@@ -16,11 +16,17 @@ pub(crate) fn can_start(role: Role) -> bool {
 }
 
 impl ProjectMember<'_> {
-    pub(super) fn require_plan(&self, queries: &mut dyn Queries) -> Result<()> {
-        let plan = queries
+    /// Lock the workspace row and read the workspace's plan. The workspace row is the first lock
+    /// of the order that [`mkc_store_interface::agent_sandboxes`] gives.
+    pub(super) fn lock_workspace(&self, queries: &mut dyn Queries) -> Result<Plan> {
+        queries
             .lock_agent_session_plan(self.project().organization_id)
             .context("read workspace session plan")?
-            .ok_or(ApiError::NotFound)?;
+            .ok_or(ApiError::NotFound)
+    }
+
+    pub(super) fn require_plan(&self, queries: &mut dyn Queries) -> Result<()> {
+        let plan = self.lock_workspace(queries)?;
         if !plan.allows_publication(self.project().visibility) {
             return Err(ApiError::PlanRequired(PlanRequired {
                 required_plan: Plan::Team,

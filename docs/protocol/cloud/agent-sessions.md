@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
+Status: The API stores agent branches, their sessions, the sessions' events and the [branch sandboxes](./agent-sessions-sandbox.md), and it serves their routes, but no session runs Claude yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -16,8 +16,9 @@ pull request and the notices.
 agent branches, their sessions and their start branches.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
-its pause, its limit, its loss, its live screens, and `git` and `gh` in a
-turn.
+its pause, its limit, its live screens, and `git` and `gh` in a turn.
+[Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
+lost sandbox and the log line of each end of a sandbox.
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md) owns the
 name of each agent branch, the title of each session, the hidden tabs and the
 session history, and their routes.
@@ -68,6 +69,9 @@ branch selector, the New branch dialog, the Agent tab and the live stage.
   session's tab and the session history.
 - Claude has no web tools, no secret runs, no backend tools and no skills,
   because a source edit needs none of them.
+- In v1, the API refuses each `secret.request` of the runner in the branch
+  sandbox, and it offers the runner no backend tools. The host decides on
+  both, as [Mokly Connect Agents](../mokly-connect-agents.md#runner) says.
 
 ## Roles
 
@@ -190,11 +194,11 @@ Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
 to the live sockets of their project. Only members hold a live socket, so these
 notices reach only the readers that the reads admit.
 
-| Kind            | Sent on                                                                                                                                              | `id`           | `sequence`                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ---------------------------- |
-| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
-| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                     | The session ID | The session's `lastSequence` |
-| `agent-event`   | A new event of a session                                                                                                                             | The session ID | The event's `sequence`       |
+| Kind            | Sent on                                                                                                                                                                                                                  | `id`           | `sequence`                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------- |
+| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, a new sandbox of the branch or a change of its state or setup step, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
+| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                                                                                         | The session ID | The session's `lastSequence` |
+| `agent-event`   | A new event of a session                                                                                                                                                                                                 | The session ID | The event's `sequence`       |
 
 A new event raises the session's `lastSequence` to the event's `sequence`. The
 `agent-event` notice carries that value, so the new event sends no
@@ -207,6 +211,12 @@ A hide or a show of a session's tab sends no notice, as
 A `message` event takes its `body` from the stored message. The write that
 adds the event also stores the message. No write changes a stored message. So
 the `agent-event` notice covers the `body`.
+
+When a branch's sandbox ends, each session of the branch gets one `sandbox`
+event, with the `cause` of the end and no actor. Its `agent-event` notice is
+the notice of any new event. A `sandbox` event is not a message. The start
+steps of a sandbox leave no event, because the branch read gives them, and
+each change of them sends the branch's `agent-branch` notice.
 
 Mokly stores the pushes and the pull requests of GitHub, as
 [GitHub App](./github-app.md#event-handlers) says. A stored push or pull

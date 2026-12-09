@@ -22,7 +22,7 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `github-app-key`        | API GitHub App signer / GitHub App owner                                               | Add replacement App key, roll API, then revoke the old key                                                                                                                   |
 | `github-client-secret`  | API GitHub OAuth / GitHub App owner                                                    | Add replacement client secret, roll API, then revoke the old secret                                                                                                          |
 | `github-webhook-secret` | API webhook verification / GitHub App owner                                            | Coordinate the GitHub webhook setting and API rollout                                                                                                                        |
-| `e2b-api-key`           | API cloud build sandboxes / E2B team owner                                             | Create a replacement E2B key, add version, roll API, verify a build and inventory cleanup, then delete the old key                                                           |
+| `e2b-api-key`           | API cloud build and branch sandboxes / E2B team owner                                  | Create a replacement E2B key, add version, roll API, verify a build, a branch sandbox start and inventory cleanup, then delete the old key                                   |
 | `title-key`             | API session titles / Anthropic account owner                                           | See [enablement, rotation and revocation](#session-title-key).                                                                                                               |
 | `anthropic-api-key`     | API model gateway, Mokly credits / Anthropic account owner                             | See [Mokly keys](./mokly-keys.md).                                                                                                                                           |
 | `publish-smoke-token`   | Operator publish proof / project owner                                                 | Issue a project publishing token through the API; replace and revoke through the API                                                                                         |
@@ -31,12 +31,14 @@ are created. [Preview Secrets](#preview-secrets) defines the namespace model.
 | `stripe-webhook-secret` | API webhook verification / Stripe account owner                                        | Roll the endpoint secret in Stripe, add version and roll API within Stripe's overlap window                                                                                  |
 
 The chart mounts all three GitHub secrets into the API only when
-`github.enabled` is true, `e2b-api-key` only when `builds.enabled` is true,
+`github.enabled` is true, `e2b-api-key` only when `builds.enabled` or
+`branchSandboxes.enabled` is true,
 `title-key` only when `sessionTitles.enabled` is true, and `anthropic-api-key`
 only when `moklyCredits.enabled` is true;
 the entrypoint maps them to the runtime's secret
 environment variables. Disabled environments need no active GitHub secret
-versions. Disabled builds need no active E2B key version. The two API Stripe secrets follow the same rule under `billing.enabled`,
+versions. With builds and branch sandboxes disabled, no active E2B key version
+is needed. The two API Stripe secrets follow the same rule under `billing.enabled`,
 exist for stable environments only like `postmark-token`, and use the
 account's test mode on `main-preview` and live mode in production. The
 Terraform, chart and entrypoint support is in place. PR environments use the log mailer with `MKC_ENV=preview`, which
@@ -388,12 +390,14 @@ Rotate catalogue signing material by adding a new version and restarting both
 invalid; readers obtain new access through the app. Coordinate the rollout to
 minimize mismatched-key failures. Never print the key into logs.
 
-For builds, foundation owns `mkc-<environment>-e2b-api-key` and its API Google
-account's single accessor grant in each stable environment. Deploy, catalogue,
+For builds and branch sandboxes, foundation owns
+`mkc-<environment>-e2b-api-key` and its API Google account's single accessor
+grant in each stable environment. Deploy, catalogue,
 app, migration and maintenance receive no E2B key mount. The API entrypoint
 exports its mounted file as `MKC_E2B_API_KEY` at startup. API process restarts
 are required after rotation. Follow [Build template](./build-template.md) for
-initial provisioning, imports, overlap, rollout and the real build proof.
+initial provisioning, imports, overlap, rollout and the real build proof, and
+[Branch template](./branch-template.md) for branch sandboxes.
 
 ## Agent Login Encryption Keys
 

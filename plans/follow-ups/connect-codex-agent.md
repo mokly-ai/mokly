@@ -16,7 +16,7 @@
   - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
   - Design call D6 of the Mokly connect plan, 2026-12-02: `connect` uses the machine's own `claude` and `codex` programs, and names the versions that work.
   - Design call D5, 2026-12-02: the session template pins the CLI version for `connect`. In v1 the template also installs Claude Code at the exact pin of agent-runner.
-  - The agents panel work builds the session template. At commit `b653d205a`, it is not in this repository. `infra/e2b/build` holds only the template of the cloud builds.
+  - The agents panel work built the session template on 2026-12-09: `infra/e2b/branch`. It installs Claude Code at the runner's pin and no Codex.
   - agent-runner at commit `00656b3` pins Codex 0.170.0 in `CODEX_VERSION`. It offers a program only when its `--version` equals the pin.
   - Decision 6 A, 2026-11-26: no model login enters a machine that runs customer code in a Mokly sandbox. A model gateway in `mkc-api` adds the login to each model request of a turn, and each turn gets a one-turn token. `mkc-api` has no such gateway yet.
   - The gateway library `runner-sidecar` of agent-runner forwards Codex requests with an OpenAI API key or a ChatGPT sign-in.
@@ -39,6 +39,7 @@
 - **Done when:** A branch sandbox offers Codex at its pin in its `hello`, and `connect` prints the Codex `agent` line.
 - **Related:**
   - `plans/follow-ups/connect-agent-version-rule.md`: on a member's machine, its rule decides which Codex versions agent-runner offers.
+  - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: the Claude Code pin of the branch template must equal the pin of the runner in its `mokly` release. A Codex pin in the same template meets the same problem, and its option B can report both pins.
   - `plans/follow-ups/connect-machine-logins.md`: decision 15 D lets the machine login serve both agents.
   - `plans/follow-ups/connect-member-banner.md`: both items add lines to the section "Output" of `docs/protocol/mokly-connect.md`, on a page near its cap of 250 lines.
   - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. Both items add text to `docs/protocol/mokly-connect.md`, which is near its cap of 250 lines.

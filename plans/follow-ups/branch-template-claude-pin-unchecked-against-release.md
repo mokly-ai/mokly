@@ -1,0 +1,49 @@
+# Branch template Claude pin can miss its Mokly
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), an item that the template work raised.
+- **Location:**
+  - `infra/e2b/branch/e2b.Dockerfile:8-9`: the arguments `CLAUDE_CODE_VERSION`, 2.1.318, and `MOKLY_VERSION`, 0.27.0.
+  - `xtask/src/policy/branch_pins.rs`: the toolchain check that compares `CLAUDE_CODE_VERSION` with the Claude pin of the agent-runner revision in the root `Cargo.toml`, found with `cargo metadata --locked`.
+  - `infra/e2b/branch/check-template.mjs`: it passes the Dockerfile pins to the live assertion of a built template.
+  - `infra/e2b/tests/assert_branch_template.py:133-136`: it compares `claude --version` with the Dockerfile pin only.
+  - `crates/mokly-cli/src/connect/runner/channel.rs:8` imports `runner_agents::CLAUDE_VERSION`, and `:93-104` prints it in the `agent` line of `mokly connect`.
+  - `Cargo.toml:37-43`: the agent-runner revision `ee58a2d` of every runner crate.
+  - `docs/ops/branch-template.md`: the release runbook.
+- **Reason:** The template has no release yet, and its first release waits for the npm release of `@mokly/mokly` that contains `connect`.
+
+- **Source:** Implementation.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Branch sandbox template:** the E2B template under `infra/e2b/branch`, in which Mokly Cloud runs the agent sessions of one agent branch.
+  - **agent-runner:** the MIT runner of `Firna-AI/agent-runner`. It is compiled into the `mokly` binary, and `mokly connect` runs it.
+  - **Claude pin:** the one Claude Code version that agent-runner offers. The runner offers Claude only when the first word of the output of `claude --version` equals it.
+- **Background:**
+  - The template installs Claude Code at `CLAUDE_CODE_VERSION` and `@mokly/mokly` at `MOKLY_VERSION`.
+  - In the sandbox, the runner that checks the Claude version is the runner inside the installed `mokly` binary, at the agent-runner revision that the release of `MOKLY_VERSION` was built from.
+  - The workspace pins agent-runner at `ee58a2d`, whose `crates/runner-agents/src/driver.rs:16` sets the Claude pin to 2.1.318.
+  - The toolchain check compares `CLAUDE_CODE_VERSION` with that workspace pin, not with the pin of the released binary.
+  - The binary already holds its pin: `channel.rs` imports `runner_agents::CLAUDE_VERSION`, and `mokly connect` prints `Mokly connect agent claude: not offered, needs {version}` when the runner refuses the installed `claude`. No command prints the pin otherwise.
+  - The workspace CLI version is in `packages/mokly/package.json`, 0.26.0 today. The rule `build_pins::mokly` of `xtask/src/policy/build_pins.rs` accepts a pin of the next minor release for the build sandbox, because Release Please cuts it before 1.0.
+- **Problem:** The workspace's agent-runner pin can move after the release of `MOKLY_VERSION`, or before the next one. The two Claude pins then differ, and no check sees it.
+- **Impact if no action:** A template release whose Claude Code is not the version of its `mokly` offers no Claude, so no agent session can run in it until someone reads the `agent` line.
+- **Root question:** How does a template release make sure that its Claude Code is the version that its own `mokly` accepts?
+- **Options:**
+  - **A.** Keep the toolchain check, and the runbook rule that the two pins move together. It depends on the operator, and it costs nothing more. Effort: Small.
+  - **B.** Let `mokly` report the Claude pin of its runner, for example in a line of `mokly connect --help`, and let the live assertion of each template release require it to equal `CLAUDE_CODE_VERSION`: `check-template.mjs` passes the pin, and `assert_branch_template.py` compares. It needs a CLI change, a release, and new CLI output. Effort: Medium.
+  - **C.** Require `MOKLY_VERSION` to equal the workspace CLI version or its next minor release, as `build_pins::mokly` does. It is still wrong when the runner pin moved after that release. Effort: Small.
+  - **D.** B, and the template build asks the installed `mokly` for its pin and installs that Claude Code version, so `CLAUDE_CODE_VERSION` and its toolchain check go away. It removes the second pin, and it needs the report of B first. Effort: Medium.
+- **Left out:** A gate check that downloads the released `@mokly/mokly` tarball and reads the pin from the binary, because it reads a binary format that no requirement fixes, and each gate run then depends on the npm registry.
+- **Wider fix:** D. It leaves one pin, the one that the binary holds.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: the task that pins the first `@mokly/mokly` release with `connect`. B or D can join that task.
+  - `plans/follow-ups/connect-agent-version-rule.md`: the version rule of agent programs on members' own machines. Its answer can change what the runner accepts.
+  - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template at the runner's pin, so its pin meets the same problem. B can report both pins.
+  - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: its option A moves the agent-runner pin, which then needs a matching `mokly` release and template release. Its option C edits the same template.
+  - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same files, `check-template.mjs` and `assert_branch_template.py`. Its option B makes each change of the assertion, such as a new pin check here, need a new pass record for each deployed reference.
+  - `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: a weak link. It changes the same `agent` line of `channel.rs`.
+  - A weak link to the items whose fix moves the agent-runner pin, which can change the Claude pin: `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`, `plans/follow-ups/connect-host-cannot-ask-machine-login.md` and `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`.
+- **Recommendation:** D. Only the binary knows its own runner's pin, and D also removes the second pin.
+- **Action:** decide after merge, because B and D add output of the CLI at a boundary that no requirement covers.

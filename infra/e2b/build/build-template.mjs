@@ -1,95 +1,76 @@
 /** Build one E2B template release from its candidate directory with the team API key. */
 
 import { open, readFile, rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join } from "node:path";
 
-/** The only E2B API that receives the team key; the runtime uses the same base. */
-const E2B_API_URL = "https://api.e2b.dev";
-/** SDK settings that could send the team key to another host or over HTTP. */
-const ROUTING_VARIABLES = [
-  "E2B_API_URL",
-  "E2B_SANDBOX_URL",
-  "E2B_DOMAIN",
-  "E2B_DEBUG",
-];
-/** SDK error classes whose message comes from E2B, not from a request header. */
-const PROVIDER_ERRORS = [
-  "SandboxError",
-  "AuthenticationError",
-  "BuildError",
-  "ServiceBusyError",
-];
-/** One HTTP header token: Node prints an invalid header value in its error. */
-const KEY_SYNTAX = /^[\x21-\x7e]+$/;
+import { E2B_API_URL, failure, loadSdk, teamKey } from "../team-key.mjs";
 
-const START = `sudo -n sh -c "${[
-  "set -eu",
-  "fallocate -l 4GiB /swapfile",
-  "chmod 600 /swapfile",
-  "mkswap /swapfile",
-  "swapon /swapfile",
-  "sed -i '/^user ALL=(ALL:ALL) NOPASSWD: ALL$/d' /etc/sudoers",
-  "gpasswd -d user sudo",
-  "passwd -l user",
-  "mount -o remount,nosuid /",
-  "touch /run/mokly-template-ready",
-].join("; ")}"`;
 const READY = "test -e /run/mokly-template-ready";
 
 const usage =
   "usage: node build-template.mjs SDK_DIRECTORY TEMPLATE_DIRECTORY NAME CPU_COUNT MEMORY_MB";
 const [sdkDirectory, templateDirectory, name, cpuCount, memoryMb] =
   process.argv.slice(2);
-const apiKey = process.env.E2B_API_KEY ?? "";
+let apiKey = "";
 let stage = "check the arguments";
 let sdk = {};
 let receipt;
 
+/** Swap takes half of the memory: 8192 MiB gets 4 GiB, and 4096 MiB gets 2 GiB. */
+function swapSize(memory) {
+  const swap = Math.floor(memory / 2);
+  return swap % 1024 === 0 ? `${swap / 1024}GiB` : `${swap}MiB`;
+}
+
+/** Turn on swap, then remove the three sudo grants of E2B's build from user. */
+function startCommand(memory) {
+  return `sudo -n sh -c "${[
+    "set -eu",
+    `fallocate -l ${swapSize(memory)} /swapfile`,
+    "chmod 600 /swapfile",
+    "mkswap /swapfile",
+    "swapon /swapfile",
+    "sed -i '/^user ALL=(ALL:ALL) NOPASSWD: ALL$/d' /etc/sudoers",
+    "gpasswd -d user sudo",
+    "passwd -l user",
+    "mount -o remount,nosuid /",
+    "touch /run/mokly-template-ready",
+  ].join("; ")}"`;
+}
+
 /** Report a failure without the team key, whatever the error holds. */
 function fail(error) {
-  const provider = PROVIDER_ERRORS.some(
-    (className) =>
-      typeof sdk[className] === "function" && error instanceof sdk[className],
-  );
-  const kind = typeof error?.name === "string" ? error.name : "Error";
-  const status = Number.isInteger(error?.statusCode)
-    ? ` (HTTP ${error.statusCode})`
-    : "";
-  const message = String(error.message);
-  const detail = provider
-    ? `: ${apiKey ? message.split(apiKey).join("[team key]") : message}`
-    : "; details are withheld so that they cannot hold the team key";
   process.stderr.write(
-    `Template release failed to ${stage}: ${kind}${status}${detail}\n`,
+    failure(error, { sdk, apiKey, stage, label: "Template release" }),
   );
   process.exitCode = 1;
 }
 
 async function release() {
+  const memory = Number(memoryMb);
   if (!sdkDirectory || !templateDirectory || !name || !cpuCount || !memoryMb) {
     process.stderr.write(`${usage}\n`);
     process.exitCode = 2;
     return;
   }
-  stage = "check the team key";
-  if (!KEY_SYNTAX.test(apiKey)) {
-    process.stderr.write(
-      "E2B_API_KEY must hold the team API key as one token of visible ASCII characters\n",
-    );
+  if (!Number.isInteger(memory) || memory <= 0) {
+    process.stderr.write(`MEMORY_MB must be a positive integer\n${usage}\n`);
     process.exitCode = 2;
     return;
   }
-  for (const variable of ROUTING_VARIABLES) delete process.env[variable];
+  stage = "check the team key";
+  apiKey = teamKey();
+  if (apiKey === undefined) {
+    process.exitCode = 2;
+    return;
+  }
   stage = "claim the receipt";
   const path = join(templateDirectory, "e2b.toml");
   // Claim the receipt before any provider build, so a second run in the same
   // directory starts no build and an existing receipt is never replaced.
   receipt = { path, handle: await open(path, "wx", 0o600), written: false };
   stage = "load the SDK";
-  sdk = await import(
-    pathToFileURL(resolve(sdkDirectory, "node_modules/e2b/dist/index.mjs")).href
-  );
+  sdk = await loadSdk(sdkDirectory);
   stage = "read the Dockerfile";
   const dockerfile = await readFile(
     join(templateDirectory, "e2b.Dockerfile"),
@@ -98,14 +79,16 @@ async function release() {
   stage = "build the template";
   const { Template, defaultBuildLogger } = sdk;
   const info = await Template.build(
-    Template().fromDockerfile(dockerfile).setStartCmd(START, READY),
+    Template()
+      .fromDockerfile(dockerfile)
+      .setStartCmd(startCommand(memory), READY),
     name,
     {
       apiKey,
       apiUrl: E2B_API_URL,
       debug: false,
       cpuCount: Number(cpuCount),
-      memoryMB: Number(memoryMb),
+      memoryMB: memory,
       skipCache: true,
       onBuildLogs: defaultBuildLogger(),
     },

@@ -38,7 +38,7 @@ owns what the panel shows and does.
 - On a phone, the dialog is a bottom sheet with **Close**.
 - While the workspace gets no new sandbox time, the + still opens the dialog.
   The dialog keeps its top row, and the spent notice of
-  [Agent usage](./agent-usage.md#where-readers-see-it) stands in place of its
+  [Agent usage](./agent-usage-notices.md#the-spent-notice) stands in place of its
   field and its foot.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. A press on it opens the Start from list.
@@ -181,7 +181,7 @@ owns what the panel shows and does.
 - The tab's body scrolls between the branch line and what stays under the
   body, from the top: the
   [line for a skipped login](./agent-logins.md#login-order), the
-  [credit line](./agent-usage.md#where-readers-see-it) and the composer. After
+  [credit line](./agent-usage-notices.md#the-credit-line) and the composer. After
   a message that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
   refuses, that refusal stands around the composer, under the two lines. Its
   log is a region named "Conversation" that a keyboard reader can scroll.

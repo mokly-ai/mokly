@@ -48,6 +48,7 @@ pub(super) fn settings_url(
             denied_destinations: Vec::new(),
             per_process: 4,
         }),
+        branch_sandboxes: None,
         github: Some(GitHubSettings {
             app_id: 123,
             client_id: "Iv1.fixture".into(),

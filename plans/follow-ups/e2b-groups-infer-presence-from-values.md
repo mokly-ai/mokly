@@ -1,0 +1,49 @@
+# E2B groups infer their presence from values
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), the blocked wider fix of review finding 2180 of round 1.
+- **Location:** The lines are those after the fix of the shared key, which the session sandbox work made on 2026-12-09. Check them again if a line moved.
+  - `crates/mkc-config/src/builds.rs:45-51`: the builds loader decides from its set values (`MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`, `MKC_BUILDS_PER_PROCESS` and `MKC_E2B_DENIED_DESTINATIONS`) whether its group is present.
+  - `crates/mkc-config/src/branch_sandboxes.rs:43-48`: the branch sandbox loader does the same with `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID` and `MKC_BRANCH_SANDBOXES_PER_PROCESS`.
+  - `crates/mkc-config/src/settings.rs:206-217`: the settings load reads the shared `MKC_E2B_API_KEY` once, passes it to both loaders, and refuses a key that no group uses.
+  - `crates/mkc-config/src/e2b.rs:6-26`: `E2B_API_KEY`, `required_api_key` and `refuse_unused_api_key`, the rules of the shared key.
+  - `infra/helm/mokly-cloud/templates/bootstrap.yaml:82-85`: the chart mounts the key file `e2b-api-key` into the API when either group is on. `infra/docker/entrypoint.sh:47-50` exports that file as `MKC_E2B_API_KEY`.
+  - `infra/helm/mokly-cloud/templates/_builds.tpl:54` and `:67`, and `infra/helm/mokly-cloud/templates/_branch_sandboxes.tpl:2` and `:12`: the chart renders each group from `builds.enabled` and `branchSandboxes.enabled`.
+  - `docs/protocol/cloud/cloud-build-runner.md:217-222`: the all-or-none builds group, on `origin/main` from line 217.
+  - `docs/ops/environment.md:236-240` and `:263`: the ops settings table of both groups and of the key.
+  - `infra/helm/tests/golden/`: the Helm goldens, which hold the setups "both groups on", "builds only" and "neither", but no "branch sandboxes only".
+- **Reason:** Each option that removes the class changes the shipped all-or-none builds contract or adds a test for the class, so the user chooses, and until then the fix of the shared key already lets each group start alone.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **E2B group:** the settings of one kind of E2B sandbox: the builds group (`MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID` and its options) and the branch sandbox group (`MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID` and its options). Both use the one E2B API key.
+  - **Presence:** whether a group is on. A loader infers it from which of its values are set, and refuses a partial group.
+  - **Settings load:** `EnvironmentConfig::load` in `settings.rs`. `mkc-api serve` runs it at start-up, and an error stops the process.
+- **Background:**
+  - The chart mounts the one E2B key when builds or branch sandboxes are on, and the entrypoint exports it. So the API gets `MKC_E2B_API_KEY` in every setup with an E2B group.
+  - Before the fix of the shared key, the builds loader counted the key as a builds setting. With branch sandboxes on and builds off, it read the key as a partial builds group and returned `Invalid("MKC_E2B_BUILD_TEMPLATE")`, and `mkc-api serve` exited at start-up. The fix, made in the session sandbox work on 2026-12-09, reads the key once in the settings load and passes it to both loaders. Each loader decides its presence by its own settings and requires the key, and the settings load refuses a key that no group uses.
+  - The class remains: any setting that two groups read makes a group's presence unclear again. Option B or D of `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md` would make the operator deny list `MKC_E2B_DENIED_DESTINATIONS` such a setting, and `builds.rs:48` counts it in the builds presence test today.
+  - Billing already uses an explicit switch: `MKC_BILLING=stripe` (`crates/mkc-config/src/billing.rs:48-52`).
+  - On 2026-11-26 Cal decided that no verified fallback build template release is kept, so a failing release disables builds. The branch-only setup must then still start the API.
+- **Problem:** A loader that infers its presence from shared values can read another group's value as its own partial setting. Before the fix of the shared key, the branch-only setup stopped the API with `Invalid("MKC_E2B_BUILD_TEMPLATE")` for this reason, and `builds.rs:48` still counts `MKC_E2B_DENIED_DESTINATIONS`, a value that a later change can share.
+- **Impact if no action:** The next shared setting of the E2B groups can stop the API at start-up again, unless its author also moves it to the shared owner in the settings load.
+- **Root question:** How does each E2B group decide that it is on, so that a setting that two groups read never changes that answer?
+- **Options:**
+  - **A.** Keep the inference, and give each new shared setting one owner in the settings load, as the fix of the shared key does for the key. Cost: each author of a shared setting must know the rule, and nothing catches a miss before a rollout fails. Effort: Small for each setting.
+  - **B.** An explicit switch for each E2B group, such as `MKC_BUILDS=e2b` and `MKC_BRANCH_SANDBOXES=e2b`, rendered from `builds.enabled` and `branchSandboxes.enabled`. Each loader decides its presence by its switch alone. A group whose switch is off ignores its other settings and logs a warning. It changes the shipped all-or-none builds contract of `cloud-build-runner.md:217-222`, so a stray build setting gives a warning, not a failure. The chart, both loaders, the settings load, the goldens, `environment.md:236-240`, `cloud-build-runner.md`, `docs/protocol/cloud/cloud-builds.md` and the READMEs of `mkc-config` and the chart change. Effort: Medium.
+  - **C.** A deployment contract test that reads the API settings and the CSI mounts of each E2B setup from the Helm goldens, maps each mount through `entrypoint.sh`, and loads the result through the two loaders, as `crates/mkc-config/tests/github_deployment_contract.rs` does for GitHub. It detects a drift and does not remove it. It needs a branch-only golden of about 1,400 lines for each stable environment, which `infra/helm/tests/branch_sandbox_contract.py` already renders but does not save. It is a test for the class, so the user chooses it. Effort: Medium.
+- **Left out:**
+  - A rule that requires builds for branch sandboxes, because it stops agent sessions each time builds are disabled to recover from a bad build template release.
+  - Drop the key from the builds presence test so that a key alone passes, because it breaks the all-or-none builds group of `cloud-build-runner.md:217` and its key-only test case, which stay.
+  - Give each group its own variable for each setting, so that no setting is shared, because one E2B secret then has two names, and the chart, the entrypoint, the Helm tests, the goldens and the runbooks change for each shared setting.
+  - Start the API when a group fails to load, and log the error, because each start of a branch-only setup would then log a false build error, and builds would stay off only through an error path. A start-up rule for every optional group is a separate question.
+- **Wider fix:** B. Presence by switch alone cannot change when a value is shared.
+- **Previous examples:** The branch-only start-up failure that the fix of the shared key removed, in the session sandbox work on 2026-12-09: `builds.rs` and `settings.rs` on the branch `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- **Related:**
+  - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: its options B and D add a second shared setting of the two groups.
+  - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same files and the same builds group (`builds.rs`, the chart schema, `build_values.py`). Its option B changes the builds checks that B here also changes, so one change can do both.
+  - `plans/follow-ups/build-deny-rules-e2b-rejects.md` and `plans/follow-ups/deny-rule-with-zero-prefix-blocks-ipv4.md`: a weak link. Both validate `MKC_E2B_DENIED_DESTINATIONS` in `builds.rs`, which the builds presence test counts.
+- **Recommendation:** B. It removes the class, at the cost of one switch for each group.
+- **Action:** decide after merge, because B changes the shipped builds contract and C adds a test for the class, and both are the user's choice.

@@ -16,7 +16,7 @@
   - "What This Crate Does" spans 190 lines, mostly query rules for each store area. "Key Code" has 38 entries in two lists, at lines 251-258 and 260-289, and the longest entry, at line 251, has 607 characters.
   - The README already says, at lines 27-28, that the doc comments of each module hold the SQL, the lock order and the index choices.
   - `tests/markdown_links.test.ts` checks every Markdown file under `crates/mkc-`, so a code page or a topic page there stays in the link check.
-  - No page links an anchor of this README. `docs/development/cloud.md:281` and `plans/commit-ordered-catalogue.md:17` link the README itself. `plans/commit-ordered-catalogue.md:96` cites README lines 72 and 196-197, which are already out of date and lie in text that B and C move.
+  - No page links an anchor of this README. `docs/development/cloud.md:283` and `plans/commit-ordered-catalogue.md:17` link the README itself. `plans/commit-ordered-catalogue.md:96` cites README lines 72 and 196-197, which are already out of date and lie in text that B and C move.
 - **Problem:** The README has 304 lines, past the shared rule "Keep files short. Target about 200 lines and split a file that passes 300." No gate checks the length of a README, so the gate stays green.
 - **Impact if no action:** A reader scrolls past many query rules to find one entry point, and each new store area makes a split harder.
 - **Root question:** How does the store crate README get back under 300 lines, with every fact kept?

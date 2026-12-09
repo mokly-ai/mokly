@@ -2,12 +2,12 @@
 
 The Mokly Cloud platform REST API: the `mkc-api` binary and the application
 factory behind it. The crate is the composition root of the platform. It wires
-the services (`mkc-auth`, `mkc-publications`, `mkc-billing` and the platform,
+the services (`mkc-auth`, `mkc-publications`, `mkc-billing`, `mkc-agent-sandboxes` and the platform,
 GitHub, build, viewer, agent session and agent login services defined here) to the adapters
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
-`mkc-build-sandbox`, `mkc-title-model` and the file stores), serves every `/v1` operation and the
+`mkc-build-sandbox`, `mkc-branch-sandbox`, `mkc-title-model` and the file stores), serves every `/v1` operation and the
 model gateway under `/gateway`, maps every outcome to HTTP, and runs the
-GitHub delivery, check delivery, build, billing delivery, seat, overage,
+GitHub delivery, check delivery, build, branch sandbox, billing delivery, seat, overage,
 session title and scoped token revoke workers in the same process. Use the binary for
 local development and deployments, or `ApplicationFactory` to embed the server
 in a test. It serves no app pages and no publication HTML;
@@ -22,6 +22,10 @@ Serve the model gateway of agent turns.
 Revoke the scoped GitHub tokens of the turns: each token that its turn no
 longer keeps, and each token of a turn that ended or that a deletion removed.
 Give each agent session its title once, from its first message.
+Start or resume the sandbox of an agent branch when a start or a message needs
+one, within the workspace's limit of two unpaused branch sandboxes.
+Run the provider work of the branch sandboxes through the worker of
+`mkc-agent-sandboxes`, with the only E2B backend of the branch sandboxes.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
 ## What This Crate Does
@@ -43,7 +47,8 @@ Rust owns the API boundary types. `utoipa` derives the
 operation contracts, and the Axum routes are built from the document's
 methods, paths and operation IDs. Every documented operation has a route. A
 deferred operation, and an optional operation (preview sign-in, GitHub,
-billing, agent logins) whose runtime configuration is incomplete, returns
+billing, agent logins, branch sandboxes) whose runtime configuration is
+incomplete, returns
 `operation-unavailable` from the dispatcher before Origin, CSRF or body
 validation. The public `GET /v1/configuration` reports which of these
 optional configurations the API has, from the same configuration as that
@@ -290,13 +295,14 @@ in their order, replaces the earlier link of the sandbox and returns a new
 link token, the link URL on the API origin, the app origin as the host origin
 and the app URL of the branch. The exchange reads the clock after it locks the
 code row, so a code that expires while the exchange waits for the lock is
-refused. The exchange sees the end of a sandbox only through the end of the
-sandbox's current link, so the code of a sandbox that ends before its first
-exchange keeps working until it expires. `POST /v1/connect/exchange` reaches
+refused. The exchange reads the sandbox record of the code in its
+transaction, and refuses the code with `connect-code-invalid` when the record
+is missing or ended, or belongs to another project or branch than the code.
+`POST /v1/connect/exchange` reaches
 `exchange` through the dispatcher, before any session, Origin or CSRF check.
 `ApiError` gives each refusal its reason of the
-[connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes). No
-production code calls `create_code` yet.
+[connect routes](../../docs/protocol/cloud/rest-api.md#connect-routes). The
+branch sandbox worker calls `create_code` for each start of `mokly connect`.
 
 The public `connect::link` module holds `LinkListener`, the host listener of
 the connect sockets of one replica. `ConnectLinkListener::from_store` builds
@@ -484,6 +490,22 @@ listener waits up to 10 seconds for its admitted upgrades and sockets to end,
 and it logs a warning if that time ends first. An upgrade counts from its
 admission, so the wait also covers its token lookup and the write of its 101.
 
+Optional branch sandboxes need the all-or-none `MKC_E2B_API_KEY`,
+`MKC_E2B_BRANCH_TEMPLATE` and `MKC_E2B_BRANCH_DEPLOYMENT_ID` group, which
+requires the GitHub settings. `ConfiguredApplicationFactory` accepts a
+`BranchProviderFactory` for server tests. `SystemBranchProviderFactory`
+constructs an E2B backend of its own, apart from the builds: fixed HTTPS API,
+backend `e2b`, a public-egress `branch` profile with the settings' template and
+the default deny rules of `mkc-build-sandbox`, and an idle timeout of 900
+seconds. With the group and the GitHub settings, every replica runs the worker
+of `mkc-agent-sandboxes` with the App's installation tokens, the store, the
+runtime, the entitlements, `MKC_BRANCH_SANDBOXES_PER_PROCESS` as its cap and
+the API origin. `ConnectService` issues its connect codes. On `SIGINT` or
+`SIGTERM`, the worker stops claiming and gives back the claims of its jobs
+beside the build hand-off. The API waits up to 15 seconds for it and logs a
+warning when that time ends first. Without the group or the GitHub settings,
+no branch sandbox worker runs.
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read
@@ -505,7 +527,28 @@ branch name, read sessions and their events, and record starter-only messages
 and stops. `PUT` and `DELETE` on a session's `hidden` path hide and show its
 tab for the reader only, and every session view carries the reader's `hidden`
 flag.
-The branch read and the start's answer give `onGitHub` and `pullRequest`.
+The branch read and the start's answer give `onGitHub`, `pullRequest` and
+`sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
+not ended, or `lost` when the branch has none, and its setup `step` while it
+starts and its setup is not done, else null. The events read gives each
+`sandbox` event, with no actor and the `cause` of the sandbox's end.
+A branch start inserts the branch's sandbox record, which starts its sandbox,
+in the start's transaction. A session start or a message resumes the branch's
+paused record, or inserts a new record with `restart` set when the branch has
+none that has not ended. Before it starts or resumes a sandbox, the
+transaction locks the workspace's unpaused records and pauses the idlest one
+that is not busy, so that at most two stay unpaused. A record is busy while it
+starts or a turn of its branch runs. When the two other unpaused records are
+busy, the request gets `agent-sandbox-limit`, whose `branches` give each busy
+branch that the caller can read with the session of its turn or start. Such a
+transaction takes its locks in the order that
+[`mkc_store_interface::agent_sandboxes`](../mkc-store-interface/src/agent_sandboxes.rs)
+gives. `reportAgentBranchReader`, a `POST` on a branch's
+`reader` path, records the report's time on the branch's starting or running
+record for the idle pause, and answers 204. Without the branch sandbox
+settings, both starts and the message route answer `operation-unavailable`,
+`GET /v1/configuration` reports `branchSandboxes: false`, and the reader route
+still answers.
 `openAgentBranchPullRequest`, a `POST` on a branch's `pull-request` path,
 opens the branch's pull request with the reader's own GitHub token. The base
 is the start branch. When GitHub no longer has the start branch, the route
@@ -527,8 +570,8 @@ commit first and the branches with no commit date last, with an optional
 case-insensitive `search`. Each row's `committedAt` is the committer date
 that the push, build request or setup build kept from its branch read.
 Every start checks member access, the editing role, the workspace plan, a
-connected GitHub account, Mokly's access to the project's repository and the
-sandbox minutes. The shared 16 KiB body limit is the only message
+connected GitHub account, Mokly's access to the project's repository, the
+sandbox minutes and, when it starts or resumes a sandbox, the limit of two. The shared 16 KiB body limit is the only message
 size limit, and blank messages are refused.
 The [session routes](../../docs/protocol/cloud/agent-sessions-routes.md)
 define access and start rules, and the
@@ -672,7 +715,7 @@ defaults:
 - `MKC_CATALOGUE_ORIGIN`, `MKC_CATALOGUE_SIGNING_KEY`, `MKC_FILE_STORE=local` and `MKC_FILE_STORE_ROOT`; the two launch scripts share the key in `.context/catalogue-signing-key` and the blob root in `.context/blobs`. Reset that directory and the development database together, because durability markers in one refer to objects in the other.
 - `MKC_PREVIEW_SIGN_IN_EMAIL`, `MKC_PREVIEW_SIGN_IN_PLAN=team` and `MKC_PREVIEW_SIGN_IN_VERIFIER`, which the script derives from its local preview password in `.context/preview-password`.
 - `MKC_DESKTOP_CLIENT=true`, which admits the desktop shell's `mokly-app://desktop` origin.
-- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
+- Optional: the six `MKC_GITHUB_*` settings for the GitHub App, with `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN` together pointing it at [`mkc-github-double`](../mkc-github-double/README.md) in development, `MKC_BILLING=stripe` with the Stripe secrets for billing, the cloud build group in [runner configuration](../../docs/protocol/cloud/cloud-build-runner.md#configuration), the branch sandbox group (`MKC_E2B_API_KEY`, `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID` and the optional `MKC_BRANCH_SANDBOXES_PER_PROCESS`, default 4), which needs the GitHub settings, and `MKC_CONNECT_INTERNAL_ADDRESS` (default `127.0.0.1:0`) and `MKC_CONNECT_LINKS_PER_PROCESS` (default 14) for the connect link.
 
 [Environments](../../docs/ops/environment.md) owns the complete inventory with
 each setting's deployment, default and limit. All HTTP requests use `/v1`;
@@ -859,7 +902,7 @@ setting or test detection that selects the fake runner. The
 - [connect/input.rs](./src/connect/input.rs) — `Body::read` parses the exchange body with `ExchangeRequest::parse` of [`mokly-link`](../mokly-link/README.md), which reads `linkVersion` first. It refuses an invalid version 1 body with `InvalidInput`, and it gives a body of another version as `Body::OtherVersion`, whatever its other fields.
 - [contract/connect_request.rs](./src/contract/connect_request.rs), [connect/views.rs](./src/connect/views.rs) and [contract/connect.rs](./src/contract/connect.rs) — `ExchangeRequest`, the schema of a version 1 exchange body, whose `linkVersion` can be any positive integer, `LinkGrant`, its answer, whose `Debug` output shows no field, and the `exchangeConnectCode` and `openConnectLink` contracts with their declared reasons. The exchange contract takes its schemas from both.
 - [connect_error.rs](./src/connect_error.rs) — `ConnectError`, the reasons of a refused code, an unaccepted link version and a refused link token, and the maps of `connect::error::Error` and `UpgradeError` to `ApiError`.
-- [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — the Postgres tests of the connect routes. Direct `ConnectService` exchanges check the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, a code that expires while its exchange waits for the row lock in [expiry_lock_tests.rs](./tests/connect/expiry_lock_tests.rs), the replacement of the earlier link, and the rollback of an exchange that fails after its first write.
+- [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — the Postgres tests of the connect routes. Direct `ConnectService` exchanges check the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, a code that expires while its exchange waits for the row lock in [expiry_lock_tests.rs](./tests/connect/expiry_lock_tests.rs), a code whose sandbox record is missing, ended or bound to another project or branch, the replacement of the earlier link, and the rollback of an exchange that fails after its first write. [record_fixture.rs](./tests/connect/record_fixture.rs) gives each test sandbox a record on an agent branch of its own.
 - [exchange_http_tests.rs](./tests/connect/exchange_http_tests.rs) and [link_http_tests.rs](./tests/connect/link_http_tests.rs) — the answers of the full API over HTTP. The exchange gives a link grant without a session, and it refuses a bad body, an unsupported version, an unknown code, a checkout that does not match the code and a full peer window. The upgrade answers 101 and marks the link online, and it refuses a `HEAD` upgrade, the token of a replaced link and an upgrade to a full replica. [application_fixture.rs](./tests/connect/application_fixture.rs) serves the full API with a fixed clock, and [machine_fixture.rs](./tests/connect/machine_fixture.rs) holds the machine peers and the link state waits that the upgrade tests and the listener tests share.
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
@@ -889,7 +932,7 @@ setting or test detection that selects the fake runner. The
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) lock session logs. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs) and the [name suggestion contract](./src/contract/agent_branch_names.rs) define the eleven routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub` and `pullRequest`.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) append messages and stops to session logs. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs) and the [reader report contract](./src/contract/agent_branch_readers.rs) define the twelve routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and the [event views](./src/agent_sessions/event_views.rs) give the tagged event union with the `sandbox` event and its `AgentSandboxCause`.
 - [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, runs the press and stores GitHub's answer. [flow.rs](./src/agent_sessions/pull_request/flow.rs) holds the GitHub calls of one press: at most two creates, the reads of the start branch's merged pull requests and of the agent branch's open pull request, and the compare. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, with the reasons of [agent_session_error.rs](./src/agent_session_error.rs), and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
 - [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish. The finish answers 201 for a new pull request and 200 for an open one.
 - [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
@@ -903,6 +946,7 @@ setting or test detection that selects the fake runner. The
 - [builds/views.rs](./src/builds/views.rs), [builds/state.rs](./src/builds/state.rs) and [builds/step.rs](./src/builds/step.rs) — build schemas and API-owned value mappings, with a nullable `BuildStep`.
 - [builds/history.rs](./src/builds/history.rs) — derives tagged history entries and closes their variant schemas without repeating their fields.
 - [build_providers.rs](./src/build_providers.rs) and [build_runtime.rs](./src/build_runtime.rs) — build composition and loops.
+- [branch_providers.rs](./src/branch_providers.rs) and [sandbox_runtime.rs](./src/sandbox_runtime.rs) — `BranchProviderFactory` with `SystemBranchProviderFactory`, the E2B composition of the branch sandboxes, and the composition and the shutdown hand-off of the branch sandbox worker; [connect/codes.rs](./src/connect/codes.rs) makes `ConnectService` the worker's `ConnectCodeIssuer`. The [wiring test](./src/agent_sessions/_tests_/sandbox_worker_tests.rs) serves the API with a provider double.
 - [check_runtime.rs](./src/check_runtime.rs) — check batches and their polling loop.
 - [billing/service.rs](./src/billing/service.rs) — `BillingService` and `DatabaseBillingService` handle billing reads, owner-only Checkout and Portal sessions, and webhook acceptance.
 - [billing/agent_pool.rs](./src/billing/agent_pool.rs) — the pool returned by the billing read and the owner-only overage-limit write.
@@ -931,10 +975,11 @@ setting or test detection that selects the fake runner. The
 - [Publication ingest](../../docs/protocol/cloud/publication-ingest.md) and [Publication upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)
 - [Retention](../../docs/protocol/cloud/retention.md) and [Authentication retention](../../docs/protocol/cloud/persistence-transactions.md#authentication-retention)
-- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md) and [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md)
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md), [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md) and [Agent sessions: branch sandboxes](../../docs/protocol/cloud/agent-sessions-sandbox.md)
 - [Agent logins](../../docs/protocol/cloud/agent-logins.md) and [Model gateway](../../docs/protocol/cloud/model-gateway.md)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md), [Publish smoke](../../docs/ops/publish-smoke.md), [Build template](../../docs/ops/build-template.md), [Maintenance](../../docs/ops/maintenance.md) and [Check recovery](../../docs/ops/check-recovery.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.
 - [Architecture: the API](../../docs/architecture/cloud-api.md) — the API process, the services that own each record, the workers that it runs, and its composition root.
+- [Architecture: branch sandboxes](../../docs/architecture/cloud-branch-sandboxes.md) — the branch sandbox worker, its jobs, passes and reconciler, and the connect link.

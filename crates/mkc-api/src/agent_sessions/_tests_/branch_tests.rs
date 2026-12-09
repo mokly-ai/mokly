@@ -27,6 +27,7 @@ async fn first_message_creates_an_agent_branch_and_session() {
             "id": record["id"], "projectId": PROJECT, "name": record["name"],
             "startBranch": "main", "creator": Reader::Member.view(), "createdAt": NOW,
             "onGitHub": false, "pullRequest": null,
+            "sandbox": {"state": "starting", "step": "cloning"},
         })
     );
     assert!(

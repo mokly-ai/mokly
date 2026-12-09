@@ -30,7 +30,7 @@ use crate::session_titles::composition::Titles;
 
 use super::runtime::test_runtime;
 use super::seed::seed;
-use super::settings::{TitleSetup, settings};
+use super::settings::{NoSandboxJobs, TitleSetup, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
 /// The fixed time of the fixture API's clock.
@@ -112,6 +112,7 @@ impl Fixture {
             false,
             TitleSetup::off(),
             MoklyKey::Off,
+            true,
         )
     }
 
@@ -124,12 +125,14 @@ impl Fixture {
             false,
             titles,
             MoklyKey::Off,
+            true,
         )
     }
 
     /// The API that `factory` composes over a seeded scratch schema, with
     /// `github` as its GitHub settings, the title key and title model factory
-    /// of `titles`, and `mokly_key` as its Mokly key setting.
+    /// of `titles`, `mokly_key` as its Mokly key setting, and the branch
+    /// sandbox settings when `branch_sandboxes` is true.
     pub(super) fn build(
         factory: ConfiguredApplicationFactory,
         github: Option<GitHubSettings>,
@@ -137,14 +140,11 @@ impl Fixture {
         http_loopback: bool,
         titles: TitleSetup,
         mokly_key: MoklyKey,
+        branch_sandboxes: bool,
     ) -> Option<Self> {
         let schema = ScratchSchema::create("agent_session_api")?;
         let files = tempfile::tempdir().unwrap();
-        let app = ConfiguredApplicationFactory {
-            title_models: titles.models,
-            ..factory
-        }
-        .compose(settings(
+        let mut settings = settings(
             schema.scoped_url(),
             files.path(),
             github,
@@ -152,7 +152,15 @@ impl Fixture {
             http_loopback,
             titles.key,
             mokly_key,
-        ))
+        );
+        if !branch_sandboxes {
+            settings.branch_sandboxes = None;
+        }
+        let app = ConfiguredApplicationFactory {
+            title_models: titles.models,
+            ..factory
+        }
+        .compose(settings)
         .unwrap();
         let store = PgStoreFactory {
             runtime: Arc::new(SystemRuntime),
@@ -197,10 +205,12 @@ impl Fixture {
     }
 }
 
-/// The application factory of the fixture, with `runtime`.
+/// The application factory of the fixture, with `runtime` and a branch sandbox provider that
+/// no job reaches.
 pub(super) fn factory(runtime: Arc<dyn Runtime>) -> ConfiguredApplicationFactory {
     ConfiguredApplicationFactory {
         runtime,
+        branch_sandboxes: Arc::new(NoSandboxJobs),
         ..Default::default()
     }
 }

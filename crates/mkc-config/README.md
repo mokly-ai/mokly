@@ -11,7 +11,8 @@ inventory with each setting's deployment, default and limit.
 ## Responsibilities
 
 Validate deployment origins, the listener, the Postgres URL, the optional
-GitHub, billing, cloud build and preview sign-in settings, the desktop client
+GitHub, billing, cloud build, branch sandbox and preview sign-in settings, the
+desktop client
 flag, the connect link listener, the explicit mail delivery selection, the
 catalogue origin and storage, trusted proxies and maintenance retention.
 
@@ -90,13 +91,33 @@ is invalid and configures no key. No value of this setting fails startup.
 and `MoklySecret` holds the key, with a redacted `Debug` and no
 serialization.
 
-`BuildConfigProvider` reads the all-or-none `MKC_E2B_API_KEY`,
-`MKC_E2B_BUILD_TEMPLATE` and `MKC_E2B_DEPLOYMENT_ID` group. It requires GitHub
-configuration. The deployment ID accepts 1–63 lowercase letters, digits and
-hyphens. Optional `MKC_BUILDS_PER_PROCESS` accepts 1–16 and defaults to 4.
-Optional `MKC_E2B_DENIED_DESTINATIONS` accepts at most 32 comma-separated IPs
-or CIDRs. Optional settings without the group also fail. Values have no
-Debug or serialization implementation.
+The two E2B groups, builds and branch sandboxes, share one key,
+`MKC_E2B_API_KEY`. `EnvironmentConfig::load` reads it once and passes it to
+both group loaders. Each group turns on by its own settings and then requires
+the key, nonempty and without surrounding whitespace. The key alone turns on no
+group, and a key that neither group uses fails startup as a builds group that
+holds only the key: `Error::Invalid("MKC_E2B_BUILD_TEMPLATE")`, or
+`Error::Invalid("MKC_E2B_API_KEY")` for an invalid key.
+
+`BuildConfigProvider` reads the all-or-none `MKC_E2B_BUILD_TEMPLATE` and
+`MKC_E2B_DEPLOYMENT_ID` group. Either one, `MKC_BUILDS_PER_PROCESS` or
+`MKC_E2B_DENIED_DESTINATIONS` turns the group on. The group then requires both,
+the shared key, and GitHub configuration. The deployment ID accepts 1–63
+lowercase letters, digits and hyphens. Optional `MKC_BUILDS_PER_PROCESS`
+accepts 1–16 and defaults to 4. Optional `MKC_E2B_DENIED_DESTINATIONS` accepts
+at most 32 comma-separated IPs or CIDRs. Values have no Debug or serialization
+implementation.
+
+`BranchSandboxConfigProvider` reads the all-or-none `MKC_E2B_BRANCH_TEMPLATE`
+and `MKC_E2B_BRANCH_DEPLOYMENT_ID` group into `Settings.branch_sandboxes`.
+Either one, or `MKC_BRANCH_SANDBOXES_PER_PROCESS`, turns the group on. The group
+then requires both, the shared key, and the GitHub configuration. The template
+must name one build as `TEMPLATE_ID:BUILD_ID`: letters and digits, a colon and
+a lowercase hyphenated UUID. A bare template ID or a tag, which can start
+another build later, fails with `Error::Invalid("MKC_E2B_BRANCH_TEMPLATE")`.
+The deployment ID follows the build deployment ID rule and must differ from
+`MKC_E2B_DEPLOYMENT_ID`. Optional `MKC_BRANCH_SANDBOXES_PER_PROCESS` accepts
+1–16 and defaults to 4. Values have no Debug or serialization implementation.
 
 `Settings.connect` holds the `ConnectSettings` of the connect link listener.
 Optional `MKC_CONNECT_INTERNAL_ADDRESS` is the IP address and port of the
@@ -169,7 +190,9 @@ check compares the documented and the rendered settings in both directions.
 - [desktop.rs](./src/desktop.rs) — `DesktopConfig`, the strict `MKC_DESKTOP_CLIENT` flag that both `Settings` and `CatalogueSettings` read.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration, and `WEB_ORIGIN`, GitHub's own web origin, which tells a development origin from GitHub's.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
-- [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
+- [e2b.rs](./src/e2b.rs) — the rules that both E2B groups share: the one `MKC_E2B_API_KEY` and the refusal of a key that no group uses, the deployment ID form, and the build reference form of the branch template.
+- [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the shared API key and the GitHub settings.
+- [branch_sandboxes.rs](./src/branch_sandboxes.rs) — `BranchSandboxSettings`, `BranchSandboxConfigProvider` and `BranchSandboxEnvironmentConfig`, the all-or-none E2B branch sandbox group with its own deployment ID and a build reference template, which requires the shared API key and the GitHub settings.
 - [secret_keys.rs](./src/secret_keys.rs) — the ordered key list for stored credentials.
 - [title_key.rs](./src/title_key.rs) — `read_title_key`, `TitleKey` and `TitleSecret`, the optional key of the session title calls.
 - [mokly_keys.rs](./src/mokly_keys.rs) — `read_mokly_key`, `MoklyKey` and `MoklySecret`, the optional Mokly key of `MKC_ANTHROPIC_API_KEY`.

@@ -3,6 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use mkc_branch_sandbox::provider::BranchSandboxProvider;
+use mkc_config::branch_sandboxes::BranchSandboxSettings;
 use mkc_config::connect::ConnectSettings;
 use mkc_config::github::GitHubSettings;
 use mkc_config::mokly_keys::MoklyKey;
@@ -12,6 +14,9 @@ use mkc_config::settings::{Mail, Settings};
 use mkc_config::title_key::TitleKey;
 use mkc_title_model::anthropic::TitleModelFactory;
 use unimock::Unimock;
+
+use crate::branch_providers::BranchProviderFactory;
+use crate::error::Result;
 
 use super::support::ORIGIN;
 
@@ -31,8 +36,29 @@ impl TitleSetup {
     }
 }
 
+/// The branch sandbox provider of the fixture. Its provider fails a test on any call: the
+/// fixture composes the API but never serves it, so no sandbox job runs.
+pub(super) struct NoSandboxJobs;
+
+impl BranchProviderFactory for NoSandboxJobs {
+    fn create(&self, _: &BranchSandboxSettings) -> Result<Arc<dyn BranchSandboxProvider>> {
+        Ok(Arc::new(Unimock::new(())))
+    }
+}
+
+/// Branch sandbox settings of a deployment that offers agent sessions. No
+/// provider work runs in these tests.
+fn branch_sandboxes() -> BranchSandboxSettings {
+    BranchSandboxSettings {
+        api_key: "e2b-test-key".into(),
+        template: "mokly-branch-test".into(),
+        deployment_id: "mokly-branch-test".into(),
+        per_process: 4,
+    }
+}
+
 /// The settings of one scratch database, with the optional GitHub settings,
-/// sealing keys, title key, and Mokly key.
+/// sealing keys, title key, and Mokly key, and the branch sandbox settings.
 pub(super) fn settings(
     database_url: &str,
     files: &Path,
@@ -56,6 +82,7 @@ pub(super) fn settings(
         github,
         billing: None,
         builds: None,
+        branch_sandboxes: Some(branch_sandboxes()),
         secret_keys,
         mokly_claude_key: mokly_key,
         http_loopback,

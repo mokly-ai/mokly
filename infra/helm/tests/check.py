@@ -9,6 +9,7 @@ import tempfile
 
 import chart_support
 from api_secrets_contract import check_api_secrets
+from branch_sandbox_contract import check_branch_sandboxes
 from build_contract import ENABLED, check_builds
 from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
@@ -104,6 +105,8 @@ def check(update=False):
             if builds_disabled is not None:
                 check_stable_network_without_hooks(chart_support.parse_yaml(builds_disabled))
                 print(f"PASS Helm {environment} network without hooks, builds disabled")
+            # The main goldens keep branch sandboxes off; the settings parity reads the render with them on.
+            renders[environment] = check_branch_sandboxes(options, run, GOLDEN, environment, update) or rendered
             api = chart_support.resource(documents, "Deployment", "api")
             catalogue = chart_support.resource(documents, "Deployment", "catalogue")
             api_container = api["spec"]["template"]["spec"]["containers"][0]

@@ -20,6 +20,7 @@ use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
 use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
+use crate::sandbox_runtime::SandboxWorkerLoop;
 use crate::scoped_tokens::revoke_loop;
 use crate::session_titles::runtime::TitleWorkerLoop;
 
@@ -144,6 +145,14 @@ impl ApiApplication {
             shutdown: shutdown.clone(),
         };
         let builds: &dyn WorkerLoop = &builds;
+        let sandboxes = SandboxWorkerLoop {
+            worker: self.sandbox_worker.clone(),
+            shutdown: shutdown.clone(),
+        };
+        let sandboxes: &dyn WorkerLoop = &sandboxes;
+        let handoff = async {
+            tokio::join!(builds.run(), sandboxes.run());
+        };
         let reconciliation = BuildReconciliationLoop {
             reconciler: self.build_reconciler.clone(),
             clock: Arc::new(TokioCheckClock),
@@ -198,19 +207,19 @@ impl ApiApplication {
                 model_gateway.gateway.finish().await;
             }
         };
-        serve_with_handoff(shutdown, signal, serving, builds.run(), close_links, drain).await
+        serve_with_handoff(shutdown, signal, serving, handoff, close_links, drain).await
     }
 }
 
-/// Serve until `signal`, stop the builds and close the links while HTTP
-/// drains, and wait for the build hand-off and the link closes. Only then run
-/// `drain`, the stop work that needs the requests and the workers to be gone,
-/// and return after it ends.
+/// Serve until `signal`, stop the builds and the branch sandbox jobs and close
+/// the links while HTTP drains, and wait for their hand-off and the link closes.
+/// Only then run `drain`, the stop work that needs the requests and the workers
+/// to be gone, and return after it ends.
 async fn serve_with_handoff(
     shutdown: BuildShutdown,
     signal: impl Future<Output = ()>,
     serving: impl Future<Output = Result<()>>,
-    builds: impl Future<Output = ()>,
+    handoff: impl Future<Output = ()>,
     close_links: impl Future<Output = ()>,
     drain: impl Future<Output = ()>,
 ) -> Result<()> {
@@ -231,7 +240,7 @@ async fn serve_with_handoff(
         shutdown.wait().await;
         close_links.await;
     };
-    let (result, (), ()) = tokio::join!(serving, builds, links);
+    let (result, (), ()) = tokio::join!(serving, handoff, links);
     drain.await;
     result
 }

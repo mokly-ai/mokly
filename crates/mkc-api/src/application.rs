@@ -4,6 +4,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use mkc_agent_sandboxes::worker::SandboxWorker;
 use mkc_auth::runtime::{Runtime, SystemRuntime};
 use mkc_billing::overage_verification::OverageVerificationWorker;
 use mkc_billing::seats::worker::SeatReconciler;
@@ -18,6 +19,7 @@ use mkc_title_model::anthropic::{AnthropicFactory, TitleModelFactory};
 use tokio::net::TcpListener;
 
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
+use crate::branch_providers::{BranchProviderFactory, SystemBranchProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
 use crate::check_runtime::CheckDelivery;
 use crate::connect::link::LinkListener;
@@ -72,6 +74,8 @@ pub struct ConfiguredApplicationFactory {
     pub runtime: Arc<dyn Runtime>,
     /// Build provider factory; tests inject a runner without E2B access.
     pub builds: Arc<dyn BuildProviderFactory>,
+    /// Branch sandbox provider factory; tests inject a provider without E2B access.
+    pub branch_sandboxes: Arc<dyn BranchProviderFactory>,
     /// Override the Postgres relay when embedding the API.
     pub live_relay: Option<Arc<dyn LiveRelay + Send + Sync>>,
     /// Client event kinds accepted by the live hub.
@@ -97,6 +101,7 @@ pub(crate) struct ApiApplication {
     pub(crate) check_worker: Option<Arc<dyn CheckDelivery>>,
     pub(crate) build_worker: Option<Arc<dyn BuildWorker>>,
     pub(crate) build_reconciler: Option<Arc<dyn BuildReconciler>>,
+    pub(crate) sandbox_worker: Option<Arc<dyn SandboxWorker>>,
     pub(crate) github_worker: Option<Arc<dyn DeliveryWorker>>,
     pub(crate) billing_worker: Option<Arc<dyn BillingDeliveryWorker>>,
     pub(crate) overage_worker: Option<Arc<dyn BillingDeliveryWorker>>,
@@ -123,6 +128,7 @@ impl Default for ConfiguredApplicationFactory {
             billing: Arc::new(SystemBillingProviderFactory),
             runtime: Arc::new(SystemRuntime),
             builds: Arc::new(SystemBuildProviderFactory),
+            branch_sandboxes: Arc::new(SystemBranchProviderFactory),
             live_relay: None,
             live_event_kinds: &[],
             live_clock: Arc::new(TokioLiveClock),

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: No agent branch has a branch sandbox, no session runs Claude, and no session host serves live screens yet. The [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) adds the branch sandbox, the [sessions on the link milestone](../../plans/agents-panel.md#milestone-10-sessions-on-the-link) runs its agent sessions, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, and the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host that requests the live screens.
+Status: No session runs Claude, and no session host serves live screens yet. The [sessions on the link milestone](../../plans/agents-panel.md#milestone-10-sessions-on-the-link) runs the agent sessions of the branch sandboxes, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, and the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host that requests the live screens.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -131,9 +131,13 @@ crates use the `mkc-` prefix.
 An `-interface` crate holds the traits, the data transfer objects, and the
 error contract that cross a boundary. An adapter crate implements one
 interface against one provider: the Postgres store, the GCS and local file
-stores, the GitHub client, the Stripe client, and the Postmark mailer. A
-service crate (`mkc-auth`, `mkc-publications`, `mkc-billing`) depends on
-interfaces, on `mkc-domain`, on `mkc-mokly-contract`, and on other service
+stores, the GitHub client, the Stripe client, and the Postmark mailer.
+`mkc-build-sandbox` and `mkc-branch-sandbox` run the provider steps of the
+build and branch sandboxes over the provider-neutral `sandbox-interface`.
+`mkc-agent-sandboxes` uses the provider trait of `mkc-branch-sandbox`, and only
+the API binary constructs the E2B backends. A service crate
+(`mkc-auth`, `mkc-publications`, `mkc-billing`, `mkc-agent-sandboxes`) depends
+on interfaces, on `mkc-domain`, on `mkc-mokly-contract`, and on other service
 crates, never on an adapter. `mkc-domain` is pure: typed identifiers, value types, validation, permissions, and the entry
 path grammar. `mkc-mokly-contract` decodes and validates the producer's
 artifacts within fixed limits and never touches HTTP, the database, or the

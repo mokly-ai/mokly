@@ -7,6 +7,8 @@ use mkc_domain::values::Plan;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::agent_sessions::views::{AgentBranchView, AgentSessionView};
+
 /// Current version of a resource after an optimistic concurrency failure.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -56,6 +58,25 @@ impl AgentMinutesSpent {
             minutes: pool.minutes_included,
         })
     }
+}
+
+/// The busy branches whose sandboxes hold both places of a workspace's limit of two.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AgentSandboxLimit {
+    /// One row for each busy branch that the caller can read, oldest branch first.
+    pub(crate) branches: Vec<BusyAgentBranch>,
+}
+
+/// A branch whose sandbox runs a turn or starts, with the session of that turn or start.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct BusyAgentBranch {
+    /// The branch, as its read gives it.
+    pub(crate) branch: AgentBranchView,
+    /// The session that runs the turn, or, while the sandbox starts, the session whose
+    /// message started it, as its read gives it to the caller.
+    pub(crate) session: AgentSessionView,
 }
 
 /// Recovery context for a current, historical or reserved slug conflict.

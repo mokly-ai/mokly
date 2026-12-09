@@ -36,7 +36,7 @@
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: every option here moves text between docs, so that audit applies.
   - `plans/follow-ups/preview-sample-project-needs-log-access.md`: its Location names the section Local Preview Stack, which C moves.
   - `plans/follow-ups/dogfood-catalogue-not-published-from-ci.md`: it names the local capture command at line 206, in the section that C moves.
-  - `plans/follow-ups/site-readme-passes-300-lines.md` also cites `docs/development/cloud.md:286` for its link to the site README. That link is at line 308 now, in Key Code, which B moves.
+  - `plans/follow-ups/site-readme-passes-300-lines.md` also cites `docs/development/cloud.md:288` for its link to the site README. That link is at line 308 now, in Key Code, which B moves.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: it names the `mkc-test-support` row of the crate table, at line 295 now, in Key Code.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: it cites lines 42-51 of this guide, which no option moves.
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README.

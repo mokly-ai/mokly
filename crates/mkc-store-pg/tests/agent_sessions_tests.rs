@@ -29,6 +29,9 @@ mod github_notice_cases;
 #[path = "agent_sessions/titles.rs"]
 mod titles;
 
+#[path = "agent_sessions/sandbox_notice_cases.rs"]
+mod sandbox_notice_cases;
+
 use self::support::{run, time};
 
 #[test]

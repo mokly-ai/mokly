@@ -1,0 +1,39 @@
+# Status lines link the plan by branch URLs
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), review finding 2146 of round 1, which its finding check moved outside the scope.
+- **Location:**
+  - `docs/architecture/cloud-branch-sandboxes.md:3`
+  - `docs/protocol/cloud/connected-machines.md:3`
+  - `docs/protocol/mokly-connect-agents.md:3`
+  - `tests/markdown_links.test.ts:98`: the link test skips every link that has a scheme.
+- **Reason:** The links came with commit `50a48cbc5` (#750), before the session sandbox work, so the fix belongs to one change on the primary branch that reaches every open milestone branch.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Status line:** the line under a page's title that names the behaviour that is not built yet and links the plan milestone that builds it.
+  - **Primary branch:** `calummoore/adding-agents-panel-plan-brrd`, the branch of the agents panel plan `plans/agents-panel.md`. The `delegating` skill deletes it after it merges into `main`.
+- **Background:**
+  - The three status lines link the milestones of `plans/agents-panel.md` through GitHub URLs of the primary branch, such as `https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server` on line 3 of `docs/protocol/mokly-connect-agents.md`.
+  - `git log -S` finds only commit `50a48cbc5` for these URLs. That commit is the merge base of `origin/main` and the primary branch.
+  - All three pages are on `origin/main`, but `plans/agents-panel.md` is not. So on `main`, a page can link the plan only with a branch URL.
+  - `docs/architecture/cloud.md` and `docs/protocol/cloud/agent-sessions-sandbox.md` link the same plan by relative paths on the primary branch.
+  - `tests/markdown_links.test.ts:98` skips every link that has a scheme, so the test never checks these URLs or their anchors.
+  - The pull request of the primary branch into `main` deletes the plan, and step 3 of `deleting-a-plan.md` of the `plans` skill searches `docs/` for links to the plan. That search finds these URLs, but no test enforces it.
+  - `docs/protocol/mokly-connect-agents.md` ships in the npm package of `@mokly/mokly`, which includes `docs/protocol` except `docs/protocol/cloud` (`packages/mokly/package.json:31-32`). A relative link to the plan does not work in that package.
+- **Problem:** The links point to the primary branch, not to the plan in the same commit, and no check sees them. For example, the three URLs on line 3 of `docs/protocol/cloud/connected-machines.md` name the branch `calummoore/adding-agents-panel-plan-brrd`, and `tests/markdown_links.test.ts:98` skips them.
+- **Impact if no action:** After the merge into `main`, the links show an old copy of the plan, and they give a 404 error once the branch is deleted.
+- **Root question:** How do the status lines keep links that a check can follow and that end with the plan?
+- **Options:**
+  - **A.** On the primary branch, or a branch made from it, link the milestones with relative paths in the three pages, as `docs/architecture/cloud.md` does there. The link test then checks them, and it fails when the plan is deleted with a status line still in place. Cost: A passes the link test only where the plan exists, so it cannot go to `main` before the primary branch merges, and the relative link of `mokly-connect-agents.md` does not work in the npm package, a minor cost because the line goes when the milestone ends. Effort: Small.
+  - **B.** A, and a check in `tests/markdown_links.test.ts` that refuses a GitHub URL of this repository's own branches. It is a new check, so the user chooses it. Cost: on `main`, a page cannot link the plan of an unmerged branch at all, because the plan is not on `main` and B refuses the branch URL. Effort: Small.
+- **Left out:** Change nothing, because the links break when the primary branch is deleted. Only two approaches are real, because a page that links the plan uses either a relative path or a URL.
+- **Wider fix:** B, which needs the user's approval because it adds a check.
+- **Previous examples:** `docs/architecture/cloud.md:3` on `origin/main` has the same branch URL, from commit `50a48cbc5`. Merge commit `d43ef2e6d` of 2026-12-09 changed it to a relative path on the primary branch, which is option A for one page.
+- **Related:**
+  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. B adds a rule to `tests/markdown_links.test.ts`, which that item's options also change, so decide the rules together.
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: the same page, `docs/protocol/mokly-connect-agents.md`, and the same kind of link: a GitHub URL that line 98 of the link test skips.
+- **Recommendation:** A. It moves the three links into the reach of the existing link test.
+- **Action:** fix after merge, apply A on the primary branch, because the pages and their links predate the session sandbox work.

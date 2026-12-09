@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use mkc_auth::runtime::Runtime;
 use mkc_config::settings::Settings;
+use mkc_github_interface::credentials::Tokens;
 use mkc_github_interface::pull_requests::UserPullRequests;
 use mkc_github_interface::user_tokens::UserTokens;
 use mkc_publications::build_check_rerequests::BuildCheckRerequests;
@@ -43,6 +44,8 @@ pub(crate) struct GitHubServices {
     pub(crate) user_tokens: Option<Arc<dyn UserTokens>>,
     /// The members' pull request create, present with the GitHub settings.
     pub(crate) user_pull_requests: Option<Arc<dyn UserPullRequests>>,
+    /// The App's installation tokens, present with the GitHub settings.
+    pub(crate) tokens: Option<Arc<dyn Tokens>>,
 }
 
 pub(crate) trait GitHubComposer {
@@ -95,6 +98,7 @@ impl GitHubComposer for GitHubComposition {
             ..GitHubServices::default()
         };
         result.user_tokens = Some(providers.user_tokens);
+        result.tokens = Some(providers.tokens.clone());
         if let Some(builds) = &settings.builds {
             let build_providers = self.builds.create(builds)?;
             let factory: &dyn BuildWorkerFactory = &DatabaseBuildWorkerFactory {

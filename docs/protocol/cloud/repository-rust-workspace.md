@@ -84,6 +84,12 @@ The crates and what each owns:
   the runner and publication reconciliation depend on the provider interface.
   See [Cloud build runner](./cloud-build-runner.md) and the
   [build interface guide](../../../crates/mkc-build-interface/README.md).
+- `mkc-branch-sandbox` and `mkc-agent-sandboxes`: the provider steps of one
+  agent branch sandbox, and the worker that runs them for every sandbox
+  record with its minute passes, meter and reconciler; see
+  [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md). Like the
+  build runner, they depend on the provider interface, and only the API
+  composes the concrete E2B backend.
 - `mkc-title-model`: the session title model contract, its HTTP adapter on
   Anthropic's Messages API, and the text rules of a title; see
   [Session titles](./agent-sessions-names-and-tabs.md#session-titles). Only

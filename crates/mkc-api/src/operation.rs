@@ -28,6 +28,8 @@ optional_configurations!(
     Billing,
     /// Configured key ring for agent logins.
     AgentLogins,
+    /// Configured branch sandboxes, which agent session starts and messages need.
+    BranchSandboxes,
 );
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -181,6 +183,9 @@ pub(crate) enum Operation {
     /// Open an agent branch's pull request into its start branch.
     #[serde(rename = "openAgentBranchPullRequest")]
     OpenAgentBranchPullRequest,
+    /// Record that a reader shows an agent branch, for the pause of its sandbox.
+    #[serde(rename = "reportAgentBranchReader")]
+    ReportAgentBranchReader,
     /// Hide a session's tab for the reader.
     #[serde(rename = "hideAgentSessionTab")]
     HideAgentSessionTab,

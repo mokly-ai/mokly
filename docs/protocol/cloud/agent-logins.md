@@ -178,7 +178,7 @@ cache headers and error envelopes. `{agent}` is `claude`.
   **Connect Claude**, which opens the member's Agents pane. On Free, its line
   says "Your trial credit is used." when the member's trial credit is spent.
   While the workspace gets no new sandbox time, the spent notice of
-  [Agent usage](./agent-usage.md#where-readers-see-it) takes the composer's
+  [Agent usage](./agent-usage-notices.md#the-spent-notice) takes the composer's
   place instead, because the minutes refusal comes first.
 - On Team, its line says "This workspace is at its overage limit until
   {date}." when the Mokly credits and the overage limit are both spent. The

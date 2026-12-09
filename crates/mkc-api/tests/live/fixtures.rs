@@ -107,6 +107,7 @@ pub(super) fn settings(database_url: &str, bind: SocketAddr, files: &Path) -> Se
         github: None,
         billing: None,
         builds: None,
+        branch_sandboxes: None,
         secret_keys: Vec::new(),
         mokly_claude_key: MoklyKey::Off,
         http_loopback: false,

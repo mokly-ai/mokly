@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a problem outside the scope of review round 1.
-- **Location:** `docs/protocol/cloud/agent-sessions.md:141` (the "file reports" link); `docs/protocol/cloud/agent-sessions-sandbox.md:27`, `:29` and `:49` (the "runner protocol", "turns and agents" and "outbox" links), and `:30-32`, the sentence that states the pin rule for "these pages"; `docs/protocol/mokly-connect-agents.md:31` and `crates/mokly-cli/README.md:428` (the "host rule" links).
+- **Location:** `docs/protocol/cloud/agent-sessions.md:151` (the "file reports" link); `docs/protocol/cloud/agent-sessions-sandbox.md:43`, `:45` and `:65` (the "runner protocol", "turns and agents" and "outbox" links), and `:46-48`, the sentence that states the pin rule for "these pages"; `docs/protocol/mokly-connect-agents.md:31` and `crates/mokly-cli/README.md:428` (the "host rule" links).
 - **Reason:** The six links came with earlier changes, four with the agents panel work and two with `mokly connect` from `main`, and the scope freeze of the plan (decision 181 C, Cal, 2026-12-05) sends a problem that a branch did not cause to its own branch.
 
 - **Terms:**
@@ -22,6 +22,8 @@
 - **Left out:** Links to agent-runner's `main`, because a later change there would change the meaning of Mokly's pages with no review.
 - **Wider fix:** C. A pin move then moves every link, so the class cannot recur. B only detects a missed link.
 - **Previous examples:** Commit `44629e040` (2026-12-08) pinned `Cargo.toml` at `d0ea263` while these links stayed at `08d8587`. Commit `83780710b` (2026-12-08) moved 11 links to `30e0f6b` and left these behind. The branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo` (2026-12-08) first moved the pin with no link. After a review found it, the branch moved 14 links to `ee58a2d` by a search, because a hand-made list of three pages missed `github-app-requests.md`. Commit `27027da3a` (2026-12-02) moved the links of the same pages by hand at an earlier pin move.
-- **Related:** Each of these items needs a pin move, so its branch can use C: `plans/follow-ups/gateway-buffers-parallel-large-bodies.md` (option C), `plans/follow-ups/own-endpoint-destination-rule.md` (option E), `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md` (option B) and `plans/follow-ups/claude-web-tools-stay-on-in-turns.md` (option A).
+- **Related:**
+  - Each of these items needs a pin move, so its branch can use C: `plans/follow-ups/gateway-buffers-parallel-large-bodies.md` (option C), `plans/follow-ups/own-endpoint-destination-rule.md` (option E), `plans/follow-ups/open-pull-request-misses-a-late-refusal-mark.md` (option B) and `plans/follow-ups/claude-web-tools-stay-on-in-turns.md` (option A).
+  - `plans/follow-ups/status-lines-link-primary-branch-urls.md`: the same page, `docs/protocol/mokly-connect-agents.md`, and the same kind of link: a GitHub URL that line 98 of `tests/markdown_links.test.ts` skips.
 - **Recommendation:** C. The links were missed at three pin moves in a row, and a command that moves the pins and the links together removes the hand step. A alone is the quick fix when C must wait.
 - **Action:** fix after merge, apply C, because the links came with earlier changes, and the next branch that moves the pin can add the command and use it.

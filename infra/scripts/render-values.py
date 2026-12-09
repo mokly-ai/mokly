@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from build_values import builds_config
+from build_values import branch_sandboxes_config, builds_config
 
 
 PINS = Path(__file__).resolve().parents[1] / "toolchains.json"
@@ -96,7 +96,7 @@ def values(environment, variables):
               "region": variables["MKC_REGION"],
               "postmarkFrom": variables.get("MKC_POSTMARK_FROM", ""),
               "github": {"enabled": False}, "billing": {"enabled": False},
-              "builds": {"enabled": False}}
+              "builds": {"enabled": False}, "branchSandboxes": {"enabled": False}}
     result["ingressAddress"] = ingress_address(environment, variables)
     preview = environment.startswith("preview-pr-")
     if preview:
@@ -126,7 +126,7 @@ def values(environment, variables):
             extra = json.loads(variables.get("MKC_" + workload.upper() + "_CONFIG", "{}") or "{}")
             allowed = {"env", "healthPath", "port"}
             if workload == "app":
-                allowed.update(("github", "billing", "builds"))
+                allowed.update(("github", "billing", "builds", "branchSandboxes"))
             if not isinstance(extra, dict) or set(extra) - allowed:
                 raise ValueError("Workload config contains unsupported settings")
             if extra.get("healthPath", "/_health") != "/_health":
@@ -148,6 +148,15 @@ def values(environment, variables):
                     raise ValueError("PR previews cannot enable builds")
                 if result["builds"]["enabled"] and not result["github"]["enabled"]:
                     raise ValueError("Builds require GitHub configuration")
+                result["branchSandboxes"] = branches = branch_sandboxes_config(extra.get("branchSandboxes"))
+                if preview and branches["enabled"]:
+                    raise ValueError("PR previews cannot enable branch sandboxes")
+                if branches["enabled"] and not result["github"]["enabled"]:
+                    raise ValueError("Branch sandboxes require GitHub configuration")
+                # Each worker destroys the sandboxes of its own inventory that it does not hold.
+                if (branches["enabled"] and result["builds"]["enabled"]
+                        and branches["deploymentId"] == result["builds"]["deploymentId"]):
+                    raise ValueError("Branch sandboxes need a deploymentId apart from builds")
                 if preview and result["github"]["enabled"]:
                     raise ValueError("PR previews cannot enable GitHub configuration")
                 if preview and result["billing"]["enabled"]:

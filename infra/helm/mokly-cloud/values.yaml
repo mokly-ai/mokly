@@ -40,6 +40,10 @@ builds:
   enabled: false
   template: ""
   deploymentId: ""
+branchSandboxes:
+  enabled: false
+  template: ""
+  deploymentId: ""
 cloudflare:
   # Shared by both proxy paths; see docs/ops/environment.md for provenance.
   trustedProxyCidrs:

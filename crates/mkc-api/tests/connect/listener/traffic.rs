@@ -22,6 +22,7 @@ use uuid::Uuid;
 
 use crate::fixture::{Harness, PROJECT, SANDBOX, time};
 use crate::machine_fixture::{board, guarded, wait_link};
+use crate::record_fixture::branch_of;
 
 use super::fixture::{OTHER_REPLICA, REPLICA, Server};
 
@@ -228,7 +229,7 @@ async fn check_runner(database: &Harness) {
         link_id: RUNNER_LINK,
         sandbox_id: RUNNER_SANDBOX,
         project_id: PROJECT,
-        branch: "topic/work".into(),
+        branch: branch_of(RUNNER_SANDBOX),
     };
     assert_eq!(guarded(openings.recv()).await, Some(expected.clone()));
     let mut first = guarded(peer.runners.recv()).await.unwrap();

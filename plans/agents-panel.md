@@ -2889,8 +2889,9 @@ Cal can reverse each one.
 - On a spent pool, the bar's + still opens the New branch dialog. The dialog
   keeps its top row, and the spent notice stands in place of its field and its
   foot, because the clip, the model menu and **Create** act only on a message.
-  Reason: `agent-usage.md` puts the notice in the dialog, and a hidden + would
-  not say why no branch starts. `viewer-chrome-agent.md` states it.
+  Reason: `agent-usage-notices.md` puts the notice in the dialog, and a
+  hidden + would not say why no branch starts. `viewer-chrome-agent.md` states
+  it.
 - A draft tab on a spent pool keeps its body, "Claude works on {branch}, in
   the same sandbox as the other sessions of this branch.", over the notice.
   Reason: the body says where the session runs, and the notice says when.
@@ -4315,6 +4316,309 @@ payer's trial credit, and a pool hold's answer is absorbed. My calls of
   Cost: the expired row of a lost answer of a deleted workspace stays when
   its payer makes no later hold.
 
+**Calls from the session sandbox (Milestone 9)**
+
+My calls of 2026-12-09, under rule 185, because no part of the branch sandbox,
+the agent session routes or their reasons is on `origin/main`. Cal can reverse
+each one. The records:
+
+- One row of the new table `agent_branch_sandboxes` for each sandbox of an
+  agent branch. Its ID is also the `sandbox_id` of the connect codes and links,
+  the provider's sandbox handle and the machine label. Its state is
+  `starting`, `running`, `paused` or `ended`, and an ended row keeps its end
+  cause. A branch has at most one row that has not ended. Reason: a lost
+  sandbox ends its record, so its code and its link token stop working, and the
+  next message makes a new record, so the new sandbox gets a new checkout
+  identity, as `connected-machines.md` says.
+- The branch read gains `sandbox`: `state`, which is `starting`, `running`,
+  `paused`, or `lost` when the newest row ended, and `step`, which is
+  `cloning`, `starting-screens`, `installing` or null. A change of either sends
+  the branch's `agent-branch` notice. Reason: Milestone 13 lists each branch
+  with its state, and draws "Starting the sandbox" with its steps for every
+  session of the branch, because the sessions share the sandbox.
+- `starting` lasts from the start or the resume until the provider work is done
+  and the link is online. A first start and a start after a loss also clone,
+  start `connect` and install the dependencies first. `running` then means that
+  the sandbox is ready for a turn. Reason: Milestone 11 can then let the first
+  turn wait for `running`.
+- A new event kind `sandbox` with a `cause` goes to every session of the branch
+  when its sandbox ends: `lost`, or the cause of a failed start. A failed start
+  names `start-branch-missing`, `clone-failed`, `start-failed`, or the cause of
+  the repository access rule: `no-repository`, `repository-not-selected`,
+  `installation-missing`, `installation-suspended`,
+  `installation-disconnected` or `installation-elsewhere`. The event has no
+  actor. Reason: decision 151 A asks for the line of a lost sandbox and
+  decision 1200 E for the cause of a refused clone, and a reader of any session
+  of the branch must see why its sandbox stopped. The start steps leave no
+  event, because the branch read gives them while they run.
+- One row of the new table `agent_sandbox_intervals` for each unpaused period
+  of a sandbox, with a charge mark. Reason: these are "the API's records of
+  unpaused branch sandboxes" of `agent-usage.md`, and the meter then needs no
+  state of its own.
+
+The rules:
+
+- A reader shows the branch while the app reports it. The new route `POST
+/v1/projects/{projectId}/agent-branches/{branchId}/reader` takes no body,
+  needs member access of any role and CSRF, and answers 204. It records the
+  time while the branch's sandbox is `starting` or `running`, and it never
+  resumes or starts a sandbox. The app reports when it shows the branch and
+  once a minute while it shows it. Reason: the API has no other sign of a
+  reader, and a report keeps the rule apart from the transport of the live
+  screens. A screen request through the link, the live channel and the reads
+  were left out, because the live stage holds one event stream open, the live
+  channel names no branch, and a read writes nothing.
+- The sandbox pauses 10 minutes after the latest of its start or resume, the
+  newest event of a session of the branch, the end of the newest turn of the
+  branch, and the newest reader report, unless a turn of the branch runs. A
+  pass each minute pauses each such sandbox.
+- The limit transaction locks the workspace row, counts the workspace's
+  `starting` and `running` sandboxes other than the branch's own, and at two
+  pauses the sandbox idle longest among those that run no turn and are not
+  `starting`. A `starting` sandbox counts as busy, because its message waits to
+  join the first turn. With none to pause, the start or the message gets
+  `agent-sandbox-limit` with `data: {branches}`. Each row is
+  `{branch, session}` for a busy branch that the caller can read: the branch
+  read, and the session that runs the turn, or, while the sandbox starts, the
+  session whose message started it.
+- The meter charges each interval each minute with `charge_sandbox_time`, for
+  the whole seconds since its charge mark, and moves the mark in the same
+  transaction. The charge of each part takes an interval ID made from the
+  interval row and the start of the part. When a charge leaves the workspace
+  with no sandbox time, the same transaction pauses each `starting` and
+  `running` sandbox of the workspace (decision 501 E). Reason: the pool sees
+  running time within a minute, and the ledger stays exact.
+- A sandbox is lost when its start or resume fails or stops without an end,
+  when its link is not online 3 minutes after the provider work, or when its
+  link stays offline for 5 minutes while it runs and the provider reports no
+  paused sandbox. A sandbox that the provider paused on its own becomes
+  `paused`. The lost record ends, its place and its interval close, every
+  session of the branch gets the `sandbox` line, and the provider sandbox is
+  destroyed. Reason: a reconnect after a deploy or a resume takes at most
+  about 90 seconds, as the delays of the link say.
+- The provider's own timeout is 15 minutes, and the API renews it every 5
+  minutes for each unpaused sandbox. Reason: when every API replica stops, the
+  provider pauses each sandbox within 15 minutes, so no sandbox runs unwatched.
+- Provider work runs as one job on the record: create, resume, pause or
+  destroy, with a job ID and a lease that any replica can claim. A job that
+  ends writes only while its job ID is still the record's. The setting
+  `MKC_BRANCH_SANDBOXES_PER_PROCESS`, 1 to 16 and 4 by default, caps the jobs
+  that one process runs at once, as the design's cap for each process asks.
+- The start job applies the repository access rule in its own transaction and
+  ends the record with the rule's cause when it fails. It mints a Contents read
+  token of the linked repository on the rule's installation and clones with
+  it, from a file outside the work tree that it deletes before `connect`
+  starts. A first start clones the start branch and makes the agent branch. A
+  start after a loss clones the agent branch when GitHub has it, and else the
+  start branch, as `agent-sessions-sandbox.md` says.
+- The start job issues the connect code and starts `mokly connect` from
+  `/home/user` with `--name {record ID}`, the absolute `--config`
+  `/workspace/repo/{configPath}`, `MOKLY_ENDPOINT` set to the exchange URL of
+  the API origin, `MOKLY_CONNECT_CODE`, a fixed `PATH` of
+  `/usr/local/bin:/usr/bin:/bin` and no `LD_` or `DYLD_` variable, right after
+  the clone (item 470 G). Its output goes to a file outside the work tree.
+- The start job then installs the dependencies in the lockfile order of the
+  cloud builds, with a 10-minute limit. A failed or late install does not fail
+  the start, because serve runs from the bundled CLI and Claude can install
+  again.
+- The exchange reads the sandbox record of its code in its transaction, and
+  refuses a code whose record is missing or ended with `connect-code-invalid`.
+  The link checks read the record in place of the link's own end.
+- The reconciler lists the sandboxes of the branch inventory every 5 minutes
+  and destroys each one whose record is missing or ended, or was made by
+  another create operation, as the build reconciliation does.
+- A deployment without the branch sandbox settings, `MKC_E2B_API_KEY`,
+  `MKC_E2B_BRANCH_TEMPLATE` and `MKC_E2B_BRANCH_DEPLOYMENT_ID`, reports
+  `branchSandboxes: false` in `GET /v1/configuration`, and the app then shows
+  neither the + nor the Agent tab. Both starts and the send route answer 503
+  `operation-unavailable` there, from the operation gate. Reason: the
+  configuration answer gives one field for each optional configuration of that
+  gate, as `rest-api-surface.md` says, and no sandbox can start there. This
+  settles the decision that the TODO of this milestone asked for.
+- The template is `infra/e2b/branch`: the Debian base and Node of the build
+  template, Git, `gh` at a pinned release with its checksum, Claude Code at the
+  version of the runner's pin, and `@mokly/mokly` at one exact version, with
+  2 vCPUs and 4 GiB, as `agent-usage.md` prices the minute. The user has no
+  sudo, as in the build template.
+
+My calls of 2026-12-09 from the build of the records, the provider and the
+template, under rule 185. Cal can reverse each one.
+
+- A branch made before the records has no record, so its read says `lost`, and
+  its next message starts a sandbox as after a loss. Reason: it needs no
+  backfill, and no such branch is on `origin/main`.
+- A Node launcher builds the environment of `mokly connect`: it drops each
+  `LD_` and `DYLD_` variable and sets `HOME` and the fixed `PATH`. Reason:
+  `sandbox-interface` refuses these names in a process request, and the code
+  stays out of every argv.
+- The provider's create searches for the record's sandbox first, and creates
+  one only when it finds none. Reason: the create job is re-entrant with no
+  flag of its own.
+- The template pins `gh` 2.106.1 with its checksum, and its swap is half of its
+  memory, 2 GiB. The release script now refuses a memory size that is not a
+  positive whole number, which E2B also refuses.
+- The checks of the template guard only files and settings that are not on
+  `origin/main`: the toolchain check holds the branch template to the base
+  image and Node rules of the build template and its Claude Code to the
+  runner's pin, the infra tests hold its pins, and the Helm group refuses a
+  partial group, a PR preview, a deployment without GitHub, and a deployment
+  ID of the builds. `repository-layout.md` states the toolchain rules.
+- The template installs Claude Code, whose licence is Anthropic's own, "All
+  rights reserved", under Anthropic's terms. Decisions 1 G and 180 put Claude
+  Code in the sandbox, and Mokly runs the image and never distributes it, so
+  the licence needs no new decision. The records of the two outside tools
+  follow, after review 2183 C of 2026-12-09. `@mokly/mokly` 0.27.0 is the
+  repository's own MIT CLI, so it needs no record. Its direct packages are in
+  the workspace lock.
+  - **Dependency:** Claude Code, `@anthropic-ai/claude-code` 2.1.318 from npm,
+    with its platform package `@anthropic-ai/claude-code-linux-x64`.
+  - **Need:** decisions 1 G and 180: the runner runs `claude`, and offers it
+    only at its pin, `runner_agents::CLAUDE_VERSION`.
+  - **Candidates:** npm, chosen; Anthropic's native installer, left out,
+    because it installs into one user's home and updates itself, which breaks
+    the pin rule and the root-owned rule of the template.
+  - **Signals:** Anthropic publishes it, with releases most days (2.1.318 on
+    2026-11-03, 2.1.340 on 2026-12-08), and npm counted 13,587,066 downloads
+    in the week from 2026-12-01 to 2026-12-07. The pin follows the runner,
+    not the newest release. On 2026-12-09 the GitHub advisory database and
+    OSV listed no advisory that affects 2.1.318 or its `linux-x64` package;
+    the newest advisory is fixed in 2.1.251 (review 2201 A).
+  - **Brings:** no npm dependency, one prebuilt native platform package, and
+    an install script, which the named rebuild runs after an install with
+    scripts off.
+  - **Artifact needs:** none. The image is run by Mokly and not distributed.
+  - **Licence:** Anthropic's own terms, covered by decisions 1 G and 180.
+  - **Consumers inherit:** none.
+  - **Dependency:** GitHub CLI, `gh` 2.106.1, from GitHub's release archive
+    with its SHA-256.
+  - **Need:** decision 180: `gh` acts with the turn's GitHub token in the
+    sandbox.
+  - **Candidates:** the release archive, chosen; GitHub's apt source, left out,
+    because it needs GitHub's apt key in the image; Debian's own package, left
+    out, because it lags GitHub's releases. The archive pins the bytes as the
+    Node archive does.
+  - **Signals:** GitHub maintains it (about 48,000 stars, pushed 2026-12-08),
+    with regular releases; 2.106.1 of 2026-12-04 is the newest. On 2026-12-09
+    the GitHub advisory database and OSV listed no advisory that affects
+    2.106.1; the newest advisory is fixed in 2.97.0 (review 2201 A).
+  - **Brings:** one static Go binary, no other package.
+  - **Artifact needs:** none. **Licence:** MIT. **Consumers inherit:** none.
+  - **Brings of the one global npm install:** 39 packages with the
+    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. npm
+    installs them with install scripts off, and one rebuild then runs only
+    the script of `@anthropic-ai/claude-code` (review 2200 E). The script of
+    `esbuild` stays off, because Mokly uses only esbuild's JavaScript API,
+    which finds its platform package without it. Both template builds run
+    the version check of each tool.
+
+My calls of 2026-12-09 from the build of the routes and the worker, under rule 185. Cal can reverse each one.
+
+- Without the branch sandbox settings, the gate answers both starts and the
+  send route before the sign-in, the CSRF and the body checks, as it does for
+  the other optional configurations. The reader route has no gate, because it
+  writes nothing without a running sandbox.
+- With equal idle times, the older record pauses. A refusal at the limit
+  changes nothing, and its rows come oldest branch first.
+- The send route locks the workspace row for every message, so that its locks
+  keep the order of every sandbox write: the workspace row, the records, the
+  intervals, then the sessions.
+- The worker lives in the new crate `mkc-agent-sandboxes`, apart from
+  `mkc-api`, which composes it. Reason: the domain routes and the worker then
+  build apart, and the worker needs only the store, the provider, GitHub
+  tokens, a connect code issuer and the pool.
+- A create job resumes the provider sandbox at each claim, because the create
+  can adopt a sandbox that an earlier attempt left paused. A gone sandbox
+  ends a start with `start-failed` at once. A clone token that GitHub refuses,
+  and a check out that fails, end it with `clone-failed` at once. Other
+  failures of a job, a failed code issue and a `connect` that did not start
+  included, wait for the claim to lapse and try again, at most three times.
+  A provider failure inside the check out still ends the start with
+  `clone-failed`, as `plans/follow-ups/branch-clone-provider-failure-ends-start.md`
+  says.
+- The meter charges at most 500 intervals each pass, and a closed interval
+  with less than one second left moves its mark with no charge, so no ledger
+  entry has 0 seconds. The job loop claims every 2 seconds.
+- The words of the log lines of each `sandbox` cause are in
+  `agent-sessions-sandbox-ends.md`, "Log Lines", with the product's names for a
+  GitHub account and the Mokly app.
+- After the review of 2026-12-09: the shared `MKC_E2B_API_KEY` has one owner in
+  the settings load, so branch sandboxes run with builds off (review 2180 B);
+  `branchSandboxes.template` takes only a build reference with a UUID build ID,
+  because the setting is not on `origin/main` (review 2181 D); each unpaused
+  period of a sandbox ends no later than its provider timeout, so the meter
+  never charges time that the provider paused (review 2144 D); one helper runs
+  the sandbox step of the three message routes (review 2100 B); the sandbox
+  lock order has one home, the module doc of the store's sandbox queries
+  (review 2103 D); and the template takes Git from the build template's Debian
+  packages, with the Git version of each release in its record (review 2182 E).
+- The lost sandbox and the log lines move to the new page
+  `agent-sessions-sandbox-ends.md`, because the merge of Milestone 48 took
+  `agent-sessions-sandbox.md` past the cap of 250 lines.
+- The notices that readers see of the pools move from `agent-usage.md` to the
+  new page `agent-usage-notices.md`, because the merge of Milestone 49 took
+  `agent-usage.md` past the cap of 250 lines.
+- After review round 2 of 2026-12-09: npm installs the template's packages
+  with install scripts off, and one named rebuild runs only Claude Code's
+  script, so no script that nobody reviewed runs as root (review 2200 E);
+  each template release looks up the open advisories of each pinned tool and
+  records them (review 2201 B); and the chart schema states the template
+  rule once, in its pattern (review 2205 A).
+
+My calls of 2026-12-09 for the Chromium TODO that Milestone 33 added, under
+rule 185. Cal can reverse each one.
+
+- The template installs the `chrome-headless-shell` of Chrome for Testing at
+  one exact version, from Google's download bucket, with its SHA-256, as it
+  pins `gh`. It unpacks it to `/opt/chrome-headless-shell` and links it into
+  `/usr/local/bin`, so the Mokly MCP server finds it on the fixed `PATH` of
+  `connect` without `MOKLY_BROWSER`. Debian's packages give the libraries
+  that the browser loads.
+- The fonts are Debian's DejaVu, Liberation and Noto Color Emoji, with
+  `fontconfig`, so that the generic families, the common Windows and macOS
+  family names and emoji draw as in a member's frame. CJK fonts are left
+  out, because the Noto CJK package alone is larger than the browser.
+- The start command stays as it is. A live check on 2026-12-09 found that the
+  E2B kernel (6.1.189+ and 6.1.190+) lets `user` make user namespaces on the
+  `nosuid` root, and in a proof candidate of this Dockerfile the browser
+  started with Chromium's own sandbox: its renderer ran with `Seccomp: 2` in
+  its own user, PID and network namespaces. The template therefore needs no
+  setuid helper and no change of a kernel setting.
+- The template assertion loads one page with `--dump-dom` in a browser with
+  the sandbox, as `user`, with a limit of 30 seconds, and it checks the
+  browser's release against the pin. Chromium refuses to start without a
+  usable sandbox unless `--no-sandbox` is given, so a loaded page proves the
+  sandbox.
+- Each template release takes the newest Stable version of Chrome for
+  Testing, because the browser loads content from other sites and each
+  Chrome release fixes security bugs. Its pin does not follow another pin.
+  - **Dependency:** Chromium, the `chrome-headless-shell` of Chrome for
+    Testing 159.0.8154.59 for `linux64`, a tool, from
+    `storage.googleapis.com/chrome-for-testing-public` with its SHA-256.
+  - **Need:** Milestone 33: the Mokly MCP server makes its pictures with a
+    Chromium that it finds on the machine, and Mokly bundles no browser.
+  - **Candidates:** Chrome for Testing, chosen; Debian's
+    `chromium-headless-shell`, left out, because trixie had 156 when Chrome
+    Stable had 159, its security archive keeps only the newest build, so an
+    exact pin breaks at each update, and the server's search list does not
+    name it; Playwright's build, left out, because it needs the
+    `playwright` package and its own download host; the full Chrome or
+    Chromium, left out, because it needs GTK and is larger.
+  - **Signals:** the Chrome team publishes Chrome for Testing with each
+    Chrome release; 159.0.8154.59 was the Stable version of its
+    last-known-good list of 2026-12-08. Chromium's security fixes come with
+    each Chrome release, so no fix of a later release was open against it
+    when it was pinned.
+  - **Brings:** a folder of 282 MB with no install script, and 56 Debian
+    packages of 254 MB: the libraries that `ldd` names, with `libgbm1`
+    bringing `mesa-libgallium` and `libllvm19`, `unzip`, `fontconfig` and
+    the fonts. The local image grew to 2.44 GB.
+  - **Artifact needs:** none. The image is run by Mokly and not distributed.
+  - **Licence:** BSD-3-Clause of the Chromium project, with the licences of
+    its third-party parts in its `LICENSE.headless_shell`; the fonts are
+    under the SIL Open Font Licence and the Bitstream Vera licence. No
+    notice is owed, because Mokly runs the image and does not distribute it.
+  - **Consumers inherit:** none.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -4606,9 +4910,10 @@ release that contains `mokly connect`
 
 One sandbox for each agent branch (decision 180).
 
-- [ ] Add a branch sandbox template with pinned Mokly CLI, `claude`, `git`,
+- [x] Add a branch sandbox template with pinned Mokly CLI, `claude`, `git`,
       `gh` and Node versions, and the sandbox's interactive lifetime, pause
       and resume.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
 - [ ] Clone the start branch at its newest commit with a Contents-read
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
@@ -4620,44 +4925,77 @@ One sandbox for each agent branch (decision 180).
       tree, with an absolute `--config`, and with only absolute entries
       outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
       variable.
-- [ ] Read the sandbox record during the exchange of the connect code, so
+  - [x] Clone, make the agent branch, and start `connect` right after the
+        clone, as item 470 G says, with the template's pin of `0.27.0`.
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [ ] Pin the exact npm release of `@mokly/mokly` that contains `connect`
+        in the template, once Release Please publishes it, and check that
+        `npx @mokly/mokly@{version} connect --help` prints the help of
+        `connect`. Release 0.27.0 waits for a dependency audit decision of
+        Cal's.
+- [x] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).
-- [ ] In v1 the host refuses `secret.request` and offers no backend tools,
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] In v1 the host refuses `secret.request` and offers no backend tools,
       as the `mokly-connect` protocol pages say. State this in
       `agent-sessions.md` where the branch sandbox is described.
-- [ ] Add the sandbox's state to the agent branch: starting, running,
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the sandbox's state to the agent branch: starting, running,
       paused or lost. Pause after 10 minutes with no turn and no reader on
       the branch, and resume on the next message.
-- [ ] Count the unpaused branch sandboxes of a workspace in the transaction
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Count the unpaused branch sandboxes of a workspace in the transaction
       that starts or resumes one. Past two, pause the sandbox that has been
       idle longest (decision 154 B). When both run a turn, refuse with
       `agent-sandbox-limit`, `failed-precondition` 400, whose data rows are
       the branch summaries that the caller can read (decision 150 D). Add the
       code to the reason catalogue and `agent-sessions-routes.md` in the same
       change.
-- [ ] Check the pool on each start and resume of a sandbox, before the limit
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Check the pool on each start and resume of a sandbox, before the limit
       of two (decisions 500 E and 501 E).
-- [ ] Pause each running branch sandbox of a workspace when its sandbox time
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Pause each running branch sandbox of a workspace when its sandbox time
       is no longer available (decision 501 E).
-- [ ] Free the place of a lost sandbox at once, and start a new sandbox from
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Free the place of a lost sandbox at once, and start a new sandbox from
       the branch as pushed on the next message, with the log line of
       decision 151 A.
-- [ ] Record the running time of each sandbox for the pools, with
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Record the running time of each sandbox for the pools, with
       `charge_sandbox_time(start, end)` for each interval.
-- [ ] Add the reconciler that destroys each sandbox that no agent branch
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the reconciler that destroys each sandbox that no agent branch
       holds.
-- [ ] Use the repository access rule of Milestone 32 for the clone.
-  - [ ] Take the clone's installation from the repository access rule of
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Use the repository access rule of Milestone 32 for the clone.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] Take the clone's installation from the repository access rule of
         Milestone 32. Do the same for the new sandbox of a lost branch.
-  - [ ] When the rule fails at the clone, fail the start and name the cause
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] When the rule fails at the clone, fail the start and name the cause
         in the log (decision 1200 E).
-- [ ] Propose one decision for a deployment without the branch sandbox
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Propose one decision for a deployment without the branch sandbox
       settings. The decision says what a start gets there. It also says
       whether the panel shows the + there. Builds answer
       `builds-unavailable` in such a deployment. The options check of
-      decision 1200 found this on 2026-12-08.
-- [ ] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
+      decision 1200 found this on 2026-12-08. Rule 185 makes it a design
+      call, "Calls from the session sandbox (Milestone 9)", because no start
+      route is on `origin/main`.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+  - [x] Report `branchSandboxes` in `GET /v1/configuration`, and answer
+        `operation-unavailable` to both starts and the send route without the
+        settings.
+        Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the reader route, which records that a reader shows the branch,
+      for the pause rule.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Add the `sandbox` event kind and the branch read's `sandbox`, with
+      their OpenAPI schema and the generated app types.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [x] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
       template, on `PATH` or in `MOKLY_BROWSER`, and pin its version as the
       template pins its other tools, so that the Mokly MCP server can make
       pictures. Make Chromium's own sandbox start there: run the agent as a
@@ -4668,6 +5006,10 @@ One sandbox for each agent branch (decision 180).
       assertion test of the template starts one browser with the sandbox.
       Milestone 33 found this on 2026-12-09, and its review finding 2250
       added the sandbox.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m9/`.
 
 ## Milestone 10: Sessions on the link
 
@@ -4775,9 +5117,9 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       tab, a draft tab and the New branch dialog, as Milestone 43 draws them
       (decisions 500 E and 501 E).
 - [ ] Open Billing at the agent pool from an owner's **Open billing**, as
-      decision 61 B and `agent-usage.md` say: give the pool section of the
-      Billing pane an address that the settings dialog opens at. Milestone 20
-      found that the pane has no such address yet.
+      decision 61 B and `agent-usage-notices.md` say: give the pool section
+      of the Billing pane an address that the settings dialog opens at.
+      Milestone 20 found that the pane has no such address yet.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
@@ -4795,7 +5137,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
-- [ ] Settle as design calls, and state in `agent-usage.md` and
+- [ ] Settle as design calls, and state in `agent-usage-notices.md` and
       `viewer-chrome-agent.md`, what the pages leave open about the lines
       and notices over the composer: that only the starter reads the credit
       line, whether the credit line stays under a finished turn, and whether
@@ -4811,6 +5153,15 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
 - [ ] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `agentLogins: true`. The calls from GitHub access of
       Milestone 32 give the reason.
+- [ ] Show the + and the Agent tab only where `GET /v1/configuration`
+      reports `branchSandboxes: true`, as the calls from the session sandbox
+      of Milestone 9 say.
+- [ ] Report the reader of the shown agent branch to the reader route of
+      Milestone 9 when the branch shows, and once a minute while it shows,
+      so that its sandbox pauses only 10 minutes after the last reader leaves.
+- [ ] Draw "Starting the sandbox" from the branch read's `sandbox.step`, and
+      the line of each `sandbox` event of the log from its `cause`, with the
+      words of `agent-sessions-sandbox-ends.md`.
 - [ ] Show the answers of Open pull request as Milestone 47 draws them: the
       link of a 201 or a 200 answer; for each refusal, the cause above the
       branch line by the Write failure rule, with the words of

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, the wider fix of review finding 410, split off from its direct fix.
-- **Location:** `crates/mkc-api/src/configuration.rs:47-69` (`dispatch_target`), `crates/mkc-api/src/dispatch.rs:82-104` (the desktop grant return and the gate match) and `:264-267` (the `Endpoint::DesktopGrant`, `Endpoint::GitHub` and `Endpoint::Billing` arms), `crates/mkc-api/src/endpoints.rs:23-24` and `:52-60` (the variants and branches), `crates/mkc-api/src/_tests_/endpoints_tests.rs:14` and `:42`, and `crates/mkc-api/src/platform/_tests_/dispatch_tests.rs:18`, `:34-36` and `:65-70`.
+- **Location:** `crates/mkc-api/src/configuration.rs:48-73` (`dispatch_target`) (`dispatch_target`), `crates/mkc-api/src/dispatch.rs:82-104` (the desktop grant return and the gate match) and `:264-267` (the `Endpoint::DesktopGrant`, `Endpoint::GitHub` and `Endpoint::Billing` arms), `crates/mkc-api/src/endpoints.rs:23-24` and `:52-60` (the variants and branches), `crates/mkc-api/src/_tests_/endpoints_tests.rs:14` and `:42`, and `crates/mkc-api/src/platform/_tests_/dispatch_tests.rs:18`, `:34-36` and `:65-70`.
 - **Reason:** The fix reshapes the dispatch of GitHub, billing and desktop grants, which the branch that found it did not change.
 
 - **Terms:**

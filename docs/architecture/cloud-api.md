@@ -19,7 +19,7 @@ cloud builds with their attempts, logs, and build-scoped tokens; the billing
 service owns customers, subscriptions, seat commands, plan entitlements, and
 the usage ledger of the agent pools with its overage reports; the agent
 session service owns agent branches, their sessions and the sessions' events,
-and the agent logins.
+the branch sandbox records, and the agent logins.
 
 The same process runs the workers that drain the durable queues in the
 database: the GitHub delivery worker that applies webhook deliveries, the
@@ -30,7 +30,12 @@ agent overage to the Stripe meter. With GitHub configured,
 every replica also runs the check delivery loop that creates and updates the
 `Mokly` check runs of publications and builds. With builds configured, every
 replica also runs the build worker, which claims queued builds, runs each
-attempt in a sandbox, and reconciles the environment's sandboxes. Every
+attempt in a sandbox, and reconciles the environment's sandboxes. With branch
+sandboxes and GitHub configured, every replica also runs the branch sandbox
+worker of `mkc-agent-sandboxes`. It claims the provider jobs of the sandbox
+records, runs the idle, lost, renewal and meter passes each minute, and
+reconciles the branch sandbox inventory. A shutdown waits for it to give back
+the claims of its jobs, as it waits for the build hand-off. Every
 replica also runs the session title worker, which claims each session with no
 title in the database and gives it its title once. With GitHub configured
 and the key list of stored secrets set, every replica also runs the revoke
@@ -43,7 +48,8 @@ and the file store.
 
 The API binary is a composition root. It constructs the concrete adapters
 (Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
-sandbox runner, the Anthropic title model, and the upload memory budget) and
+sandbox runner of the builds and the E2B provider of the branch sandboxes, the
+Anthropic title model, and the upload memory budget) and
 injects them into the services as trait objects. A service never names an
 adapter.
 

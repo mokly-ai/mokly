@@ -1,0 +1,157 @@
+import { isFields, isList, isOneOf, isText } from "./data-checks";
+import type { Every } from "./data-checks";
+import type { components } from "./generated/schema";
+
+type Schemas = components["schemas"];
+type AgentBranch = Schemas["AgentBranch"];
+type AgentSession = Schemas["AgentSession"];
+type Actor = Schemas["AgentSessionActor"];
+type PullRequest = Schemas["AgentBranchPullRequest"];
+type Sandbox = Schemas["AgentBranchSandbox"];
+type Step = NonNullable<Sandbox["step"]>;
+type BusyAgentBranch = Schemas["BusyAgentBranch"];
+
+const sandboxStateValues = [
+  "starting",
+  "running",
+  "paused",
+  "lost",
+] as const satisfies readonly Sandbox["state"][];
+const sandboxStates: Every<Sandbox["state"], typeof sandboxStateValues> =
+  sandboxStateValues;
+
+const stepValues = [
+  "cloning",
+  "starting-screens",
+  "installing",
+] as const satisfies readonly Step[];
+const steps: Every<Step, typeof stepValues> = stepValues;
+
+const pullStateValues = [
+  "open",
+  "closed",
+  "merged",
+] as const satisfies readonly PullRequest["state"][];
+const pullStates: Every<PullRequest["state"], typeof pullStateValues> =
+  pullStateValues;
+
+const agentValues = [
+  "claude",
+] as const satisfies readonly AgentSession["agent"][];
+const agents: Every<AgentSession["agent"], typeof agentValues> = agentValues;
+
+/** An RFC 3339 time, as every time the API sends is. */
+function isTime(value: unknown): value is string {
+  return isText(value) && Number.isFinite(Date.parse(value));
+}
+
+/** A whole number of at least `least`. */
+function isCount(value: unknown, least: number): value is number {
+  return (
+    typeof value === "number" && Number.isSafeInteger(value) && value >= least
+  );
+}
+
+function actor(value: unknown): Actor | undefined {
+  if (!isFields(value)) return undefined;
+  const { id, name } = value;
+  return isText(id) && typeof name === "string" ? { id, name } : undefined;
+}
+
+/** The branch's pull request, null when it has none, or undefined when malformed. */
+function pullRequest(value: unknown): PullRequest | null | undefined {
+  if (value === null) return null;
+  if (!isFields(value)) return undefined;
+  const { number, state, url } = value;
+  return isCount(number, 1) && isOneOf(pullStates, state) && isText(url)
+    ? { number, state, url }
+    : undefined;
+}
+
+function sandbox(value: unknown): Sandbox | undefined {
+  if (!isFields(value)) return undefined;
+  const { state, step } = value;
+  if (!isOneOf(sandboxStates, state)) return undefined;
+  if (step === null) return { state, step };
+  return isOneOf(steps, step) ? { state, step } : undefined;
+}
+
+/** An agent branch read with only its own fields, or undefined when a value has another type. */
+function agentBranch(value: unknown): AgentBranch | undefined {
+  if (!isFields(value)) return undefined;
+  const { id, projectId, name, startBranch, createdAt, onGitHub } = value;
+  const creator = actor(value.creator);
+  const pull = pullRequest(value.pullRequest);
+  const state = sandbox(value.sandbox);
+  return isText(id) &&
+    isText(projectId) &&
+    isText(name) &&
+    isText(startBranch) &&
+    creator !== undefined &&
+    isTime(createdAt) &&
+    typeof onGitHub === "boolean" &&
+    pull !== undefined &&
+    state !== undefined
+    ? {
+        id,
+        projectId,
+        name,
+        startBranch,
+        creator,
+        createdAt,
+        onGitHub,
+        pullRequest: pull,
+        sandbox: state,
+      }
+    : undefined;
+}
+
+/** An agent session read with only its own fields, or undefined when a value has another type. */
+function agentSession(value: unknown): AgentSession | undefined {
+  if (!isFields(value)) return undefined;
+  const { id, projectId, agentBranchId, branch, title, agent } = value;
+  const { createdAt, lastSequence, hidden } = value;
+  const starter = actor(value.starter);
+  return isText(id) &&
+    isText(projectId) &&
+    isText(agentBranchId) &&
+    isText(branch) &&
+    (title === null || typeof title === "string") &&
+    isOneOf(agents, agent) &&
+    starter !== undefined &&
+    isTime(createdAt) &&
+    isCount(lastSequence, 0) &&
+    typeof hidden === "boolean"
+    ? {
+        id,
+        projectId,
+        agentBranchId,
+        branch,
+        title,
+        agent,
+        starter,
+        createdAt,
+        lastSequence,
+        hidden,
+      }
+    : undefined;
+}
+
+/**
+ * The busy branches of an `agent-sandbox-limit` refusal, or undefined when
+ * any row has another type, so no screen lists a row it cannot read.
+ */
+export function busyAgentBranches(
+  value: unknown,
+): BusyAgentBranch[] | undefined {
+  if (!isList(value)) return undefined;
+  const rows: BusyAgentBranch[] = [];
+  for (const row of value) {
+    if (!isFields(row)) return undefined;
+    const branch = agentBranch(row.branch);
+    const session = agentSession(row.session);
+    if (branch === undefined || session === undefined) return undefined;
+    rows.push({ branch, session });
+  }
+  return rows;
+}

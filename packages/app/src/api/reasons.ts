@@ -44,6 +44,7 @@ const values = [
   "webhook-signature-invalid",
   "plan-required",
   "agent-minutes-spent",
+  "agent-sandbox-limit",
   "github-sign-in-required",
   "pull-request-no-commits",
   "start-branch-missing",

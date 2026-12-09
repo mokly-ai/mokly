@@ -17,7 +17,13 @@ const account = "reviewer@example.com";
 function configuration(
   previewPassword: Configuration["previewPassword"],
 ): Configuration {
-  return { github: true, billing: false, agentLogins: false, previewPassword };
+  return {
+    github: true,
+    billing: false,
+    agentLogins: false,
+    branchSandboxes: false,
+    previewPassword,
+  };
 }
 
 /** What one entry screen draws in one page, loaded through the doubles. */

@@ -41,6 +41,7 @@ use crate::platform::initial_plan::PreviewWorkspacePlan;
 use crate::platform::service::{Platform, PlatformService};
 use crate::preview_seed::factory::{SeedComposer, SystemSeedComposer};
 use crate::publishing::{PublishingFactory, SystemPublishingFactory};
+use crate::sandbox_runtime::{self, SandboxComposition};
 use crate::secret_sealing::KeyRing;
 use crate::session_titles;
 
@@ -214,6 +215,17 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
             api_origin: settings.api_origin.clone(),
         });
+        let sandbox_worker = sandbox_runtime::compose(SandboxComposition {
+            settings: settings.branch_sandboxes.as_ref(),
+            providers: self.branch_sandboxes.as_ref(),
+            tokens: integration.tokens,
+            store: store.clone(),
+            runtime: runtime.clone(),
+            codes: connect.clone(),
+            entitlements: billing.entitlements.clone(),
+            api_origin: &settings.api_origin,
+        })?;
+        let branch_sandboxes = settings.branch_sandboxes.is_some();
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -227,6 +239,7 @@ impl ConfiguredApplicationFactory {
                     entitlements: billing.entitlements,
                     title_wake: titles.wake.clone(),
                 }),
+                branch_sandboxes,
                 pull_requests,
                 auth: auth.clone(),
                 platform,
@@ -242,6 +255,7 @@ impl ConfiguredApplicationFactory {
             check_worker: integration.checks,
             build_worker: integration.build_worker,
             build_reconciler: integration.reconciler,
+            sandbox_worker,
             billing_worker: billing.delivery_worker,
             overage_worker: billing.overage_worker,
             overage_verifier: billing.overage_verifier,

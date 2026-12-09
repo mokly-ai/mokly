@@ -4,19 +4,24 @@
 //! the stored tip of the branch's name, and the chosen pull request whose
 //! head is the branch and whose head and base repositories are the linked
 //! repository. `github_pull_requests_head_ref` serves the pull request
-//! lookup, and the primary key of `github_branches` serves the tip.
+//! lookup, and the primary key of `github_branches` serves the tip. The same
+//! statement joins the branch's current sandbox record through the partial
+//! unique index `agent_branch_sandboxes_current`; without one, the sandbox is
+//! lost.
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use diesel::sql_types::{self, BigInt, Bool, Bytea, Nullable, Text};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
+use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
 use mkc_store_interface::agent_sessions::{
     AgentBranch, AgentBranchRead, BranchPullRequest, FirstSession, SessionActor,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
+use crate::agent_sandboxes::columns;
 use crate::queries::PgQueries;
 
 use super::row::InvalidRecord;
@@ -64,6 +69,10 @@ struct ReadRow {
     pull_merged: Option<bool>,
     #[diesel(sql_type = Nullable<Text>)]
     repository: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    sandbox_state: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    sandbox_setup: Option<String>,
 }
 
 impl ReadRow {
@@ -83,10 +92,23 @@ impl ReadRow {
             }),
             _ => return Err(Error::internal(InvalidRecord)),
         };
+        let sandbox = match (self.sandbox_state, self.sandbox_setup) {
+            (None, None) => BranchSandboxFact::Lost,
+            (Some(state), Some(setup)) => match columns::state(&state)? {
+                BranchSandboxState::Starting => {
+                    BranchSandboxFact::Starting(columns::setup(&setup)?)
+                }
+                BranchSandboxState::Running => BranchSandboxFact::Running,
+                BranchSandboxState::Paused => BranchSandboxFact::Paused,
+                BranchSandboxState::Ended => return Err(Error::internal(InvalidRecord)),
+            },
+            _ => return Err(Error::internal(InvalidRecord)),
+        };
         Ok(AgentBranchRead {
             branch: self.branch.into(),
             on_github: self.on_github,
             pull_request,
+            sandbox,
         })
     }
 }

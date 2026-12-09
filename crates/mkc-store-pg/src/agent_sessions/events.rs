@@ -1,4 +1,5 @@
-//! Session event sequencing and joined message bodies.
+//! Session event sequencing and joined message bodies. A `sandbox` event has no actor and a
+//! cause.
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
@@ -10,6 +11,7 @@ use mkc_store_interface::agent_sessions::{SessionActor, SessionEvent, SessionEve
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
+use crate::agent_sandboxes::columns::{cause, cause_column};
 use crate::queries::PgQueries;
 
 use super::row::InvalidRecord;
@@ -22,29 +24,46 @@ struct Row {
     created_at: DateTime<Utc>,
     #[diesel(sql_type = Text)]
     kind: String,
-    #[diesel(sql_type = sql_types::Uuid)]
-    actor_id: Uuid,
-    #[diesel(sql_type = Text)]
-    actor_name: String,
+    #[diesel(sql_type = Nullable<sql_types::Uuid>)]
+    actor_id: Option<Uuid>,
+    #[diesel(sql_type = Nullable<Text>)]
+    actor_name: Option<String>,
     #[diesel(sql_type = Nullable<sql_types::Uuid>)]
     message_id: Option<Uuid>,
     #[diesel(sql_type = Nullable<Bytea>)]
     body: Option<Vec<u8>>,
+    #[diesel(sql_type = Nullable<Text>)]
+    sandbox_cause: Option<String>,
 }
 
 impl Row {
     fn dto(self) -> Result<SessionEvent> {
-        let actor = SessionActor {
-            id: self.actor_id.into(),
-            name: self.actor_name,
+        let actor = match (self.actor_id, self.actor_name) {
+            (Some(id), Some(name)) => Some(SessionActor {
+                id: id.into(),
+                name,
+            }),
+            (None, None) => None,
+            _ => return Err(Error::internal(InvalidRecord)),
         };
-        let kind = match (self.kind.as_str(), actor, self.message_id, self.body) {
-            ("message", actor, Some(message_id), Some(body)) => SessionEventKind::Message {
-                actor,
-                message_id,
-                body: String::from_utf8(body).context("decode agent session message")?,
+        let kind = match (
+            self.kind.as_str(),
+            actor,
+            self.message_id,
+            self.body,
+            self.sandbox_cause,
+        ) {
+            ("message", Some(actor), Some(message_id), Some(body), None) => {
+                SessionEventKind::Message {
+                    actor,
+                    message_id,
+                    body: String::from_utf8(body).context("decode agent session message")?,
+                }
+            }
+            ("stop", Some(actor), None, None, None) => SessionEventKind::Stop { actor },
+            ("sandbox", None, None, None, Some(value)) => SessionEventKind::Sandbox {
+                cause: cause(&value)?,
             },
-            ("stop", actor, None, None) => SessionEventKind::Stop { actor },
             _ => return Err(Error::internal(InvalidRecord)),
         };
         Ok(SessionEvent {
@@ -62,7 +81,8 @@ pub(super) fn list(
     limit: i64,
 ) -> Result<Vec<SessionEvent>> {
     diesel::sql_query(
-        "SELECT e.sequence, e.created_at, e.kind, e.actor_id, e.actor_name, e.message_id, m.body
+        "SELECT e.sequence, e.created_at, e.kind, e.actor_id, e.actor_name, e.message_id, m.body,
+                e.sandbox_cause
          FROM agent_session_events e
          LEFT JOIN agent_session_messages m ON m.session_id = e.session_id AND m.id = e.message_id
          WHERE e.session_id = $1 AND e.sequence > $2
@@ -102,7 +122,7 @@ pub(super) fn append(
         .returning(agent_sessions::last_sequence)
         .get_result::<i64>(queries.connection)
         .context("allocate agent session event sequence")?;
-    let (tag, actor, message_id) = match kind {
+    let (tag, actor, message_id, sandbox_cause) = match kind {
         SessionEventKind::Message {
             actor,
             message_id,
@@ -116,9 +136,10 @@ pub(super) fn append(
                 ))
                 .execute(queries.connection)
                 .context("insert agent session message")?;
-            ("message", actor, Some(*message_id))
+            ("message", Some(actor), Some(*message_id), None)
         }
-        SessionEventKind::Stop { actor } => ("stop", actor, None),
+        SessionEventKind::Stop { actor } => ("stop", Some(actor), None, None),
+        SessionEventKind::Sandbox { cause } => ("sandbox", None, None, Some(cause_column(*cause))),
     };
     let created_at = diesel::insert_into(agent_session_events::table)
         .values((
@@ -126,9 +147,10 @@ pub(super) fn append(
             agent_session_events::sequence.eq(sequence),
             agent_session_events::created_at.eq(at),
             agent_session_events::kind.eq(tag),
-            agent_session_events::actor_id.eq(actor.id.0),
-            agent_session_events::actor_name.eq(&actor.name),
+            agent_session_events::actor_id.eq(actor.map(|actor| actor.id.0)),
+            agent_session_events::actor_name.eq(actor.map(|actor| actor.name.as_str())),
             agent_session_events::message_id.eq(message_id),
+            agent_session_events::sandbox_cause.eq(sandbox_cause),
         ))
         .returning(agent_session_events::created_at)
         .get_result::<DateTime<Utc>>(queries.connection)

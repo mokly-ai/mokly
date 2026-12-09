@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: The sandbox record and the start of `mokly connect` with a code in `MOKLY_CONNECT_CODE` are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) builds them. Until then, no sandbox start creates a code, and the API reads the end of a sandbox from the end of its current link. So the code of a sandbox that ends before its first exchange works until it expires. [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) of that plan carries the runner protocol of the agent sessions on the link, and it sends the runner commands of other replicas through a Postgres notice. [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours. [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host, which sends the screen requests.
+Status: [Milestone 10 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) carries the runner protocol of the agent sessions on the link, and it sends the runner commands of other replicas through a Postgres notice. [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours. [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host, which sends the screen requests.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -34,15 +34,15 @@ program and the code is the credential. The API checks an exchange in the
 order below. The first check that fails answers with the `rpc-error`
 envelope of [REST transport](./rest-transport.md), and no link opens.
 
-| Check                                                                  | Refusal                           |
-| ---------------------------------------------------------------------- | --------------------------------- |
-| The body is a JSON object, and its `linkVersion` is a positive integer | 400 `validation-failed`           |
-| A body of version 1 has the fields and grammar of the link exchange    | 400 `validation-failed`           |
-| The rate window of the peer IP has room                                | 429 `rate-limited`                |
-| `linkVersion` is 1                                                     | 426 `connect-unsupported-version` |
-| The code is known, unused and unexpired, and its sandbox record runs   | 400 `connect-code-invalid`        |
-| `repository` and `configPath` resolve to the project of the code       | 403 `permission-denied`           |
-| `branch` equals the branch of the sandbox record                       | 403 `permission-denied`           |
+| Check                                                                         | Refusal                           |
+| ----------------------------------------------------------------------------- | --------------------------------- |
+| The body is a JSON object, and its `linkVersion` is a positive integer        | 400 `validation-failed`           |
+| A body of version 1 has the fields and grammar of the link exchange           | 400 `validation-failed`           |
+| The rate window of the peer IP has room                                       | 429 `rate-limited`                |
+| `linkVersion` is 1                                                            | 426 `connect-unsupported-version` |
+| The code is known, unused and unexpired, and its sandbox record has not ended | 400 `connect-code-invalid`        |
+| `repository` and `configPath` resolve to the project of the code              | 403 `permission-denied`           |
+| `branch` equals the branch of the sandbox record                              | 403 `permission-denied`           |
 
 The API reads `linkVersion` before the fields and the code, so that an earlier
 CLI learns that it must update, also when its fields differ or its code is bad.
@@ -85,11 +85,11 @@ in a Mokly sandbox. The agents panel checks the sender of each message.
 reads the link token from `Authorization: Bearer`. It reads no session and
 needs no CSRF token. The API checks an upgrade in the order below.
 
-| Check                                                                        | Refusal                     |
-| ---------------------------------------------------------------------------- | --------------------------- |
-| The request is a `GET` that asks for a WebSocket upgrade with a bearer token | 400 `validation-failed`     |
-| The replica is not shutting down and has a free slot of its [cap](#limits)   | 503 `unavailable`           |
-| The token names a current link, not replaced, whose sandbox record runs      | 401 `connect-token-invalid` |
+| Check                                                                            | Refusal                     |
+| -------------------------------------------------------------------------------- | --------------------------- |
+| The request is a `GET` that asks for a WebSocket upgrade with a bearer token     | 400 `validation-failed`     |
+| The replica is not shutting down and has a free slot of its [cap](#limits)       | 503 `unavailable`           |
+| The token names a current link, not replaced, whose sandbox record has not ended | 401 `connect-token-invalid` |
 
 A successful upgrade answers 101. A new socket of a link closes the earlier
 socket of that link. Decision: the stop and the cap are one admission step
@@ -99,7 +99,7 @@ with 1001. So during shutdown or at the cap, a bad token gets 503.
 ## The Link's Own Check
 
 Every 30 seconds, the replica that holds a socket checks that the sandbox
-record of its link still runs and that its project still exists. When a check fails, the API closes
+record of its link has not ended and that its project still exists. When a check fails, the API closes
 the link with code 4403. Its close reason is `sandbox ended` or
 `project deleted`. A check that cannot read the database keeps the link open. The next
 check runs 30 seconds later.

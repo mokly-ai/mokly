@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m34-open-pull-request-nler`, a problem outside its scope.
-- **Location:** `crates/mkc-api/src/dispatch.rs:45-60` (`ApiDispatcher`), and the tests that build it by hand: `crates/mkc-api/src/_tests_/configuration_tests.rs:101`, `cookie_tests.rs:142`, `desktop_grant_api/support.rs:147`, `dispatch_tests.rs:222`, `preview_queue_tests.rs:222`, `proxy_tests.rs:45` and `return_to_tests.rs:127`.
+- **Location:** `crates/mkc-api/src/dispatch.rs:45-60` (`ApiDispatcher`), and the tests that build it by hand: `crates/mkc-api/src/_tests_/configuration_tests.rs:117`, `cookie_tests.rs:142`, `desktop_grant_api/support.rs:147`, `dispatch_tests.rs:222`, `preview_queue_tests.rs:222`, `proxy_tests.rs:45` and `return_to_tests.rs:127`.
 - **Reason:** The change touches seven test files of other features, and no defect follows from the copies today. Each new field makes one more copy, so the fix gets larger with each route.
 
 - **Terms:**

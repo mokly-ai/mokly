@@ -1,0 +1,34 @@
+# Branch sandbox period opens at request time
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), outside the scope of review round 2.
+- **Location:**
+  - `crates/mkc-api/src/agent_sessions/sandboxes.rs:123-163`: `meet_sandbox_need` and `insert_sandbox` give the request time `trigger.at` to the resume and the insert of the sandbox record, and the store opens the record's interval at that time.
+  - `crates/mkc-store-pg/src/agent_sandboxes/intervals.rs`: the interval rows and their timeout-end cap.
+  - `docs/protocol/cloud/agent-usage.md:198-206`, "The Meter": session minutes come from the records of unpaused branch sandboxes, and a period ends no later than the provider's own pause.
+- **Reason:** Review round 2 of that branch covered only the fix of round 1, and the request-time start came with the first build of the records, so it waits for its own branch.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Interval:** one row of `agent_sandbox_intervals`, an unpaused period of a branch sandbox, which the meter charges to the workspace's session minutes each minute.
+  - **Create job, resume job:** the provider work that the sandbox worker of an API replica claims for a `starting` record: it creates or resumes the E2B sandbox.
+- **Background:**
+  - A start, a message to a paused branch, or a resume makes the branch's record `starting` in the same transaction as the request, and opens its interval at the request time.
+  - A worker of any replica then claims the create or resume job, usually within 2 seconds, and calls E2B.
+  - The meter charges an interval up to its timeout end, 15 minutes after the later of its start and its newest recorded renewal, so a job that never runs costs at most 15 minutes.
+- **Problem:** The interval of a start or a resume begins at the request, not when E2B creates or resumes the sandbox. The time that the job waits for a claim, and the time of a create call that fails before E2B starts a sandbox, count as session minutes.
+- **Impact if no action:** In normal use the job waits about 2 seconds, so a workspace pays a few seconds for each start. When no worker runs, for example during a rollout of every replica, a start can cost up to 15 minutes in which no sandbox ran.
+- **Root question:** From which moment does a start or a resume of a branch sandbox use session minutes?
+- **Options:**
+  - **A.** Keep the request time, and state in "The Meter" that a starting sandbox uses minutes from its request. It records the current rule and changes no code, but the workspace keeps paying for the queue. Effort: Small.
+  - **B.** Open the interval when the job's first provider call returns: the create, or the resume of a claim. The store write that records the first renewal opens the interval at the time before that call, and a record with no open interval charges nothing. Effort: Medium.
+  - **C.** B, and also close the interval at a failed create that left no sandbox, so a start that never ran costs nothing. Effort: Medium.
+- **Left out:** Open the interval when the link comes online, because the sandbox runs and E2B bills it from its create, through the clone and the install, before the link is online.
+- **Wider fix:** None. The class is the start of one charged period, and `plans/follow-ups/branch-renewal-pass-records-stale-time.md` holds the other bound.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/branch-renewal-pass-records-stale-time.md`: the same goal for the bounds that a renewal sets. Its helper can also open the first interval of B.
+- **Recommendation:** B. A sandbox then uses minutes only from the time that E2B runs it, which "The Meter" already asks for.
+- **Action:** fix after merge, apply B, because the overcharge is a few seconds in normal use, and the timeout-end cap bounds it in an outage.

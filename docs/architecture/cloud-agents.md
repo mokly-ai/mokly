@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The API stores agent branches and their sessions, serves their routes and serves the model gateway, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../plans/agents-panel.md#milestone-9-session-sandbox) adds the branch sandbox, the [turns milestone](../../plans/agents-panel.md#milestone-11-turns) the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The API stores agent branches, their sessions and their branch sandboxes, serves their routes and serves the model gateway, but no session runs Claude yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
@@ -17,8 +17,10 @@ Each session of the branch is a runner thread in that one sandbox.
 `mokly connect` is the outbound link of the Mokly CLI, which a separate plan
 defines. It carries the runner protocol and the branch's screen requests
 between the sandbox and the API. A command that any API replica takes reaches
-the runner of the branch's sandbox. A reconciler destroys each sandbox that no
-agent branch holds.
+the runner of the branch's sandbox. The sandbox worker of each API replica
+starts, resumes, pauses and destroys the sandboxes, charges their time to the
+pools, and destroys each sandbox that no agent branch holds, as
+[Branch sandboxes](./cloud-branch-sandboxes.md#the-lifecycle-worker) says.
 
 ## The Model Gateway
 

@@ -12,8 +12,8 @@ use crate::agent_usage::{
     AgentCharge, AgentPool, CreditHold, CreditHoldRequest, ModelUsage, NANOCENTS_PER_CENT,
     PoolSnapshot, model_entry, trial_left,
 };
+pub use crate::database_entitlements::DatabaseEntitlements;
 use crate::error::{Error, ErrorResultExt, Feature, Result};
-use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
 
 /// Plan behavior evaluated within the caller's transaction.
 #[unimock::unimock(api = EntitlementsMock)]
@@ -85,6 +85,20 @@ pub trait Entitlements: Send + Sync {
         usage: &ModelUsage,
         at: DateTime<Utc>,
     ) -> Result<AgentCharge>;
+    /// Charge the unpaused time of the agent branch `branch` from `start` to `end` in the
+    /// caller's serializable transaction, split at each pool reset. Return the combined
+    /// allocation and the pool of the final slice.
+    ///
+    /// A repeated `interval_id` charges nothing again and returns the first allocation.
+    fn charge_sandbox_time(
+        &self,
+        queries: &mut dyn Queries,
+        interval_id: Uuid,
+        organization: OrganizationId,
+        branch: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<AgentCharge>;
     /// Charge the answer of a held request to the credits and the period
     /// that its hold took, at the time of the request's start, in the
     /// caller's serializable transaction. The caller ends the hold in the
@@ -100,44 +114,6 @@ pub trait Entitlements: Send + Sync {
         hold: &AgentCreditHold,
         usage: &ModelUsage,
     ) -> Result<AgentChargeSplit>;
-}
-
-/// Database-backed entitlement policy with startup price verification.
-pub struct DatabaseEntitlements {
-    overage: Option<VerifiedOveragePrice>,
-    shared_overage: Option<OverageVerification>,
-}
-
-impl DatabaseEntitlements {
-    /// Construct entitlement policy from the startup verification outcome.
-    pub const fn new(overage: Option<VerifiedOveragePrice>) -> Self {
-        Self {
-            overage,
-            shared_overage: None,
-        }
-    }
-
-    /// Construct entitlement policy backed by shared verification state.
-    pub fn with_overage_verification(overage: OverageVerification) -> Self {
-        Self {
-            overage: None,
-            shared_overage: Some(overage),
-        }
-    }
-
-    /// The verified overage price of the shared state, else the startup one.
-    pub(crate) fn current_overage(&self) -> Option<VerifiedOveragePrice> {
-        self.shared_overage
-            .as_ref()
-            .and_then(OverageVerification::current)
-            .or_else(|| self.overage.clone())
-    }
-}
-
-impl Default for DatabaseEntitlements {
-    fn default() -> Self {
-        Self::with_overage_verification(OverageVerification::disabled())
-    }
 }
 
 impl Entitlements for DatabaseEntitlements {
@@ -254,6 +230,26 @@ impl Entitlements for DatabaseEntitlements {
         self.charge(
             queries,
             model_entry(entry_id, organization, payer, usage, at),
+        )
+    }
+
+    fn charge_sandbox_time(
+        &self,
+        queries: &mut dyn Queries,
+        interval_id: Uuid,
+        organization: OrganizationId,
+        branch: Uuid,
+        start: DateTime<Utc>,
+        end: DateTime<Utc>,
+    ) -> Result<AgentCharge> {
+        DatabaseEntitlements::charge_sandbox_time(
+            self,
+            queries,
+            interval_id,
+            organization,
+            branch,
+            start,
+            end,
         )
     }
 

@@ -59,6 +59,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/connect-codex-agent.md`: the rule covers Codex on a member's machine too. In a branch sandbox, Codex keeps the exact pin.
+  - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: in a branch sandbox, the exact check holds only while the template's Claude Code equals the pin of the runner in its `mokly` release. An answer here can change what that runner accepts.
   - `plans/follow-ups/connect-machine-states-in-panel.md`: draw the warning of the panel with the machine screens.
   - `plans/follow-ups/connect-machine-logins.md`: the machine's own programs of this rule read the machine login of that item.
   - `plans/follow-ups/connect-members-guide.md`: the guide names the versions that work.

@@ -317,6 +317,14 @@
     of the re-anchored protocol pointers it added a section link and the
     opening words of the rule, and 14 more already had a section link. It
     kept every line pointer, because this item asks the user about the form.
+  - Review finding 2203 of round 2 of the branch
+    `calummoore/agents-panel-m9-session-sandbox-gjcn`, 2026-12-09: a fix
+    round, a merge and a page split left about 46 stale ranges in 13 items,
+    17 of them into code and 2 into the plan. Its check proposed to extend
+    the rule of E to code pointers, by file and symbol, with the line
+    beside the name, and as the alternative a report script that compares
+    each cited range with the head. That branch re-anchored, by such a
+    comparison, the 98 ranges in 43 items that its own commits had moved.
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol

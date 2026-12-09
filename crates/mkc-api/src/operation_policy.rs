@@ -32,6 +32,7 @@ impl Operation {
                 | Self::SendAgentSessionMessage
                 | Self::StopAgentSessionTurn
                 | Self::OpenAgentBranchPullRequest
+                | Self::ReportAgentBranchReader
                 | Self::HideAgentSessionTab
                 | Self::ShowAgentSessionTab
                 | Self::ListStartBranches
@@ -62,6 +63,9 @@ impl Operation {
             | Self::ListWorkspaceAgentLogins
             | Self::SetWorkspaceAgentLogin
             | Self::RemoveWorkspaceAgentLogin => Some(OptionalConfiguration::AgentLogins),
+            Self::CreateAgentBranch
+            | Self::CreateAgentBranchSession
+            | Self::SendAgentSessionMessage => Some(OptionalConfiguration::BranchSandboxes),
             _ => None,
         }
     }

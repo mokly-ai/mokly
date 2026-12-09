@@ -1,9 +1,50 @@
 # Architecture: Branch Sandboxes
 
-Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them with a connect code, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) carries their agent sessions on the link, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that sends their screen requests.
+Status: [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) carries the agent sessions of the branch sandboxes on the link, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that sends their screen requests.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
-branch sandbox and the flow of data across its link to the API.
+branch sandbox, the worker that runs its lifecycle, and the flow of data across
+its link to the API.
+
+## The lifecycle worker
+
+The API keeps one sandbox record for each sandbox of an agent branch: its
+state, its setup step, its pending provider job, and one interval for each
+period in which it ran. The API's routes insert, resume and read the records
+inside their own transactions, and they never call the provider. Each API
+process runs one sandbox worker, which does all the provider work:
+
+| Component  | Responsibility                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs       | Claim the due create, resume, pause and destroy jobs of the records, up to a cap for each process, and run each with a lease that any replica can take over |
+| Passes     | Each minute, pause idle sandboxes, settle sandboxes whose link stays offline, renew the provider timeout, and charge the sandbox time to the pools          |
+| Reconciler | Every five minutes, destroy each provider sandbox that no record holds, and pause one that runs while its record is paused                                  |
+| Provider   | A provider-neutral boundary over the E2B backend: create, check out, start `mokly connect`, install, resume, pause, inspect, destroy and list               |
+
+A job writes a record only while the job is still the record's, so a route or
+a pass that gives the record another job stops it. A job is re-entrant: a new
+claim continues from the record's state, so the work of a replica that stops
+goes on in another one. Every replica runs the passes, and each pause or end
+checks the record again first, so two replicas never pause or end it twice.
+
+A start crosses these boundaries in this order:
+
+1. A route inserts the record with its create job and its first interval.
+2. The worker creates the provider sandbox and applies the repository access
+   rule. It mints a Contents read token at GitHub, and the provider checks out
+   the branch with it.
+3. The worker asks the API's connect service for a one-use code, and the
+   provider starts `mokly connect` with it. The provider then installs the
+   dependencies.
+4. `mokly connect` exchanges the code and opens the link, as the next section
+   says.
+5. The worker reads the link's online state from the database, and the record
+   runs.
+
+The meter charges each interval through the billing entitlements of its
+workspace, in the same transaction that moves the interval's charge mark. A
+charge that leaves the workspace with no sandbox time pauses the workspace's
+sandboxes in that transaction.
 
 ## The connect link
 
@@ -14,8 +55,8 @@ checkout and the agent runner. The API is the host side of the public
 [connected machines](../protocol/cloud/connected-machines.md) contract defines
 it. Data crosses the boundary in this order:
 
-1. The API creates a one-use code when it starts a branch sandbox, and passes
-   it to the sandbox.
+1. The API creates a one-use code when the worker starts `mokly connect`, and
+   the provider passes it to the sandbox.
 2. `mokly connect` exchanges the code at the API for a link token, and opens
    one outbound WebSocket to the API with that token.
 3. The socket carries one HTTP/2 connection, on which the API opens streams.

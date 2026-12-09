@@ -216,17 +216,17 @@ supervised publish command, with the same caps.
 
 The chart delivers an all-or-none builds group: `MKC_E2B_API_KEY` (secret,
 CSI-mounted), `MKC_E2B_BUILD_TEMPLATE` (the verified build reference,
-`TEMPLATE_ID:BUILD_ID`, which starts only that build) and
-`MKC_E2B_DEPLOYMENT_ID` (1–63 lowercase letters, digits and hyphens, unique
-per environment). With the group present, the GitHub App group is required;
-startup fails otherwise. The upload endpoint uses the API's existing
-`MKC_API_ORIGIN`. Optional settings are `MKC_E2B_DENIED_DESTINATIONS`
-(comma-separated IPs or CIDRs, at most 32) and `MKC_BUILDS_PER_PROCESS` (1–16,
-default 4). The denied destinations must not cover the API origin's public
-addresses, or uploads fail. `mkc-api` builds the adapter with backend ID
-`e2b`, the fixed HTTPS E2B API base, the `build` profile, an idle timeout of 60
-seconds (unused by one-shot sandboxes) and the adapter's default runtime
-conventions. No value is logged or serialized.
+`TEMPLATE_ID:BUILD_ID`, which starts only that build) and `MKC_E2B_DEPLOYMENT_ID`
+(1–63 lowercase letters, digits and hyphens, unique per environment). With the
+group present, the GitHub App group is required; startup fails otherwise. Branch
+sandboxes share the key; with the key alone, no group turns on and startup fails.
+The upload endpoint uses the API's existing `MKC_API_ORIGIN`. Optional settings
+are `MKC_E2B_DENIED_DESTINATIONS` (comma-separated IPs or CIDRs, at most 32) and
+`MKC_BUILDS_PER_PROCESS` (1–16, default 4). The denied destinations must not
+cover the API origin's public addresses, or uploads fail. `mkc-api` builds the
+adapter with backend ID `e2b`, the fixed HTTPS E2B API base, the `build` profile,
+an idle timeout of 60 seconds (unused by one-shot sandboxes) and the adapter's
+default runtime conventions. No value is logged or serialized.
 
 Denied IPs contain no IPv6 zone ID. CIDRs use a decimal prefix length, not a
 dotted netmask. IPv4 prefixes have one or two digits; IPv6 prefixes have one

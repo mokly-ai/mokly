@@ -41,6 +41,8 @@ it when a field of the build view or the stored log completion flag changes.
 See [Build notices](../../docs/protocol/cloud/cloud-build-api.md#live-notices).
 Agent branch, session and event triggers call it for the writes listed in
 [Agent session notices](../../docs/protocol/cloud/agent-sessions.md#notices).
+A sandbox record trigger sends the `agent-branch` notice of the record's branch
+on each insert and on each update that changes its state or its setup step.
 GitHub branch and pull request triggers send an `agent-branch` notice for
 each agent branch whose read a stored branch tip or pull request changes.
 Link triggers call `mkc_live_notice` on each link insert and on each update
@@ -64,6 +66,23 @@ The agent login table holds one encrypted credential of each agent for
 each user or organization. Subscriptions belong to users. Deleting a
 user or organization deletes its logins. Each refusal record has both
 a time and a reason. Logins start without a refusal.
+
+The branch sandbox table holds one record for each sandbox of an agent branch.
+Its ID is also the connect `sandbox_id` and the provider's sandbox ID. A record
+is `starting`, `running`, `paused` or `ended`, with a setup step of `cloning`,
+`starting-screens`, `installing` or `done`, and an ended record keeps its end
+time and cause. Checks keep the start time present exactly while the record is
+`starting` or `running`, the reader time only beside it, a `running` record's
+setup at `done`, the job kind and job ID together, and a claim only on a job.
+The partial unique index `agent_branch_sandboxes_current` keeps at most one
+record that has not ended for each branch. Partial indexes serve the job claim
+and the unpaused records. A record references its branch and its trigger
+session, and deleting either deletes it. The interval table holds one row for
+each unpaused period of a record, with its charge mark. A partial unique index
+keeps one open interval for each record, and a partial index serves the due
+intervals. Session events allow the kind `sandbox`, which has no actor and
+exactly one end cause. The rollback of this migration deletes the `sandbox`
+events before it restores the actor columns.
 
 The agent turn table holds one row for each turn of a session. A row holds
 the login ID and the digest of the turn token, the start and the expiry.
@@ -160,6 +179,10 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_turn_github_tokens.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs \
+  --only-tables agent_branch_sandboxes agent_sandbox_intervals \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_sandboxes.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs \
   --only-tables connect_codes connect_links connect_replicas \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
 cargo xtask migration-immutability
@@ -206,6 +229,7 @@ the existing rows are preserved.
 - The [session title migration](./migrations/202612081900_agent_session_titles/) adds the `title_claimed_until` claim column and the `agent_sessions_untitled` partial index; its rollback drops both. Their schema is in the [agent session schema](./src/schema/agent_sessions.rs) group.
 - The [turn GitHub token migration](./migrations/202612082200_agent_turn_github_tokens/) adds `agent_turns.github_grant_id` with its partial index, the unique index on the turn token digest, and the `agent_turn_github_tokens` table, whose turn ID has no foreign key, with its indexes; its rollback drops them. The table's schema is in the [turn GitHub token schema](./src/schema/agent_turn_github_tokens.rs) group, generated with the separate `diesel print-schema` command above.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
+- [Branch sandbox migration](./migrations/202612091200_agent_branch_sandboxes/) and [schema](./src/schema/agent_sandboxes.rs) define the sandbox records of agent branches with their checks and indexes, their unpaused intervals, the record notice trigger, and the `sandbox` session event kind with its `sandbox_cause` column; the schema of the event columns is in the [agent session schema](./src/schema/agent_sessions.rs) group. The independent sandbox group is generated with its separate `diesel print-schema` command above.
 - [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

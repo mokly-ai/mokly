@@ -1,23 +1,18 @@
-//! REST session, actor, and tagged event views.
-
-use std::borrow::Cow;
+//! REST session, branch, branch sandbox and actor views.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
-use mkc_store_interface::agent_sessions::{
-    AgentBranchRead, AgentSession, SessionActor, SessionEvent, SessionEventKind,
-};
-use serde::Serialize;
-use utoipa::openapi::schema::AdditionalProperties;
-use utoipa::openapi::{RefOr, Schema};
-use utoipa::{PartialSchema, ToSchema};
+use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup};
+use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession, SessionActor};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::viewer::projection::{pull_request_url, pull_state};
 use crate::viewer::views::PullState;
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentSession)]
 pub(crate) struct AgentSessionView {
@@ -55,7 +50,7 @@ impl AgentSessionView {
     }
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentBranch)]
 pub(crate) struct AgentBranchView {
@@ -73,6 +68,8 @@ pub(crate) struct AgentBranchView {
     /// The branch's pull request in the project's linked repository, or null.
     #[schema(required)]
     pull_request: Option<AgentBranchPullRequestView>,
+    /// The state of the branch's sandbox and its setup step.
+    sandbox: AgentBranchSandboxView,
 }
 
 impl From<AgentBranchRead> for AgentBranchView {
@@ -81,6 +78,7 @@ impl From<AgentBranchRead> for AgentBranchView {
             branch,
             on_github,
             pull_request,
+            sandbox,
         } = read;
         Self {
             id: branch.id,
@@ -98,12 +96,63 @@ impl From<AgentBranchRead> for AgentBranchView {
                     pull.merged,
                 )
             }),
+            sandbox: sandbox.into(),
         }
     }
 }
 
+/// The sandbox of an agent branch.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[schema(as = AgentBranchSandbox)]
+pub(crate) struct AgentBranchSandboxView {
+    #[schema(inline)]
+    state: SandboxState,
+    /// The setup step while the sandbox starts and its setup is not done, else null.
+    #[schema(required, inline)]
+    step: Option<SandboxStep>,
+}
+
+/// The state of the branch's current sandbox, or `lost` when the branch has none.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "kebab-case")]
+enum SandboxState {
+    Starting,
+    Running,
+    Paused,
+    Lost,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "kebab-case")]
+enum SandboxStep {
+    Cloning,
+    StartingScreens,
+    Installing,
+}
+
+impl From<BranchSandboxFact> for AgentBranchSandboxView {
+    fn from(fact: BranchSandboxFact) -> Self {
+        let (state, step) = match fact {
+            BranchSandboxFact::Starting(setup) => (
+                SandboxState::Starting,
+                match setup {
+                    BranchSandboxSetup::Cloning => Some(SandboxStep::Cloning),
+                    BranchSandboxSetup::StartingScreens => Some(SandboxStep::StartingScreens),
+                    BranchSandboxSetup::Installing => Some(SandboxStep::Installing),
+                    BranchSandboxSetup::Done => None,
+                },
+            ),
+            BranchSandboxFact::Running => (SandboxState::Running, None),
+            BranchSandboxFact::Paused => (SandboxState::Paused, None),
+            BranchSandboxFact::Lost => (SandboxState::Lost, None),
+        };
+        Self { state, step }
+    }
+}
+
 /// The pull request of an agent branch.
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentBranchPullRequest)]
 pub(crate) struct AgentBranchPullRequestView {
@@ -144,7 +193,7 @@ pub(crate) struct AgentBranchNameSuggestion {
     pub(super) name: String,
 }
 
-#[derive(Debug, Serialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = AgentSessionActor)]
 pub(super) struct Actor {
@@ -159,85 +208,5 @@ impl From<SessionActor> for Actor {
             id: actor.id,
             name: actor.name,
         }
-    }
-}
-
-#[derive(Debug, Serialize)]
-#[serde(transparent)]
-pub(crate) struct AgentSessionEvent(EventFields);
-
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-enum EventFields {
-    Message {
-        #[schema(minimum = 1, maximum = 9007199254740991.0)]
-        sequence: i64,
-        #[serde(rename = "createdAt")]
-        created_at: DateTime<Utc>,
-        actor: Actor,
-        #[serde(rename = "messageId")]
-        message_id: Uuid,
-        body: String,
-    },
-    Stop {
-        #[schema(minimum = 1, maximum = 9007199254740991.0)]
-        sequence: i64,
-        #[serde(rename = "createdAt")]
-        created_at: DateTime<Utc>,
-        actor: Actor,
-    },
-}
-
-impl From<SessionEvent> for AgentSessionEvent {
-    fn from(event: SessionEvent) -> Self {
-        let SessionEvent {
-            sequence,
-            created_at,
-            kind,
-        } = event;
-        Self(match kind {
-            SessionEventKind::Message {
-                actor,
-                message_id,
-                body,
-            } => EventFields::Message {
-                sequence,
-                created_at,
-                actor: actor.into(),
-                message_id,
-                body,
-            },
-            SessionEventKind::Stop { actor } => EventFields::Stop {
-                sequence,
-                created_at,
-                actor: actor.into(),
-            },
-        })
-    }
-}
-
-/// Utoipa leaves tagged enum variant properties open by default.
-impl PartialSchema for AgentSessionEvent {
-    fn schema() -> RefOr<Schema> {
-        let mut schema = EventFields::schema();
-        if let RefOr::T(Schema::OneOf(union)) = &mut schema {
-            for variant in &mut union.items {
-                if let RefOr::T(Schema::Object(object)) = variant {
-                    object.additional_properties =
-                        Some(Box::new(AdditionalProperties::FreeForm(false)));
-                }
-            }
-        }
-        schema
-    }
-}
-
-impl ToSchema for AgentSessionEvent {
-    fn name() -> Cow<'static, str> {
-        Cow::Borrowed("AgentSessionEvent")
-    }
-
-    fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-        EventFields::schemas(schemas);
     }
 }

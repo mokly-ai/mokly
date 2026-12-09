@@ -119,6 +119,7 @@
 {{- fail (printf "api.connectPort must differ from the Cloud SQL proxy port %s" (include "mkc.sqlProxyHealthPort" .)) -}}
 {{- end -}}
 {{- include "mkc.validateBuilds" . -}}
+{{- include "mkc.validateBranchSandboxes" . -}}
 {{- range $name := list "api" "app" "catalogue" -}}
 {{- $workload := index $.Values $name -}}
 {{- if $workload.enabled -}}

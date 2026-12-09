@@ -1,9 +1,15 @@
-//! The GitHub facts of an agent branch's read, over Postgres.
+//! The GitHub and sandbox facts of an agent branch's read, over Postgres.
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 use mkc_domain::ids::{InstallationId, ProjectId, RepositoryId};
-use mkc_store_interface::agent_sessions::{AgentBranch, BranchPullRequest, SessionActor};
+use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_sandboxes::{
+    BranchSandboxFact, BranchSandboxSetup, NewBranchSandbox, SandboxEndCause,
+};
+use mkc_store_interface::agent_sessions::{
+    AgentBranch, BranchPullRequest, SessionActor, SessionStart,
+};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::github_installation::Installation;
 use mkc_store_interface::github_refs::{Branch, PullRequest};
@@ -166,6 +172,71 @@ fn the_branch_read_shows_the_newest_tip_and_the_chosen_pull_request() {
             .agent_branch_read(fixture.project, branch.id)?
             .unwrap();
         assert_eq!(read.pull_request.unwrap().repository, "mokly-ai/renamed");
+        Ok(())
+    });
+}
+
+#[test]
+fn the_branch_read_shows_the_state_of_the_current_sandbox_record() {
+    run(&mut |queries, fixture| {
+        let starter = SessionActor {
+            id: Uuid::from_u128(1).into(),
+            name: "Starter".into(),
+        };
+        let branch = Uuid::from_u128(2);
+        queries.insert_agent_branch(&AgentBranch {
+            id: branch,
+            project_id: fixture.project,
+            name: NAME.into(),
+            start_branch: "main".into(),
+            creator: starter.clone(),
+            created_at: time(0),
+        })?;
+        queries.insert_agent_session(&SessionStart {
+            id: Uuid::from_u128(3),
+            project_id: fixture.project,
+            agent_branch_id: branch,
+            agent: SessionAgent::Claude,
+            starter,
+            created_at: time(0),
+        })?;
+        let read = |queries: &mut dyn Queries| {
+            queries
+                .agent_branch_read(fixture.project, branch)
+                .unwrap()
+                .unwrap()
+                .sandbox
+        };
+        assert_eq!(read(queries), BranchSandboxFact::Lost, "no record");
+        let (record, job) = (Uuid::from_u128(4), Uuid::from_u128(6));
+        assert!(queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+            id: record,
+            project_id: fixture.project,
+            agent_branch_id: branch,
+            restart: false,
+            trigger_session_id: Uuid::from_u128(3),
+            operation_id: Uuid::from_u128(5),
+            job_id: job,
+            interval_id: Uuid::from_u128(7),
+            at: time(1),
+        })?);
+        let cloning = BranchSandboxSetup::Cloning;
+        assert_eq!(read(queries), BranchSandboxFact::Starting(cloning));
+        for setup in [
+            BranchSandboxSetup::StartingScreens,
+            BranchSandboxSetup::Installing,
+            BranchSandboxSetup::Done,
+        ] {
+            assert!(queries.set_agent_sandbox_setup(record, job, setup)?);
+            assert_eq!(read(queries), BranchSandboxFact::Starting(setup));
+        }
+        assert!(queries.finish_agent_sandbox_job(record, job)?);
+        assert_eq!(read(queries), BranchSandboxFact::Running);
+        assert!(queries.pause_agent_branch_sandbox(record, time(2), Uuid::from_u128(8))?);
+        assert_eq!(read(queries), BranchSandboxFact::Paused);
+        let lost = SandboxEndCause::Lost;
+        assert!(queries.end_agent_branch_sandbox(record, time(3), lost, Uuid::from_u128(9))?);
+        assert_eq!(read(queries), BranchSandboxFact::Lost, "ended record");
         Ok(())
     });
 }

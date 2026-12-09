@@ -27,6 +27,8 @@ mkc-upload-memory-interface = { workspace = true }
 mkc-upload-memory = { workspace = true }
 mkc-mokly-contract = { workspace = true, features = ["openapi"] }
 mkc-publications = { workspace = true }
+mkc-agent-sandboxes = { workspace = true }
+mkc-branch-sandbox = { workspace = true }
 mkc-build-interface = { workspace = true }
 mkc-build-sandbox = { workspace = true }
 sandbox-interface = { workspace = true }

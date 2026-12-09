@@ -236,6 +236,8 @@ rendered setting cannot go undocumented.
 | `MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`                  | `env:api@production,main-preview`                                  | Verified template build reference and exclusive deployment inventory namespace; rendered when `builds.enabled`                                |
 | `MKC_BUILDS_PER_PROCESS`                                           | `env:api@production,main-preview`                                  | Build attempt ceiling per API process; integer 1–16, default 4; rendered when `builds.enabled`                                                |
 | `MKC_E2B_DENIED_DESTINATIONS`                                      | `env:api@production,main-preview`                                  | Optional comma-separated IPs or CIDRs, at most 32; rendered only for an enabled build group with a nonempty list                              |
+| `MKC_E2B_BRANCH_TEMPLATE`, `MKC_E2B_BRANCH_DEPLOYMENT_ID`          | `env:api@production,main-preview`                                  | Verified branch template build reference and exclusive branch sandbox inventory namespace; rendered when `branchSandboxes.enabled`            |
+| `MKC_BRANCH_SANDBOXES_PER_PROCESS`                                 | `env:api@production,main-preview`                                  | Branch sandbox job ceiling per API process; integer 1–16, default 4; rendered when `branchSandboxes.enabled`                                  |
 | `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`         | `env:app@all`                                                      | Required app image build arguments; runtime asserts the same values                                                                           |
 | `MKC_EXPECTED_REVISION`, `PORT`                                    | `env:app@all`                                                      | App startup revision assertion and listener (8080)                                                                                            |
 | `MKC_AUTH_LINK_RETENTION_SECONDS`                                  | `env:maintenance@all`                                              | Prune: seconds after link, desktop grant and connect code expiry, connect link replacement or end, and last replica heartbeat; default 604800 |
@@ -258,7 +260,7 @@ workload-settings parity matrix.
 | `POSTMARK_SERVER_TOKEN`                                                           | Stable API CSI mount                                                                                                                                                                                                                                                                                        |
 | `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                                                                                                                                                                                                                                         |
 | `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                                                                                                                                                                                                                                          |
-| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                                                                                                                                                                                                                                         |
+| `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` or `branchSandboxes.enabled` is true; one key serves both                                                                                                                                                                                       |
 | `MKC_TITLE_KEY`                                                                   | API only. Optional Anthropic key of [session titles](../protocol/cloud/agent-sessions-names-and-tabs.md#session-titles). Stable CSI mount of `title-key` when `sessionTitles.enabled` is true; PR previews never mount it. See [the title key](./secrets.md#session-title-key).                             |
 | `MKC_ANTHROPIC_API_KEY`                                                           | API only. Mokly's own Anthropic API key, which pays for Mokly credits. Stable CSI mount of `anthropic-api-key` when `moklyCredits.enabled` is true. None in PR previews or local development. See [Mokly keys](./mokly-keys.md).                                                                            |
 | `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL`                                                                                                                                                                                                              |
@@ -546,9 +548,47 @@ from app-config JSON. It defaults to 2592000 and accepts 0–31536000.
 Only prune receives it; maintenance never mounts an E2B key.
 
 Follow [Build template](./build-template.md) before enabling or rotating builds.
-With builds disabled, the chart mounts no E2B key and sets no API build values.
+With builds disabled, the chart sets no API build values, and it mounts the E2B
+key only for enabled branch sandboxes.
 The API schedules nothing, starts no build worker and reports builds unavailable.
 This path applies to every PR preview and any unprovisioned stable environment.
+
+## Branch Sandbox Settings
+
+The tables above define the settings of the
+[branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md) of agent
+branches. `branchSandboxes.enabled` is all-or-none like builds. It requires
+`github.enabled`, because each sandbox clones its repository with a token of
+the GitHub App. PR previews never enable it.
+
+The environment's `MKC_MAIN_PREVIEW_APP_CONFIG` or `MKC_PRODUCTION_APP_CONFIG`
+JSON carries `branchSandboxes`. Omit it or use exactly `{ "enabled": false }`
+before provisioning. To enable it, supply `enabled: true`, `template` (the
+verified build reference `TEMPLATE_ID:BUILD_ID` from the
+[branch template runbook](./branch-template.md), with a lowercase UUID as the
+build ID) and `deploymentId` (1–63 lowercase letters, digits or hyphens).
+The renderer, the chart and the API refuse a bare template ID or a tag, because
+each can start another build later. Optional `perProcess` is an integer from 1
+through 16, default 4. It caps the sandbox jobs that one API process runs at
+once.
+
+The deployment ID belongs only to branch sandboxes and must differ across
+environments. It must also differ from the build `deploymentId`, because each
+worker destroys the sandboxes of its own inventory that it does not hold. The
+renderer and the chart reject an equal pair.
+
+The renderer rejects secrets and unsupported fields in this group. The chart
+rejects partial or disabled groups with branch values, branch sandboxes
+without GitHub, and PR enablement. The API alone receives the settings. The
+API also receives the E2B key `e2b-api-key`, the one key of the E2B team that
+builds use too, when either group is enabled.
+
+Follow [Branch template](./branch-template.md) before enabling or rotating
+branch sandboxes. With the group disabled, the chart sets no branch sandbox
+value. The API then reports `branchSandboxes: false` in `GET /v1/configuration`
+and answers each agent session start and message with
+`operation-unavailable`. This path applies to every PR preview and any
+unprovisioned stable environment.
 
 ## Availability
 

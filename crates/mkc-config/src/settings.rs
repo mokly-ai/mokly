@@ -10,10 +10,14 @@ use thiserror::Error;
 use url::Url;
 
 use crate::billing::{BillingConfigProvider, BillingEnvironmentConfig, BillingSettings};
+use crate::branch_sandboxes::{
+    BranchSandboxConfigProvider, BranchSandboxEnvironmentConfig, BranchSandboxSettings,
+};
 use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
 use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
+use crate::e2b::{E2B_API_KEY, refuse_unused_api_key};
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
 use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_key};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
@@ -91,6 +95,8 @@ pub struct Settings {
     pub github: Option<GitHubSettings>,
     /// Optional fully configured isolated builds.
     pub builds: Option<BuildSettings>,
+    /// Optional fully configured sandboxes of agent branches.
+    pub branch_sandboxes: Option<BranchSandboxSettings>,
     /// Optional fully configured Stripe billing integration.
     pub billing: Option<BillingSettings>,
     /// Optional capability-gated preview sign-in identity.
@@ -197,10 +203,18 @@ impl ConfigProvider for EnvironmentConfig {
             environment: self.environment.clone(),
         }
         .load(capabilities.http_loopback)?;
+        let e2b_api_key = self.environment.get(E2B_API_KEY);
         let builds = BuildEnvironmentConfig {
             environment: self.environment.clone(),
         }
-        .load(github.is_some())?;
+        .load(github.is_some(), e2b_api_key.as_deref())?;
+        let branch_sandboxes = BranchSandboxEnvironmentConfig {
+            environment: self.environment.clone(),
+        }
+        .load(github.is_some(), e2b_api_key.as_deref())?;
+        if builds.is_none() && branch_sandboxes.is_none() {
+            refuse_unused_api_key(e2b_api_key.as_deref())?;
+        }
         Ok(Settings {
             trusted_proxies: self.proxies()?,
             database_url,
@@ -212,6 +226,7 @@ impl ConfigProvider for EnvironmentConfig {
             mail,
             github,
             builds,
+            branch_sandboxes,
             billing: BillingEnvironmentConfig {
                 environment: self.environment.clone(),
             }

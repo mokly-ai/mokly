@@ -7,12 +7,11 @@
 
 use utoipa::OpenApi;
 
+use crate::agent_sessions::event_views::AgentSessionEvent;
 use crate::agent_sessions::input::{
     CreateAgentBranch, CreateAgentBranchSession, EventQuery, SendAgentSessionMessage,
 };
-use crate::agent_sessions::views::{
-    AgentBranchCreated, AgentBranchView, AgentSessionEvent, AgentSessionView,
-};
+use crate::agent_sessions::views::{AgentBranchCreated, AgentBranchView, AgentSessionView};
 use crate::payload::Page;
 
 use super::parameters::{Csrf, Cursor, Limit, Origin};
@@ -47,9 +46,11 @@ pub(super) struct Doc;
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_MINUTES_SPENT,
+        reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
         reasons::PLAN_REQUIRED,
@@ -75,9 +76,11 @@ fn create_branch() {}
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_MINUTES_SPENT,
+        reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
         reasons::PLAN_REQUIRED,
@@ -213,9 +216,11 @@ fn events() {}
     ),
     extensions(("x-reasons" = json!([
         reasons::AGENT_MINUTES_SPENT,
+        reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
+        reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
         reasons::SESSION_EXPIRED,
