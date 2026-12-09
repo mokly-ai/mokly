@@ -32,5 +32,6 @@
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same seam. A callback that runs again after a retry must not keep state from the first run.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md` and `plans/follow-ups/build-supersession-deadlocks-with-log-append.md`: their options add deadlocks to the retried kinds in `retry.rs`. C must then record that kind too.
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: its option A relies on a conflict that reaches the store retry, which C makes hold for every returned error.
+  - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`, a weak link: the runner store also uses the `Backoff` of `retry.rs`, so option C here changes the retries of that item's writes.
 - **Recommendation:** C. It removes the dependency on the returned error for every store write, and it keeps the policy rollback rule.
 - **Action:** fix after merge, apply C, because it changes the shared transaction seam outside the branch that found it.

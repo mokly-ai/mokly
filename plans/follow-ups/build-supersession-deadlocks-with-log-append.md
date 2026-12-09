@@ -24,5 +24,6 @@
 - **Related:**
   - `plans/follow-ups/build-takeover-repeats-publish-exit-line.md`: its option B adds a log append to finalization, which must follow the same order.
   - [flaky-mkc-api-build-request-refusals.md](./flaky-mkc-api-build-request-refusals.md) and [superseding-build-request-can-answer-500.md](./superseding-build-request-can-answer-500.md): the same test also failed in CI. Those runs recorded the HTTP 500 and left the database error unknown.
+  - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: the same class, a 40P01 deadlock of writes outside one lock order that the store does not retry; its option D locks the parent record first, as option C here does. A deadlock retry in `crates/mkc-store-pg/src/retry.rs` would also reach the runner store, which uses that `Backoff`.
 - **Recommendation:** C. It matches the existing fix of upload completion and keeps the documented lock order.
 - **Action:** fix after merge, apply C, because the double update predates the takeover branch, and a separate branch fixes it for every branch.

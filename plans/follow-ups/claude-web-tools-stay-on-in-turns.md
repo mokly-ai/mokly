@@ -33,6 +33,7 @@
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option A here moves the agent-runner pin, and that item's option C moves the pins and the doc links together.
   - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: option A here moves the agent-runner pin, which then needs a matching `mokly` release and template release; option C edits the same template.
   - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: the same boundary. Its option E limits branch sandbox egress to an allow list, and the rule here that Claude has no web tools narrows what that list must allow.
+  - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: its option D adds `run_with_secrets` to the disallowed-tools list that option A here adds to the turn command.
 - **Recommendation:** A. It keeps the rule in the turn command, where Mokly already sets the agent's model and effort, and no file in the sandbox can undo it.
 - **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and a pin move.
 - **Done when:** Claude starts in every turn with no web tools, and the status line of `docs/protocol/cloud/agent-sessions.md` no longer names this item.
