@@ -50,6 +50,9 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
     const index = readCatalogueIndex(
       JSON.parse(await fs.readFile(path.join(output, "index.json"), "utf8")),
     );
+    // Story Other derives its controls from its own args, so its labels differ
+    // from those of the parent story First, and it holds its own controls.
+    const ownControls = new Set(["story/Other"]);
     for (const [name, expected] of [
       ["html", ["zulu", "alpha"]],
       ["html/other", ["zulu", "alpha"]],
@@ -75,7 +78,7 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       const owner = parent ? await builtDetail(root, parent, family) : detail;
       assert.equal(
         Object.hasOwn(detail, "controls"),
-        parent === undefined,
+        parent === undefined || ownControls.has(name),
         name,
       );
       assert.equal(
@@ -92,7 +95,7 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       assert.deepEqual(owner.controlOrder, expected, name);
       assert.deepEqual(
         controlEntries({
-          controls: owner.controls,
+          controls: detail.controls ?? owner.controls,
           controlOrder: owner.controlOrder,
         }).map(([key]) => key),
         expected,
