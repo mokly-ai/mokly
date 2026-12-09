@@ -64,6 +64,11 @@ with no JavaScript fallback.
   `"compiler": "vite"`. Replace `"vite": { "config": "{file}" }` with
   `"compiler": { "name": "vite", "config": "{file}" }`. Remove
   `"vite": false`.
+- Rename the configuration file, or a directory above it, when its path in
+  the repository has a backslash (`\`). On Linux and macOS, `publish` now
+  fails with `export-invalid` for such a path after it renders the catalogue.
+  Then give the new path to `--config` and to the configuration path of your
+  receiver project, such as a Mokly Cloud project.
 
 ## Stop committing generated output
 
@@ -261,18 +266,28 @@ a preview of this release through `postMessageAdapter`.
   Reload an open browser tab to get the viewer for the new probe.
 - Upgrade `@mokly/viewer` in each application that embeds it and opens
   catalogues on a separate origin. Do it before you publish catalogues that
-  this release builds.
+  this release builds. Do it also before the application embeds
+  `mokly serve --host-origin` of this release.
 - To inspect elements in a Mokly Cloud catalogue, publish a build with
   element maps. Publish a new commit if the old commit already has a
   publication. Existing publication links keep opening the previous build.
 - On another host, rebuild and publish the catalogue with a Mokly CLI that
   writes element maps and a version 6 probe.
+- Copy and serve the new element maps with the rest of the output. `build`
+  and `publish` write at most one map for each current screen and component
+  view, at `mokly-viewer/elements/{documentKey}.json`. Serve answers the same
+  paths. A host that serves only listed paths serves `mokly-viewer/elements/**`
+  too.
 - If the catalogue and the embedding application use different origins, send
   the CORS headers of `mokly-viewer/entries/**` on the element maps under
   `mokly-viewer/elements/**` too. Use `X-Content-Type-Options: nosniff` and
   `Content-Type: application/json`. Without these headers, the viewer shows
   no element details. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- Count the output files of a large catalogue before you publish it. Each
+  element map is one more file to upload. `publish` fails with
+  `upload-too-large` when the output holds more than 60,000 files, the
+  ownership marker included. A receiver can set a lower limit.
 - If you wrote a custom adapter that sends messages directly to the frame
   probe, use version 6 for the new previews. Join the parts of a list reply,
   such as `boundaries`. Each part except the last carries `more: true`, and a
