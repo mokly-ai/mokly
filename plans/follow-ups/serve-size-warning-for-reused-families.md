@@ -278,6 +278,13 @@
     `EncodedDetails::encode` at
     `crates/mokly-server/src/detail_encoding.rs:24-48`, whose warning
     callback C here moves out. Neither item waits for the other.
+  - [guides-cannot-link-protocol-rules.md](./guides-cannot-link-protocol-rules.md):
+    a weak link, the same pages. Its options B and E publish
+    `docs/protocol/mokly-catalogue-serialization.md` and
+    `docs/protocol/mokly-build-warnings.md` on the site. **Done when** here
+    narrows the status lines of these two pages. The costs of B and E there
+    count the follow-up items that these status lines link, this item
+    included. Neither item waits for the other.
 - **Recommendation:** C. It covers all three reuse places without knowing
   them, while A covers only the rebuild branch and B must replay at each
   place.
