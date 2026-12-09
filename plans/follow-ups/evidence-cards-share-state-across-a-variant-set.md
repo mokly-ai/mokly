@@ -41,8 +41,8 @@
     Shell Presentation section.
   - `docs/protocol/mokly-variant-navigation.md:36-40`, what a move between the
     entries of one variant set keeps.
-- **Reason:** No requirement says whether a reader's toggle holds on a move
-  inside a variant set, and each option sets one.
+- **Reason:** The open state of a card lives only in the browser, and no
+  stored file holds it, so a later fix costs the same as a fix now.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -213,5 +213,5 @@
 - **Recommendation:** A. The workspace keeps its other state on a move inside
   a variant set, so the reader's choice holding there matches the rest of the
   workspace.
-- **Action:** ask the user, because no requirement covers the behaviour, and
-  each option sets one.
+- **Action:** decide after merge, because no requirement covers the
+  behaviour, and each option adds one to a protocol page.

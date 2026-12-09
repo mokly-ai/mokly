@@ -11,9 +11,9 @@
   `docs/protocol/ci-verification.md:131-133`, and
   `docs/protocol/cloud/mokly-fixture-regeneration.md:92-95`, `:107-108`, and
   `:135-136`.
-- **Reason:** Each option changes the release procedure, a fixture
-  requirement, or the build of the fixture binary, and no option is clearly
-  best before a check shows that a placeholder build is possible.
+- **Reason:** The drift fails only release pull requests, and a manual
+  regeneration commit passes it, so the fix costs the same after a later
+  merge as now.
 
 - **Source:** Implementation.
 - **Category:** Process.
@@ -152,6 +152,6 @@
     Neither item waits for the other.
 - **Recommendation:** C. It meets the requirement in force and removes the
   manual step from every later release.
-- **Action:** ask the user, because no option is clearly best until a check
+- **Action:** decide after merge, because no option is clearly best until a check
   shows that the shim, the sidecar handshake, and the fixture consumers accept
   a binary built with the placeholder version.

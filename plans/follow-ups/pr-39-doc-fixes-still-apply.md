@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the audit of the closed [PR #39](https://github.com/mokly-ai/mokly-cloud/pull/39) on 2026-10-26, checked again against `main` at `860b163f`. Updated on 2026-10-30, when the plans migration deleted the plan that fixes 8 and 11 edited.
 - **Location:** `docs/development/cloud.md:46-53`, `docs/protocol/cloud/web-app.md:146`, the landmark rule of `docs/protocol/cloud/product-navigation.md` and "Interactive Local Procedure" in `docs/ops/publish-smoke.md`. The list below gives the other places.
-- **Reason:** The user's answer of 2026-10-26 re-landed only the code fixes of PR #39, so no recorded decision covers its doc-only fixes on today's `main`.
+- **Reason:** Each fix is a prose edit of a doc defect that the reviews of October 2026 found, so it costs the same after a later merge as now.
 - **Checked:** 2026-11-01, on the branch `calummoore/mokly-cli-upgrade` at commit `62e623ca`, with its uncommitted Mokly 0.18.0 docs. The decision is still open. Most listed passages remain, some at new lines. PR #81 fixed the Step 6 link of fix 6, and fixes 8 and 11 were done on 2026-10-30. The 0.18.0 docs applied the merge-base edit of fix 3 and two of the four edits of fix 9. The anchor edit of fix 3 and the second edit of fix 4 no longer apply.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The cloud root README is now `docs/development/cloud.md`. Its package-boundary paragraph, now at lines 46-53, names the workspace packages, the documented exports and the documented file artifacts, and it still omits the shipped guides and protocol documents that `apps/site` publishes. The cloud `AGENTS.md` is gone, and the merged `AGENTS.md` holds none of the narrow wording of option B. The other passages were not checked again.
 - **Category:** Docs or spec.
@@ -40,7 +40,7 @@
   - `plans/follow-ups/stale-detail-fixture-id.md`, same paragraph. Its options C and D change the authored-inputs rule of `docs/protocol/cloud/mokly-fixture-regeneration.md:132-149`, which fix 4 edits. The change that lands second keeps the list of authored inputs right. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`, same text. It records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** A. Each fix is a small doc edit that the user approved. The recommendation was B until the merged `AGENTS.md` dropped the wording that B aligned.
-- **Action:** ask the user, because A changes requirements in protocol docs, such as `docs/protocol/cloud/web-app.md:146`, and no recorded decision covers that change now: the user's answer of 2026-10-26 re-landed only the code fixes of PR #39.
+- **Action:** decide after merge, because A changes requirements in protocol docs, such as `docs/protocol/cloud/web-app.md:146`, and no recorded decision covers that change now: the user's answer of 2026-10-26 re-landed only the code fixes of PR #39.
 
 The fixes, most misleading first. Each line gives the current place and the smallest fix:
 

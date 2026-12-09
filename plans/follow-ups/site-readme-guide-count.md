@@ -28,5 +28,7 @@
   - `plans/follow-ups/docs-copy-ci-shard-totals.md`: docs copy the CI shard totals by hand, and one copy stayed wrong through two changes.
 - **Related:**
   - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same file. That item splits `apps/site/README.md` and moves the section Content Boundaries, which holds the sentence here. The branch that lands second edits the sentence at its new place. Neither item waits for the other.
+  - [xtask-readme-browser-sidecar-count.md](./xtask-readme-browser-sidecar-count.md): the same class. `xtask/README.md` copies the sidecar count of the test helper by hand, and the copy went wrong. Neither item waits for the other.
+  - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): the same class. The docs copy the CI shard totals of `scripts/verification/ci-shards.json` by hand, and one copy went wrong. Neither item waits for the other.
 - **Recommendation:** B. It fixes the count at Small effort and removes the copy that drifted.
 - **Action:** fix after merge, apply B, because the sentence is older than the branch that found it, and that branch did not change the site.

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the closed [PR #68](https://github.com/mokly-ai/mokly-cloud/pull/68), which re-landed findings P1 and P2 of the closed PR #39. On 2026-10-31 it took in the allow-list record from the review of PR #68, finding 1. On 2026-11-01 the Mokly 0.18.0 upgrade applied its decided Git isolation, dropped its 0.14.0 parts, and found that the moved second build conflicts with the exact comparison.
 - **Location:** `apps/mockups/scripts/check-determinism.mjs:11-24`, `apps/mockups/scripts/determinism.mjs:99-136` and `docs/protocol/cloud/mockup-verification.md`, section "Build Determinism".
-- **Reason:** Mokly 0.18.0 makes the decided moved second build conflict with the protocol's exact comparison of every file, so the user must choose how the check catches output that depends on the checkout path.
+- **Reason:** The check runs today with a second build in the same checkout, and the recommended option C changes only the test of the cloud mockups, so it costs the same after a later merge as now.
 - **Category:** Test.
 
 - **Terms:**
@@ -44,7 +44,7 @@
   - `plans/follow-ups/serve-head-reads-base-renders.md`, a weak link: the same condition, a build in another folder. There, a base render in Serve keeps the document key of the head view, and its output can depend on its folder. Here, a moved checkout moves every document key. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that applies the 2026-10-12 decision and keeps the rule that the check normalizes nothing, for one more build per test run. D best protects the codebase.
-- **Action:** ask the user, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
+- **Action:** decide after merge, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
 
 Decided on 2026-10-12, applied on 2026-11-01:
 

@@ -7,9 +7,9 @@
 - **Location:** `skills/plans/references/follow-up-items.md:160-174`, section
   "Keeping an item current", in the `Firna-AI/skills` repository at commit
   `435da4b` of 2026-12-08.
-- **Reason:** The fix is a new rule in the shared `plans` skill, which changes
-  the instructions of every repository that uses the skills, so the user
-  decides.
+- **Reason:** The fix is a new rule in the shared `plans` skill, which lives
+  in another repository, so no merge of this repository waits for the
+  answer.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -112,5 +112,5 @@
     pull request to the skills repository can carry both. Neither item waits
     for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
-- **Action:** ask the user, because B changes the shared skills of every
-  repository that uses them.
+- **Action:** decide after merge, because B changes a rule of the shared
+  skills that the user merged, and no answer of the user covers it.

@@ -15,8 +15,8 @@
   - The items of the 2026-12-09 section, at these lines and in their **Related** slots:
     - `changes-detail-revision-copies.md:138`, `:149`, `:170`, `:194`, `:196`, `:230`, `:232`, `:250`, `:261`, `:300`, `:347`, `:353-356`, `:371`, `:380`, `:402` and `:485`.
     - `config-keys-hash-written-values.md`, the **Related** slot only.
-    - `doc-splits-have-no-removal-audit.md:15`, `:26`, `:29`, `:35-36`, `:38` and `:49`.
-    - `docs-merge-removals-await-approval.md:24-25`, `:29` and `:31`.
+    - `doc-splits-have-no-removal-audit.md:15`, `:26`, `:29`, `:35-36` and `:38`.
+    - `docs-merge-removals-await-approval.md:24-25` and `:29`.
     - `evidence-cards-share-state-across-a-variant-set.md:27-29`, `:88-91` and `:98`, and its **Location**.
     - `fixture-authored-inputs-untested.md:31-35`, `fixture-inputs-change-during-regeneration.md:33` and `fixture-outputs-written-one-by-one.md:29`.
     - `index-readers-accept-misplaced-story.md:52`, `:62`, `:88-93`, `:104-107` and `:121-137`.
@@ -168,13 +168,11 @@
     - `config-keys-hash-written-values.md`:
       - The item has no link to `release-changes-contract-fixture-bytes.md`, which cites the same file, `crates/mokly-graph/src/config_key.rs`, where the build graph hashes the package version into the configuration key. Fix: add a weak link in each item: the same file.
     - `doc-splits-have-no-removal-audit.md`:
-      - The **Action**, at line 49, cites "condition 6" by its number. Fix: say in plain words which condition of the decision test holds. Keep the outcome.
       - Option A, at line 26, gives no cost or risk. Fix: give A its cost or risk.
       - Option C, at line 29, names `futex-ai/skills`, but `AGENTS.md:35-36` names `Firna-AI/skills`. Fix: name `Firna-AI/skills`.
       - Lines 15, 35 and 36 say what each review finding is, but they still name it by the label "D2" or "F10", and line 38 says "Its D2 fixes". Fix: drop the labels, and keep the words that say what each finding is.
       - The item has no links to `mockups-readme-passes-300-lines.md`, `site-readme-passes-300-lines.md` and `operator-docs-pass-300-lines.md`, which make the same kind of document move as the linked `model-readme-passes-300-lines.md`. Fix: add weak links in each item: the same kind of change.
     - `docs-merge-removals-await-approval.md`:
-      - The **Action**, at line 31, cites "condition 3" by its number. Fix: say in plain words which condition of the decision test holds. Keep the outcome.
       - Options A and B, at lines 24 and 25, give no cost or risk. Fix: give each its cost or risk.
       - The **Related** slot, at line 29, does not link `docs-added-after-audit-keep-code-names.md`, which covers the same PR #51 alignment. Both items rest on the user's approval of 2026-10-20 to drop history and evidence from the audited docs. The open question of that item is another one: a decision of 2026-10-21 from a deleted plan. Fix: add a weak link in each item: the same alignment.
     - `evidence-cards-share-state-across-a-variant-set.md`:

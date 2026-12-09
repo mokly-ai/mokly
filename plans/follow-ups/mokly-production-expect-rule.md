@@ -15,9 +15,9 @@
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
   repository, which forbids `expect` in production code.
-- **Reason:** The rule that applies is the shared `rust` skill, which the user
-  said on 2026-11-03 that the user changes, and a new lint is the user's
-  choice.
+- **Reason:** Each listed `expect` guards a state that its encoded types
+  cannot reach, so no user meets a panic while the choice of the rule
+  waits.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -163,5 +163,5 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
-- **Action:** ask the user, because the user said on 2026-11-03 that the user
+- **Action:** decide after merge, because the user said on 2026-11-03 that the user
   changes the shared `rust` skill, and a new lint is the user's choice.

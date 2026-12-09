@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-03, from review finding 6 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`: the blocked wider fix B of its check.
 - **Location:** `xtask/tests/cli/fixture_tests.rs:189-241` (the test `exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it`), `xtask/tests/cli/fixture_support.rs:39-67` (`prepare()`, which builds each private fixture directory), `xtask/scripts/mokly-fixtures.mjs:153-161` (the `authored` set), and `docs/protocol/cloud/mokly-fixture-regeneration.md:46-48` and `:145-148` (the requirement).
-- **Reason:** The wider fix is a test for a class, which the outcome rules reserve for the user.
+- **Reason:** The missing check is only a test of `xtask`, so it costs the same after a later merge as now.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -34,4 +34,4 @@
   - `plans/follow-ups/stale-detail-fixture-id.md`: the same `authored` set. Its options C and D build the corpus base from the example index, so the generator writes the corpus base or the base leaves the corpus. Then B here must check the cases that stay authored, not the written corpus. The change that lands second keeps the two in step. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. One helper and no extra generation run cover every file that the private fixture directory holds.
-- **Action:** ask the user, because B is a test for a class, which the outcome rules reserve for the user.
+- **Action:** decide after merge, because B is a test for a class, which the outcome rules reserve for the user.

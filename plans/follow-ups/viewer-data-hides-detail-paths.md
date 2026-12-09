@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
 - **Location:** `packages/viewer/src/data.ts:19-22`, `packages/viewer/src/catalogue/delivery_paths.ts:30-44`, and the copy in `packages/app/src/viewer/catalogue-source.web.ts:36-68`.
-- **Reason:** The fix adds public exports to `@mokly/viewer/data`, which the user decides.
+- **Reason:** Option B only adds exports to `@mokly/viewer/data` and removes none, so it costs the same after a later merge as now.
 
 - **Source:** Design.
 - **Category:** Code structure.
@@ -36,4 +36,4 @@
   - `plans/follow-ups/node-tests-pass-detail-families.md`: the same builders. Its Node test helpers import `familyDetailPath` and `entryDetailRequest` from `packages/viewer/src`. With B here, they can import `familyDetailPath` from `@mokly/viewer/data`. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md` records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. The host then uses the rules that the viewer uses.
-- **Action:** ask the user, because B adds exports to the public API of `@mokly/viewer`, which no requirement covers.
+- **Action:** decide after merge, because B adds exports to the public API of `@mokly/viewer`, which no requirement covers.

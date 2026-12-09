@@ -22,9 +22,9 @@
   - `crates/mokly-model/src/_tests_/reader_union_tests.rs:9`, the reader test
     `index_modes_reject_fields_from_other_record_variants`, and
     `crates/mokly-model/src/read_contract.rs:7`, `ContractViolation`.
-- **Reason:** Every option adds a rejection to the index 11 readers, the
-  readers of the catalogue index format with `schemaVersion` 11, which the
-  always-on rules allow only with the user's approval.
+- **Reason:** Only an index that no Mokly producer writes holds a misplaced
+  `story`, so a rejection that a later branch adds to the readers costs the
+  same as one added now.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -139,5 +139,5 @@
 - **Recommendation:** A. It closes both paths with the reader rules that
   exist, at Small effort. B best protects the format over time, because the
   type then cannot hold the field.
-- **Action:** ask the user, because each option adds a rejection to the
-  index 11 readers, which needs the user's approval.
+- **Action:** decide after merge, because option A adds a rejection to the
+  index 11 readers, and a new rejection needs the user's approval.

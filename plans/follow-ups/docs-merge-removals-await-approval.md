@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from finding 1 of review 3 in the Milestone 13 review TODO of the deleted `plans/documentation-skill-alignment.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** The docs that the list below names. The protocol docs are under `docs/protocol/cloud/`.
-- **Reason:** A removal of functionality on `origin/main` needs the user's explicit approval, and PR #51 merged on 2026-10-21 while the approval was open.
+- **Reason:** The removals merged with PR #51 on 2026-10-21, and the recommended approval changes no file, so no merge waits for it.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. The description of PR #51 still shows finding 1 of review 3 as waiting for the user. No current requirement loss is shown.
 - **Category:** Process.
 
@@ -28,7 +28,7 @@
 - **Previous examples:** Decision 1 itself approved the same classes of removal for the audited passages.
 - **Related:** `plans/follow-ups/doc-splits-have-no-removal-audit.md`, same class. [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md), same class: it names this item as an earlier case, and its recommended merge audit report would list the lines of `main` that a merge removes, such as the edits here. Neither item waits for the other. [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** A. The dropped edits are history, evidence and case lists, the classes that decision 1 removed.
-- **Action:** ask the user, because condition 3 holds: the option concerns the removal of content from `origin/main`.
+- **Action:** decide after merge, because A approves the removal of content that `main` held, and only the user can approve the removal of functionality on `origin/main`.
 
 The review graded the finding Medium severity and Small effort, and it recommended A. The group reports of the merge listed every dropped line. They lived under `.context/` and are not in the repository.
 
