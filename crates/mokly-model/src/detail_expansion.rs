@@ -11,9 +11,10 @@ use crate::usage::CatalogueUsage;
 
 /// Copy a read file into one `EntryDetail` for each entry, in file order.
 ///
-/// It copies the head into every entry that owns it and each record into every view that
-/// names it, so memory grows with the references of the file. Product code never calls it;
-/// it reads the records of a view through `ViewRead::usage`.
+/// It copies the head into every entry that owns it, a component variant's own controls into
+/// its entry, and each record into every view that names it, so memory grows with the
+/// references of the file. Product code never calls it; it reads the records of a view
+/// through `ViewRead::usage`.
 pub fn expand(file: &DetailFileRead) -> Vec<EntryDetail> {
     file.entries().map(|entry| detail(file, &entry)).collect()
 }
@@ -35,7 +36,7 @@ fn detail(file: &DetailFileRead, entry: &EntryRead<'_>) -> EntryDetail {
         views: entry.views().map(|view| self::view(&view)).collect(),
         props: entry.props().cloned(),
         prop_schema: entry.prop_schema().cloned(),
-        controls: entry.controls().cloned(),
+        controls: entry.controls().or(entry.own_controls()).cloned(),
         control_order: entry.control_order().map(<[_]>::to_vec),
         document_key: entry.document_key().map(str::to_owned),
         document_keys: entry.document_keys().map(<[_]>::to_vec),

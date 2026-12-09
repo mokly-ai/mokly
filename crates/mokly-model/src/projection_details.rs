@@ -3,24 +3,40 @@
 use std::collections::BTreeMap;
 
 use crate::catalogue::{CatalogueModel, EntryContent, ModelEntry};
+use crate::controls::ComponentControl;
 use crate::projection::{ViewKey, key_index, related_docs};
 use crate::public_detail::{DetailEntry, DetailMetadata, DetailView, DocumentKey, EntryDetail};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::CatalogueUsage;
 use crate::{versions, wire_props};
 
-/// Project every current detail before render usage arrives.
+/// Project every current detail before render usage arrives. A component variant keeps its own
+/// controls only when they differ from its parent's.
 pub fn pending_details(
     model: &CatalogueModel,
     index: &CatalogueReadModel,
     keys: &[ViewKey],
 ) -> BTreeMap<String, EntryDetail> {
     let by_path = key_index(keys);
+    let component_controls: BTreeMap<_, _> = model
+        .entries
+        .iter()
+        .filter_map(|entry| match &entry.content {
+            EntryContent::Component { visual, .. } if entry.metadata.variant_of.is_none() => {
+                Some((entry.metadata.path.as_str(), &visual.controls))
+            }
+            _ => None,
+        })
+        .collect();
     model
         .entries
         .iter()
         .map(|entry| {
             let metadata = &entry.metadata;
+            let parent_controls = metadata
+                .variant_of
+                .as_deref()
+                .and_then(|parent| component_controls.get(parent).copied());
             (
                 metadata.path.clone(),
                 detail(
@@ -31,6 +47,7 @@ pub fn pending_details(
                         .map_or(&[], Vec::as_slice),
                     None,
                     related_docs(model, &metadata.related_docs, str::to_owned),
+                    parent_controls,
                 ),
             )
         })
@@ -45,15 +62,17 @@ pub fn historical_detail(
     snapshot_id: &str,
     related_docs: Vec<String>,
 ) -> EntryDetail {
-    detail(entry, index, keys, Some(snapshot_id), related_docs)
+    detail(entry, index, keys, Some(snapshot_id), related_docs, None)
 }
 
+/// Project one entry. `parent_controls` are the controls of a component variant's parent.
 fn detail(
     entry: &ModelEntry,
     index: &CatalogueReadModel,
     keys: &[&ViewKey],
     snapshot_id: Option<&str>,
     related_docs: Vec<String>,
+    parent_controls: Option<&BTreeMap<String, ComponentControl>>,
 ) -> EntryDetail {
     let mut views: Vec<_> = keys
         .iter()
@@ -109,6 +128,8 @@ fn detail(
                 detail.prop_schema = Some(visual.prop_schema.clone());
                 detail.controls = Some(visual.controls.clone());
                 detail.control_order = Some(visual.control_order.clone());
+            } else if parent_controls.is_some_and(|controls| *controls != visual.controls) {
+                detail.controls = Some(visual.controls.clone());
             }
         }
         EntryContent::Page => {
@@ -129,3 +150,7 @@ fn detail(
     }
     detail
 }
+
+#[cfg(test)]
+#[path = "_tests_/projection_details_tests.rs"]
+mod projection_details_tests;

@@ -208,4 +208,20 @@ fn a_variant_edit_starts_from_its_own_props_and_obeys_its_family_controls() {
             "{value}"
         );
     }
+    let variant = Arc::make_mut(details.get_mut("components/action/default").unwrap());
+    variant.controls =
+        Some(serde_json::from_value(json!({"label": {"kind": "text", "maxLength": 5}})).unwrap());
+    for (value, expected) in [
+        ("abcd", Ok(json!({"label": "abcd"}))),
+        ("abcdef", Err(Rejection::InvalidInput)),
+    ] {
+        edit.overrides =
+            serde_json::from_value(json!({"label": {"kind": "set", "value": value}})).unwrap();
+        assert_eq!(
+            validate(&edit, &index, &details)
+                .map(|render| serde_json::to_value(render.props).unwrap()),
+            expected,
+            "the variant's own controls: {value}"
+        );
+    }
 }

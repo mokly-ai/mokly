@@ -36,6 +36,7 @@ pub mod family_validation;
 pub mod inference;
 pub mod limits;
 pub mod material;
+pub mod member_controls;
 pub mod namespace;
 pub mod nullable;
 mod numeric;

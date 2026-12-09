@@ -88,6 +88,28 @@ fn control_order_names_every_editable_prop_once() {
 }
 
 #[test]
+fn an_in_memory_variant_holds_own_controls_that_name_its_familys_control_order() {
+    let details = current_details();
+    let index = readers::index(include_str!(
+        "../../../../docs/protocol/fixtures/catalogue.json"
+    ))
+    .unwrap();
+    let outcomes = [
+        json!({"label":{"kind":"text","label":"Default label","maxLength":8}}),
+        json!({"other":{"kind":"text"}}),
+    ]
+    .map(|controls| {
+        let mut variant = details["components/action/default"].clone();
+        variant.controls = Some(serde_json::from_value(controls).unwrap());
+        validate(&variant, &index, &details).map_err(|error| match error {
+            ReadError::Contract { message, .. } => message,
+            other => panic!("expected a contract violation: {other}"),
+        })
+    });
+    assert_eq!(outcomes, [Ok(()), Err(ContractViolation::ControlOrder)]);
+}
+
+#[test]
 fn identity_deployment_revision_kind_and_view_order_are_fenced() {
     let details = current_details();
     let mut index = readers::index(include_str!(

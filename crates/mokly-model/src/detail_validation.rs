@@ -1,13 +1,12 @@
 //! Structural detail rules and canonical decoding of recorded input props.
 
-use std::collections::BTreeSet;
-
 use crate::axes::EntryKind;
 use crate::data::Props;
 use crate::detail_fields::{HeadFields, MemberFields};
 use crate::detail_member::validate_member;
 use crate::diagnostic::{AuthoringKind, Context};
 use crate::material;
+use crate::member_controls::match_order;
 use crate::prop_schema::PropSchema;
 use crate::public_detail::EntryDetail;
 use crate::public_validation::hash;
@@ -65,6 +64,8 @@ pub(crate) fn validate_head(head: &HeadFields<'_>) -> Result<Option<PropValidato
     schema(head, visual, removed)
 }
 
+/// Check the schema, the controls and the control order of a head. An in-memory current
+/// component variant holds no schema and no order, and can hold its own controls.
 fn schema(
     head: &HeadFields<'_>,
     visual: bool,
@@ -72,17 +73,16 @@ fn schema(
 ) -> Result<Option<PropValidator>, ReadError> {
     let has_schema = head.prop_schema.is_some();
     let needs_schema = head.kind == EntryKind::Screen || (visual && removed);
+    let variant_controls = head.kind == EntryKind::Component && !removed && !has_schema;
     if (needs_schema && !has_schema)
         || (!visual && has_schema)
         || has_schema != head.control_order.is_some()
-        || has_schema != head.controls.is_some()
+        || (has_schema != head.controls.is_some() && !variant_controls)
     {
         return Err(invalid(ContractViolation::ControlOrder));
     }
     if let (Some(controls), Some(order)) = (head.controls, head.control_order)
-        && (order.len() != controls.len()
-            || order.iter().collect::<BTreeSet<_>>().len() != order.len()
-            || order.iter().any(|key| !controls.contains_key(key)))
+        && !match_order(controls, order)
     {
         return Err(invalid(ContractViolation::ControlOrder));
     }

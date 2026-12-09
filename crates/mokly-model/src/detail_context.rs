@@ -8,6 +8,7 @@ use crate::detail_index::{self, Record};
 use crate::detail_read::DetailFileRead;
 use crate::detail_validation;
 use crate::family_validation::FamilyValidation;
+use crate::member_controls::MemberControls;
 use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{
@@ -31,18 +32,38 @@ pub fn read(
     Ok(family)
 }
 
-/// Validate the current fence, kind, view order, evidence readiness, and usage.
+/// Validate the current fence, kind, view order, evidence readiness, own controls, and usage.
 pub fn validate(
     detail: &EntryDetail,
     index: &CatalogueReadModel,
     details: &BTreeMap<String, EntryDetail>,
 ) -> Result<(), ReadError> {
     detail_validation::validate(detail)?;
+    validate_own_controls(detail, index, details)?;
     validate_with(
         detail,
         index,
         &mut UsageSchemas::new(&index.components, details),
     )
+}
+
+/// Check the own controls of an in-memory component variant, which holds no control order,
+/// against the control order of its parent, as the readers check them in a family file.
+fn validate_own_controls(
+    detail: &EntryDetail,
+    index: &CatalogueReadModel,
+    details: &BTreeMap<String, EntryDetail>,
+) -> Result<(), ReadError> {
+    if detail.prop_schema.is_some() || detail.controls.is_none() {
+        return Ok(());
+    }
+    let parent = detail_index::find(index, detail.entry.kind, &detail.entry.path)
+        .and_then(|record| record.variant_of)
+        .and_then(|path| details.get(path));
+    match MemberControls::of_detail(detail, parent) {
+        Some(member) if member.match_order() => Ok(()),
+        _ => Err(invalid(ContractViolation::ControlOrder)),
+    }
 }
 
 /// Validate a decoded detail against its index and publication-local schemas.
