@@ -47,10 +47,10 @@ pub enum ContractViolation {
     /// Invalid view order or document key.
     #[error("invalid view order or document key")]
     Views,
-    /// Component own comparison eligibility differs from its ready kind.
+    /// A ready component flag disagrees with its views or allows an ineligible kind.
     #[error("invalid component comparison eligibility")]
     ComponentComparisonEligibility,
-    /// View comparison eligibility differs from its ready kind and entry type.
+    /// A ready view flag disagrees with its kind, entry type, or viewport.
     #[error("invalid comparison eligibility")]
     ComparisonEligibility,
     /// Invalid public prop schema.

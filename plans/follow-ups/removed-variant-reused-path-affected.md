@@ -8,7 +8,7 @@
   - `crates/mokly-compare/src/projection_context.rs:41-57`: the metadata map,
     which merges both sides, the classification map and the removed set of
     `Context::new`, each keyed by path alone.
-  - `crates/mokly-compare/src/projection_context.rs:78` and `:103`:
+  - `crates/mokly-compare/src/projection_context.rs:78` and `:97`:
     `comparison_kind` and `can_compare`, which take the side of an entry from
     the removed set.
   - `crates/mokly-compare/src/projection_workspace.rs:63-90`: the
@@ -59,7 +59,7 @@
       `crates/mokly-compare/src/comparison_types.rs:51`. For a shared path,
       the map keeps the classification that `result.entries` lists last.
     - The set of removed paths. `comparison_kind` and `can_compare` treat an
-      entry as removed when this set holds its path, at lines 78 and 103.
+      entry as removed when this set holds its path, at lines 78 and 97.
   - `WorkspaceProjection::workspace` reads these maps by path, at
     `crates/mokly-compare/src/projection_workspace.rs:63-90`. The
     classification sets `comparisonEligible` and the input changes. The
@@ -197,13 +197,13 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     options B and C keep before snapshots by the row flag
     `workspace.comparisonEligible`. `eligible` sets that flag from
-    `can_compare` and `comparison_kind`, the functions that this item
+    `can_compare`, a function that this item
     changes. Neither item waits for the other.
-  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
-    the same code. Its options C and D change how `eligible` sets the record
-    and detail flags, and `eligible` reads `can_compare` and
-    `comparison_kind`, which this item changes. Neither item waits for the
-    other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    the same code. `eligible` and `view_can_compare` read `can_compare`, which
+    this item changes. Its option D makes the affected part read the shown
+    views of each consumer in the consumer set that this item keys by path.
+    The branch that lands second keeps the fix of the first. Neither item waits for the other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
     the same function, a weak link. Its option B moves the titles and the
     variant path of `crates/mokly-compare/src/projection_inputs.rs:70-76`

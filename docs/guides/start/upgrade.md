@@ -420,6 +420,21 @@ one.
   no entry is removed, `mokly build` and `mokly publish` write no file into the
   comparison generation. The index still names the generation in
   `comparisonUrl`.
+- In the index, a ready `comparison` has `eligible: true` only when a reader
+  can select the comparison. A view is eligible when its `kind` is `changed`,
+  or `removed` for a component, and the viewer shows the view. The viewer
+  shows every view of a screen, but only the Desktop views of a component, so
+  the Mobile view of a component is never eligible. A ready component record
+  is eligible exactly when one of its views is eligible. Its `kind` still gives
+  the change of the whole component. A record can read `kind: "changed"` with
+  `eligible: false`, for example when only its Mobile view changed, or when it
+  gained a Dark view and its Light views did not change. Such a component does
+  not make its own row compare, so it alone writes no file into the comparison
+  generation. In an entry detail, `workspace.comparisonEligible` is true when
+  a view that the entry shows is eligible, or when changed components affect
+  the entry. The index readers of this release reject an index whose flags
+  break this rule. If your code reads `eligible` to learn whether an entry
+  changed, read `kind` instead.
 - If the catalogue and the embedding application use different origins, serve
   the catalogue from its own origin. Send these headers on every response of
   that origin, GET, HEAD, and error responses included: the correct

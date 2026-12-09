@@ -1,0 +1,91 @@
+# The rule of shown views has two copies
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703, as the question which published facts decide that a reader can select a comparison. The option letters are the letters that the user saw. Rewritten on 2026-12-09 on the branch `calummoore/smaller-json-milestone-14-comparison-e5pq`, which built option C after the user chose C with D as the follow-up. The item now holds only D. Its earlier file name was `generation-rule-keeps-unread-files.md`.
+- **Location:**
+  - `crates/mokly-model/src/public_comparison.rs:11-26` (`ChangeKind::view_comparison_eligible`) and `:28-38` (`CatalogueComponentFields::has_eligible_comparison_view`): the Rust copy of the shown-view rule, and the record rule.
+  - `packages/viewer/src/shell/canvas_frames.ts:124-149` (`screenFrames`) and `:157-182` (`variantSetFrames`), `packages/viewer/src/shell/canvas_removed_frames.ts:79-125` (`removedScreenFrames`), `packages/viewer/src/shell/comparison_rows.ts:66-88` (`removedComparisonPlans`, with its Desktop filters at `:74` and `:86`), `packages/viewer/src/shell/frames_filter.ts:146-166` (`workspaceShownAxes`), and `packages/viewer/src/shell/comparison_eligible_frames.ts:73-88` (`shownViews`): the viewer copy.
+  - `crates/mokly-compare/src/projection_affected.rs:35-37` (the consumer set) and `:91-96` (the flag of each affected usage row), `crates/mokly-compare/src/projection_context.rs:101-123` (`view_can_compare`), and `crates/mokly-compare/src/projection_workspace.rs:94-95` and `:96-106` (the detail flag and the `usedBy` row flags): the affected part of the projection.
+  - `packages/model/` and `packages/model/README.md:47-53`: the home of the TypeScript side of the shared rule, and its generated modules.
+  - `docs/protocol/mokly-changes-controls.md:3` (the status line that links this item), `:32-54` (the flag rule) and `:96-98` (the Affected link rule), and `docs/protocol/mokly-entry-details.md:121-127` (the detail flag): the protocol.
+- **Reason:** On 2026-12-09 the user chose C for the branch and D as follow-up work, and D reaches the viewer and `@mokly/model`, which C does not change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Comparison folder:** the comparison generation under `mokly-viewer/diffs/generations/{generation}/` that a pull-request build writes, with the before copies of compared views and the files of removed entries.
+  - **`comparison.eligible`:** an index flag on each view and on each component record. Its definition at `crates/mokly-model/src/public_metadata.rs:82` says "Whether a comparison can be selected".
+  - **Detail flag:** `workspace.comparisonEligible` of an entry detail, under `docs/protocol/mokly-entry-details.md:121-127`.
+  - **Variant set:** the rows of a component on the canvas: one row for its own example, and one row for each saved variant. Each row shows only its Desktop frames, under `docs/protocol/mokly-shell-canvas-stage.md:57-61` and `docs/protocol/mokly-component-explorer.md:29`.
+  - **Affected link:** the link of an `affected` usage row on a changed component's page. `usageHref`, at `packages/viewer/src/shell/workspace_usage.tsx:27-39`, adds `comparison=side` to it only when the row's `comparisonEligible` is true.
+  - **Shown-view rule:** the list of the views that each kind of frame shows: every view of a screen, and only the Desktop views of a component.
+- **Background:**
+  - On 2026-11-28 the user chose that a pull-request build writes snapshots only for the documents that a reader can open. On 2026-12-03 the user chose that a build writes no comparison folder file when no row compares and no entry is removed.
+  - `Output::append` builds that case, at `crates/mokly-static/src/comparison_output.rs:34-40`. `has_comparable_row`, at `:83-104`, keeps the folder when a current detail flag is true. It also keeps it when a component record or a view has a ready `comparison` with `eligible: true`. D does not change this folder rule.
+  - On 2026-12-09 the user chose that each published flag is true only when a reader can select that comparison. The branch `calummoore/smaller-json-milestone-14-comparison-e5pq` built that rule:
+    - `ChangeKind::view_comparison_eligible(entry_kind, viewport)`, at `crates/mokly-model/src/public_comparison.rs:11-26`, is the one Rust rule of a view's flag. It is true for a Changed view of a screen, in either viewport. It is true for a Changed or Removed Desktop view of a component. It is false otherwise, so a component's Mobile view is never eligible.
+    - `CatalogueComponentFields::has_eligible_comparison_view`, at `:28-38`, is the record rule. A ready component record is eligible exactly when one of its views has a ready comparison with `eligible: true`.
+    - The index readers apply both rules in `validate`, `component` and `views`, at `:40-78`. So the index readers of Mokly reject a component's eligible Mobile view. They also reject a record flag that disagrees with its views, and an eligible record whose kind is not Changed or Removed.
+    - The projection sets each view flag with the Rust rule in `visual`, at `crates/mokly-compare/src/projection_index.rs:91-104`. It sets the record flag from its views at `:56`.
+    - `Context::eligible`, at `crates/mokly-compare/src/projection_context.rs:87-94`, applies the Rust rule to the documents of a classification. It counts a Removed document only for a removed record. It feeds the detail flag at `crates/mokly-compare/src/projection_workspace.rs:94-95`, and the `usedBy` row flags at `:96-106`.
+    - The tests: `crates/mokly-static/src/_tests_/comparison/no_files_component_tests.rs` checks that a change only in a component's Mobile view writes no comparison folder file. It checks the same for a new Dark view of a component that no screen uses. `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs` tests the reader rules. `crates/mokly-compare/src/_tests_/projection/eligibility_tests.rs` and `index_tests.rs` test the projection.
+  - The protocol states the rule:
+    - The flag rule is the paragraph after the kind rule in "Screen controls" of `docs/protocol/mokly-changes-controls.md:32-54`.
+    - Its detail flag sentence already states the behaviour that D builds. The detail flag is true when one of the views that the entry's frames show is eligible, or when a changed component affects one of those views.
+    - The status line at `docs/protocol/mokly-changes-controls.md:3` links this item. It says that, when a changed component affects only a component's Mobile view, the detail stays comparison-eligible and the Affected link to that view still carries comparison intent.
+    - `docs/protocol/mokly-entry-details.md:121-127` calls `comparisonEligible` the comparison flag of the entry, which the flag rule sets, and links the flag rule.
+    - The decision "a row compares by either kind of flag", in "Before Side Of A Build" of `docs/protocol/mokly-comparison-serving.md:83-91`, says that both kinds of flag follow the views that the frames show under the flag rule. It rejects a row rule from a second copy of the viewer's rule of shown views. Its reason is that a drift between the copies drops the before files of a compared row and breaks its before pane.
+  - The viewer holds its own copy of the shown-view rule, in TypeScript:
+    - `screenFrames`, at `packages/viewer/src/shell/canvas_frames.ts:124-149`, makes a frame for every view of a screen.
+    - `variantSetFrames`, at `:157-182`, makes only the Desktop frame of each row of a variant set.
+    - `removedScreenFrames`, at `packages/viewer/src/shell/canvas_removed_frames.ts:79-125`, makes a frame for every historical view of a removed screen, as the comment of the file at `:1-13` says. It is the screen half of the rule.
+    - `removedComparisonPlans`, at `packages/viewer/src/shell/comparison_rows.ts:66-88`, makes the frames of a removed component or variant. It keeps only the Desktop views, at `:74` and `:86`.
+    - `workspaceShownAxes`, at `packages/viewer/src/shell/frames_filter.ts:146-166`, returns `viewport: "desktop"` for every component route, a removed one included.
+    - `shownViews`, at `packages/viewer/src/shell/comparison_eligible_frames.ts:73-88`, takes the view of each shown frame, or the Light view of its viewport.
+    - Each new function that picks the shown views adds one more copy that D must move.
+  - The affected part of the projection reads no shown-view rule:
+    - The consumer set `affected.consumers` holds every consumer that an affected-usage evidence names, in any viewport, at `crates/mokly-compare/src/projection_affected.rs:35-37`.
+    - The detail flag and the `usedBy` row flags are also true when the entry is in that set. Line 95 of `crates/mokly-compare/src/projection_workspace.rs` reads `|| affected.consumers.contains(path)`, and line 103 reads `|| affected.consumers.contains(&entry.path)`.
+    - `view_can_compare`, at `crates/mokly-compare/src/projection_context.rs:101-123`, sets the `comparisonEligible` of each affected usage row, at `crates/mokly-compare/src/projection_affected.rs:91-96`. It reads the state of the view, but not whether the destination shows the view.
+    - The usage rows group the uses by every field of `UsageConsumer`, at `crates/mokly-model/src/projection_usage.rs:10-23`, `comparison_eligible` included. So one consumer can have an eligible row and an ineligible row. Today a use in an Added view gets `comparisonEligible: false` and joins the consumer's ineligible row.
+    - `docs/protocol/mokly-changes-controls.md:96-98` says that an eligible Affected link names a view that its destination can compare.
+  - **Affected case 1:** a component consumer uses a changed component only in its Mobile view. Its detail flag stays true through the consumer set. When no other row compares, `has_comparable_row` still keeps the comparison folder. The variant set of the consumer shows only Desktop frames, where no shown view uses the changed component, so no reader opens the folder files.
+  - **Affected case 2:** for the same consumer, `view_can_compare` gives the affected usage row of its Mobile view `comparisonEligible: true`. The destination never shows that view. It checks the flag again and opens Current.
+  - Nobody reproduced the two affected cases in a build. A read of the code shows them.
+  - `@mokly/model`, in `packages/model/`, holds the catalogue rules that the viewer, the frame code and the design mockups share. `packages/model/README.md` says that each rule has one home there. `mokly-model`, in `crates/mokly-model/`, is the Rust model crate whose generated TypeScript types `@mokly/model` holds.
+  - D adds no field. In the two affected cases, it sets the detail flag and the usage row flag to false, because no reader can select those comparisons.
+- **Problem:** Two copies of the shown-view rule exist, in the viewer's TypeScript and in `ChangeKind::view_comparison_eligible`, and nothing ties them. The affected part of the projection reads neither copy. So it marks comparisons in a component's Mobile view, which the variant set never shows.
+- **Impact if no action:** If one copy changes alone, a compared row can lose its before files and break its before pane, or the folder can keep unread files. Today the two affected cases already keep unread folder files and mark Affected links that open Current.
+- **Root question:** How do the build and the viewer read one list of the views that each kind of frame shows, so that each flag is true only when a reader can select its comparison?
+- **Options:**
+  - **D.** Keep the list of views that each kind of frame shows in one rule that the build and the viewer share, in `mokly-model` and `@mokly/model`.
+    - `screenFrames`, `variantSetFrames`, `removedScreenFrames`, `removedComparisonPlans`, `workspaceShownAxes`, `shownViews`, `ChangeKind::view_comparison_eligible`, and the affected part of the projection read that rule.
+    - The affected part counts a consumer, and gives an affected usage row its flag, only for a view that the consumer's frames show.
+    - A use in a view that the consumer's frames do not show then gets `comparisonEligible: false`. So it joins the consumer's ineligible usage row, as a use in an Added view does today.
+    - Keep the two languages equal from one source. The Rust model crate generates the shown-view list into `@mokly/model` with its types. `cargo xtask generate-types` already writes constants in this way, such as `packages/model/src/generated/catalogue/Namespace.ts`. `cargo xtask check-generated-types` fails when a generated file is missing, changed or extra, under `packages/model/README.md:47-53`.
+    - D changes no protocol sentence, because the detail flag sentence of `docs/protocol/mokly-changes-controls.md:32-54` already states its behaviour. D removes the status line at `docs/protocol/mokly-changes-controls.md:3` when the affected part reads the rule.
+    - D keeps catalogue index 11 and entry detail 5, also when it lands after a release that writes them. C set the meaning of each flag, and D only makes the values of the two affected cases follow it, so no field, no interpretation and no reader check changes. `docs/protocol/mokly-format-versions.md:26-28` raises a number only when the shape or the interpretation of a format changes.
+    - Cost: one rule in two languages, and a viewer change. Effort: Medium.
+- **Left out:** The item has one option, because the user chose D as the follow-up of C. The other options of the question:
+  - **A.** Keep the folder rule, and say in the protocol that the folder can keep unread files. Not chosen, because the user chose C on 2026-12-09.
+  - **B.** Let the build copy the viewer's rule of shown views to decide the compared rows. Not chosen, because the user chose C on 2026-12-09.
+  - **C.** Set each flag to what a reader can select. The branch `calummoore/smaller-json-milestone-14-comparison-e5pq` built C.
+  - **E.** Show a component's Mobile views in each variant set row, so that every Mobile flag has a reader. It is a product change to the canvas that the user did not choose.
+  - A new per-view index field that says that a view can open a before pane. It adds a public field, and since C the flags that exist give that answer.
+  - A Rust test and a TypeScript test that read one shared table of cases. It keeps two copies of the rule, and a test for the class needs the user's approval under the `testing` skill.
+- **Wider fix:** D. One rule feeds the canvas, the flags and the affected part, so no copy can drift.
+- **Previous examples:** `d665d0663` made the viewer decide eligibility from the effective view. `2ec4d837d` covered the fallback when view states are missing.
+- **Related:**
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the same flags. Its option C counts the compared rows by the index and detail flags. Since 2026-12-09 those flags are true only when a reader can select the comparison, except in the two affected cases here. Until D lands, B and C there keep the snapshots of such a component consumer. Neither item waits for the other.
+  - [removed-variant-reused-path-affected.md](./removed-variant-reused-path-affected.md): the same code. It changes `can_compare`, which `Context::eligible` and `view_can_compare` read. It also changes the consumer set of `crates/mokly-compare/src/projection_affected.rs`, which D filters by the shown views. The branch that lands second keeps the fix of the first. Neither item waits for the other.
+  - [detail-view-match-copies.md](./detail-view-match-copies.md): a weak link, the same function. D changes `view_can_compare`, which holds one of the copies of the view match that that item counts, at `crates/mokly-compare/src/projection_context.rs:116-117`. The branch that lands second keeps the fix of the first. Neither item waits for the other.
+  - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md): the same function: its option B changes `WorkspaceProjection::workspace`, where D changes the flags at `crates/mokly-compare/src/projection_workspace.rs:94-106`.
+  - [retry-focus-hidden-viewport-frame.md](./retry-focus-hidden-viewport-frame.md): a weak link: its **Location** names `screenFrames` and `variantSetFrames`, which read the shared rule under D.
+  - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md): the same class and a shared fix: the cloud mockups restate the shell's frame rules, and its option B exports one rule, which could read the shared list of D.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md): a weak link, the same file at other lines: its option B makes current details read no base usage, which `crates/mokly-compare/src/projection_workspace.rs:116-124` passes on, and D changes the flags at `:94-106`.
+  - [shared-component-counterpart-map.md](./shared-component-counterpart-map.md): a weak link, the same file at other lines: its option C changes `Context::new` at `crates/mokly-compare/src/projection_context.rs:25-38`, and D changes `view_can_compare` at `:101-123`.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same file at other lines: its option B changes the import of `public_validation::invalid` in `crates/mokly-model/src/public_comparison.rs`, and D changes `ChangeKind::view_comparison_eligible` at `:11-26`.
+- **Recommendation:** D. One shared rule removes the drift between the canvas and the flags, and it fixes the two affected cases at their source.
+- **Action:** fix after merge, apply D, because the user chose D on 2026-12-09 as the follow-up of C.
+- **Done when:** the build, Serve and the viewer read one shown-view rule, the two affected cases give false flags, and the status line at `docs/protocol/mokly-changes-controls.md:3` is removed.

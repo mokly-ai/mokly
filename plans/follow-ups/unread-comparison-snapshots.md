@@ -31,10 +31,10 @@
   `crates/mokly-static/src/_tests_/comparison/`,
   `tests/helpers/comparison_catalogue.ts`,
   `tests/browser/comparison_modes.spec.ts`, `crates/mokly-static/README.md`,
-  `crates/mokly-compare/src/projection_context.rs:87-100`
+  `crates/mokly-compare/src/projection_context.rs:87-94`
   (`eligible`), `crates/mokly-compare/src/projection_workspace.rs:94-95` (the
   row flag `workspace.comparisonEligible`),
-  `docs/protocol/mokly-comparison-serving.md:67-130` (Before Side Of A
+  `docs/protocol/mokly-comparison-serving.md:67-135` (Before Side Of A
   Build), `docs/protocol/mokly-changes-serving.md:52-57`,
   `docs/protocol/mokly-export.md:140-144`, and "Writes" in
   `docs/protocol/mokly-build-pass.md`.
@@ -74,7 +74,7 @@
       builds only the case where nothing compares and no entry is removed.
       The rest of the rule of 2026-11-28 stays follow-up work in this item.
   - The rule of 2026-12-03, in
-    `docs/protocol/mokly-comparison-serving.md:67-86`: a build writes no file
+    `docs/protocol/mokly-comparison-serving.md:67-91`: a build writes no file
     into its generation when all of these hold:
     - The index lists no removed entry.
     - No current entry detail has `workspace.comparisonEligible: true`.
@@ -106,9 +106,9 @@
     `packages/viewer/src/shell/comparison_eligible_frames.ts:52`, `:59-65`,
     and `:133`. In `build` every render reports its usage, so `workspaces`
     in `crates/mokly-model/src/projection_usage.rs:104-114` gives each
-    current screen and component detail a workspace. No rule ties the
-    detail flag to the index flags, so the rule reads both, as the viewer
-    does.
+    current screen and component detail a workspace. An entry omits its
+    workspace until its usage lists are proven, so the rule reads both kinds
+    of flag, as the viewer does.
   - In every other build, the build of today writes no after snapshot, and
     it skips only two kinds of before snapshot:
     - The snapshot of a marked view.
@@ -163,7 +163,7 @@
     `mokly-generated/` names no planned document and no generated resource.
     `EmbeddedDocuments::check_resources`, at
     `crates/mokly-static/src/comparison_embeds.rs:40-45`, finds the second
-    case, under `docs/protocol/mokly-comparison-serving.md:111-113`.
+    case, under `docs/protocol/mokly-comparison-serving.md:116-118`.
     Every other before snapshot stays, such as the snapshots of changed
     documents and of moved, case-renamed, and removed entries. The marker of
     a marked view stays whether its snapshot stays or not, under the
@@ -194,7 +194,7 @@
       detail's `relatedComponents` names. The detail must mark the entry
       comparison-eligible.
   - One eligible shown view makes the whole row compare, under
-    `docs/protocol/mokly-changes-controls.md:16-28`.
+    `docs/protocol/mokly-changes-controls.md:18-30`.
   - The viewer compares a whole row. In a compared row, it requests the before
     document of every shown view that was not added, also of an Unmodified
     view, in `packages/viewer/src/shell/comparison_eligible_frames.ts:162` and
@@ -214,13 +214,13 @@
     opens it. An example outside a compared row is the `ignored-only` views of
     the screens that share a `<mokly-ignore>` region whose content changed.
   - Each screen and component detail publishes a row flag. `workspace.comparisonEligible` is
-    true when the entry "can be compared", under
-    `docs/protocol/mokly-entry-details.md:115-116`. The closing work sets it
+    true when a view that the entry's frames show is eligible, or when changed components affect the entry. The flag rule at `docs/protocol/mokly-changes-controls.md:32-54`, which
+    `docs/protocol/mokly-entry-details.md:121-127` links, limits the second part to the shown views, under the status line at `:3`. The closing work sets it
     on each current detail, at `crates/mokly-static/src/assembly.rs:236-241`
     and `crates/mokly-compare/src/projection_workspace.rs:94-95`. That
     happens after the view pass wrote each differing before document, and
-    before `Output::append`. It is true for a component that changed or was
-    removed, for a screen with a Changed view, and for an entry whose views
+    before `Output::append`. It is true for a current component with a Changed
+    Desktop view, for a screen with a Changed view, and for an entry whose views
     use a changed component. In each build of `examples/basic` on
     2026-12-02, all 220 current screen and component details carried
     `workspace`.
@@ -305,7 +305,7 @@
     two cases, as D does. Keep every before resource. Keep the scan fallback
     that retains all before documents.
     - Keep every before snapshot of a moved or case-renamed entry, as today,
-      under `docs/protocol/mokly-comparison-serving.md:118-120`.
+      under `docs/protocol/mokly-comparison-serving.md:123-125`.
       `mark_equal_views`, which `BeforeFiles::close` calls, finds the current
       detail of a view by the before path, at
       `crates/mokly-static/src/comparison_pass_files.rs:140-149`. A
@@ -317,9 +317,9 @@
       an entry that passes these tests, and it keeps every snapshot of each
       other entry.
     - The writer reads the row flags that the build already sets, so it needs
-      no copy of the viewer's comparison rule. A rare component row whose
-      flag is true while no selection compares it keeps a few extra
-      snapshots.
+      no copy of the viewer's comparison rule. A rare component consumer whose
+      detail flag is true only through a changed component in its Mobile view
+      keeps a few extra snapshots, as `shown-view-rule-has-two-copies.md` says.
     - The view pass keeps writing each differing before document into the
       pending generation at its view's turn. The closing work sets the row
       flags after the view pass, so `BeforeFiles::close` decides there. It
@@ -407,7 +407,7 @@
       `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
     - "Before Side Of A Build" in
       `docs/protocol/mokly-comparison-serving.md` already states C, at lines
-      88-130, after its rule of no file. C makes the build meet that rule. In the
+      93-135, after its rule of no file. C makes the build meet that rule. In the
       status lines of `docs/protocol/mokly-comparison-serving.md`,
       `docs/protocol/mokly-changes-serving.md`,
       `docs/protocol/mokly-export-delivery.md`, and
@@ -488,7 +488,7 @@
     - So D holds no bytes beyond the hold rule of
       `docs/protocol/mokly-export.md:140-144`, and it renders nothing again.
       It builds only the page and Markdown document case of C, at
-      `docs/protocol/mokly-comparison-serving.md:101-102`. The rest of the
+      `docs/protocol/mokly-comparison-serving.md:106-107`. The rest of the
       before side rule then changes back to the build of today.
     - In the example it removes the 2 unread Markdown snapshots of the older
       base. It keeps the unread snapshots of unmarked Unmodified views outside
@@ -512,7 +512,7 @@
   - Write only the snapshots of eligible views, and hide the other views of
     a compared row. It removes a comparison that users see now.
   - Let the viewer read the current document when a before snapshot is
-    missing. `docs/protocol/mokly-entry-details.md:97-99` rejects that
+    missing. `docs/protocol/mokly-entry-details.md:103-105` rejects that
     fallback, because a host that answers 403 or serves a fallback page then
     breaks the comparison.
 - **Wider fix:** C. In each generation that holds a file, it removes the
@@ -602,7 +602,7 @@
   - [removed-variant-reused-path-affected.md](./removed-variant-reused-path-affected.md):
     it changes `can_compare` and `comparison_kind` of
     `crates/mokly-compare/src/projection_context.rs`, which read the facts of
-    an entry by path alone. `eligible` uses both to set the row flag
+    an entry by path alone. `eligible` uses `can_compare` to set the row flag
     `workspace.comparisonEligible`, which B and C here read. A wrong flag
     makes B and C keep or drop the wrong before snapshots. Neither item
     waits for the other.
@@ -611,11 +611,11 @@
     and stores it with each deferred document, and it removes the
     `equal_bytes` parameter of `comparison_files::same_document`, which B and
     D here change. A branch that does one should check the other.
-  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
-    the same flags. That item asks the user which published facts decide
-    that a reader can select a comparison. The rule of this item counts the
-    compared rows by the same index and detail flags, so that answer
-    changes which rows it counts. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    the same flags. The rule of this item counts the compared rows by the
+    index and detail flags. Since 2026-12-09 those flags are true only when a
+    reader can select the comparison, except in the two affected cases that
+    that item fixes with one shared rule. Neither item waits for the other.
   - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md):
     the same contract fixture,
     `crates/mkc-mokly-contract/fixtures/dogfood.tar.gz`, which both items

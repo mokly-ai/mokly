@@ -26,6 +26,7 @@
 - **Related:**
   - [removed-variant-reused-path-affected.md](./removed-variant-reused-path-affected.md): the same code and the same class, a parent found by path text alone. `Context::new` in `crates/mokly-compare/src/projection_context.rs` builds the counterparts map of this item. It also builds one metadata map that merges both sides by path. When a current entry reuses the path of a removed variant, that map loses the base parent of the variant. Option C there builds on C here. It reads that parent from the typed parents that C here stores.
   - `plans/follow-ups/input-changes-from-view-comparison.md`: its option C reads the counterpart map of `Context::new`, and its option B needs that map at the view comparison. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): a weak link, the same file at other lines: its option D changes `view_can_compare` at `crates/mokly-compare/src/projection_context.rs:101-123`, and C here changes `Context::new` at `:25-38`.
 - **Recommendation:** C. One typed pairing record gives Lookup and the projections the same parent and counterpart answers.
 - **Action:** fix after merge, apply C, because both repeated mappings lie outside the review that found them. One branch applies the shared fix for both relationships.
 

@@ -7,7 +7,7 @@ use mokly_model::axes::EntryKind;
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::{
-    CatalogueChanges, CatalogueEntry, ChangeKind, ChangesStatus, ComparisonSelection,
+    CatalogueChanges, CatalogueEntry, ChangesStatus, ComparisonSelection,
 };
 use mokly_model::public_records::{
     CatalogueComponent, CatalogueScreen, CatalogueVisual, RemovedCatalogueComponent,
@@ -53,7 +53,7 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
             visual(&mut entry.visual, change);
             entry.comparison = ComparisonSelection::Ready {
                 kind: context.comparison_kind(change),
-                eligible: context.eligible(change),
+                eligible: entry.has_eligible_comparison_view(),
             };
         }
     }
@@ -94,11 +94,10 @@ fn visual(visual: &mut CatalogueVisual, change: &EntryClassification) {
             document.key.viewport == Some(view.viewport)
                 && document.key.color_scheme == view.color_scheme
         }) {
+            let kind = Context::view_kind(document.state);
             view.comparison = ComparisonSelection::Ready {
-                kind: Context::view_kind(document.state),
-                eligible: Context::view_kind(document.state) == ChangeKind::Changed
-                    || (change.kind == EntryKind::Component
-                        && Context::view_kind(document.state) == ChangeKind::Removed),
+                kind,
+                eligible: kind.view_comparison_eligible(change.kind, Some(view.viewport)),
             };
         }
     }

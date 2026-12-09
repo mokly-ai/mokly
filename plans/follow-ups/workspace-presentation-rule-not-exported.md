@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
-- **Location:** `docs/mockups/src/screens/product/viewer/published-frames.ts:35-129`, `published-workspace.tsx:94` and `published-inspect.tsx:36-49` in the same folder, and `docs/protocol/mokly-changes-controls.md:7-21`.
+- **Location:** `docs/mockups/src/screens/product/viewer/published-frames.ts:35-129`, `published-workspace.tsx:94` and `published-inspect.tsx:36-49` in the same folder, and `docs/protocol/mokly-changes-controls.md:9-23`.
 - **Reason:** A fix adds a public export to a Mokly package, which the user decides.
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Background:**
-  - The workspace of the Browse shell shows, for each frame, a view and its fallback, the change status, the compare modes, and the change marks of the Frames filter's toggles. `docs/protocol/mokly-changes-controls.md:7-21` states these rules.
+  - The workspace of the Browse shell shows, for each frame, a view and its fallback, the change status, the compare modes, and the change marks of the Frames filter's toggles. `docs/protocol/mokly-changes-controls.md:9-23` states these rules.
   - No public export of `@mokly/viewer`, `@mokly/model` or `@mokly/ui` gives this presentation for a static depiction.
   - So the cloud mockups restate the rule. `docs/mockups/src/screens/product/viewer/published-frames.ts:35-129` gives the scheme of each frame, the Light fallback, the status of the shown frames, and the `Changed views` row. `published-workspace.tsx:94` sets `eligible` of the compare modes from that status. `published-inspect.tsx:36-49` gives the `Light only` note and the marks of the Frames filter's toggles.
   - The review of the cloud mockup work for the Mokly 0.18.0 upgrade found this on 2026-11-02.
@@ -31,5 +31,6 @@
   - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
     the same class: the Canvas component heads copy the viewer's Details rows,
     and they draw them wrong.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): the same class and a shared fix: its option D puts the list of the views that each kind of frame shows in one rule of `mokly-model` and `@mokly/model`, which the exported rule of B here could read.
 - **Recommendation:** B. One rule then drives the shell and its drawings.
 - **Action:** decide after merge, because B adds a public export to a Mokly package, which no requirement covers.

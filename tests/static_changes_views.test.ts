@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { build, git, screen, write } from "./helpers/static_changes.js";
@@ -83,6 +84,30 @@ for (const scenario of [
               : built.index.screens;
         assert.equal(built.index.changesStatus, "ready");
         assert.deepEqual(built.index.removedEntries, []);
+        if (scenario === "add-component") {
+          assert.ok(built.index.comparisonUrl);
+          const files = await fs
+            .readdir(path.join(built.output, built.index.comparisonUrl), {
+              recursive: true,
+              withFileTypes: true,
+            })
+            .catch((error: unknown) => {
+              if (
+                error instanceof Error &&
+                "code" in error &&
+                error.code === "ENOENT"
+              )
+                return [];
+              throw error;
+            });
+          assert.deepEqual(
+            files
+              .filter((entry) => !entry.isDirectory())
+              .map((entry) => entry.name)
+              .sort(),
+            [],
+          );
+        }
         for (const entry of entries) {
           assert.deepEqual(entry.changes, {
             status: "ready",
@@ -93,7 +118,7 @@ for (const scenario of [
             assert.deepEqual(entry.comparison, {
               status: "ready",
               kind: "changed",
-              eligible: true,
+              eligible: false,
             });
           if ("views" in entry)
             for (const view of entry.views) {

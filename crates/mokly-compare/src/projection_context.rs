@@ -86,17 +86,11 @@ impl<'a> Context<'a> {
 
     pub(crate) fn eligible(&self, entry: &EntryClassification) -> bool {
         self.can_compare(&entry.path, entry.kind)
-            && if entry.kind == EntryKind::Component {
-                matches!(
-                    self.comparison_kind(entry),
-                    ChangeKind::Changed | ChangeKind::Removed
-                )
-            } else {
-                entry
-                    .documents
-                    .iter()
-                    .any(|view| view.state == ReviewState::Changed)
-            }
+            && entry.documents.iter().any(|document| {
+                let kind = Self::view_kind(document.state);
+                (kind != ChangeKind::Removed || self.removed.contains(entry.path.as_str()))
+                    && kind.view_comparison_eligible(entry.kind, document.key.viewport)
+            })
     }
 
     pub(crate) fn can_compare(&self, path: &str, kind: EntryKind) -> bool {

@@ -25,7 +25,7 @@
     `crates/mokly-server/src/changes_detail.rs:101-110`: the callers for
     current files.
   - `docs/protocol/mokly-live-evidence.md:87-92` and
-    `docs/protocol/mokly-entry-details.md:130-134`: the rule.
+    `docs/protocol/mokly-entry-details.md:134-138`: the rule.
 - **Reason:** No native comparison gives a view usage that is not ready, so
   only a hand-built comparison result shows the case, and the code is on
   `origin/main`.
@@ -48,7 +48,7 @@
     workspace. Pending or unavailable consumer usage cannot prove a complete
     list. One unavailable view keeps every Used by list unavailable.
     Sources: `docs/protocol/mokly-live-evidence.md:87-92` and
-    `docs/protocol/mokly-entry-details.md:130-134`. `origin/main` states the
+    `docs/protocol/mokly-entry-details.md:134-138`. `origin/main` states the
     same rule for its per-entry details, in the section "Workspace evidence"
     of `docs/protocol/mokly-live-evidence.md`.
   - The affected evidence is the union of the base and head usage, under
@@ -193,6 +193,11 @@
     `revision-slot-found-by-search.md`,
     `serve-copies-unchanged-family-members.md` and
     `size-warning-subject-and-message.md`. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    the same function: its option D changes the comparison flags of
+    `WorkspaceProjection::workspace` at
+    `crates/mokly-compare/src/projection_workspace.rs:94-106`, where B here
+    changes when a file gets a workspace.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.
