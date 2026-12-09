@@ -118,7 +118,9 @@
 - **Shared assumptions:** Every option except D shares five assumptions.
   - Each base diagnostic heading names the full base commit and its code.
     Location lists continue on following indented lines. Sources:
-    `docs/protocol/mokly-base-preparation.md:108` to line 109, and
+    `docs/protocol/mokly-base-preparation.md:109` to line 110
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Base diagnostics are detail lines that name ..."), and
     `docs/protocol/mokly-terminal-errors.md:56` to line 58. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
@@ -139,7 +141,9 @@
     `docs/protocol/mokly-terminal-errors.md:166` to line 170, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
-    breaks `docs/protocol/mokly-base-preparation.md:108` to line 109, because
+    breaks `docs/protocol/mokly-base-preparation.md:109` to line 110
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Base diagnostics are detail lines that name ..."), because
     each diagnostic heading must name the full base commit.
   - Change nothing. The contract and the output keep disagreeing. So it
     fails the goal.

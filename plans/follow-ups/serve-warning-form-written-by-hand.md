@@ -1,0 +1,52 @@
+# Serve warning form is written by hand
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8`, review round 1, outside the scope of that review.
+- **Location:**
+  - `watcher_rescan` in `crates/mokly-cli/src/serve_reporter.rs:85-97`.
+  - `warnings` in `crates/mokly-cli/src/build_output.rs:22-37`.
+  - `open` in `crates/mokly-cli/src/serve_controls.rs:29-55`, its error branch at `:53`, which writes the line of `browser_warning` at `:59-68`.
+  - `Warning::line` in `crates/mokly-cli/src/serve_lifeline.rs:70-89`.
+  - `Reported::report` in `crates/mokly-cli/src/bundle_runtime.rs:113`, its prefix at `:118`.
+  - `Reported::warning` in `crates/mokly-cli/src/render_store_runtime.rs:135`, its prefix at `:136`.
+  - `ServeDiagnostics::line` in `crates/mokly-cli/src/serve_diagnostics.rs:31-40`, which redacts each diagnostic line and bounds it in rich mode, and `ServeDiagnostics::emit` at `:25-27`, which passes the sidecar text to it as input.
+  - The shared prefix: `Mode::warning_prefix` in `crates/mokly-cli/src/output.rs:25-30`.
+  - The drifted line: `Gate::failed` in `crates/mokly-cli/src/serve_gate.rs:204`, its warning at `:217-219`.
+  - The shared helper of the other form: `warning_line` in `crates/mokly-cli/src/output.rs:232-272`.
+  - The rules: `docs/protocol/mokly-terminal-output.md`, section "Serve Layout", and `docs/protocol/mokly-terminal-cache.md`, the paragraph after the table of cache warnings.
+- **Reason:** One shared helper changes five files outside the diff of that branch, which added only one copy, `Warning::line`.
+
+- **Terms:**
+  - **Serve warning form:** the form of a Serve warning line on stderr. Plain mode writes `[mokly/warning] {message}`. Rich mode writes `  ! {message}`, bounded to the width of the terminal.
+  - **Connect warning form:** the form that `warning_line` writes. Plain mode writes `! {message}`. Rich mode writes `  ! {message}` with a yellow `!` when colour is on.
+- **Background:**
+  - The section "Serve Layout" of `docs/protocol/mokly-terminal-output.md` says for the lost watch notifications: "Rich mode prefixes `!`; plain mode prefixes `[mokly/warning]`." `docs/protocol/mokly-terminal-cache.md` says the same for the cache warnings: "Rich mode prefixes `!`, and plain mode prefixes `[mokly/warning]`." The JSON reporter mode writes the plain form to stderr.
+  - Six functions write the Serve warning form by hand. Each takes the prefix of its mode, `[mokly/warning]` or the indented `!`, and the space after it from `Mode::warning_prefix`:
+    - Four write the rest of the line with the same two branches: the plain line as it is, or the rich line cut with `bounded(style.columns)`, and then a line feed. They are `watcher_rescan`, `warnings` of `build_output.rs`, `browser_warning`, which the error branch of `open` in `serve_controls.rs` writes, and `Warning::line` of `serve_lifeline.rs`.
+    - Two take only the prefix, and pass the line to `DiagnosticLines::line`: `Reported::report` of `bundle_runtime.rs` and `Reported::warning` of `render_store_runtime.rs`. In Serve, `ServeDiagnostics::line` then bounds the rich line.
+  - `build_output::warnings` also writes the build warnings of `build` and `publish`, under `docs/protocol/mokly-build-warnings.md`. The two cache warning functions also serve `build` and `publish`.
+  - The warning of `Gate::failed` at `crates/mokly-cli/src/serve_gate.rs:217-219` has drifted. It emits `[mokly/warning] Background sidecar preparation is disabled. Restart Serve.` in every mode, so rich mode shows the plain prefix. The section "Background Return" of `docs/protocol/mokly-sidecar-root-scheduling.md` shows only that plain line, and no page states its rich form.
+  - `retained_publication` in `crates/mokly-cli/src/recovery_output.rs:30-51` writes the plain `[mokly/warning]` line of `publish` by hand too. Its rich branch calls `warning_line` and adds a recovery path line.
+  - `mokly_cli::output::warning_line` already shares one form, the connect warning form. `connect` uses it. Serve uses it in `crates/mokly-cli/src/serve_output.rs` for `changes_unavailable` at `:228-236`, which writes nothing in plain mode, and for the accept warnings `accept_failure` and `accept_recovery` at `:239-251`. The terminal output page states the accept lines with `!`: "`! Serve cannot accept connections: {reason}. Retrying.`" and "`! Serve can accept connections again.`" So Serve writes two plain forms today, and the pages state both.
+  - The copies differ in their redaction. `Warning::line` and `watcher_rescan` write only fixed text and redact nothing. `browser_warning` and `build_output::warnings` redact a message that holds input. `ServeDiagnostics::line` redacts each line that the cache functions and the gate pass to it. The redactor changes only the input parts of a message, so a short secret changes the words of none of these lines.
+- **Problem:** The Serve warning form has no helper for the whole line. Six functions copy the form around the shared prefix, and the lifeline change of 2026-12-08 added one copy. One line, the gate warning, has already drifted to the plain prefix in rich mode. A fix of one copy, such as colour for the rich `!`, misses the others.
+- **Impact if no action:** Each new Serve warning copies the choice again, and the copies can drift apart, as the gate warning did. Tests check each copy on its own.
+- **Root question:** How does each Serve warning get its form from one place?
+- **Options:**
+  - **A.** Add a helper beside `warning_line` in `crates/mokly-cli/src/output.rs` that writes the whole line for a style, for example `serve_warning_line(style, message, redactor)`. The four line functions call it, and the two cache functions keep `Mode::warning_prefix`, which already gives the prefix. Every output byte stays the same: the helper redacts the message once, and the redactor never changes its fixed parts. A leaves the gate warning as it is, because a change of its rich line changes output that no page states. Effort: Small.
+  - **B.** Give `warning_line` a parameter for the plain form, for example an enum with a tagged form and a glyph form, so that one function owns both forms. Each caller names its form. It also touches the seven calls of the connect form, in `recovery_output.rs`, `serve_output.rs`, `changes_output.rs`, `connect/lines.rs` and `connect/own_warnings.rs`, and the two cache functions still need the prefix alone. Effort: Small.
+  - **C.** Give the Serve terminal a warning method, for example `ServeTerminal::warning(message)`, that the Serve sites call. It does not reach `build_output::warnings` and the two cache functions, which `build` and `publish` also use, so those keep their copies or call a helper as in A. Effort: Medium.
+- **Left out:**
+  - One plain form for every Serve warning. It changes a requirement that stays: the terminal output page states the accept warnings with `!` and the other Serve warnings with `[mokly/warning]`.
+  - A test that checks the form of every warning site. It is a test for the class, which only the user can choose, and A removes the copies that it would check.
+  - Changing nothing. The copies stay, and the next Serve warning adds one more.
+- **Wider fix:** A. It is structural: every Serve warning except the drifted gate line takes its form from one helper. The gate line joins it when a page states its rich form.
+- **Previous examples:**
+  - The drift at `crates/mokly-cli/src/serve_gate.rs:216`: the gate warning writes the plain prefix in every mode, while the other Serve warnings write `  !` in rich mode.
+  - `warning_line` in `crates/mokly-cli/src/output.rs`, which already shares the connect warning form among its callers.
+- **Related:**
+  - `plans/follow-ups/rich-base-diagnostics-width.md`: the same calls. Its option F stops the cut of every rich error, warning, and diagnostic line, so it changes the `bounded` calls of these copies and of `ServeDiagnostics::emit`.
+  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak link, the same function. Its options change how `open` in `serve_controls.rs` starts its program, and A changes the warning branch of `open`.
+- **Recommendation:** A. It removes the four line copies at the lowest cost, and it keeps each output byte and each caller of `warning_line`.
+- **Action:** fix after merge, apply A, because it keeps every output byte, so no requirement changes and no condition of the decision test holds, and it changes five files outside the diff of the branch that found it.

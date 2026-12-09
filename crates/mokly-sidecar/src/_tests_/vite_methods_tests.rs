@@ -7,7 +7,7 @@ use crate::methods::Bundle;
 #[test]
 fn default_bundle_serialization_omits_vite_and_true_round_trips() {
     let original = json!({
-        "entryFiles": ["entry.ts"], "renderer": null, "storiesFiles": [],
+        "entryFiles": ["entry.ts"], "storiesFiles": [],
         "moduleResolution": {"aliases": {}, "conditions": [], "loaders": {},
             "mainFields": [], "packageRoots": [], "resolveExtensions": []},
         "sourceRoot": "/repo", "configurationDirectory": ".", "repositoryRoots": []

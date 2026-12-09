@@ -78,6 +78,7 @@ mod serve_keyboard_keys;
 #[cfg(unix)]
 mod serve_keyboard_unix;
 mod serve_lifecycle;
+mod serve_lifeline;
 mod serve_pool;
 mod serve_preparation;
 mod serve_progress;

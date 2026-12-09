@@ -4,6 +4,19 @@
   "description": "Data-only catalogue configuration. Paths resolve from this file by default.",
   "type": "object",
   "additionalProperties": false,
+  "dependentSchemas": {
+    "parts": {
+      "properties": {
+        "roots": false,
+        "renderer": false,
+        "postcss": false,
+        "stylesheets": false,
+        "storybook": false
+      }
+    }
+  },
+  "if": { "not": { "required": ["storybook"] } },
+  "then": { "properties": { "roots": { "items": { "required": ["dir"] } } } },
   "$defs": {
     "barePackageSpecifier": {
       "pattern": "^(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_.-]+)*$"
@@ -30,25 +43,6 @@
             "type": "string",
             "minLength": 1,
             "pattern": "\\S"
-          },
-          "storybook": {
-            "type": ["string", "object"],
-            "minLength": 1,
-            "pattern": "\\S",
-            "additionalProperties": false,
-            "required": ["config"],
-            "properties": {
-              "config": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
-              },
-              "url": {
-                "type": "string",
-                "format": "uri",
-                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s\\\\\\u0000-\\u001f\\u007f]+(?:/[^?#\\s\\\\\\u0000-\\u001f\\u007f]*)?$"
-              }
-            }
           },
           "files": {
             "type": "array",
@@ -86,14 +80,30 @@
           }
         },
         "if": { "required": ["dir"] },
-        "else": {
-          "allOf": [
-            { "properties": { "files": false } },
-            {
-              "if": { "not": { "required": ["storybook"] } },
-              "then": { "required": ["dir"] }
-            }
-          ]
+        "else": { "properties": { "files": false } }
+      },
+      "minItems": 1
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dir": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "roots": { "$ref": "#/properties/roots" },
+          "renderer": { "$ref": "#/properties/renderer" },
+          "postcss": { "$ref": "#/properties/postcss" },
+          "stylesheets": { "$ref": "#/properties/stylesheets" },
+          "storybook": { "$ref": "#/properties/storybook" }
+        },
+        "if": { "not": { "required": ["storybook"] } },
+        "then": {
+          "properties": { "roots": { "items": { "required": ["dir"] } } }
         }
       },
       "minItems": 1
@@ -129,16 +139,21 @@
       "minLength": 1,
       "pattern": "\\S"
     },
-    "vite": {
-      "type": ["boolean", "object"],
-      "additionalProperties": false,
-      "properties": {
-        "config": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "\\S"
+    "compiler": {
+      "oneOf": [
+        { "enum": ["mokly", "vite"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "enum": ["mokly", "vite"] },
+            "config": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          },
+          "if": { "properties": { "name": { "const": "mokly" } } },
+          "then": { "not": { "required": ["config"] } }
         }
-      }
+      ]
     },
     "moduleResolution": {
       "type": "object",
@@ -306,6 +321,25 @@
           }
         },
         "required": ["match", "stylesheets"]
+      }
+    },
+    "storybook": {
+      "type": ["string", "object"],
+      "minLength": 1,
+      "pattern": "\\S",
+      "additionalProperties": false,
+      "required": ["config"],
+      "properties": {
+        "config": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s\\\\\\u0000-\\u001f\\u007f]+(?:/[^?#\\s\\\\\\u0000-\\u001f\\u007f]*)?$"
+        }
       }
     },
     "review": {

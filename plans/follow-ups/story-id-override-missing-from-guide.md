@@ -8,10 +8,12 @@
   2026-12-02 to the guide, because the pull request that merges this item
   deletes `plans/storybook-support.md`, which held design calls G3 and G9.
 - **Location:**
-  - `docs/guides/authoring/storybook.md:207` to line 212, the id rule of the
+  - `docs/guides/authoring/storybook.md:217` to line 222, the id rule of the
     Storybook guide.
-  - `docs/protocol/mokly-storybook-links.md:52`, in the section "Storybook
-    Ids", which states the override.
+  - `docs/protocol/mokly-storybook-links.md:54`
+    ([Storybook Ids](../../docs/protocol/mokly-storybook-links.md#storybook-ids):
+    "A literal `parameters.__id` on the story supplies ..."), which states the
+    override.
   - `docs/protocol/mokly-storybook-main.md`, the section "Failures", which
     gives the ids of a failed link-only read through the same id rules.
   - `packages/mokly/src/sidecar/story-ids.ts:95`, where Mokly takes each id

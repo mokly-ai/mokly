@@ -74,7 +74,7 @@ test("a restored asset compilation reuses the captured module records", async (c
   const params = bundleParams({
     sourceRoot: root,
     entryFiles: ["entry.mjs"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   const first = startSidecar(context);

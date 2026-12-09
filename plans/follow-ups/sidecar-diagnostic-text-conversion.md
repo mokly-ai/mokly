@@ -24,7 +24,9 @@
     the catch of `renderPage`.
   - `packages/mokly/src/sidecar/session.ts:57-88`, `Session.call`, which
     wraps each error that is not a `SidecarError`.
-  - `docs/protocol/mokly-sidecar.md:230`, the `render-failed` row of the
+  - `docs/protocol/mokly-sidecar.md:221`
+    ([Fail-Closed Rules](../../docs/protocol/mokly-sidecar.md#fail-closed-rules)),
+    the `render-failed` row of the
     fail-closed rules. Section "Module Graph" of
     `docs/protocol/mokly-vite-adapter.md`. Section "The Reason" of
     `docs/protocol/mokly-storybook-failures.md`.

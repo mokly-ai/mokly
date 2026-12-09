@@ -15,6 +15,7 @@ other crate depends on it.
   each document backend.
 - Select plain or rich output, or the JSON reporter of Serve, and protect
   terminal diagnostics.
+- Stop Serve when the lifeline of its host program ends.
 - Keep success and failure exit statuses at 0 and 1.
 - Load JSON configuration, validate the catalogue, and render every HTML or
   JavaScript view.
@@ -359,6 +360,19 @@ to stdout and sends the plain text of Serve to stderr. The binary creates
 `ServeTerminal` after option validation. So a `cli-invalid` failure writes no
 state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
+A host program can give Serve a
+[lifeline](../../docs/protocol/mokly-serve-host.md#lifeline). On the Serve
+path, after option validation, the binary reads `MOKLY_LIFELINE` and removes
+it from its own environment, so no child process of Serve inherits it. It
+removes the value while only the main thread runs. With the value
+`stdin` and a pipe or a socket as stdin, Serve stops when a read of stdin
+returns end-of-file or fails, as on a stop signal. An unset or empty value
+gives no lifeline. Each other request writes one warning to stderr through
+`ServeTerminal` before Serve starts, and Serve runs without a lifeline. The
+warning has the Serve warning form: `[mokly/warning] {message}` in plain mode
+and in the JSON reporter mode, and a bounded `  ! {message}` line in rich
+mode.
+
 `--host-origin` lets one host page on another origin use Serve, under the
 [serve host contract](../../docs/protocol/mokly-serve-host.md). The grammar
 parses the value with the host origin rule of `mokly-model`, which keeps the
@@ -399,7 +413,14 @@ terminal only through the redactor. The command starts serve with `--config`,
 `--port 0`, `--host-origin` with the serialized `hostOrigin` of the exchange,
 and `MOKLY_OUTPUT=json`. That value replaces any `MOKLY_OUTPUT` that the command
 inherits. So serve uses its JSON reporter and writes its plain text to stderr.
-The command runs the serve of the checkout's CLI only when the `serve --help`
+Each serve also gets `MOKLY_LIFELINE=stdin` and a read end of one lifeline
+pipe as its stdin. The command opens that pipe at the first start of serve and
+keeps both ends until it ends. So serve and its sidecars end when the command
+ends in any way, also after `SIGKILL`. The npm shim of a checkout CLI passes
+its stdin to the native binary unchanged. When the command cannot open or
+share the pipe, that start fails with the `Serve could not start` warning, and
+the next start tries again. The command runs the serve of the checkout's CLI
+only when the `serve --help`
 of that CLI lists `--host-origin`. A checkout CLI from before that option does
 not list it, so the command then runs serve from its own binary. `JsonReport`
 reads the stdout of serve, and it keeps at most 1,024 bytes of a line in
@@ -618,6 +639,24 @@ changed.
   helpers of Serve, such as the Tokio runtime and the progress animation, and
   `ServeLifecycle`, which orders observer shutdown, busy-worker cancellation,
   and idle-worker shutdown.
+- [`src/serve_lifeline.rs`](./src/serve_lifeline.rs) holds the lifeline of
+  Serve. `choose` returns the `Lifeline` for the value of `MOKLY_LIFELINE` and
+  the kind of stdin, or the `Warning` that explains why Serve runs without one.
+  `input` reads the kind of stdin with `fstat`: a FIFO or a socket is
+  `Input::Pipe`. On Windows, `input` is `Input::Unsupported`, so each value
+  that is not empty gives the Windows warning. `Warning::line` formats the
+  warning from fixed text only, so it takes no redactor. On Unix, the watch
+  reads stdin through the trait `LifelineStdin`, whose `read` returns the
+  count of bytes, 0 at end-of-file, or the `Errno`.
+  `UnixStdin` is the system reader: it reads fd 0 with `rustix::io::read` into
+  a buffer of 512 bytes. Tests use the `unimock` api `LifelineStdinMock`.
+  `start` takes the lifeline, a boxed `LifelineStdin`, and the stop sender. It
+  runs the `mokly-lifeline` thread, which reads past bytes and interruptions,
+  ignores the bytes, and sends the stop request at end-of-file or at a read
+  error other than `EINTR`. Nothing joins the thread.
+  [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
+  with `UnixStdin` and then the signal handlers. A failed thread start fails
+  Serve as a failed signal handler does.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
@@ -935,12 +974,18 @@ changed.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
-  defines `ServeLauncher` and `ServeProcess`. Its `SystemLauncher` starts
-  serve with `--host-origin` and `MOKLY_OUTPUT=json`. Its `Running` process
-  holds the `JsonReport` of the start, built with the `Reporter` of that
-  start.
+  defines `ServeLauncher` and `ServeProcess`. `SystemLauncher::new` takes the
+  process groups. `SystemLauncher` starts serve with `--host-origin`,
+  `MOKLY_OUTPUT=json`, and `MOKLY_LIFELINE=stdin`. It opens one lifeline pipe
+  with `std::io::pipe` at the first start and keeps both ends until it drops.
+  Each start gets a clone of the read end as its stdin. A failure of the pipe
+  or of the clone is `LaunchError::Lifeline`. A failed `pipe` leaves no pipe,
+  so the next start tries again. Its `Running` process holds the `JsonReport`
+  of the start, built with the `Reporter` of that start.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
-  process tree of each child. It removes `MOKLY_CONNECT_CODE` and
+  process tree of each child. `ChildProcess::start` takes the stdin of the
+  child from the caller: serve gets the lifeline, and each CLI probe of
+  `select.rs` gets `Stdio::null()`. It removes `MOKLY_CONNECT_CODE` and
   `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
   of each child: a CLI probe gets none, and serve's stderr passes line by line
   through the redactor, which holds the code and the link token, to the

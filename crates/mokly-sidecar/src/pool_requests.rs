@@ -31,7 +31,7 @@ impl Pool {
             slot.contexts.insert(context.into());
         }
         if let Call::Bundle(request) = call {
-            if let Some(preparation) = PrepareContext::for_bundle(request) {
+            for preparation in PrepareContext::for_bundle(request) {
                 self.prepare_context(slot, preparation)?;
             }
             self.seed_bundle(slot, request, attempt)?;
@@ -161,10 +161,11 @@ impl Pool {
         Ok(())
     }
 
-    /// Start a bundle request's preparation in its own process before the bundle cache read.
+    /// Start the preparation of one module of a bundle request in its own process before the
+    /// bundle cache read.
     ///
     /// After an error reply that leaves the process usable, the first `processCss` request of the
-    /// context starts the child. A crash or a timeout keeps the retry.
+    /// context and module starts the child. A crash or a timeout keeps the retry.
     fn prepare_context(&self, slot: &mut Slot, preparation: PrepareContext) -> Result<()> {
         match self.prerequisite(slot, Call::PrepareContext(preparation), false) {
             Err(error) if reusable(&error) => {

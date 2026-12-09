@@ -3,6 +3,7 @@
 use mkc_domain::repository::RepositoryIdentity;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::store::Queries;
+use mokly_link::limits::LINK_VERSION;
 use mokly_link::wire::Branch;
 use mokly_link::wire::exchange::{ExchangeRequest, Platform};
 use uuid::Uuid;
@@ -11,6 +12,12 @@ use super::error::{Error, ErrorResultExt, Result};
 use super::locations::{link_url, viewer_url};
 use super::service::ConnectService;
 use super::views::LinkGrant;
+
+/// The link version of each stored link: `mokly-link` parses only requests of this version.
+const STORED_LINK_VERSION: i32 = {
+    assert!(LINK_VERSION <= i32::MAX as u32);
+    LINK_VERSION as i32
+};
 
 #[derive(Debug, thiserror::Error)]
 #[error("[mkc-api/connect/exchange] project workspace is missing")]
@@ -92,8 +99,7 @@ impl Exchange {
                 project_id: code.project_id,
                 branch: code.branch,
                 token_hash: self.token_hash.clone(),
-                link_version: i32::try_from(self.request.link_version)
-                    .context("convert link version")?,
+                link_version: STORED_LINK_VERSION,
                 mokly_version: self.request.mokly_version.as_str().to_owned(),
                 platform: match self.request.platform {
                     Platform::Linux => ConnectPlatform::Linux,

@@ -19,15 +19,19 @@ fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
     for vite in [false, true] {
         let mut fixture = consumer();
         fixture.runtime = Arc::new((*fixture.runtime).clone().with_stylesheet_watching());
+        let compiler = if vite { "\"vite\"" } else { "\"mokly\"" };
         fixture.write(
             "mokly.config.json",
             &format!(
                 r#"{{
-                    "vite":{vite},
-                    "renderer":"renderer.tsx",
-                    "roots":[
-                        {{"dir":"specs"}},
-                        {{"dir":"packages/ui/specs","storybook":"packages/ui/.storybook"}}
+                    "compiler":{compiler},
+                    "parts":[
+                        {{"renderer":"renderer.tsx","roots":[{{"dir":"specs"}}]}},
+                        {{
+                            "renderer":"renderer.tsx",
+                            "roots":[{{"dir":"packages/ui/specs"}}],
+                            "storybook":"packages/ui/.storybook"
+                        }}
                     ]
                 }}"#,
             ),
@@ -83,13 +87,15 @@ fn package_root_preview(vite: bool) {
     const FOLDER: &str = "packages/ui/node_modules/shared-preview";
     const ROUTE: &str = "styles/node_modules/dot-mokly-roots/1/shared-preview/preview.ts.css";
     let fixture = consumer();
+    let compiler = if vite { "\"vite\"" } else { "\"mokly\"" };
     fixture.write(
         "mokly.config.json",
         &format!(
             r#"{{
-                "vite":{vite},
+                    "compiler":{compiler},
                 "moduleResolution":{{"packageRoots":["packages/ui"]}},
-                "roots":[{{"dir":"specs","storybook":"{FOLDER}"}}]
+                "roots":[{{"dir":"specs"}}],
+                "storybook":"{FOLDER}"
             }}"#,
         ),
     );
@@ -120,6 +126,81 @@ fn package_root_preview(vite: bool) {
         moved(&after, &keys(&fixture)),
         BTreeSet::from(["label".into(), "label/Secondary".into()]),
     );
+}
+
+/// Both parts have the default Storybook folder of the repository root. The
+/// renderer of the second part imports `both.css`, imports no stylesheet, or is
+/// absent. The preview leaves out only the files that the renderers of both parts
+/// hold, so the stories of the second part get each other file from the preview.
+#[test]
+fn a_preview_keeps_a_file_that_only_the_renderer_of_another_part_of_its_folder_imports() {
+    let preview = "styles/dot-storybook/preview.tsx.css";
+    let renderer = "../styles/second/renderer.tsx.css";
+    for (second, kept, links) in [
+        (
+            Some("import '../shared/both.css';"),
+            vec![".only-first"],
+            vec![renderer.to_owned(), format!("../{preview}")],
+        ),
+        (
+            Some(""),
+            vec![".only-first", ".both"],
+            vec![format!("../{preview}")],
+        ),
+        (
+            None,
+            vec![".only-first", ".both"],
+            vec![format!("../{preview}")],
+        ),
+    ] {
+        let fixture = Consumer::new();
+        let setting = second.map_or("", |_| r#","renderer":"second/renderer.tsx""#);
+        fixture.write(
+            "mokly.config.json",
+            &format!(
+                r#"{{"colorSchemes":["light"],"parts":[
+                    {{"roots":[{{"dir":"first"}}],"renderer":"first/renderer.tsx"}},
+                    {{"roots":[{{"dir":"second"}}]{setting}}}
+                ]}}"#
+            ),
+        );
+        fixture.write(
+            "first/renderer.tsx",
+            "import '../shared/only-first.css'; import '../shared/both.css'; \
+             export default ({node}) => <main>{node}</main>;",
+        );
+        if let Some(imports) = second {
+            fixture.write(
+                "second/renderer.tsx",
+                &format!("{imports} export default ({{node}}) => <main>{{node}}</main>;"),
+            );
+        }
+        fixture.write("shared/only-first.css", ".only-first {color: teal}");
+        fixture.write("shared/both.css", ".both {color: navy}");
+        fixture.write(
+            ".storybook/preview.tsx",
+            "import '../shared/only-first.css'; import '../shared/both.css'; export default {};",
+        );
+        for (part, name) in [("first", "home"), ("second", "label")] {
+            fixture.write(
+                &format!("{part}/{name}.stories.tsx"),
+                "export default { render: () => <p>Story</p> }; export const Primary = {};",
+            );
+        }
+        let generation = fixture.generation(fixture.prepare().unwrap());
+        let css = generation.resource(preview).unwrap().unwrap();
+        let css = str::from_utf8(&css).unwrap();
+        let present: Vec<_> = [".only-first", ".both"]
+            .into_iter()
+            .filter(|class| css.contains(class))
+            .collect();
+        assert_eq!(present, kept, "{second:?}: {css}");
+        assert_eq!(
+            generation.plans()["label/index.mobile.html"].stylesheets,
+            links,
+            "{second:?}"
+        );
+    }
 }
 
 #[test]

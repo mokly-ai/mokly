@@ -39,7 +39,7 @@ test("a prepared PostCSS context runs the configured file in a workspace build f
     "prepareContext",
     contextParams(bundleParams({ sourceRoot: root, moduleResolution }), {
       context: params.context,
-      postcss: params.postcss,
+      modules: [params.postcss],
     }),
   );
   const result = await sidecar.call<CssResult>("processCss", params);

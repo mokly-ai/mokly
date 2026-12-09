@@ -20,7 +20,7 @@
   test `serial_class_maps_recompile_closures_that_exceed_the_byte_limit` at
   `crates/mokly-render/src/_tests_/class_maps/closure_limit_tests.rs:12`. The
   class-map paragraph, which starts "Class-map preparation compiles cold
-  plain-CSS roots", at `crates/mokly-render/README.md:171-185`.
+  plain-CSS roots", at `crates/mokly-render/README.md:183-197`.
 - **Reason:** Option A changes the batch path that the official E2B check of
   that branch measured, and on 2026-12-03 the performance orchestrator, for
   Cal, kept that path for the branch.

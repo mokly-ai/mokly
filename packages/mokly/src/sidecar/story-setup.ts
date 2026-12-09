@@ -26,16 +26,17 @@ export function previewSetupHooks(
 
 interface ActiveSetup {
   generation: WeakRef<Generation>;
-  folder: string;
+  folder: string | undefined;
   cleanups: Csf.CleanupCallback[];
 }
 
 let activeSetup: ActiveSetup | undefined;
-const failures = new WeakMap<Generation, Map<string, unknown>>();
+const failures = new WeakMap<Generation, Map<string | undefined, unknown>>();
 
+/** Run the `beforeAll` hooks of a Storybook folder, or of stories without one. */
 export async function setupStories(
   generation: Generation,
-  folder: string,
+  folder: string | undefined,
   hooks: readonly Csf.BeforeAll[],
 ): Promise<void> {
   const generationFailures = failures.get(generation);

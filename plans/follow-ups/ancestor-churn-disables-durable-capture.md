@@ -322,6 +322,19 @@
     shows that a shared ancestor can change during a capture with no
     controller. Nobody has seen this in real use or measured how often it
     happens.
+  - Gate runs on 2026-12-08, on the branch
+    `calummoore/mokly-config-parts-jx9q`, failed once each on three Rust
+    tests under the full parallel run. Only the first of them showed
+    `durable: false` in its output. For the other two, "not durable" is an
+    inference from their symptoms, a missed save and an extra compile. Each
+    one passed alone and in the next full run:
+    `plan_invalidation_tests::serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    (`durable: false, plan: false`),
+    `plan_candidate_tests::an_unrelated_broken_link_rejects_the_plan_and_keeps_native_results`
+    (`BundleStore::save` never called), and
+    `postcss_restart_tests::a_warm_restart_takes_the_postcss_module_and_environment_of_its_process`
+    (compiles `(1, 1)` against `(0, 1)`). Nobody confirmed that ancestor churn
+    caused them.
 - **Task:**
   1. Reproduce and trace on a real repository with a Mokly catalogue. Run
      Serve with a bundle cache, once idle and once with controlled changes in
@@ -341,7 +354,9 @@
   5. Evaluate whether each ancestor witness of an absent lookup is necessary
      for coherence. Coherence means that a kept plan or a stored compilation
      never keeps a module selection that a fresh compile would change. The
-     decision at `docs/protocol/mokly-sidecar-plans.md:123` to line 126 states
+     decision at `docs/protocol/mokly-sidecar-plans.md:124` to line 127
+     ([Edit Requests](../../docs/protocol/mokly-sidecar-plans.md#edit-requests):
+     "Decision: a record needs complete and durable ...") states
      this need. Record the evidence for each kind of witness.
   6. Make no product change. Give the results to the performance
      orchestrator. Ask it before any change to a durability requirement in

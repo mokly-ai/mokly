@@ -76,7 +76,9 @@ export default function render(input: RenderInput): RenderResult {
 ```
 
 The renderer receives `entry`, `props`, `viewport`, `colorScheme`, and `node`.
-It wraps React screens and component renders. Storybook uses its own decorators.
+It wraps React screens and component renders. In a configuration with
+[parts](/docs/authoring/config/#parts), each part's renderer wraps the
+renders of that part. Storybook uses its own decorators.
 Pages own their complete documents. The core owns the document head and
 stylesheet links.
 

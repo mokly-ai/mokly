@@ -28,12 +28,8 @@ for (const [order, name, candidates, initialId] of [
     async (context) => {
       const root = await consumer(context, {
         "mokly.config.json": JSON.stringify({
-          roots: [
-            {
-              dir: "specs",
-              storybook: { config: ".storybook", url: "https://example.com/" },
-            },
-          ],
+          roots: [{ dir: "specs" }],
+          storybook: { config: ".storybook", url: "https://example.com/" },
         }),
         ...candidates,
         "specs/button.stories.ts": `

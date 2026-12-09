@@ -9,15 +9,17 @@ import {
   css,
   folderStylesheets,
   optional,
+  parts,
   postcss,
-  roots,
+  postcssMain,
   ui,
   uiFolder,
   uiStylesheet,
+  web,
   webFolder,
   webStylesheet,
 } from "./fixtures/storybook_stylesheet_setups.js";
-import { reactViteMain, storySource } from "./fixtures/storybook_vite.js";
+import { storySource } from "./fixtures/storybook_vite.js";
 import { viteFixtureWorker } from "./fixtures/vite/support.js";
 import {
   component,
@@ -28,35 +30,49 @@ import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { bundleParams } from "./helpers/sidecar.js";
 import { build } from "./helpers/static_changes.js";
 
-test("configured and declared stylesheets use root ownership, folder parents, and the first folder", async (context) => {
+test("configured and declared stylesheets take the setup of their owner part", async (context) => {
   const feature = `${ui}/feature`;
   const deep = `${feature}/deep`;
   const loose = `${feature}/loose`;
   const declared = "shared/declared.css";
-  const rules = [
+  const uiOnly = `${web}/theme/ui-only.css`;
+  const shared = [
     [webStylesheet, "teal"],
     [uiStylesheet, "maroon"],
     [`${feature}/root.css`, "teal"],
     [`${deep}/deep.css`, "maroon"],
-    [`${loose}/loose.css`, "maroon"],
+    [`${loose}/loose.css`, "olive"],
   ] as const;
+  const files = shared.map(([file]) => file);
+  const rules = (stylesheets: string[]) => [{ match: "**", stylesheets }];
   const root = await consumer(context, {
     ...folderStylesheets(),
+    "postcss.config.cjs": postcss("olive"),
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      roots: [
-        ...roots,
-        { dir: feature, files: ["feature.screen.html"], storybook: webFolder },
-        { dir: deep, storybook: uiFolder },
-        { dir: loose },
+      compiler: "vite",
+      parts: [
+        { ...parts[0], stylesheets: rules(files) },
+        { ...parts[1], stylesheets: rules([...files, uiOnly]) },
+        {
+          roots: [{ dir: feature, files: ["feature.screen.html"] }],
+          storybook: webFolder,
+          stylesheets: rules(files),
+        },
+        {
+          roots: [{ dir: deep }],
+          storybook: uiFolder,
+          stylesheets: rules(files),
+        },
+        { roots: [{ dir: loose }], stylesheets: rules(files) },
       ],
-      stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
     }),
     [`${ui}/specs/card.mockup.tsx`]: component("", "<p>Card</p>", declared),
     [`${feature}/feature.screen.html`]: htmlScreen,
     [`${deep}/deep.screen.html`]: htmlScreen,
     [`${loose}/loose.screen.html`]: htmlScreen,
-    ...Object.fromEntries([...rules, [declared]].map(([file]) => [file, css])),
+    ...Object.fromEntries(
+      [...files, uiOnly, declared].map((file) => [file, css]),
+    ),
   });
   await build(
     root,
@@ -64,7 +80,12 @@ test("configured and declared stylesheets use root ownership, folder parents, an
     "plain",
     context.signal,
   );
-  for (const [file, color] of [...rules, [declared, "teal"]]) {
+  // Only the `ui` part links `uiOnly`, which lies in the setup folder of `web`.
+  for (const [file, color] of [
+    ...shared,
+    [uiOnly, "maroon"],
+    [declared, "maroon"],
+  ]) {
     const stylesheet = await generated(root, `styles/${file}`);
     assert.match(stylesheet, new RegExp(`color:\\s*${color}\\b`, "u"), file);
   }
@@ -72,13 +93,14 @@ test("configured and declared stylesheets use root ownership, folder parents, an
   assert.match(card, /href="\.\.\/styles\/shared\/declared\.css"/u);
 });
 
-test("configured stylesheets with tied discovery roots use the unique parent or the fallback", async (context) => {
+test("configured stylesheets in tied discovery roots take the setup of the first tied part", async (context) => {
   const alternate = "packages/alternate/.storybook";
+  const other = "packages/other/.storybook";
   const shared = "shared/specs";
   const nested = `${ui}/shared`;
   const rules = [
-    [`${shared}/theme.css`, "teal"],
-    [`${nested}/theme.css`, "maroon"],
+    [`${shared}/theme.css`, "maroon"],
+    [`${nested}/theme.css`, "olive"],
   ] as const;
   const stories = [
     [uiFolder, [`${shared}/first.stories.tsx`]],
@@ -86,14 +108,21 @@ test("configured stylesheets with tied discovery roots use the unique parent or 
       alternate,
       [`${shared}/second.stories.tsx`, `${nested}/third.stories.tsx`],
     ],
-    ["packages/other/.storybook", [`${nested}/fourth.stories.tsx`]],
+    [other, [`${nested}/fourth.stories.tsx`]],
   ] as const;
+  const stylesheets = [
+    { match: "**", stylesheets: rules.map(([file]) => file) },
+  ];
   const root = await consumer(context, {
     ...folderStylesheets(),
+    "packages/alternate/postcss.config.cjs": postcss("olive"),
+    "packages/other/postcss.config.cjs": postcss("navy"),
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      roots: [roots[0], ...stories.map(([storybook]) => ({ storybook }))],
-      stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
+      compiler: "vite",
+      parts: [
+        parts[0],
+        ...stories.map(([storybook]) => ({ roots: [{}], storybook })),
+      ].map((part) => ({ ...part, stylesheets })),
     }),
     ...Object.fromEntries(rules.map(([file]) => [file, css])),
     ...Object.fromEntries(
@@ -120,31 +149,6 @@ test("configured stylesheets with tied discovery roots use the unique parent or 
     );
 });
 
-test("a stylesheet request falls back when the deepest Storybook folders share a parent", async (context) => {
-  const alternate = `${ui}/.storybook-alt`;
-  const root = await consumer(context, {
-    ...folderStylesheets(),
-    [`${alternate}/main.ts`]: reactViteMain,
-  });
-  const { sidecar } = await viteFixtureWorker(context, root);
-  const result = await sidecar.call<ViteCssResult>("transformViteCss", {
-    setup: bundleParams({
-      vite: true,
-      sourceRoot: root,
-      entryFiles: [],
-      storiesFiles: [],
-      renderer: null,
-      viteInputs: {
-        rebuildFiles: [],
-        storybookFolders: [webFolder, uiFolder, alternate],
-      },
-    }),
-    stylesheet: uiStylesheet,
-    file: path.join(root, uiStylesheet),
-  });
-  assert.equal(result.text, ".theme { color: teal }");
-});
-
 test("a fresh or warm stylesheet request uses the same Storybook setup", async (context) => {
   const root = await consumer(context, {
     ...folderStylesheets(),
@@ -159,17 +163,14 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
     sourceRoot: root,
     entryFiles: [],
     storiesFiles: [],
-    renderer: null,
-    viteInputs: {
-      rebuildFiles: [],
-      storybookFolders: [webFolder, uiFolder],
-      config: optional,
-    },
+    parts: [{ storybook: webFolder }, { storybook: uiFolder }],
+    viteInputs: { rebuildFiles: [], config: optional },
   });
   const worker = await viteFixtureWorker(context, root);
   const transform = () =>
     worker.sidecar.call<ViteCssResult>("transformViteCss", {
       setup: params,
+      owner: { kind: "part", index: 1 },
       stylesheet: uiStylesheet,
       file: path.join(root, uiStylesheet),
     });
@@ -180,19 +181,21 @@ test("a fresh or warm stylesheet request uses the same Storybook setup", async (
   assert.equal((await transform()).text, fresh.text);
 });
 
-test("Serve changes the selected setup when a standalone stylesheet's default folder appears", async (context) => {
+test("Serve changes the setup of a standalone stylesheet when the default folder of its owner part appears", async (context) => {
   const stylesheet = "loose/site.css";
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
-      vite: true,
-      roots: [...roots, { dir: "loose" }],
-      stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+      compiler: "vite",
+      parts: [...parts, { roots: [{ dir: "loose" }] }].map((part) => ({
+        ...part,
+        stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+      })),
     }),
     "loose/home.screen.html": htmlScreen,
     [stylesheet]: css,
     "postcss.config.cjs": postcss("olive"),
-    ".context/new-storybook/main.ts": reactViteMain,
+    ".context/new-storybook/main.ts": postcssMain("navy"),
   });
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
@@ -205,7 +208,7 @@ test("Serve changes the selected setup when a standalone stylesheet's default fo
     return response.text();
   };
   const before = await completed(url, running.signal, "home");
-  assert.match(await read(), /color:\s*teal/u);
+  assert.match(await read(), /color:\s*olive/u);
   await fs.rename(
     path.join(root, ".context/new-storybook"),
     path.join(root, ".storybook"),
@@ -213,6 +216,6 @@ test("Serve changes the selected setup when a standalone stylesheet's default fo
   await completed(url, running.signal, "home", fetch, {
     afterRevision: before.index.revision,
   });
-  assert.match(await read(), /color:\s*olive/u);
+  assert.match(await read(), /color:\s*navy/u);
   await running.close();
 });

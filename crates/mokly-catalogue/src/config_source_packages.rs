@@ -5,12 +5,14 @@ use std::collections::BTreeMap;
 use serde::de::value::MapAccessDeserializer;
 use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use ts_rs::TS;
 
 /// Source overrides for the workspace packages of one configuration.
 pub type SourcePackages = BTreeMap<String, SourcePackage>;
 
 /// One package's replacement layout or an explicit end to layout lookup.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, TS)]
+#[ts(type = "false | Record<string, string>")]
 pub enum SourcePackage {
     /// Keep the original target at this point in the lookup order.
     Disabled,

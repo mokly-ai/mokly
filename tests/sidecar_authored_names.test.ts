@@ -32,7 +32,7 @@ async function bundled(
     "bundle",
     bundleParams({
       sourceRoot: root,
-      renderer: null,
+      parts: [{}],
       entryFiles,
       storiesFiles: [],
     }),

@@ -34,5 +34,6 @@
   - `plans/follow-ups/exact-bytes-unused-is-empty.md`: the same class, with another cause, a lint that asks for the method. Its direct fix narrows `ExactBytes` and deletes the method.
   - `plans/follow-ups/test-helper-unused-exports.md` and `plans/follow-ups/mokly-package-internal-export-audit.md`: they change `internal-exports.mjs`, the model of option B.
   - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: a weak link, the same type `Failure` in `crates/mokly-cli/src/errors.rs`. Its option A brings the body of the deleted `Failure::detail`, an example here, back as a private text method.
+  - `plans/follow-ups/unused-rust-dependency-check.md`: the same class, dead Rust code that no check finds, for unused dependencies. Both add a Rust check to the repository suite, so one answer of the user can settle both. Neither item waits for the other.
 - **Recommendation:** B. A check that resolves references finds the class that only reviews found so far, while C finds only the items whose type no other crate uses, such as `ExactBytes::is_empty`, and misses `EncodedView::usage`.
 - **Action:** ask the user, because option B adds a new gate, and only the user can add one.

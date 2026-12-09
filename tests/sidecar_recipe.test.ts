@@ -169,7 +169,7 @@ test("a failed peer lookup remains explicit in a real bundle recipe", async (con
   await sidecar.call("hello");
   const params = bundleParams({
     entryFiles: ["screen.mockup.tsx"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   params.moduleResolution.aliases["react/package.json"] =
@@ -215,7 +215,7 @@ for (const linked of [false, true]) {
       configurationDirectory: "packages/ui",
       entryFiles: [],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       moduleResolution: {
         ...bundleParams().moduleResolution,
         dependencyRoot: head,
