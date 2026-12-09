@@ -5062,6 +5062,11 @@ From the report of work item A of Milestone 11, the same day:
     `turn` command of an earlier turn only. Reason: a leftover `message` row of
     an ended turn would hold every later turn of its session until the sandbox
     ends, and the runner would answer it again on each new channel.
+41. The `cause` of every `turn-end` event is the turn's first stop cause when
+    it has one, also when the API ends the turn. Only a turn with no stop cause
+    gets the cause of the API's own end: `sandbox`, `minutes` or `time-limit`.
+    Reason: call 1 keeps the first stop cause, and a member who pressed Stop
+    just before the sandbox ended reads "You stopped this turn.".
 
 **Replaced design calls**
 
