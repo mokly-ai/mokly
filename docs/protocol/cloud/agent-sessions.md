@@ -16,7 +16,9 @@ pull request and the notices.
 agent branches, their sessions and their start branches.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
-its pause, its limit, its live screens, and `git` and `gh` in a turn.
+its pause and its limit, and
+[its screens and tools](./agent-sessions-sandbox-tools.md) own its live
+screens, and `git` and `gh` in a turn.
 [Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
 lost sandbox and the log line of each end of a sandbox.
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md) owns the
@@ -148,7 +150,7 @@ A turn is one message of a session's starter and Claude's work on it.
   the reply as it streams, and the files that the turn changed, each with its
   diff. The newest entries stay at the log's foot. The changed files and
   their diffs are the runner's
-  [file reports](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/files-and-stats.md#file-reports).
+  [file reports](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#file-reports).
 - A subagent shows as a read-only child thread under its session.
 - A stopped turn keeps the reply as far as it went, with "You stopped this
   turn.". A failed turn says "Claude couldn’t finish this turn", with
@@ -236,14 +238,12 @@ reader of the session sees the new name on its next read, as the
 [live channel](./live-channel.md#notices) says.
 
 The branch read takes `sandbox.link` from the current link of the branch's
-sandbox. A write of that link sends a `connect-link` notice, as
-[Connected machines](./connected-machines.md#notices) says, and no
-`agent-branch` notice. After a `connect-link` notice, the panel reads again
-the agent branch whose `sandbox.link.id` is the notice's `id`, and each agent
-branch whose `sandbox.link` is null. Decision: the panel follows the
-`connect-link` notice, rather than an `agent-branch` notice from each write of
-a link, because Connected machines leaves the read after a link notice to the
-agents panel.
+sandbox. A write of that link sends only its
+[`connect-link` notice](./connected-machines.md#notices). The panel then
+reads again the branch whose `sandbox.link.id` is the notice's `id`, and each
+branch whose `sandbox.link` is null. Decision: the panel follows that notice,
+rather than an `agent-branch` notice from each link write, because
+Connected machines leaves the read after a link notice to the panel.
 
 The panel reads the branch, the session and its events through the
 [routes](./agent-sessions-routes.md) after each notice. A notice that the

@@ -416,6 +416,10 @@ The API uses the key list `MKC_SECRET_KEYS` in these ways:
 - It gives the keys that sign and check the turn tokens of the model gateway.
   The first key signs new turn tokens, and the first two keys check them.
   Without the list, the API serves no model gateway.
+- It seals each runner command of an agent turn while the command waits for
+  the runner of its branch sandbox, as
+  [Connected machines](../protocol/cloud/connected-machines.md#replicas)
+  says. Without the list, the API opens no runner channel of a link.
 
 The value is a comma-separated list of `keyId:base64url` pairs. Each key
 contains 32 random bytes encoded as base64url without padding. Use a unique ID

@@ -202,6 +202,9 @@ That replica sends each waiting command once on the runner channel of the
 link, and again on each new runner channel, with the same `commandId`. So a
 command that the API takes while the link is down reaches the runner when the
 link comes back.
+A command that the API takes after it stored the end of its turn never acts:
+the API drops a `turn` or a `stop`, and the runner ignores the other
+commands, as its protocol says of a turn that does not run.
 
 Decision: commands wait in Postgres and a notice wakes the replica that holds
 the link, rather than the commands inside the notice, because a notice holds

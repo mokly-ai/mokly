@@ -223,11 +223,10 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
-- [Agent sessions](./agent-sessions.md) — agent branches, sessions, roles,
-  turns, Open pull request and the notices; its [routes](./agent-sessions-routes.md),
-  its [branch sandboxes](./agent-sessions-sandbox.md) and
-  [ended sandboxes](./agent-sessions-sandbox-ends.md), and its
-  [names and tabs](./agent-sessions-names-and-tabs.md);
+- [Agent sessions](./agent-sessions.md) — branches, sessions, roles, turns,
+  Open pull request and notices; its [routes](./agent-sessions-routes.md),
+  [sandboxes](./agent-sessions-sandbox.md) with their [tools](./agent-sessions-sandbox-tools.md)
+  and [ends](./agent-sessions-sandbox-ends.md), and [names and tabs](./agent-sessions-names-and-tabs.md);
   [agent logins](./agent-logins.md) the stored logins and the login
   order, the [model gateway](./model-gateway.md) the gateway that adds a login
   to each model request, [agent usage](./agent-usage.md) the pools, the meter,

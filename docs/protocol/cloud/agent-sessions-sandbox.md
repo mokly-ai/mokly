@@ -1,11 +1,13 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
-[Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage) owns
-what the stage and the pill show of it, and
+[Agent sessions: sandbox screens and tools](./agent-sessions-sandbox-tools.md)
+owns the live screens, `git` and `gh`, and the Mokly MCP server of the
+sandbox. [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage)
+owns what the stage and the pill show of it, and
 [GitHub App requests](./github-app-requests.md#agent-branches) owns the
 GitHub token of a turn and the commit author.
 
@@ -55,9 +57,9 @@ GitHub token of a turn and the commit author.
 
 Claude runs in `agent-runner` of the public repository
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner). The API
-speaks its [runner protocol](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/protocol.md),
+speaks its [runner protocol](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/protocol.md),
 and the runner's
-[turns and agents](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/turns-and-agents.md)
+[turns and agents](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/turns-and-agents.md)
 page owns the turns, steering and the agent programs. Mokly uses agent-runner
 at one pinned commit, and each agent-runner link of these pages names that
 commit. Decision: one runner runs the agent in every place, rather than an
@@ -77,7 +79,7 @@ the cloud.
   as [Model gateway](./model-gateway.md#turn-tokens) says.
 - No event of a turn is lost when an API replica stops, and each turn ends
   exactly once. The API confirms an event of the runner's
-  [outbox](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/protocol.md#the-outbox)
+  [outbox](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/protocol.md#the-outbox)
   only after it stores the event.
 - A command that any API replica takes reaches the runner of the branch's
   sandbox. While the link is down, the command waits for the link, as
@@ -212,48 +214,3 @@ the cloud.
 
 [Agent sessions: ended sandboxes](./agent-sessions-sandbox-ends.md) owns a
 lost sandbox and the log line of each end of a sandbox.
-
-## Live Screens
-
-- The stage shows the branch's live screens from the Mokly serve that
-  `mokly connect` runs in the sandbox. A session host on the catalogue domain
-  reaches that serve through the link, because the screens are user content.
-- Only a reader with [member access](./agent-sessions.md#roles) gets the live
-  screens.
-- The live screens never wait for a push, because serve reads the files of
-  the sandbox.
-- Decision: the stage shows live serve, rather than a publication that each
-  turn uploads, so that the screens change as Claude edits, with no commit
-  and no build.
-- [The live stage](./viewer-chrome-agent.md#the-live-stage) says what the
-  stage shows while the sandbox starts and while it is paused.
-
-## Git And GitHub
-
-- In a turn, `git` and `gh` act with the GitHub token of that turn. Mokly
-  makes it from the user token of the turn's starter, only for the repository
-  of the branch, and revokes it when the turn ends, as
-  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
-  says. The member's user token never enters the sandbox.
-- Each commit of a turn names the turn's starter as its author, as
-  [GitHub App requests](./github-app-requests.md#agent-branches) says.
-- Outside a turn, `git` and `gh` get no GitHub access.
-- The base instructions of a session say nothing about commits or pushes. So
-  Claude commits and pushes when the member asks, or by its own default.
-- Decision: the base instructions leave commits and pushes to Claude, rather
-  than a push at the end of each turn, or a commit in each turn with a push
-  on Open pull request, so that Claude follows its own default. The accepted
-  cost: a lost sandbox loses the work since the last push, and a pull request
-  carries only the pushed commits.
-
-## The Mokly MCP Server
-
-- The sandbox runs the Mokly MCP server for every agent process of the
-  sandbox. The server lists the catalogue's entries, renders an entry to a
-  picture, and reads serve's build errors, so that Claude checks its work
-  before it ends a turn.
-- `mokly connect` gives the server to its runner, so the turns that the API
-  sends name no MCP server. Reason: `mokly connect` knows the port of serve,
-  and the API does not.
-- Decision: these three tools, rather than the same server with calls on the
-  sessions too, or no MCP server.

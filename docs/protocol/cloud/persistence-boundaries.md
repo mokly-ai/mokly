@@ -125,7 +125,8 @@ the runner of a sandbox, sealed with the keys of agent logins and bound to
 its sandbox and its command ID. A sandbox holds at most one row for each
 command ID. The transaction that stores the first end of the turn deletes
 the turn's rows, and the end of the sandbox record deletes the record's
-rows.
+rows. A `turn` or `stop` row that the API refuses to send, because it stored
+the end of the turn, also goes.
 
 Each running model request of a turn on Mokly credits has at most one
 `agent_credit_holds` row, keyed by the gateway's ID of the request. The row
