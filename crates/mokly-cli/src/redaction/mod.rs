@@ -7,6 +7,7 @@
 //! unchanged.
 
 mod message;
+mod message_text;
 mod redactor;
 mod safe_text;
 

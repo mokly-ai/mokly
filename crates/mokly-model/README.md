@@ -288,6 +288,9 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostOrigin`, the
   serialized host origin with its `FromStr` parser, and `HostOriginError`,
   the three refusals of the parser.
+- [`src/message_text.rs`](./src/message_text.rs) defines `MessageText`, the
+  text of a diagnostic or an error as fixed words of Mokly's source code and
+  input values, which compares and sorts by its joined text.
 
 ### Related Docs
 

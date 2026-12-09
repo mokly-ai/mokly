@@ -1,0 +1,55 @@
+//! Texts compare and sort by their joined text, whatever their parts, so
+//! warnings keep their order and deduplicate by their text.
+
+use std::cmp::Ordering;
+
+use super::MessageText;
+
+#[test]
+fn texts_compare_and_sort_by_their_joined_text_only() {
+    let cases = [
+        (
+            "a stored text of one input part and the parts of its producer",
+            MessageText::new().input("prop \"hero\" is not read by the body"),
+            MessageText::new()
+                .fixed("prop ")
+                .input("\"hero\"")
+                .fixed(" is not read by the body"),
+            Ordering::Equal,
+        ),
+        (
+            "an input part and a shorter fixed part with a greater text",
+            MessageText::new().input("ab"),
+            MessageText::new().fixed("b"),
+            Ordering::Less,
+        ),
+        (
+            "a text that continues past the edge of a part",
+            MessageText::new().fixed("a").input("c"),
+            MessageText::new().fixed("ab"),
+            Ordering::Greater,
+        ),
+        (
+            "a text and a longer text that starts with it",
+            MessageText::new().fixed("ab"),
+            MessageText::new().fixed("a").input("bc"),
+            Ordering::Less,
+        ),
+    ];
+    for (case, left, right, expected) in cases {
+        assert_eq!(left.partial_cmp(&right), Some(expected), "{case}");
+        assert_eq!(left.cmp(&right), expected, "{case}");
+        assert_eq!(left == right, expected == Ordering::Equal, "{case}");
+    }
+}
+
+#[test]
+fn text_equals_the_str_of_its_joined_text() {
+    let text = MessageText::new()
+        .fixed("prop ")
+        .input("\"hero\"")
+        .fixed(" is not read by the body");
+    assert_eq!(text, "prop \"hero\" is not read by the body");
+    assert_ne!(text, "prop \"hero\"");
+    assert_eq!(text.joined(), "prop \"hero\" is not read by the body");
+}

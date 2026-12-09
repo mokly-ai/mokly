@@ -20,6 +20,7 @@ pub mod host_origin;
 pub mod inference;
 pub mod limits;
 pub mod material;
+pub mod message_text;
 pub mod namespace;
 pub mod nullable;
 mod numeric;
