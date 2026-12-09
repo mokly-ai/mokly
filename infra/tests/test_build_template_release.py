@@ -121,7 +121,9 @@ class BuildTemplateReleaseTests(unittest.TestCase):
                       "mount -o remount,nosuid /; ", start)
 
     def test_a_root_folder_with_shell_syntax_or_no_absolute_path_fails_first(self):
-        for folders in ("usr/local", "/", "/usr/local;id", "/usr/../etc", "/usr/local,", "/a b"):
+        # `//`, `/.`, `/./` and `/..` name `/`, so the start command would change the whole file system.
+        for folders in ("usr/local", "/", "/usr/local;id", "/usr/../etc", "/usr/local,", "/a b",
+                        "//", "/.", "/./", "/..", "/usr/./local", "/usr//local", "/usr/local/.."):
             with self.subTest(folders=folders):
                 self.receipt.unlink(missing_ok=True)
                 self.record.unlink(missing_ok=True)

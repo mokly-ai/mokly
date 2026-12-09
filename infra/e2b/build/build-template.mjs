@@ -1,7 +1,7 @@
 /** Build one E2B template release from its candidate directory with the team API key. */
 
 import { open, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 import { E2B_API_URL, failure, loadSdk, teamKey } from "../team-key.mjs";
 
@@ -9,8 +9,8 @@ const READY = "test -e /run/mokly-template-ready";
 
 const usage =
   "usage: node build-template.mjs SDK_DIRECTORY TEMPLATE_DIRECTORY NAME CPU_COUNT MEMORY_MB [ROOT_FOLDERS]";
-/** A folder that the start command gives back to root: absolute, with no shell syntax and no `..`. */
-const ROOT_FOLDER = /^\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
+/** The characters of a root folder: an absolute path with no shell syntax. */
+const FOLDER_CHARACTERS = /^\/[A-Za-z0-9._/-]+$/;
 const [sdkDirectory, templateDirectory, name, cpuCount, memoryMb, rootList] =
   process.argv.slice(2);
 let apiKey = "";
@@ -47,6 +47,16 @@ function startCommand(memory, rootFolders) {
   ].join("; ")}"`;
 }
 
+/**
+ * Whether the start command may give `folder` back to root: an absolute path in normal form
+ * below `/`. A `.` or `..` segment or a repeated `/` changes the normal form, and `//`, `/.`
+ * and `/..` name `/` itself, whose `chown -R` and `chmod -R` would reach the whole file system.
+ */
+function isRootFolder(folder) {
+  const normal = posix.normalize(folder);
+  return FOLDER_CHARACTERS.test(folder) && normal === folder && normal !== "/";
+}
+
 /** Report a failure without the team key, whatever the error holds. */
 function fail(error) {
   process.stderr.write(
@@ -68,7 +78,7 @@ async function release() {
     return;
   }
   const rootFolders = rootList === undefined ? [] : rootList.split(",");
-  if (!rootFolders.every((folder) => ROOT_FOLDER.test(folder))) {
+  if (!rootFolders.every(isRootFolder)) {
     process.stderr.write(
       `ROOT_FOLDERS must list absolute folders below /, separated by commas\n${usage}\n`,
     );
