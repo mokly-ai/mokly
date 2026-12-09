@@ -34,7 +34,7 @@ import {
 import { bypassViolations } from "./helpers/design_sources.js";
 import { viewFactViolations } from "./helpers/design_view_facts.js";
 import { fileFixture } from "./helpers/file_fixture.js";
-import { serveExample } from "./helpers/served_design.js";
+import { serveExample, servedViews } from "./helpers/served_design.js";
 
 // The design catalogue checks of the design component, component library,
 // component design, and design links contracts, over one served example.
@@ -145,8 +145,7 @@ test(
   setup,
   async () => {
     const catalogue = await served();
-    const views = (path: string) =>
-      catalogue.views.filter((view) => view.path === path);
+    const views = (path: string) => servedViews(catalogue, path);
     // The standalone sample counts Welcome's four instances of two
     // components.
     for (const view of views("design/library/inspector/layers-tree"))
@@ -181,14 +180,13 @@ test(
     const catalogue = await served();
     // Each Inspect copy marks only the row of a selected instance or element.
     assert.deepEqual(layersMarkViolations(catalogue), []);
-    const views = (path: string) =>
-      catalogue.views.filter((view) => view.path === path);
+    const views = (path: string) => servedViews(catalogue, path);
     // The selected link of View details shows its text element. A phone
     // closes the sheet and names the link in the pill, so the desktop draws
     // the tree.
-    for (const view of views("design/canvas/layers/element").filter(
-      ({ viewport }) => viewport === "desktop",
-    ))
+    for (const view of servedViews(catalogue, "design/canvas/layers/element", {
+      viewports: ["desktop"],
+    }))
       assert.deepEqual(
         selectedLayersRows(view),
         [
