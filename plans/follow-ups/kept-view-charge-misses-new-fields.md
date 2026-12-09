@@ -157,6 +157,14 @@
   - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md): a weak link, the same kind. Its hand-written charges of stylesheet buffers count the length and miss the heap block overhead, as the capture items above that option D could also derive. Neither item waits for the other.
   - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. B here applies that pattern to one site. Under the call of 2026-12-04 in the Background, B here needs no approval. That holds under A and D there, which keep the call, so B here does not wait for the answer there. Under B or C there, B here follows the new rule.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same code. Its option E gives the `Entry` and `Component`
+    subjects a private payload, and its option F folds them into one `Entry`
+    subject that carries the entry type. Under each of them the subject match
+    at `crates/mokly-compare/src/reuse_weight.rs:64-65` changes. Under D here,
+    the derived trait must then also cover the payload types of E or the
+    `EntryKind` of F, not only `Warning` and `WarningSubject`. The change that
+    lands second adapts. Neither item waits for the other.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

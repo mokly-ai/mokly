@@ -269,8 +269,10 @@
     the same function. Its option D replaces the own match of
     `detail_warnings::detail_size` with a shared constructor. C here calls
     `detail_size`, and the two tests of **Background** assert its subject.
-    The subject stays the same, so the tests keep their assertions. Neither
-    item waits for the other.
+    Under D the subject stays the same, so the tests keep their assertions.
+    Its options E and F change the two subject variants, so the lines of
+    these tests that build the expected subjects change, with the same
+    values. Neither item waits for the other.
   - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md):
     a weak link, the same code. It cites the Serve encoder,
     `EncodedDetails::encode` at
