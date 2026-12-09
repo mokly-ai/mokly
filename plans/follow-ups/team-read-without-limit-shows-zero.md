@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the review of `calummoore/agents-panel-m43-and-m20-usage-screens-z03g`, a new problem that the check of review finding 1401 found.
-- **Location:** `packages/app/src/settings/panes/billing-pool-facts.ts:109-117` (`limitDollars` and `limitFact`), `packages/app/src/settings/panes/billing-pool.tsx:41-50`, `packages/app/src/settings/panes/billing-limit.tsx:35-43`, `:44` and `:51`, `packages/app/src/_tests_/settings/panes/billing-pool.test.ts`, `crates/mkc-billing/src/agent_usage/pool.rs:18-51` and `:189`, `crates/mkc-api/src/billing/agent_pool.rs:21-74`.
+- **Location:** `packages/app/src/settings/panes/billing-pool-facts.ts:109-117` (`limitDollars` and `limitFact`), `packages/app/src/settings/panes/billing-pool.tsx:41-50`, `packages/app/src/settings/panes/billing-limit.tsx:35-43`, `:44` and `:51`, `packages/app/src/_tests_/settings/panes/billing-pool.test.ts`, `crates/mkc-billing/src/agent_usage/pool.rs:18-51` and `:197`, `crates/mkc-api/src/billing/agent_pool.rs:21-74`.
 - **Reason:** It is a Rare product bug that is not High, because the server always sends a Team limit, and its fix gets no harder after the merge.
 - **Category:** Product bug.
 
@@ -13,7 +13,7 @@
 - **Background:**
   - The Billing pane draws the agent pool. On Team, `billing-pool.tsx:41-50` draws the owner's "Overage limit" field with Save limit, from `OverageLimitForm` in `billing-limit.tsx`. It draws the limit as a fact for an admin. The "Copy" table of `docs/protocol/cloud/billing.md` gives this split at line 120.
   - `OverageLimitForm` takes the whole pool as a prop, at `billing-limit.tsx:35-43`.
-  - The type allows `overageLimitCents` to be null, also on Team. The server sends a Team limit always: `PoolSnapshot::view` in `crates/mkc-billing/src/agent_usage/pool.rs:189` sets it to `team.then_some(self.limit_cents)`.
+  - The type allows `overageLimitCents` to be null, also on Team. The server sends a Team limit always: `PoolSnapshot::view` in `crates/mkc-billing/src/agent_usage/pool.rs:197` sets it to `team.then_some(self.limit_cents)`.
   - A design call of 2026-12-08 for the pane says: "A Team fact whose amount the read does not carry is left out. Reason: the pane never states a price or an amount of its own." The credit and overage facts follow it at `billing-pool-facts.ts:88-103`. The limit helper follows it for the price at `:124-133`.
 - **Problem:**
   - `limitDollars` at `billing-pool-facts.ts:110-112` turns a null `overageLimitCents` into `"0"`. The owner's field then shows `0`.
@@ -35,5 +35,6 @@
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same code, the `AgentPool` read and `billing-pool-facts.ts`. Its options A and B add a field to the types that C here changes, so the later change merges with the earlier one. Its **Left out** names a null `overageLimitCents` while overage is unavailable. That approach shows this bug on every such read, unless C or A here comes first. Neither item waits for the other.
   - `plans/follow-ups/billing-test-reads-built-by-hand.md`: the same file, `billing-pool.test.ts`. Its fixture module can build the Team reads of the cases here. Neither item waits for the other.
   - `plans/follow-ups/write-failure-survives-changed-input.md` and `plans/follow-ups/retry-removes-the-refusal.md`: the same code, Save limit in `billing-limit.tsx`. A here changes the props of `OverageLimitForm`. Neither item waits for the other.
+  - `plans/follow-ups/charge-keeps-its-own-credit-sources.md`, a weak link: its option C adds one value of the credits to `PoolSnapshot` in `pool.rs`, where C here changes `AgentPool` and `PoolSnapshot::view`. Neither item waits for the other.
 - **Recommendation:** C. It is the structural wider fix, and no condition blocks it: it keeps the wire JSON, adds no rejection, and removes only tests of the null branches that it removes. A is the direct fix if C is dropped.
 - **Action:** fix after merge, apply C, because it is a Rare product bug that is not High, and the fix rule sends such a bug after the merge.

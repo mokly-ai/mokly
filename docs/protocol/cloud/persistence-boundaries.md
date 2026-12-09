@@ -117,12 +117,15 @@ when a deletion of the turn's project or workspace removes the turn.
 
 Each running model request of a turn on Mokly credits has at most one
 `agent_credit_holds` row, keyed by the gateway's ID of the request. The row
-names the workspace, the payer and the turn, and holds the amount, the start
-and the expiry. The model gateway writes the row before it forwards the
-request. The charge of the answer, or the end of a request with no usage
-record, deletes it, as [Agent credit holds](./agent-credit-holds.md) says.
-Deleting the workspace deletes its holds. A project delete keeps them, so
-that the charge of a late answer still finds its payer.
+names the workspace, the payer and the turn, and holds the amount, the start,
+the expiry and the credits that the hold takes: the trial credit, or the Team
+period with the pool's credits and the overage limit that the hold counted.
+The model gateway writes the row before it forwards the request. The charge
+of the answer, or the end of a request with no usage record, deletes it, as
+[Agent credit holds](./agent-credit-holds.md) says. A delete of the project
+or of the workspace keeps the row, so that the charge of a late answer still
+finds its payer and its credits. Each new hold deletes the rows of its
+workspace and of its payer, in any workspace, that expired a day before.
 
 Each member has at most one `github_user_tokens` row. The row holds the
 member's kept GitHub user token, its refresh token and its expiry, sealed with
@@ -183,8 +186,9 @@ deletion of a workspace. Deleting the workspace removes its ledger, pool
 periods and overage reports.
 
 Deleting a workspace or a project cascades to its subordinate records,
-including every current and retired slug claim. The GitHub token rows of its
-turns do not cascade, as the project-owned blob rows of
+including every current and retired slug claim. The credit hold rows of its
+requests do not cascade, as the holds above say. The GitHub token rows of its
+turns do not cascade either, as the project-owned blob rows of
 [Publication storage](./persistence-publication-storage.md) do not. They stay
 until the revoke loop settles and deletes them. Decision: the token rows
 outlive their turn, rather than a cascade, a revoke at the deletion, or a

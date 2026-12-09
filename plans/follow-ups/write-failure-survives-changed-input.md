@@ -27,6 +27,7 @@
   - The confirmation rows in `packages/app/src/_tests_/settings/undoable-choices.ts` assert the undo rule that this fix changes. The undo test at `writes.spec.ts:80-117` runs them through `writes` at `undoable-writes.ts:252`.
   - `plans/follow-ups/retry-removes-the-refusal.md` decides the other half of the same rule in `write.ts`: what a refused form shows while its retry runs. Neither item waits for the other.
   - Save limit's `useWrite` call in `packages/app/src/settings/panes/billing-limit.tsx` keeps the typed limit in its refused form. This fix changes that call too.
+  - `plans/follow-ups/team-read-without-limit-shows-zero.md` changes the props of `OverageLimitForm` in the same `billing-limit.tsx` with its option A. Neither item waits for the other.
 - **Recommendation:** B. It fixes the property where it lives.
 - **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 30 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
 

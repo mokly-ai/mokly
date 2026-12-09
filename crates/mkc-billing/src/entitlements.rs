@@ -3,6 +3,8 @@
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::{Plan, Visibility};
+use mkc_store_interface::agent_credit_holds::AgentCreditHold;
+use mkc_store_interface::agent_usage::AgentChargeSplit;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -83,6 +85,21 @@ pub trait Entitlements: Send + Sync {
         usage: &ModelUsage,
         at: DateTime<Utc>,
     ) -> Result<AgentCharge>;
+    /// Charge the answer of a held request to the credits and the period
+    /// that its hold took, at the time of the request's start, in the
+    /// caller's serializable transaction. The caller ends the hold in the
+    /// same transaction, so that each held answer charges once.
+    ///
+    /// After a delete of the hold's workspace, a trial hold's answer still
+    /// spends its payer's trial credit, with no ledger entry, and Mokly
+    /// absorbs a pool hold's answer.
+    fn charge_held_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        hold: &AgentCreditHold,
+        usage: &ModelUsage,
+    ) -> Result<AgentChargeSplit>;
 }
 
 /// Database-backed entitlement policy with startup price verification.
@@ -238,5 +255,15 @@ impl Entitlements for DatabaseEntitlements {
             queries,
             model_entry(entry_id, organization, payer, usage, at),
         )
+    }
+
+    fn charge_held_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        hold: &AgentCreditHold,
+        usage: &ModelUsage,
+    ) -> Result<AgentChargeSplit> {
+        self.charge_held(queries, entry_id, hold, usage)
     }
 }

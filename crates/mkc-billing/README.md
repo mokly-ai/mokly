@@ -25,8 +25,11 @@ under the lock of the payer's trial credit. A request starts only while the
 payer's other holds leave a credit, so in any order of starts, ends and
 charges the requests that run at once pass the credits by less than one
 request. It answers `Spent` at spent credits and `Busy` when the other holds
-leave no credit. A hold counts for `HOLD_LIFETIME`, two hours, and the same
-transaction prunes the workspace's holds that expired a day before.
+leave no credit. A hold records the credits that it takes: the payer's trial
+credit, or the Team period with the pool's credits and the overage limit of
+that moment. A hold counts for `HOLD_LIFETIME`, two hours, and the same
+transaction prunes the holds of the workspace and of the payer that expired a
+day before, also those of a deleted workspace.
 `largest_request_cost` reads that largest cost from the body of a Claude
 message request: the list price of its model for `max_tokens` of output and
 for its input at the highest input price, where the body's bytes, without the
@@ -40,7 +43,13 @@ that the provider runs. It counts as it parses and keeps no list, so one read
 keeps the nesting depth of the body and one copy of its longest string with
 an escape, at most about twice the 32 MiB limit. `charge_model_usage` charges one answer on Mokly
 credits and takes an entry ID and occurrence time; a repeated entry ID charges
-nothing again. A sandbox charge takes an interval ID and its inclusive start and
+nothing again. `charge_held_model_usage` charges the answer of a held request
+to the credits and the period that its hold took, at the time of the request's
+start: the trial credit, or the pool and the overage room of the hold's Team
+period, with at least the pool's credits and the overage limit that the hold
+counted, also after a return to Free. After a delete of the workspace, a trial
+hold's answer spends the trial credit with no ledger entry, and Mokly absorbs
+a pool hold's answer with a warning. A sandbox charge takes an interval ID and its inclusive start and
 exclusive end. It splits the elapsed time at pool resets. Run each charge, and
 `agent_pool`, which saves the current period, inside a serializable
 transaction. `read_agent_pool`, `mokly_credits_available` and
@@ -145,9 +154,9 @@ queries they call are tested in `mkc-store-pg`.
 
 ### Key Code
 
-- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, hold its largest cost with `hold_mokly_credits`, and charge each answer on Mokly credits with `charge_model_usage`.
+- [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, hold its largest cost with `hold_mokly_credits`, and charge each answer on Mokly credits with `charge_held_model_usage`, or with `charge_model_usage` when no hold names it.
 - [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`. [price_table.rs](./src/agent_usage/price_table.rs) holds the prices of each model, and [pricing.rs](./src/agent_usage/pricing.rs) prices one answer.
-- [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the counting body reader of [request_body.rs](./src/agent_usage/request_body.rs), its blocks in [request_body_blocks.rs](./src/agent_usage/request_body_blocks.rs), its tools and context edits in [request_body_tools.rs](./src/agent_usage/request_body_tools.rs), and its visitors in [request_body_read.rs](./src/agent_usage/request_body_read.rs). [tests/request_body_memory.rs](./tests/request_body_memory.rs) checks that the read allocates nothing for each message, block or tool.
+- [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [held.rs](./src/agent_usage/held.rs) — the credits that a hold records and the charge of its answer to them; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the counting body reader of [request_body.rs](./src/agent_usage/request_body.rs), its blocks in [request_body_blocks.rs](./src/agent_usage/request_body_blocks.rs), its tools and context edits in [request_body_tools.rs](./src/agent_usage/request_body_tools.rs), and its visitors in [request_body_read.rs](./src/agent_usage/request_body_read.rs). [tests/request_body_memory.rs](./tests/request_body_memory.rs) checks that the read allocates nothing for each message, block or tool.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.
 - [overage_price.rs](./src/overage_price.rs) — `check_overage` verifies the overage price and meter and resolves one subscription line.

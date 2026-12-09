@@ -1,6 +1,7 @@
 //! Exact agent usage pricing and pool accounting.
 
 mod charge;
+mod held;
 mod hold;
 mod model;
 mod period;

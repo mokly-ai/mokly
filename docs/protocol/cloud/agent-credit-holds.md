@@ -1,6 +1,6 @@
 # Agent Credit Holds
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent. The follow-up items [Credit changes let held answers pass the credits](../../../plans/follow-ups/running-holds-leave-their-credits.md) and [A workspace delete drops its running holds](../../../plans/follow-ups/workspace-delete-drops-running-holds.md) decide how the bound holds when the credits change or the workspace is deleted while requests run.
+Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent.
 
 Mokly holds the largest cost of each model request of a turn on Mokly credits
 before the [model gateway](./model-gateway.md) forwards it. This page owns
@@ -45,10 +45,18 @@ page owns the gateway's calls at the start and the end of each request.
 - On Team, a hold takes the workspace's Mokly credits and overage room. On
   Free, it takes the payer's trial credit, in each Free workspace of the
   payer.
+- A hold records the credits that it takes: the payer's trial credit, or the
+  pool and the overage room of the Team period in which its request starts,
+  with the pool's credits for the Editor seats and the overage limit of that
+  moment.
 - A hold keeps the whole largest cost of its request. A request starts only
   while the payer's other holds leave a Mokly credit. So the requests that
   run at once for one payer pass the payer's credits by less than the
-  largest cost of one request, in any order of starts and ends.
+  largest cost of one request, in any order of starts and ends. The bound
+  holds also when the plan, the period, the Editor seats or the overage
+  limit change while the requests run, because each answer charges the
+  credits that its hold took, as [The end of a hold](#the-end-of-a-hold)
+  says.
 - Decision: a hold of the whole largest cost, rather than a hold of only the
   credits that are left, because such a smaller hold gives room back when
   another hold ends early, and a second request could then start past the
@@ -83,9 +91,33 @@ page owns the gateway's calls at the start and the end of each request.
 
 ## The End Of A Hold
 
-- The usage record of a 2xx answer charges the payer that the hold names and
-  ends the hold, as [The meter](./agent-usage.md#the-meter) says. So an answer
-  that ends after its project was deleted is still charged.
+- The usage record of a 2xx answer charges the credits that the hold took, at
+  the time of its request's start, and ends the hold, as
+  [The meter](./agent-usage.md#the-meter) says:
+  - A trial hold's answer spends the payer's trial credit, also when the
+    workspace is on Team by then.
+  - A pool hold's answer takes the pool and the overage room of the Team
+    period in which its request started, also after that period ended or
+    the workspace returned to Free. It takes at least the pool's credits and
+    the overage limit that its hold counted, so fewer Editor seats or a lower
+    limit do not take back what a running request counted, and credits that
+    grew since also pay.
+- Decision: an answer charges the credits that its hold took, rather than the
+  credits of the moment when it ends. Reason: the holds bound the requests
+  that run at once only when each answer charges what its hold counted. A
+  plan change, a period end, a lower limit or a removed seat would otherwise
+  move an answer to other credits, and Mokly would absorb the rest. Cost:
+  the overage of an answer that ends after the send cutoff of its period's
+  invoice misses that invoice, and Mokly absorbs it, as
+  [Billing the overage](./agent-usage.md#billing-the-overage) says.
+- A delete of the project or of the workspace keeps the hold, so an answer
+  that ends after it is still charged. After a delete of the workspace, a
+  trial hold keeps counting against the payer's trial credit, and its answer
+  spends that credit with no entry in the usage ledger, because the delete
+  removed the workspace's ledger. Mokly absorbs the answer of a pool hold.
+  Reason: a trial
+  credit pays in each Free workspace of the payer, so a delete must not free
+  it while the payer's requests run.
 - A failed answer, and a request that ends with no answer, end the hold and
   charge nothing.
 - A hold that no answer ends stops counting 2 hours after its request starts.
