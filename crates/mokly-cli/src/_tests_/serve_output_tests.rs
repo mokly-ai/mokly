@@ -7,8 +7,9 @@ use mokly_model::axes::EntryKind;
 
 use crate::build::{BuildChanges, BuildSummary};
 use crate::computed_values::ServeUrl;
+use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Message, Redactor};
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
 use crate::serve_output::{
     ReadyPanel, accept_failure, accept_recovery, catalogue, changes_ready, changes_unavailable,
     ready, shortcuts,
@@ -16,7 +17,7 @@ use crate::serve_output::{
 use crate::version::VERSION;
 
 /// Fixed input for exact layouts; the live header names `VERSION` instead.
-const FIXED_VERSION: &str = "0.15.0";
+const FIXED_VERSION: Fixed = fixed!("0.15.0");
 
 /// The Serve URL of the layouts.
 fn url() -> ServeUrl {
@@ -34,7 +35,7 @@ fn ready_layouts_and_shortcuts_follow_the_terminal_contract() {
         (Mode::Rich, false, true, 32, true, false),
     ] {
         let text = ReadyPanel {
-            version: FIXED_VERSION,
+            version: SafeText::from(FIXED_VERSION),
             url: url(),
             config: "examples/basic/mokly.config.json",
             base: "origin/main",

@@ -10,11 +10,14 @@ use crate::build::{BUILD_CANCELLED, BuildChanges};
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;
+use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
+use crate::redaction::{Fixed, LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors::{self, issue_text};
 
-const SCRIPTS_HINT: &str = "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`.";
+const SCRIPTS_HINT: Fixed = fixed!(
+    "If this base needs lifecycle scripts, enable `review.baseInstallScripts` or use `--base-install-scripts`."
+);
 
 pub(crate) fn details(error: &Error) -> Vec<ChangeDiagnostic> {
     let mut diagnostics = match error {
@@ -87,7 +90,7 @@ pub(crate) fn unavailable(error: &Error, base_ref: &str) -> Option<BuildChanges>
         return Some(BuildChanges::Unavailable {
             base_ref: base_ref.into(),
             base_commit: commit.clone(),
-            reason: "comparison limit reached",
+            reason: fixed!("comparison limit reached"),
             diagnostics,
         });
     }
@@ -119,7 +122,7 @@ fn limit_detail(error: &Error) -> Option<Message> {
         Error::Limit { path, source } => Some(
             Message::new()
                 .input(path)
-                .fixed(": ")
+                .fixed(fixed!(": "))
                 .input(plain(&source.to_string())),
         ),
         Error::Base { source, .. } => limit_detail(source),
@@ -160,10 +163,10 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
             source: error::Error::CommandFailed { status, stderr },
         } => {
             let status = status.map_or_else(
-                || Message::from("Git ended without an exit status"),
+                || Message::from(fixed!("Git ended without an exit status")),
                 |status| {
                     Message::new()
-                        .fixed("Git exited with status ")
+                        .fixed(fixed!("Git exited with status "))
                         .computed(status)
                 },
             );
@@ -171,15 +174,15 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
                 status
             } else {
                 status
-                    .fixed(": ")
+                    .fixed(fixed!(": "))
                     .input(String::from_utf8_lossy(stderr).trim())
             }
         }
         Error::Git { source } => Message::new().input(plain(&source.to_string())),
         Error::Base { commit, source, .. } => Message::new()
-            .fixed("base ")
+            .fixed(fixed!("base "))
             .input(commit)
-            .fixed(": ")
+            .fixed(fixed!(": "))
             .append(failure_detail(source, mode)),
         Error::SourceFailure { source } => failure_detail(source, mode),
         Error::Catalogue {
@@ -222,7 +225,7 @@ fn append_scripts_hint(error: &Error, diagnostics: &mut Vec<ChangeDiagnostic>) {
     }
 }
 
-fn scripts_hint(error: &Error) -> Option<&'static str> {
+fn scripts_hint(error: &Error) -> Option<Fixed> {
     match error {
         Error::Base {
             scripts_off: true, ..
@@ -238,8 +241,8 @@ fn with_scripts_hint(error: &Error, detail: Message) -> Message {
         return detail;
     };
     let separator = match detail.last_char() {
-        Some('.' | '!' | '?') => " ",
-        _ => ". ",
+        Some('.' | '!' | '?') => fixed!(" "),
+        _ => fixed!(". "),
     };
     detail.fixed(separator).fixed(hint)
 }

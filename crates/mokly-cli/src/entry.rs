@@ -11,6 +11,7 @@ use mokly_cli::connect::{
     environment::{SEARCH_PATHS, absolute_entries},
     runner::helpers::Helper,
 };
+use mokly_cli::fixed;
 use mokly_cli::grammar::Verb;
 use mokly_cli::options::{Environment, validate};
 use mokly_cli::output::{Style, select};
@@ -18,7 +19,7 @@ use mokly_cli::parsing::{ParseError, parse};
 #[cfg(unix)]
 use mokly_cli::redaction::Message;
 use mokly_cli::redaction::{Computed, Redactor, SafeText};
-use mokly_cli::version::VERSION;
+use mokly_cli::version::MoklyVersion;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
@@ -80,7 +81,10 @@ pub(super) fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Err(ParseError::Version) => {
-            terminal.stdout(&(SafeText::from(VERSION) + &SafeText::from("\n")));
+            let mut text = SafeText::default();
+            text.push_computed(MoklyVersion);
+            text.push_fixed(fixed!("\n"));
+            terminal.stdout(&text);
             return ExitCode::SUCCESS;
         }
         Err(ParseError::Invalid(failure)) => {
@@ -171,7 +175,7 @@ fn run_helper(helper: Helper<'_>, redactor: &Redactor, terminal: &dyn Terminal) 
 /// The error line of an agent-runner helper. The error text is input.
 #[cfg(unix)]
 fn helper_error(error: &dyn Display, redactor: &Redactor) -> SafeText {
-    redactor.redact(&Message::new().input(error).fixed("\n"))
+    redactor.redact(&Message::new().input(error).fixed(fixed!("\n")))
 }
 
 /// Read the endpoint and prepare the environment that Connect's children inherit.

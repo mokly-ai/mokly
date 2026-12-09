@@ -8,6 +8,7 @@ use std::time::Duration;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::serve::PreparedServe;
@@ -127,7 +128,7 @@ impl ChangeSource for Source {
         cancel.commit(&TerminalEvent(&|| {
             self.warnings.event(&|| {
                 let label = Message::new()
-                    .fixed("Comparing with ")
+                    .fixed(fixed!("Comparing with "))
                     .input(selected_base(&self.config, self.services.base.as_deref()));
                 *phase.borrow_mut() = Some(self.services.progress.begin(label, cancel.clone()));
             })

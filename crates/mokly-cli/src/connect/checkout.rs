@@ -16,6 +16,9 @@ use mokly_model::output::repository::Repository;
 use mokly_model::output::validation::{hexadecimal, portable_path};
 use thiserror::Error;
 
+use crate::fixed;
+use crate::redaction::Fixed;
+
 /// Current symbolic branch, including names that cannot be sent on the link.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum BranchValue {
@@ -83,20 +86,24 @@ pub enum CheckoutError {
 
 impl CheckoutError {
     /// Terminal detail that carries no Git output or remote credentials.
-    pub fn detail(&self) -> &'static str {
+    pub fn detail(&self) -> Fixed {
         match self {
             Self::WorkTree => {
-                "Connect requires a Git checkout. The configuration is outside a Git work tree."
+                fixed!(
+                    "Connect requires a Git checkout. The configuration is outside a Git work tree."
+                )
             }
-            Self::Commit => "Connect requires a Git checkout with a commit.",
+            Self::Commit => fixed!("Connect requires a Git checkout with a commit."),
             Self::Repository => {
-                "Connect requires a repository identity from the origin remote or the only remote."
+                fixed!(
+                    "Connect requires a repository identity from the origin remote or the only remote."
+                )
             }
             Self::ConfigPath => {
-                "Connect requires a valid configuration path inside the Git work tree."
+                fixed!("Connect requires a valid configuration path inside the Git work tree.")
             }
-            Self::GitDirectory => "Connect could not read the Git directory.",
-            Self::Branch => "Connect could not read the Git branch.",
+            Self::GitDirectory => fixed!("Connect could not read the Git directory."),
+            Self::Branch => fixed!("Connect could not read the Git branch."),
         }
     }
 }

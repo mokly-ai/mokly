@@ -4,6 +4,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use mokly_catalogue::config::relative;
+use mokly_cli::fixed;
 use mokly_cli::publication::command::BuildReporter;
 use mokly_cli::recovery_output;
 use mokly_cli::redaction::{Message, SafeText};
@@ -23,9 +24,9 @@ impl Lines {
             elapsed,
             &self.redactor,
         ));
-        self.terminal.stdout(&SafeText::from(
-            "Deploy this directory at your site's root with your hosting provider.\n",
-        ));
+        self.terminal.stdout(&SafeText::from(fixed!(
+            "Deploy this directory at your site's root with your hosting provider.\n"
+        )));
     }
     pub(crate) fn published(&self, receipt: &Receipt, elapsed: Duration) {
         self.clear();
@@ -36,7 +37,7 @@ impl Lines {
             &self.redactor,
         ));
         if let Some(url) = &receipt.completion.viewer_url {
-            let line = Message::new().input(url).fixed("\n");
+            let line = Message::new().input(url).fixed(fixed!("\n"));
             self.terminal.stdout(&self.redactor.redact(&line));
         }
     }
@@ -53,9 +54,9 @@ impl BuildReporter for Lines {
     }
 
     fn build_directory(&self, directory: &Path) {
-        let mut line = SafeText::from("Mokly publish build: ");
+        let mut line = SafeText::from(fixed!("Mokly publish build: "));
         line.push(&recovery_output::path(directory, &self.cwd, &self.redactor));
-        line.push_fixed("\n");
+        line.push_fixed(fixed!("\n"));
         self.terminal.stdout(&line);
     }
 }

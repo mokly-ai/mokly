@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_cli::build::BuildChanges;
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
@@ -69,7 +70,7 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                 BuildChanges::Unavailable {
                     base_ref: "base".into(),
                     base_commit: "base".into(),
-                    reason: "base validation failed",
+                    reason: fixed!("base validation failed"),
                     diagnostics: vec![],
                 },
                 "  ! Changes unavailable · base validation failed (3.2s)\n",

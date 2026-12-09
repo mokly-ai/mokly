@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use mokly_cli::fixed;
 use mokly_cli::redaction::SafeText;
 
 use crate::terminal::Terminal;
@@ -34,7 +35,7 @@ impl Terminal for Redraw {
         }
         let mut open = self.open.lock().unwrap_or_else(|error| error.into_inner());
         if *open {
-            self.inner.stdout(&SafeText::from("\n"));
+            self.inner.stdout(&SafeText::from(fixed!("\n")));
             *open = false;
         }
         self.inner.stderr(text);

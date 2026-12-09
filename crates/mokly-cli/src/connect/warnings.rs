@@ -1,4 +1,5 @@
-//! Send Mokly and agent runner tracing warnings through Connect's redactor.
+//! Send Mokly and agent runner tracing warnings through Connect's redactor,
+//! and share the current reporter with the warnings that outlive a borrow.
 
 use std::fmt::{self, Write};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -8,11 +9,14 @@ use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
-use crate::redaction::Message;
-
 use super::lines::Reporter;
+use super::own_warnings::ConnectWarning;
 
-/// Share the reporter used by tracing before and after the code exchange.
+/// Share the current reporter before and after the code exchange.
+///
+/// The tracing layer, the listener task of the local origin, and the cleanup
+/// after the run write through it. So each of their warnings redacts with the
+/// secrets of that moment, the link token included after the exchange.
 #[derive(Clone)]
 pub struct WarningSink(Arc<RwLock<Arc<Reporter>>>);
 
@@ -27,14 +31,23 @@ impl WarningSink {
         *self.0.write().unwrap_or_else(PoisonError::into_inner) = reporter;
     }
 
-    /// Write a warning through the current redacting reporter.
-    pub(super) fn warning(&self, message: &Message) {
-        let reporter = self
-            .0
+    /// Write a warning of the command through the current redacting reporter.
+    pub(super) fn warning(&self, warning: ConnectWarning<'_>) {
+        self.current().warning(warning);
+    }
+
+    /// Write the text of a tracing warning through the current redacting
+    /// reporter, as one input part.
+    fn library_warning(&self, text: &str) {
+        self.current().library_warning(text);
+    }
+
+    /// Clone the current reporter, so that no write holds the lock.
+    fn current(&self) -> Arc<Reporter> {
+        self.0
             .read()
             .unwrap_or_else(PoisonError::into_inner)
-            .clone();
-        reporter.warning(message);
+            .clone()
     }
 }
 
@@ -68,7 +81,7 @@ impl<S: Subscriber> Layer<S> for WarningLayer {
             let mut fields = Fields::default();
             event.record(&mut fields);
             fields.message.push_str(&fields.extra);
-            self.sink.warning(&Message::new().input(&fields.message));
+            self.sink.library_warning(&fields.message);
         }
     }
 }

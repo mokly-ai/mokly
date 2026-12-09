@@ -20,16 +20,18 @@ use thiserror::Error;
 
 use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
+use crate::fixed;
 use crate::grammar::Build;
 use crate::pre_installation;
+use crate::redaction::Fixed;
 
 /// The detail of a cancelled build. Each diagnostic of a cancelled build
 /// prints it.
-pub(crate) const BUILD_CANCELLED: &str = "build cancelled";
+pub(crate) const BUILD_CANCELLED: Fixed = fixed!("build cancelled");
 
 /// The detail of an unavailable viewer package: the step that fixes it.
-pub(crate) const VIEWER_UNAVAILABLE: &str =
-    "Build or reinstall the matching @mokly/viewer package.";
+pub(crate) const VIEWER_UNAVAILABLE: Fixed =
+    fixed!("Build or reinstall the matching @mokly/viewer package.");
 
 /// Validated catalogue counts and warnings for terminal presentation.
 #[derive(Clone, Debug)]
@@ -61,7 +63,7 @@ pub enum BuildError {
     #[error("[mokly-cli/serve] {setting} changed. Restart Serve to apply this setting.")]
     RestartRequired {
         /// Fixed process-level setting.
-        setting: &'static str,
+        setting: Fixed,
     },
     /// A signal stopped work before installation; the original diagnostic remains.
     #[error("[mokly-cli/build] {source}")]
@@ -247,7 +249,7 @@ pub enum BuildChanges {
         base_commit: String,
         /// Short reason for the unavailable completion line, in Mokly's own
         /// words.
-        reason: &'static str,
+        reason: Fixed,
         /// Preserved base validation diagnostic.
         diagnostics: Vec<ChangeDiagnostic>,
     },

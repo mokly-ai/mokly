@@ -24,6 +24,7 @@
   - The section "Ends" of `docs/protocol/mokly-connect.md`, at lines 197-203, gives the signals. On `SIGINT`, `SIGTERM` or `SIGHUP`, `connect` sends its goodbye, stops each agent process and serve, and exits with status 0.
   - So Ctrl-C stops `connect` and ends its link, not a session. The banner says that.
   - Today `connect` prints plain lines on stdout: the `serve`, `agent`, `branch`, `linked`, `reconnecting` and `ended by the host` lines. It prints warnings on stderr, in the form `! {message}` in plain mode.
+  - `connect` writes each of its own warnings from one typed list in `crates/mokly-cli/src/connect/`. Each case gives its fixed words and its input. The banner lines can join that list.
   - No line tells the member about the risks of the agent.
   - `connect` names no host, by design call D1 of 2026-12-02. Each fact of the banner is also true in a Mokly sandbox.
   - `docs/protocol/mokly-connect.md` is near its cap of 250 lines.

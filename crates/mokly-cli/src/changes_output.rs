@@ -7,8 +7,9 @@ use mokly_compare::comparison_types::ComparisonCounts;
 use crate::build::BuildChanges;
 use crate::codes::Code;
 use crate::computed_values::PhaseDuration;
+use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::{Message, Redactor, SafeText};
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
 
 /// A historical source diagnostic keeps its terminal category.
 #[derive(Clone, Debug)]
@@ -32,41 +33,41 @@ fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<Duration
         return SafeText::default();
     }
     let mut text = if style.mode == Mode::Plain {
-        SafeText::from("Changes ready")
+        SafeText::from(fixed!("Changes ready"))
     } else {
-        let mut heading = SafeText::from("  ");
+        let mut heading = SafeText::from(fixed!("  "));
         heading.push_fixed(ready_glyph(style));
-        heading.push_fixed(" Changes ready");
+        heading.push_fixed(fixed!(" Changes ready"));
         heading
     };
-    text.push_fixed(" · ");
+    text.push_fixed(fixed!(" · "));
     text.push_computed(counts.changes);
     text.push_fixed(if counts.changes == 1 {
-        " change"
+        fixed!(" change")
     } else {
-        " changes"
+        fixed!(" changes")
     });
     if counts.moved > 0 {
-        text.push_fixed(" · ");
+        text.push_fixed(fixed!(" · "));
         text.push_computed(counts.moved);
-        text.push_fixed(" moved");
+        text.push_fixed(fixed!(" moved"));
     }
     if counts.ignored_only > 0 {
-        text.push_fixed(" · ");
+        text.push_fixed(fixed!(" · "));
         text.push_computed(counts.ignored_only);
-        text.push_fixed(" ignored-only");
+        text.push_fixed(fixed!(" ignored-only"));
     }
     if let Some(elapsed) = elapsed {
-        text.push_fixed(" (");
+        text.push_fixed(fixed!(" ("));
         text.push_computed(PhaseDuration(elapsed));
-        text.push_fixed(")");
+        text.push_fixed(fixed!(")"));
     }
     let mut line = if style.mode == Mode::Plain {
         text
     } else {
         text.bounded(style.columns)
     };
-    line.push_fixed("\n");
+    line.push_fixed(fixed!("\n"));
     line
 }
 
@@ -81,10 +82,12 @@ pub fn summary_with_duration(
     match changes {
         BuildChanges::Disabled => SafeText::default(),
         BuildChanges::Unavailable { reason, .. } if style.mode == Mode::Rich => {
-            warning_line(style, &unavailable(reason, elapsed), redactor, true)
+            warning_line(style, &unavailable(*reason, elapsed), redactor, true)
         }
         BuildChanges::Unavailable { reason, .. } => match elapsed {
-            Some(elapsed) => redactor.redact(&unavailable(reason, Some(elapsed)).fixed("\n")),
+            Some(elapsed) => {
+                redactor.redact(&unavailable(*reason, Some(elapsed)).fixed(fixed!("\n")))
+            }
             None => SafeText::default(),
         },
         BuildChanges::Ready(result) => {
@@ -99,7 +102,7 @@ pub fn summary_with_duration(
                     } else {
                         safe.bounded(style.columns)
                     };
-                    line.push_fixed("\n");
+                    line.push_fixed(fixed!("\n"));
                     line
                 })
                 .collect();
@@ -111,13 +114,15 @@ pub fn summary_with_duration(
 
 /// The Changes unavailable line: Mokly's reason and the elapsed time that
 /// Mokly measured. It holds no input.
-fn unavailable(reason: &'static str, elapsed: Option<Duration>) -> Message {
-    let message = Message::new().fixed("Changes unavailable · ").fixed(reason);
+fn unavailable(reason: Fixed, elapsed: Option<Duration>) -> Message {
+    let message = Message::new()
+        .fixed(fixed!("Changes unavailable · "))
+        .fixed(reason);
     match elapsed {
         Some(elapsed) => message
-            .fixed(" (")
+            .fixed(fixed!(" ("))
             .computed(PhaseDuration(elapsed))
-            .fixed(")"),
+            .fixed(fixed!(")")),
         None => message,
     }
 }
@@ -132,23 +137,27 @@ pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -
     else {
         return SafeText::default();
     };
-    let indent = if style.mode == Mode::Plain { "" } else { "  " };
+    let indent = if style.mode == Mode::Plain {
+        fixed!("")
+    } else {
+        fixed!("  ")
+    };
     diagnostics
         .iter()
         .flat_map(|diagnostic| {
             let text = Message::new()
-                .fixed("base ")
+                .fixed(fixed!("base "))
                 .input(base_commit)
-                .fixed(": [mokly/")
+                .fixed(fixed!(": [mokly/"))
                 .fixed(diagnostic.code.presentation().0)
-                .fixed("] ")
+                .fixed(fixed!("] "))
                 .append(diagnostic.message.clone());
             redactor.redact(&text).split_line_feeds()
         })
         .map(|line| {
             let mut text = SafeText::from(indent);
             text.push(&line);
-            text.push_fixed("\n");
+            text.push_fixed(fixed!("\n"));
             text
         })
         .collect()
@@ -156,12 +165,12 @@ pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -
 
 /// The success glyph of the ready line, coloured when the style asks for
 /// colour.
-fn ready_glyph(style: &Style) -> &'static str {
+fn ready_glyph(style: &Style) -> Fixed {
     match (style.ascii, style.color) {
-        (true, true) => "\x1b[32m+\x1b[0m",
-        (true, false) => "+",
-        (false, true) => "\x1b[32m✔\x1b[0m",
-        (false, false) => "✔",
+        (true, true) => fixed!("\x1b[32m+\x1b[0m"),
+        (true, false) => fixed!("+"),
+        (false, true) => fixed!("\x1b[32m✔\x1b[0m"),
+        (false, false) => fixed!("✔"),
     }
 }
 

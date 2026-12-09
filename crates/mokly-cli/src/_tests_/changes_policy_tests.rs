@@ -77,10 +77,10 @@ fn every_runtime_category_has_an_explicit_historical_outcome() {
                         ..
                     }),
                 ) => {
-                    assert_eq!(reason, expected);
+                    assert_eq!(reason.as_str(), expected);
                     assert_eq!(text(&diagnostics[0].message), "authored diagnostic");
                     assert_eq!(
-                        diagnostics[0].code.presentation().0,
+                        diagnostics[0].code.presentation().0.as_str(),
                         if code == RuntimeCode::Configuration {
                             "config-invalid"
                         } else {

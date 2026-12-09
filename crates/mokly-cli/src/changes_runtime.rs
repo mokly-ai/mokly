@@ -7,6 +7,7 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildError;
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
@@ -224,20 +225,20 @@ pub(super) fn cache_line(directory: &Path, style: &Style, redactor: &Redactor) -
     let shown = shown.trim_end_matches('\n');
     if style.mode == Mode::Plain {
         let line = Message::new()
-            .fixed("Mokly cache: ")
+            .fixed(fixed!("Mokly cache: "))
             .input(shown)
-            .fixed("\n");
+            .fixed(fixed!("\n"));
         return redactor.redact(&line);
     }
-    let line = Message::new().fixed("  cache ").input(shown);
+    let line = Message::new().fixed(fixed!("  cache ")).input(shown);
     let line = redactor.redact(&line).bounded(style.columns);
     if style.color {
-        let mut dimmed = SafeText::from("\x1b[2m");
+        let mut dimmed = SafeText::from(fixed!("\x1b[2m"));
         dimmed.push(&line);
-        dimmed.push_fixed("\x1b[0m\n");
+        dimmed.push_fixed(fixed!("\x1b[0m\n"));
         dimmed
     } else {
-        line + &SafeText::from("\n")
+        line + &SafeText::from(fixed!("\n"))
     }
 }
 

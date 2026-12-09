@@ -1,8 +1,13 @@
 //! The parts of one terminal message: fixed copy, computed values, and input
-//! from outside Mokly.
+//! from outside Mokly. Fixed copy is a string literal compiled into the
+//! binary, which only the [`fixed!`](crate::fixed) macro builds.
 
 use std::fmt::{self, Display};
 use std::net::SocketAddr;
+
+use crate::fixed;
+
+use super::fixed::Fixed;
 
 /// The text of one terminal message: Mokly's fixed copy, the values that
 /// Mokly computes, and input from outside Mokly.
@@ -27,9 +32,10 @@ pub enum LineFeeds {
 /// text. Only the redaction module reads the parts.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Part {
-    /// A `&'static str` compiled into the binary, such as Mokly's copy or a
-    /// constant like `CLAUDE_VERSION`. Never redacted, never escaped.
-    Fixed(&'static str),
+    /// A string literal compiled into the binary, such as Mokly's copy. Only
+    /// the [`fixed!`](crate::fixed) macro builds it. Never redacted, never
+    /// escaped.
+    Fixed(Fixed),
     /// A value that Mokly formats. Never redacted, never escaped.
     Computed(String),
     /// Text from outside Mokly. Redacted, and each control character escaped.
@@ -45,10 +51,12 @@ impl Message {
         Self::default()
     }
 
-    /// Add a `&'static str` compiled into the binary, such as Mokly's copy or
-    /// a constant like `CLAUDE_VERSION`. No runtime text reaches it, so it
-    /// prints unchanged.
-    pub fn fixed(mut self, text: &'static str) -> Self {
+    /// Add fixed text: a string literal compiled into the binary, such as
+    /// Mokly's copy, which only the [`fixed!`](crate::fixed) macro builds. No
+    /// runtime text reaches it, so it prints unchanged. A value that is not a
+    /// literal at the call site prints through [`Message::computed`] with a
+    /// proof, or through [`Message::input`].
+    pub fn fixed(mut self, text: Fixed) -> Self {
         self.parts.push(Part::Fixed(text));
         self
     }
@@ -89,8 +97,8 @@ impl Message {
     /// the fixed text `\u000a`, so the message stays on one line.
     pub fn line_feed(self, feeds: LineFeeds) -> Self {
         self.fixed(match feeds {
-            LineFeeds::Keep => "\n",
-            LineFeeds::Escape => "\\u000a",
+            LineFeeds::Keep => fixed!("\n"),
+            LineFeeds::Escape => fixed!("\\u000a"),
         })
     }
 
@@ -125,7 +133,7 @@ impl Part {
     /// Return the text of the part.
     pub(super) fn text(&self) -> &str {
         match self {
-            Self::Fixed(text) => text,
+            Self::Fixed(text) => text.as_str(),
             Self::Computed(text) | Self::Input(text) | Self::InputLines(text) => text,
         }
     }
@@ -167,8 +175,8 @@ impl fmt::Debug for Part {
 }
 
 /// A message of one fixed part.
-impl From<&'static str> for Message {
-    fn from(text: &'static str) -> Self {
+impl From<Fixed> for Message {
+    fn from(text: Fixed) -> Self {
         Self::new().fixed(text)
     }
 }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
@@ -116,18 +117,14 @@ impl Reported {
             .unwrap_or_else(|| self.diagnostics.clone());
         let prefix = self.mode.warning_prefix();
         if effects.warnings.entry {
-            diagnostics.line(
-                &Message::new()
-                    .fixed(prefix)
-                    .fixed("A cached JavaScript bundle could not be reused. Bundling it again."),
-            );
+            diagnostics.line(&Message::new().fixed(prefix).fixed(fixed!(
+                "A cached JavaScript bundle could not be reused. Bundling it again."
+            )));
         }
         if effects.warnings.directory {
-            diagnostics.line(
-                &Message::new()
-                    .fixed(prefix)
-                    .fixed("The JavaScript bundle cache is unavailable. Bundling without it."),
-            );
+            diagnostics.line(&Message::new().fixed(prefix).fixed(fixed!(
+                "The JavaScript bundle cache is unavailable. Bundling without it."
+            )));
         }
     }
 }

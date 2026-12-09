@@ -7,6 +7,7 @@ use mokly_cli::build::BuildChanges;
 use mokly_cli::build_output;
 use mokly_cli::changes_output;
 use mokly_cli::computed_values::PhaseDuration;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::{Message, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
@@ -31,12 +32,12 @@ impl Phases for Lines {
             });
             let text = previous
                 .clone()
-                .fixed(" (")
+                .fixed(fixed!(" ("))
                 .computed(PhaseDuration(elapsed))
-                .fixed(")");
+                .fixed(fixed!(")"));
             if self.mode.plain() {
                 self.terminal
-                    .stdout(&self.redactor.redact(&text.fixed("\n")));
+                    .stdout(&self.redactor.redact(&text.fixed(fixed!("\n"))));
             } else {
                 self.terminal
                     .stdout(&phase_format::success(&self.style, text, &self.redactor));
@@ -52,12 +53,16 @@ impl Phases for Lines {
                 state.spin(&self.style, self.terminal.as_ref(), &self.redactor);
             }
             ProgressMode::RichPipe => {
-                let line = Message::new().fixed("  ").append(label).fixed("…");
+                let line = Message::new()
+                    .fixed(fixed!("  "))
+                    .append(label)
+                    .fixed(fixed!("…"));
                 let line = self.redactor.redact(&line).bounded(self.style.columns);
-                self.terminal.stdout(&(line + &SafeText::from("\n")));
+                self.terminal
+                    .stdout(&(line + &SafeText::from(fixed!("\n"))));
             }
             ProgressMode::Plain | ProgressMode::Redraw => {
-                let line = self.redactor.redact(&label.fixed("…"));
+                let line = self.redactor.redact(&label.fixed(fixed!("…")));
                 self.terminal.stdout(&self.mode.line(line));
             }
         }
@@ -102,7 +107,7 @@ impl Phases for Lines {
         } else {
             message
         };
-        text.push_fixed("\n");
+        text.push_fixed(fixed!("\n"));
         self.terminal.stderr(&text);
     }
     fn changes(&self, changes: &BuildChanges) {

@@ -4,6 +4,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use mokly_cli::computed_values::ServeUrl;
+use mokly_cli::fixed;
 use mokly_cli::output::Reporter;
 use mokly_cli::redaction::SafeText;
 
@@ -52,16 +53,16 @@ impl ServeTerminal {
         }
         let mut line = match state {
             State::Listening { url } => {
-                let mut line = SafeText::from("{\"state\":\"listening\",\"url\":\"");
+                let mut line = SafeText::from(fixed!("{\"state\":\"listening\",\"url\":\""));
                 line.push_computed(url);
-                line.push_fixed("\"}");
+                line.push_fixed(fixed!("\"}"));
                 line
             }
-            State::Ready => SafeText::from("{\"state\":\"ready\"}"),
-            State::Failed => SafeText::from("{\"state\":\"failed\"}"),
-            State::Stopped => SafeText::from("{\"state\":\"stopped\"}"),
+            State::Ready => SafeText::from(fixed!("{\"state\":\"ready\"}")),
+            State::Failed => SafeText::from(fixed!("{\"state\":\"failed\"}")),
+            State::Stopped => SafeText::from(fixed!("{\"state\":\"stopped\"}")),
         };
-        line.push_fixed("\n");
+        line.push_fixed(fixed!("\n"));
         self.terminal.stdout(&line);
     }
 }

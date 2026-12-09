@@ -10,6 +10,7 @@ use mokly_cli::build::{BuildError, BuildSummary};
 use mokly_cli::build_output;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::computed_values::ClockTime;
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_cli::{serve_errors, serve_output, watch_output};
@@ -83,13 +84,16 @@ impl Diagnostics for ServeLines {
 impl RebuildReporter for ServeLines {
     fn watcher_rescan(&self) {
         let mut text = SafeText::from(self.style.mode.warning_prefix());
-        text.push_fixed("Watch notifications were lost. Rescanning catalogue inputs.");
+        text.push_fixed(fixed!(
+            "Watch notifications were lost. Rescanning catalogue inputs."
+        ));
         let line = if self.style.mode == Mode::Plain {
             text
         } else {
             text.bounded(self.style.columns)
         };
-        self.terminal.stderr(&(line + &SafeText::from("\n")));
+        self.terminal
+            .stderr(&(line + &SafeText::from(fixed!("\n"))));
     }
 
     fn watched_catalogue_failure(
@@ -185,9 +189,9 @@ impl RebuildReporter for ServeLines {
                 + &mokly_cli::recovery_output::build(error, &self.cwd, &self.redactor)),
         );
         if self.style.mode == Mode::Rich {
-            let line = SafeText::from("  The last good catalogue is still being served.");
+            let line = SafeText::from(fixed!("  The last good catalogue is still being served."));
             self.terminal
-                .stderr(&(line.bounded(self.style.columns) + &SafeText::from("\n")));
+                .stderr(&(line.bounded(self.style.columns) + &SafeText::from(fixed!("\n"))));
         }
     }
     fn server_failure(&self, warnings: &[Warning], error: &ServerError) {

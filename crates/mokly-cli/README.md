@@ -434,7 +434,9 @@ The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
 `mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The binary has no `mcp`
-command yet. A `tracing` layer writes each warning and error with a message of
+command yet. The command writes each of its own warnings from one typed list,
+`ConnectWarning`, in which each case gives its fixed words and passes its
+reason to the redactor as input. A `tracing` layer writes each warning and error with a message of
 the runner crates and the Mokly crates as a redacted warning line. It skips an
 event with no message, such as the error event of
 `#[tracing::instrument(err)]`. Such an event repeats an error that its function
@@ -657,10 +659,12 @@ changed.
   an indented `!` in rich mode, with the space before the text, which the
   build, Serve, and cache warning writers share. Each terminal line is
   a `Message` of fixed, computed, and input parts. A fixed part is a
-  `&'static str` compiled into the binary, such as Mokly's copy or a constant
-  like `CLAUDE_VERSION`. A computed part is a value whose type implements
+  `Fixed`: a string literal compiled into the binary, which only the
+  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  become fixed. A computed part is a value whose type implements
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
-  comment proves that its text holds no input. An input part holds every
+  comment proves that its text holds no input, such as `MoklyVersion` for
+  `VERSION`. An input part holds every
   other text. `Redactor::redact` hides each secret occurrence that overlaps an
   input part, in one pass over the original text, escapes the control
   characters of input, and returns `SafeText`. `SafeText` is the only text
@@ -675,6 +679,9 @@ changed.
   newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
   which format elapsed times, clock times, and the Serve URL from values
   that Mokly measures or binds.
+  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
+  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
+  which print the code labels and the warning subject kinds of other crates.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -876,7 +883,13 @@ changed.
 - [`src/connect/origin.rs`](./src/connect/origin.rs) defines `OriginBinder`,
   its `LoopbackOrigin`, and `Forwarding`, which shares the current serve
   address with the link and owns the fixed loopback origin. The listener of
-  that origin serves HTTP/1.1 and passes each request to `forward.rs`.
+  that origin serves HTTP/1.1 and passes each request to `forward.rs`. After
+  a failed accept, it writes the accept warning through `WarningSink` and
+  tries again after 1 second.
+- [`src/connect/own_warnings.rs`](./src/connect/own_warnings.rs) defines
+  `ConnectWarning`, the typed list of the warnings that the command writes
+  itself. `ConnectWarning::line` gives the warning line. `Lines::warning`,
+  `Reporter::warning` and `WarningSink::warning` take a case.
 - [`src/connect/runner/`](./src/connect/runner/) embeds the agent runner.
   [`supervisor.rs`](./src/connect/runner/supervisor.rs) defines
   `EmbeddedRunner`, its `ComposedRunner` over `runner_cli::Composition`, and
@@ -915,9 +928,10 @@ changed.
   `SystemMcpFile`, which writes the `mokly` entry with `MOKLY_SERVE_ORIGIN`.
 - [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines
   `WarningLayer`, which writes each WARN and ERROR event with a message of a
-  `runner_` or `mokly_` target through the current `Reporter`. Its
-  `WarningSink` switches to the reporter with the link token after the
-  exchange.
+  `runner_` or `mokly_` target through the current `Reporter`, as one input
+  part. Its `WarningSink` switches to the reporter with the link token after
+  the exchange, and it also carries the warnings of the origin listener and
+  of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)

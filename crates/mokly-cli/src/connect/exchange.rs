@@ -12,6 +12,7 @@ use reqwest::{Certificate, Client, Response, redirect, retry};
 use thiserror::Error;
 
 use crate::codes::Code;
+use crate::fixed;
 use crate::output::Style;
 use crate::redaction::{Message, Redactor, SafeText};
 
@@ -43,32 +44,32 @@ impl ExchangeFailure {
         match self {
             Self::InvalidRequest => style.error(
                 Code::CliInvalid,
-                "The connect exchange request is invalid.",
+                fixed!("The connect exchange request is invalid."),
                 redactor,
             ),
             Self::Status(status) => style.error(
                 Code::ConnectRefused,
                 Message::new()
-                    .fixed("The host refused the exchange with status ")
+                    .fixed(fixed!("The host refused the exchange with status "))
                     .computed(status)
-                    .fixed("."),
+                    .fixed(fixed!(".")),
                 redactor,
             ),
             Self::InvalidAnswer => style.error(
                 Code::ConnectRefused,
-                "The host answered the exchange with an invalid link.",
+                fixed!("The host answered the exchange with an invalid link."),
                 redactor,
             ),
             Self::AnswerTimedOut => style.error(
                 Code::ConnectRefused,
-                "The host's exchange answer did not finish in time.",
+                fixed!("The host's exchange answer did not finish in time."),
                 redactor,
             ),
             Self::UnsupportedVersion => {
                 let code = Code::ConnectUnsupportedVersion;
                 style.error_with_recovery(
                     code,
-                    "The host does not support link version 1.",
+                    fixed!("The host does not support link version 1."),
                     code.presentation().2,
                     redactor,
                 )

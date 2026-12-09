@@ -9,6 +9,7 @@ use serde_json::json;
 use tempfile::NamedTempFile;
 use thiserror::Error;
 
+use crate::fixed;
 use crate::redaction::Message;
 
 /// Entry name read by the agent runner.
@@ -47,10 +48,10 @@ pub enum McpFileError {
 
 impl McpFileError {
     /// Give the reason for the Connect warning.
-    pub(super) fn reason(&self) -> Message {
+    pub(in crate::connect) fn reason(&self) -> Message {
         match self {
-            Self::Executable => Message::from("the Mokly executable path is not Unicode"),
-            Self::Directory => Message::from("the MCP file has no parent directory"),
+            Self::Executable => Message::from(fixed!("the Mokly executable path is not Unicode")),
+            Self::Directory => Message::from(fixed!("the MCP file has no parent directory")),
             Self::Write { source } => Message::new().input(source),
         }
     }
