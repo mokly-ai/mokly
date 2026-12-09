@@ -92,16 +92,6 @@ impl MessageText {
         self.parts.iter().map(MessagePart::text).collect()
     }
 
-    /// Return true when no part has text.
-    pub fn is_empty(&self) -> bool {
-        self.parts.iter().all(|part| part.text().is_empty())
-    }
-
-    /// Return the length of the joined text in bytes.
-    pub fn len(&self) -> usize {
-        self.parts.iter().map(|part| part.text().len()).sum()
-    }
-
     /// Estimate the heap memory that the text holds in bytes: the capacity of
     /// the part list and the capacity of each input value. A fixed part holds
     /// no heap memory.
@@ -114,7 +104,13 @@ impl MessageText {
                 MessagePart::Input(value) => value.capacity(),
             })
             .sum();
-        self.parts.capacity() * size_of::<MessagePart>() + inputs
+        self.part_list_bytes() + inputs
+    }
+
+    /// Return the heap memory of the part list in bytes: its capacity times
+    /// the size of one part. Each input value holds its own allocation.
+    pub fn part_list_bytes(&self) -> usize {
+        self.parts.capacity() * size_of::<MessagePart>()
     }
 
     /// Return the bytes of the joined text in order, without joining them.

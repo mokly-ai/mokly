@@ -1,6 +1,11 @@
 //! The walk records of one generation stay within their cap and free their size when they leave.
 
 use std::collections::BTreeSet;
+use std::mem;
+
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_model::fixed;
+use mokly_model::message_text::{MessagePart, MessageText};
 
 use crate::head_validation::ClosureFacts;
 use crate::head_walks::{LIMIT, PassWalks, WalkRecord, WalkStep};
@@ -28,9 +33,29 @@ fn files(bytes: usize) -> WalkRecord {
     }
 }
 
+/// One warning whose message holds short fixed parts: its part list holds at
+/// least `bytes` of heap, and its joined text is much shorter.
+fn warnings(bytes: usize) -> WalkRecord {
+    let mut message = MessageText::new();
+    for _ in 0..bytes.div_ceil(mem::size_of::<MessagePart>()) {
+        message.push_fixed(fixed!("w"));
+    }
+    WalkRecord {
+        steps: Vec::new(),
+        closure: ClosureFacts {
+            warnings: vec![Warning {
+                code: "warning",
+                subject: WarningSubject::Route("/".into()),
+                message,
+            }],
+            ..ClosureFacts::default()
+        },
+    }
+}
+
 #[test]
 fn a_record_that_does_not_fit_beside_the_kept_ones_is_not_kept() {
-    let cases: [(&str, Build); 2] = [("steps", steps), ("files", files)];
+    let cases: [(&str, Build); 3] = [("steps", steps), ("files", files), ("warnings", warnings)];
     for (label, record) in cases {
         let walks = PassWalks::default();
         walks.insert("first", record(OVER_HALF));

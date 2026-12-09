@@ -103,7 +103,7 @@ fn a_newline_after_the_chunk_limit_cannot_emit_an_oversized_piece() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 65_536))
+            .next_call(matching!((text) if text.joined().len() == 65_536))
             .returns(()),
         DiagnosticsMock::emit
             .next_call(matching!((text) if *text == "x"))
@@ -163,10 +163,10 @@ fn long_lines_keep_a_bounded_carry_without_losing_bytes() {
     ));
     let diagnostics = Unimock::new((
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 65_536 && text.joined().bytes().all(|b| b == b'x')))
+            .next_call(matching!((text) if text.joined().len() == 65_536 && text.joined().bytes().all(|b| b == b'x')))
             .returns(()),
         DiagnosticsMock::emit
-            .next_call(matching!((text) if text.len() == 4096 && text.joined().bytes().all(|b| b == b'x')))
+            .next_call(matching!((text) if text.joined().len() == 4096 && text.joined().bytes().all(|b| b == b'x')))
             .returns(()),
     ));
     forward_diagnostics(&mut reader, &diagnostics, false, &PhaseState::default());

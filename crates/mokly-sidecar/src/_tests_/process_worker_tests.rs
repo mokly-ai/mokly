@@ -1,8 +1,11 @@
 //! Deadlines are captured once per call and do not grow with diagnostic traffic.
+//! The memory warning of the host keeps Mokly's words fixed.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessagePart;
 use mokly_platform::processes::ProcessGroupMock;
 use unimock::{MockFn, Unimock, matching};
 
@@ -14,7 +17,7 @@ use crate::process_memory::MemoryMock;
 use crate::process_transport::Deadlines;
 use crate::process_worker::ProcessWorker;
 use crate::wire::{MethodResult, Request};
-use crate::workers::{ClockMock, Worker, WorkerControl};
+use crate::workers::{ClockMock, DiagnosticsMock, Worker, WorkerControl};
 
 #[test]
 fn deadline_uses_the_injected_clock_and_the_method_duration() {
@@ -125,4 +128,35 @@ fn admission_discovers_postcss_children_without_consuming_the_worker_scan() {
     control.resident_bytes().unwrap();
     worker.resident_bytes().unwrap();
     assert_eq!(*scans.lock().unwrap(), [true, true, true, false, false]);
+}
+
+#[test]
+fn the_memory_warning_reaches_the_terminal_as_one_fixed_sentence() {
+    let emitted = Arc::new(Mutex::new(Vec::new()));
+    let recorded = emitted.clone();
+    let diagnostics = Unimock::new(DiagnosticsMock::emit.some_call(matching!(_)).answers_arc(
+        Arc::new(move |_, text| {
+            recorded.lock().unwrap().push(text.parts().to_vec());
+        }),
+    ));
+    let worker = ProcessWorker {
+        diagnostics: Arc::new(diagnostics),
+        client: Box::new(Unimock::new(())),
+        clock: Arc::new(Unimock::new(())),
+        memory: Arc::new(Unimock::new(())),
+        discover_memory: Arc::new(AtomicBool::new(false)),
+        deadlines: Arc::new(Deadlines {
+            absolute: AtomicU64::new(0),
+            duration: AtomicU64::new(0),
+        }),
+        phases: PhaseState::default(),
+        compile_count: Arc::new(AtomicU64::new(0)),
+    };
+    worker.memory_pressure();
+    assert_eq!(
+        *emitted.lock().unwrap(),
+        [vec![MessagePart::Fixed(fixed!(
+            "Sidecar replacement remains above 1 GiB resident memory; backing off memory checks up to 500 completed requests."
+        ))]]
+    );
 }

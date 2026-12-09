@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
-use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::SourceTree;
@@ -91,10 +90,7 @@ fn source<T>(result: mokly_source_interface::error::Result<T>) -> Result<T> {
         Ok(value) => Ok(value),
         Err(SourceError::Changed { path }) => Err(GraphError::InputsChanged { path }),
         Err(SourceError::Cancelled { .. }) => Err(GraphError::Runtime {
-            source: RuntimeDiagnostic {
-                code: RuntimeCode::Cancelled,
-                message: MessageText::from(fixed!("build cancelled")),
-            },
+            source: RuntimeDiagnostic::build_cancelled(),
         }),
         Err(source) => Err(InternalError::Provider {
             source: Box::new(source),

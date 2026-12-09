@@ -9,7 +9,12 @@ use std::fmt;
 use thiserror::Error;
 
 use crate::fixed;
+use crate::fixed::Fixed;
 use crate::message_text::MessageText;
+
+/// The words of a cancelled build. Each crate that reports a cancelled build
+/// prints them, so the words have one copy.
+pub const BUILD_CANCELLED: Fixed = fixed!("build cancelled");
 
 /// Stable runtime failure category retained by catalogue, CSS, and graph adapters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,6 +51,15 @@ pub struct RuntimeDiagnostic {
 }
 
 impl RuntimeDiagnostic {
+    /// The diagnostic of a cancelled build: [`RuntimeCode::Cancelled`] with
+    /// the words [`BUILD_CANCELLED`].
+    pub fn build_cancelled() -> Self {
+        Self {
+            code: RuntimeCode::Cancelled,
+            message: MessageText::from(BUILD_CANCELLED),
+        }
+    }
+
     /// The text of the diagnostic, as `Display` writes it: the crate tag as a
     /// fixed part, then the parts of the message.
     pub fn text(&self) -> MessageText {

@@ -86,3 +86,7 @@ impl RenderError {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/failures_tests.rs"]
+mod failures_tests;

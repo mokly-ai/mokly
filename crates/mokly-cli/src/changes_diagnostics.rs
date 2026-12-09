@@ -7,8 +7,9 @@ use mokly_git::error;
 use mokly_graph::error::GraphError;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BUILD_CANCELLED, BuildChanges};
+use crate::build::BuildChanges;
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;

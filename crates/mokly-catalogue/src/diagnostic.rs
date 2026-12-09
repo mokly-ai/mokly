@@ -1,8 +1,8 @@
 //! Stable source-attributed catalogue diagnostics.
 
-use std::borrow::Cow;
-
 use mokly_model::catalogue::SourceLocation;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use serde_json::Value;
 
@@ -105,43 +105,48 @@ pub enum Code {
 impl Code {
     /// Exact kebab-case protocol identifier.
     pub fn as_str(self) -> &'static str {
-        match self {
-            Self::ComponentSchema => "component-schema",
-            Self::ComponentProps => "component-props",
-            Self::ComponentElement => "component-element",
-            Self::ComponentControls => "component-controls",
-            Self::ComponentSlots => "component-slots",
-            Self::DuplicateExport => "duplicate-export",
-            Self::ArrayExport => "array-export",
-            Self::EmptyModule => "empty-module",
-            Self::UnknownLinkDefinition => "unknown-link-definition",
-            Self::InvalidDefinition => "invalid-definition",
+        self.as_fixed().as_str()
+    }
 
-            Self::ConfigInvalid => "config-invalid",
-            Self::InvalidSegment => "invalid-segment",
-            Self::InvalidPath => "invalid-path",
-            Self::DuplicatePath => "duplicate-path",
-            Self::CaseCollision => "case-collision",
-            Self::RootIndex => "root-index",
-            Self::DuplicateIndex => "duplicate-index",
-            Self::DuplicateFolder => "duplicate-folder",
-            Self::UnusedFolder => "unused-folder",
-            Self::UnknownFolderChild => "unknown-folder-child",
-            Self::InvalidFolder => "invalid-folder",
-            Self::HtmlFrontMatter => "html-front-matter",
-            Self::HtmlElement => "html-element",
-            Self::HtmlAttribute => "html-attribute",
-            Self::HtmlProps => "html-props",
-            Self::HtmlSlot => "html-slot",
-            Self::InvalidVariants => "invalid-variants",
-            Self::InvalidField => "invalid-field",
-            Self::InvalidMovedFrom => "invalid-moved-from",
-            Self::MovedFromCurrent => "moved-from-current",
-            Self::DuplicateMovedFrom => "duplicate-moved-from",
-            Self::DocumentFrontMatter => "document-front-matter",
-            Self::InvalidMetadata => "invalid-metadata",
-            Self::UnknownLinkTarget => "unknown-link-target",
-            Self::MovedLinkTarget => "moved-link-target",
+    /// Exact kebab-case protocol identifier, as fixed text of a message.
+    pub fn as_fixed(self) -> Fixed {
+        match self {
+            Self::ComponentSchema => fixed!("component-schema"),
+            Self::ComponentProps => fixed!("component-props"),
+            Self::ComponentElement => fixed!("component-element"),
+            Self::ComponentControls => fixed!("component-controls"),
+            Self::ComponentSlots => fixed!("component-slots"),
+            Self::DuplicateExport => fixed!("duplicate-export"),
+            Self::ArrayExport => fixed!("array-export"),
+            Self::EmptyModule => fixed!("empty-module"),
+            Self::UnknownLinkDefinition => fixed!("unknown-link-definition"),
+            Self::InvalidDefinition => fixed!("invalid-definition"),
+
+            Self::ConfigInvalid => fixed!("config-invalid"),
+            Self::InvalidSegment => fixed!("invalid-segment"),
+            Self::InvalidPath => fixed!("invalid-path"),
+            Self::DuplicatePath => fixed!("duplicate-path"),
+            Self::CaseCollision => fixed!("case-collision"),
+            Self::RootIndex => fixed!("root-index"),
+            Self::DuplicateIndex => fixed!("duplicate-index"),
+            Self::DuplicateFolder => fixed!("duplicate-folder"),
+            Self::UnusedFolder => fixed!("unused-folder"),
+            Self::UnknownFolderChild => fixed!("unknown-folder-child"),
+            Self::InvalidFolder => fixed!("invalid-folder"),
+            Self::HtmlFrontMatter => fixed!("html-front-matter"),
+            Self::HtmlElement => fixed!("html-element"),
+            Self::HtmlAttribute => fixed!("html-attribute"),
+            Self::HtmlProps => fixed!("html-props"),
+            Self::HtmlSlot => fixed!("html-slot"),
+            Self::InvalidVariants => fixed!("invalid-variants"),
+            Self::InvalidField => fixed!("invalid-field"),
+            Self::InvalidMovedFrom => fixed!("invalid-moved-from"),
+            Self::MovedFromCurrent => fixed!("moved-from-current"),
+            Self::DuplicateMovedFrom => fixed!("duplicate-moved-from"),
+            Self::DocumentFrontMatter => fixed!("document-front-matter"),
+            Self::InvalidMetadata => fixed!("invalid-metadata"),
+            Self::UnknownLinkTarget => fixed!("unknown-link-target"),
+            Self::MovedLinkTarget => fixed!("moved-link-target"),
         }
     }
 }
@@ -200,29 +205,19 @@ pub enum WarningSubject {
 }
 
 impl WarningSubject {
-    /// The kind word that starts the printed subject, with the space that
-    /// separates it from the path, such as `entry `. A route has no kind
-    /// word: its printed subject is its path alone.
-    pub fn printed_kind(&self) -> Option<&'static str> {
-        match self {
-            Self::Route(_) => None,
-            Self::Entry(_) => Some("entry "),
-            Self::Component(_) => Some("component "),
-            Self::Folder(_) => Some("folder "),
-            Self::Configuration(_) => Some("configuration "),
-        }
-    }
-
-    /// The path of the printed subject: a route as it is, and each other
-    /// path as a JSON string.
-    pub fn printed_path(&self) -> Cow<'_, str> {
-        match self {
-            Self::Route(path) => Cow::Borrowed(path.as_str()),
-            Self::Entry(path)
-            | Self::Component(path)
-            | Self::Folder(path)
-            | Self::Configuration(path) => Cow::Owned(Value::String(path.clone()).to_string()),
-        }
+    /// The printed subject: the kind word, with the space that separates it
+    /// from the path, such as `entry `, as fixed text, then the path as
+    /// input, as a JSON string. A route has no kind word: its printed subject
+    /// is its path alone, as it is.
+    pub fn text(&self) -> MessageText {
+        let (kind, path) = match self {
+            Self::Route(path) => return MessageText::new().input(path),
+            Self::Entry(path) => (fixed!("entry "), path),
+            Self::Component(path) => (fixed!("component "), path),
+            Self::Folder(path) => (fixed!("folder "), path),
+            Self::Configuration(path) => (fixed!("configuration "), path),
+        };
+        MessageText::from(kind).input(Value::String(path.clone()))
     }
 }
 
@@ -239,11 +234,10 @@ pub struct Warning {
 }
 
 impl Warning {
-    /// Protocol subject presentation: the kind word of the subject, when it
-    /// has one, and its printed path.
+    /// Protocol subject presentation: the joined text of
+    /// [`WarningSubject::text`].
     pub fn printed_subject(&self) -> String {
-        let kind = self.subject.printed_kind().unwrap_or_default();
-        format!("{kind}{}", self.subject.printed_path())
+        self.subject.text().joined()
     }
 }
 

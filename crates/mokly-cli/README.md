@@ -729,9 +729,6 @@ changed.
   newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
   which format elapsed times, clock times, and the Serve URL from values
   that Mokly measures or binds.
-  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
-  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
-  which print the code labels and the warning subject kinds of other crates.
 - [`src/tag_prefixes.rs`](./src/tag_prefixes.rs) holds the rule that leaves
   the implementation tags of Mokly's crates, such as
   `[mokly-catalogue/config-missing] `, out of a terminal line.

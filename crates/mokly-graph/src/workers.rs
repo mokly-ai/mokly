@@ -8,9 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_css::types::{Bundle, StylesheetRoot};
 use mokly_html::links::Reference;
-use mokly_model::fixed;
-use mokly_model::message_text::MessageText;
-use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use rayon::prelude::*;
 
 use crate::background::{BackgroundRead, BackgroundWorker};
@@ -272,10 +270,7 @@ impl RenderWorkers for ThreadWorkers {
 pub(crate) fn check_cancelled(workers: &dyn RenderWorkers) -> Result<()> {
     if workers.cancelled() {
         Err(GraphError::Runtime {
-            source: RuntimeDiagnostic {
-                code: RuntimeCode::Cancelled,
-                message: MessageText::from(fixed!("build cancelled")),
-            },
+            source: RuntimeDiagnostic::build_cancelled(),
         })
     } else {
         Ok(())

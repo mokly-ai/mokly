@@ -8,6 +8,7 @@ use std::fmt;
 use mokly_model::fixed;
 use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
 use crate::error::{Error, InternalError};
 
@@ -68,7 +69,7 @@ impl Error {
                 path.display(),
                 fixed!(". Build again."),
             ),
-            Self::Cancelled => MessageText::from(fixed!("build cancelled")),
+            Self::Cancelled => MessageText::from(BUILD_CANCELLED),
             Self::Portable { path } => around(
                 fixed!("The output path "),
                 quoted(path),

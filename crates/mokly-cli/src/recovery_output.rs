@@ -3,9 +3,10 @@
 use std::path::Path;
 
 use mokly_model::fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 use mokly_static::error::Error;
 
-use crate::build::{BUILD_CANCELLED, BuildError, VIEWER_UNAVAILABLE};
+use crate::build::{BuildError, VIEWER_UNAVAILABLE};
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::{detail, display_path, without_prefixes};

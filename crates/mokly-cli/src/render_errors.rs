@@ -1,15 +1,15 @@
 //! Render and catalogue diagnostics preserve normative user text without
 //! internal crate prefixes.
 //!
-//! Each diagnostic is a [`Message`]: Mokly's own words are fixed, line and
-//! column numbers and the diagnostic codes of other Mokly crates are
-//! computed, the message of a catalogue issue, a runtime diagnostic, a schema
-//! or props diagnostic, a stylesheet error, an HTML authoring failure, a graph
-//! policy failure, or an unavailable resource, and the text of an internal
-//! failure keep their fixed and input parts, and the other text of other
-//! crates is input. An import, route, or PostCSS failure of a stylesheet and
-//! an unavailable JavaScript render print the producer's text without its
-//! crate tag.
+//! Each diagnostic is a [`Message`]: Mokly's own words and the diagnostic
+//! codes that other Mokly crates give as `Fixed` are fixed, line and column
+//! numbers are computed, the message of a catalogue issue, a runtime
+//! diagnostic, a schema or props diagnostic, a stylesheet error, an HTML
+//! authoring failure, a graph policy failure, or an unavailable resource, and
+//! the text of an internal failure keep their fixed and input parts, and the
+//! other text of other crates is input. An import, route, or PostCSS failure
+//! of a stylesheet and an unavailable JavaScript render print the producer's
+//! text without its crate tag.
 
 use std::collections::BTreeSet;
 
@@ -24,7 +24,6 @@ use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
-use crate::computed_labels::{CatalogueCode, HtmlCode, ModelCode};
 use crate::redaction::{LineFeeds, Message};
 use crate::tag_prefixes::without_leading_tag;
 
@@ -86,7 +85,7 @@ pub(crate) fn issue_text(issue: &Issue, outer: codes::Code) -> Message {
     let message = Message::new().text_with(&issue.message, feeds);
     let tag = Message::new()
         .fixed(fixed!("[mokly/"))
-        .computed(CatalogueCode(issue.code))
+        .fixed(issue.code.as_fixed())
         .fixed(fixed!("] "));
     if issue.message_has_location {
         return tag.append(message);
@@ -217,7 +216,7 @@ fn html(error: &HtmlError) -> Message {
             } else {
                 location
                     .fixed(fixed!("[mokly/"))
-                    .computed(HtmlCode(*code))
+                    .fixed(code.as_fixed())
                     .fixed(fixed!("] "))
                     .text(message)
             }
@@ -232,7 +231,7 @@ fn html(error: &HtmlError) -> Message {
                     });
                 Message::new()
                     .fixed(fixed!("[mokly/"))
-                    .computed(ModelCode(diagnostic.code))
+                    .fixed(diagnostic.code.as_fixed())
                     .fixed(fixed!("] "))
                     .input(&diagnostic.entry)
                     .append(variant)

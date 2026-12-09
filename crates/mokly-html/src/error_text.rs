@@ -90,3 +90,7 @@ impl fmt::Display for InternalError {
         formatter.write_str(&self.text().joined())
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/error_text_tests.rs"]
+mod error_text_tests;

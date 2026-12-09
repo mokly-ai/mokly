@@ -15,14 +15,12 @@ use mokly_graph::error::{GraphError, Result};
 use mokly_graph::workers::{
     ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ValidatedView,
 };
-use mokly_model::message_text::MessageText;
-use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::runtime_diagnostic::RuntimeDiagnostic;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::stream::SourceStream;
 use mokly_source_interface::tree::{Child, Node, SourceTree};
 
-use crate::build::BUILD_CANCELLED;
 use crate::cancellation::Cancellation;
 use crate::cancelled_stream::CancellableStream;
 
@@ -140,10 +138,7 @@ pub struct CancellableWorkers {
 fn check(cancellation: &dyn Cancellation) -> Result<()> {
     if cancellation.requested() {
         Err(GraphError::Runtime {
-            source: RuntimeDiagnostic {
-                code: RuntimeCode::Cancelled,
-                message: MessageText::from(BUILD_CANCELLED),
-            },
+            source: RuntimeDiagnostic::build_cancelled(),
         })
     } else {
         Ok(())

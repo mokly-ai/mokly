@@ -6,7 +6,6 @@ use mokly_model::fixed;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
-use crate::build::BUILD_CANCELLED;
 use crate::codes::Code;
 use crate::redaction::{LineFeeds, Message};
 use crate::tag_prefixes;
@@ -34,9 +33,9 @@ pub fn code(error: &Error) -> Code {
 /// cause whose path the CLI always printed escaped keeps it escaped and keeps
 /// each tag in it. The CLI keeps its own sentences where they differ from the
 /// producer's: a reserved output without its path, a failed recovery without
-/// its retained path, the entry lists, the viewer hint, a cancelled build,
-/// and a failed rename. `feeds` gives the layout: a block keeps the line feeds
-/// between causes and in the text of other crates, and one line escapes them.
+/// its retained path, the entry lists, the viewer hint, and a failed rename.
+/// `feeds` gives the layout: a block keeps the line feeds between causes and
+/// in the text of other crates, and one line escapes them.
 pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
     let producer =
         || Message::new().text_with(&tag_prefixes::without_prefixes(&error.text()), feeds);
@@ -71,7 +70,6 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
             .input_with(route, feeds)
             .fixed(fixed!(": "))
             .text_with(&tag_prefixes::without_prefixes(&reason.text()), feeds),
-        Error::Cancelled => Message::from(BUILD_CANCELLED),
         Error::Internal(InternalError::Rename { source }) => {
             Message::from(fixed!("Exclusive rename failed: "))
                 .input_with(without_prefixes(&source.to_string()), feeds)

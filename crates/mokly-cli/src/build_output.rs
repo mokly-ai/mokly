@@ -2,16 +2,16 @@
 
 use std::path::Path;
 
-use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_catalogue::diagnostic::Warning;
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
 use mokly_model::fixed;
+use mokly_model::runtime_diagnostic::BUILD_CANCELLED;
 
-use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
+use crate::build::{BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
-use crate::computed_labels::SubjectKind;
 use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
@@ -26,7 +26,7 @@ pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> Saf
         .map(|warning| {
             let line = Message::new()
                 .fixed(style.mode.warning_prefix())
-                .append(subject(&warning.subject))
+                .text(&warning.subject.text())
                 .fixed(fixed!(": "))
                 .text(&warning.message);
             if style.mode == Mode::Plain {
@@ -35,14 +35,6 @@ pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> Saf
             redactor.redact(&line).bounded(style.columns) + &SafeText::from(fixed!("\n"))
         })
         .collect()
-}
-
-/// The subject that `Warning::printed_subject` prints, from the same parts:
-/// the kind word is computed, and the printed path is input.
-fn subject(subject: &WarningSubject) -> Message {
-    SubjectKind::of(subject)
-        .map_or_else(Message::new, |kind| Message::new().computed(kind))
-        .input(subject.printed_path())
 }
 
 /// Catalogue counts shared by build and Serve without comparison status. The

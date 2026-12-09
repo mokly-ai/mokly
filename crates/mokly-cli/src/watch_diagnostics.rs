@@ -6,7 +6,6 @@ use mokly_model::fixed;
 
 use crate::build::BuildError;
 use crate::build_output;
-use crate::computed_labels::CatalogueCode;
 use crate::output::Style;
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors;
@@ -45,7 +44,7 @@ fn issue_line(issue: &Issue) -> Message {
     }
     prefix
         .fixed(fixed!("[mokly/"))
-        .computed(CatalogueCode(issue.code))
+        .fixed(issue.code.as_fixed())
         .fixed(fixed!("] "))
         .text(&issue.message)
 }

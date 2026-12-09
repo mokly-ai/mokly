@@ -21,10 +21,7 @@ impl Error {
             Self::Unavailable { .. } => (RuntimeCode::Unavailable, self.sentence()),
             Self::Version { .. } => (RuntimeCode::Version, self.sentence()),
             Self::Protocol(_) => (RuntimeCode::Protocol, self.sentence()),
-            Self::Cancelled => (
-                RuntimeCode::Cancelled,
-                MessageText::from(fixed!("build cancelled")),
-            ),
+            Self::Cancelled => return Some(RuntimeDiagnostic::build_cancelled()),
             Self::Crashed => (RuntimeCode::Render, self.sentence()),
             Self::RequestTimeout { .. } | Self::Timeout { .. } => {
                 (RuntimeCode::Timeout, self.sentence())
