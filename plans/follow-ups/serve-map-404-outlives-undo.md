@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Document key:** the key of one rendered document in the catalogue index. It is the hash of the document's inputs (`docs/protocol/mokly-rendering.md:206-208`). In Serve, the inputs of some views include a random key of each edit compile, so the same sources do not always give the same key again (`plans/follow-ups/serve-edit-salted-identities.md`).
+  - **Document key:** the key of one rendered document in the catalogue index. It is the hash of the document's inputs (`docs/protocol/mokly-rendering.md:166-168`). In Serve, the inputs of some views include a random key of each edit compile, so the same sources do not always give the same key again (`plans/follow-ups/serve-edit-salted-identities.md`).
   - **Live edit:** a source change that Serve publishes while the shell stays open. The shell adopts the new index and swaps the frames whose document key changed.
   - **Kept answer:** a map read result that the viewer keeps and does not read again, such as a 404 at the map's URL.
 - **Background:**

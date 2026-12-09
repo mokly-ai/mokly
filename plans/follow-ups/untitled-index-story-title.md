@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: a new problem outside the scope that the check of finding 455 found.
-- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:181-190` ([Names, Tags, And The Description](../../docs/protocol/mokly-storybook.md#names-tags-and-the-description): "The entry's title is the last segment ..."), section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:65-66` ([Derivation](../../docs/protocol/mokly-paths.md#derivation): "An entry's slug `index`, from its file ..."), the index rule. The [title rules](../../docs/protocol/mokly-folders.md#titles) and [row rules](../../docs/protocol/mokly-folders.md#rows-and-clicks) for folders. `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
+- **Location:** `packages/mokly/src/sidecar/story-reader.ts:274-288`, the `entryTitle` function, whose file fallback is at line 286. On `origin/main` at commit `fd1eb9a3d`, the same fallback is at the same line of the same file. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:181-190` ([Names, Tags, And The Description](../../docs/protocol/mokly-storybook.md#names-tags-and-the-description): "The entry's title is the last segment ..."), section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:65-66` ([Derivation](../../docs/protocol/mokly-paths.md#derivation): "An entry's slug `index`, from its file ..."), the index rule. The [title rules](../../docs/protocol/mokly-folders.md#titles) and [row rules](../../docs/protocol/mokly-folders.md#rows-and-clicks) for folders. `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
 - **Reason:** The fallback is on `origin/main` before this branch, so the problem is outside the scope of its review. Each fix changes the title rule of `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -45,7 +45,7 @@
     guide says that an untitled entry without a component name uses the
     file name up to its first dot, as its path does.
 - **Problem:** An untitled `components/Button/index.stories.tsx` whose meta
-  has no named component gets the title `index`, at `story-reader.ts:283`.
+  has no named component gets the title `index`, at `story-reader.ts:286`.
   The catalogue tree names the entry `index`. Storybook's sidebar names the
   same story `Button`.
 - **Impact if no action:** The author can set a folder title in a folder

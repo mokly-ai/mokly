@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-cli/src/changes_output.rs:99` to line 126,
   `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
   `docs/protocol/mokly-terminal-output.md:52` to line 60,
-  `docs/protocol/mokly-terminal-errors.md:156` to line 169, and
+  `docs/protocol/mokly-terminal-errors.md:161` to line 174, and
   `crates/mokly-cli/tests/changes_build_tests.rs:161` to line 196.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
@@ -45,7 +45,7 @@
     location indent, and does not cut any line.
   - The text before each heading message takes 71 columns for
     `build-invalid`. The scripts hint line has 176 columns.
-  - The hint rule at `docs/protocol/mokly-terminal-errors.md:156` to line 169
+  - The hint rule at `docs/protocol/mokly-terminal-errors.md:161` to line 174
     gives the scripts hint to every base failure in every command, as one
     complete sentence.
   - On 2026-10-29 the user chose that rich output shows the whole scripts
@@ -110,7 +110,7 @@
     `changes_output.rs:85`, `publish_errors.rs:185`, and
     `serve_progress.rs:242`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:52` to line 60,
-    `docs/protocol/mokly-terminal-errors.md:56` to line 58, and
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60, and
     `docs/protocol/mokly-build-warnings.md:115` to line 117. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
@@ -120,13 +120,13 @@
     `docs/protocol/mokly-base-preparation.md:109` to line 110
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "Base diagnostics are detail lines that name ..."), and
-    `docs/protocol/mokly-terminal-errors.md:56` to line 58. Every option
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:160` to line 162. Every option
+    `docs/protocol/mokly-terminal-errors.md:165` to line 167. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:159` to line 160, and the user's
+    `docs/protocol/mokly-terminal-errors.md:164` to line 165, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
     `docs/protocol/mokly-terminal-output.md:26` to line 27. Every option
@@ -137,7 +137,7 @@
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:159` to line 162, which the
+    `docs/protocol/mokly-terminal-errors.md:164` to line 167, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:109` to line 110

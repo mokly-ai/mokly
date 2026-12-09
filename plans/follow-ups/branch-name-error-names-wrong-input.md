@@ -23,10 +23,10 @@
   - Git rejects ASCII control characters in a ref name, but it accepts other category Cc characters, such as U+0085. It accepts a name of more than 255 bytes when each part has at most 255 bytes.
   - `publish` checks the branch with the text rule at `crates/mokly-publish/src/checkout.rs:174-175`, before the build. A branch that breaks it gives `Error::Repository`, the error of a repository that `publish` cannot identify, such as a checkout with no usable remote (lines 137-156).
   - `crates/mokly-cli/src/publish_errors.rs:72-75` prints `Error::Repository` with the code `git-failed` and the text "The repository could not be identified. Set --repository to host/owner/name."
-  - `publish` checks `baseRef` with the text rule only when it builds the upload metadata, after the render (`crates/mokly-model/src/output/upload.rs:117-123`). The error then has the code `export-invalid` and no field name, as for a `configPath` that breaks its rule.
+  - `publish` checks `baseRef` with the text rule only when it builds the upload metadata, after the render (`crates/mokly-model/src/output/upload.rs:116-122`). The error then has the code `export-invalid` and no field name, as for a `configPath` that breaks its rule.
   - `build` and `publish` select the base ref in `changes_runtime::pin`, at `crates/mokly-cli/src/changes_runtime.rs:103`, and Git pins it at line 111. `crates/mokly-cli/src/static_setup.rs:34` calls `pin` before the render. With `--no-changes`, `pin` selects no base ref (lines 100-102).
   - `build` writes no upload metadata, so it accepts such a base ref. In a scratch run on 2026-12-04, `mokly build --base` with a ref of 306 bytes wrote 19 files, exited 0, and kept the ref as `base` in the catalogue index.
-  - No protocol page states the message of either failure. The rich headline of `git-failed` is "Git information could not be read." (`docs/protocol/mokly-terminal-errors.md:133`).
+  - No protocol page states the message of either failure. The rich headline of `git-failed` is "Git information could not be read." (`docs/protocol/mokly-terminal-errors.md:138`).
 - **Problem:**
   - Scratch runs of `mokly publish` on Linux on 2026-12-04 used the native binary of the branch above, a committed repository, and an endpoint that no server answers.
   - On a branch of 409 bytes, and on a branch whose name holds U+0085, `publish` failed before the build with `[mokly/git-failed] The repository could not be identified. Set --repository to host/owner/name.`, also with `--repository github.com/acme/demo`.

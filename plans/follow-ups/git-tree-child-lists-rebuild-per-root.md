@@ -15,15 +15,15 @@
   - **Extraction:** a leased copy of the files of the base commit on disk. A base attaches one when its preparation needs the sidecar.
   - **Root:** a configured directory that discovery walks.
 - **Background:**
-  - Discovery walks each configured root in turn (`crates/mokly-catalogue/src/discovery.rs:137-162`). The walk lists the root and each directory below it with `children` (`crates/mokly-catalogue/src/discovery_walk.rs:80`).
+  - Discovery walks each configured root in turn (`crates/mokly-catalogue/src/discovery.rs:137-168`). The walk lists the root and each directory below it with `children` (`crates/mokly-catalogue/src/discovery_walk.rs:80`).
   - On a base, each listing goes through `GitTree::directory_index` (`git_tree.rs:75-95`), which calls `GitSources::expand` for the directory. When no earlier expansion covers the directory, `expand` lists the tree below it with Git and adds those entries to the tree index (`sources.rs:220-241`).
   - `GitSources::ensure` adds the entry of each looked-up path that no expansion covers (`sources.rs:199-218`). Each projection of a path calls it.
   - `DirectoryIndex::refresh` (`git_directories.rs:53-91`) builds the child lists. It compares only the number of index entries with the number at its last run. When the number changed, it clears every child list and builds them all again from every entry of the index. On Windows, the same pass builds the ordered list of omitted files that `non_native_paths` reads.
   - `GitTree::children` first expands the index through `directory_index` (`git_tree.rs:121` and line 81). `DirectoryIndex::children` then calls `refresh` before it answers (`git_directories.rs:27`). So the call that grows the index also rebuilds the child lists.
   - `attach_extraction` lists the whole tree into the index once (`sources_extraction.rs:23-27`). After that, each expansion and each lookup finds its path covered (`crates/mokly-compare/src/source_index.rs:18-22`). So the index stops growing, and the child lists get built once.
-  - The base source phase discovers each root before the base attaches its extraction (`crates/mokly-cli/src/changes_base_sources.rs:122-130`, before the attach at `crates/mokly-cli/src/changes_base.rs:150`).
-    - It attaches an extraction early only when the working configuration needs the sidecar and an earlier run left an extraction (`changes_base_sources.rs:152-182`).
-    - A configuration with Storybook roots discovers after the attach (`changes_base.rs:176-182`).
+  - The base source phase discovers each root before the base attaches its extraction (`crates/mokly-cli/src/changes_base_sources.rs:123-131`, before the attach at `crates/mokly-cli/src/changes_base.rs:151`).
+    - It attaches an extraction early only when the working configuration needs the sidecar and an earlier run left an extraction (`changes_base_sources.rs:153-189`).
+    - A configuration with Storybook roots discovers after the attach (`changes_base.rs:181-187`).
   - The rule comes from the Rust rebuild `d935e6a66` of 2026-10-25, in `git_tree.rs`. On 2026-12-04, the branch above moved it to `git_directories.rs` and kept it.
 - **Problem:** Without an extraction, the first listing of each root that no earlier root contains grows the index, and the same `children` call then rebuilds every child list. Each rebuild reads each entry that the index holds at that point. So discovery reads up to the number of roots times the number of entries, on every platform, where the walk needs only the entries below each root.
 - **Impact if no action:** A base with many roots and many files that discovers without an extraction, such as each HTML-only base, which attaches none, prepares more slowly than its walk needs. The work is in memory and starts no Git process, and nobody measured it.
@@ -39,7 +39,7 @@
 - **Left out:**
   - Change nothing, because each root still rebuilds every child list, which fails the goal.
   - List the whole commit once before discovery, as an extraction does, because a Git listing of a commit over 100,000 files then fails (`crates/mokly-git/src/tree.rs:105`). So base discovery that works today breaks.
-  - An extraction for each base before discovery, because each HTML-only base then extracts the whole commit, which it does not need today (`crates/mokly-cli/src/changes_base_sources.rs:131-141`).
+  - An extraction for each base before discovery, because each HTML-only base then extracts the whole commit, which it does not need today (`crates/mokly-cli/src/changes_base_sources.rs:132-142`).
 - **Wider fix:** C. It derives each list only when a caller asks for it, so no growth of the index can force a rebuild of every list.
 - **Previous examples:**
   - The first version of `GitTree::non_native_paths`, in commit `099f11e26` of 2026-12-04, read every entry of the index for each root on Windows. The review fix of that branch replaced it with the ordered list of omitted files, so each root reads only its own range.

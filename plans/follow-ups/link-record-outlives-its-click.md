@@ -116,7 +116,7 @@
     `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal, the
     maintainer who answers the decisions of `plans/element-inspection.md`,
     can answer it. It also needs a probe build, a check of the probe's script
-    budget (`docs/protocol/mokly-frame-probe.md:99-104`), and new contract
+    budget (`docs/protocol/mokly-frame-probe.md:100-105`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C

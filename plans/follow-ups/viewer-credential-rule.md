@@ -62,7 +62,7 @@
     for `omit` at line 76, but in the standalone shell `ownOriginFetch`
     replaces that with `same-origin`.
   - Serve reads no cookie. It checks only the origin and a token header, in
-    `crates/mokly-server/src/security.rs:23-34`. A proxy can still need its
+    `crates/mokly-server/src/security.rs:27-42`. A proxy can still need its
     own cookie. Viewer code itself reads no cookies, as the viewer contract
     states.
 - **Problem:** `packages/viewer/README.md:203-204` promises no ambient

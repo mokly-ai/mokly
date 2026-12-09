@@ -50,7 +50,7 @@
     record by its resolved directory, at `discovery_folders.rs:152`.
   - `SourceFile.identity` holds the identity as a repository-relative string.
     Its one production reader is the source inventory, at
-    `crates/mokly-catalogue/src/discovery.rs:216`. Six places in the tests
+    `crates/mokly-catalogue/src/discovery.rs:223`. Six places in the tests
     construct it, in two tests and three helper functions, and B changes each
     of them:
     `crates/mokly-catalogue/src/_tests_/reference_tests.rs:33` and `:43`,
@@ -106,7 +106,7 @@
     with no file system call.
   - Rebuild a native path from the `SourceFile.identity` string: it can lose
     file name information, because `relative` at
-    `crates/mokly-catalogue/src/config.rs:263-270` uses `to_string_lossy`,
+    `crates/mokly-catalogue/src/config.rs:201-208` uses `to_string_lossy`,
     which replaces each part of a name that is not valid Unicode.
 - **Wider fix:** B. The folder decisions then share the one resolved path of
   each file with the walk. After B, the walk still lists directories by the

@@ -4,12 +4,12 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from branch `calummoore/element-inspection-path-rules-m28-l0ie`, Milestone 28 of `plans/element-inspection.md`. It keeps option C of item 120, the wider fix of an item that the same branch deleted after it applied option A. The W-440 orchestrator chose on 2026-12-04 to record it.
 - **Location:**
-  - `crates/mokly-catalogue/src/config.rs:261-270` (`relative`, whose rule the helper can share).
+  - `crates/mokly-catalogue/src/config.rs:199-208` (`relative`, whose rule the helper can share).
   - `crates/mokly-compare/src/ancestor_roots.rs:9` and `crates/mokly-compare/src/ignored_modules.rs:82`.
   - `crates/mokly-compare/src/git_tree.rs:61`, another copy of the rule of `relative`, which the helper can replace.
   - `crates/mokly-css/src/compiler_assets.rs:52`, line 80, and line 137, `crates/mokly-css/src/lookup_roots.rs:20` and line 58, and `crates/mokly-css/src/resolver.rs:190` and line 207.
-  - `crates/mokly-graph/src/policy.rs:115` and line 159, and `crates/mokly-graph/src/watch_rules.rs:145`.
-  - In `crates/mokly-render/src/`: `bundle_finish.rs:62` and line 80, `imported_assets.rs:65`, `postcss_nested.rs:54`, `postcss_read_inventory.rs:228`, `render_environment.rs:95`, `runtime.rs:260` and line 266, `side.rs:181` and line 191, `source_paths.rs:23`, `sources.rs:40`, line 83, and line 135, `sources_hint.rs:21`, `stylesheet_capture.rs:63`, `stylesheet_compiler.rs:186`, and `stylesheet_watch.rs:83`.
+  - `crates/mokly-graph/src/policy.rs:119` and line 163, and `crates/mokly-graph/src/watch_rules.rs:145`.
+  - In `crates/mokly-render/src/`: `bundle_finish.rs:62` and line 80, `imported_assets.rs:65`, `postcss_nested.rs:54`, `postcss_read_inventory.rs:228`, `render_environment.rs:99`, `runtime.rs:232` and line 238, `side.rs:181` and line 191, `source_paths.rs:23`, `sources.rs:40`, line 83, and line 135, `sources_hint.rs:21`, `stylesheet_capture.rs:63`, `stylesheet_compiler.rs:186`, and `stylesheet_watch.rs:83`.
   - `crates/mokly-static/src/ownership.rs:125`.
   - `crates/mokly-source-interface/src/lib.rs`, the crate that can hold the helper.
   - `crates/mokly-static/src/comparison_embeds.rs:175`, a URL reference that the work leaves as it is.
@@ -22,7 +22,7 @@
   - **Repository path:** the text of a path relative to a root, such as `repoRoot`, with `/` between its parts.
   - **Matched file:** a file that the `files` globs of a configured root select, which the discovery check covers.
 - **Background:**
-  - `relative` in `crates/mokly-catalogue/src/config.rs:261-270` gives the repository path of a source-tree path. Since 2026-12-04 it splits the lossy text of the path at the separators of the platform, with `std::path::is_separator`, and it joins the parts with `/`. As its doc comment says, it keeps repeated separators and dot segments. So on Linux and macOS a backslash in a name stays, and on Windows `\` and `/` both become `/`.
+  - `relative` in `crates/mokly-catalogue/src/config.rs:199-208` gives the repository path of a source-tree path. Since 2026-12-04 it splits the lossy text of the path at the separators of the platform, with `std::path::is_separator`, and it joins the parts with `/`. As its doc comment says, it keeps repeated separators and dot segments. So on Linux and macOS a backslash in a name stays, and on Windows `\` and `/` both become `/`.
   - Before 2026-12-04, `relative` replaced each `\` with `/`. On 2026-12-03 a scratch check on Linux saw a strict build of `specs/report\2026.screen.html`, with a declared path, fail with a message that names `specs/report/2026.screen.html`, a file that does not exist. From reading the code, the failure had the code `build-invalid` and the text `could not read entry source specs/report/2026.screen.html`.
   - On 2026-12-04 Cal chose to change `relative` only, the answer A to the follow-up item `backslash-file-names-get-wrong-paths.md`. The same branch deleted that item and made discovery fail each matched file whose repository path holds a backslash or a colon, with the code `invalid-source-path` (`docs/protocol/mokly-paths.md`, section "Diagnostics"). The wider fix of that item, one shared helper, was not built.
   - 31 other non-test sites turn a native path into text with `.to_string_lossy().replace('\\', "/")`. Most strip a root first, such as `repoRoot` or the folder that holds the sources of the working tree or of a base commit. Their paths name module, stylesheet, asset, package, configuration, and output files, not only matched files, so the discovery check does not stop a backslash in those names.

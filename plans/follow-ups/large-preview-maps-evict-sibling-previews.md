@@ -3,14 +3,14 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, found by the check of review item 80.
-- **Location:** `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the charge at lines 178-201, and `MemoryPreviews::insert`, the eviction loop at lines 222-233), `packages/viewer/src/shell/component_controls.tsx:111-169` (`render`) and lines 209-215 (`expire`), `packages/viewer/src/shell/component_preview_expiration.ts:29-43` (`check`, the call of `onExpired` at line 39), `packages/viewer/src/shell/component_controls_state.ts:132-136` (`withExpiredPreview`), `docs/protocol/mokly-component-controls.md:141-147` (the map file of a preview bundle), `docs/protocol/mokly-component-control-requests.md:68-74` (the budget, the expiry, and the eviction).
+- **Location:** `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the charge at lines 178-201, and `MemoryPreviews::insert`, the eviction loop at lines 222-233), `packages/viewer/src/shell/component_controls.tsx:111-169` (`render`) and lines 209-215 (`expire`), `packages/viewer/src/shell/component_preview_expiration.ts:29-43` (`check`, the call of `onExpired` at line 39), `packages/viewer/src/shell/component_controls_state.ts:132-136` (`withExpiredPreview`), `docs/protocol/mokly-component-controls.md:141-147` (the map file of a preview bundle), `docs/protocol/mokly-component-control-requests.md:69-75` (the budget, the expiry, and the eviction).
 - **Reason:** Every option changes how the budget of the controls contract counts or evicts a bundle, or what a render request carries, and no recorded decision covers that.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
   - **Control render:** the temporary render that Serve makes for one view of an entry when a reader edits its props in the controls panel. Serve keeps its files as a bundle in the preview store, `MemoryPreviews` in `preview.rs`, and answers with a preview URL.
-  - **Preview budget:** at most sixteen bundles and 32 MiB of encoded document, element map, metadata, and resource bytes. A bundle expires after five minutes, and a valid expired id answers 410 (`docs/protocol/mokly-component-control-requests.md:69-73`).
+  - **Preview budget:** at most sixteen bundles and 32 MiB of encoded document, element map, metadata, and resource bytes. A bundle expires after five minutes, and a valid expired id answers 410 (`docs/protocol/mokly-component-control-requests.md:70-74`).
   - **Element map:** the JSON that lists the numbered elements of one rendered view.
 - **Background:**
   - One edit sends one render request for each view context, a viewport and a colour scheme, all at once (`render` in `component_controls.tsx:111-169`, `Promise.all` over `contexts`). The viewer accepts the results together, and then each preview frame loads its preview URL.
