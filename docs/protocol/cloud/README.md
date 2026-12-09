@@ -225,13 +225,11 @@ Change a doc only when a requirement or a decision changes.
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — agent branches, sessions, roles,
   turns, Open pull request and the notices; its
-  [routes](./agent-sessions-routes.md) of branches, sessions and start
-  branches, its [branch sandboxes](./agent-sessions-sandbox.md) with the
-  runner, the link, the limit, the live screens and `git` and `gh`, its
-  [ended sandboxes](./agent-sessions-sandbox-ends.md) with the lost sandbox
-  and the log lines, and its
-  [names and tabs](./agent-sessions-names-and-tabs.md) of branches and
-  sessions; [agent logins](./agent-logins.md) the stored logins and the login
+  [routes](./agent-sessions-routes.md), its
+  [branch sandboxes](./agent-sessions-sandbox.md) and
+  [ended sandboxes](./agent-sessions-sandbox-ends.md), and its
+  [names and tabs](./agent-sessions-names-and-tabs.md);
+  [agent logins](./agent-logins.md) the stored logins and the login
   order, the [model gateway](./model-gateway.md) the gateway that adds a login
   to each model request, [agent usage](./agent-usage.md) the pools, the meter
   and the overage, and [agent credit holds](./agent-credit-holds.md) the holds.
