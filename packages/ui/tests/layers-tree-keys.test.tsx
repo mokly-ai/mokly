@@ -142,10 +142,20 @@ test("a new selection scrolls its row into view with a row of room, and its star
 
 test("a region that shrinks, also in steps, keeps the marked row in view with a row of room when it stood in view, and leaves a row that the reader scrolled away from", (t) => {
   const resizes: (() => void)[] = [];
-  t.mock.property(
+  // Node 22 has no `t.mock.property`, so the test defines the observer and
+  // puts the earlier one back after it.
+  const previous = Object.getOwnPropertyDescriptor(
     globalThis,
     "ResizeObserver",
-    class Observer {
+  );
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "ResizeObserver", previous);
+    else Reflect.deleteProperty(globalThis, "ResizeObserver");
+  });
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    writable: true,
+    value: class Observer {
       constructor(callback: ResizeObserverCallback) {
         resizes.push(() => callback([], this));
       }
@@ -153,7 +163,7 @@ test("a region that shrinks, also in steps, keeps the marked row in view with a 
       unobserve() {}
       disconnect() {}
     },
-  );
+  });
   const { container, update } = renderTree(ROWS);
   const region = container.querySelector(".mbk-layers-scroll")!;
   lay(region, { clientHeight: 240, clientWidth: 200 });

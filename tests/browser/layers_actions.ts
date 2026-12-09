@@ -46,8 +46,18 @@ export async function chooseLayer(
   for (const holder of holders) await openLayer(scope, holder);
   const row = layer(scope, name);
   await revealInPanel(scope, row);
-  await row.click();
+  await pressLayer(row, name);
   await expect(row).toHaveAttribute("aria-selected", "true");
+}
+
+/**
+ * Press a row on its name, as a reader does. The centre of a deep row can
+ * fall on its disclosure, whose press opens the row and selects nothing. A
+ * row's name is its whole name before the quiet detail after ` · `.
+ */
+export async function pressLayer(row: Locator, name: string): Promise<void> {
+  const [own = name] = name.split(" · ");
+  await row.getByText(own, { exact: true }).click();
 }
 
 /**
