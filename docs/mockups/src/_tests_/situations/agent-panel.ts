@@ -56,11 +56,12 @@ function screenIn<const Screen extends string, const Name extends string>(
  * running turn as its fourth variant. Every other situation is a screen
  * beside it: a changed file's open diff, a draft tab with its clip's popover
  * and on a spent pool, the session history, the opened pull request with
- * each refusal of Open pull request around the branch line, the phone's
+ * each refusal of Open pull request around the branch line and the press
+ * while its request runs, the phone's
  * closed sheet, a paused sandbox with the refusal at the workspace's limit,
  * a lost sandbox, stopped turns, another member's session, a reviewer's
- * tab, no login, a GitHub sign-in that Mokly cannot use and a turn that
- * skipped a refused login. `agent-limits.ts` holds the plan's refusal and the credit notices.
+ * tab, no login, a GitHub sign-in that Mokly cannot use, also in another
+ * member's session, and a turn that skipped a refused login. `agent-limits.ts` holds the plan's refusal and the credit notices.
  */
 const agentSessionSituations = [
   {
@@ -82,21 +83,24 @@ const agentSessionSituations = [
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
   // A draft tab, the popover that a press on its composer's clip opens, and
-  // the spent notice in the composer's place before any send.
+  // the spent notice and the sign-in notice in the composer's place before
+  // any send.
   besideAgent("draft"),
   variantOf("draft", "attach"),
   variantOf("draft", "spent"),
+  variantOf("draft", "sign-in"),
   besideAgent("history"),
   // The branch line links the pull request that Open pull request opened
   // or found. Its variants draw each refusal after which Open pull request
-  // keeps its label, and the screen beside them in its folder the refusal
-  // after which it reads Try again.
+  // keeps its label, and the screens beside them in its folder the refusal
+  // after which it reads Try again and the press while its request runs.
   besideAgent("pull-request"),
   variantOf("pull-request", "sign-in"),
   variantOf("pull-request", "no-commits"),
   variantOf("pull-request", "start-branch-missing"),
   variantOf("pull-request", "no-access"),
   screenIn("pull-request", "failed"),
+  screenIn("pull-request", "opening"),
   // On a phone, the canonical branch with the tab's sheet closed, where the
   // dock names the Agent tab.
   besideAgent("closed"),
@@ -116,7 +120,12 @@ const agentSessionSituations = [
   besideAgent("reviewer"),
   variantOf("reviewer", "no-sessions"),
   besideAgent("no-login"),
+  // A GitHub token that Mokly cannot use, in Cal's own session, in Alex's,
+  // which Cal reads but does not run, and on the default branch, which
+  // Mokly did not make.
   besideAgent("sign-in"),
+  variantOf("sign-in", "reader"),
+  variantOf("sign-in", "default-branch"),
   // A turn that skipped the starter's refused login, and one that skipped
   // the workspace's refused login and ran on Mokly credits.
   besideAgent("refused"),
@@ -135,8 +144,9 @@ export const agentPanelSituations = [
 /**
  * The bar's way into the agents panel, which shows no Agent tab: the New
  * branch dialog that its + opens over the viewer, at rest, with its Start
- * from list open, with its clip's popover open and on a spent pool, with the
- * spent notice in place of its field, and the viewer of a
+ * from list open, with its clip's popover open, on a spent pool with the
+ * spent notice in place of its field, and with the sign-in notice there,
+ * and the viewer of a
  * member with no connected GitHub account, whose bar has no + and whose
  * right panel has no Agent tab.
  */
@@ -145,5 +155,6 @@ export const agentBarSituations = [
   variantOf("new-branch", "start-from"),
   variantOf("new-branch", "attach"),
   variantOf("new-branch", "spent"),
+  variantOf("new-branch", "sign-in"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];

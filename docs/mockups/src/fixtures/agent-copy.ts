@@ -31,6 +31,11 @@ export const agentCopy = {
   openPullRequest: "Open pull request",
   /** What Open pull request reads after a refusal that a new press can pass. */
   openPullRequestAgain: "Try again",
+  /**
+   * Open pull request's working word while its request runs, and the
+   * operation that a screen reader hears.
+   */
+  openingPullRequest: { label: "Opening…", busy: "Opening the pull request" },
   pullRequest: (number: string) => "Pull request " + number,
   /**
    * The cause above the branch line after the route refuses Open pull
@@ -80,6 +85,8 @@ export const agentCopy = {
     field: "Message " + agentName,
     steer: "Steer " + agentName + " while it works",
     send: "Send",
+    /** What Send reads after a refusal that the same send can pass. */
+    retry: "Try again",
     stop: "Stop",
     attach: "Attach files",
     /** What the clip's popover says, because the clip attaches nothing. */
@@ -103,7 +110,7 @@ export const agentCopy = {
   },
   lost: "The sandbox was lost. Edits that were not pushed are lost.",
   noLogin: {
-    title: "Connect " + agentName + " to send a message",
+    title: "Keep going with your own " + agentName + " login",
     detail: "Your trial credit is used.",
     action: "Connect " + agentName,
   },
@@ -121,15 +128,19 @@ export const agentCopy = {
   },
   /** A member whose GitHub token Mokly cannot use for a turn. */
   github: {
-    title: "Sign in with GitHub again to send a message",
+    title: "Your GitHub sign-in has ended",
     action: "Sign in with GitHub",
   },
   /** A reviewer's tab on a branch that Mokly did not make. */
   noSessions: "No sessions on this branch",
-  /** A message that the workspace's limit of running sandboxes refused. */
+  /**
+   * A message that the workspace's limit of running sandboxes refused: the
+   * cause above the composer, and the name of the rows of the running
+   * branches.
+   */
   limit: {
-    title: "Two branches are running turns in this workspace",
-    detail: "Send again when a turn ends.",
+    cause:
+      "Two branches are running turns in this workspace. Try again when a turn ends.",
     rows: "Branches running turns",
     from: (branch: string) => "From " + branch,
   },

@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login and its lines that answer Open pull request, and the pill's states.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -80,9 +80,17 @@ owns what the panel shows and does.
   lists every agent branch of the project, also one that is not on GitHub
   yet. Reason: other members read its sessions there.
 - When the API cannot use the GitHub token of a reader who can start an agent
-  branch, the tab and the New branch dialog say "Sign in with GitHub again to
-  send a message", with **Sign in with GitHub**, as
-  [Roles](./agent-sessions.md#roles) says.
+  branch, the tab and the New branch dialog show the sign-in notice, as
+  [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
+  ended", with **Sign in with GitHub**. In a session that the reader runs, and
+  in a draft tab, it takes the composer's place. On a branch that Mokly did
+  not make, it takes the place of the composer and of its line "Starts a new
+  branch from {branch}", because that line says what the composer's message
+  does. In the New branch dialog, it stands in place of the field and the
+  foot, as the spent notice does. In a
+  session that another member runs, it stands over the line
+  "{starter} runs this session.". Reason: that reader still adds sessions and
+  opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
   not hidden, with a chat icon and the session's title or "Untitled". Only the
   shown tab draws its ×. At the row's end stand + ("New session") and the
@@ -95,12 +103,20 @@ owns what the panel shows and does.
   tab again.
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
-  "{n} commits". Once the branch is on GitHub, **Open pull request** follows,
+  "{n} commits". The commits and what the line offers of the pull request
+  stand on their own row under the start branch, at the line's end. Reason:
+  no change of their words, such as Open pull request's working word, moves
+  them or the log. The line never shortens the start branch's name, and a
+  name wider than the line wraps. Reason: a phone shows no tooltip. Once the branch is on GitHub, **Open pull request** follows,
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the
   [pull request route](./agent-sessions-routes.md) answers, a new one or the
   one that is open.
+- While the request of a press runs, Open pull request keeps its place and
+  says "Opening…" with the busy spinner, by the
+  [Write in progress](./folio-chrome.md#compositions) rule. It refuses a
+  second press, and a screen reader hears "Opening the pull request".
 - A refused press reports its cause by the
   [Write failure](./folio-chrome.md#compositions) rule, with the whole branch
   line as the control: the cause directly above the branch line, announced as
@@ -165,7 +181,9 @@ owns what the panel shows and does.
 - The tab's body scrolls between the branch line and what stays under the
   body, from the top: the
   [line for a skipped login](./agent-logins.md#login-order), the
-  [credit line](./agent-usage.md#where-readers-see-it) and the composer. Its
+  [credit line](./agent-usage.md#where-readers-see-it) and the composer. After
+  a message that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
+  refuses, that refusal stands around the composer, under the two lines. Its
   log is a region named "Conversation" that a keyboard reader can scroll.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude

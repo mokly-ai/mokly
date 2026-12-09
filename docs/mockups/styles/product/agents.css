@@ -100,8 +100,9 @@
 [data-color-scheme] .fo-agent-branch {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--mk-space-2);
+  gap: 0 var(--mk-space-2);
   min-height: 36px;
   padding: 4px var(--mk-space-3);
   border-bottom: 1px solid var(--mk-color-border);
@@ -116,22 +117,27 @@
   gap: 6px;
   min-width: 0;
 }
-/* The start branch's name gives way first, and keeps its whole name as its
-   tooltip. */
+/* The start branch's name is never shortened: a name wider than the line
+   wraps where it must, with the glyph beside its first line. The commits
+   and what the line offers of the pull request always stand on their own
+   row under it, at the line's end, so that no change of their words, such
+   as Open pull request's working word, a link or a new commit count, moves
+   them or the log. */
 [data-color-scheme] .fo-agent-branch-from {
   flex: 1 1 auto;
+  align-items: flex-start;
 }
 [data-color-scheme] .fo-agent-branch-from > svg {
   flex: none;
+  margin-block: calc((var(--mk-type-ui-small-line) - 14px) / 2);
 }
 [data-color-scheme] .fo-agent-branch-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 [data-color-scheme] .fo-agent-branch-end {
-  flex: none;
+  flex: 1 0 100%;
+  justify-content: flex-end;
   gap: var(--mk-space-2);
   white-space: nowrap;
 }
@@ -147,8 +153,8 @@
    that made the write: the cause directly above it, at the line's side
    inset, and, through the write-failure fragment, Details directly beneath
    it. The fragment's parts follow each other with no gap of their own, the
-   branch line spans the tab and no wider, so the start branch's name gives
-   way as it does at rest, and the hairline moves from the branch line to
+   branch line spans the tab and no wider, so the start branch's name wraps
+   as it does at rest, and the hairline moves from the branch line to
    the fragment's foot. A refused sign-in's cause stands alone above the
    branch line, so the branch line keeps its own hairline. On a phone the
    cause's link reaches the touch target, as the account family's inline

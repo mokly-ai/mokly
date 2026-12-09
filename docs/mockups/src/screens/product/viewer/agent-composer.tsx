@@ -149,15 +149,26 @@ export interface ComposerState {
   value?: string;
   /** The clip of the drawing that draws its popover. */
   clip?: ClipState;
+  /**
+   * Whether a refusal that the same send can pass stands above the
+   * composer, so that Send reads Try again, as the Write failure rule asks.
+   */
+  retry?: boolean;
 }
 
 /**
  * The composer under the log: the field, "Message Claude", or "Steer Claude
  * while it works" while a turn runs, over the foot with the clip, the model
- * menu, Stop while a turn runs, and Send, an up arrow. A message during a
- * turn steers it, so the field stays open while the agent works.
+ * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
+ * after a refusal that the same send can pass. A message during a turn
+ * steers it, so the field stays open while the agent works.
  */
-export function AgentComposer({ working = false, value, clip }: ComposerState) {
+export function AgentComposer({
+  working = false,
+  value,
+  clip,
+  retry = false,
+}: ComposerState) {
   return (
     <div className="fo-agent-composer">
       <div className="fo-agent-composer-box">
@@ -186,7 +197,7 @@ export function AgentComposer({ working = false, value, clip }: ComposerState) {
             )}
             <Action
               instance="agent-send"
-              label={copy.send}
+              label={retry ? copy.retry : copy.send}
               icon="send"
               iconOnly
               tone="secondary"

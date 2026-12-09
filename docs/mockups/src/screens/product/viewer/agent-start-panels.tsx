@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { Viewport } from "@mokly/mokly";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -20,24 +22,31 @@ import { AgentPanel, PanelState } from "./agent-panel";
 /**
  * The draft on a branch that Mokly did not make: an empty session, and the
  * composer with the line that its first message starts a new branch from
- * the shown branch.
+ * the shown branch. A notice, such as the sign-in notice, takes the place
+ * of both, because the line says what the composer's message does.
  */
 export function BranchDraftPanel({
   viewport,
   branch,
+  notice,
 }: {
   viewport: Viewport;
   /** The shown branch, which the new branch starts from. */
   branch: string;
+  /** A notice in the place of the line and the composer. */
+  notice?: ReactNode;
 }) {
   return (
     <AgentPanel
       viewport={viewport}
+      expanded={notice !== undefined}
       footer={
-        <>
-          <p className="fo-agent-starts">{agentCopy.startsFrom(branch)}</p>
-          <AgentComposer />
-        </>
+        notice ?? (
+          <>
+            <p className="fo-agent-starts">{agentCopy.startsFrom(branch)}</p>
+            <AgentComposer />
+          </>
+        )
       }
     >
       <PanelState
