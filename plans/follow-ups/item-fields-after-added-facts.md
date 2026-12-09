@@ -250,6 +250,12 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same cause, and that item edits `viewer-credential-rule.md` and
     `mokly-production-expect-rule.md`, which this item cites.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same page `skills/plans/references/follow-up-items.md`
+    at another section. Its option B adds three points to "Checking new
+    items", and B here adds a rule to "Keeping an item current". One pull
+    request to the skills repository can carry both. Neither item waits for
+    the other.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

@@ -409,7 +409,8 @@ one.
   the catalogue from its own origin. Send these headers on every response of
   that origin, GET, HEAD, and error responses included: the correct
   `Content-Type`, `Access-Control-Allow-Origin` with the exact application
-  origin, `Vary: Origin`, and `X-Content-Type-Options: nosniff`. The rule
-  names no list of paths, so a later public file needs no host change. Do not
-  use wildcard CORS, cookies, authorization headers, or credentials. See
+  origin, `Vary: Origin`, and `X-Content-Type-Options: nosniff`. These
+  headers now cover the whole origin, not a list of paths, so a file that a
+  later release adds needs no host change. Do not use wildcard CORS, cookies,
+  authorization headers, or credentials. See
   [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).

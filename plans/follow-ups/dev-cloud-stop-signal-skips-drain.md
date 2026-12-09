@@ -19,6 +19,6 @@
 - **Wider fix:** C. The default stop of any supervisor then reaches the drain.
 - **Previous examples:** Both cloud images set `STOPSIGNAL SIGINT` for these binaries.
 - **Related:**
-  - `plans/follow-ups/hot-cache-logs-each-eviction.md`: the same shutdown. Its option B writes the last hot-cache counter line in the shutdown of `crates/mkc-catalogue-server/src/application.rs`, which drains only on SIGINT, so a local run loses that line until this item is done.
+  - `plans/follow-ups/hot-cache-logs-each-eviction.md`: the same shutdown. Its option C writes the last hot-cache counter line in the shutdown of `crates/mkc-catalogue-server/src/application.rs`, which drains only on SIGINT, so a local run loses that line until this item is done.
 - **Recommendation:** A. It matches the manual terminal steps for all three services in a one-line change.
 - **Action:** fix after merge, apply A, because the fix rule defers a Low Rare product bug.

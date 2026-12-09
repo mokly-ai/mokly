@@ -111,6 +111,13 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class as the effort fix of `viewer-credential-rule.md` there, and
     that item adds two reverse links here.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    the same class, a wrong grade on the first line, and the same template and
+    script. Its option C adds the order rule to the **Options** placeholder of
+    the template, beside the placeholder where B here states the effort rule.
+    Its option D reads the option grades in `follow-ups.sh`, as C here does.
+    One pull request to the skills repository can carry both. Neither item
+    waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

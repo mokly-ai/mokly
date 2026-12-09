@@ -21,6 +21,10 @@
   - On 2026-11-17, 30 tracked Markdown files outside `docs/protocol/` and `plans/`, changelogs aside, passed 250 lines.
   - At commit `cf50a84bd`, 41 such files pass 250 lines, and 30 of them pass 300. Examples: `packages/viewer/src/shell/README.md` with 998 lines, `docs/ops/deploy.md` with 911, `packages/ui/README.md` with 808, `apps/site/README.md` with 415, `packages/app/README.md` with 316, and the architecture doc `docs/architecture/rust-core.md` with 255.
   - Other file types have no length check either. At `cf50a84bd`, 7 tracked CSS files pass 300 lines, such as `docs/mockups/styles/components.css` with 362, and 8 Python files, such as `infra/tests/test_release.py` with 413. Of the 9 YAML files past 300 lines, 5 are golden test outputs under `infra/helm/tests/golden/`, and 4 are workflows under `.github/workflows/`.
+  - On 2026-12-09, two guides under `docs/guides/` are current cases, on the branch `calummoore/smaller-json-milestone-10-large-inu5`:
+    - `docs/guides/start/upgrade.md` grew on that branch from 359 lines at `986281b08` to 415 lines at `cd4586e6a`. It has 416 lines at the head of the branch.
+    - `docs/guides/authoring/storybook.md` has 660 lines. #664 grew it from 68 lines on 2026-12-03. On `origin/main` at `d18f307dc` it has 671 lines.
+  - On `origin/main` at `d18f307dc`, the parts change, #789, took three more guides past 300 lines: `docs/guides/authoring/config.md` from 247 to 351 lines, `docs/guides/authoring/styles.md` from 274 to 311, and `docs/guides/authoring/vite.md` from 271 to 308.
 - **Problem:** Docs outside `docs/protocol/` grow past their targets, and nothing reports it until a review reads them. The count of such files past 250 lines rose from 30 to 41 between 2026-11-17 and 2026-12-02.
 - **Impact if no action:** Long READMEs and runbooks keep growing, and reviews spend rounds on splits.
 - **Root question:** How does a change learn that it pushed a file past its length target, when no length audit reads that file?
@@ -31,7 +35,7 @@
 - **Left out:** A check of every file on each run with no caps. Many files already pass their targets, so it would fail at once.
 - **Wider fix:** C. It reports each file type that the split limit covers, so no type of file can grow past its target unseen.
 - **Previous examples:**
-  - Markdown: `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/shell-readme-length.md`, `plans/follow-ups/site-readme-passes-300-lines.md`, `plans/follow-ups/viewer-readme-passes-300-lines.md`, `plans/follow-ups/model-readme-passes-300-lines.md`, and `plans/follow-ups/sidecar-readme-split.md`.
+  - Markdown: `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/shell-readme-length.md`, `plans/follow-ups/site-readme-passes-300-lines.md`, `plans/follow-ups/viewer-readme-passes-300-lines.md`, `plans/follow-ups/model-readme-passes-300-lines.md`, and `plans/follow-ups/sidecar-readme-split.md`. Guides: `plans/follow-ups/upgrade-guide-passes-300-lines.md` and `plans/follow-ups/storybook-guide-passes-300-lines.md`.
   - CSS: `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`.
   - The deleted item [`plans/follow-ups/app-readme-passes-300-lines.md`](https://github.com/mokly-ai/mokly/blob/4eb342907e52dced1a8ad696ca2096de02227460/plans/follow-ups/app-readme-passes-300-lines.md) was a case too. On 2026-11-20, #407 moved the long topics of `packages/app/README.md` to linked pages beside it. By 2026-11-25 the README passed 300 lines again. At `cf50a84bd` it has 316 lines, and no open item covers it.
 - **Related:** The list below gives the links.
@@ -49,8 +53,9 @@
   - [`plans/follow-ups/viewer-stage-mockup-passes-300-lines.md`](https://github.com/mokly-ai/mokly-cloud/blob/164d73db2601d451392a3bfb13b0f918345807b6/plans/follow-ups/viewer-stage-mockup-passes-300-lines.md), a long source file of the old cloud repository. The changed-file length audit now covers that class.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class, for `crates/mokly-model/README.md`, which grew from 333 to 391 lines on one branch. Option B here would report it in the change that grows it.
   - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Its Wider fix leaves a README length cap to the user, and option B here is that cap. Option B here would report the README in the change that grows it.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md) and [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): current cases of the class of this item, for two guides. Option B here is the blocked wider fix C of both items, and it would report each guide in the change that grows it. Each item splits its own guide, so neither waits for this item.
   - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`: the same code. Its option A makes the audit count wrapped lines in `lengthFinding`, and option B here widens the files that `scripts/verification/source-file-length.mjs` selects.
 - **Recommendation:** B. It reports a long doc in the change that grows it, and long docs are the case that reviews keep finding. C best protects the codebase, at the cost of an exclusion list for golden and generated files.
-- **Action:** ask the user, because B adds a new gate rule, and the always-on rules leave each new gate to the user.
+- **Action:** decide after merge, because B adds a new gate rule, and the always-on rules leave each new gate to the user.
 
 Source: [the Milestone 6B review TODO](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/foundation-terraform-from-ci.md?plain=1#L528-L562) and [the cloud builds post-merge notes](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/cloud-builds.md?plain=1#L2245-L2275) of the deleted plans.

@@ -302,6 +302,7 @@
     file. Its options B and C move or rewrite the text of
     `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
     a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file. Its split moves the section "Use the Storybook Vite setup" that this item cites to a new guide. The branch that lands second updates the path and the line. Neither item waits for the other.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent in both cases, which the protocol already names as the
   root of the setup, and no project changes its `main.*`. C best protects

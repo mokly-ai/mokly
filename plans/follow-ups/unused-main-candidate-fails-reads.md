@@ -217,6 +217,7 @@
     class of cause and the same sections "Failures" and "Inputs". There an
     unused `framework` field decides the outcome of a read before discovery,
     and here an unused candidate does. Neither waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. That item splits the guide, and it moves the link section where option A of `story-id-override-missing-from-guide.md` adds the ID override. Neither item waits for the other.
 - **Recommendation:** D. Every read then follows the file that Storybook
   loads, at Small effort, under the rule that Mokly finds `main.*` as
   Storybook does. If the user keeps the input rules, C.

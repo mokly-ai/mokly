@@ -113,6 +113,11 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, and that item removes three done entries here and corrects
     the counts of the title and the **Problem**.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same script. Its option D adds two warnings to
+    `follow-ups.sh` and its test `tests/follow_ups_test.sh`, and option B here
+    adds a report to them. One pull request to the skills repository can carry
+    both. Neither item waits for the other.
 - **Recommendation:** A. It fixes each named gap now, and the blocked report
   of B waits for the user.
 - **Action:** fix after merge, apply A, because the texts predate the pull

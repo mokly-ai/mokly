@@ -100,6 +100,7 @@
     `framework` getter. Rule: the preset load of B must not run the
     `framework` getter in a read before discovery, or the work must ask the
     user first.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** B. It meets the user decision of 2026-11-20 and the design call of 2026-11-06, and it
   gives the same list as Storybook.
 - **Action:** fix after merge, apply B, because the form is rare and the

@@ -39,9 +39,8 @@ When an application on another origin reads the catalogue, serve the catalogue
 from its own origin. Send these headers on every response of that origin, GET,
 HEAD, and error responses included: the correct `Content-Type`,
 `Access-Control-Allow-Origin` with the exact application origin,
-`Vary: Origin`, and `X-Content-Type-Options: nosniff`. The rule names no list
-of paths. Do not use wildcard CORS, cookies, authorization headers, or
-credentials. See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+`Vary: Origin`, and `X-Content-Type-Options: nosniff`. Do not use wildcard
+CORS, cookies, authorization headers, or credentials. See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
 
 ## Browse the site
 

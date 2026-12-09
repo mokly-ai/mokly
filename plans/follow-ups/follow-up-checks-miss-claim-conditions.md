@@ -18,15 +18,17 @@
   - The writer then fixes each problem that the check reports and commits. The rule asks for no second check.
   - Point 2 of the check prompt reports "Each fact that the code at the branch head contradicts". It lists "a path, a line, a count, a name, or a command".
   - "Writing an item" says "Copy a failure text, a count, or a command." It does not say what a copied measurement or a dated state must carry.
-  - This item calls seven kinds of fact the conditions of a claim:
+  - This item calls eight kinds of fact the conditions of a claim:
     - the unit and the operation of a count
     - the commits, the fixture, and the scope of a measurement
     - the source event of a dated state, such as a release
     - what a **Related** line says that the other item does
     - the defaults of each command of a measurement procedure, and the operations that each of its timers covers
-    - each reader of a read that an option removes or replaces, at the branch head
+    - each reader of a read that an option removes or replaces, at the branch head. Its wider form is each part of the code that the change of an option reaches, which the cost and the effort grade of that option must name.
     - the call paths or the requests that a claim about a check or a read path covers, and those that it leaves out, such as a capture hit or a render cache hit
-  - The first five kinds come from the reviews of 2026-12-01 below. The last two come from the review of 2026-12-02 below, and the review of 2026-12-03 widened the seventh to read paths.
+    - each option of the item, for a claim that the item makes for every option
+  - The first five kinds come from the reviews of 2026-12-01 below. The sixth and the seventh come from the review of 2026-12-02 below, and the review of 2026-12-03 widened the seventh to read paths.
+  - The eighth kind and the wider form of the sixth come from the review of 2026-12-08 that **Previous examples** gives. The options below were written before that review. They name the first seven kinds only.
   - On 2026-12-01 the branch above refreshed perf items after merges on `main`. Its commit `aaccbd8a9` changed 85 items and deleted 1.
   - Before that commit, two parallel item checks read the 38 items whose facts the branch corrected.
   - No check read the 52 back-links of the commit. No check read the single fact fixes in the 47 items outside both checks.
@@ -84,6 +86,13 @@
   - On 2026-12-08 commit `798ac6ad9` of pull request #767, on the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, wrote two counts that their own searches do not give. Its fresh item check covered both items, and round 2 of the review of that pull request found both. Both are the first kind, the operation and the scope of a count:
     - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md` said that a search for the comment "the stage's state shows above it" finds five mockups. The search finds four lines, because `canvas/stage/document.tsx` wraps the phrase after "the". It also misses `canvas/props/loading.tsx`, which draws the same placement without the comment.
     - `plans/follow-ups/browser-specs-type-viewer-addresses.md` said that its grep finds "30 other lines in 18 files" with a family-file address. The line count came from every file under `tests/browser/`, and the file count from `tests/browser/*.ts` only. The narrow grep finds 28 other lines in 18 files, and the wide grep 30 other lines in 20 files.
+  - On 2026-12-08 the review of pull request #785, on the branch `calummoore/smaller-json-milestone-10-large-inu5`, found five claims of this class in three items that the branch added. The first claim is also in the back-link that the branch added to the older item `hot-cache-may-not-pay-for-memory.md`. A fresh item check of the same day had read each of these items. The branch corrected each claim before its merge:
+    - The fourth kind, what a **Related** line says that the other item does. `hot-cache-logs-each-eviction.md` and its new back-link in `hot-cache-may-not-pay-for-memory.md` said that a capacity of 0 ends the hot-cache item. Option C of `hot-cache-may-not-pay-for-memory.md` sets the capacity to 0, but it keeps the code for later traffic. The default capacity stays 128 MiB: `DEFAULT_HOT_CACHE_BYTES` at `crates/mkc-config/src/publications.rs:11`. `scripts/cloud/dev-catalogue.sh` sets no capacity, so it uses that default.
+    - The seventh kind, the inputs that a check accepts and those that it leaves out. `embedded-entry-links-open-missing-page.md` said that `ownedCatalogueUrl` accepts only paths that start with `/view/`. Its conditions at `packages/viewer/src/shell/store_host_routes.ts:150-155` also accept the path `/`, and they refuse an address with a hash.
+    - The eighth kind, a claim for every option that one option breaks. The same item said that frame navigation keeps `viewHref` under each option. Its option D gives a modified frame link the address of the host. So D changes the address that `routeNavigation` passes to `openFrame` at `packages/viewer/src/shell/frame_event_router.tsx:48`.
+    - The wider form of the sixth kind, code that the change of an option reaches and its cost leaves out. `compare-controls-cover-small-frames.md` graded its option C Medium, and its cost left out four changes. The section layout and Fit know only fixed and scaled tracks, at `packages/ui/src/canvas-section/section-layout.ts:156-170` and `packages/ui/src/canvas-stage/canvas-view.ts:94-117`. So C needs a new kind of track, a measure of the label width, and a new Fit calculation. The Swipe divider renders inside the frame clip, at `packages/ui/src/canvas-frame/canvas-frame.tsx:93-95` and `packages/viewer/src/shell/comparison_stack.tsx:58-66`. So the Swipe tags must move out of that clip.
+    - The same wider form. `embedded-entry-links-open-missing-page.md` graded its option C Medium, and its cost left out the 13 entry link call sites of `viewHref` and `routeHref` under `packages/viewer/src/shell/`. Each one, such as `crumbs.ts:63` and `change_position.ts:87`, builds its address with no host input. So C must pass a path prefix to each one.
+    - Both items now grade their option C Large.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also edits placeholders of `skills/plans/templates/follow-up.md`, which option C here changes.
@@ -107,5 +116,6 @@
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a shared wider fix. Its option C reports the code pointers whose line a change moved, and option D here lists the items whose **Location** names a file that a change edits. One report mode can give both lists.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same prompt of the item check. Its option B adds one line to the item check for each of four upkeep rules, and the options here extend the same check. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, because that item lists stale facts and claims in many items that C and D here would catch earlier.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same prompt of the item check. Its options B, C and D add three points to that prompt, for the fix rule, the severity scale, and the order of the options by effort. Options B and C here extend point 2 of the same prompt. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
-- **Action:** ask the user, because C changes the shared skills of every repository that uses them.
+- **Action:** decide after merge, because C changes rules of the shared skills that the user merged, and it makes the item check stricter.

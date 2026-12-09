@@ -149,11 +149,13 @@
   Commit `477767fc8` checked a narrow stage by the bounds of the stage and
   its frames, for another layout rule.
 - **Related:**
-  - `plans/follow-ups/compare-controls-cover-small-frames.md`: the same section.
-    That item asks how a reader reads the labels of a very small frame and
-    compares its two versions. Its option B changes the Fit rule of the
-    section "Pan, Zoom And Fit" of `docs/protocol/mokly-shell-canvas-stage.md`,
-    which this item works on.
+  - `plans/follow-ups/compare-controls-cover-small-frames.md`: the same section
+    and the same Fit calculation. That item asks how a reader reads the labels
+    of a very small frame and compares its two versions. Its option B changes
+    the Fit rule of the section "Pan, Zoom And Fit" of
+    `docs/protocol/mokly-shell-canvas-stage.md`, which this item works on. Its
+    option C also changes the Fit calculation, because it adds label widths to
+    the Fit that option B here computes without scripts.
 - **Recommendation:** B. The shared stage then fits each artboard at the
   width of the reader's window, as the product does.
 - **Action:** fix after merge, apply B, because B changes the shared stage

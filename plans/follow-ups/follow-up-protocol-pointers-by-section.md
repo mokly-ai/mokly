@@ -240,6 +240,10 @@
       its option C adds a rule for open choices to the reference.
     - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
       its option A adds a kind to the template.
+    - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+      its option B adds three points to "Checking new items" of the
+      reference, and its option C also changes the **Options** and **Action**
+      placeholders of the template.
     - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
       its option B changes the Likelihood row of "The priority score" in the
       reference.

@@ -1,0 +1,81 @@
+# Storybook guide passes the 300-line split limit
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the review of pull request #785, branch `calummoore/smaller-json-milestone-10-large-inu5`, as a problem outside its scope. #664 grew the guide from 68 to 660 lines.
+- **Location:** `docs/guides/authoring/storybook.md:72-224`, `:332-466` and `:467-660`, the sections that a split moves. The guide set in `tests/guides_structure.test.ts:14-50` and `:92`, `apps/site/tests/docs_package.test.ts:18-54`, `docs/protocol/cloud/site-docs.md:44`, and `docs/mockups/src/screens/design/site/parts/docs_data.ts:41`.
+- **Reason:** The guide passed the split limit in #664 on 2026-12-03, before the branch of the **Added** line, and that branch does not change the guide.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Split limit:** the 300 lines past which the shared always-on rules ask to split a file, with a target of about 200 lines.
+  - **Guide set:** the fixed list of the 35 guides that `@mokly/mokly` ships. Four places hold it: the two tests and the site contract of the **Location**, and the page list of the docs mockup.
+- **Background:**
+  - The shared always-on rules from `Firna-AI/skills`, which `AGENTS.md` names, say: "Keep files short. Target about 200 lines and split a file that passes 300." `docs/protocol/mokly-guides.md:198` says: "Prefer one concept per page and keep a guide around 200 lines or fewer." No gate caps a guide.
+  - The guide had 68 lines at `6d4f4f6cf`. #664, commit `e7631becf` of 2026-12-03, released in v0.26.0, grew it to 660 lines. It has 660 lines at the head of the branch of the **Added** line on 2026-12-09.
+  - On `origin/main` at `d18f307dc`, the guide has 671 lines. The parts change, #789, rewrote "Choose a Storybook folder", which has 119 lines there. It also changed line 15 of "Add a stories file", made "Link to your published Storybook" 3 lines shorter, and made "Decorators and themes" 1 line longer. Its headings start there at lines 8, 72, 113, 137, 170, 191, 235, 275, 308, 342, 352, 387, 419, 448, 477, 537, 581 and 622. Count the lines again before the split.
+  - The sections at the branch head, with their lines:
+    - "Add a stories file", `:8-71`, 64 lines, with the first example at `:21-45`.
+    - "Choose a Storybook folder", `:72-177`, 106 lines, with the subsections "Use the Storybook Vite setup" at `:99`, "Style stories from the preview" at `:122` and "Next.js fonts" at `:157`.
+    - "Link to your published Storybook", `:178-224`, 47 lines.
+    - "Story formats", `:225-264`, "Tags and descriptions", `:265-297`, and "Props and controls", `:298-331`.
+    - "Use story components in screens", `:332-466`, 135 lines, with the subsections "Name repeated uses", "Compare supplied content", "Keep React element types" and "JSX that records no use".
+    - "Decorators and themes", `:467-525`, "Loaders and hooks", `:526-569`, "Mocks", `:570-610`, and "When a story cannot render", `:611-660`. Together they have 194 lines.
+  - Two passages refer back to the first example of the page. `:203` and `:209` name "the button example" and "the `Disabled button` story above", in the link section. `:536-537` names "`Button` and `meta` from the first example", in "Loaders and hooks". A passage that moves to another page needs a link to that example.
+  - Other guides link six of its sections: `docs/guides/authoring/components.md:68`, `docs/guides/authoring/config.md:57` and `:60`, `docs/guides/authoring/styles.md:41`, and `docs/guides/authoring/vite.md:46` and `:73`. The guide links its own "Tags and descriptions" at `:622`. `packages/mokly/README.md:183` and `docs/protocol/cloud/site-copy.md:35` link the guide with no fragment.
+  - The guide set: `tests/guides_structure.test.ts:14-50` lists the guides in reading order, with `authoring/storybook` at `:32`, and `:92` counts 35 files. `apps/site/tests/docs_package.test.ts:18-54` holds the same list, with the guide at `:36`. `docs/protocol/cloud/site-docs.md:39-44` says that a change that adds a guide updates the set in the same change, and line 44 says that the package ships 35 guides. `docs/mockups/src/screens/design/site/parts/docs_data.ts:41` lists the title "Storybook stories" under Authoring, and `docs/mockups/src/_tests_/design-site-docs-parity.test.ts` compares the guide titles with that list.
+  - The `authoring` guides have the orders 1 to 13. This guide has order 12, and `authoring/vite` has order 13. The reading-order test at `tests/guides_structure.test.ts:76-80` compares the guides, sorted by order, with the list at `:14-50`.
+  - Seven Storybook protocol pages exist under `docs/protocol`, from `mokly-storybook.md` to `mokly-vite-adapter-storybook-mocks.md`. None is in the published Reference list at `docs/protocol/mokly-guides.md:128-141` and `tests/helpers/site_routes.ts:5-16`.
+  - On 2026-12-09, `grep -l "guides/authoring/storybook" plans/follow-ups/*.md` lists 28 files in the working tree of the branch of the **Added** line:
+    - this item.
+    - `changed-files-have-no-length-check.md`, which records this guide as a case.
+    - the eight items of the next bullet, whose **Related** entry for this item names the path of the guide.
+    - 18 items that cite the text of the guide. The groups below split them. Four of the 18 cite lines:
+    - `nextjs-vite-config-root.md:60` cites `:90` for "Use the Storybook Vite setup". The pointer is stale on this branch: line 90 is blank, and the section starts at `:99`.
+    - `story-id-override-missing-from-guide.md:11` cites `:207` to line 212 for the ID rule. The pointer is stale on this branch: the ID rule is at `:212-217`.
+    - `story-parent-order-storybook-index.md:6` and `:29` cite `:47` and `:281` for the source-order rule. `:47` holds it. `:281` is stale on this branch: the sentence on the tags of the first included story in source order is at `:286`.
+    - `upgrade-guide-calls-every-story-a-variant.md:13` and `:52` cite `:47-51`, which hold the parent and variant rule.
+    - 12 of the 18 name a section. A split changes the path of each section that moves.
+    - `storybook-release-new-project-smoke.md:40` and `vite-version-range-ci.md:112` name only the guide. The second cites the sentence on the Storybook 10.6 release, now at `:104` in "Use the Storybook Vite setup".
+  - Eight more items name "the Storybook guide" in words. Five of them add text to it in an option, and one keeps text that it holds:
+    - `installed-story-components-across-folder-graphs.md:71`, option A, states a limit of story uses from installed packages.
+    - `story-class-uses-with-refs.md:39`, option A, states the limit for class components with a `ref`.
+    - `story-uses-after-spread-keys.md:32`, option A, keeps the advice to put `key` before a spread, at `:443`. It adds no text.
+    - `story-uses-from-props-copying-jsx-runtimes.md:73`, option B, states the limit for props-copying JSX runtimes.
+    - `story-use-implementation-proof.md:93`, option C, changes the text on edits of function props.
+    - `storybook-stories-function-not-read.md:59`, option A, states that a root without `dir` needs a `stories` array.
+    - `storybook-link-id-url-check.md:102` and `unused-main-candidate-fails-reads.md:215` name the guide only through option A of `story-id-override-missing-from-guide.md`, which adds the ID override to the link section.
+- **Problem:** The guide has 660 lines, more than twice the split limit. Its eleven sections hold at least four concepts: writing stories, the Storybook folder and its build setup, story components in screens, and how a story renders.
+- **Impact if no action:** A reader scans 660 lines to find one Storybook topic. Each Storybook change makes the page longer.
+- **Root question:** How does a reader find each Storybook topic on guide pages that stay near the length target?
+- **Options:**
+  - **A.** Split the guide by concept into four guides of the `authoring` section, with word-for-word moves. Effort: Medium.
+    - `authoring/storybook.md`, "Storybook stories", keeps "Add a stories file", "Story formats", "Tags and descriptions" and "Props and controls", `:8-71` and `:225-331`. It has about 180 lines.
+    - A new guide, such as `authoring/storybook-setup.md`, takes "Choose a Storybook folder" with its three subsections and "Link to your published Storybook", `:72-224`. It has about 160 lines.
+    - A new guide, such as `authoring/story-uses.md`, takes "Use story components in screens" with its four subsections, `:332-466`. It has about 142 lines.
+    - A new guide, such as `authoring/story-rendering.md`, takes "Decorators and themes", "Loaders and hooks", "Mocks" and "When a story cannot render", `:467-660`. It has about 201 lines.
+    - Give the new guides the orders 13 to 15 and `authoring/vite` the order 16. Add them to the guide set in its four places, so that the count becomes 38. Add their titles to `docs_data.ts`.
+    - Point the six links of the other guides at the new pages, and link the first example from the two passages that refer back to it.
+    - Re-anchor the four items that cite lines, and change the path in each item that names a moved section.
+  - **B.** Do A, but put the four pages in a new guide section `storybook` of their own. The Storybook pages then have their own group in the sidebar. Cost: it changes the section tables of `docs/protocol/mokly-guides.md:24-30` and `docs/protocol/cloud/site-docs.md:48-57`, a requirement of the guide contract, so it waits for the user. Each page also moves to a new route, `/docs/storybook/{slug}/`, and to a new path under `docs/guides/storybook/`. Effort: Medium.
+  - **C.** Add a length check for changed guides, as option B of `changed-files-have-no-length-check.md` proposes. It reports a guide that grows past its limit in the change that grows it. It is a new gate rule, so it waits for the user. Effort: Medium.
+- **Left out:**
+  - Change nothing. It fails the split rule of the always-on rules.
+  - Two or three pages. Two pages each pass 300 lines. Three pages can stay under 300 lines, for example pages of about 248, 225 and 201 lines, but one of them then holds two concepts, such as the folder setup with the story uses. That breaks the rule of one concept on each page at `docs/protocol/mokly-guides.md:198`.
+  - Publish the Storybook protocol pages in the Reference section, and cut the rule text of the guide to links, such as the ID rules at `:212-217` and the stylesheet order at `:127-155`. It deletes guide text on `origin/main`, it shows readers text written for implementers, and the guide alone keeps more than 500 lines.
+  - Rewrite the guide shorter. It deletes facts, a doc on `main` is functionality, and only the user can approve its deletion. A reaches the target with moves alone.
+- **Wider fix:** C, blocked. It is option B of [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md), a length check for changed Markdown outside `docs/protocol/`, guides included. It is a new gate rule, so it waits for the user. The split rule of the always-on rules and the page length rule at `docs/protocol/mokly-guides.md:198` are in force meanwhile.
+- **Previous examples:** [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md), a second guide past the split limit. [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md) and the other Markdown items under **Previous examples** of `changed-files-have-no-length-check.md`.
+- **Related:**
+  - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): the item of the class, which records this guide as a current case. Its option B is the blocked wider fix C here, and it would report this guide in the change that grows it. This item does not wait for it.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same class, the same blocked wider fix C, and the same guide set. Each split adds guides to the same four places and changes the count of 35. The branch that lands second updates the count. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class. Its **Wider fix** names the same length check of `changed-files-have-no-length-check.md`. Each item splits its own file, so neither waits for the other.
+  - [doc-splits-have-no-removal-audit.md](./doc-splits-have-no-removal-audit.md): the same kind of change. That item asks how a change that moves text between documents keeps every rule of `main`. It proposes a removal audit: the pull request lists each sentence that it removes from `origin/main` as moved, replaced or approved for removal. The audit waits for the user, so no rule asks for it yet. A and B are such moves, and the audit would apply to them if the user approves it. Neither item waits for the other.
+  - [nextjs-vite-config-root.md](./nextjs-vite-config-root.md) and [story-id-override-missing-from-guide.md](./story-id-override-missing-from-guide.md): the same file. They cite lines of the folder and link sections, which A and B move to a new page. Both pointers are already stale on this branch. The branch that lands second updates the path and the lines. Neither item waits for the other.
+  - [story-parent-order-storybook-index.md](./story-parent-order-storybook-index.md) and [upgrade-guide-calls-every-story-a-variant.md](./upgrade-guide-calls-every-story-a-variant.md): the same file. They cite `:47`, `:47-51` and `:281`. Under A, those lines stay on this page and can move to other lines. Under B, the page moves to a new route and a new path. The branch that lands second updates the path and the lines. Neither item waits for the other.
+  - [installed-story-components-across-folder-graphs.md](./installed-story-components-across-folder-graphs.md), [story-class-uses-with-refs.md](./story-class-uses-with-refs.md), [story-uses-from-props-copying-jsx-runtimes.md](./story-uses-from-props-copying-jsx-runtimes.md), [story-use-implementation-proof.md](./story-use-implementation-proof.md) and [storybook-stories-function-not-read.md](./storybook-stories-function-not-read.md): a weak link, the same page. An option of each adds text to the guide. Under A and B, that text goes to the page that takes its section. Neither item waits for the other.
+  - [story-uses-after-spread-keys.md](./story-uses-after-spread-keys.md): a weak link, the same page. Its option A keeps the advice at `:443`, in "JSX that records no use", and adds no text. Under A and B, that advice moves to the page that takes its section. Neither item waits for the other.
+  - [storybook-link-id-url-check.md](./storybook-link-id-url-check.md) and [unused-main-candidate-fails-reads.md](./unused-main-candidate-fails-reads.md): a weak link, the same page. Each names the guide only through option A of `story-id-override-missing-from-guide.md`, which adds text to the link section that A and B move. Neither item waits for the other.
+- **Recommendation:** A. It keeps every fact with word-for-word moves, each page names one concept and comes near 200 lines, and it changes no guide contract. B groups the Storybook pages better in the sidebar, at the cost of a change to the guide sections.
+- **Action:** fix after merge, apply A, because the guide passed the split limit before the branch of the **Added** line, and the split reaches the guide-set tests, the site contract and the docs mockup outside that branch.

@@ -87,6 +87,7 @@
     the same file and the same kind of fix, a sentence of
     `docs/guides/start/upgrade.md` that needs a correction. One guide change
     can carry both. Neither fix waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:71-72` that this item cites, to a new guide. [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file, `docs/guides/authoring/storybook.md`. Under option A of that item, `:47-51` stays on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the paths and the lines. Neither item waits for the other.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

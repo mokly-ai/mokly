@@ -115,6 +115,7 @@
     authored settings and the active inputs of the selected compiler. Option
     D here chooses the advice from the active configuration, so it can read
     that record.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:81-83` that this item cites, to a new guide. The branch that lands second updates the path and the lines. Neither item waits for the other.
 - **Recommendation:** B. It keeps the rejection and gives a repair that works
   for each compiler. The guide part of E is already on the branch.
 - **Action:** ask the user, because B changes the exact message of
