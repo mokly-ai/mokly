@@ -10,7 +10,7 @@
   `crates/mokly-server/src/changes_execution.rs:62-74`, the sentence of the
   section "What This Crate Does" at `crates/mokly-cli/README.md:50-51` that
   names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:511-518`, the module and
+  `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, the
   sentence of `docs/architecture/rust-core.md:74-76` that names the trigger,
   and the definition in
@@ -93,7 +93,7 @@
     shortens the purge delay "after Serve's first ready Changes", and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:511-518`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.

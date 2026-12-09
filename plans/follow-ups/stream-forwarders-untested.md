@@ -14,7 +14,7 @@
   `crates/mokly-cli/src/capture_workers.rs:71` and `:68` for
   `CaptureWorkers`, and `crates/mokly-cli/src/capture_workers.rs:130` and
   `:127` for `CountedWorkers`, and the composition of the build worker chain
-  at `crates/mokly-cli/src/render_runtime.rs:133-166` and `:210-213`.
+  at `crates/mokly-cli/src/render_runtime.rs:133-167` and `:211-214`.
 - **Reason:** The forwards work today, and the tests reach `mokly-graph` and
   `mokly-cli`, outside the files of the branches that found the gap.
 
@@ -64,7 +64,7 @@
       inner workers. `build` and `publish` always add `CountedWorkers`,
       because they report progress: `crates/mokly-cli/src/one_shot_runtime.rs:42`
       always gives them phases, and `capture_reporting` at
-      `crates/mokly-cli/src/render_runtime.rs:152-166` adds the wrapper when
+      `crates/mokly-cli/src/render_runtime.rs:153-167` adds the wrapper when
       phases are set.
   - The comparison and, since 2026-12-01 (#639, `d2155653a`), the static page
     writes read their views through the stream. Since 2026-12-03, a build
@@ -161,8 +161,8 @@
     needs the user's approval. Effort: Small.
   - **D.** Move the composition of the build worker chain into one function:
     today `crates/mokly-cli/src/render_runtime.rs:133-142` wraps
-    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:152-166`
-    adds `CountedWorkers`, and `runtime` at `:210-213` adds
+    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:153-167`
+    adds `CountedWorkers`, and `runtime` at `:211-214` adds
     `CancellableWorkers`. Test that a stream task and an indexed task through
     the composed chain run off the calling thread, as
     `indexed_comparison_tasks_keep_parent_timing_through_cli_worker_wrappers`

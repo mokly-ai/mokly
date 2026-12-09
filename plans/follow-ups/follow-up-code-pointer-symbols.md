@@ -97,10 +97,10 @@
     items stay false, and `follow-up-text-errors-2026-12-03.md` records
     them for a fix:
     - `vite-items-stale-facts.md:296-299` and
-      `base-sidecar-index-items-stale-facts.md:233-236` say that the
+      `base-sidecar-index-items-stale-facts.md:238-241` say that the
       `documentation` skill is the rule in force for code lines that move.
     - `vite-items-stale-facts.md:294-295` and
-      `base-sidecar-index-items-stale-facts.md:231-232` leave out code
+      `base-sidecar-index-items-stale-facts.md:236-237` leave out code
       pointers with no line, because "no open item proposes that
       convention". Option D here proposes it.
     - `closure-read-items-stale-facts.md:235-236` says "For line pointers

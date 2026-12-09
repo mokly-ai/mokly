@@ -6,7 +6,7 @@
   of the branch `calummoore/conductive-recover-the-storybook-merge-s-7o3q`: a
   problem outside the scope.
 - **Location:** These tests of `crates/mokly-render`:
-  - `src/_tests_/stylesheet_evidence_tests.rs:283-284`, in
+  - `src/_tests_/stylesheet_evidence_tests.rs:284-285`, in
     `finding_3_failed_context_observation_remains_failed_on_a_local_hit`.
   - `src/_tests_/postcss_module_flight_tests.rs:217`, in
     `finding_7_panicked_owner_releases_waiters_and_the_next_lookup_retries`.
@@ -39,7 +39,7 @@
   - The exact `Err` of each check, from the code at the head of the branch
     above. A test file name stands for its path in **Location**. Other paths
     that start with `src/` are under `crates/mokly-render/`:
-    - `stylesheet_evidence_tests.rs:283-284`: the tree mock fails each
+    - `stylesheet_evidence_tests.rs:284-285`: the tree mock fails each
       `observe_inputs` call with `SourceError::Changed`. `observe`, which
       `CachedStylesheets::deliver` calls, returns
       `CssError::Internal(InternalError::Provider { source })`, at

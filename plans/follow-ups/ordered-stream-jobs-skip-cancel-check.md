@@ -173,7 +173,7 @@
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
     `Session` with no view pass, its stream forwards to its workers at
     `crates/mokly-graph/src/session.rs:212`, and
-    `crates/mokly-cli/src/render_runtime.rs:210` wraps those workers in
+    `crates/mokly-cli/src/render_runtime.rs:211` wraps those workers in
     `CancellableWorkers`. In a build without Changes, the head capture
     forwards the stream at `crates/mokly-compare/src/capture_generation.rs:139`.
     A skipped index then leaves its slot `Waiting`, and `Writes::file` would

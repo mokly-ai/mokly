@@ -132,7 +132,7 @@
   - **B.** Keep the admission check, and add a backstop at the composition
     function. Both call one check object, which runs `verify` once and keeps
     the result. The static runtime gives that object to the base session
-    through `Runtime::for_base`, at `crates/mokly-render/src/runtime_base.rs:45`. Serve gives none. Today the admission
+    through `Runtime::for_base`, at `crates/mokly-render/src/runtime_base.rs:46`. Serve gives none. Today the admission
     always runs first, so the backstop never runs `verify`. The check point,
     the thread, the errors, and their order then stay equal. A future start
     that skips the admission gets the check before its first callback. Cost:

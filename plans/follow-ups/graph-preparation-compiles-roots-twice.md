@@ -26,7 +26,7 @@
   `crates/mokly-render/src/stylesheet_cache.rs:81-116`
   (`CachedStylesheets::lookup`), `:178` (the `css.bundle` span of
   `CachedStylesheets::compile`), and `:189-209` (`CachedStylesheets::bundle`),
-  `crates/mokly-render/src/runtime.rs:204`,
+  `crates/mokly-render/src/runtime.rs:209`,
   `crates/mokly-render/src/stylesheet_closures.rs:30-48` (the kept compilations),
   `crates/mokly-render/src/stylesheet_commit.rs:16-41` (`CachedStylesheets::key`
   and `CachedStylesheets::commit`),
@@ -158,7 +158,7 @@
     preparation of its Changes run the class-map pass and then graph
     preparation on the same attempt (`crates/mokly-render/src/graph.rs:82-94`).
     Each runtime starts its own 64 MiB store
-    (`crates/mokly-render/src/runtime.rs:204`). Nobody measured these
+    (`crates/mokly-render/src/runtime.rs:209`). Nobody measured these
     compilations in Serve.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build

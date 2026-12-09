@@ -203,7 +203,7 @@
       - Usage completion and the rebuild copy the unchanged members of each
         family that they encode. Usage completion is `evidence::complete` at
         `crates/mokly-server/src/evidence.rs:43`. `stamp` at
-        `crates/mokly-server/src/detail_publication.rs:97-107` and the
+        `crates/mokly-server/src/detail_publication.rs:120-130` and the
         `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:42-46`
         call `Arc::make_mut` on members that the previous snapshot or the
         rebuild sources still own.

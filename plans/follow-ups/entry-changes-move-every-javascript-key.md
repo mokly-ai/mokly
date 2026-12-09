@@ -58,7 +58,7 @@
     holds it. A head read never takes a fragment that a base read made
     (`crates/mokly-graph/src/cache_handle.rs:58-80`).
   - A one-shot build starts the base runtime with its own empty stores
-    (`crates/mokly-render/src/runtime_base.rs:45-71`), so a fact that a head
+    (`crates/mokly-render/src/runtime_base.rs:46-73`), so a fact that a head
     render records does not reach the base keys today. In the view pass, no
     head view renders before the base preparation ends
     (`docs/protocol/mokly-build-pass.md:57`).

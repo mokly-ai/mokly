@@ -19,7 +19,7 @@
   **Background** names:
   - `restore-decoder-charge.md:20-21` and `:41-45`.
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
-  - `follow-up-list-approval-state.md:31`.
+  - `follow-up-list-approval-state.md:30`.
   - `follow-up-list-hides-item-choices.md:6` and `:42`.
   - `doc-splits-have-no-removal-audit.md:30`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
@@ -29,7 +29,7 @@
   - `prepare-only-describe.md:10`.
   - `postcss-source-handoff.md:9-13`, `:30`, `:34`, `:38`, and `:71`.
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
-  - `vite-replaced-settings-act-as-inputs.md:252-253`.
+  - `vite-replaced-settings-act-as-inputs.md:257-258`.
   - `validation-identity-holds-input-lock.md:10-23`.
   - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
   - `vite-items-stale-facts.md:294-295` and `:296-299`.
@@ -102,11 +102,11 @@
       lines 23 to 24 of that page say. So the limit bounds the sidecars that
       are alive at one time, not the sidecars that a pool starts.
   - The name and the place of the shared skills repository:
-    - `follow-up-list-approval-state.md:31` says that `AGENTS.md:15-19` names
+    - `follow-up-list-approval-state.md:30` says that `AGENTS.md:15-19` names
       that repository. Those lines now describe the npm packages. The sentence
       that names `Firna-AI/skills` is at `AGENTS.md:34-36`.
-    - The same item names the repository `futex-ai/skills`, at lines 8, 31,
-      and 136. `skills-repository-name.md` already records that name for it.
+    - The same item names the repository `futex-ai/skills`, at lines 8, 30,
+      and 155. `skills-repository-name.md` already records that name for it.
     - `skills-repository-name.md` says that three items name
       `futex-ai/skills`, at lines 6, 15, 21, and 25. The 2026-12-03 review
       found that name in two more items on its branch:
@@ -202,7 +202,7 @@
     - The **Problem**, at line 27, and option F, at line 32, still name the
       whole authored configuration and `config.input`. The fields `review`,
       `watch`, and `schema` still enter the key.
-  - `vite-replaced-settings-act-as-inputs.md:252-253` names four sites that
+  - `vite-replaced-settings-act-as-inputs.md:257-258` names four sites that
     "read `config.input` directly". The code pointers of this group hold on
     2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
@@ -325,7 +325,7 @@
     `validation-identity-holds-input-lock.md` as a case for its option D.
   - [skills-repository-name.md](./skills-repository-name.md): the same fix. B
     here adds two items to its list. Both items edit
-    `follow-up-list-approval-state.md:31`: B here fixes its `AGENTS.md` lines,
+    `follow-up-list-approval-state.md:30`: B here fixes its `AGENTS.md` lines,
     and that item fixes its repository name. Neither item waits for the other.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
     a weak link, the same file. Its option A corrects

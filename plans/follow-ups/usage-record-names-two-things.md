@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **A view's `usage`:** the value in each view of a detail file that is `ready`, `pending` or `unavailable`. A `ready` value names the instance, slot and range records of the view. `docs/protocol/mokly-entry-details.md:53-55` calls it the view's usage.
+  - **A view's `usage`:** the value in each view of a detail file that is `ready`, `pending` or `unavailable`. A `ready` value names the instance, slot and range records of the view. `docs/protocol/mokly-entry-details.md:60-61` calls it the view's usage.
   - **Usage records:** the instance, slot and range records that `docs/protocol/mokly-component-usage-records.md` defines. A detail file holds each distinct record once in its record table.
 - **Background:**
   - `docs/protocol/mokly-component-usage-records.md` uses "usage records" for the instance, slot and range records: at line 7, at lines 66-68 ("each distinct instance, slot and range record"), at line 113 and at line 139.

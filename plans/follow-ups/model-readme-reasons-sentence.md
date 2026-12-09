@@ -29,21 +29,21 @@
     workspace is unavailable." Its "it" refers to `before`, the field of the
     sentence before it.
   - The contract gives that rule for `reasons`.
-    `docs/protocol/mokly-entry-details.md:77-80` says that ready included
+    `docs/protocol/mokly-entry-details.md:83-86` says that ready included
     current and removed entries carry `reasons`. It also says that reasons
     are independent of the workspace and remain available before usage is
     proven.
   - Only a ready current screen or component that has a base side carries
-    `before`, under `docs/protocol/mokly-entry-details.md:67-70`. So an added
+    `before`, under `docs/protocol/mokly-entry-details.md:73-76`. So an added
     entry, a page or a document carries `reasons` and no `before`.
   - The code agrees with the contract.
-    `crates/mokly-model/src/detail_context.rs:122-129` requires `reasons`
-    exactly on ready included entries. Lines 130-135 require `before` exactly
+    `crates/mokly-model/src/detail_context.rs:143-150` requires `reasons`
+    exactly on ready included entries. Lines 151-156 require `before` exactly
     on ready current screens and components whose change is not `added`.
   - On 2026-12-02 commit `af84622d8` changed the `reasons` sentence of the
     same paragraph, so that it links the entry details contract. It left the
-    sentence of line 102 as it was. `origin/main` has the same sentence, at line 79.
-- **Problem:** The sentence at line 102 gives the workspace rule of `reasons`
+    sentence of line 122 as it was. `origin/main` has the same sentence, at line 85.
+- **Problem:** The sentence at line 122 gives the workspace rule of `reasons`
   as a rule of `before`. As written, it says that every ready included entry
   carries `before`, which is false for added entries, pages and documents.
 - **Impact if no action:** A reader of the crate documentation can expect
