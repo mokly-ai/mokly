@@ -13,6 +13,7 @@ use crate::document_codec::EncodedView;
 use crate::key::NodeKey;
 
 use super::cache_transit_tests::cache_with_encoder;
+use crate::document_codec::document_codec_tests::ELEMENT_MAP;
 
 pub(super) fn memory_cache(total: usize, ceiling: usize) -> Arc<MemoryCache> {
     cache_with_encoder(total, ceiling, 0, |_, artifact| {
@@ -40,6 +41,7 @@ fn fill(cache: &MemoryCache, value: &Arc<Artifact>, count: usize) {
 
 pub(super) fn document() -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: b"<p>exact\0raw\xffbytes</p>".repeat(128),
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
@@ -63,7 +65,13 @@ pub(super) fn costs(value: &Artifact) -> (usize, usize) {
 
 #[test]
 fn evicted_documents_restore_exact_bytes_and_tree_and_stay_compact() {
-    let value = document();
+    let mut value = document();
+    let charge = value.byte_cost();
+    Arc::get_mut(&mut value).unwrap().elements = Some(ELEMENT_MAP.into());
+    assert_eq!(
+        value.byte_cost(),
+        charge + ELEMENT_MAP.len() + 2 * std::mem::size_of::<usize>()
+    );
     let (full, compact) = costs(&value);
     let cache = memory_cache(total(full * 45 + compact), compact);
     cache.insert(node("aa"), value.clone());
@@ -75,6 +83,7 @@ fn evicted_documents_restore_exact_bytes_and_tree_and_stay_compact() {
         assert!(restored.is_some(), "the evicted document must restore");
         let restored = restored.unwrap();
         assert_eq!(restored.bytes, value.bytes);
+        assert_eq!(restored.elements.as_deref(), Some(ELEMENT_MAP));
         assert_eq!(restored.content_type, value.content_type);
         let before = value.document.as_ref().unwrap();
         let after = restored.document.as_ref().unwrap();
@@ -105,6 +114,7 @@ fn evicted_documents_restore_exact_bytes_and_tree_and_stay_compact() {
 fn full_eviction_drops_fragments_and_stylesheets() {
     for fragment in [None, Some(Fragment::default())] {
         let value = Arc::new(Artifact {
+            elements: None,
             bytes: b"resource".to_vec(),
             document: None,
             fragment,

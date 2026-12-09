@@ -10,17 +10,24 @@ import type { FramesFilterProps } from "../../../library/inspector/frames-filter
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { SUBJECTS } from "../../../parts/subjects.js";
 import { CANVAS_PAGES } from "../../parts/destinations.js";
+import type { CanvasElement } from "../../parts/elements.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import {
   InspectFold,
   InspectFrames,
   InspectHead,
   InspectRationale,
-  InspectSelection,
   WrappingPath,
 } from "../../parts/inspect.js";
-import { NoComponents, ScreenUsage } from "../../parts/inspect_folds.js";
+import { InspectElementSelected } from "../../parts/inspect_element.js";
+import { ScreenUsage } from "../../parts/inspect_folds.js";
+import {
+  InspectBody,
+  InspectLayers,
+  layerAt,
+} from "../../parts/inspect_layers.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
+import { INVOICE_LAYERS } from "../../parts/layer_screens.js";
 
 import { INVOICE } from "./invoice.js";
 
@@ -71,11 +78,10 @@ function InvoiceRows() {
 }
 
 /**
- * Inspect for the moved Invoice: its head with the Moved from row, its
- * rationale, its Overdue variant, its two Light frames, and the folded
- * sections of a screen with no props that renders no registered component.
+ * Browse for the moved Invoice: its head with the Moved from row, its
+ * rationale, its Overdue variant, and its two Light frames.
  */
-export function InvoiceInspect() {
+export function InvoiceBrowse() {
   const subject = SUBJECTS.invoice;
   return (
     <>
@@ -90,16 +96,34 @@ export function InvoiceInspect() {
         variants={[{ label: "Invoice", current: true }, { label: "Overdue" }]}
       />
       <InspectFrames count={2} filter={LIGHT_ONLY_FRAMES} />
-      <InspectSelection />
+    </>
+  );
+}
+
+/**
+ * Inspect for the moved Invoice with an element selected: the Layers tree of
+ * the frame that holds it, whose rows are elements alone, as Invoice renders
+ * no registered component; the Selection section with the element; and the
+ * folded sections of a screen with no props.
+ */
+export function InvoiceInspect({ element }: { element: CanvasElement }) {
+  return (
+    <InspectBody
+      layers={
+        <InspectLayers
+          frames={[element.frame]}
+          nodes={INVOICE_LAYERS.nodes}
+          view={{ selected: layerAt(INVOICE_LAYERS.nodes, element.page) }}
+        />
+      }
+    >
+      <InspectElementSelected element={element} initial />
       <InspectFold name="props" title="Props">
         <NoPropsPanel />
       </InspectFold>
       <InspectFold name="usage" title="Usage">
         <ScreenUsage />
       </InspectFold>
-      <InspectFold count={0} name="components" title="Components">
-        <NoComponents />
-      </InspectFold>
-    </>
+    </InspectBody>
   );
 }

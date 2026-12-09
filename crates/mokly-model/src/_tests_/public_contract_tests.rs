@@ -1,4 +1,5 @@
-//! Public kind fixtures and structural rules for historical records and details.
+//! Public kind fixtures, structural rules for historical records and details,
+//! and the source path rule of both index readers.
 
 use std::fmt::Debug;
 
@@ -6,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::{empty_index, metadata, screen};
-use crate::readers::{ReadError, index};
+use crate::readers::{ReadError, index, index_lenient};
 
 fn page(path: &str) -> Value {
     let mut value = metadata(path);
@@ -195,4 +196,37 @@ fn historical_variants_require_a_nonempty_parent_title() {
         .unwrap()
         .remove("snapshotId");
     assert!(index(&value.to_string()).is_ok());
+}
+
+#[test]
+fn index_readers_reject_nul_in_an_entry_source_path() {
+    let mut value = empty_index();
+    value["screens"] = json!([screen("home", None)]);
+    value["screens"][0]["details"]["sourcePath"] = json!("specs/a\0.screen.html");
+    value["tree"] = json!([{"kind":"entry","path":"home"}]);
+    let text = value.to_string();
+
+    let lenient = index_lenient(&text).map(|_| ());
+    assert!(
+        matches!(
+            lenient,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::PublicPath,
+            })
+        ),
+        "lenient reader: {lenient:?}"
+    );
+
+    let strict = index(&text).map(|_| ());
+    assert!(
+        matches!(
+            strict,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::SourcePath,
+            })
+        ),
+        "strict reader: {strict:?}"
+    );
 }

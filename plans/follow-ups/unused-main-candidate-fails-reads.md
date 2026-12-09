@@ -224,6 +224,11 @@
     unused `framework` field decides the outcome of a read before discovery,
     and here an unused candidate does. Neither waits for the other.
   - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. That item splits the guide, and it moves the link section where option A of `story-id-override-missing-from-guide.md` adds the ID override. Neither item waits for the other.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: a
+    weak link, the same code. That item cites the failure of a required read
+    for a candidate error other than a missing file
+    (`packages/mokly/src/sidecar/storybook-main.ts:48-51`), which C and D
+    here change. Neither waits for the other.
 - **Recommendation:** D. Every read then follows the file that Storybook
   loads, at Small effort, under the rule that Mokly finds `main.*` as
   Storybook does. If the user keeps the input rules, C.

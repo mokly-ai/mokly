@@ -472,7 +472,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, items 6 and 9 on 2026
   - A higher ceiling at every layer. A large enough family still fails.
   - A cap on nested props. It rejects catalogues that build today.
 - **Wider fix:** E. It bounds every detail file, whatever its shape.
-- **Previous examples:** The index met the same class of limit, `plans/follow-ups/index-room-under-file-ceiling.md`.
+- **Previous examples:** The index met the same class of limit, in the deleted item `index-room-under-file-ceiling.md`.
 - **Related:** Item 6: its option C states that the index addresses every file that a route fetches. A, D and E fit that rule. B and C do not, unless the index names their files.
 - **Recommendation:** A. Every measured family keeps its one file, a rare oversized family still builds, and the layout needs no index field. D is the cheapest if a rare new build failure is acceptable.
 - **Action:** ask the user, because every option except D changes the one-file-for-each-family format of answer 2 D, and D adds a build failure.
@@ -569,8 +569,8 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, items 6 and 9 on 2026
   - A failed head without a button on a removed entry. It breaks the copy rule that an error gives its recovery action, because on a removed page or document the stage's Retry repeats only the preview request.
   - The display text of removed records kept in the index, so that a removed head never waits. It breaks the answer 4 D.
 - **Wider fix:** E. No failure state can then choose its own label. C and D must know the one label that differs, so they are direct fixes.
-- **Previous examples:** `plans/follow-ups/removed-preview-retry-focus.md`: the focus decision of 2026-11-20 named each Try again of the shell, so it left out this Retry.
-- **Related:** `plans/follow-ups/removed-preview-retry-focus.md`: D applies it and deletes it. `plans/follow-ups/removed-preview-copy-repeats-title.md`: the body of the same stage repeats its title.
+- **Previous examples:** The deleted item `removed-preview-retry-focus.md`: the focus decision of 2026-11-20 named each Try again of the shell, so it left out this Retry.
+- **Related:** The deleted item `removed-preview-retry-focus.md`: D applied it and deleted it. `plans/follow-ups/removed-preview-copy-repeats-title.md`: the body of the same stage repeats its title.
 - **Recommendation:** D, changed from C by the options check of 2026-12-01. One label then holds everywhere, and the removed stage's Try again moves focus as each other Try again does. E best protects the codebase, at a Medium cost outside the purpose of this plan.
 - **Action:** ask the user, because C, D and E change the Retry label that `docs/protocol/mokly-removed-previews.md:66-69` requires, and no recorded decision covers it.
 - **Answer:** D, 2026-12-05: "11 = D - but add mokly change as a follow up". Milestone 12 changes the mockups and Milestone 4 the product. Option E, one recovery action of `@mokly/ui` that always draws Try again, is the follow-up item `plans/follow-ups/recovery-label-owned-by-ui.md`.

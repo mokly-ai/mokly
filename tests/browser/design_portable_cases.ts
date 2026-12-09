@@ -7,11 +7,15 @@ import { repositoryRoot } from "../helpers/fixture.js";
 
 import { test } from "./browser_test.js";
 import { registerCanvasCases } from "./design_canvas_cases.js";
-import { designFileUrl } from "./design_fixture.js";
+import { builtCatalogueDelivery, designFileUrl } from "./design_fixture.js";
 import { CATALOGUE_LINKS } from "./design_links_cases.js";
+import { registerSheetPanCases } from "./design_sheet_pan_cases.js";
 import { documentFavicon } from "./document_error_allowance.js";
 
-/** Run the same assertions against each catalogue delivery. */
+/**
+ * Run the same assertions against each catalogue delivery, except the checks
+ * whose result does not depend on the delivery, which Serve alone runs.
+ */
 export function registerDesignPortable() {
   test.beforeEach(({ allowBrowserError, baseURL }) => {
     documentFavicon(allowBrowserError, baseURL!);
@@ -26,6 +30,9 @@ export function registerDesignPortable() {
       ),
     ).href;
   registerCanvasCases(test, design);
+  // The pan of a phone's sheet is the documents' own layout, which does not
+  // depend on the delivery, so Serve alone checks it.
+  if (!builtCatalogueDelivery()) registerSheetPanCases(test, design);
 
   test("desktop: the selected catalogue row keeps its full hit area and color as a portable link", async ({
     page,
@@ -93,6 +100,18 @@ export function registerDesignPortable() {
       await page
         .locator(".cv-frames")
         .getByRole("link", { name: "Details", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        design("design/canvas/outcomes/added", viewport),
+      );
+      // With Highlight components on in Browse, a click on View details in
+      // the frame under the pointer, Mobile · Light, reaches the link through
+      // the pointer, the mask, and the labels, and opens Details.
+      await page.goto(design("design/canvas/browse/highlight", viewport));
+      const pointed = page.locator('.cv-frame[data-cv-frame="mobile-light"]');
+      await expect(pointed.locator(".mbk-highlight-mask")).toBeVisible();
+      await pointed
+        .getByRole("link", { name: "View details", exact: true })
         .click();
       await expect(page).toHaveURL(
         design("design/canvas/outcomes/added", viewport),

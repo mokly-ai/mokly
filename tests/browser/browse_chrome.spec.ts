@@ -18,7 +18,7 @@ test("the canvas section's path chip copies its path without navigating", async 
   });
   await page.goto("/view/example/screens/welcome/");
   const url = page.url();
-  // The section on the canvas names the entry; Inspect's Path row is its
+  // The section on the canvas names the entry; the Path row is its
   // breadcrumbs, not a copy control.
   const pathChip = page.locator("[data-mokly-stage] [data-copy-path]");
   await expect(pathChip).toHaveText("example/screens/welcome");

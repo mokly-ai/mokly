@@ -32,14 +32,17 @@
 - **Needs:** A project token on the environment, the first release that writes catalogue index 11, and the deployed origins.
 - **Done when:** `docs/ops/deploy.md` records each result with its date and revision.
 - **Related:**
+- **Related:**
   - [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): its step 7 runs the same publish proof.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md): the proof with the newest npm release gets HTTP 426 until a release writes the formats that the deployed receiver reads. That item proposes a rule for when the proof can run.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): it also publishes with the first release that writes catalogue index 11, and its second publication checks the same upload of changed files only. One pair of publications can serve both items.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): a weaker link, the same wait. Its second proof of the desktop frames, after the index 11 cutover, also waits for the first Mokly release that writes catalogue index 11, so it can run in the same window as this proof.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md): a weaker link, the same wait. Its step 3 records a managed conductive build with the first Mokly release that writes catalogue index 11, so it can run in the same window as this proof.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
-    also publishes to main-preview. The check uses the workspace CLI while
-    the receiver needs index 11 and npm releases still write index 10.
-    Neither item waits for the other.
+    that task also publishes to main-preview. It uses the workspace CLI until
+    an npm release writes the new comparison layout, and the receiver needs
+    index 11 while npm releases still write index 10. Neither item waits for
+    the other.
   - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md):
     the same proof of the published package. That item asks how each format
     change passes the required publish smoke before its release, and then

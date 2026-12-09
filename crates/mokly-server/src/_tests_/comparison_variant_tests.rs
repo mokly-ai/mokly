@@ -31,6 +31,7 @@ fn graph(bytes: &'static [u8]) -> Unimock {
         RenderGenerationMock::render
             .next_call(matching!("components/card/featured/index.mobile.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: bytes.into(),
                 document: None,
                 fragment: None,

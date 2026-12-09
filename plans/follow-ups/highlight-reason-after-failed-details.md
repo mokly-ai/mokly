@@ -9,10 +9,12 @@
 - **Source:** Implementation.
 - **Category:** Product bug.
 - **Terms:**
-  - **Highlight components toggle:** the switch of the Frames filter, in
-    Inspect, that turns the component mask over the frames on and off. When
-    highlighting is unavailable, the toggle is disabled and shows a reason as
-    its tooltip and as its screen reader description.
+  - **Highlight components toggle:** the switch of the Frames filter, in the
+    Browse tab, that turns the component mask over the frames on and off.
+    When highlighting is unavailable, the toggle is disabled and shows a
+    reason as its tooltip and as its screen reader description. Cal chose on
+    2026-12-02 and 2026-12-03 that the right panel has the tabs Browse,
+    Inspect, and Changes, and that the Browse tab holds the Frames filter.
   - **Entry details:** the per-entry JSON that the shell loads before it can
     list a preview's component instances.
 - **Background:**
@@ -41,6 +43,13 @@
   keeps its controls in every state.
 - **Wider fix:** C.
 - **Previous examples:** None found.
+- **Related:**
+  - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md):
+    the same code. That item names the condition in which a comparison shows,
+    which the comment of `inspectionAvailability` now spells "a compare mode
+    other than Current". C here changes
+    the same function. Neither answer depends on the other.
+  - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): a weak link, the same file. That item leaves `inspectionAvailability`, which gives the reasons of this item, as it is. Neither answer depends on the other.
 - **Recommendation:** C. One delivery-state owner gives every disabled reason
   the actual request state. The record first recommended B.
 - **Action:** fix after merge, apply C, because the shell views change preserved

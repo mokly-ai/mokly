@@ -1,0 +1,44 @@
+# Highlight label size has no package home
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 702: the wider fix that the fix round split off.
+- **Location:**
+  - `packages/ui/src/highlight-label/highlight-label.css:6` and `:14-15`, which draw the label with `max-width: 230px`, `padding: 3px 7px`, and `font: 11px/13px`.
+  - `packages/ui/src/highlight-label/`, the `HighlightLabel` component, and `packages/ui/tests/highlight-label.test.tsx`, whose exact-HTML assertions are on `main`.
+  - `examples/basic/specs/design/components/parts/label_places.ts:7-24`, the mockups' copy of the label's offset 22, height 19, gap, padding 14, widest width 230, and character width 5.5, half an em of the label's 11px font.
+  - `packages/viewer/src/shell/highlight_label_places.ts:31-39`, `LABEL_GUESS`, the viewer's guess of the label's height and narrowest width before the first draw.
+- **Reason:** The viewer side was fixed on 2026-12-09, and the package home adds exports to the published `@mokly/ui` and changes a package stylesheet and its tests that are on `main`.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Highlight label:** the chip that names a highlighted instance or element beside its box. `@mokly/ui/highlight-label` draws it.
+  - **Label rule:** the rule that places each label so that it ends 3px above the first box of its copy, or 3px below the copy when another highlighted box covers the place above. The viewer holds it in `highlight_label_places.ts` and places the label at its drawn height, so a label of the shipped 19px height starts 22px above the box. The static design mockups copy it in `label_places.ts` with a fixed place 22px above the box.
+- **Background:**
+  - The label rule tests the label's area against the boxes of the other highlighted instances. It needs the label's width and height.
+  - The package stylesheet sets the label's size: a 13px line with 3px above and below makes 19px, and 7px of padding on each side makes the narrowest width 14px.
+  - Review round 5 of the element inspection branch found that the viewer kept a fixed copy of the 19px height. Its fix of 2026-12-09 made the viewer follow the drawn label: `useLabelMeasures` keeps the drawn height beside the width, and the label rule takes the drawn size. The viewer keeps 19px and 14px only as its guess before the first draw.
+  - The static design mockups cannot measure a drawn label, because a mockup renders once to static HTML. `examples/basic/specs/design/components/parts/label_places.ts:7-24` copies the offset, the height, the gap, the padding, and the widest width, and it guesses each label's width from a character width of 5.5px. It already imports the types of the mask by repository path at lines 1-4.
+  - The Layers tree avoids such a copy. `LayersTree` writes its share as `--mbk-layers-share` at each render, so its stylesheet holds no copy of the starting share (`packages/ui/src/layers-tree/layers-tree.tsx:84-88`).
+  - A change of the line height fails `tests/browser/highlight_label_static.spec.ts:43`, which asserts 13px. A label that grows past its 22px place fails `tests/browser/component_evidence_cases.ts:199-202`, in the design mockups only. A change of the padding or a border that keeps the label inside its 22px place fails no test.
+- **Problem:** The label's size lives in the package stylesheet and in two copies: the mockups' measures and the viewer's guess. The mockups also copy the widest width and the font size through their character width. No code ties the copies to the stylesheet.
+- **Impact if no action:** A change of the label's padding, line height, or border in `@mokly/ui` leaves the mockups' label rule on the old size. In the mockups, a label above its box can then cover a neighbour's box, or end less than 3px above its own box, and a label taller than 22px covers the top edge of its own box. Most such changes fail no test.
+- **Root question:** How does every label rule use the size at which the package draws a label?
+- **Options:**
+  - **A.** Change nothing. The viewer follows the drawn label since 2026-12-09, and only the mockups keep a copy. Effort: Small.
+  - **B.** A test that compares the stylesheet with the mockups' constants. It only detects the drift and keeps both copies, and it is a new check, which the user decides. Effort: Small.
+  - **C.** Give the label's size one home in `@mokly/ui/highlight-label`. The package declares the label's height, narrowest width, widest width, and font size once. `HighlightLabel` writes them at each render as custom properties that `highlight-label.css` reads, as `LayersTree` writes its share. The mockups' `label_places.ts` imports them by repository path, as it imports the mask's types, and derives its 22px place and its character width from them. The viewer imports them only as its guess before the first draw. Cost: it changes `highlight-label.css` and the exact-HTML assertions of `packages/ui/tests/highlight-label.test.tsx` that are on `main`, it adds exports to the published `@mokly/ui`, and it needs the mockup check of `AGENTS.md`. Effort: Medium.
+- **Left out:** A measured size in the mockups, because a static mockup renders once and cannot measure a drawn label.
+- **Wider fix:** C. The package home gives every reader one declared size, and the viewer already follows the drawn label.
+- **Previous examples:**
+  - `plans/follow-ups/starting-values-in-script-and-css.md`, for the swipe divider's start and the catalogue's starting width. That item covers starting values that a part takes before the reader moves it. The label's size is a drawn size that no script changes, so C extends that rule to a new kind of value.
+  - `plans/follow-ups/inspect-split-draws-outside-its-bounds.md`, for the Layers tree's bound values.
+  - The Layers starting share, which review round 2 of pull request #797 fixed.
+- **Related:**
+  - `plans/follow-ups/starting-values-in-script-and-css.md`: the same pattern, a value that a script and a stylesheet both hold. Its option A writes such values as custom properties, as C here does. One branch can do both. Neither answer depends on the other.
+  - `plans/follow-ups/shell-and-host-labels-use-two-builders.md`: the same label code. The one builder of that item takes the size that C declares. Either can land first.
+  - `plans/follow-ups/highlight-label-drops-off-stage-copy.md` and `plans/follow-ups/sheet-pan-labels-before-page-scroll.md`: the same label rule and its places. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-labels-take-the-pointer.md`: the same stylesheet, `highlight-label.css`, and the same package test file. The later change rebases on the earlier one. Neither answer depends on the other.
+- **Recommendation:** C. It removes the copies of the label's size in the mockups, through the pattern that `LayersTree` already uses.
+- **Action:** fix after merge, apply C, because the viewer defect is fixed, and C adds exports to a published package and changes package files that are on `main`.

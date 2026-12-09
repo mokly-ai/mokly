@@ -20,7 +20,7 @@
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:41-49`.
+    `docs/protocol/mokly-comparison-panes.md:45-53`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -38,7 +38,7 @@
     (Presentation) states these rules.
   - The previous version of a removed screen reads the removed entry detail
     and the before snapshots from the comparison generation, under
-    `docs/protocol/mokly-removed-previews.md:79-91` and `:167-173`.
+    `docs/protocol/mokly-removed-previews.md:81-93` and `:169-175`.
   - A stylesheet change alone keeps the markup of each view, so the build
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
@@ -74,11 +74,10 @@
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
     credentials only for the exact app origin and the admitted desktop
     origin.
-  - The embedded viewer sends its comparison and removed-preview reads
-    without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:204-205`.
-    [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
-    records that gap. So the check needs a public project.
+  - This check uses a public project to verify the comparison layout after
+    deployment. On a private project the app's host transport sends the
+    catalogue cookie with comparison and removed-preview reads.
+    `docs/protocol/cloud/catalogue-hosting.md` (Private Access) gives the rule.
   - On the free plan, a new project is public. On the Team plan, a new
     project is private by default, under
     `docs/protocol/cloud/billing-plan-gates.md:18`.
@@ -200,9 +199,9 @@
     `example/screens/removed-check`, so one publication serves both tasks.
     Neither item waits for the other.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md):
-    it holds the cause that makes this check need a public project. The
-    embedded viewer reads comparisons and removed previews without
-    credentials. Neither item waits for the other.
+    that item covers browsers that block a private catalogue's cookie.
+    This task exercises the comparison layout on a public catalogue.
+    Neither item waits for the other.
   - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md):
     a weak link. It publishes to main-preview through the Publish Proof of
     `docs/ops/deploy.md`, whose `@mokly/mokly@latest` command this task must
@@ -221,10 +220,9 @@
     measures the before stylesheets and assets that equal their current
     files. The before pane of a marked view in this task loads those copies
     from `snapshots/before/`. Neither item waits for the other.
-  - [private-comparison-after-read-unchecked.md](./private-comparison-after-read-unchecked.md):
-    the same pinned after read, which that item checks for a private project
-    in the browser suite of the app. This task uses a public project.
-    Neither item waits for the other.
+  - The deleted item `private-comparison-after-read-unchecked.md`
+    checked the same pinned after read for a private project in the browser
+    suite of the app. The element inspection change, #808, closed it: the app's host transport reads each pane document of a private comparison with the catalogue cookie, and `packages/app/src/_tests_/viewer/access.spec.ts:64-87` records each such read under `/mokly-viewer/diffs/` and `/static/mokly-generated/`, which the step at `:156-174` checks. This task uses a public project.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     it lists the pointer of this task to
     `docs/protocol/cloud/product-accounts-and-roles.md` as drifted. This task

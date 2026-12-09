@@ -4,7 +4,6 @@ import {
   ViewerStandaloneCatalogueErrorScreen,
   ViewerStandaloneCatalogueLoadingScreen,
   ViewerStandaloneCatalogueScreen,
-  ViewerStandaloneComparisonScreen,
 } from "../../../../screens/product/viewer/standalone-screen";
 
 /** The named screen component that each state draws. */
@@ -12,7 +11,6 @@ const screens = {
   default: ViewerStandaloneCatalogueScreen,
   loading: ViewerStandaloneCatalogueLoadingScreen,
   error: ViewerStandaloneCatalogueErrorScreen,
-  comparison: ViewerStandaloneComparisonScreen,
 };
 
 export default defineScreen({
@@ -30,7 +28,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "loading", "error", "comparison"] },
+      state: { enum: ["default", "loading", "error"] },
     },
   } as const,
   props: { state: "default" },
@@ -54,14 +52,6 @@ export default defineScreen({
         "Standalone — the publication\u2019s host refused the reader\u2019s credential, which another press can still fix.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
-    },
-    {
-      slug: "comparison",
-      title: "Standalone · Catalogue · Comparison",
-      description:
-        "Standalone — a private comparison the published viewer cannot authenticate in-page offers the server-rendered catalogue in its own tab.",
-      tags: ["product", "canvas", "viewer", "error"],
-      props: { state: "comparison" },
     },
   ],
 });

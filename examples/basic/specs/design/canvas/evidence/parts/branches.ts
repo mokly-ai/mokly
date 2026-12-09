@@ -15,7 +15,7 @@ import { EVIDENCE_PAGES as E } from "./destinations.js";
  * and every other row is a picture.
  */
 
-/** An unmodified entry: no status pill, and Inspect alone in its panel. */
+/** An unmodified entry: no status pill, and no Changes tab in its panel. */
 function unmodified(entry: CanvasEntry): CanvasEntry {
   return { ...entry, status: undefined, changed: false };
 }
@@ -33,6 +33,7 @@ export const EVIDENCE_ENTRIES = {
     path: ENTRY_PATHS.gettingStarted,
     kind: "document",
     status: "changed",
+    inspectable: false,
     changed: true,
   },
 } as const satisfies Record<string, CanvasEntry>;
@@ -122,7 +123,7 @@ export const STYLES_CHANGES: CatalogueView = {
 
 /**
  * The styles branch in All, with the entry of the given row selected.
- * Details opens its own state, where it keeps its evidence in Inspect.
+ * Details opens its own state, where it keeps its evidence in the Browse tab.
  */
 export function stylesAll(activeKey: "details" | "welcome"): CatalogueView {
   return {

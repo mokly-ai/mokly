@@ -1,0 +1,51 @@
+# Competing guesses lead in one direction only
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 78: its wider fix, after the design call on that item. Updated the same day with the answers on broken maps and on the work of one alignment call.
+- **Location:** `crates/mokly-element-match/src/scoring.rs:25-82` (`BestScores` and `guesses`) and lines 84-119 (`best`), `crates/mokly-element-match/src/candidate_index.rs` (`CandidateIndex`), `crates/mokly-element-match/src/work.rs` (`Work`), `crates/mokly-element-match/src/_tests_/scoring_tests.rs:136`, lines 152, 177, and 207, `crates/mokly-element-match/README.md`, `docs/protocol/mokly-element-references.md` (section "Alignment", the last step, which scores the remaining candidates).
+- **Reason:** The fix changes the rule for competing guesses that a design call of 2026-12-02 wrote into the references page, and no recorded user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Alignment:** the crate `crates/mokly-element-match`. `align` takes the earlier and the later element map of one view and returns one result for each earlier element. Its last stage gives a scored guess, `Matched`, which a host shows with uncertainty.
+  - **Guess:** a scored match. It needs the minimum score of 45 and a lead of at least 15 over the next candidate.
+  - **Claim:** the best later candidate of one earlier element that qualifies on its own, with the minimum and the lead.
+  - **Work budget:** the limit of 536,870,912 work units for one `align` call. Past it, `align` returns `AlignError::TooLarge`, and no element gets a result.
+- **Background:**
+  - The scored stage compares each earlier element that is still `Changed` with the unused later elements of the same tag and namespace. The weights come from `crates/mokly-element-match/README.md`:
+    - 30 for the same tag and namespace,
+    - 25 for the same non-empty `id`,
+    - 20 for the same non-empty own text,
+    - 15 for the same non-empty class,
+    - 10 for a parent whose certain match is the later element's parent.
+  - Each later element serves at most one earlier element, and the order of the rows never breaks a tie.
+  - `best` finds the best candidate and the next score of one earlier element, and `BestScores::qualified` keeps the best only with the minimum and the lead (`scoring.rs:25-47` and lines 84-119).
+  - On 2026-12-02 a design call settled competing claims. When several earlier elements qualify for one later element, the strongest claim keeps its guess only when it leads every other qualifying claim by the lead. Otherwise every claim stays `Changed`. Reason: the stage already accepts a guess only with the minimum and the lead. Commit `bfe7a01c4` applies it: `guesses` groups the claims of each later element and runs `BestScores::qualified` on them (`scoring.rs:72-81`). The last step of the section "Alignment" of `docs/protocol/mokly-element-references.md` states it.
+  - Tests: `a_later_row_claimed_by_two_guesses_leaves_both_changed` (`scoring_tests.rs:136`), `a_claim_that_leads_all_other_qualifying_claims_gets_the_guess` (line 152), `a_short_lead_between_qualifying_claims_leaves_both_changed` (line 177), and the operation-count test `quadrupling_tied_candidates_keeps_score_evaluations_near_linear` (line 207).
+  - On 2026-12-02 Cal chose that `align` takes only maps that the Rust map reader `read` checked, so every row that reaches the scored stage keeps the rules of a valid map. Cal also chose a work budget for one `align` call, which every stage charges. `crates/mokly-element-match/README.md` gives the charge of each stage.
+- **Problem:** Only the earlier elements that qualify on their own compete for a later element. An earlier element that scores as high or higher for that later element, but has a close second candidate of its own, does not compete. So one element's guess can depend on the second candidate of another element. An example, worked by hand from the weights and not run:
+  - Earlier X scores 55 for later L and 30 for its next candidate. Earlier Y scores 60 for L and 50 for later M.
+  - X gets L as a guess, because Y does not qualify.
+  - If M changes so that Y scores 30 for M, Y qualifies with 60 against X's 55, and both stay `Changed`.
+- **Impact if no action:** A host can show a guess for one element while another element matches the same later element as well or better. An edit of an unrelated element can then turn that guess into `Changed`.
+- **Root question:** When the evidence links one later element to several earlier elements, which one gets the guess, if any, so that the second candidate of a competing element cannot flip the result?
+- **Options:**
+  - **A.** Keep the rule of the design call: only the claims that qualify on their own compete. More guesses stay, and a guess can still depend on another element's second candidate. Effort: Small.
+  - **B.** Require the minimum and the lead in both directions. The best earlier candidate of a later element must also lead the next earlier candidate of that later element by the lead. The count includes all earlier elements that are still `Changed` and have the same tag and namespace, whether or not they qualify on their own. B needs a second candidate index, over the earlier rows, beside the index of the later rows, and it can discard more guesses. The second index charges the work budget for each entry, sort, and lookup, as the index of the later rows does. The operation-count test must still pass. In the example, L gets no guess in both cases. Effort: Medium.
+- **Left out:** The item has two distinct approaches: the contest counts only the elements that qualify on their own, or every element that scores for the later element.
+  - A second pass over the elements that stay `Changed` and the later elements that stay free. It recovers guesses that a contest lost, which the root question does not ask, and its extra pass charges the work budget.
+  - An assignment that maximizes the total score. It can give an element a candidate that is not its best, which the references page does not accept: its last step accepts only the best candidate of each row. It also costs cubic time.
+  - A higher minimum or lead, because two earlier elements can still compete for one later element at any threshold below the top score.
+  - The first claimant gets the target, because row order would then decide, and the decision on element references rejected a tie-break by position. On 2026-12-01, Cal chose how an element reference finds its element in a later build: a host aligns the earlier and the later map, anchors unchanged runs first, then gives certain moves for a unique `id` or a unique tag and text, and only then runs a scored guess, which the result marks as a guess. The same decision rejected best matching from a stored description without text. More elements then tie, and a tie-break by position repeats the failure of a key from the owner and the tag path: an insert among identical rows moves the reference to a neighbour with no sign, now as a guess.
+  - A result kind that names the contest, because it still gives no guess.
+- **Wider fix:** B. The next candidate of a competing element cannot flip a result, because each guess leads on both sides.
+- **Previous examples:** Comparison region pairing also gives each target at most one source and rejects close scores (`docs/protocol/mokly-comparison-region-pairing.md`, section "Counterpart Algorithm").
+- **Related:**
+  - `plans/follow-ups/alignment-indexes-rows-that-already-paired.md`: the same idea in another stage. Its option C builds the identity table only for the rows that can still pair, as B here indexes only the earlier rows that are still `Changed`.
+  - `plans/follow-ups/alignment-stages-check-evidence-separately.md`: the same code. The one table of its option C maps the score source to `Matched`, so the rule chosen here goes into that table. Either item can come first. The second one keeps the rule for competing guesses in the table.
+  - `plans/follow-ups/alignment-gap-without-unique-run-loses-anchors.md`: options that change the same results. Both items wait for the user, both change the rules of the section "Alignment" of `docs/protocol/mokly-element-references.md`, and both change results that the cloud host stores. Answer the two items together.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: that task builds the first host of `align` and stores its results, guesses included. B here changes which rows keep a guess, so do it before the host stores results, or a stored guess can differ from a new alignment of the same two maps.
+- **Recommendation:** B. It makes each guess stable against the other candidates of the competing elements. A keeps more guesses at the cost of that stability.
+- **Action:** ask the user, because B changes the rule for competing guesses that a design call of 2026-12-02 wrote into the references page, and no recorded user decision covers that change.

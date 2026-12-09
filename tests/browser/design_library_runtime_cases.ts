@@ -2,7 +2,8 @@ import { expect } from "@playwright/test";
 
 import { test as baseTest } from "./browser_test.js";
 import { ownExampleServerUrl } from "./example_servers.js";
-import { setFrames } from "./workspace_actions.js";
+import { layer, layersTree, pressLayer } from "./layers_actions.js";
+import { openPanelTab, setFrames } from "./workspace_actions.js";
 
 /** The Canvas tag search's own page, not one of its saved states. */
 const TAG_SEARCH = /\/view\/design\/canvas\/search\/tags\/(?:\?|$)/;
@@ -26,32 +27,39 @@ export function registerDesignLibraryRuntime(
     await page.goto(`${running.url}/view/design/canvas/search/tags/`);
     // The Frames filter shows the Desktop Light frame alone.
     await setFrames(page, { desktop: true, mobile: false, dark: false });
-    const components = page.locator('[data-inspect-section="components"]');
-    await components.locator(":scope > summary").click();
-    await expect(components).toHaveAttribute("open", "");
-    const panel = components.locator(":scope > .mbk-inspect-fold-body");
-    await expect(panel).toContainText("Top bar");
-    await expect(panel).toContainText("Tag picker");
-    await expect(panel).toContainText("Tag chip");
+    await openPanelTab(page, "Inspect");
+    // The Layers tree opens down to the outermost component, the Top bar,
+    // and the reader opens the component rows down to the tag picker's
+    // chips. Each row names its component and its instance id.
+    const tree = layersTree(page);
+    const row = (title: string) =>
+      tree.getByRole("treeitem", { name: new RegExp(`^${title}\\b`, "u") });
+    for (const title of ["Top bar", "Tag picker"]) {
+      await expect(row(title)).toHaveCount(1);
+      await expect(row(title)).toHaveAttribute("aria-expanded", "false");
+      await row(title).locator("[data-layer-disclosure]").click();
+      await expect(row(title)).toHaveAttribute("aria-expanded", "true");
+    }
+    await expect(row("Tag chip").first()).toBeVisible();
     const highlight = page.getByRole("switch", {
       name: "Highlight components",
       exact: true,
     });
+    // The switch stands in the Browse tab.
+    await openPanelTab(page, "Browse");
     await highlight.click();
     await expect(
       page.locator('.mbk-highlight-layer[data-highlight-viewport="desktop"]'),
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".mbk-highlight-layer")).toHaveCount(0);
-    for (const summary of await panel.locator("details > summary").all()) {
-      await summary.click();
-      await expect(components).toHaveAttribute("open", "");
-    }
-    // A choice in the component tree selects the tag picker's nested chip,
-    // and Inspect's Selection names its props and opens its component.
-    await panel
-      .getByRole("button", { name: "Tag chip · forms", exact: true })
-      .click();
+    await openPanelTab(page, "Inspect");
+    // A press on its Layers row selects the tag picker's nested chip, and
+    // Inspect's Selection names its props and opens its component. The rows
+    // stay open across the tabs.
+    const chip = layer(page, "Tag chip · forms");
+    await pressLayer(chip, "Tag chip · forms");
+    await expect(chip).toHaveAttribute("aria-selected", "true");
     const selection = page.locator('[data-inspect-section="selection"]');
     await expect(selection).toContainText("forms");
     await selection

@@ -1,0 +1,63 @@
+# Image gate starter timeout test is flaky
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from the branch `calummoore/element-inspection-mockups-m16-a9kk`: an unrelated flaky test in its local run of the complete gate on commit `a42a8354c`.
+- **Location:** `infra/tests/test_image_gate.py:256-267` (the test), `:29-35` (the fake `sudo`), `:36-69` (the fixture daemon), `:63-65` (its bind), `:74-98` (the fake `buildctl`), and `:105-106` (the attempt count and the interval), and `infra/scripts/start-buildkit.sh:62-75` (`print_diagnostics`) and `:159-182` (the readiness loop and its timeout).
+- **Reason:** The branch that saw the failure did not change `infra/`, and the `deterministic-tests` reference puts the fix of such a test in a separate branch.
+
+- **Terms:**
+  - **Starter:** `infra/scripts/start-buildkit.sh`, which launches the BuildKit daemon `buildkitd` and then probes its worker with `buildctl` until the worker is ready.
+  - **Attempt:** one pass of the starter's readiness loop: a check that the daemon runs, a `buildctl` probe when its socket exists, and a short wait.
+  - **Fixture daemon:** the fake `buildkitd` that the test writes: a Python script that binds the Unix socket of `BUILDKIT_HOST` and then waits.
+  - **cloud-infrastructure suite:** the suite of `cargo xtask check` that runs the tests under `infra/tests/` and then builds the images.
+- **Background:**
+  - The cloud-infrastructure suite runs `python3 infra/scripts/run-infrastructure-tests.py contracts` (`xtask/src/check/cloud_shards.rs:108-115`). That script runs the test modules under `infra/tests/`, except the storage module, one after another in one process.
+  - The test `test_image_gate.ImageGateTests.test_starter_timeout_reports_daemon_and_worker_diagnostics` checks the timeout path of the starter. It writes a fake `sudo`, a fixture daemon, and a fake `buildctl` into a temporary folder, and it runs the starter with them (`test_image_gate.py:22-128`).
+  - The test sets three attempts with a wait of 10 ms between them: `readiness_attempts="3"` at `:260` and `MKC_BUILDKIT_INTERVAL="0.01"` at `:106`. The fake `sudo` waits 10 ms before each command: `process_delay="0.01"` at `:259`, used at `:32`. The fake `buildctl` also waits 10 ms (`:81`).
+  - The fixture daemon writes its PID file, checks its arguments, and creates two folders before it binds its socket (`:44-65`). Then it writes "fixture daemon listening" to its log (`:66`).
+  - In the wait mode of the test, each run of the fake `buildctl` prints "fixture worker is not ready" and fails (`:90-92`).
+  - In each attempt, the starter first checks through `sudo` that the daemon runs (`start-buildkit.sh:160`). Only when the socket exists, it runs `chown` through `sudo` and then `buildctl`, which writes to a readiness log (`:165-167`).
+  - After the last attempt, the starter prints "BuildKit worker did not become ready after 3 probes" (`:179`), stops the daemon, and prints the diagnostics. The diagnostics print the readiness log only when it is not empty (`:63-66`), and then the daemon log (`:67-72`).
+  - The test asserts the exit code 1, the timeout line, "fixture worker is not ready", and "fixture daemon listening", in this order (`test_image_gate.py:262-267`).
+  - The failure: on 2026-12-03, the test failed once on commit `a42a8354c` of the branch `calummoore/element-inspection-mockups-m16-a9kk`. The run was a local run of the complete gate, one suite at a time, on a cloud machine with 4 vCPUs. The report of the failure gave only this summary of the assertion message: `'fixture worker is not ready' not found in stderr`. The full message of `assertIn` also quotes the whole stderr, with the daemon log.
+  - Rerun outcome: the test passed on its rerun, and on commit `bb430c1b7` of the same branch. That branch did not change `infra/`. The test and the starter are the same on `a42a8354c`, `d0f8abe67`, and `81d4e1730`.
+  - Suspected source: the three attempts, 10 ms apart, race the socket bind of the fixture daemon on a busy machine.
+  - What the code shows:
+    - The test passed its check of the timeout line, so the starter ran all three attempts while the daemon ran. A daemon that stopped would end the loop with "BuildKit daemon exited before readiness" instead (`start-buildkit.sh:160-163`).
+    - Each `buildctl` probe of the wait mode writes "fixture worker is not ready" to the readiness log, and the diagnostics print that log. So no attempt ran `buildctl`, and the socket did not exist at any of the three checks.
+    - So the code supports the suspected source.
+  - Measurements on 2026-12-03, on an idle machine with 4 vCPUs, at commit `81d4e1730`:
+    - The test passed 40 of 40 repeats. In each run, all three attempts ran `buildctl`.
+    - A trace of the fake `sudo` calls showed the bind a median 27 ms after the launch command started, and at most 31 ms after it.
+    - When the socket is missing, an attempt skips `chown` and `buildctl`. Then the third attempt starts about 70 ms after the launch command, and its socket check follows the 10 ms wait of the fake `sudo`.
+    - Copies of the test whose fixture daemon waits longer before it binds gave these results. With 0.05 s more, 7 of 7 runs passed. With 0.06 s, 0.07 s, 0.09 s, or 0.3 s more, every run failed with the same failure text.
+    - With 0.06 s or 0.07 s more, the daemon log of each failed run held "fixture daemon listening". With 0.3 s more, the daemon log was empty.
+    - So the failure needs a bind about 55 ms later than on an idle machine. Nobody ran the test under load, so the source is not confirmed.
+- **Problem:** The test failed once, and it passed on its rerun. In the failed run, none of the three attempts of the starter found the socket of the fixture daemon. On an idle machine, the daemon binds only about 55 ms before the third check, so a slow daemon start can miss all three checks.
+- **Impact if no action:** The cloud-infrastructure suite can fail on a busy machine with no defect. Each such failure costs a rerun of the suite.
+- **Root question:** How does the timeout test check the diagnostics of the starter on every run, however slowly the fixture daemon starts?
+- **Options:**
+  - **A.** Give the fixture an explicit readiness signal. The fake `sudo` returns from the launch of the daemon only when the fixture daemon listens or stops.
+    - For example, the fixture daemon opens a named pipe for writing before any exit path, and it writes one line after `listen`. For the launch command, the fake `sudo` runs the command without `exec` and then reads the pipe.
+    - A daemon that stops closes the pipe, so the read ends too. The 5-second timeout of `run_buildkit_starter` at `:121` stays the hang guard.
+    - Then the socket exists at the first check, and each attempt runs `buildctl`. Four other tests that use `buildkit_fixture` also get a daemon that listens before the first check. The early-exit test gets a daemon that has already stopped.
+    - Only `infra/tests/test_image_gate.py` changes. A keeps every assertion and adds no retry, sleep, or longer limit.
+    - First repeat the test under a CPU load until it fails. Record the pass counts before and after the fix under `.context/`, as the flaky-test rule of the `deterministic-tests` reference asks. When the repeats reproduce the failure, that rule lets a branch apply A without the user.
+    - Effort: Small.
+  - **B.** Let the starter wait for the socket apart from its probes. `start-buildkit.sh` gets its own wait for the socket, and only an attempt that ran `buildctl` counts as a probe.
+    - Then the timeout line "after N probes" is always true. Today it also comes when no probe ran.
+    - The test sets the socket wait to at least 10 seconds. The `deterministic-tests` reference allows such a deadline for a wait for an expected state.
+    - It changes the infrastructure script, its tests, and the meaning of `MKC_BUILDKIT_ATTEMPTS`. Four CI workflows run the starter: `.github/workflows/ci.yml:894`, `deploy.yml:62`, `preview.yml:362`, and `blacksmith-testbox.yml:88`.
+    - Effort: Medium.
+- **Left out:**
+  - Only two approaches remove the race: the fixture waits for its daemon, or the starter waits for the socket apart from its probe count. Each approach below makes the race rarer or weakens the test.
+  - More attempts or a longer interval for this test. The flaky-test rule forbids a longer time limit, and the race only gets rarer.
+  - A retry of the test, which the flaky-test rule forbids.
+  - An assertion that accepts a run with no probe. The flaky-test rule keeps every assertion, and the test would no longer prove that the diagnostics show the output of the worker probe.
+  - A fixture daemon that starts faster, such as a compiled helper. It narrows the race but keeps it.
+  - Change nothing. The gate stays flaky.
+- **Wider fix:** A, for this file. The signal lives in `buildkit_fixture`, which six starter tests of the file use. For other files, the `deterministic-tests` reference of the `testing` skill already holds the rule.
+- **Previous examples:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: API starts in the `cloud-rust` suite that miss a fixed wait under parallel load. Its option A waits until the API process exits or a much longer bound passes.
+- **Recommendation:** A. It removes the race with an explicit readiness signal in test code only, while B changes the starter that four CI workflows run.
+- **Action:** ask the user, because no option is clearly best until a repeat under load reproduces the failure and confirms its source.

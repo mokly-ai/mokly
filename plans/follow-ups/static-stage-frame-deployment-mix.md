@@ -9,16 +9,16 @@
   status line of the static delivery page links this item. On 2026-12-02
   the user chose option C of static-pane-deployment-mix.md as its own change.
   That option is the same change as option C here.
-- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:136`,
-  `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`,
+- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:145`,
+  `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`,
   `packages/viewer/src/shell/canvas_reading.tsx:74`,
-  `packages/viewer/src/shell/stage_frame.tsx:117`,
+  `packages/viewer/src/shell/stage_frame.tsx:123`,
   `packages/viewer/src/shell/document_stage_frame.tsx:95`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_loading.ts:35-50` and `:57-73`,
   `packages/viewer/src/shell/data_requests.ts:114-115`,
   `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99`, and
-  `:104-117`, `docs/protocol/mokly-shell-fences.md:15-24`, and
+  `:104-117`, `docs/protocol/mokly-shell-fences.md:17-26`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C of
   static-pane-deployment-mix.md as its own change, which needs its own plan
@@ -41,13 +41,13 @@
   - Three canvas frames load a current document by URL, as the frame's
     `src`:
     - The live frame of a screen or component view, at
-      `packages/viewer/src/shell/canvas_live_frame.tsx:136`.
+      `packages/viewer/src/shell/canvas_live_frame.tsx:145`.
     - The frame of a use case step, at
-      `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`.
+      `packages/viewer/src/shell/canvas_use_case_frame.tsx:111`.
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:74`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:117`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:95`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
@@ -55,7 +55,7 @@
   - A static catalogue requests the deployment file with the detail requests
     of an in-shell navigation, before it opens a comparison or a removed
     entry, and on each change of the shown views or the mode of an open
-    comparison, under `docs/protocol/mokly-shell-fences.md:15-24`. An embedded
+    comparison, under `docs/protocol/mokly-shell-fences.md:17-26`. An embedded
     viewer checks only when it fetched the index from a URL. That section,
     Fetch And Fences, holds the deployment-file triggers. The viewer, export
     and viewer guide pages link it and do not restate them, so the new
@@ -73,7 +73,7 @@
     in-shell visit to a screen whose family file arrived with another entry.
     `routeDetailDelivery` keeps the stage loading until that check answers,
     at `packages/viewer/src/shell/data_requests.ts:114-115`.
-    `docs/protocol/mokly-shell-fences.md:20-22` states that rule.
+    `docs/protocol/mokly-shell-fences.md:22-24` states that rule.
   - Three loads run with no check at all: the first load, a later navigation
     whose details the shell already holds, at `data_detail_loader.ts:84-99`,
     and a frame load after the check answered.
@@ -88,7 +88,7 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:17`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
     change. So the gap needs a host that replaces files in place, such as a
     generic static server.
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
@@ -123,9 +123,9 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:83`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
         Its receiver answers HTTP 426 to a version that it does not
-        support, under line 80 of that page. So its gate changes too.
+        support, under line 90 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
         viewer then reads the new layout, and each request for a moved file
@@ -154,7 +154,7 @@
     - On a change, the shell performs a full page load, and an embedded
       viewer emits one `onError`.
     - It adds one deployment read to the first load and to each navigation.
-      `docs/protocol/mokly-shell-fences.md:15-16` says that the first load
+      `docs/protocol/mokly-shell-fences.md:17-18` says that the first load
       reads no deployment file, so that rule and the list of requests
       change.
     - A mixed frame stays visible until the check answers. A resource that a
@@ -170,16 +170,16 @@
     the standalone shell performs a full page load, and an embedded viewer
     emits one `onError`.
     - The postMessage adapter needs a new wire version. The wire rejects
-      unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:56-57`,
+      unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:59-60`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:63`. To keep cross-origin inspection
+      `packages/frame/src/probe/index.ts:74`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
-      give the example of version 5 supporting version 4.
-    - The probe must send the key, so it needs probe bytes. The probe budget
-      is 13,312 bytes, under `docs/protocol/mokly-frame-probe.md:94`. The
-      active frame change in #642 built a 12,580-byte probe, which left 732
-      bytes under the cap. A higher budget changes a protocol rule.
+      give the example of version 6 supporting versions 5 and 4.
+    - The probe needs bytes to send the key. Build and measure it under the
+      [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
+      The active frame change in #642 built a 12,580-byte probe. That left
+      732 bytes under the 13,312-byte cap at the time.
     - The bytes of every current document change once. It binds the
       document, not its resources. It also covers the first load. Effort:
       Medium.
@@ -211,14 +211,10 @@
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
     adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:61-66`: the standalone shell sends
+    `docs/protocol/mokly-shell-fences.md:63-70`: the standalone shell sends
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.
-  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md):
-    option B here also needs probe bytes under the same cap. Each fix can
-    proceed on its own. The first fix can reduce the bytes available for
-    the second.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.
@@ -236,7 +232,7 @@
     document key that the frame probe sends, is close to B here. The two
     items can be one item. The branch that takes one of them reads the other
     first. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:123` the term "a position that names no record". Neither item waits for the other.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md),
     [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md),
@@ -265,7 +261,7 @@
     the same probe map. Its option C adds a host field to the map, at
     `crates/mokly-static/src/frame_probe.rs:14-20`, and changes the key count
     of `readMetadata`, at `packages/frame/src/probe/metadata.ts:46-50`, as
-    option B here does. Both spend the same 13,312-byte probe budget, so the
+    option B here does. Both spend the same probe budget, so the
     first change to land reduces the bytes left for the second.
   - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
     the same section. Its option A replaces the comparison triggers of the

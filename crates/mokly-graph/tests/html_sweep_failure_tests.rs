@@ -22,6 +22,16 @@ fn logical_links_reject_a_use_case_without_a_first_screen() {
         "title: Tour\nsteps: []\n",
     )
     .unwrap();
+    fs::write(
+        root.path().join("specs/linked.screen.html"),
+        "---\ntitle: Linked\n---\n<ui-control to=\"tour\"></ui-control>",
+    )
+    .unwrap();
+    fs::write(
+        root.path().join("specs/control.component.html"),
+        "---\ntitle: Control\nelement: ui-control\npropSchema: {type: object, additionalProperties: false, properties: {}}\n---\n<button>Tour</button>",
+    )
+    .unwrap();
     let generation = support::prepare(root.path(), 1024 * 1024, 1).0.unwrap();
     let error = generation
         .render("home/index.mobile.html")
@@ -29,6 +39,12 @@ fn logical_links_reject_a_use_case_without_a_first_screen() {
         .to_string();
     assert!(error.contains("home/index.mobile.html"), "{error}");
     assert!(error.contains("first screen"), "{error}");
+    let error = generation
+        .render("linked/index.mobile.html")
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("first screen"), "{error}");
+    assert!(error.contains("specs/linked.screen.html:4:1:"), "{error}");
 }
 
 #[test]
@@ -71,6 +87,10 @@ fn component_link_controls_reject_empty_text_multiple_and_unsupported_roots() {
             .to_string();
         assert!(
             error.contains(&format!("MockLink child control {reason}")),
+            "{body}: {error}"
+        );
+        assert!(
+            error.contains("specs/home.screen.html:4:1:"),
             "{body}: {error}"
         );
     }

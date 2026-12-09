@@ -35,7 +35,7 @@ export function filterOpen(
  * An entry row. The tree lists no variants, so the row stands for them: it is
  * the current row while one of its variants is open, it carries their changed
  * mark, and it stays visible while one of them matches the filters, such as a
- * changed variant under Changes. Inspect's Variants list opens them.
+ * changed variant under Changes. The Variants list opens them.
  */
 export function navLeaf(
   node: NavLeafNode,

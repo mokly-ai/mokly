@@ -9,7 +9,7 @@ The Browse shell is the viewer package's React tree, rendered only in the
 browser from the catalogue index and the current route's details under the
 [shell delivery contract](./mokly-shell-delivery.md). Serve and `build`
 deliver one identical stub page per shell route and never render shell HTML.
-The [viewer contract](./mokly-viewer-selection.md#shell-tree-and-state) owns
+The [viewer contract](./mokly-viewer-shell-state.md#shell-tree-and-state) owns
 the tree, and the [shell design contract](./mokly-shell-design.md#layout) owns
 its layout. The [navigation contract](./mokly-navigation.md) owns routes, links,
 history, and the active-tree rule; the

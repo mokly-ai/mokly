@@ -117,15 +117,15 @@ async fn completed_body_uses_the_current_backend_and_keeps_the_revision_fence() 
         let next = snapshot(1, Arc::new(Unimock::new(()))).at_revision(2);
         let work = Unimock::new(
             WorkMock::preview
-                .next_call(matching!(_, _, _, _, _))
+                .next_call(matching!(_))
                 .answers_arc(Arc::new({
                     let publications = publications.clone();
                     let next = next.clone();
-                    move |_, documents, _, route, _, lease| {
-                        assert!(Arc::ptr_eq(&documents, &next.documents));
-                        assert!(Arc::ptr_eq(&lease, &next.lease));
-                        assert!(lease.valid());
-                        assert_eq!(route, "screen-0/index.mobile.html");
+                    move |_, job| {
+                        assert!(Arc::ptr_eq(&job.documents, &next.documents));
+                        assert!(Arc::ptr_eq(&job.lease, &next.lease));
+                        assert!(job.lease.valid());
+                        assert_eq!(job.route, "screen-0/index.mobile.html");
                         if replace_during_render {
                             assert!(publications.replace(next.at_revision(3)));
                         }

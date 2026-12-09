@@ -2,6 +2,8 @@ import type { CatalogueUsage } from "@mokly/model";
 
 import type {
   Box,
+  ElementBoundary,
+  ElementCheck,
   FrameEvent,
   InstanceBoundary,
   InstanceBoxModel,
@@ -28,8 +30,14 @@ interface LocalOperations {
   scroll(key: string): void;
   boxModel(key: string): InstanceBoxModel | null;
   contentBox(): Box | null;
+  checkElements(check: ElementCheck): void;
+  listElements(elements: readonly number[]): readonly ElementBoundary[];
+  elementBoxModel(element: number): InstanceBoxModel | null;
+  scrollToElement(element: number): void;
+  pickElements(active: boolean): void;
   subscribe(enabled: boolean): void;
   canvasScroll(forward: boolean): void;
+  inspect(on: boolean): void;
   dispose(): void;
 }
 
@@ -60,8 +68,9 @@ export function mountLocalDocument(
     let operations: LocalOperations | undefined;
     let disposed = false;
     let release = () => {};
-    // The document may load for as long as the server needs. A load that
-    // brings no accepted document gives the mount five seconds to see one.
+    // The document may load for as long as the server needs. Before acceptance,
+    // a load without an authenticated document gives the mount five seconds
+    // to see one.
     let timer: number | undefined;
     let accepted = false;
     // The runtime keeps its measurement for later picks and shares objects
@@ -160,7 +169,6 @@ export function mountLocalDocument(
       }
     };
     const awaitAcceptedDocument = () => {
-      if (accepted) return;
       win.clearTimeout(timer);
       timer = win.setTimeout(() => {
         reject(new FrameError("timeout"));
@@ -179,7 +187,7 @@ export function mountLocalDocument(
         url,
       );
       if (!authenticated) {
-        if (assignedFrameResource(frame, url)) {
+        if (!accepted && assignedFrameResource(frame, url)) {
           awaitAcceptedDocument();
           return;
         }
@@ -212,7 +220,16 @@ export function mountLocalDocument(
         scrollTo: (key) => run(() => operations!.scroll(key)),
         boxModel: (key) => run(() => operations!.boxModel(key)),
         contentBox: () => run(() => operations!.contentBox()),
+        checkElements: (check) => run(() => operations!.checkElements(check)),
+        listElementBoundaries: (elements) =>
+          run(() => operations!.listElements(elements)),
+        elementBoxModel: (element) =>
+          run(() => operations!.elementBoxModel(element)),
+        scrollToElement: (element) =>
+          run(() => operations!.scrollToElement(element)),
+        pickElements: (active) => run(() => operations!.pickElements(active)),
         canvasScroll: (forward) => run(() => operations!.canvasScroll(forward)),
+        inspect: (on) => run(() => operations!.inspect(on)),
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {

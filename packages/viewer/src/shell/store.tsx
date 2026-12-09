@@ -164,6 +164,7 @@ function ShellStoreContents({
     state,
     stateRef,
   });
+  const hostEvents = embeddedHost?.events();
   return (
     <ShellStoreBoundary value={store}>
       <ShellDataBoundary store={data}>
@@ -175,6 +176,13 @@ function ShellStoreContents({
           <ShellFrameRegistryProvider
             {...(frameAdapter ? { adapter: frameAdapter } : {})}
             {...(frameBaseUrl ? { baseUrl: frameBaseUrl } : {})}
+            {...(comparisonEnvironment
+              ? { readEnvironment: comparisonEnvironment }
+              : {})}
+            credentials={context.embedded ? "omit" : "same-origin"}
+            hostListens={Boolean(
+              hostEvents?.onInstanceHover || hostEvents?.onInstanceClick,
+            )}
           >
             <DisplaySelection.Provider value={state.selection}>
               <ShellFrameEventRouter />

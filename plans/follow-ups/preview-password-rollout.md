@@ -25,6 +25,7 @@
 - **Needs:** The merged change, operator access to Secret Manager in `mokly-508518`, and a labelled PR.
 - **Done when:** A labelled PR signs in with the stored password, refuses a wrong one, and accepts only the new password after one rotation.
 - **Related:**
+  - [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md), which #705 resolved on 2026-12-04: work that waited. The release job deploys a labelled PR only on `pull_request_target`, and GitHub stopped every run of that event at startup until 2026-12-04. Such runs have passed since run 47325384945 at 11:27 UTC on 2026-12-04. So the label, sign-in, and rotation checks of the task no longer wait.
   - `plans/follow-ups/preview-proof-runs-not-recorded.md`: the same cause, because the release job runs the scripts and the chart of `main`. Its labelled-PR proof signs in with the password that this task stores.
   - `plans/follow-ups/unusable-preview-verifier-stops-the-api.md`: the same Secret `preview-sign-in`. A value there that starts with `$scrypt$` but that the API refuses stops the whole preview, not only its password sign-in.
   - `plans/follow-ups/preview-verifier-command-accepts-unmatchable-passwords.md`: the command of step 3 trims white space unlike Sign in. The password of step 2 holds only URL-safe characters, so no trimming changes it.

@@ -61,7 +61,7 @@
   - `plans/follow-ups/screen-page-memory-bound.md`: the same sizing. Its screen replies are outside the estimate, and G counts their memory too.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same sizing. Its option B puts a cache in the same headroom of about 140 MiB.
   - `plans/follow-ups/build-worker-shares-api-process.md`: the same sizing. The build worker runs inside the API process and has no row in the estimate, and G counts its memory. Its option B moves the worker out.
-  - The deleted `plans/follow-ups/index-room-under-file-ceiling.md` named options that conflicted with E here: its option B doubled the 64 MiB file ceiling. Catalogue index 11 closed that item, because it keeps the index far below the ceiling, so the ceiling stays 64 MiB and the conflict is gone.
+  - The deleted item `index-room-under-file-ceiling.md` named options that conflicted with E here: its option B doubled the 64 MiB file ceiling. Catalogue index 11 closed that item, because it keeps the index far below the ceiling, so the ceiling stays 64 MiB and the conflict is gone.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: a weak link. A new buffered decode can use up the memory that G reads.
   - `plans/follow-ups/capacity-reading-sampling-cost.md`: a weak link, only if G reuses the memory reader of `mokly-sidecar`.
   - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: a weak link, the same file `crates/mkc-api/src/connect/link/registry.rs`. G changes `admit`, and option B of that item stores the claim with each registered socket.

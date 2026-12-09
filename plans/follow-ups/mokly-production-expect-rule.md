@@ -8,9 +8,9 @@
 - **Location:** `crates/mokly-server/src/revision_file.rs:21-22`
   (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:245-247`
   (`encode`), the two calls that the review found.
-  `crates/mokly-model/src/readers.rs:176` and
+  `crates/mokly-model/src/readers.rs:182` and
   `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and `:81`,
-  six calls that a later review named. `Cargo.toml:79-88`, the
+  six calls that a later review named. `Cargo.toml:80-89`, the
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
@@ -44,8 +44,10 @@
     `RevisionFile::new` expects a numeric `revision` in every Serve index.
     `encode` expects only Mokly JSON shapes with string map keys. #284
     replaced its `Result` with `InternalError::Model` by this call.
-    `encode` also writes the HTTP body of a preview render, at
-    `crates/mokly-server/src/preview_route.rs:111`, not only a publication.
+    Since the merge of `main` at `c11dea03e`, `encode` no longer writes the
+    HTTP body of a preview render: `crates/mokly-server/src/preview.rs:169`
+    encodes it with `canonical::to_string` and returns
+    `InternalError::Provider` on a failure.
   - `RevisionFile::new` searches the encoded index for its `revision`. The
     three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
@@ -59,9 +61,10 @@
   - Since 2026-12-09, the message of the `expect` at `revision_file.rs:22`
     says "Serve indexes always encode a numeric revision". Each production
     caller of `RevisionFile::new` passes an encoded Serve index.
-  - `mokly-server` has five more production `expect` calls of the same
-    kind: `response.rs:65-66`, `preview.rs:135-136`, and
-    `render_request.rs:203-204`, `:209-210`, and `:221-222`.
+  - `mokly-server` has four more production `expect` calls of the same
+    kind: `response.rs:65-66`, and `render_request.rs:203-204`, `:209-210`,
+    and `:221-222`. The merge of `main` at `c11dea03e` removed the `expect`
+    of the preview metadata in `preview.rs`.
   - At commit `cf50a84bd`, the Mokly crates other than `mokly-test-support`
     have 103 production `expect` lines in 59 files of 11 crates. The count
     leaves out the `_tests_` files and the `#[cfg(test)]` items.
@@ -80,7 +83,7 @@
     `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08.
     The review named six production `expect` calls of `mokly-model` of the
     same kind. It found no input that makes them fail:
-    - `crates/mokly-model/src/readers.rs:176`: "the four public reader types
+    - `crates/mokly-model/src/readers.rs:182`: "the four public reader types
       contain only JSON data and string map keys".
     - `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and
       `:81`: the encoding of the tagged props and of the instance, slot,
@@ -92,8 +95,8 @@
       only JSON data or strings, not an invariant of a Serve index. Under
       option B, each needs a type whose encode cannot fail. Under option C,
       each returns a typed encode error to its caller.
-  - `Cargo.toml:86-88` already denies `unwrap_used`, `expect_used`, and
-    `panic` for Clippy. `:83` sets `unsafe_code = "forbid"`, and `:82` sets
+  - `Cargo.toml:87-89` already denies `unwrap_used`, `expect_used`, and
+    `panic` for Clippy. `:84` sets `unsafe_code = "forbid"`, and `:83` sets
     `missing_docs = "warn"`. All 31 `mkc-*` crates set
     `[lints] workspace = true`. Of the `mokly-*` crates only `mokly-link`
     sets it, and `xtask` does not.
@@ -174,7 +177,7 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:40-46` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option A here changes the same skill. One skills pull request can carry both. Neither item waits for the other.
-  - [unused-rust-dependency-check.md](./unused-rust-dependency-check.md): a weak link, the same lint table. Its option C adds `unused_crate_dependencies` to `[workspace.lints.rust]` at `Cargo.toml:81-83`, and it gives the same setting to each crate without `[lints] workspace = true`, among them the Mokly crates. One way of D here opts the Mokly crates into that table, so the change that lands second keeps the lint setting of the first. Neither item waits for the other.
+  - [unused-rust-dependency-check.md](./unused-rust-dependency-check.md): a weak link, the same lint table. Its option C adds `unused_crate_dependencies` to `[workspace.lints.rust]` at `Cargo.toml:82-84`, and it gives the same setting to each crate without `[lints] workspace = true`, among them the Mokly crates. One way of D here opts the Mokly crates into that table, so the change that lands second keeps the lint setting of the first. Neither item waits for the other.
   - [folder-records-one-resolved-path.md](./folder-records-one-resolved-path.md): a weak link, the same rule. The cost of its option A counts a branch for a lookup result that cannot be missing, because the `rust` skill forbids `unwrap` and `expect`. A here allows `expect` for an impossible state of same-version output, which can remove that branch. Neither item waits for the other.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): a weak link, the same code. Its option C adds a size method to the `impl RevisionFile` block of `crates/mokly-server/src/revision_file.rs`, whose `RevisionFile::new` holds the `expect` at lines 21-22 that A here keeps. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes

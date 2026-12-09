@@ -1,0 +1,40 @@
+/* The reader's pointer over a frame, at the centre of the box that its
+   caller places: the hand of a mouse, its fingertip on the point, or the
+   ring of a tap. It lets the pointer through, stands above the selection's
+   marks, and keeps its size at every zoom. The hand takes the surface with
+   an ink outline, so it reads on a document of either scheme. */
+.cv-pointer {
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+}
+
+/* The fingertip, at (6.3, 1.4) of the glyph's 16-unit grid, takes the
+   point. */
+.cv-pointer[data-cv-pointer="mouse"] {
+  height: 22px;
+  transform: translate(-8.7px, -1.9px);
+  width: 22px;
+}
+
+.cv-pointer[data-cv-pointer="mouse"] > .cv-glyph {
+  color: var(--cv-text);
+  display: block;
+  fill: var(--cv-surface);
+  filter: drop-shadow(
+    0 1px 1.5px color-mix(in srgb, var(--cv-shade) 35%, transparent)
+  );
+  stroke-width: 1.2;
+}
+
+/* A tap: a soft signal disc with a signal ring, centred on the point. */
+.cv-pointer[data-cv-pointer="touch"] {
+  background: color-mix(in srgb, var(--cv-signal) 22%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cv-signal) 60%, transparent);
+  height: 30px;
+  transform: translate(-50%, -50%);
+  width: 30px;
+}

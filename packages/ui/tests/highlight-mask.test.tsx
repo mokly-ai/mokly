@@ -107,3 +107,25 @@ test("without an id, each mask takes its own id and its scrim refers to it", () 
   });
   assert.equal(new Set(ids).size, 2);
 });
+
+test("each area that the scrim leaves clear cuts the scrim out with no outline", () => {
+  const { container } = render(
+    <HighlightMask
+      boxes={[BOXES[0]!]}
+      clear={[{ x: 50, y: 60, width: 70, height: 20 }]}
+      height={300}
+      id="mask-a"
+      width={200}
+    />,
+  );
+  const svg = container.querySelector("svg")!;
+  assert.deepEqual(rects(svg.querySelector(":scope > mask")!), [
+    ["mbk-highlight-kept", null, null, "200", "300", null],
+    ["mbk-highlight-cutout", "10", "20", "30", "40", null],
+    ["mbk-highlight-cutout", "50", "60", "70", "20", null],
+  ]);
+  assert.deepEqual(rects(svg), [
+    ["mbk-highlight-scrim", null, null, "200", "300", null],
+    ["mbk-highlight-outline", "10", "20", "30", "40", "3"],
+  ]);
+});

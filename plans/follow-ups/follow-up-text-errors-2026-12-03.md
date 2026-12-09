@@ -32,8 +32,8 @@
   - `vite-replaced-settings-act-as-inputs.md:257-258`.
   - `validation-identity-holds-input-lock.md:10-23`.
   - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
-  - `vite-items-stale-facts.md:294-295` and `:296-299`.
-  - `base-sidecar-index-items-stale-facts.md:236-237` and `:238-241`.
+  - `vite-items-stale-facts.md:294-295` and `:296-298`.
+  - `base-sidecar-index-items-stale-facts.md:245-246` and `:247-249`.
   - `closure-read-items-stale-facts.md:235-236`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
@@ -243,12 +243,12 @@
     - Line 97 still says: "The grade is Medium, not the High of the source
       finding." That sentence predates the grade of 2026-12-07.
   - The rule for moved code lines, in three items:
-    - `vite-items-stale-facts.md:296-299` and
-      `base-sidecar-index-items-stale-facts.md:238-241`, in **Wider fix**,
+    - `vite-items-stale-facts.md:296-298` and
+      `base-sidecar-index-items-stale-facts.md:247-249`, in **Wider fix**,
       say that for code lines that move, the `documentation` skill is the
       rule in force.
     - `vite-items-stale-facts.md:294-295` and
-      `base-sidecar-index-items-stale-facts.md:236-237`, in **Left out**,
+      `base-sidecar-index-items-stale-facts.md:245-246`, in **Left out**,
       leave out code pointers with no line, because "no open item proposes
       that convention".
     - `closure-read-items-stale-facts.md:235-236`, in **Wider fix**, says
@@ -348,10 +348,12 @@
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same cause and fix, because it records stale line pointers of items,
     the pointer `entry.rs:77` of `restore-decoder-charge.md` here among them,
-    and its option D keeps doc pointers as section links. On 2026-12-09 the
-    branch above corrected its sentence on the pointer of
-    `configured-sidecar-storybook-term-unused.md`, at its lines 129 to 131,
-    so B here no longer edits that item.
+    and its option D keeps doc pointers as section links. It also decides the
+    form of line pointers, a section link for a doc rule and a symbol for
+    code, so the re-anchor pass here can use the form of its answer. On
+    2026-12-09 the branch above corrected its sentence on the pointer of
+    `configured-sidecar-storybook-term-unused.md`, at its lines 174 to 176,
+    so B here no longer edits that item. Neither item waits for the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same pointers. Its **Location** holds the pointers
     `render_runtime.rs:138-140` and `entry.rs:77`, at lines 72 and 73 here,

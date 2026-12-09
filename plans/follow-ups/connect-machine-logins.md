@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
-- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `TurnCredential` at `:48-67`, the required `credential` of `TurnCommand` at `crates/runner-protocol/src/turns.rs:170`, the login kinds that `Program::probe` offers at `crates/runner-agents/src/program.rs:50`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, the login names and `Driver::has_login_environment` at `:22-51`, the start warning at `crates/runner-cli/src/composition.rs:82-86`, `CLAUDE_CONFIG_DIR` at `crates/runner-agents/src/claude/launch.rs:133`, `CODEX_HOME` at `crates/runner-agents/src/codex/launch.rs:125`, and the Codex `auth.json` at `crates/runner-agents/src/codex/config.rs:144`. In this repository: `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:68-107`, which builds the runner settings of `connect`. `WarningLayer` at `crates/mokly-cli/src/connect/warnings.rs:73-87`, which prints the warnings of the runner. The pin of the runner crates at `Cargo.toml:36-40`. `docs/protocol/mokly-connect-agents.md`, which states no login rule. The section "Turn Cap" at `docs/protocol/cloud/connected-machines.md:171-175`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `TurnCredential` at `:48-67`, the required `credential` of `TurnCommand` at `crates/runner-protocol/src/turns.rs:170`, the login kinds that `Program::probe` offers at `crates/runner-agents/src/program.rs:50`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, the login names and `Driver::has_login_environment` at `:22-51`, the start warning at `crates/runner-cli/src/composition.rs:82-86`, `CLAUDE_CONFIG_DIR` at `crates/runner-agents/src/claude/launch.rs:133`, `CODEX_HOME` at `crates/runner-agents/src/codex/launch.rs:125`, and the Codex `auth.json` at `crates/runner-agents/src/codex/config.rs:144`. In this repository: `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:68-107`, which builds the runner settings of `connect`. `WarningLayer` at `crates/mokly-cli/src/connect/warnings.rs:73-87`, which prints the warnings of the runner. The pin of the runner crates at `Cargo.toml:37-41`. `docs/protocol/mokly-connect-agents.md`, which states no login rule. The section "Turn Cap" at `docs/protocol/cloud/connected-machines.md:171-175`.
 - **Reason:** Its work waits for the open decision items `plans/follow-ups/connect-cannot-tell-member-machine.md`, `plans/follow-ups/connect-shared-machine-subscription.md` and `plans/follow-ups/connect-host-cannot-ask-machine-login.md`, and decision 180 of 2026-12-04 keeps machine logins out of v1.
 
 - **Source:** Design.
@@ -70,10 +70,10 @@
   - `plans/follow-ups/connect-member-link.md`: only a member's link may turn on the machine login. This item waits for it.
   - `plans/follow-ups/connect-agent-version-rule.md`: its rule decides which programs of the machine read the machine login.
   - `plans/follow-ups/connect-codex-agent.md`: decision 15 D covers both agents. A machine login of Codex waits for that item.
-  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:36-40`. One pin move can carry both changes.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:37-41`. One pin move can carry both changes.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide says which login a turn uses on a member's machine.
-  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:36-40`, so one pin move can carry both changes.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:37-41`, so one pin move can carry both changes.
 - **Recommendation:** D, the answer of Cal of 2026-12-04, built with the answers of the three decision items.
 - **Action:** ask the user, because the work depends on the three open decision items, and no build of D is clearly best before their answers.
 - **Task:**
@@ -82,7 +82,7 @@
   - In that turn, let the agent program read the machine login from the configuration folders, the variables and the Keychain of the member.
   - With the runner setting on, leave the provider login variables out of the start warning of agent-runner, and keep the GitHub token names in it, by the design call of 2026-12-07.
   - Let `connect` stop a turn on the machine login after 2 hours, also while the link is down.
-  - Move the pin of the runner crates at `Cargo.toml:36-40` to the merged commit.
+  - Move the pin of the runner crates at `Cargo.toml:37-41` to the merged commit.
   - Turn the setting on in `connect` only on a member's machine, by the answer of `plans/follow-ups/connect-cannot-tell-member-machine.md`. Never turn it on in a Mokly sandbox.
   - Keep a subscription out of the machine login of a shared machine, by the answer of `plans/follow-ups/connect-shared-machine-subscription.md`.
   - Put the machine login before the order of decision 14 A on that machine.

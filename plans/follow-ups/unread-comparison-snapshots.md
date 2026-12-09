@@ -225,7 +225,7 @@
     2026-12-02, all 220 current screen and component details carried
     `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:94-95` says that they have no
+    `docs/protocol/mokly-removed-previews.md:96-97` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison`, the classified view metadata of
     `crates/mokly-compare/src/comparison_types.rs:31-48`. Its fact
@@ -636,6 +636,7 @@
     `crates/mokly-static/src/comparison_output.rs:44-53`. B and C here
     change the same writer and its close. The change that lands second
     adapts. Neither item waits for the other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-build-pass.md:173` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** C. It removes each before file that no reader opens
   and keeps both faces, as the user decided on 2026-11-28.
 - **Action:** fix after merge, apply C, because the user decided the rule

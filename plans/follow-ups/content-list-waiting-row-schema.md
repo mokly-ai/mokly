@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-26, from branch calummoore/click-on-row-ux-0nhj, review round 1 item 8
-- **Location:** `docs/mockups/src/components/content-list.tsx:23-57`, the row schema, and `:80-122`, the render. `docs/mockups/src/screens/product/viewer/panel-rows.tsx:25-64`, the typed panel row of the drawings.
+- **Location:** `docs/mockups/src/components/content-list.tsx:23-57`, the row schema, and `:80-122`, the render. `docs/mockups/src/screens/product/viewer/panel-rows.tsx:25-65`, the typed panel row of the drawings.
 - **Reason:** The recommended fix makes Mokly reject a drawn waiting row with a destination, which is a new build rejection that the user must approve.
 - **Category:** Code structure.
 

@@ -192,28 +192,6 @@ test("ready viewer pages render the published package shell and cloud slots", ()
       }
 });
 
-test("private comparison recovery is drawn in the package stage overlay", () => {
-  for (const viewport of ["mobile", "desktop"] as const)
-    for (const scheme of ["light", "dark"] as const) {
-      const html = readFileSync(
-        screenFile(
-          "product/viewer/standalone/catalogue/comparison",
-          viewport,
-          scheme,
-        ),
-        "utf8",
-      );
-      assert.ok(drawsViewerShell(html));
-      assert.ok(html.includes('data-mokly-slot="stageOverlay"'));
-      assert.ok(html.includes("Open catalogue in a new tab"));
-      assert.ok(
-        html.includes(
-          'data-mkc-screen="product/viewer/standalone/catalogue/comparison"',
-        ),
-      );
-    }
-});
-
 test("the desktop dialog opens over the viewer stage with its slots blank", () => {
   for (const viewport of ["mobile", "desktop"] as const)
     for (const scheme of ["light", "dark"] as const) {

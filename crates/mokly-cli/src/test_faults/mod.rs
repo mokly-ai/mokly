@@ -167,6 +167,9 @@ impl SourceTree for InjectedTree {
     fn children(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<Child>> {
         self.inner.children(path)
     }
+    fn non_native_paths(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<String>> {
+        self.inner.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<u8>> {
         if path
             .file_name()

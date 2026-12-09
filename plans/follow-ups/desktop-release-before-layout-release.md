@@ -22,7 +22,7 @@
   - Since the branch merged, a build with Changes writes a new comparison
     generation layout: no "after" copies, and no "before" copy of a view or
     page whose before bytes equal its current page.
-  - `docs/protocol/mokly-format-versions.md:87-109` (Comparison Generation
+  - `docs/protocol/mokly-format-versions.md:97-119` (Comparison Generation
     Layout) gives the rule. The layout has no number of its own, so an
     earlier viewer reads the new layout. It requests an after snapshot for
     each view that is not removed, and it shows "The comparison could not be
@@ -31,8 +31,8 @@
   - The failure also hits an unmodified view that a changed component
     affects, because such a view can compare, under
     `docs/guides/catalogue/changes.md:140-143`.
-  - On 2026-12-02 #646 moved the catalogue index to version 10. Mokly
-    0.25.0 shipped that index and the new comparison layout. Desktop
+  - On 2026-12-02 #646 moved the catalogue index to version 10. The npm
+    release 0.25.1 shipped that index and the new comparison layout. Desktop
     0.4.1 reads index 9 and rejects those catalogues.
   - The index 11 merge keeps the comparison layout and adds entry detail 5.
     Its npm release and desktop release both need the merge commit.
@@ -69,8 +69,23 @@
       release `v{version}` of `mokly-ai/mokly-desktop`.
     - Its job **Promote desktop release** then makes the draft the latest
       release, unless a higher version is latest.
-  - Before the 0.25.0 release on 2026-12-02, the latest releases were
-    `desktop-v0.4.1` and `v0.24.0`, both from 2026-12-01.
+  - Before 20:30 UTC on 2026-12-02, the latest releases were
+    `desktop-v0.4.1` and `v0.24.0`. Both came from 2026-12-01, before the
+    merge.
+  - The merge is pull request #667, "write comparison copies by reference",
+    merged on 2026-12-02 at 17:44 UTC.
+  - The npm release pull request of 0.25.0 merged on 2026-12-02 at 20:30
+    UTC. Its release notes list #667 and the move to catalogue index 10,
+    #646. npm has no 0.25.0. The first npm release with the new layout is
+    0.25.1, which npm got on 2026-12-02 at 23:40 UTC.
+  - The desktop release pull request of 0.5.0 merged on 2026-12-03 at 04:14
+    UTC. Its release notes list #667 and #646 too. The feed
+    `mokly-ai/mokly-desktop` got its release `v0.5.0` on 2026-12-03 at 04:38
+    UTC. On 2026-12-03 it was the latest release of the feed.
+  - So the npm release with the new layout shipped about five hours before
+    the desktop release with the merged viewer. This is the order that the
+    task had to prevent. That release pair is past, and the task below holds
+    the same order for the releases of the index 11 merge.
 - **Task:** Merge the desktop release pull request before the npm release
   pull request, not together with it. When both merge at the same time, the
   npm release can finish first, because the desktop release builds both
@@ -109,12 +124,11 @@
     the latest release. That item records that the install and update path
     has no proof yet. Neither item waits for the other.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md):
-    a weak link. It uses the same two release pull requests for the same
-    class of cause: a viewer change reaches desktop installs only through a
-    desktop release. Its release steps are done, because commit `b267fde0e`
-    is in `v0.24.0` and in `desktop-v0.4.1`, so its order does not conflict
-    with this task. Its open check of an installed shell can run with this
-    task. Neither item waits for the other.
+    a weak link with the same class of cause: a viewer change reaches
+    desktop installs only through a desktop release. Its proof needs the
+    cloud's version 6 probe and a desktop release with a version 6 adapter,
+    and it merges no npm release pull request. Neither item waits for the
+    other.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
     a weak link with the same cause, the new layout. The pull-request package
     of the desktop app targets main-preview, under

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, an entry of its outside-the-scope list.
-- **Location:** `Cargo.toml`, whose only profile tables are the `[profile.dev.package.*]` tables at lines 88 to 101 with their comment at lines 82 to 87. They set `opt-level` for five hash crates and no `debug` key, so local debug and test builds use the default full debug info. `.github/workflows/ci.yml:20-22`, where CI sets `CARGO_INCREMENTAL: 0`, `CARGO_PROFILE_DEV_DEBUG: 0`, and `CARGO_PROFILE_TEST_DEBUG: 0`. `crates/mokly-graph/tests/`, whose 28 top-level `.rs` files each build their own test binary. `crates/mokly-render/tests/integration_tests.rs`, which builds the integration tests of `mokly-render` as one binary.
+- **Location:** `Cargo.toml`, whose only profile tables are the `[profile.dev.package.*]` tables at lines 97 to 110 with their comment at lines 91 to 96. They set `opt-level` for five hash crates and no `debug` key, so local debug and test builds use the default full debug info. `.github/workflows/ci.yml:20-22`, where CI sets `CARGO_INCREMENTAL: 0`, `CARGO_PROFILE_DEV_DEBUG: 0`, and `CARGO_PROFILE_TEST_DEBUG: 0`. `crates/mokly-graph/tests/`, whose 29 top-level `.rs` files each build their own test binary. `crates/mokly-render/tests/integration_tests.rs`, which builds the integration tests of `mokly-render` as one binary.
 - **Reason:** The problem is in the local build setup of the workspace, not in the configuration parts change that found it.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Test binary:** the executable that Cargo links for one test target. Each top-level `.rs` file under `tests/` is its own target and its own binary, with its own copy of every dependency it links.
 - **Background:**
   - CI turns debug info off for every Rust build with the environment variables in **Location**. A local `cargo nextest run`, `cargo test`, or `cargo xtask check` sets none of them, so it builds with full debug info.
-  - `mokly-graph` has 28 integration test files, so a full test build of the crate links 28 integration binaries and its unit test binary.
+  - `mokly-graph` has 29 integration test files, so a full test build of the crate links 29 integration binaries and its unit test binary.
   - `mokly-render` already builds its integration tests as one binary, `integration_tests`, from modules under `crates/mokly-render/tests/integration/`. `.config/nextest.toml` names that binary in a test-group filter.
   - During the review on 2026-12-08, the test binaries of `mokly-graph` reached about 320 MB each, and one full test build filled the volume that holds `target/`. The review did not measure the size again after it freed space. A later build of the same day without debug info gave test binaries of about 60 MB each, such as `collection_tests`.
 - **Problem:** With full debug info, each test binary of a crate with many test targets holds hundreds of megabytes, and one full local test build can use the free space of a developer machine or an agent sandbox.
@@ -30,5 +30,6 @@
   - `scripts/verification/rust-test-weights.mjs:139-141` sets `CARGO_INCREMENTAL`, `CARGO_PROFILE_DEV_DEBUG`, and `CARGO_PROFILE_TEST_DEBUG` to `0` for its local timing build, and `scripts/large/acceptance_build.ts:66-67` sets `CARGO_PROFILE_DEV_DEBUG` and `CARGO_INCREMENTAL` to `0` for its build. Both are the form of B for one script.
 - **Related:**
   - [native-ci-timeout-headroom.md](./native-ci-timeout-headroom.md): a weak link. The fewer test binaries of C also cut the link time of the native CI jobs, whose 60-minute guard that item decides. Neither item waits for the other.
+  - [large-benchmark-release-build-limit.md](./large-benchmark-release-build-limit.md): a weak link. The release build of the large benchmark, whose settings this item names, took 541 s and 1.4 GB of disk under `target/release-native`. Neither item waits for the other.
 - **Recommendation:** A. One profile line shrinks every local build and keeps the file and line of each panic.
 - **Action:** fix after merge, apply A, because it changes only the local build profile and the configuration parts change does not need it.

@@ -7,6 +7,7 @@ use crate::data::Props;
 use crate::detail_context::invalid;
 use crate::detail_validation::usage_props;
 use crate::material;
+use crate::paths::is_repository_path;
 use crate::public_detail::EntryDetail;
 use crate::public_records::{CatalogueComponent, CatalogueComponentFields};
 use crate::public_validation::hash;
@@ -60,7 +61,7 @@ pub fn validate_with(
         }
         instance_schema(component, &instance.component_id, &props, schemas)?;
         if instance.source.as_ref().is_some_and(|source| {
-            !safe_path(&source.path)
+            !is_repository_path(&source.path)
                 || source.line == 0
                 || source.column == 0
                 || source.line > 9_007_199_254_740_991
@@ -150,13 +151,6 @@ fn is_kebab_id(id: &str) -> bool {
                 .bytes()
                 .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
     })
-}
-
-fn safe_path(path: &str) -> bool {
-    !path.is_empty()
-        && !path.starts_with('/')
-        && !path.contains(['\\', ':', '\0'])
-        && !path.split('/').any(|part| matches!(part, "" | "." | ".."))
 }
 
 #[cfg(test)]

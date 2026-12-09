@@ -4,7 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-22, from round 4 of the review of the branch
   `calummoore/mokly-earlier-postcss-start-bdhv`, whose finding check listed
-  it outside the scope.
+  it outside the scope. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related**
+  link names the item of one-way links.
 - **Location:** `plans/follow-ups/serve-head-generation-preload.md`,
   `plans/follow-ups/serve-postcompile-import-proof-cost.md`, and
   `plans/follow-ups/serve-watch-candidate-plan-cost.md`: the **Related** line
@@ -50,6 +52,9 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md)
     proposes a `plans` skill rule that would also ask for these links when a
     change adds facts to an item.
+  - `plans/follow-ups/related-links-lack-return-entries.md`, the same files:
+    its fix adds return entries to the **Related** fields of two of the four
+    records here.
   - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): a fourth
     record of the same kind. On 2026-12-09 the branch
     `calummoore/build-esbuild-memory-after-config-parts-nfgj` added its link

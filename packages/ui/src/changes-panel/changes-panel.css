@@ -40,7 +40,7 @@
    lists, and a file's card keeps its own type and spacing. The section's
    own padding and hairline frame the evidence, so the evidence draws
    neither: this rule weighs four classes, which beats the right panel's rule
-   that pads the evidence of Inspect and rules it off. */
+   that pads the evidence in the other tab bodies and rules it off. */
 .mbk-changes
   > .mbk-changes-section.mbk-changes-details
   > .mbk-comparison-evidence {

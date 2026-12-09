@@ -71,7 +71,6 @@
   "packages/ui/tests/icons.test.tsx": 227,
   "packages/ui/tests/inspect-panel.test.tsx": 190,
   "packages/ui/tests/inspect-selection.test.tsx": 247,
-  "packages/ui/tests/instance-tree.test.tsx": 221,
   "packages/ui/tests/metadata-row.test.tsx": 205,
   "packages/ui/tests/palette-generate.test.ts": 14,
   "packages/ui/tests/palette-styles.test.ts": 63,

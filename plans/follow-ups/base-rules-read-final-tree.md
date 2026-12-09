@@ -10,7 +10,7 @@
   `crates/mokly-html/src/links.rs:43` and `:61-66` (`rewrite`),
   `crates/mokly-graph/src/asset_base.rs:22-40` (`first_base_href`), `validate`
   in `crates/mokly-graph/src/rendering.rs`, and
-  `docs/protocol/mokly-navigation.md:71-76`.
+  `docs/protocol/mokly-navigation.md:74-79`, section "Logical Catalogue Links".
 - **Reason:** The recommended fix relaxes a rejection that `origin/main` has
   had since commit `d935e6a66`, which needs the user's approval.
 
@@ -77,7 +77,7 @@
     `<base href>`, because the base URL would change the browser's effective
     portable destination without changing the attribute bytes that Browse
     authenticates". A base that HTML ignores changes no destination.
-  - These pages repeat the rule: `docs/protocol/mokly-navigation.md:140-142`,
+  - These pages repeat the rule: `docs/protocol/mokly-navigation-presentation.md:40-42` (section "Browse Presentation"),
     `docs/protocol/mokly-authoring.md:204-207`
     ([Links](../../docs/protocol/mokly-authoring.md#links): "A document with an
     activatable logical `href` ..."),

@@ -1,11 +1,11 @@
 /**
  * The Change outcomes artboards that this family adds beside the added entry:
  * the moved outcome, and a removed entry's previous version. The removed
- * screen keeps its states as saved variants: its Inspect tab, a long screen,
+ * screen keeps its states as saved variants: its Browse tab, a long screen,
  * the previous version loading and unavailable, and a viewport without a
  * previous view. The removed document keeps a long page, the loading and
  * unavailable states, and a light-only document. The removed screen variant
- * keeps its Inspect tab. Each of the three also keeps its Inspect tab while
+ * keeps its Browse tab. Each of the three also keeps its Browse tab while
  * the removed entry's detail loads and after its load failed.
  * `../../parts/destinations.ts` spreads them into `CANVAS_PAGES`, so Canvas
  * links reach them.

@@ -62,7 +62,7 @@ const messages: MessageBody[] = [
 ];
 const wire = (body: object) => ({
   channel: "mokly-frame-probe",
-  version: 5,
+  version: 6,
   nonce,
   ...body,
 });

@@ -3,8 +3,8 @@
  * is open, one at a time, and whether it is expanded. The dock opens a sheet
  * and hides while one is open; a sheet's close control then returns focus to
  * the dock's control that opens it. `@mokly/ui/floating-panel` draws each
- * sheet and `@mokly/ui/canvas-dock` the dock, which names the right panel's
- * selected tab.
+ * sheet and `@mokly/ui/canvas-dock` the dock, which names the tab that the
+ * right panel shows.
  */
 
 import { useMemo } from "react";
@@ -60,7 +60,7 @@ export function usePanelSheet(): FloatingPanelSheet {
 }
 
 /**
- * The dock: Catalogue, the right panel's current tab while an entry is
+ * The dock: Catalogue, the tab that the right panel shows while an entry is
  * selected, and Fit while the canvas holds a section, also during a compare.
  * It hides while a sheet is open.
  */
@@ -71,7 +71,9 @@ function ShellDock() {
   const canvas = useShownCanvas()?.handle;
   const hidden = store.state.sheet !== undefined;
   const tab =
-    store.state.route.view.kind === "target" ? store.state.panelTab : undefined;
+    store.state.route.view.kind === "target"
+      ? store.state.panelShown
+      : undefined;
   return useMemo(
     () =>
       hidden ? null : (

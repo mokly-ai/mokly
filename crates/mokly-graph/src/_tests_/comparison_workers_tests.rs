@@ -60,6 +60,7 @@ fn comparison_inputs_overlap_on_the_existing_pool_and_keep_route_order() {
                 recorded.lock().unwrap().push(format!("end:{route}"));
                 Ok(ComparisonDocument {
                     artifact: Arc::new(Artifact {
+                        elements: None,
                         bytes: route.as_bytes().to_vec(),
                         content_type: "text/html".into(),
                         document: None,

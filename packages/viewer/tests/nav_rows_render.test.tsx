@@ -18,7 +18,7 @@ function element(html: string, pattern: RegExp): string {
   return match[0];
 }
 
-/** The Path row of Inspect's head, up to the end of its path. */
+/** The Path row of the entry's head, up to the end of its path. */
 const PATH_ROW =
   /<div class="mbk-meta-row mbk-reset" data-inspect-path=""[\s\S]*?<\/code>/;
 

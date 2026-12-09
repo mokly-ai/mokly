@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. A value that `onPickEnd` throws during a highlight or a marker measurement can still become a viewer error, until the [pick end callback item](../../plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md) delivers the pick events after the viewer's work. A marker that waits for a boundary read still shows at the place of its old target, until [the pending marker item](../../plans/follow-ups/pending-marker-keeps-old-target-placement.md) places it. `highlightInstances` still rejects an absent instance key with a plain error that has no `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives it the code.
 
 ## Purpose And Boundary
 
@@ -9,19 +9,22 @@ can highlight several exact instances at once. This lets a host render comment
 markers without adding a comment, tenant, auth or storage model to the viewer.
 The host owns marker content, accessibility, interaction and persistence.
 
-Markers address only component instances represented by an
-[`InstanceRef`](./mokly-instances.md). Point and region annotations are outside
-this contract. The viewer exposes no raw geometry, selectors or portal target.
-The standalone shell of Serve and the static build renders no marker layer.
+Markers address component instances represented by an
+[`InstanceRef`](./mokly-instances.md), and elements represented by an
+[`ElementRef`](./mokly-element-references.md#element-reference). The
+[element selection contract](./mokly-viewer-element-selection.md#host-features)
+gives the rules of an element marker, and this page gives the rules of an
+instance marker and the rules that both share. Point and region annotations
+are outside this contract. The viewer exposes no raw geometry, selectors or
+portal target. The standalone shell of Serve and the static build renders no
+marker layer.
 
 ## Public Contract
 
 ```ts
-interface ViewerMarker {
-  id: string;
-  instance: InstanceRef;
-  content: ReactNode;
-}
+type ViewerMarker =
+  | { id: string; instance: InstanceRef; content: ReactNode }
+  | { id: string; element: ElementRef; content: ReactNode };
 type MarkerStatus = "visible" | "hidden" | "unavailable";
 interface MarkerState {
   id: string;
@@ -130,7 +133,10 @@ single-reference sugar over this operation; `highlightInstance(null)` also
 clears. The package masks, outlines, catalogue labels and accessible instance
 lists of a single highlight are reused, and label text remains `Component · id`.
 
-Picking temporarily owns the same presentation. Frame replacement, picking,
+Picking temporarily owns the same presentation. A highlight that takes the
+presentation from an active pick, a clear included, ends the pick once with
+`reason: "cancelled"` during its call. A highlight that rejects before it
+changes the presentation keeps the pick. Frame replacement, picking,
 evidence changes and superseded async work follow the main
 [viewer lifecycle](./mokly-viewer-selection.md#selection-events-and-imperative-use). If
 ready evidence or any referenced key disappears, every mask and label in the

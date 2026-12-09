@@ -7,21 +7,22 @@ use super::support::{Fixture, FixtureFactory, TemporaryFixtures, failure, succes
 fn prepare(fixture: &dyn Fixture) {
     fixture.tools();
     fixture.copy("tests/markdown_links.test.ts");
+    fixture.copy("tests/helpers/markdown_fields.ts");
     fixture.copy("tests/helpers/site_routes.ts");
     fixture.write("package.json", r#"{"type":"module"}"#);
     fixture.write("tests/helpers/fixture.ts", "import { fileURLToPath } from 'node:url';\nexport const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));\n");
     fixture.write("docs/protocol/target.md", "# Target\n");
     fixture.write("apps/site/src/pages/index.astro", "");
     fixture.write("apps/site/src/content/docs/start/fixture.md", "[site](/)\n");
-    for number in 0..101 {
-        fixture.write(
-            &format!("docs/coverage-{number}.md"),
-            "[target](protocol/target.md)\n",
-        );
-    }
+    fixture.write("docs/coverage.md", "[target](protocol/target.md)\n");
     fixture.write(
         "plans/coverage.md",
         "[target](../docs/protocol/target.md)\n",
+    );
+    fixture.write("plans/follow-ups/target.md", "# Target\n");
+    fixture.write(
+        "plans/follow-ups/coverage.md",
+        "- **Related:** `plans/follow-ups/target.md`\n",
     );
 }
 
@@ -44,6 +45,15 @@ fn markdown_accepts_local_files_and_rejects_missing_destinations() {
     success(check(fixture.as_ref()));
     fixture.write("README.md", "[gone](missing.md)\n");
     failure(check(fixture.as_ref()), "missing.md: missing file");
+    fixture.write("README.md", "# Fixture\n");
+    fixture.write(
+        "plans/follow-ups/broken.md",
+        "- **Related:** `plans/follow-ups/missing.md`\n",
+    );
+    failure(
+        check(fixture.as_ref()),
+        "plans/follow-ups/missing.md: missing follow-up item",
+    );
 }
 
 #[test]

@@ -5,7 +5,11 @@ import {
 } from "./design_accessibility.js";
 import { links, tagStates } from "./design_expectations.js";
 import { attribute, textContent, type HtmlElement } from "./html.js";
-import type { ServedCatalogue, ServedView } from "./served_design.js";
+import {
+  servedViews,
+  type ServedCatalogue,
+  type ServedView,
+} from "./served_design.js";
 
 const VIEWPORTS = ["mobile", "desktop"] as const;
 const SCHEMES = ["light", "dark"] as const;
@@ -89,9 +93,7 @@ const byClass = (view: ServedView, name: string): HtmlElement[] =>
 export function tagViolations(catalogue: ServedCatalogue): string[] {
   const violations: string[] = [];
   for (const state of tagStates)
-    for (const view of catalogue.views.filter(
-      (view) => view.path === state.path,
-    )) {
+    for (const view of servedViews(catalogue, state.path)) {
       const facts = (label: string, actual: unknown, expected: unknown) => {
         if (JSON.stringify(actual) !== JSON.stringify(expected))
           violations.push(`${view.route}: ${label} ${JSON.stringify(actual)}`);

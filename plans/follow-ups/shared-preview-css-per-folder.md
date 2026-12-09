@@ -165,6 +165,7 @@
     later folder. These roots come from the Vite adapter, whose attempts never
     run the class-map batch that that item changes. Neither item waits for the
     other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-imported-styles-graph-routes.md:51` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** C. It keeps every current route, reuses the route form
   of the renderer for later graphs, and lets each story link the preview
   sheet that its own folder built. B costs less, but it covers previews only.

@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Removed detail:** the entry detail of a removed entry, at `entries/{path}.json` in the comparison generation that the index's `comparisonUrl` names. It carries the `snapshotId` of its record. With entry detail version 5 it is a historical file: a family of one, whose head holds its `snapshotId` and no `revision`.
-  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:59-73`.
+  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:62-82`.
 - **Background:**
   - On 2026-11-01 the user chose that a removed screen's preview takes its views from the removed detail that the route loads and fences. The preview no longer reads that detail itself.
   - `docs/protocol/mokly-removed-previews.md` states the rule. An embedded viewer takes that detail from its host's `detail` source, which the viewer calls with the entry path and the removed record's `snapshotId`.
@@ -27,5 +27,5 @@
 - **Related:**
   - [viewer-data-hides-detail-paths.md](./viewer-data-hides-detail-paths.md): the same code. Its option B moves `detailUrl` to the path functions of `@mokly/viewer/data`.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md): the same previews. A private catalogue loses the previous versions of removed entries, so this check needs a public catalogue.
-  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade. It checks the uploads that this host then reads.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade and the same removed details. That task reads each removed detail of an upload with `readers::detail_lenient` before Complete, and this task checks that the host's `detail` source serves those details. Neither item waits for the other.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.

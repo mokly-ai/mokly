@@ -12,7 +12,7 @@
   - `docs/protocol/mokly-upload.md:86-91`: the cleanup and retention
     paragraph of the section CLI.
   - `docs/protocol/mokly-upload-validation.md:37-38`.
-  - `docs/protocol/mokly-terminal-errors.md:28-30` and `:96-98`.
+  - `docs/protocol/mokly-terminal-errors.md:32-34` and `:104-106`.
   - `docs/guides/ci/the-upload.md:159-161`: the same promise in a guide.
   - `crates/mokly-cli/src/publication/command.rs:85-143`: `Command::run`,
     the order of the checks, the allocation, the build, and the upload.
@@ -66,11 +66,11 @@
       complete built directory in place; it is not rolled back."
     - `docs/protocol/mokly-upload-validation.md:37-38`: "Failed publication
       leaves the complete built directory in place."
-    - `docs/protocol/mokly-terminal-errors.md:28-30`:
+    - `docs/protocol/mokly-terminal-errors.md:32-34`:
       "`Mokly publish build: <directory>` appears once per `publish` process,
       before its build starts, and names the output inside the private
       directory that `publish` keeps after a failed upload."
-    - `docs/protocol/mokly-terminal-errors.md:96-98`: "a failed `publish`
+    - `docs/protocol/mokly-terminal-errors.md:104-106`: "a failed `publish`
       leaves its local build available and is not rolled back."
     - `docs/guides/ci/the-upload.md:159-161`, after a table of upload
       failures: "A failed publish leaves the complete local build where it

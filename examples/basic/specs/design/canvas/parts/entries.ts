@@ -19,6 +19,13 @@ export interface CanvasEntry {
   /** The status pill; absent for an unmodified or a moved entry. */
   status?: ChangeStatus | undefined;
   /**
+   * Whether the right panel has the Inspect tab: a screen or a component
+   * whose Inspect holds a selection, its props, or its usage. A page, a
+   * Markdown document, a use case, and a removed screen's previous version
+   * show Browse alone, with Changes where they have it.
+   */
+  inspectable: boolean;
+  /**
    * Whether the right panel has the Changes tab: the branch changed, added,
    * removed, or moved the entry, or the entry is unmodified and outside
    * Changes, yet its comparison is eligible, because a changed component
@@ -35,6 +42,7 @@ export const CANVAS_ENTRIES = {
     path: ENTRY_PATHS.welcome,
     kind: "screen",
     status: "changed",
+    inspectable: true,
     changed: true,
   },
   details: {
@@ -43,6 +51,7 @@ export const CANVAS_ENTRIES = {
     path: ENTRY_PATHS.details,
     kind: "screen",
     status: "added",
+    inspectable: true,
     changed: true,
   },
   profile: {
@@ -50,6 +59,7 @@ export const CANVAS_ENTRIES = {
     slug: "profile",
     path: ENTRY_PATHS.profile,
     kind: "screen",
+    inspectable: true,
     changed: false,
   },
   action: {
@@ -57,6 +67,7 @@ export const CANVAS_ENTRIES = {
     slug: "action",
     path: COMPONENT_IDENTITIES.action.path,
     kind: "component",
+    inspectable: true,
     changed: false,
   },
   toolbar: {
@@ -64,6 +75,7 @@ export const CANVAS_ENTRIES = {
     slug: "toolbar",
     path: COMPONENT_IDENTITIES.toolbar.path,
     kind: "component",
+    inspectable: true,
     changed: false,
   },
   paymentTerms: {
@@ -71,7 +83,16 @@ export const CANVAS_ENTRIES = {
     slug: "payment-terms",
     path: ENTRY_PATHS.paymentTerms,
     kind: "document",
+    inspectable: false,
     changed: true,
+  },
+  gettingStarted: {
+    title: "Getting started",
+    slug: "getting-started",
+    path: ENTRY_PATHS.gettingStarted,
+    kind: "document",
+    inspectable: false,
+    changed: false,
   },
   tour: {
     title: "Example tour",
@@ -79,6 +100,7 @@ export const CANVAS_ENTRIES = {
     path: ENTRY_PATHS.tour,
     kind: "use-case",
     status: "changed",
+    inspectable: false,
     changed: true,
   },
 } as const satisfies Record<string, CanvasEntry>;

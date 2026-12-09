@@ -29,6 +29,7 @@
 - **Impact if no action:** The six records exist only on the branch of a closed pull request, which can go away. If their problems still exist, nobody tracks them: analytics on preview pages against the privacy policy, a preview seed that slows down and later fails as the catalogue grows, a seed token that a stopped Job keeps, and site previews that closed pull requests never lose.
 - **Needs:** The user's answer for each record, and read access to `main`, the preview hosts and the site previews. Only a fix of the Cloudflare record needs the Cloudflare account.
 - **Done when:** Each record is its own item with a fresh check, part of an existing item, or dropped with a reason that the user accepted. This item is then deleted.
+- **Related:** [`plans/follow-ups/preview-pull-request-target-startup-failure.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/preview-pull-request-target-startup-failure.md), which #705 resolved on 2026-12-04: the same cause. Option E of the record `site-cleanup-page-size-refused.md` below moves the close job of `.github/workflows/site.yml` to `pull_request_target`. GitHub blocks that event in this public repository unless an Actions event policy allows it. The one policy allows it only for `.github/workflows/preview.yml`, as `docs/ops/preview.md`, section "Shared Platform Prerequisites", records. So E also needs an admin to allow the event for `.github/workflows/site.yml`.
 
 ## Captured records
 

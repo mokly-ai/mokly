@@ -10,6 +10,7 @@ dependency and opens no filesystem paths itself.
 
 - Project repository, root, and source identities.
 - List direct directory children without following symbolic links.
+- List the regular files whose Git names the host cannot hold as native paths.
 - Read authored bytes through an object-safe boundary.
 - Preserve typed IO failures and portable diagnostic codes.
 
@@ -52,6 +53,19 @@ The working-tree adapter is `mokly_catalogue::working_tree::WorkingTree`.
 Consumers inject it as `Arc<dyn SourceTree>`. The Git adapter is
 `mokly_compare::git_tree::GitTree`. It uses one commit index and bounded blob
 batches for these operations. It never follows link blobs.
+
+`children` leaves out each child whose name the host cannot hold as one native
+path component. `non_native_paths` lists the regular files below a directory
+that `children` leaves out for that reason, so that discovery can still check
+them. Each listed path is relative to the directory, in its Git spelling, with
+`/` between its parts. Listing errors follow `children`. The method has no
+default body, so the compiler names each adapter and wrapper that lacks it.
+
+`is_native_name` decides whether the host parses one name as one unchanged
+normal path component. On Windows, a name with a `\` or a drive prefix such as
+`c:` fails. On Linux and macOS, each Git name passes. So only the Git adapter
+on Windows lists paths. The working-tree adapter lists none, because the host
+can hold each of its names.
 
 `prefetch` accepts an exact confined read set for batched adapters. Its default
 is a no-op. `hint_projections` names exact paths that later projections ask
@@ -99,8 +113,9 @@ counts without using the disk.
 ### Key Code
 
 - [`src/tree.rs`](./src/tree.rs) defines `SourceTree`, the object-safe
-  boundary that projects, lists, reads, hashes, and streams source paths, and
-  its `Node`, `Child`, and `FileKind` records.
+  boundary that projects, lists, reads, hashes, and streams source paths, its
+  `Node`, `Child`, and `FileKind` records, and `is_native_name`, which decides
+  whether the host can hold one name as a native path component.
 - [`src/error.rs`](./src/error.rs) defines `SourceError`, which keeps the
   operation, the path, and the IO cause, and gives a portable code through
   `SourceError::code`.

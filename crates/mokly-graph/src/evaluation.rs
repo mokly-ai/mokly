@@ -47,6 +47,7 @@ impl GeneratedResources for Session {
                 plan.document_key.clone(),
                 Arc::new(Artifact {
                     bytes: bytes.clone(),
+                    elements: None,
                     document: None,
                     fragment: None,
                     content_type: plan.content_type.clone(),
