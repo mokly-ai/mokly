@@ -202,6 +202,8 @@ subpaths and exports:
 - The subpath `@mokly/ui/instance-tree`, with `InstanceTree`, `InstanceNode`,
   `InstanceViewport`, and `InstanceTreeUsage`. Inspect lists a frame's
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
+- `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
+  rationale.
 
 Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
 each `switch` or `Record` that covers every tab.
