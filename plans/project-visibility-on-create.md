@@ -159,6 +159,11 @@ The design of decision 4 B and the Checkout record, made by the agent on
   the project's viewer or the workspace's default page, as on `main`. Cal
   decides in `plans/follow-ups/widened-billing-route-loses-its-page.md`
   whether it opens over the opening record's page instead.
+- Cal's answer B of 2026-12-09 replaces the call above: a compact Billing
+  route that came from a page and widens before Checkout opens the dialog
+  over the opening record's page, with the dialog's recorded keys, as a
+  Checkout landing does. Milestone 9 builds it and deletes that follow-up
+  item.
 - The Milestone 8 implementor's calls of 2026-12-08:
   - The opening record also keeps the history entry that the dialog is drawn
     on: the id that the router keeps in the entry. A replace, a reload and a
@@ -184,6 +189,30 @@ The design of decision 4 B and the Checkout record, made by the agent on
     the entry that the page's control pushed when this document pushed it,
     and otherwise replaces the route with the page. A landing's way back
     replaces the landing and ends its return.
+- The Milestone 9 implementor's calls of 2026-12-09:
+  - The wide hand-over takes the page of a visit that came from a page, from
+    the opening record, also when the page has no known title. The title
+    only names the compact bar's way back, and the hand-over needs only the
+    address. So a page that a typed address opened with the dialog's query
+    also gets the dialog back over it when the route widens.
+  - A Checkout landing never takes the opening record's page. A landing
+    whose Checkout record holds no page still hands over to the project's
+    viewer or the workspace's destination, because a Checkout from the
+    compact settings index returns to no older page.
+  - The browser test of the widened route opens Billing from the CLI form of
+    a new workspace with no project and no installation. The CLI form is
+    never a workspace's destination, so the old hand-over lands on the
+    install step, and the test needs no project first and no GitHub
+    installation. The test of the way back to the CLI form shares that walk.
+  - The index test leaves Stripe without a landing by opening the settings
+    index in the same tab, as review finding 25 A says.
+  - `settings-dialog.md` states the widened route in the URL grammar
+    paragraph, with a decision line whose reason comes from the impact that
+    the follow-up item gave. `product-navigation.md` gets a row in its
+    resolution table, because `settings-dialog.md` names that table as the
+    complete table of terminal destinations. `web-product-shell.md` stays as
+    it is, because it says only that a wide route redirects onto the page the
+    reader would be on.
 
 - [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md).
 - [Billing](../docs/protocol/cloud/billing.md).
@@ -632,14 +661,15 @@ Depends on: 8
 
 Cal's answers of 2026-12-09. The third review fix round holds the test.
 
-- [ ] State in `docs/protocol/cloud/settings-dialog.md` that a widened
+- [x] State in `docs/protocol/cloud/settings-dialog.md` that a widened
       compact Billing route opens the dialog over the opening record's page,
       and that a visit with no known page title keeps **Settings**.
-- [ ] Open the wide dialog over the opening record's page when a compact
+- [x] Open the wide dialog over the opening record's page when a compact
       Billing route that came from a page widens, with a browser test.
-- [ ] Make the test of a Checkout from the compact settings index start an
+- [x] Make the test of a Checkout from the compact settings index start an
       older Checkout from the setup form first, and see it fail once with the
       record write broken.
-- [ ] Delete `plans/follow-ups/widened-billing-route-loses-its-page.md`, and
+- [x] Delete `plans/follow-ups/widened-billing-route-loses-its-page.md`, and
       update each item that links it.
 - [ ] Review the fix once with the `implementation-review` skill.
+- The evidence is in `.context/project-visibility-on-create/m9/`.

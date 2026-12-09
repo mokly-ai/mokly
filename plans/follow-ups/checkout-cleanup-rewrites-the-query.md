@@ -11,7 +11,7 @@
   - **Return records:** the tab's records of the page beneath the Billing pane: the opening record in `packages/app/src/settings/billing-return.ts`, made each time the pane opens over a page, and the Checkout record in `packages/app/src/settings/checkout-record.ts`, made as the pane sends the reader to Checkout. Each keeps the page's query as written, without the dialog's keys and `checkout`.
   - **Checkout landing:** the address that Stripe's hosted payment page opens after the reader pays or cancels. It carries the landing parameter, `checkout=success` or `checkout=cancelled`.
 - **Background:**
-  - On a wide screen, a Checkout landing opens the Billing pane over the page of its Checkout record, with the record's query, in `packages/app/src/settings/layer-address.ts:76-77`.
+  - On a wide screen, a Checkout landing opens the Billing pane over the page of its Checkout record, with the record's query, in `packages/app/src/settings/layer-address.ts:81-83`.
   - `clearLanding` removes `checkout` from the address with `writeAddress(withoutCheckout(...), true)`. It runs at once for a cancelled landing, at `billing-pane.tsx:106-108`, and for a successful landing when its confirmation ends.
   - `withoutCheckout` parses the whole query with `URLSearchParams`, deletes `checkout`, and serializes the rest again.
   - `removeQueryKeys` removes the named pairs and keeps every other pair as written. The comment at the top of `query.ts` says that every edit keeps the pairs it does not touch byte for byte.

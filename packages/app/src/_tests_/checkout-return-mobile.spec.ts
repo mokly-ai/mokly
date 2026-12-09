@@ -140,9 +140,11 @@ test("Billing from the settings index goes back to Settings, and its Checkout re
   const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
   await chooseRepository(page);
   await visibilityOption(page, "Private").click();
-  // Billing from the step records the step, and goes back to it.
+  // Billing from the step records the step, and goes back to it. Its Checkout
+  // keeps the step, and the reader leaves Stripe without a landing.
   await page.getByRole("button", { name: "Open billing" }).click();
   await expect(backToStep(page)).toHaveAttribute("href", step);
+  await leaveForCheckout(page);
 
   // The settings index opens Billing as a visit of its own.
   await open(page, "/settings");
@@ -156,7 +158,8 @@ test("Billing from the settings index goes back to Settings, and its Checkout re
   await expect(settings).toHaveAttribute("href", "/settings");
   await expect(backToStep(page)).toHaveCount(0);
 
-  // Its Checkout keeps no page, so leaving Checkout lands on the pane.
+  // Its Checkout keeps no page in place of the step, so leaving Checkout
+  // lands on the pane.
   await leaveForCheckout(page);
   await page.goto(`${billing}?checkout=cancelled`);
   await expect(page.getByTestId("upgrade-to-team")).toBeVisible();

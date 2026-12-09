@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The Billing pane still removes `checkout=success` from the address after a failed confirmation read or when the bounded wait ends, so a later opening of the pane can offer **Upgrade to Team** again, and closing the dialog still keeps the value. [The delayed Checkout item](../../../plans/follow-ups/delayed-checkout-offers-upgrade-again.md) keeps it until a read reports Team, and makes Close remove it.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -169,9 +171,14 @@ targets the workspace's destination in the Navigation table with the same
 `?settings=` value, so the dialog still opens over the page the user is on. A
 Checkout landing whose Checkout record holds a page redirects to that page
 instead, as [Return to the page](./billing-subscriptions.md#return-to-the-page)
-defines. Share and help links use the route form so they work on every
-surface; the complete table of terminal destinations is in
-[Navigation](./product-navigation.md#resolution-and-fallbacks).
+defines. A Billing route that replaced a page on a compact surface redirects
+to that page too once the surface is wide, with the dialog's keys from its
+[opening record](#history-and-entry-points). Share and help links use the
+route form so they work on every surface; the complete table of terminal
+destinations is in [Navigation](./product-navigation.md#resolution-and-fallbacks).
+
+Decision: a widened Billing route opens the dialog over the page that it
+replaced, not over the usual redirect target, so the reader keeps that page.
 
 ## History And Entry Points
 
@@ -184,10 +191,9 @@ and project switcher's settings actions, and the token-created flow, which
 lands on its pane with the relevant row selected. The viewer bar carries no
 Settings action of its own, as [Viewer chrome](./viewer-chrome.md#slot-inventory)
 defines. Invitation acceptance opens the accepted workspace's viewer or
-project setup.
-External returns (GitHub installation, Stripe Checkout
-and the Customer Portal) arrive on the route form and redirect into the dialog
-on desktop. The Checkout return carries `checkout=success` or
+project setup. External returns (GitHub installation, Stripe Checkout and the
+Customer Portal) arrive on the route form and redirect into the dialog on
+desktop. The Checkout return carries `checkout=success` or
 `checkout=cancelled`. A successful return shows the confirming state for up to
 thirty seconds, including one read at the end of that window, and the pane's
 ordinary load never races it. A Team read shows the Team facts, and every pane
@@ -198,8 +204,9 @@ state while the plan remains Free. The success path never offers Upgrade to
 Team again. A failed confirmation read shows **Billing couldn’t load** with its
 reference and one **Try again**; a failed Check again read stays beside that
 control with the same failure fragment. Only a successful Free read enters the
-delayed state. Either return value is removed from the address without adding
-a history entry.
+delayed state. The pane removes `checkout=cancelled` from the address at once,
+and `checkout=success` only when a read reports Team. Closing the dialog also
+removes it. No removal adds a history entry.
 
 Each time the `billing` pane opens over a product page, the tab records that
 page for the pane's workspace. This opening record holds the page's path, and
@@ -218,7 +225,9 @@ as **Choose a repository** or **Publish with the CLI**, or the project's name
 for a viewer page. A Checkout landing whose Checkout record holds a page goes
 back to that page the same way while its confirmation waits. Every other
 visit, such as one from the settings index or the route's typed address,
-keeps the way back to the settings index, **Settings**.
+keeps the way back to the settings index, **Settings**. A visit from a page
+with no known title, such as one that a typed address opened with the
+dialog's query, keeps **Settings** too, because the bar names where it leads.
 
 Decision: the bar goes back to the page, so one press returns the reader
 there. The browser's own Back alone was rejected, because the bar then offers

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-27, from a finding check of the review of the branch `calummoore/adding-new-workspace-not-possible-8n58`.
-- **Location:** `packages/app/src/settings/panes/sections-pane.tsx:49-65`, the compact hand-over of the dialog host in `useDialogOpening` at `packages/app/src/settings/dialog-opening.ts:81-88`, the panes of the dialog's rail at `packages/app/src/settings/dialog-host.tsx:219-228`, `packages/app/src/settings/scope.ts:104`, `docs/mockups/src/screens/product/settings/sections-pane.tsx:86-100`, `docs/protocol/cloud/settings-dialog.md:133-136`, `docs/protocol/cloud/platform-model.md:63-64`.
+- **Location:** `packages/app/src/settings/panes/sections-pane.tsx:49-65`, the compact hand-over of the dialog host in `useDialogOpening` at `packages/app/src/settings/dialog-opening.ts:81-88`, the panes of the dialog's rail at `packages/app/src/settings/dialog-host.tsx:219-228`, `packages/app/src/settings/scope.ts:104`, `docs/mockups/src/screens/product/settings/sections-pane.tsx:86-100`, `docs/protocol/cloud/settings-dialog.md:135-138`, `docs/protocol/cloud/platform-model.md:63-64`.
 - **Reason:** The problem is on `origin/main` before that branch, so it needs its own branch.
 - **Category:** Product bug.
 

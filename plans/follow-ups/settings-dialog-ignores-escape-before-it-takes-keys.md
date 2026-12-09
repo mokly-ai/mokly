@@ -7,7 +7,7 @@
   flaky browser spec `Close returns to the page beneath from any address`
   with a test-side wait, and from review finding 1 of that branch.
 - **Location:** `packages/app/src/settings/surface.tsx:147` to line 162,
-  `docs/protocol/cloud/settings-dialog.md:62`, and `WebModalFrame` in the
+  `docs/protocol/cloud/settings-dialog.md:64`, and `WebModalFrame` in the
   `@firna/ui` package, whose source is `src/modal/WebModalFrame.web.tsx` in
   the `Firna-AI/ui` repository.
 - **Reason:** Each option either narrows a protocol requirement or adds a

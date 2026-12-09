@@ -199,9 +199,11 @@ export function pageTitle(pathname: string): string | undefined {
 }
 
 /**
- * The address a wide Checkout landing reopens the dialog at: the recorded
- * page with the dialog's recorded keys back on it, so the pane reads the
- * workspace whose Checkout ended, then the landing's pane and query.
+ * The address a wide surface reopens the dialog at over a recorded page, for
+ * a Checkout landing or a Billing route that came from the page: the page
+ * with the dialog's recorded keys back on it, so the pane reads the workspace
+ * that it read over the page, such as the one whose Checkout ended, then the
+ * route's pane and query.
  */
 export function reopenAddress(
   recorded: RecordedPage,

@@ -160,6 +160,7 @@ retry. An unmatched app path renders the Mokly not-found screen instead.
 | `?settings=project` with no project in scope               | The dialog without the Project section, on the first available pane                                          |
 | `/:workspace/-/settings…` with no project                  | The workspace's destination as for `/:workspace`, hosting the dialog on the named pane                       |
 | Checkout landing, live Checkout record with a page         | That page, as [Billing subscriptions](./billing-subscriptions.md#return-to-the-page) defines                 |
+| Compact Billing route that replaced a page, widened        | That page, as [Settings dialog](./settings-dialog.md#url-grammar) defines                                    |
 | `/settings…` on mobile                                     | The full-screen settings route; no viewer is required                                                        |
 | Unmatched product path                                     | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
 

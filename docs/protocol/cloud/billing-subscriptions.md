@@ -1,5 +1,7 @@
 # Billing Subscriptions
 
+Status: On a wide surface, a successful Checkout return still ends after a failed confirmation read or when the bounded wait ends, and closing the dialog does not end it yet. [The delayed Checkout item](../../../plans/follow-ups/delayed-checkout-offers-upgrade-again.md) ends it only at a read that reports Team or at Close.
+
 This document owns the Stripe subscription shape, how the plan derives from
 the subscription, the trial, the Checkout and Portal flows, and the billing
 configuration. The plan catalogue, seat counting, roles, and copy are in
@@ -129,7 +131,8 @@ ends, so a reload or a change of width during the confirmation keeps the page.
   recorded dialog keys, the pane open and the landing's query, in place of the
   project's viewer or the workspace's destination. The pane confirms the plan
   of the workspace whose Checkout ended, over that page. The return ends when
-  the pane removes the landing from the address.
+  the pane removes the landing from the address, once a read reports Team or
+  at once for a cancelled landing, or when the reader closes the dialog.
 - On a compact surface, the full-screen pane confirms the plan. Once a read
   reports Team, or at once for a cancelled landing, the app replaces the
   landing's address with the recorded page, without adding a history entry.

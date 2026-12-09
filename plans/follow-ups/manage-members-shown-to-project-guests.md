@@ -8,7 +8,7 @@
 - **Category:** Product bug.
 
 - **Terms:**
-  - **Project-only guest:** a reader with a direct grant on a project but no membership in its workspace. `docs/protocol/cloud/settings-dialog.md:132-136` says that such a reader sees no Workspace or Members pane.
+  - **Project-only guest:** a reader with a direct grant on a project but no membership in its workspace. `docs/protocol/cloud/settings-dialog.md:134-138` says that such a reader sees no Workspace or Members pane.
   - **`PaneLink`:** the control in `pane-link.tsx` that sends the reader to another settings pane through `goToPane`.
 - **Background:**
   - When the grants load, the Access pane draws `PaneLink` "Manage members" to the `members` pane, at `access-pane.tsx:105`.

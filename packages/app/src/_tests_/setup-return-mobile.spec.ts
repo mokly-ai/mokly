@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { workspaceCliProjectPath } from "../navigation/paths";
 
@@ -16,9 +16,10 @@ import {
 /**
  * On a phone, Open billing replaces the setup form with the full-screen
  * Billing route, and the tab records the form first. The route's bar goes
- * back to the form, named by its title. A Checkout started there keeps the
- * form, so its landing confirms the plan as the pane always does, then gives
- * the reader the form back in place of the landing.
+ * back to the form, named by its title, and a window that widens gets the
+ * dialog over the form back. A Checkout started there keeps the form, so its
+ * landing confirms the plan as the pane always does, then gives the reader
+ * the form back in place of the landing.
  */
 
 /** How often a Checkout return asks for the plan again while it waits. */
@@ -31,6 +32,28 @@ async function openBilling(page: Page, billing: string): Promise<void> {
   await expect(
     page.getByRole("heading", { level: 1, name: "Billing" }),
   ).toBeVisible();
+}
+
+/**
+ * Sign a new owner in, fill a new workspace's CLI form with Private, and open
+ * the Billing route from its plan line. The workspace has no project and no
+ * installation, so its own destination is the install step, never the form.
+ */
+async function billingFromCliForm(
+  page: Page,
+  label: string,
+): Promise<{ form: string; repository: Locator }> {
+  await signIn(page, freshEmail(label));
+  const workspaceId = await createWorkspace(page, `${label} Org`);
+  const workspace = await workspaceAddress(page, workspaceId);
+  const form = workspaceCliProjectPath(workspace.slug);
+  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
+  const repository = page.getByLabel("Repository", { exact: true });
+  await open(page, form);
+  await repository.fill(`gitlab.com/acme/${label}`);
+  await visibilityOption(page, "Private").click();
+  await openBilling(page, billing);
+  return { form, repository };
 }
 
 test("a compact Checkout landing gives the reader the step back", async ({
@@ -100,16 +123,7 @@ test("the compact Billing route goes back to the step that opened it, named by i
 test("the compact Billing route goes back to the CLI form that opened it, named by its title", async ({
   page,
 }) => {
-  await signIn(page, freshEmail("back-cli"));
-  const workspaceId = await createWorkspace(page, "Back Cli Org");
-  const workspace = await workspaceAddress(page, workspaceId);
-  const form = workspaceCliProjectPath(workspace.slug);
-  const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
-  const repository = page.getByLabel("Repository", { exact: true });
-  await open(page, form);
-  await repository.fill("gitlab.com/acme/way-back");
-  await visibilityOption(page, "Private").click();
-  await openBilling(page, billing);
+  const { form, repository } = await billingFromCliForm(page, "back-cli");
 
   const back = page.getByRole("link", { name: "Publish with the CLI" });
   await expect(back).toHaveAttribute("href", form);
@@ -117,6 +131,30 @@ test("the compact Billing route goes back to the CLI form that opened it, named 
   await expect(page).toHaveURL(
     (url) => url.pathname === form && url.search === "",
   );
-  await expect(repository).toHaveValue("gitlab.com/acme/way-back");
+  await expect(repository).toHaveValue("gitlab.com/acme/back-cli");
+  await expect(visibilityOption(page, "Private")).toBeChecked();
+});
+
+test("a compact Billing route that widens opens the dialog over the CLI form that opened it", async ({
+  page,
+}) => {
+  const { form, repository } = await billingFromCliForm(page, "widened-cli");
+
+  // The wide surface draws the pane as the dialog over the form, not over
+  // the workspace's own destination.
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const dialog = page.getByRole("dialog");
+  await expect(page).toHaveURL(
+    (url) => url.pathname === form && url.search === "?settings=billing",
+  );
+  await expect(dialog.getByRole("heading", { level: 1 })).toHaveText("Billing");
+
+  // Close gives the reader the form back, with its answers.
+  await page.getByTestId("close-settings").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(
+    (url) => url.pathname === form && url.search === "",
+  );
+  await expect(repository).toHaveValue("gitlab.com/acme/widened-cli");
   await expect(visibilityOption(page, "Private")).toBeChecked();
 });

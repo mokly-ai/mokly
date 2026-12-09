@@ -18,7 +18,7 @@
   - With a confirmation modal open, `LayerBeneath` covers the frame, and the modal sits in `main` beside it. The skip link stays outside both, so a keyboard reader can focus it. Its target, `main`, holds the modal.
   - The link skips nothing. On desktop the backdrop before `main` draws no control, and on mobile the link sits directly before `main`.
   - The helper's first comment said that focus stays in the modal. The branch narrowed that comment to the covered frame on 2026-11-03. It changed no focus behavior.
-  - `docs/protocol/cloud/product-navigation.md:219-220` and `docs/protocol/cloud/web-app.md:146` say that every product screen owns one `main` landmark, one `h1` and a skip link.
+  - `docs/protocol/cloud/product-navigation.md:221-222` and `docs/protocol/cloud/web-app.md:146` say that every product screen owns one `main` landmark, one `h1` and a skip link.
   - `docs/protocol/cloud/viewer-chrome.md:241-244` says that the viewer overlay screens carry no skip link, because everything before the panel is the inert backdrop.
   - `docs/protocol/cloud/web-product-shell.md:149-152` says that the live stage keeps its cloud skip link only while no panel or settings overlay is open.
   - No protocol says whether a settings mockup keeps its skip link while a modal is open.
@@ -40,4 +40,4 @@
   - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: the same lines. That item rewords the comment at `docs/mockups/src/_tests_/responsive.spec.ts:66`, which cites decision 38, inside the link rule at `:61-76` whose link check A here changes. The branch that comes second rewords the comment on the code of the other.
   - `plans/follow-ups/row-link-press-sweep.md`: its options B and C extend the same link loop of the responsive sweep, `responsive.spec.ts:61-76`, that option A here changes.
 - **Recommendation:** A. It keeps focus inside the open modal, as the live app and the viewer overlay screens do, and it extends an exemption that the sweep already makes for the same reason. C matches the live app on desktop too.
-- **Action:** ask the user, because A loosens the link check of the responsive sweep and adds a mockup rule. The screen rule of `docs/protocol/cloud/product-navigation.md:219-220` keeps a skip link on every product screen, and only the viewer overlay screens have a written exception.
+- **Action:** ask the user, because A loosens the link check of the responsive sweep and adds a mockup rule. The screen rule of `docs/protocol/cloud/product-navigation.md:221-222` keeps a skip link on every product screen, and only the viewer overlay screens have a written exception.

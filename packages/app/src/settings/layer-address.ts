@@ -23,10 +23,13 @@ import type { SettingsScope } from "./scope";
  * instead, with the dialog's recorded keys back on it, so the pane reads the
  * workspace whose Checkout ended, also over a page that names that workspace
  * only through the dialog's project. The landing keeps the record, so a
- * reload or a change of width during the confirmation keeps the page. The
- * route draws the dialog's wait until then, with its own ways out, so a
- * destination that is read hands over only while the route is still shown: a
- * reader who left meanwhile stays where they went.
+ * reload or a change of width during the confirmation keeps the page. Any
+ * other Billing visit that came from a page, such as one that the compact
+ * dialog handed over and that then widens, hands over to the page of its
+ * opening record the same way, titled or not. The route draws the dialog's
+ * wait until then, with its own ways out, so a destination that is read
+ * hands over only while the route is still shown: a reader who left
+ * meanwhile stays where they went.
  */
 export function useLayerAddress({
   compact,
@@ -47,7 +50,7 @@ export function useLayerAddress({
 }): void {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
-  const { landing, landingPage } = visit;
+  const { landing, landingPage, openedOver } = visit;
   // The application renders one route at a time, so the route is shown
   // exactly while it is mounted.
   const shown = useRef(false);
@@ -73,8 +76,11 @@ export function useLayerAddress({
       return;
     }
     setRedirecting(true);
-    if (landingPage !== undefined) {
-      replaceAddress(router, reopenAddress(landingPage, requested, search));
+    // A landing's page is its Checkout record's. Any other visit's page is the
+    // one that the dialog handed it over from, if any.
+    const page = landing === undefined ? openedOver() : landingPage;
+    if (page !== undefined) {
+      replaceAddress(router, reopenAddress(page, requested, search));
       return;
     }
     const resolvedProject = scope.value.project;
@@ -103,7 +109,9 @@ export function useLayerAddress({
     scope,
     router,
     search,
+    landing,
     landingPage,
+    openedOver,
   ]);
 
   useCompactReturn(compact, landing, landingPage, scope);

@@ -21,5 +21,6 @@
 - **Left out:** Keeping both writers as they are keeps the bug. Waiting for the older read before the wait starts can hold the refresh back without a limit.
 - **Wider fix:** B. Every screen that stores a value with `set` gets the same protection.
 - **Previous examples:** PR #377 fixed the same answer order for session reads with the request sequence (`packages/app/src/session/read-owner.ts`).
+- **Related:** `plans/follow-ups/delayed-checkout-offers-upgrade-again.md`, the same confirmation reads in `billing-pane.tsx`, and the same symptom: after a confirmed payment, the pane can show Free and **Upgrade to Team** again. Its option C, one owner for the confirmation state and its address, overlaps option C here. Cal chose its option E on 2026-12-09, which changes when the pane removes the Checkout landing from the address. This fix decides which answer the pane keeps, so the fixes do not conflict.
 - **Recommendation:** B.
 - **Action:** Fix after merge, apply B.
