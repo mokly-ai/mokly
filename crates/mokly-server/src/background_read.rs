@@ -11,6 +11,7 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::backend::GraphDocuments;
+use crate::backend_render::Renders;
 use crate::error::{Result, ServerError};
 
 /// One completed worker read or its single-use deferred miss.
@@ -38,7 +39,9 @@ impl fmt::Debug for dyn BackgroundMiss + '_ {
 }
 
 struct Miss {
+    route: String,
     usage: Arc<Mutex<Option<CatalogueUsage>>>,
+    renders: Arc<Renders>,
     inner: Attempt,
 }
 
@@ -59,15 +62,23 @@ impl BackgroundMiss for Miss {
     }
 
     fn complete(self: Box<Self>, completion: Option<Arc<dyn Completion>>) -> Result<Vec<Warning>> {
-        let mut usage = self.usage.lock().unwrap_or_else(|error| error.into_inner());
+        let Self {
+            route,
+            usage,
+            renders,
+            inner,
+        } = *self;
+        let mut usage = usage.lock().unwrap_or_else(|error| error.into_inner());
         if usage.is_some() {
             return Ok(Vec::new());
         }
-        let result = match self.inner {
+        let result = match inner {
             Attempt::Resolved(inner) => inner.complete(completion),
             Attempt::Ordinary { generation, route } => generation.render(&route),
         };
-        settle(&mut usage, result)
+        let result = settle(&mut usage, result);
+        renders.record(&route, &result);
+        result
     }
 }
 
@@ -80,28 +91,31 @@ impl GraphDocuments {
         if usage.is_some() {
             return Ok(BackgroundRead::Complete(Vec::new()));
         }
-        match self.generation.read_background(route) {
+        let miss = |inner| {
+            Ok(BackgroundRead::Miss(Box::new(Miss {
+                route: route.into(),
+                usage: lock.clone(),
+                renders: self.renders.clone(),
+                inner,
+            })))
+        };
+        let result = match self.generation.read_background(route) {
             Ok(Some(background::BackgroundRead::Complete(artifact))) => {
-                settle(&mut usage, Ok(artifact)).map(BackgroundRead::Complete)
+                settle(&mut usage, Ok(artifact))
             }
             Ok(Some(background::BackgroundRead::Miss(inner))) => {
-                Ok(BackgroundRead::Miss(Box::new(Miss {
-                    usage: lock.clone(),
-                    inner: Attempt::Resolved(inner),
-                })))
+                return miss(Attempt::Resolved(inner));
             }
-            Ok(None) => Ok(BackgroundRead::Miss(Box::new(Miss {
-                usage: lock.clone(),
-                inner: Attempt::Ordinary {
+            Ok(None) => {
+                return miss(Attempt::Ordinary {
                     generation: self.generation.clone(),
                     route: route.into(),
-                },
-            }))),
-            Err(source) => {
-                usage.get_or_insert(CatalogueUsage::Unavailable);
-                Err(ServerError::Render { source })
+                });
             }
-        }
+            Err(source) => settle(&mut usage, Err(source)),
+        };
+        self.renders.record(route, &result);
+        result.map(BackgroundRead::Complete)
     }
 }
 

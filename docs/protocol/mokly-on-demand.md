@@ -49,8 +49,10 @@ views waits until the first of them ends,
 active lookup or render is not interrupted. A failed
 render answers 500, enters no cache, and makes no other route unavailable.
 Its typed diagnostic goes to the selected CLI reporter on stderr; the HTTP
-response carries the safe error envelope. A render that passes its deadline
-fails the same way after the sidecar contract's one retry.
+response carries the safe error envelope. The
+[build state](./mokly-serve-build-state.md#views) of Serve lists the failed
+view with the same diagnostic. A render that passes its deadline fails the
+same way after the sidecar contract's one retry.
 
 Stylesheet and asset routes answer from the same graph: a bundled stylesheet
 from the stylesheet bundle node with its CSS content type, an imported asset

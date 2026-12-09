@@ -6,12 +6,14 @@ use std::time::Duration;
 use mokly_cli::grammar::Common;
 use mokly_server::error::ServerError;
 use mokly_server::publication::{PublicationWriterMock, PublicationsMock};
+use mokly_server::rebuilds::MemoryRebuilds;
 use mokly_server::shutdown::FixedLifecycle;
 use mokly_watch::event::Batch;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_candidates::ManualCandidates;
 use crate::serve_rebuild::{ManualRebuilds, RebuildReporter, RebuildReporterMock};
+use crate::serve_rebuild_action::Outcome;
 use crate::serve_state::ServeStateFactoryMock;
 use crate::serve_watch::{CandidateWatch, WatchInputsMock};
 use crate::warning_support::{Scripted, catalogue, invalid, plan, record, scopes, warning};
@@ -42,6 +44,7 @@ fn failed_catalogue_combines_pending_and_error_warnings_and_repair_reports_only_
         WatchInputsMock::failed.next_call(matching!()).returns(()),
         WatchInputsMock::plan.next_call(matching!()).returns(plan()),
         RebuildReporterMock::watched_catalogue_failure.next_call(matching!((_, _, records, _) if *records == [warning("a"), warning("pending"), warning("z")])).returns(()),
+        RebuildReporterMock::catalogue_diagnostics.each_call(matching!(_)).returns(Vec::new()),
         WatchInputsMock::candidate.next_call(matching!(_)).returns(Ok(CandidateWatch {
             observer: Arc::new(observer.clone()), recheck: false, record: record(),
         })),
@@ -61,14 +64,20 @@ fn failed_catalogue_combines_pending_and_error_warnings_and_repair_reports_only_
         publications: Arc::new(mock.clone()),
         writer: Arc::new(mock.clone()),
         reporter: Arc::new(mock.clone()),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };
     let failed = scopes.begin();
     failed.report(&[warning("pending")], false);
-    assert!(action.rebuild(&Batch::default(), failed).is_none());
+    assert!(matches!(
+        action.rebuild(&Batch::default(), failed),
+        Outcome::Failed(_)
+    ));
     let repair = scopes.begin();
-    let summary = action.rebuild(&Batch::default(), repair.clone()).unwrap();
+    let Outcome::Adopted(summary) = action.rebuild(&Batch::default(), repair.clone()) else {
+        panic!("the repair must be adopted");
+    };
     repair.finish(&summary.warnings, false, &|records| {
         let mut summary = summary.clone();
         summary.warnings = records.to_vec();
@@ -84,6 +93,9 @@ fn a_retired_failed_candidate_still_sets_the_watch_retry_flag() {
     let watch = Unimock::new((
         WatchInputsMock::begin.each_call(matching!()).returns(()),
         WatchInputsMock::failed.next_call(matching!()).returns(()),
+        RebuildReporterMock::catalogue_diagnostics
+            .each_call(matching!(_))
+            .returns(Vec::new()),
     ));
     let action = ManualRebuilds {
         activity: None,
@@ -95,12 +107,16 @@ fn a_retired_failed_candidate_still_sets_the_watch_retry_flag() {
         publications: Arc::new(watch.clone()),
         writer: Arc::new(watch.clone()),
         reporter: Arc::new(watch.clone()),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };
     let retired = scopes.begin();
     let _replacement = scopes.begin();
-    assert!(action.rebuild(&Batch::default(), retired).is_none());
+    assert!(matches!(
+        action.rebuild(&Batch::default(), retired),
+        Outcome::Failed(_)
+    ));
 }
 
 #[test]
@@ -127,6 +143,7 @@ fn watched_recheck_keeps_first_pass_warnings_only_when_its_recheck_fails() {
                 WatchInputsMock::failed.next_call(matching!()).returns(()),
                 WatchInputsMock::plan.next_call(matching!()).returns(plan()),
                 RebuildReporterMock::watched_server_failure.next_call(matching!((_, _, records, _) if *records == [warning("final"), warning("first")])).returns(()),
+                RebuildReporterMock::server_diagnostics.each_call(matching!(_)).returns(Vec::new()),
             ))
         } else {
             Unimock::new((
@@ -159,13 +176,14 @@ fn watched_recheck_keeps_first_pass_warnings_only_when_its_recheck_fails() {
             publications: Arc::new(mock.clone()),
             writer: Arc::new(mock.clone()),
             reporter: Arc::new(mock.clone()),
+            rebuilds: Arc::new(MemoryRebuilds::default()),
             cwd: "/repo".into(),
             options: Common::default(),
         };
         let attempt = scopes.begin();
         let result = action.rebuild(&Batch::default(), attempt.clone());
-        assert_eq!(result.is_none(), fails);
-        if let Some(summary) = result {
+        assert_eq!(matches!(result, Outcome::Failed(_)), fails);
+        if let Outcome::Adopted(summary) = result {
             attempt.finish(&summary.warnings, false, &|records| {
                 assert_eq!(records, [warning("final")])
             });

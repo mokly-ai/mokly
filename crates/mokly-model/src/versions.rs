@@ -12,6 +12,8 @@ pub const REVIEW_RESULT: u32 = 8;
 pub const CHANGE_SNAPSHOT: u32 = 4;
 /// Live render capability descriptor version.
 pub const LIVE_DESCRIPTOR: u32 = 3;
+/// Serve build state version.
+pub const BUILD_STATE: u32 = 1;
 /// Frame probe message envelope version.
 pub const FRAME_PROBE_WIRE: u32 = 3;
 /// Removed page and document metadata version.

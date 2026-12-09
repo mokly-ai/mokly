@@ -19,10 +19,12 @@ use crate::host_origin::HostHeaders;
 use crate::json_delivery::JsonBody;
 use crate::preview::PreviewStore;
 use crate::publication::Publications;
+use crate::rebuilds::{MemoryRebuilds, Rebuilds};
 use crate::snapshot::Snapshot;
 use crate::work::Work;
 use crate::{
-    asset_response, comparison_routes, generated_routes, live, preview_route, response, security,
+    asset_response, build_state, comparison_routes, generated_routes, live, preview_route,
+    response, security,
 };
 
 /// Application services are independent of socket and signal ownership.
@@ -35,6 +37,8 @@ pub struct Application {
     pub publications: Arc<dyn Publications>,
     /// Isolated bounded temporary documents.
     pub previews: Arc<dyn PreviewStore>,
+    /// The rebuild record that the build state route reports.
+    pub rebuilds: Arc<dyn Rebuilds>,
     pub(crate) diagnostics: Arc<dyn Diagnostics>,
     pub(crate) work: Arc<dyn Work>,
     pub(crate) publisher: Arc<dyn EvidencePublisher>,
@@ -56,6 +60,7 @@ impl Application {
             )),
             publications,
             previews,
+            rebuilds: Arc::new(MemoryRebuilds::default()),
             work,
             diagnostics,
         }
@@ -133,6 +138,9 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
     }
     if request.method() != Method::GET && request.method() != Method::HEAD {
         return response::method("GET, HEAD");
+    }
+    if path == viewer("build.json") {
+        return build_state::route(app, request.headers()).await;
     }
     if path == viewer("events") {
         if request.method() == Method::HEAD {

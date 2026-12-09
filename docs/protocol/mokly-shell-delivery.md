@@ -25,6 +25,7 @@ rewrite rules.
 | `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it            |
 | `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the entry detail v4 of a removed entry's historical record |
 | `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability              |
+| `/mokly-viewer/build.json`                                                                   | live      | absent                                  | the build state v1                                         |
 | `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication              |
 | `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts             |
 
@@ -34,6 +35,7 @@ contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.
 The routes under `diffs/` belong to the
 [comparison serving contract](./mokly-comparison-serving.md), those under
 `components/` to the [component controls contract](./mokly-component-controls.md),
+`build.json` to the [build state contract](./mokly-serve-build-state.md),
 and rendering on first request to the [on-demand contract](./mokly-on-demand.md).
 Every JSON route answers GET and HEAD with `application/json; charset=utf-8`,
 `X-Content-Type-Options: nosniff`, and `Vary: Accept-Encoding`. When the

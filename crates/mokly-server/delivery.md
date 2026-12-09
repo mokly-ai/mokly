@@ -90,8 +90,8 @@ When the request accepts gzip, a JSON body goes out with
 publication compresses each of its JSON files at most once, at a fast level,
 on the first request that accepts gzip. Concurrent requests wait for that one
 encoding and share its bytes. The bytes drop with their publication, after its
-last response ends. Each comparison and temporary preview JSON response
-uses its own encoding. The stores retain only the identity bytes. An authored
+last response ends. Each comparison, temporary preview, and build state
+JSON response uses its own encoding. The stores retain only the identity bytes. An authored
 JSON response uses a request-owned gzip file and takes its tag and length
 from the matching record when available. A matching gzip validator returns
 304 without encoding again. Compression runs on a blocking thread and takes

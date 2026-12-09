@@ -22,6 +22,7 @@ use mokly_server::error::{Result, ServerError};
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::publication::SharedPublication;
+use mokly_server::rebuilds::{MemoryRebuilds, Rebuilds};
 use mokly_server::snapshot::{Projector, Snapshot};
 use mokly_server::work::Workers;
 
@@ -31,7 +32,7 @@ use crate::serve_eager_native::NativeEagerFactory;
 use crate::serve_git::GitWork;
 use crate::serve_pool::PoolScheduling;
 use crate::serve_progress::Progress;
-use crate::serve_reporter::GitRefresh;
+use crate::serve_reporter::ServeLines;
 use crate::serve_services::ServeServices;
 use crate::serve_state::{NativeServeState, ServeStateFactory};
 use crate::serve_warnings::WarningScopes;
@@ -48,7 +49,8 @@ pub(super) struct StateInputs<'a> {
     pub(super) git: Arc<dyn GitWork>,
     pub(super) warnings: Arc<dyn WarningScopes>,
     pub(super) progress: Arc<dyn Progress>,
-    pub(super) reporter: Arc<dyn GitRefresh>,
+    /// Refreshes Git lines and words each failed render for the build state.
+    pub(super) reporter: Arc<ServeLines>,
     pub(super) cancellation: Arc<dyn Cancellation>,
     pub(super) terminal: Arc<dyn Terminal>,
     pub(super) redactor: Arc<Redactor>,
@@ -68,7 +70,7 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         kept_base: Arc::default(),
         sidecars: input.services.sidecars.clone(),
         progress: input.progress,
-        refreshes: input.reporter,
+        refreshes: input.reporter.clone(),
         cache_announced: input.services.cache_announced.clone(),
         extraction_snapshots: Arc::new(ProcessSnapshots::default()),
         warnings: input.warnings,
@@ -107,6 +109,7 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         assets: assets.load(&dist)?,
         base: input.common.base.clone(),
         host_origin: input.host_origin,
+        failures: input.reporter,
     }))
 }
 
@@ -114,6 +117,8 @@ pub(super) struct Delivery {
     pub(super) publications: Arc<SharedPublication>,
     pub(super) background: Arc<dyn Background>,
     pub(super) app: Arc<Application>,
+    /// The rebuild record that the rebuild queue writes and the build state route reads.
+    pub(super) rebuilds: Arc<dyn Rebuilds>,
 }
 
 pub(super) fn create(
@@ -172,10 +177,13 @@ pub(super) fn create(
     );
     app.comparisons = Some(comparisons);
     app.host_origin = host_origin;
+    let rebuilds: Arc<dyn Rebuilds> = Arc::new(MemoryRebuilds::default());
+    app.rebuilds = rebuilds.clone();
     Delivery {
         publications,
         background,
         app: Arc::new(app),
+        rebuilds,
     }
 }
 

@@ -262,6 +262,7 @@ pub(super) fn run(
                 publications: publications.clone(),
                 writer: publications,
                 reporter: reporter.clone(),
+                rebuilds: delivery.rebuilds,
                 cwd: cwd.clone(),
                 options: common.clone(),
             };

@@ -249,6 +249,9 @@ with the `test-support` feature in their dev-dependencies.
   [`src/prop_schema.rs`](./src/prop_schema.rs) and for complete props.
 - [`src/catalogue.rs`](./src/catalogue.rs) defines `CatalogueModel`, the
   private in-memory catalogue that the projection reads.
+- [`src/build_state.rs`](./src/build_state.rs) defines `BuildStateV1`, the
+  build state that Serve answers at `mokly-viewer/build.json`, with its
+  rebuild, view, and diagnostic records.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/public_index.rs`](./src/public_index.rs) and
@@ -299,6 +302,7 @@ with the `test-support` feature in their dev-dependencies.
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).
+- [Serve build state](../../docs/protocol/mokly-serve-build-state.md).
 - [Model package](../../docs/protocol/mokly-model-package.md).
 - [Static ownership](../../docs/protocol/mokly-export-ownership.md).
 - [Serve host origin option](../../docs/protocol/mokly-serve-host.md#the-option).

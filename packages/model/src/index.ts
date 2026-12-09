@@ -23,6 +23,7 @@ export {
 } from "./navigation/logical.js";
 export type { LogicalTarget } from "./navigation/logical.js";
 export type {
+  BuildStateVersion,
   CatalogueIndexVersion,
   ChangeSnapshotVersion,
   DeploymentFileVersion,
@@ -31,6 +32,8 @@ export type {
 } from "./generated/model.js";
 export type { ArrayTag } from "./generated/catalogue/ArrayTag.js";
 export type { BooleanTag } from "./generated/catalogue/BooleanTag.js";
+export type { BuildDiagnostic } from "./generated/catalogue/BuildDiagnostic.js";
+export type { BuildStateV1 } from "./generated/catalogue/BuildStateV1.js";
 export type { CatalogueChangeSnapshotV4 } from "./generated/catalogue/CatalogueChangeSnapshotV4.js";
 export type { CatalogueChanges } from "./generated/catalogue/CatalogueChanges.js";
 export type { CatalogueComponent } from "./generated/catalogue/CatalogueComponent.js";
@@ -78,6 +81,8 @@ export type { EntryKind } from "./generated/catalogue/EntryKind.js";
 export type { EntryMetadata } from "./generated/catalogue/EntryMetadata.js";
 export type { EntryRecord } from "./generated/catalogue/EntryRecord.js";
 export type { EvidenceOwner } from "./generated/catalogue/EvidenceOwner.js";
+export type { FailedRebuild } from "./generated/catalogue/FailedRebuild.js";
+export type { FailedView } from "./generated/catalogue/FailedView.js";
 export type { FolderRecord } from "./generated/catalogue/FolderRecord.js";
 export type { InputChange } from "./generated/catalogue/InputChange.js";
 export type { JsonType } from "./generated/catalogue/JsonType.js";
@@ -88,8 +93,11 @@ export type { MovedEntrySnapshot } from "./generated/catalogue/MovedEntrySnapsho
 export type { NullTag } from "./generated/catalogue/NullTag.js";
 export type { NumberTag } from "./generated/catalogue/NumberTag.js";
 export type { ObjectTag } from "./generated/catalogue/ObjectTag.js";
+export type { PendingView } from "./generated/catalogue/PendingView.js";
 export type { Primitive } from "./generated/catalogue/Primitive.js";
 export type { PropSchema } from "./generated/catalogue/PropSchema.js";
+export type { Rebuild } from "./generated/catalogue/Rebuild.js";
+export type { RebuildState } from "./generated/catalogue/RebuildState.js";
 export type { RelatedComponent } from "./generated/catalogue/RelatedComponent.js";
 export type { RemovedEntry } from "./generated/catalogue/RemovedEntry.js";
 export type { RemovedEntrySnapshot } from "./generated/catalogue/RemovedEntrySnapshot.js";

@@ -13,6 +13,8 @@ origin.
 - Bind IPv4 loopback and select one stable port.
 - Serve one data-free stub on each declared shell route.
 - Deliver an atomic index, current entry details, and live descriptor.
+- Report the newest rebuild and the render results of the current catalogue
+  at the build state route.
 - Compress JSON for clients that accept gzip.
 - Revalidate stylesheets and assets with strong `ETag` values.
 - Render generated documents on request through an injected graph adapter.
@@ -130,6 +132,19 @@ probe of `mokly-static` to each current document and to the HTML document of
 each temporary preview. Without a host origin, Serve adds none of these
 headers and no probe.
 
+The build state route answers the
+[build state](../../docs/protocol/mokly-serve-build-state.md) of Serve. It
+reads the record of `dyn Rebuilds` first and the current publication second,
+because the rebuild loop of the CLI publishes a catalogue before it records
+the rebuild as finished. `MemoryRebuilds` keeps that record in memory. Each
+`GraphDocuments` keeps the newest render result of each declared document in
+its `Renders`. It records each result under the route's lock, after the
+delivery step, so the usage and the result of a route change together. A
+failure keeps the plain errors that the injected `dyn FailureText` gives for
+it. `NoFailureText` keeps none, for library consumers without a reporter.
+`build_state::project` lists a route as pending while no render of it has
+ended, unless the publication reused its ready usage.
+
 Each `GraphDocuments` captures a `dyn RenderWarnings` hook from its owning
 Serve attempt. Saved and temporary renders deliver private composition
 warnings before returning their result, including retained warnings on
@@ -168,6 +183,9 @@ collection, and recovery of selected screen and component comparisons with
 both sides' original documents and resources. Integration tests use a real
 HTML graph and loopback sockets. They cover route bytes, headers, fences,
 public-file replacement, encoded attacks, previews, and event-stream shutdown.
+[Build state tests](./tests/http/build_state_tests.rs) read the build state
+route before and after a document renders or fails, and check its headers,
+gzip, HEAD, and refused methods.
 [Host access tests](./tests/http/host_access_tests.rs),
 [host render tests](./tests/http/host_render_tests.rs), and
 [host document tests](./tests/http/host_documents_tests.rs) serve with a host
@@ -228,12 +246,19 @@ immutable generation files and the `no-store` root and selection.
 - [`src/revision_file.rs`](./src/revision_file.rs) defines `RevisionFile`, the
   shared payload that each response completes with the current revision.
   `RevisionFile::body` gives the payload and the revision as a `JsonBody`.
+- [`src/build_state.rs`](./src/build_state.rs) answers the build state route,
+  and `project` builds the `BuildStateV1` of `mokly-model` from the rebuild
+  record and one snapshot. [`src/rebuilds.rs`](./src/rebuilds.rs) defines
+  `Rebuilds`, `MemoryRebuilds`, and `RebuildRecord`.
+  [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderState`
+  and the renders of `GraphDocuments`, which record each result.
 
 See [Serve modules](./code.md) for more entry points.
 
 ### Related Docs
 
 - [Shell delivery](../../docs/protocol/mokly-shell-delivery.md).
+- [Serve build state](../../docs/protocol/mokly-serve-build-state.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md), its
   [background pass](../../docs/protocol/mokly-on-demand-background.md), and
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md).

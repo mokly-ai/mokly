@@ -5,14 +5,31 @@ use std::sync::Arc;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::{BuildError, BuildSummary};
 use mokly_cli::build_output;
+use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::error::ServerError;
 use mokly_watch::event::Batch;
 
 use crate::serve_rebuild::ManualRebuilds;
 use crate::serve_warnings::AttemptWarnings;
 
+/// How one rebuild ended.
+pub(super) enum Outcome {
+    /// Serve adopted the new catalogue.
+    Adopted(BuildSummary),
+    /// Serve kept the last good catalogue and reported these errors.
+    Failed(Vec<BuildDiagnostic>),
+    /// Serve stopped before the rebuild ended, so nothing was reported.
+    Stopped,
+}
+
 impl ManualRebuilds {
-    fn failed_catalogue(&self, batch: &Batch, attempt: &dyn AttemptWarnings, error: &BuildError) {
+    /// Report a failed preparation, and give its errors for the rebuild record.
+    fn failed_catalogue(
+        &self,
+        batch: &Batch,
+        attempt: &dyn AttemptWarnings,
+        error: &BuildError,
+    ) -> Vec<BuildDiagnostic> {
         self.preparation.discard();
         if let Some(watch) = &self.watching {
             watch.failed();
@@ -29,14 +46,16 @@ impl ManualRebuilds {
                 self.reporter.catalogue_failure(warnings, error);
             }
         });
+        self.reporter.catalogue_diagnostics(error)
     }
+    /// Report a failed projection or adoption, and give its errors for the rebuild record.
     pub(super) fn failed_server(
         &self,
         batch: &Batch,
         attempt: &dyn AttemptWarnings,
         warnings: &[Warning],
         error: &ServerError,
-    ) {
+    ) -> Vec<BuildDiagnostic> {
         self.preparation.discard();
         if let Some(watch) = &self.watching {
             watch.failed();
@@ -53,12 +72,9 @@ impl ManualRebuilds {
                 self.reporter.server_failure(warnings, error);
             }
         });
+        self.reporter.server_diagnostics(error)
     }
-    pub(super) fn rebuild(
-        &self,
-        batch: &Batch,
-        attempt: Arc<dyn AttemptWarnings>,
-    ) -> Option<BuildSummary> {
+    pub(super) fn rebuild(&self, batch: &Batch, attempt: Arc<dyn AttemptWarnings>) -> Outcome {
         if let Some(watch) = &self.watching {
             watch.begin();
         }
@@ -66,20 +82,24 @@ impl ManualRebuilds {
             Ok(prepared) => prepared,
             Err(error) => {
                 tracing::Span::current().record("status", "error");
-                self.failed_catalogue(batch, attempt.as_ref(), &error);
-                return None;
+                return Outcome::Failed(self.failed_catalogue(batch, attempt.as_ref(), &error));
             }
         };
         if !self.candidates.active() {
             self.preparation.discard();
-            return None;
+            return Outcome::Stopped;
         }
         let mut candidate = if let Some(watch) = &self.watching {
             match watch.candidate(&prepared) {
                 Ok(candidate) => Some(candidate),
                 Err(error) => {
-                    self.failed_server(batch, attempt.as_ref(), &prepared.summary.warnings, &error);
-                    return None;
+                    let warnings = &prepared.summary.warnings;
+                    return Outcome::Failed(self.failed_server(
+                        batch,
+                        attempt.as_ref(),
+                        warnings,
+                        &error,
+                    ));
                 }
             }
         } else {
@@ -98,8 +118,7 @@ impl ManualRebuilds {
                 Ok(prepared) => prepared,
                 Err(error) => {
                     attempt.report(&first_warnings, false);
-                    self.failed_catalogue(batch, attempt.as_ref(), &error);
-                    return None;
+                    return Outcome::Failed(self.failed_catalogue(batch, attempt.as_ref(), &error));
                 }
             };
             if let Some(watch) = &self.watching
@@ -107,13 +126,20 @@ impl ManualRebuilds {
                 && let Err(error) = watch.recheck(candidate, &prepared)
             {
                 attempt.report(&first_warnings, false);
-                self.failed_server(batch, attempt.as_ref(), &prepared.summary.warnings, &error);
-                return None;
+                let warnings = &prepared.summary.warnings;
+                return Outcome::Failed(self.failed_server(
+                    batch,
+                    attempt.as_ref(),
+                    warnings,
+                    &error,
+                ));
             }
         }
         attempt.report(&prepared.summary.warnings, false);
         let previous = self.publications.current();
-        let revision = previous.index.revision.checked_add(1)?;
+        let Some(revision) = previous.index.revision.checked_add(1) else {
+            return Outcome::Stopped;
+        };
         let mut snapshot =
             match self
                 .states
@@ -121,8 +147,13 @@ impl ManualRebuilds {
             {
                 Ok(snapshot) => snapshot,
                 Err(error) => {
-                    self.failed_server(batch, attempt.as_ref(), &prepared.summary.warnings, &error);
-                    return None;
+                    let warnings = &prepared.summary.warnings;
+                    return Outcome::Failed(self.failed_server(
+                        batch,
+                        attempt.as_ref(),
+                        warnings,
+                        &error,
+                    ));
                 }
             };
         while self.candidates.active() {
@@ -131,15 +162,17 @@ impl ManualRebuilds {
                     watch.clone().adopt(candidate, &prepared);
                 }
                 self.preparation.adopted(&prepared);
-                return Some(prepared.summary);
+                return Outcome::Adopted(prepared.summary);
             }
-            let revision = self.publications.current().index.revision.checked_add(1)?;
+            let Some(revision) = self.publications.current().index.revision.checked_add(1) else {
+                return Outcome::Stopped;
+            };
             if revision <= snapshot.index.revision {
-                return None;
+                return Outcome::Stopped;
             }
             snapshot = snapshot.at_revision(revision);
         }
         self.preparation.discard();
-        None
+        Outcome::Stopped
     }
 }

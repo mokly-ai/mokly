@@ -17,6 +17,7 @@ use mokly_model::catalogue::CatalogueModel;
 use mokly_model::readers;
 use mokly_server::generation::Generation;
 use mokly_server::publication::{PublicationWriterMock, PublicationsMock};
+use mokly_server::rebuilds::MemoryRebuilds;
 use mokly_server::revision::RevisionLease;
 use mokly_server::shutdown::FixedLifecycle;
 use mokly_server::snapshot::Snapshot;
@@ -171,6 +172,7 @@ async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recrea
         publications: Arc::new(mock.clone()),
         writer: Arc::new(mock.clone()),
         reporter: Arc::new(mock.clone()),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };

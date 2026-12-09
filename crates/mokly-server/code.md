@@ -16,6 +16,11 @@ The [crate README](./README.md) describes the public entry points and usage.
   `Ok(None)` declines the lookup. `GraphDocuments::background` renders one view
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
   host origin, which turns on the frame probe in its documents and previews.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines
+  `GraphDocuments::render`, which renders a declared document, settles its
+  usage, delivers it, and records the result in `Renders` under the route's
+  lock. `GraphDocuments::background_document` renders one background view on
+  the same path. `Documents::render_state` reads the result of a route.
 - [`src/backend_document.rs`](./src/backend_document.rs) defines
   `GraphDocuments::document_file`, which gives the response bytes of a current
   document or a preview document. Without a host origin, it shares the
