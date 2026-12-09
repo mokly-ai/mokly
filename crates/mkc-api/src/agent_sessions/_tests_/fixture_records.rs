@@ -6,7 +6,7 @@ use diesel::{QueryDsl, RunQueryDsl};
 use mkc_billing::entitlements::DatabaseEntitlements;
 use mkc_db::schema::agent_sandboxes::agent_branch_sandboxes;
 use mkc_store_interface::agent_sandboxes::{
-    BranchSandbox, BranchSandboxSetup, BranchSandboxState, SandboxEndCause,
+    BranchSandbox, BranchSandboxSetup, BranchSandboxState, NewBranchSandbox, SandboxEndCause,
 };
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::error::Result;
@@ -113,12 +113,18 @@ impl Fixture {
     }
 
     /// Start a turn of the session that runs past the fixture's clock.
-    pub(super) fn run_turn(&self, session: Uuid) {
+    pub(super) fn run_turn(&self, session: &Value) {
+        let sandbox = self.sandbox(id(&session["agentBranchId"])).unwrap().id;
+        let session = id(&session["id"]);
         let turn = Uuid::now_v7();
         self.write(|queries| {
             queries.insert_agent_turn(&NewAgentTurn {
                 id: turn,
                 session_id: session,
+                sandbox_id: sandbox,
+                model: Default::default(),
+                effort: Default::default(),
+                stop_cause: None,
                 login_id: "login".into(),
                 token_digest: format!("turn-digest-{turn}"),
                 started_at: now(),
@@ -144,4 +150,25 @@ impl Fixture {
             Ok(())
         });
     }
+}
+
+/// Add a sandbox record for a session whose tests insert turns through the store.
+pub(crate) fn seed_sandbox(
+    queries: &mut dyn Queries,
+    branch: Uuid,
+    session: Uuid,
+    at: DateTime<Utc>,
+) -> Result<()> {
+    assert!(queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+        id: session,
+        project_id: PROJECT,
+        agent_branch_id: branch,
+        restart: false,
+        trigger_session_id: session,
+        operation_id: Uuid::now_v7(),
+        job_id: Uuid::now_v7(),
+        interval_id: Uuid::now_v7(),
+        at,
+    })?);
+    Ok(())
 }

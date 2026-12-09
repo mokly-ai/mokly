@@ -54,7 +54,7 @@ fn sessions(queries: &mut dyn Queries, project: ProjectId, starts: &[(u128, i64)
 }
 
 fn title(queries: &mut dyn Queries, project: ProjectId, id: Uuid) -> Result<Option<String>> {
-    Ok(queries.agent_session(project, id)?.unwrap().title)
+    Ok(queries.agent_session(project, id, time(0))?.unwrap().title)
 }
 
 #[test]
@@ -117,6 +117,8 @@ fn the_first_message_is_the_text_of_event_one() {
             actor: starter(),
             message_id: Uuid::from_u128(id),
             body: body.into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         for (second, kind) in [
             (2, message(41, "Fix the login page\nwith details")),

@@ -56,6 +56,8 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             actor: actor.clone(),
             message_id: Uuid::now_v7(),
             body: "First request".into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         store
             .transaction(&mut Callback(&mut |queries| {
@@ -105,6 +107,8 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             actor: actor.clone(),
             message_id: Uuid::now_v7(),
             body: "Rolled back".into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         let mut rollback = RollbackSession {
             session: rolled_back_session,

@@ -1,25 +1,27 @@
-//! Atomic creation of agent branches, sessions, their first messages and the start or resume
-//! of the branch's sandbox.
+//! Create agent branches, sessions and first messages in one transaction.
 
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
-use mkc_domain::values::SessionAgent;
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentSession, SessionActor, SessionEventKind, SessionStart,
-};
+use mkc_domain::values::{AgentEffort, AgentModel, SessionAgent};
+use mkc_store_interface::agent_logins::TurnLogin;
+use mkc_store_interface::agent_session_messages::SessionMessage;
+use mkc_store_interface::agent_sessions::{AgentBranch, AgentSession, SessionActor, SessionStart};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
+use crate::agent_turns::login::TurnPayer;
+use crate::agent_turns::service::StartTurn;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
 
 use super::admission::can_start;
-use super::input::CreateAgentBranch;
+use super::input::{CreateAgentBranch, CreateAgentBranchSession};
 use super::names::{branch_name, follows_rule, github_login};
 use super::reads::{branch_read, session};
-use super::sandboxes::{MessageBranch, SandboxTrigger};
+use super::sandboxes::{MessageBranch, SandboxStep, SandboxTrigger};
 use super::service::ProjectMember;
 use super::views::{AgentBranchCreated, AgentSessionView};
+use super::writes::Submission;
 
 pub(super) struct SessionCreation {
     id: Uuid,
@@ -36,13 +38,31 @@ impl SessionCreation {
         }
     }
 
-    /// The new session's first message as the trigger of its branch's sandbox.
     fn trigger<'a>(&self, actor: &SessionActor, runtime: &'a dyn Runtime) -> SandboxTrigger<'a> {
         SandboxTrigger {
             reader: actor.id,
             session: self.id,
             at: self.at,
             runtime,
+        }
+    }
+
+    fn submission(
+        &self,
+        actor: &SessionActor,
+        body: &str,
+        model: AgentModel,
+        effort: AgentEffort,
+    ) -> Submission {
+        Submission {
+            actor: actor.clone(),
+            message: SessionMessage {
+                id: self.message_id,
+                body: body.to_owned(),
+                model,
+                effort,
+            },
+            at: self.at,
         }
     }
 }
@@ -55,15 +75,15 @@ impl ProjectMember<'_> {
         input: &CreateAgentBranch,
         id: Uuid,
         creation: &SessionCreation,
-        runtime: &dyn Runtime,
     ) -> Result<Reply> {
-        let login = self.admit(queries, actor, creation.at)?;
-        let trigger = creation.trigger(actor, runtime);
-        let new_branch = MessageBranch::New(id);
-        let session = self.with_sandbox_step(queries, &trigger, new_branch, |queries| {
+        let (github, _) = self.admit(queries, actor, creation.at)?;
+        let trigger = creation.trigger(actor, self.runtime);
+        let step = SandboxStep::lock(queries, MessageBranch::New(id))?;
+        let start = self.session_start(actor, id, creation);
+        self.with_sandbox_step(queries, &trigger, step, |queries, _| {
             let name = match input.name.as_deref() {
-                Some(name) if follows_rule(name, &login) => name.to_owned(),
-                _ => branch_name(&login, runtime)?,
+                Some(name) if follows_rule(name, &github) => name.to_owned(),
+                _ => branch_name(&github, self.runtime)?,
             };
             let mut branch = AgentBranch {
                 id,
@@ -77,10 +97,15 @@ impl ProjectMember<'_> {
                 .insert_agent_branch(&branch)
                 .context("store new agent branch")?
             {
-                branch.name = branch_name(&login, runtime)?;
+                branch.name = branch_name(&github, self.runtime)?;
             }
-            self.first_message(queries, actor, id, &input.message, creation)
+            queries
+                .insert_agent_session(&start)
+                .context("store new agent session")
         })?;
+        let submission = creation.submission(actor, &input.message, input.model, input.effort);
+        submission.append(queries, start.id)?;
+        let session = self.created_session(queries, &start)?;
         let branch = branch_read(queries, self.project().id, id)?;
         Ok(Reply::created(Payload::AgentBranchCreated(
             AgentBranchCreated {
@@ -95,22 +120,45 @@ impl ProjectMember<'_> {
         queries: &mut dyn Queries,
         actor: &SessionActor,
         branch: Uuid,
-        message: &str,
+        input: &CreateAgentBranchSession,
         creation: &SessionCreation,
-        runtime: &dyn Runtime,
     ) -> Result<Reply> {
-        self.admit(queries, actor, creation.at)?;
+        let (_, login) = self.admit(queries, actor, creation.at)?;
         queries
             .agent_branch(self.project().id, branch)
             .context("read session's agent branch")?
             .ok_or(ApiError::NotFound)?;
-        let trigger = creation.trigger(actor, runtime);
-        let session = self.with_sandbox_step(
-            queries,
-            &trigger,
-            MessageBranch::Existing(branch),
-            |queries| self.first_message(queries, actor, branch, message, creation),
-        )?;
+        let trigger = creation.trigger(actor, self.runtime);
+        let step = SandboxStep::lock(queries, MessageBranch::Existing(branch))?;
+        let start = self.session_start(actor, branch, creation);
+        let submission = creation.submission(actor, &input.message, input.model, input.effort);
+        let turns = self.turns()?;
+        let turn = self.with_sandbox_step(queries, &trigger, step, |queries, running| {
+            if let Some(sandbox) = running {
+                return Ok(Some(turns.start(
+                    queries,
+                    &StartTurn {
+                        id: self.runtime.id(),
+                        sandbox,
+                        session: &start,
+                        new_session: true,
+                        at: creation.at,
+                        login,
+                        first: &submission.message,
+                        later: &[],
+                    },
+                )?));
+            }
+            queries
+                .insert_agent_session(&start)
+                .context("store new agent session")?;
+            Ok(None)
+        })?;
+        submission.append(queries, start.id)?;
+        if let Some(turn) = turn {
+            turns.record_start(queries, start.id, creation.at, turn)?;
+        }
+        let session = self.created_session(queries, &start)?;
         Ok(Reply::created(Payload::AgentSession(
             AgentSessionView::new(session, false),
         )))
@@ -121,46 +169,48 @@ impl ProjectMember<'_> {
         queries: &mut dyn Queries,
         actor: &SessionActor,
         at: DateTime<Utc>,
-    ) -> Result<String> {
+    ) -> Result<(String, TurnLogin)> {
         if !can_start(self.role()) {
             return Err(ApiError::PermissionDenied);
         }
         self.require_plan(queries)?;
-        let login = github_login(queries, actor.id)?;
+        let github = github_login(queries, actor.id)?;
         self.require_repository(queries)?;
-        self.require_sandbox_minutes(queries, at)?;
-        Ok(login)
+        let pool = self.require_sandbox_minutes(queries, at)?;
+        let login = self.turns()?.admit_login(
+            queries,
+            TurnPayer {
+                workspace: self.project().organization_id,
+                starter: actor.id,
+                agent: SessionAgent::Claude,
+            },
+            &pool,
+            at,
+        )?;
+        Ok((github, login))
     }
 
-    fn first_message(
+    fn session_start(
         &self,
-        queries: &mut dyn Queries,
         actor: &SessionActor,
         branch: Uuid,
-        message: &str,
         creation: &SessionCreation,
+    ) -> SessionStart {
+        SessionStart {
+            id: creation.id,
+            project_id: self.project().id,
+            agent_branch_id: branch,
+            agent: SessionAgent::Claude,
+            starter: actor.clone(),
+            created_at: creation.at,
+        }
+    }
+
+    fn created_session(
+        &self,
+        queries: &mut dyn Queries,
+        start: &SessionStart,
     ) -> Result<AgentSession> {
-        queries
-            .insert_agent_session(&SessionStart {
-                id: creation.id,
-                project_id: self.project().id,
-                agent_branch_id: branch,
-                agent: SessionAgent::Claude,
-                starter: actor.clone(),
-                created_at: creation.at,
-            })
-            .context("store new agent session")?;
-        queries
-            .append_agent_session_event(
-                creation.id,
-                creation.at,
-                &SessionEventKind::Message {
-                    actor: actor.clone(),
-                    message_id: creation.message_id,
-                    body: message.to_owned(),
-                },
-            )
-            .context("store session's first message")?;
-        session(queries, self.project().id, creation.id)
+        session(queries, self.project().id, start.id, start.created_at)
     }
 }

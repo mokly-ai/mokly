@@ -61,8 +61,8 @@ async fn a_start_between_two_running_turns_lists_the_readable_branches_and_write
         .create_branch(OTHER, Reader::Owner, "main", "Other task")
         .await;
     fixture.finish_sandbox_starts();
-    fixture.run_turn(id(&turn["id"]));
-    fixture.run_turn(id(&unreadable["session"]["id"]));
+    fixture.run_turn(&turn);
+    fixture.run_turn(&unreadable["session"]);
     let caller = Reader::DirectMember;
     let hide = format!("{}/hidden", one(PROJECT, &turn));
     let hide = request(Method::PUT, Some(caller), &hide, true)

@@ -11,6 +11,7 @@ use crate::agent_runner_commands::AgentRunnerCommands;
 use crate::agent_sandbox_intervals::AgentSandboxIntervals;
 use crate::agent_sandbox_jobs::AgentSandboxJobs;
 use crate::agent_sandboxes::AgentSandboxes;
+use crate::agent_session_messages::AgentSessionMessages;
 use crate::agent_sessions::AgentSessions;
 use crate::agent_turns::AgentTurns;
 use crate::agent_usage::AgentUsageQueries;
@@ -102,6 +103,7 @@ pub trait Queries:
     + ViewerReads
     + PublicationScreens
     + AgentSessions
+    + AgentSessionMessages
     + AgentSandboxes
     + AgentSandboxJobs
     + AgentSandboxIntervals

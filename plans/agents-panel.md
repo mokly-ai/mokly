@@ -4939,10 +4939,11 @@ Receipts to session events:
       `omittedFileCount`, `filesUnavailable`, `error` and `endReason`.
       `cause` is the stop cause, `sandbox` for a turn whose record ended, or
       null.
-    `thread` is null for the session's own thread and names the child thread
-    of a subagent. The events keep no tool detail and no thinking. Reason: the
-    panel shows each step by its kind and its target, the reply as it streams,
-    and the end with its time and its files. The receipts keep the rest.
+    - `thread` is null for the session's own thread and names the child
+      thread of a subagent. The events keep no tool detail and no thinking.
+      Reason: the panel shows each step by its kind and its target, the reply
+      as it streams, and the end with its time and its files. The receipts
+      keep the rest.
 23. Consecutive `assistant.delta` events of one reply in one projector batch
     become one `text` event, and consecutive updates of one tool one `tool`
     event. A batch starts about 200 milliseconds after its wake. Reason: Claude
@@ -5037,6 +5038,22 @@ From the docs of the turns, the same day:
 37. `commits` is 0 until the first changes report of the branch's sandbox, so
     the branch line says "No commits yet". Reason: a new branch has no commit
     of its own, and a restart's first report comes within seconds.
+
+From the report of work item A of Milestone 11, the same day:
+
+38. At the first end of a turn from the runner, each message of the turn that
+    the end does not name in its `userMessageIds` waits again when the state is
+    `finished`, and is dropped when the state is `stopped` or `failed`. Reason:
+    the transaction that stores the end deletes the turn's waiting commands,
+    also a steer that the replica had not sent yet, and the runner then sends
+    no `turn_not_running` for it. A stopped turn drops its waiting messages, as
+    the runner does. A failed turn does not run its messages again, so that a
+    failure cannot start itself again in a loop.
+39. The migration of the turns drops each message that it finds, because no
+    turn ran a message before it. Reason: the next start of a sandbox must not
+    run the old messages of a preview database. This replaces the first
+    migration of work item A, which kept the messages after the last Stop
+    waiting. The migration is on this branch only.
 
 **Replaced design calls**
 

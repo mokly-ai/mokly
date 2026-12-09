@@ -22,3 +22,6 @@ mod passes_tests;
 
 #[path = "agent_sandboxes/records_tests.rs"]
 mod records_tests;
+
+#[path = "agent_sandboxes/turn_messages_tests.rs"]
+mod turn_messages_tests;

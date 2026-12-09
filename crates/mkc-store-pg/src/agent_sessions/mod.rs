@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use mkc_db::schema::agent_sessions::{agent_branches, agent_sessions};
+use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::Plan;
 use mkc_store_interface::agent_sessions::{
@@ -16,12 +16,15 @@ use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
-use self::row::Row;
+use self::reads::Selection;
 pub(crate) use self::row::agent_column;
 
 mod admission;
 mod branches;
+mod event_payloads;
 mod events;
+mod messages;
+mod reads;
 mod row;
 mod tabs;
 mod titles;
@@ -71,11 +74,21 @@ impl AgentSessions for PgQueries<'_> {
         Ok(())
     }
 
-    fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>> {
-        project_session(self.connection, project, id)
+    fn agent_session(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<Option<AgentSession>> {
+        Ok(reads::read(self.connection, project, Selection::Id(id), at, 1)?.pop())
     }
 
-    fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>> {
+    fn lock_agent_session(
+        &mut self,
+        project: ProjectId,
+        id: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<Option<AgentSession>> {
         let exists = agent_sessions::table
             .find(id)
             .filter(agent_sessions::project_id.eq(project.0))
@@ -85,7 +98,7 @@ impl AgentSessions for PgQueries<'_> {
             .optional()
             .context("lock project agent session")?;
         match exists {
-            Some(_) => project_session(self.connection, project, id),
+            Some(_) => self.agent_session(project, id, at),
             None => Ok(None),
         }
     }
@@ -96,32 +109,18 @@ impl AgentSessions for PgQueries<'_> {
         branch: &str,
         after: Option<SessionKey>,
         limit: i64,
+        at: DateTime<Utc>,
     ) -> Result<Vec<AgentSession>> {
-        let mut query = agent_sessions::table
-            .inner_join(
-                agent_branches::table.on(agent_branches::id.eq(agent_sessions::agent_branch_id)),
-            )
-            .filter(agent_sessions::project_id.eq(project.0))
-            .filter(agent_branches::name.eq(branch))
-            .order((agent_sessions::created_at.desc(), agent_sessions::id.desc()))
-            .limit(limit)
-            .select((Row::as_select(), agent_branches::name))
-            .into_boxed();
-        if let Some(after) = after {
-            query = query.filter(
-                agent_sessions::created_at
-                    .lt(after.created_at)
-                    .or(agent_sessions::created_at
-                        .eq(after.created_at)
-                        .and(agent_sessions::id.lt(after.id))),
-            );
-        }
-        query
-            .load::<(Row, String)>(self.connection)
-            .context("read branch agent sessions")?
-            .into_iter()
-            .map(|(row, branch)| row.dto(branch))
-            .collect()
+        reads::read(
+            self.connection,
+            project,
+            Selection::Branch {
+                name: branch,
+                after,
+            },
+            at,
+            limit,
+        )
     }
 
     fn agent_session_events(
@@ -131,10 +130,6 @@ impl AgentSessions for PgQueries<'_> {
         limit: i64,
     ) -> Result<Vec<SessionEvent>> {
         events::list(self, id, after, limit)
-    }
-
-    fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool> {
-        events::can_stop(self, id)
     }
 
     fn claim_agent_session_title(
@@ -182,23 +177,4 @@ impl AgentSessions for PgQueries<'_> {
     ) -> Result<HashSet<Uuid>> {
         tabs::hidden(self, reader, sessions)
     }
-}
-
-fn project_session(
-    connection: &mut PgConnection,
-    project: ProjectId,
-    id: Uuid,
-) -> Result<Option<AgentSession>> {
-    agent_sessions::table
-        .inner_join(
-            agent_branches::table.on(agent_branches::id.eq(agent_sessions::agent_branch_id)),
-        )
-        .filter(agent_sessions::id.eq(id))
-        .filter(agent_sessions::project_id.eq(project.0))
-        .select((Row::as_select(), agent_branches::name))
-        .first::<(Row, String)>(connection)
-        .optional()
-        .context("read project agent session")?
-        .map(|(row, branch)| row.dto(branch))
-        .transpose()
 }

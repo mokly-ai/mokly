@@ -5,7 +5,7 @@
 mod access_tests;
 mod admission_tests;
 mod branch_tests;
-mod fixture_records;
+pub(crate) mod fixture_records;
 mod fixture_starts;
 mod keyed_fixtures;
 mod log_tests;
@@ -30,3 +30,6 @@ mod start_branch_tests;
 pub(crate) mod support;
 mod tab_tests;
 mod title_tests;
+mod turn_admission_tests;
+mod turn_event_tests;
+mod turn_routes_tests;

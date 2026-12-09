@@ -3,7 +3,7 @@
 
 use thiserror::Error;
 
-use crate::error_data::{AgentMinutesSpent, AgentSandboxLimit};
+use crate::error_data::{AgentLoginRequired, AgentMinutesSpent, AgentSandboxLimit};
 
 /// Agent session reasons delegated by the API error contract.
 #[derive(Debug, Error, rpc_error::RpcError)]
@@ -17,6 +17,15 @@ pub enum AgentSessionError {
         message = "This workspace is out of session minutes."
     )]
     MinutesSpent(AgentMinutesSpent),
+    /// No available Claude login can run the message.
+    #[error("[mkc-api/agent_session_error] agent-login-required")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "agent-login-required",
+        message = "Connect a Claude login to continue."
+    )]
+    LoginRequired(AgentLoginRequired),
     /// Two other branches of the workspace hold the two places of unpaused
     /// sandboxes, and each runs a turn or starts its sandbox.
     #[error("[mkc-api/agent_session_error] agent-sandbox-limit")]

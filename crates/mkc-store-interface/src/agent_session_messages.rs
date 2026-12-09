@@ -1,0 +1,51 @@
+//! The composer choice and assignment of messages in a session.
+
+use chrono::{DateTime, Utc};
+use mkc_domain::values::{AgentEffort, AgentModel};
+use uuid::Uuid;
+
+use crate::error::Result;
+
+/// A member's message with the choice made in its composer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionMessage {
+    /// The message UUID.
+    pub id: Uuid,
+    /// Its text.
+    pub body: String,
+    /// Model choice for a turn that takes this message first.
+    pub model: AgentModel,
+    /// Effort choice for a turn that takes this message first.
+    pub effort: AgentEffort,
+}
+
+/// Queued message queries used inside the caller's transaction.
+#[unimock::unimock(api = AgentSessionMessagesMock)]
+pub trait AgentSessionMessages {
+    /// Read the messages whose turn and drop time are absent, in session event order.
+    fn waiting_agent_session_messages(&mut self, session: Uuid) -> Result<Vec<SessionMessage>>;
+    /// Assign the given waiting messages to the turn. Return how many were assigned.
+    ///
+    /// The caller holds the session row before assigning its messages.
+    fn assign_agent_session_messages(
+        &mut self,
+        session: Uuid,
+        messages: &[Uuid],
+        turn: Uuid,
+    ) -> Result<usize>;
+    /// Drop the session's waiting messages. Return how many were dropped.
+    ///
+    /// The caller holds the session row before dropping its messages.
+    fn drop_waiting_agent_session_messages(
+        &mut self,
+        session: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<usize>;
+    /// Lock all sessions of the branch in ID order, then drop their waiting messages.
+    /// Return how many were dropped.
+    fn drop_waiting_agent_branch_messages(
+        &mut self,
+        branch: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<usize>;
+}

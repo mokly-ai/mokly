@@ -2,6 +2,7 @@
 //! repository access and the sandbox minutes.
 
 use chrono::{DateTime, Utc};
+use mkc_billing::agent_usage::AgentPool;
 use mkc_domain::values::{Plan, Role};
 use mkc_publications::build_eligibility::repository_access;
 use mkc_store_interface::store::Queries;
@@ -51,7 +52,7 @@ impl ProjectMember<'_> {
         &self,
         queries: &mut dyn Queries,
         at: DateTime<Utc>,
-    ) -> Result<()> {
+    ) -> Result<AgentPool> {
         let pool = self
             .entitlements
             .read_agent_pool(queries, self.project().organization_id, at)
@@ -61,6 +62,6 @@ impl ProjectMember<'_> {
                 spent,
             )));
         }
-        Ok(())
+        Ok(pool)
     }
 }

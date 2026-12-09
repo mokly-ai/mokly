@@ -35,6 +35,8 @@ fn message(queries: &mut dyn Queries, session: Uuid, number: u128, at: i64) -> R
         actor: starter(),
         message_id: id(number),
         body: "Change the title".into(),
+        model: Default::default(),
+        effort: Default::default(),
     };
     queries.append_agent_session_event(session, time(at), &kind)?;
     Ok(())
@@ -45,12 +47,17 @@ fn turn(
     queries: &mut dyn Queries,
     number: u128,
     session: Uuid,
+    sandbox: Uuid,
     start: i64,
     expires: i64,
 ) -> Result<()> {
     queries.insert_agent_turn(&NewAgentTurn {
         id: id(number),
         session_id: session,
+        sandbox_id: sandbox,
+        model: Default::default(),
+        effort: Default::default(),
+        stop_cause: None,
         login_id: "login".into(),
         token_digest: format!("digest-{number}"),
         started_at: time(start),
@@ -74,20 +81,20 @@ fn unpaused_records_report_busy_idle_and_session_facts() {
         running(queries, 1, one, 10)?;
         message(queries, one.session, 501, 30)?;
         message(queries, SECOND_SESSION, 502, 45)?;
-        turn(queries, 601, one.session, 20, 7220)?;
+        turn(queries, 601, one.session, id(1001), 20, 7220)?;
         queries.end_agent_turn(id(601), time(40))?;
-        turn(queries, 602, SECOND_SESSION, 50, 7250)?;
+        turn(queries, 602, SECOND_SESSION, id(1001), 50, 7250)?;
         assert!(queries.record_agent_sandbox_reader(one.id, time(35))?);
 
         running(queries, 2, two, 12)?;
         message(queries, two.session, 503, 60)?;
-        turn(queries, 603, two.session, 1, 5)?;
+        turn(queries, 603, two.session, id(1002), 1, 5)?;
         assert!(queries.record_agent_sandbox_reader(two.id, time(70))?);
 
         assert!(queries.insert_agent_branch_sandbox(&new_sandbox(3, three, time(14)))?);
 
         running(queries, 4, four, 16)?;
-        turn(queries, 604, four.session, 17, 7217)?;
+        turn(queries, 604, four.session, id(1004), 17, 7217)?;
         queries.end_agent_turn(id(604), time(80))?;
 
         assert!(queries.insert_agent_branch_sandbox(&new_sandbox(5, five, time(18)))?);

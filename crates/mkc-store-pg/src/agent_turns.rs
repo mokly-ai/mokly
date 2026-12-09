@@ -2,11 +2,13 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types;
-use mkc_db::schema::agent_sessions::agent_turns;
+use diesel::sql_types::{self, Bool};
+use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
-use mkc_store_interface::agent_turns::{AgentTurnPayer, AgentTurns, NewAgentTurn};
-use mkc_store_interface::error::{ErrorResultExt, Result};
+use mkc_store_interface::agent_turns::{
+    AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn, TurnStopCause,
+};
+use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::queries::PgQueries;
@@ -26,12 +28,65 @@ struct PayerRow {
     starter_id: Uuid,
 }
 
+#[derive(Queryable, Selectable)]
+#[diesel(table_name = agent_turns)]
+struct RunningRow {
+    id: Uuid,
+    session_id: Uuid,
+    sandbox_id: Uuid,
+    stop_cause: Option<String>,
+}
+
+impl RunningRow {
+    fn dto(self) -> Result<RunningAgentTurn> {
+        Ok(RunningAgentTurn {
+            id: self.id,
+            session_id: self.session_id,
+            sandbox_id: self.sandbox_id,
+            stop_cause: self.stop_cause.as_deref().map(stop_cause).transpose()?,
+        })
+    }
+}
+
+#[derive(QueryableByName)]
+struct AwaitsEnd {
+    #[diesel(sql_type = Bool)]
+    present: bool,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-store-pg/agent_turns] invalid stored stop cause")]
+struct InvalidStopCause;
+
+fn stop_cause(value: &str) -> Result<TurnStopCause> {
+    match value {
+        "member" => Ok(TurnStopCause::Member),
+        "time-limit" => Ok(TurnStopCause::TimeLimit),
+        "minutes" => Ok(TurnStopCause::Minutes),
+        "credits" => Ok(TurnStopCause::Credits),
+        _ => Err(Error::internal(InvalidStopCause)),
+    }
+}
+
+fn cause_column(cause: TurnStopCause) -> &'static str {
+    match cause {
+        TurnStopCause::Member => "member",
+        TurnStopCause::TimeLimit => "time-limit",
+        TurnStopCause::Minutes => "minutes",
+        TurnStopCause::Credits => "credits",
+    }
+}
+
 impl AgentTurns for PgQueries<'_> {
     fn insert_agent_turn(&mut self, turn: &NewAgentTurn) -> Result<()> {
         diesel::insert_into(agent_turns::table)
             .values((
                 agent_turns::id.eq(turn.id),
                 agent_turns::session_id.eq(turn.session_id),
+                agent_turns::sandbox_id.eq(turn.sandbox_id),
+                agent_turns::model.eq(turn.model.as_str()),
+                agent_turns::effort.eq(turn.effort.as_str()),
+                agent_turns::stop_cause.eq(turn.stop_cause.map(cause_column)),
                 agent_turns::login_id.eq(&turn.login_id),
                 agent_turns::token_digest.eq(&turn.token_digest),
                 agent_turns::started_at.eq(turn.started_at),
@@ -81,15 +136,91 @@ impl AgentTurns for PgQueries<'_> {
         Ok(())
     }
 
-    fn end_agent_turn(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<()> {
-        diesel::update(
+    fn running_agent_turn(
+        &mut self,
+        session: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<Option<RunningAgentTurn>> {
+        agent_turns::table
+            .filter(agent_turns::session_id.eq(session))
+            .filter(agent_turns::ended_at.is_null())
+            .filter(agent_turns::expires_at.gt(at))
+            .order((agent_turns::started_at.desc(), agent_turns::id.desc()))
+            .select(RunningRow::as_select())
+            .first(self.connection)
+            .optional()
+            .context("read running agent turn")?
+            .map(RunningRow::dto)
+            .transpose()
+    }
+
+    fn lock_running_agent_turn(
+        &mut self,
+        id: Uuid,
+        at: DateTime<Utc>,
+    ) -> Result<Option<RunningAgentTurn>> {
+        agent_turns::table
+            .find(id)
+            .filter(agent_turns::ended_at.is_null())
+            .filter(agent_turns::expires_at.gt(at))
+            .select(RunningRow::as_select())
+            .for_update()
+            .first(self.connection)
+            .optional()
+            .context("lock running agent turn")?
+            .map(RunningRow::dto)
+            .transpose()
+    }
+
+    fn agent_session_turn_awaits_end(&mut self, session: Uuid) -> Result<bool> {
+        let row = diesel::sql_query(
+            "SELECT EXISTS(
+                SELECT 1 FROM agent_turns t
+                JOIN agent_runner_commands c ON c.sandbox_id = t.sandbox_id AND c.turn_id = t.id::text
+                WHERE t.session_id = $1
+            ) AS present",
+        )
+        .bind::<sql_types::Uuid, _>(session)
+        .get_result::<AwaitsEnd>(self.connection)
+        .context("check for commands of an earlier agent turn")?;
+        Ok(row.present)
+    }
+
+    fn set_agent_turn_stop_cause(&mut self, id: Uuid, cause: TurnStopCause) -> Result<bool> {
+        let changed = diesel::update(
             agent_turns::table
-                .filter(agent_turns::id.eq(id))
+                .find(id)
+                .filter(agent_turns::ended_at.is_null())
+                .filter(agent_turns::stop_cause.is_null()),
+        )
+        .set(agent_turns::stop_cause.eq(cause_column(cause)))
+        .execute(self.connection)
+        .context("record agent turn stop cause")?;
+        Ok(changed == 1)
+    }
+
+    fn end_agent_turn(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<Option<EndedAgentTurn>> {
+        let row = diesel::update(
+            agent_turns::table
+                .find(id)
                 .filter(agent_turns::ended_at.is_null()),
         )
         .set(agent_turns::ended_at.eq(at))
-        .execute(self.connection)
+        .returning((
+            agent_turns::session_id,
+            agent_turns::started_at,
+            agent_turns::stop_cause,
+        ))
+        .get_result::<(Uuid, DateTime<Utc>, Option<String>)>(self.connection)
+        .optional()
         .context("end agent turn")?;
-        Ok(())
+        row.map(|(session_id, started_at, cause)| {
+            Ok(EndedAgentTurn {
+                session_id,
+                started_at,
+                stop_cause: cause.as_deref().map(stop_cause).transpose()?,
+            })
+        })
+        .transpose()
     }
 }

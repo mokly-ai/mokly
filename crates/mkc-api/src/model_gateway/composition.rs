@@ -48,10 +48,6 @@ pub(crate) struct ModelGateway {
     /// The gateway that every replica of its router shares.
     pub(crate) gateway: Arc<Gateway>,
     /// The issuer that signs the credential of each new turn.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "No production path starts a turn yet.")
-    )]
     pub(crate) issuer: Arc<dyn TurnCredentialIssuer>,
     /// The source of a fresh token of a member's kept grant, which the gateway
     /// refreshes under the grant's rotation right.

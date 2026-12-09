@@ -60,6 +60,19 @@ impl AgentMinutesSpent {
     }
 }
 
+/// The login and billing facts of a message for which no login is available.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AgentLoginRequired {
+    /// The workspace's current plan.
+    pub plan: Plan,
+    /// True if Mokly serves credits and the payer has used the available credits.
+    pub credits_spent: bool,
+    /// The Team renewal when its credits are spent.
+    #[schema(required)]
+    pub resets_at: Option<DateTime<Utc>>,
+}
+
 /// The busy branches whose sandboxes hold both places of a workspace's limit of two.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]

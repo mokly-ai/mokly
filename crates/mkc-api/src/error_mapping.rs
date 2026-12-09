@@ -22,7 +22,9 @@ impl From<values::Error> for ApiError {
             values::Error::Role
             | values::Error::Visibility
             | values::Error::Plan
-            | values::Error::SeatKind => Self::ValidationFailed,
+            | values::Error::SeatKind
+            | values::Error::AgentModel
+            | values::Error::AgentEffort => Self::ValidationFailed,
         }
     }
 }

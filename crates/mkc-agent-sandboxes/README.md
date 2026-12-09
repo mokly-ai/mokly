@@ -146,6 +146,7 @@ duration. The unit test of the worker's loops uses mocks only.
   `MinutePasses`, with the [idle](./src/passes/idle.rs),
   [lost](./src/passes/lost.rs), [renewal](./src/passes/renewal.rs) and
   [meter](./src/passes/meter.rs) passes.
+- [Idle pass tests](./tests/sandboxes/idle_tests.rs) exercise the pause rule with a stored turn bound to its sandbox.
 - [Reconciler](./src/reconciler.rs): `SandboxReconciler` and
   `InventoryReconciler`.
 - [Record writes in the lock order](./src/records.rs) and the

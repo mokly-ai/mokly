@@ -9,6 +9,7 @@ pub mod agent_runner_commands;
 pub mod agent_sandboxes;
 pub mod agent_sessions;
 pub mod agent_turn_github_tokens;
+pub mod agent_turns;
 pub mod agent_usage;
 pub mod authentication;
 pub mod billing;

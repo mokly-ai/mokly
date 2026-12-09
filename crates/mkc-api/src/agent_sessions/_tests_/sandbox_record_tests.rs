@@ -40,7 +40,7 @@ async fn a_message_to_a_paused_branch_resumes_it_once_a_place_is_free() {
     assert_eq!(read["lastSequence"], 1, "the refused message is not stored");
 
     fixture.finish_sandbox_starts();
-    fixture.run_turn(id(&busy["session"]["id"]));
+    fixture.run_turn(&busy["session"]);
     fixture.response(send(), 201).await;
     let record = fixture.sandbox(branch_id).unwrap();
     assert_eq!(

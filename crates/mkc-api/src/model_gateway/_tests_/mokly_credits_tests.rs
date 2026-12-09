@@ -210,7 +210,7 @@ async fn git_credential(gateway: &ModelGateway, credential: &TurnCredential) -> 
 }
 
 fn end_turn(fixture: &Fixture, turn: Uuid) {
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 }
 

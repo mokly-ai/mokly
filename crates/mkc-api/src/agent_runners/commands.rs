@@ -75,6 +75,7 @@ impl TurnRunnerCommand {
 }
 
 /// Write a runner command as part of the caller's transaction.
+#[cfg_attr(test, unimock::unimock(api = RunnerCommandsMock))]
 pub trait RunnerCommands: Send + Sync {
     /// Seal and queue a command. Return false if that command ID already waits for the sandbox.
     fn queue(

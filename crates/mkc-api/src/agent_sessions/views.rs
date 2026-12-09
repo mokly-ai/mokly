@@ -5,7 +5,7 @@ use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup};
 use mkc_store_interface::agent_sessions::{
-    AgentBranchRead, AgentSession, BranchSandboxLink, SessionActor,
+    AgentBranchRead, AgentSession, BranchSandboxLink, SessionActivity, SessionActor,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -32,6 +32,28 @@ pub(crate) struct AgentSessionView {
     pub(super) last_sequence: i64,
     /// True when the reader of this request hid the session's tab.
     pub(super) hidden: bool,
+    /// The session's running turn or waiting messages.
+    activity: AgentSessionActivity,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+enum AgentSessionActivity {
+    Idle,
+    Waiting,
+    Running,
+    Stopping,
+}
+
+impl From<SessionActivity> for AgentSessionActivity {
+    fn from(value: SessionActivity) -> Self {
+        match value {
+            SessionActivity::Idle => Self::Idle,
+            SessionActivity::Waiting => Self::Waiting,
+            SessionActivity::Running => Self::Running,
+            SessionActivity::Stopping => Self::Stopping,
+        }
+    }
 }
 
 impl AgentSessionView {
@@ -48,6 +70,7 @@ impl AgentSessionView {
             created_at: row.start.created_at,
             last_sequence: row.last_sequence,
             hidden,
+            activity: row.activity.into(),
         }
     }
 }

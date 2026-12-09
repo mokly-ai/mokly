@@ -23,6 +23,7 @@ use tempfile::TempDir;
 use unimock::Unimock;
 use uuid::Uuid;
 
+use crate::agent_logins::tests::sealing_keys;
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
 use crate::model_gateway::composition::ModelGateway;
@@ -30,7 +31,7 @@ use crate::session_titles::composition::Titles;
 
 use super::runtime::test_runtime;
 use super::seed::seed;
-use super::settings::{NoSandboxJobs, TitleSetup, settings};
+use super::settings::{NoSandboxJobs, TitleSetup, fixture_mokly_key, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
 /// The fixed time of the fixture API's clock.
@@ -108,10 +109,10 @@ impl Fixture {
         Self::build(
             factory(runtime),
             None,
-            Vec::new(),
+            sealing_keys(&[("session-fixture".to_owned(), [18; 32])]),
             false,
             TitleSetup::off(),
-            MoklyKey::Off,
+            fixture_mokly_key(),
             true,
         )
     }
@@ -121,10 +122,10 @@ impl Fixture {
         Self::build(
             factory(runtime),
             None,
-            Vec::new(),
+            sealing_keys(&[("session-fixture".to_owned(), [18; 32])]),
             false,
             titles,
-            MoklyKey::Off,
+            fixture_mokly_key(),
             true,
         )
     }

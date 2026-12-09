@@ -23,8 +23,8 @@ use mokly_link::host::LinkHost;
 
 use crate::agent_logins;
 use crate::agent_runners::composition::from_key_ring;
+use crate::agent_sessions;
 use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
-use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
 use crate::builds::service::{BuildsApi, BuildsService};
@@ -64,10 +64,11 @@ impl ConfiguredApplicationFactory {
         let key_ring = KeyRing::new(key_parts.iter().cloned())
             .context("initialize stored secret keys")?
             .map(Arc::new);
-        let (runner_handler, runner_wakes) = key_ring.as_ref().map_or((None, None), |keys| {
-            let parts = from_key_ring(store.clone(), runners, keys.clone(), runtime.clone());
-            (Some(parts.handler), Some(parts.wakes))
-        });
+        let (runner_handler, runner_wakes, runner_commands) =
+            key_ring.as_ref().map_or((None, None, None), |keys| {
+                let parts = from_key_ring(store.clone(), runners, keys.clone(), runtime.clone());
+                (Some(parts.handler), Some(parts.wakes), Some(parts.commands))
+            });
         let mailer: Arc<dyn Mailer> = match &settings.mail {
             Mail::Log => Arc::new(LogMailer),
             Mail::Postmark {
@@ -230,7 +231,15 @@ impl ConfiguredApplicationFactory {
             entitlements: billing.entitlements.clone(),
             api_origin: &settings.api_origin,
         })?;
-        let branch_sandboxes = settings.branch_sandboxes.is_some();
+        let branch_sandboxes = settings.branch_sandboxes.is_some() && model_gateway.is_some();
+        let agent_sessions = agent_sessions::composition::compose(
+            store.clone(),
+            runtime.clone(),
+            billing.entitlements,
+            titles.wake.clone(),
+            runner_commands,
+            model_gateway.as_deref(),
+        );
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -238,12 +247,7 @@ impl ConfiguredApplicationFactory {
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
                 agent_logins,
-                agent_sessions: Arc::new(AgentSessionsService {
-                    store: store.clone(),
-                    runtime: runtime.clone(),
-                    entitlements: billing.entitlements,
-                    title_wake: titles.wake.clone(),
-                }),
+                agent_sessions,
                 branch_sandboxes,
                 pull_requests,
                 auth: auth.clone(),

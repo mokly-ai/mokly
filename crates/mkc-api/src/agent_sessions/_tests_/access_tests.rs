@@ -30,7 +30,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
                 "id": session["id"], "projectId": PROJECT,
                 "agentBranchId": session["agentBranchId"], "branch": session["branch"],
                 "title": null, "agent": "claude", "starter": starter.view(),
-                "createdAt": NOW, "lastSequence": 1, "hidden": false,
+                "createdAt": NOW, "lastSequence": 1, "hidden": false, "activity": "waiting",
             })
         );
         let path = one(PROJECT, &session);

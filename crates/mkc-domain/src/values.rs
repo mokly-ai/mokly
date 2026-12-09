@@ -22,6 +22,12 @@ pub enum Error {
     /// The seat kind is outside the billing seat catalogue.
     #[error("[mkc-domain/values] invalid seat kind")]
     SeatKind,
+    /// The model is outside the supported aliases.
+    #[error("[mkc-domain/values] invalid agent model")]
+    AgentModel,
+    /// The effort is outside the supported levels.
+    #[error("[mkc-domain/values] invalid agent effort")]
+    AgentEffort,
 }
 
 /// Ordered privilege levels; direct access can only increase inherited access.
@@ -148,6 +154,90 @@ impl FromStr for Plan {
 pub enum SessionAgent {
     /// Claude.
     Claude,
+}
+
+/// Claude model alias selected in the composer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
+pub enum AgentModel {
+    /// Claude Opus.
+    #[default]
+    Opus,
+    /// Claude Sonnet.
+    Sonnet,
+    /// Claude Haiku.
+    Haiku,
+}
+
+impl AgentModel {
+    /// Stable SQL and JSON spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Opus => "opus",
+            Self::Sonnet => "sonnet",
+            Self::Haiku => "haiku",
+        }
+    }
+}
+
+impl FromStr for AgentModel {
+    type Err = Error;
+
+    fn from_str(value: &str) -> Result<Self, Error> {
+        match value {
+            "opus" => Ok(Self::Opus),
+            "sonnet" => Ok(Self::Sonnet),
+            "haiku" => Ok(Self::Haiku),
+            _ => Err(Error::AgentModel),
+        }
+    }
+}
+
+/// Model effort selected in the composer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "openapi", derive(ToSchema))]
+pub enum AgentEffort {
+    /// Low effort.
+    Low,
+    /// Medium effort.
+    Medium,
+    /// High effort.
+    #[default]
+    High,
+    /// Extra-high effort.
+    Xhigh,
+    /// Maximum effort.
+    Max,
+}
+
+impl AgentEffort {
+    /// Stable SQL and JSON spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+            Self::Xhigh => "xhigh",
+            Self::Max => "max",
+        }
+    }
+}
+
+impl FromStr for AgentEffort {
+    type Err = Error;
+
+    fn from_str(value: &str) -> Result<Self, Error> {
+        match value {
+            "low" => Ok(Self::Low),
+            "medium" => Ok(Self::Medium),
+            "high" => Ok(Self::High),
+            "xhigh" => Ok(Self::Xhigh),
+            "max" => Ok(Self::Max),
+            _ => Err(Error::AgentEffort),
+        }
+    }
 }
 
 /// Billing category derived from a user's strongest workspace role.

@@ -84,7 +84,7 @@ fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
         session.project_id = fixture.other;
         session.agent_branch_id = branch.id;
         queries.insert_agent_session(&session)?;
-        let rows = queries.agent_sessions(fixture.project, &branch.name, None, 2)?;
+        let rows = queries.agent_sessions(fixture.project, &branch.name, None, 2, time(10))?;
         assert_eq!(
             rows.iter().map(|row| row.start.id).collect::<Vec<_>>(),
             vec![Uuid::from_u128(13), Uuid::from_u128(12)]
@@ -97,31 +97,37 @@ fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
         assert_eq!(row.start.starter, starter);
         assert_eq!(row.title, None);
         assert_eq!(row.last_sequence, 0);
-        let next = queries.agent_sessions(fixture.project, &branch.name, Some(rows[1].key()), 2)?;
+        let next = queries.agent_sessions(
+            fixture.project,
+            &branch.name,
+            Some(rows[1].key()),
+            2,
+            time(10),
+        )?;
         assert_eq!(
             next.iter().map(|row| row.start.id).collect::<Vec<_>>(),
             vec![Uuid::from_u128(11)]
         );
         assert_eq!(
             queries
-                .agent_sessions(fixture.project, "main", None, 10)?
+                .agent_sessions(fixture.project, "main", None, 10, time(10))?
                 .len(),
             0
         );
         assert_eq!(
             queries
-                .agent_sessions(fixture.project, "unknown", None, 10)?
+                .agent_sessions(fixture.project, "unknown", None, 10, time(10))?
                 .len(),
             0
         );
         assert!(
             queries
-                .agent_session(fixture.project, session.id)?
+                .agent_session(fixture.project, session.id, time(10))?
                 .is_none()
         );
         assert!(
             queries
-                .lock_agent_session(fixture.project, session.id)?
+                .lock_agent_session(fixture.project, session.id, time(10))?
                 .is_none()
         );
         Ok(())
@@ -155,27 +161,30 @@ fn locked_sessions_allocate_message_and_stop_sequences() {
         })?;
         assert_eq!(
             queries
-                .lock_agent_session(fixture.project, id)?
+                .lock_agent_session(fixture.project, id, time(10))?
                 .unwrap()
                 .last_sequence,
             0
         );
-        assert!(!queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?, []);
         let message = SessionEventKind::Message {
             actor: actor.clone(),
             message_id: Uuid::from_u128(4),
             body: " Change\0 ".into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         let event = queries.append_agent_session_event(id, time(1), &message)?;
         assert_eq!(event.sequence, 1);
         assert_eq!(event.created_at, time(1));
         assert_eq!(event.kind, message);
-        assert!(queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?.len(), 1);
+        assert_eq!(queries.drop_waiting_agent_session_messages(id, time(2))?, 1);
         let stop = SessionEventKind::Stop { actor };
         let stopped = queries.append_agent_session_event(id, time(2), &stop)?;
         assert_eq!(stopped.sequence, 2);
         assert_eq!(stopped.kind, stop);
-        assert!(!queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?, []);
         assert_eq!(
             queries.agent_session_events(id, 0, 10)?,
             vec![event, stopped]
@@ -183,7 +192,7 @@ fn locked_sessions_allocate_message_and_stop_sequences() {
         assert_eq!(queries.agent_session_events(id, 2, 10)?, vec![]);
         assert_eq!(
             queries
-                .agent_session(fixture.project, id)?
+                .agent_session(fixture.project, id, time(10))?
                 .unwrap()
                 .last_sequence,
             2
