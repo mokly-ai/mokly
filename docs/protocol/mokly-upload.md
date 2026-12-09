@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: Mokly's own words inside the message of a diagnostic or an error that another part of Mokly writes still print as input, so a secret can change them. [Milestone 9 of the library message plan](../../plans/library-message-parts.md#milestone-9-sidecar-host-sentences-and-errors) completes this behaviour.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -12,9 +14,8 @@ carry their own version of the [format inventory](./mokly-format-versions.md).
 Earlier receivers reject this format with 426 under the
 [namespace compatibility contract](./mokly-viewer-namespace.md#compatibility-failure).
 A receiver reads Changes only from the catalogue index that the Plan archive
-carries, under the
-[Changes count](./mokly-catalogue-changes.md#changes-count), so a summary such
-as a pull request check agrees with the viewer's Changes list.
+carries, under the [Changes count](./mokly-catalogue-changes.md#changes-count),
+so a summary such as a pull request check agrees with the viewer's Changes list.
 
 ## CLI
 
@@ -27,12 +28,10 @@ npx mokly publish --upload-concurrency 4
 
 Install `@mokly/mokly` first, or use `npx --package @mokly/mokly mokly publish`.
 Explicit `--endpoint` and `--token` override `MOKLY_ENDPOINT` and `MOKLY_TOKEN`.
-Both are required; empty values fail before the build. An endpoint URL must
-not contain a fragment. The endpoint identifies the
-receiver's Plan route and must satisfy the exchange request URL boundary. For
-Mokly Cloud it is
-`https://api.mokly.ai/v1/projects/<projectId>/publications`. HTTPS is
-recommended for remote services. The
+Both are required; empty values fail before the build. An endpoint URL must not
+contain a fragment. The endpoint identifies the receiver's Plan route; for Mokly
+Cloud it is `https://api.mokly.ai/v1/projects/<projectId>/publications`. HTTPS
+is recommended for remote services. The
 [exchange contract](./mokly-upload-exchange.md#upload-exchange) defines the
 accepted URL, exact Plan target and receiver-supplied Blob and Complete URLs.
 
@@ -42,8 +41,7 @@ response headers and transport exception text are not printed. The exchange
 contract owns redirect, retry, timeout, expiry, accounting and cancellation
 behavior. `--upload-concurrency <n>` bounds parallel Blob requests to an
 integer from 1 through 32 (default 8); another value, or the option on another
-command, fails as `cli-invalid`. The composite action forwards no concurrency
-input.
+command, fails as `cli-invalid`.
 
 Value options also accept `--name=value`. Use `--token=-TOKEN` for a credential
 beginning with `-`, or set `MOKLY_TOKEN`. Split only at the first `=`, preserving
@@ -58,22 +56,20 @@ its own private directory outside the repository. The `Mokly publish build` line
 
 On Unix, `publish` creates the private directory with mode 0700, so that only
 its owner can read it. A volume that ignores Unix modes, such as VFAT, applies
-its own mode instead. On Linux, when `TMPDIR`
-is not set or is empty, `publish` creates the private directory in `/var/tmp`.
-When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
-the system temporary directory, as on every other platform: `TMPDIR` on Unix,
-and otherwise the platform default, which is `/tmp` on Linux. On Linux, an
-empty `TMPDIR` counts as not set. On Windows, the
-system temporary directory is the result of the temporary-directory lookup of
-the operating system, which follows the
+its own mode instead. On Linux, when `TMPDIR` is not set or is empty, `publish`
+creates the private directory in `/var/tmp`. When it cannot create the directory
+there, and on Linux with a `TMPDIR`, it uses the system temporary directory, as
+on every other platform: `TMPDIR` on Unix, and otherwise the platform default,
+which is `/tmp` on Linux. On Linux, an empty `TMPDIR` counts as not set. On
+Windows, the system temporary directory is the result of the temporary-directory
+lookup of the operating system, which follows the
 [`GetTempPath2` rules](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w).
 On a Windows without `GetTempPath2`, the lookup follows the
 [`GetTempPath` rules](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppathw).
-Decision: stage in `/var/tmp`, the
-directory for large temporary files. Rejected: the system temporary directory,
-because many Linux systems keep `/tmp` in memory, so the staged output takes
-memory that the build needs. Rejected: a probe for a memory file system, because
-`/var/tmp` needs no probe.
+Decision: stage in `/var/tmp`, the directory for large temporary files.
+Rejected: the system temporary directory, because many Linux systems keep `/tmp`
+in memory, so the staged output takes memory that the build needs. Rejected: a
+probe for a memory file system, because `/var/tmp` needs no probe.
 
 `--config` uses normal discovery. Comparisons are included by default: `--base` overrides
 `review.base` (default `origin/main`). `--no-changes` skips base lookup and
@@ -110,22 +106,29 @@ with `git-uncommitted` under the
 
 ## Token Exposure
 
-A terminal line holds fixed copy, the numbers that Mokly formats, and input.
-Fixed copy is the words that the command writes itself: codes, headlines, hints,
-labels, and the words of its own errors, warnings, and status lines. Input is
-every other text, such as an argument, an environment or configuration value, a
+A terminal line holds fixed copy, the numbers that the command formats, and
+input. Fixed copy is the words that Mokly writes itself: codes, headlines,
+hints, labels, and the words of its own errors, warnings, diagnostics, and
+status lines, also where another part of Mokly writes them for the command.
+Input is every other text: an argument, an environment or configuration value, a
 path, a URL, a Git name, an answer of a receiver or a host, the output of a
-child process, the text of a system error, or the message of a source diagnostic
-or a library error. Mokly redacts the `--token` and `MOKLY_TOKEN` values in
-input, also a value that fails the token grammar. Each match that overlaps input
-becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches
-become one marker. Fixed copy and the numbers that Mokly formats print
-unchanged, also when they hold the value. No value changes a marker.
+child process, the sidecar's JavaScript side included, the text of a system or
+third-party error, and each value in an error, a warning, or a diagnostic of
+Mokly, such as a name, a path, or a number. Decision in force: each such message
+gives its own words and its values apart. Rejected: the whole message as input,
+because a short value garbles Mokly's words; a copy of each message in the
+command, because each copy must follow each change of the message, and a message
+that Mokly builds before the command reads it has none.
 
-Decision in force: Mokly redacts only input, so a short value such as `e` changes
-fixed copy only inside a match that reaches into input, and never changes a marker.
-Rejected: whole-line redaction, because a short value garbles fixed copy; a minimum
-length, because a short value in input prints; whole-word matching, because a value in a URL or a path prints.
+Mokly redacts the `--token` and `MOKLY_TOKEN` values in input, also a value that
+fails the token grammar. Each match that overlaps input becomes `[redacted]`,
+also one that starts in fixed copy. Overlapping matches become one marker. Fixed
+copy and the numbers that the command formats print unchanged, also when they
+hold the value. No value changes a marker. Decision in force: Mokly redacts only
+input, so a short value such as `e` changes fixed copy only inside a match that
+reaches into input. Rejected: whole-line redaction, because a short value
+garbles fixed copy; a minimum length, because a short value in input prints;
+whole-word matching, because a value in a URL or a path prints.
 
 A value matches text that spells each of its bytes literally or as a `%HH`
 escape in either hex case. A `%` in the text matches a literal `%` in the value,
@@ -135,15 +138,13 @@ Mokly also redacts a value that fails the grammar. Rejected: a rule that tokens
 cannot contain `%`, because Mokly redacts before it checks the grammar.
 
 Mokly passes no inherited `MOKLY_` variable to package managers, lifecycle
-scripts, sidecars, or PostCSS children. Code that these processes run therefore
-does not receive the token. The
-[base install environment](./mokly-base-install-processes.md#environment)
-and the [source worker environment](./mokly-sidecar-modules.md#source-root-workers)
-give the rule for each process.
-
-[Git commands](./mokly-git.md#child-environment) and the browser opener of
-`serve --open` and the `o` key still receive inherited `MOKLY_` variables,
-because they run the user's own tools.
+scripts, sidecars, or PostCSS children, so code that they run does not receive
+the token. The
+[base install environment](./mokly-base-install-processes.md#environment) and
+the [source worker environment](./mokly-sidecar-modules.md#source-root-workers)
+give the rule for each process. [Git commands](./mokly-git.md#child-environment)
+and the browser opener of `serve --open` and the `o` key still receive inherited
+`MOKLY_` variables, because they run the user's own tools.
 
 Mokly cannot stop code that runs as the same user from reading the environment
 of Mokly, or of the shell and launcher that started it. Such code can read it
@@ -198,8 +199,7 @@ Readers reject missing/extra upload-manifest fields and duplicate JSON keys.
 - `repository` obeys the identity grammar above; it is an assertion to authorize,
   not proof of repository ownership. `host` is at most 253 bytes; owner and name
   are each at most 255 bytes.
-- `branch` is nonempty, at most 255 UTF-8 bytes, with no Unicode category Cc
-  character.
+- `branch` is nonempty, at most 255 UTF-8 bytes, with no category Cc character.
 - `headSha` and non-null `baseSha` are full lowercase hexadecimal Git object
   ids, exactly 40 or 64 characters. Resolve HEAD before the build and reject a
   changed HEAD before Plan.
