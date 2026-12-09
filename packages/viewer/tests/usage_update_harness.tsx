@@ -2,10 +2,12 @@
  * The production host bridge over the Desktop frame of the home screen, and
  * an optional Mobile frame, whose usage the test replaces. The frame hook
  * adopts each new usage through `adoptUsage`, which calls the mount's
- * `updateUsage` and keeps the page, as a host's newer detail does. A frame
- * with an element map identity reads the element map of its document through
- * the shell's read environment, so it can join an element pick. A Mobile
- * frame without one stays outside every element pick.
+ * `updateUsage` and keeps the page: a usage update. A host's new `index` or
+ * `detail` remounts the viewer instead, so the harness renders the host
+ * bridge without `MoklyViewer` and sets each usage itself. A frame with an
+ * element map identity reads the element map of its document through the
+ * shell's read environment, so it can join an element pick. A Mobile frame
+ * without one stays outside every element pick.
  */
 
 import assert from "node:assert/strict";
@@ -234,10 +236,10 @@ export async function usageUpdateHost(
       act(() => receive(event));
     },
     /**
-     * Give a frame new usage, as a host's newer detail does. The frame hook
-     * ignores a usage of equal value, so a test must not send a usage equal
-     * to the frame's current usage, such as the same built usage twice or a
-     * repeated status, because a wait for its effect then hangs.
+     * Give a frame new usage while its page stays: a usage update. The frame
+     * hook ignores a usage of equal value, so a test must not send a usage
+     * equal to the frame's current usage, such as the same built usage twice
+     * or a repeated status, because a wait for its effect then hangs.
      */
     update: (next: CatalogueUsage, viewport: HarnessViewport = "desktop") => {
       assert.ok(controls.setUsage);
