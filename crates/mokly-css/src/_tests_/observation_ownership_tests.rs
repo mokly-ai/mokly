@@ -53,8 +53,8 @@ fn attribution_consumes_observations_without_cloning_their_ancestry() {
     };
     assert_eq!(
         CLONES.with(Cell::get),
-        2,
-        "both sides retain one path handle"
+        1,
+        "both sides share one chain, so one proof retains one path handle"
     );
     CLONES.with(|count| count.set(0));
     let result = attribution::attribute(&[page]);

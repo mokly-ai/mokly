@@ -37,10 +37,12 @@ A static document theme uses `focusIndicator: "outline"`, because Firna's CSS
 focus backend works without hydration and the browser outline is the one the
 rest of the document uses; live product UI keeps the package's default
 `focusIndicator: "ring"` glow. `"none"` is used only where the surrounding
-surface supplies a visible focus indicator. For a composite field, keyboard
-focus stays on the input while the visible outline is painted on its enclosing
-field frame. Shared local link focus styling and Mokly's adapted-link outline
-stay active; the controls' outline is never overridden with CSS.
+surface supplies a visible focus indicator, or on a search whose keys move an
+active row, as the [focus rule](./design-tokens.md#radius-elevation-and-focus)
+allows. For a composite field, keyboard focus stays on the input while the
+visible outline is painted on its enclosing field frame. Shared local link
+focus styling and Mokly's adapted-link outline stay active; the controls'
+outline is never overridden with CSS.
 
 A catalogue link around a registered control adapts the wrapper's single
 rendered Firna root to a native anchor; the supported roots are `a`, `button`,

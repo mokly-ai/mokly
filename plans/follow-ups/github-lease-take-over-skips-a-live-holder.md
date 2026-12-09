@@ -13,7 +13,7 @@
   - **Pending save:** the new tokens that a gateway keeps in memory after a failed save. It retries the save until the save works or is superseded.
   - **Idle grant:** a grant that no request uses. The renewal list names each unmarked grant whose newest tokens are older than 30 days, as `RENEWAL_AGE` at `crates/mkc-api/src/model_gateway/github_logins.rs:30` says.
 - **Background:**
-  - The gateway is the `runner-sidecar` crate of `Firna-AI/agent-runner`, which `Cargo.toml:40-42` pins at commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`.
+  - The gateway is the `runner-sidecar` crate of `Firna-AI/agent-runner`, which `Cargo.toml:41-43` pins at commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`.
   - The page `docs/sidecar-stores.md` of that repository says that a gateway keeps its rotation right after a failed save. It adds: "While it holds the right, no gateway refreshes again from the old refresh token."
   - The gateway retries a pending save with a delay of at most 30 seconds between tries, as `MAX_DELAY` in `crates/runner-sidecar/src/oauth/retry.rs:13` of that repository says. It sets no end to the retries.
   - The renewal loop of each gateway runs every 30 seconds, as `crates/runner-sidecar/src/oauth/renewal.rs:15` of that repository says.

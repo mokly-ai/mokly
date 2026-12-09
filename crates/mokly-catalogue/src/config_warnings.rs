@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::relative;
+use crate::config_compiler::CompilerName;
+use crate::config_parts::part_setting;
 use crate::config_types::{Config, ResolvedConfig};
 use crate::diagnostic::{Warning, WarningSubject, json_quoted};
 use crate::discovery::{SourceFile, SourceKind};
@@ -26,7 +28,8 @@ pub(crate) fn collect(
         )
     };
     let subject = WarningSubject::Configuration(path);
-    let mut warnings: Vec<_> = config.input.stylesheets.iter().flatten()
+    let mut warnings: Vec<_> = (0..config.part_count())
+        .flat_map(|part| config.part_stylesheets(part))
         .filter(|rule| has_extglob(&rule.r#match))
         .map(|rule| Warning {
             code: "stylesheet-extglob",
@@ -37,10 +40,14 @@ pub(crate) fn collect(
             ),
         })
         .collect();
-    if config.vite() {
-        collect_vite_replaced_settings(&config.input, &subject, &mut warnings);
-    } else if let Some(scan) = scan {
-        collect_storybook_mocks(config, files, tree, scan, &subject, &mut warnings);
+    match (config.compiler(), scan) {
+        (CompilerName::Vite, _) => {
+            collect_vite_replaced_settings(&config.input, &subject, &mut warnings);
+        }
+        (CompilerName::Mokly, Some(scan)) => {
+            collect_storybook_mocks(config, files, tree, scan, &subject, &mut warnings);
+        }
+        (CompilerName::Mokly, None) => {}
     }
     warnings
 }
@@ -56,7 +63,7 @@ fn collect_storybook_mocks(
     let folders: BTreeSet<_> = files
         .iter()
         .filter(|file| file.kind == SourceKind::Stories && !file.excluded)
-        .map(|file| config.roots[file.root_index].storybook.as_str())
+        .map(|file| config.storybook_folder(config.part_index_for_root(file.root_index)))
         .collect();
     for folder in folders {
         let Some((preview, file)) = selected_preview(tree, &config.repo_root.join(folder)) else {
@@ -105,8 +112,19 @@ fn collect_vite_replaced_settings(
         message,
     };
     let resolution = config.module_resolution.as_ref();
+    let named = config.parts.is_some();
+    let fields = config
+        .effective_parts()
+        .into_iter()
+        .enumerate()
+        .filter(|(_, part)| part.postcss.is_some())
+        .map(|(index, _)| part_setting(named, index, "postcss"));
+    for field in fields {
+        warnings.push(warning(format!(
+            "setting \"{field}\" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup."
+        )));
+    }
     for (field, present) in [
-        ("postcss", config.postcss.is_some()),
         (
             "moduleResolution.aliases",
             resolution.is_some_and(|module| module.aliases.is_some()),

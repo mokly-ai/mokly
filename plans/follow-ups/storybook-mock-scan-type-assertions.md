@@ -28,7 +28,9 @@
     `storybook-mock-without-vite` configuration warning. `--strict` counts
     it, so a strict build fails.
   - The decision of that page, at
-    `docs/protocol/mokly-vite-adapter-storybook-mocks.md:105-108`: Mokly
+    `docs/protocol/mokly-vite-adapter-storybook-mocks.md:107-110`
+    ([Mocks Without The Adapter](../../docs/protocol/mokly-vite-adapter-storybook-mocks.md#mocks-without-the-adapter):
+    "Decision: Mokly finds the calls without running ..."): Mokly
     finds the calls without running the preview file, because the preview
     file does not run before the bundle. A Mokly copy of `sb.mock()` on the
     esbuild path was rejected.

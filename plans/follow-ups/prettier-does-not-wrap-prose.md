@@ -23,6 +23,7 @@
 - **Related:**
   - `plans/follow-ups/playwright-config-comment-unwrapped.md` is the same class in a TypeScript comment, which Prettier does not wrap.
   - `plans/follow-ups/joined-lines-pass-the-protocol-length-cap.md`: options that conflict. Its option C is option B here. On 2026-12-08, 46 protocol pages would pass the 250-line cap of the changed-file length audit after a wrap at 80 columns, so option B here must also split those pages in the same change.
+  - Wrapping prose at 80 columns, with each status line kept whole, takes 15 protocol pages past their 250-line cap. B also wraps the status lines, so it takes 19 pages past the cap. `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md` lists them, so B and that item's options conflict.
 - **Recommendation:** B. A formatter rule ends the review rounds for good.
 - **Action:** ask the user, because condition 5 holds: the source review named this class a decision for the user.
 

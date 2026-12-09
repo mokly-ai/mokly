@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-26, from branch calummoore/click-on-row-ux-0nhj, review round 2.
-- **Location:** `packages/app/src/viewer/panels/history.tsx:185` and `packages/app/src/viewer/panels/switcher.tsx:228-231`.
+- **Location:** `packages/app/src/viewer/panels/history.tsx:185` and `packages/app/src/viewer/panels/switcher.tsx:136-140`, in the rows that `SwitcherPanel` lists.
 - **Reason:** The cast was on `origin/main` before the branch that found it.
 - **Category:** Code structure.
 

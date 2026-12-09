@@ -1,0 +1,31 @@
+# Environment page counts three Worker routes
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the review of branch `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, round 1, outside the scope.
+- **Location:** `docs/ops/environment.md:26-27`, the sentence "Wrangler in the main deploy workflow owns the shared Worker" of [Inputs And Ownership](../../docs/ops/environment.md#inputs-and-ownership).
+- **Reason:** The sentence is older than the branch that found it, which does not change `docs/ops/environment.md`.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Origin router:** the Cloudflare Worker in `apps/worker`. It serves the apex host and the preview app hosts, and it sends each request to Cloudflare Pages or to the app.
+  - **Wrangler:** the Cloudflare command-line tool that deploys the Worker and binds its routes.
+- **Background:**
+  - `docs/ops/environment.md` lists which Terraform state or workflow owns each part of the cloud infrastructure.
+  - `docs/ops/environment.md:26-27` says: "Wrangler in the main deploy workflow owns the shared Worker and its three routes." The shared Worker of that sentence is the origin router.
+  - Line 93 of the same page, in the section "DNS, Certificates And Worker", says that the Wrangler configuration "binds the Worker to exactly `D/*` and `*.preview.D/*`".
+  - `docs/protocol/cloud/origin-router.md:11`, in the section "Routes And Ownership", says "Wrangler binds exactly two routes", and its table lists `D/*` and `*.preview.D/*`.
+  - `apps/worker/scripts/render-wrangler.mjs:28-29` writes exactly these two route patterns into the Wrangler configuration.
+  - The sentence came into this repository with commit `5cba4dc4b` of 2026-11-20, which combined Mokly Cloud into the Mokly repository.
+- **Problem:** The page contradicts itself, the protocol page and the code: lines 26-27 count three Worker routes, and line 93, `origin-router.md:11` and `render-wrangler.mjs:28-29` give two.
+- **Impact if no action:** An operator who checks the Worker routes in Cloudflare against lines 26-27 looks for a third route that does not exist, and can add one.
+- **Root question:** How does `docs/ops/environment.md` state the routes that Wrangler owns, in agreement with the protocol page and the code?
+- **Options:**
+  - **A.** Change "its three routes" to "its two routes" at line 27. Risk: the page then gives the route count in two places, so a later route change must update both lines and the protocol page, or the page goes wrong again. Effort: Small.
+  - **B.** Change "and its three routes" to "and its routes", and leave the exact list to line 93 and the protocol page. Each fact then lives in one place. Effort: Small.
+  - **C.** Change nothing. Risk: the wrong count stays, and an operator can look for, or add, a third route. Effort: Small.
+- **Left out:** A check that compares the route count in the docs with `render-wrangler.mjs`: it breaks a requirement that stays, because the `testing` skill gives doc prose no test, except a link check and a drift check of generated files.
+- **Wider fix:** None. The rule of the `documentation` skill that docs agree with the code and with themselves already holds this.
+- **Previous examples:** None found.
+- **Recommendation:** B. It removes the count that went wrong, and line 93 and the protocol page keep the exact routes.
+- **Action:** fix after merge, apply B, because the sentence is older than the branch that found it, which does not change the page.

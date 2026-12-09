@@ -51,6 +51,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     };
     assert_eq!(compiler.bundle(&root).unwrap().css, "a {color:red}");
     assert_eq!(compiler.bundle(&root).unwrap().css, "a {color:red}");

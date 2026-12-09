@@ -1,0 +1,66 @@
+# Some program lookups search relative PATH entries
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the wider fix G of item 304 of Milestone 6 of the Mokly connect plan, which the call of 2026-12-04 on that item sent to a follow-up item.
+- **Location:**
+  - The lookups that search only absolute entries: `PathClaude::find` at `crates/mokly-cli/src/connect/runner/settings.rs:21-37`, `SystemNodeExecutable::resolve` at `crates/mokly-compare/src/node_executable.rs:21-54`, and `command` at `crates/mokly-compare/src/programs.rs:12-60`, with `windows_manager` from `:62`.
+  - The starts by name, which the operating system searches: `git_command` at `crates/mokly-git/src/system_command.rs:7-8`, `open` at `crates/mokly-cli/src/serve_controls.rs:28-35`, the fallback `node` at `crates/mokly-cli/src/render_runtime.rs:112-115` with its start at `crates/mokly-sidecar/src/process_factory.rs:107-110`, and the other names of `command` at `crates/mokly-compare/src/programs.rs:20`.
+  - The home of the helper: `crates/mokly-platform`, with `crates/mokly-platform/README.md`.
+  - The requirements: the section "Agent Programs" of `docs/protocol/mokly-connect-agents.md`, the section "Manager Executables" of `docs/protocol/mokly-base-install-processes.md`, the section "Native Runtime Inputs" of `docs/protocol/mokly-package.md`, the section "Token Exposure" of `docs/protocol/mokly-upload.md`, the browser opener in `docs/protocol/mokly-terminal-output.md`, and `docs/protocol/mokly-git.md`.
+- **Reason:** The wider fix changes how Mokly finds `git`, the browser opener and the fallback `node`, which no requirement states, so it waits for the user.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Program lookup:** the search for a program by its name, such as `git`, in the folders of `PATH`.
+  - **Relative or empty entry:** a `PATH` entry with no leading `/`, such as `bin` or the empty entry at the end of `/opt/tool/bin:`, which resolves from the current folder.
+  - **Work tree:** the folder of the checkout, whose files come from the branch, from its install and from agents.
+- **Background:**
+  - On 2026-12-04 the orchestrator of the Mokly connect plan settled a review finding on the `claude` lookup of `mokly connect`: the lookup searches only the absolute entries of `PATH`. The reason: a relative or empty entry resolves into the work tree, and the program gets the credentials of each turn.
+  - That call did not choose three other options:
+    - A: relative entries as the shell searches them, which is less safe.
+    - F: an explicit input for the Claude program, which v1 does not need.
+    - G: one absolute-only lookup helper in `mokly-platform` for every program lookup of Mokly. The plan sent G to a follow-up item, and this item holds it.
+  - The section "Agent Programs" of `docs/protocol/mokly-connect-agents.md` states the rule for `claude`. The section "Manager Executables" of `docs/protocol/mokly-base-install-processes.md` states it for the package managers of a base install: "Resolve managers in the parent through absolute PATH entries only."
+  - Three lookups search only absolute entries, each with its own code:
+    - `PathClaude::find` keeps the first `claude` on an absolute entry that is a file with execute access, through `access`.
+    - `SystemNodeExecutable::resolve` takes the name in `MOKLY_NODE_EXECUTABLE`, or else `node`. A name with a folder part is a path, which it resolves from the current folder when it is relative.
+    - For a bare name, it keeps the first file with that name and an execute bit on an absolute entry, with `.exe` added on Windows when the name has no extension.
+    - `command` looks for `npm`, `pnpm` and `yarn` on the absolute entries, with the `PATHEXT` launchers on Windows. It gives the manager only the absolute entries.
+  - Other starts give a bare name to `std::process::Command`, so the operating system searches every entry of `PATH`:
+    - `git_command` starts `git` in the folder of the request, for Serve, build and publish.
+    - `open` starts `open` on macOS, `xdg-open` on Linux, and `cmd.exe` on Windows, for the key `o` and `serve --open`.
+    - When `SystemNodeExecutable::resolve` finds no `node`, the render runtime takes `MOKLY_NODE_EXECUTABLE` or the bare name `node`. The sidecar starts it in the folder of the repository.
+    - `command` passes any name other than `node`, `npm`, `pnpm` and `yarn` to the operating system. No caller passes another name today: the requests at `crates/mokly-compare/src/dependencies.rs:74` and `:88` and at `crates/mokly-compare/src/install.rs:83` name a manager or `node`.
+  - Runs of 2026-12-07 on Linux:
+    - A test program built with Rust 1.98.1 ran `Command::new("git").current_dir(dir)`, and `dir` held an executable file `git`. With `PATH` set to `:/usr/bin:/bin`, `/nonexistent:` or `./:/usr/bin:/bin`, it ran the `git` of `dir`. With `/usr/bin:/bin`, it ran `/usr/bin/git`. So a relative or empty entry resolves in the folder where the child starts.
+    - `mokly serve` of the test build ran in a new temporary folder that held a catalogue and an executable file `git`. With an empty first entry in `PATH`, it ran that `git` for `rev-parse --verify --end-of-options HEAD^{commit}`. With only the absolute entries, it did not run that file.
+  - The section "Token Exposure" of `docs/protocol/mokly-upload.md` says that Git commands and the browser opener "still receive inherited `MOKLY_` variables, because they run the user's own tools". That page tells users to set the publish token in `MOKLY_TOKEN`. So in `mokly publish`, a `git` that a relative or empty entry finds in the work tree gets the token.
+  - Inside `mokly connect`, `prepare_connect_environment` in `crates/mokly-cli/src/entry.rs` keeps only the absolute entries of `PATH` for each child, as the section "Secrets" of `docs/protocol/mokly-connect.md` requires. So these starts find no relative entry there.
+  - Under `npm run` or `npx` in the checkout, npm puts the absolute `node_modules/.bin` folders of the start folder and of each parent before the inherited entries of `PATH`, by `setPATH` in `@npmcli/run-script/lib/set-path.js:27-37` of npm 11.21.0. A `git` bin that an install of the branch puts in such a folder is then on an absolute entry.
+  - The section "Native Runtime Inputs" of `docs/protocol/mokly-package.md` says: "Direct binary execution uses `node` from `PATH` when `MOKLY_NODE_EXECUTABLE` is absent." `docs/protocol/mokly-terminal-output.md` names `open`, `xdg-open` and `cmd.exe` for the browser opener. No page says how Mokly finds `git`.
+  - `mokly-cli`, `mokly-compare`, `mokly-git` and `mokly-sidecar` already depend on `mokly-platform`, so the helper needs no new dependency.
+  - Nobody checked the Windows search of `std::process::Command`.
+- **Problem:** Three lookups search only the absolute entries of `PATH`, each with its own copy of the rule. The starts of `git`, of the browser opener and of the fallback `node` let the operating system search every entry. With a relative or empty entry, `mokly serve` ran a `git` from its work tree in the run above.
+- **Impact if no action:** With a relative or empty entry in `PATH`, Serve, build or publish can run a `git` from the work tree, and in publish that program gets `MOKLY_TOKEN`. A new lookup can copy either form.
+- **Root question:** How does every program lookup of Mokly avoid a program that only a relative or empty `PATH` entry reaches?
+- **Options:** G keeps its letter from the call of 2026-12-04. B, C and D are new.
+  - **B.** Change nothing. Cost: with a relative or empty entry, a `git` from the work tree still runs in Serve, build and publish, and in publish it gets `MOKLY_TOKEN`. Effort: Small.
+  - **C.** Add one helper to `mokly-platform` that the three absolute-only lookups use, with the executable check and the Windows forms of each. Their behaviour stays. `git`, the browser opener and the fallback `node` keep the search of the operating system. Effort: Small.
+  - **D.** A lint that rejects a bare program name in `Command::new` in the `mokly-*` crates outside tests. It is a new lint, and a helper with another name can still hide a bare name. Effort: Small.
+  - **G.** C, and every start of a program by name in Mokly uses the helper: `git_command`, `open`, the render runtime, and `command` for every name. The fallback to the bare name `node` goes. A program that only a relative or empty entry reaches then does not start, and each caller reports its normal error. Update `docs/protocol/mokly-package.md` and `docs/protocol/mokly-terminal-output.md`, and state the rule for Git in `docs/protocol/mokly-git.md`. Effort: Medium.
+- **Left out:**
+  - Option A of the call of 2026-12-04, relative entries as the shell searches them: that call rejected it as less safe.
+  - Option F of that call, an explicit input for the Claude program, here an explicit input for each program: it adds inputs, and the default lookup still needs the rule.
+  - A filter of `PATH` at the start of each command, as `connect` has: it changes the `PATH` of each child, the hooks of Git and the opener included, which a lookup does not need.
+- **Wider fix:** G. One helper that every start by name uses removes the case. D only detects it.
+- **Previous examples:** The three absolute-only lookups above came one at a time: the managers and `node` of base installs, then `claude` on 2026-12-04.
+- **Related:**
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same class at the start of `connect`. That start depends on the loader, `env` and `npx`, which no lookup of Mokly reaches.
+  - `plans/follow-ups/connect-codex-agent.md`: its `codex` lookup can use the helper of C or G, in place of a fourth copy of the rule.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: a weak link, a similar cause. An empty `TMPDIR` resolves in the working folder, as an empty `PATH` entry does.
+  - `plans/follow-ups/sidecar-watchdog-rejects-v8-flags.md`: a weak link, the same selection of `node` in `crates/mokly-cli/src/render_runtime.rs:112-115`, whose fallback to the bare name G removes.
+  - `plans/follow-ups/plain-git-fsmonitor-override.md`, `plans/follow-ups/publish-status-takes-optional-locks.md` and `plans/follow-ups/isolated-git-in-every-test-helper.md`: weak links, the same function `git_command`, which G changes. Option D of the first and option C of the second change its arguments and variables. Option B of the third gives it default variables in tests.
+- **Recommendation:** G. It gives every lookup one rule in one place, and it closes the path by which a `git` that only a relative or empty entry reaches gets `MOKLY_TOKEN` in publish. C alone keeps that path. G does not close a `git` bin in a `node_modules/.bin` folder of the checkout under `npm run` or `npx`, because that folder is an absolute entry.
+- **Action:** ask the user, because G changes how Mokly finds `git`, the browser opener and the fallback `node`, which no requirement states, and a program that only a relative or empty entry reaches then stops working.

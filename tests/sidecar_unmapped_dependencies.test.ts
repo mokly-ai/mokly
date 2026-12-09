@@ -61,7 +61,7 @@ for (const layout of [
     const params = bundleParams({
       sourceRoot: head,
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       configurationDirectory:
         layout === "outside-configuration" ? "apps/web" : ".",
       entryFiles: ["packages/ui/src/entry.ts"],
@@ -129,7 +129,7 @@ test("unused nested directories do not report dependency usage", async (context)
     bundleParams({
       sourceRoot: head,
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       entryFiles: ["entry.ts"],
       moduleResolution: {
         ...bundleParams().moduleResolution,

@@ -64,6 +64,31 @@ ends in `.ts`.
 [Platform model](./platform-model.md#projects-and-visibility) defines the
 config path grammar.
 
+## Connect Routes
+
+The connect routes serve the public [connect link](../mokly-connect-link.md)
+for [connected machines](./connected-machines.md). Both routes live under the
+`/v1/connect/` prefix of the API origin.
+
+| Method and path             | Operation             | Credential                        | Success                 |
+| --------------------------- | --------------------- | --------------------------------- | ----------------------- |
+| POST `/v1/connect/exchange` | `exchangeConnectCode` | The connect code in the JSON body | 200 link grant          |
+| GET `/v1/connect/link`      | `openConnectLink`     | The link token as a bearer        | 101 Switching Protocols |
+
+Neither route reads the session cookie or needs a CSRF token, because the
+caller is a command-line program, not a browser. The exchange returns
+`validation-failed`, `payload-too-large`, `rate-limited`,
+`connect-unsupported-version`, `connect-code-invalid`, `permission-denied`
+and `internal-error`. The link upgrade returns `validation-failed`,
+`connect-token-invalid`, `unavailable` and `internal-error`.
+[Connected machines](./connected-machines.md#exchange) gives the order of the
+checks.
+
+A refused connect code, an unaccepted link version and a refused link token
+each have their own reason, so that each reason keeps one meaning. Reuse of
+`not-found`, `upload-unsupported-version` and `unauthenticated` for these
+refusals was rejected, because each reused reason then has two meanings.
+
 ## Live Channel
 
 `GET /v1/live/projects/{projectId}`, operation `openLiveChannel`, upgrades the
@@ -94,8 +119,8 @@ implemented operation.
 | `not-found`                    | `not-found`           | 404  | Unknown route, absent or inaccessible resource                                                                                   | —                                                  |
 | `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`                        |
 | `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                                  |
-| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant or OAuth admission, or a GitHub or Stripe provider rate limit; positive Retry-After seconds        | —                                                  |
-| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage or full preview password queue                                                            | —                                                  |
+| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds        | —                                                  |
+| `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue, or full or stopping link replica                            | —                                                  |
 | `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`                        |
 | `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}`           |
 | `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}`           |
@@ -144,6 +169,9 @@ implemented operation.
 | `upload-incomplete`            | `aborted`             | 409  | Upload completion while reserved files are not yet stored                                                                        | —                                                  |
 | `upload-expired`               | `failed-precondition` | 410  | Upload attempt expired, failed or superseded without a ready publication                                                         | —                                                  |
 | `upload-failed`                | `internal`            | 500  | Unhandled ingest or file-store failure                                                                                           | —                                                  |
+| `connect-code-invalid`         | `bad-request`         | 400  | Connect code is unknown, used or expired, or its sandbox ended                                                                   | —                                                  |
+| `connect-unsupported-version`  | `failed-precondition` | 426  | Connect exchange names a link version that the API does not accept                                                               | —                                                  |
+| `connect-token-invalid`        | `unauthenticated`     | 401  | Link token is unknown, or its link was replaced or ended                                                                         | —                                                  |
 
 Standard codes fix statuses: in particular, `failed-precondition` is 400, not
 409, and there are no standard 405/501 codes. Deferred handlers therefore use
@@ -153,11 +181,11 @@ The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes
 private store access. Publishing bearer authentication is implemented only on
-the plan, blob and completion upload routes. The three upload reasons
-`upload-unsupported-version`, `upload-timeout` and `upload-expired` carry
-HTTP 426, 408 and 410 in place of their code's status; every other reason
-uses the standard code status. The envelope is the `rpc-error` envelope that
-[REST transport](./rest-transport.md) defines.
+the plan, blob and completion upload routes. Some reasons carry their own
+HTTP status in place of the status of their code, as the HTTP column of the
+catalogue gives. Every other reason uses the standard status of its code. The
+envelope is the `rpc-error` envelope that [REST transport](./rest-transport.md)
+defines.
 
 Each operation declares its reasons in Rust, which generates its OpenAPI
 `x-reasons` sequence. Explicit per-operation declarations are retained instead

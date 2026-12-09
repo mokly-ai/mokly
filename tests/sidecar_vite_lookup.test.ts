@@ -60,7 +60,7 @@ test("a Vite alias to an installed CommonJS file loads the package in Node", asy
       await assert.doesNotReject(async () => {
         const bundle = await sidecar.call<BundleResult>("bundle", {
           ...fixture.params,
-          renderer: null,
+          parts: [{}],
           entryFiles: ["src/alias.mockup.ts"],
         });
         await installBindings(sidecar, bundle.generation);

@@ -21,15 +21,18 @@ is the historical record of that scope.
    contracts are [Screen comments](./protocol/cloud/screen-comments.md) and
    [Approvals](./protocol/cloud/approvals.md), both deferred.
 3. **Edit.** A member starts a new branch from the viewer with a message. A
-   Mokly sandbox runs Mokly serve and the agent on that branch, the viewer
-   shows its live screens, and an agent chat beside the viewer edits the
-   mockup source. The agent commits and pushes with `git` and `gh`, and the
-   chat opens the branch's pull request. Click-to-reference an element in the
-   conversation follows.
+   Mokly sandbox runs [`mokly connect`](./protocol/mokly-connect.md) on that
+   branch, which serves its live screens to the viewer and runs the agent
+   sessions over one outbound link, and an agent chat beside the viewer edits
+   the mockup source. The agent commits and pushes to the branch with `git`
+   and `gh`, so a session has no publish step, and the chat opens the
+   branch's pull request. Click-to-reference an element in the conversation
+   follows.
    One runner, `agent-runner` of the public
    [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner)
    repository, runs the agent in a Mokly sandbox, and later on a team's own
-   server and on a member's computer. The contract is
+   server and on a member's computer, where the member runs the same
+   command. The contract is
    [Agent sessions](./protocol/cloud/agent-sessions.md).
 4. **Native.** Desktop is an Electron shell under `packages/desktop` that ships
    the web build inside the app, serves it from its own origin so the product

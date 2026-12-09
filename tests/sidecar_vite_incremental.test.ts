@@ -24,14 +24,18 @@ test("Vite keeps one setup for a story bundle, a stylesheet, and an added story"
     'export default { title: "Review" }; export const Primary = {};';
   await fixture.write(firstStory, story);
   await fixture.write(stylesheet, ".review { color: teal }");
-  const setup = { ...fixture.params, entryFiles: [], storiesFiles: [] };
+  const setup = {
+    ...fixture.params,
+    entryFiles: [],
+    storiesFiles: [],
+    parts: [{ storybook: folder }],
+    fileParts: {},
+  };
   const compile = (storiesFiles: string[]) =>
     fixture.sidecar.call<BundleResult>("bundle", {
       ...setup,
       storiesFiles,
-      storybookFolders: Object.fromEntries(
-        storiesFiles.map((file) => [file, folder]),
-      ),
+      fileParts: Object.fromEntries(storiesFiles.map((file) => [file, 0])),
     });
   const first = await compile([firstStory]);
   assert.deepEqual(

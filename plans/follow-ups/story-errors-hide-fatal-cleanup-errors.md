@@ -118,7 +118,9 @@
     in `tests/sidecar_storybook_setup.test.ts:193` checks the cleanup order
     and the first ordinary cleanup error.
   - Section "Shared Render Runtime" of
-    `docs/protocol/mokly-base-preparation.md:106` gives a fatal failure inside
+    `docs/protocol/mokly-base-preparation.md:107`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "A fatal failure inside a grouped attempt ...") gives a fatal failure inside
     a grouped attempt priority over recoverable historical validation.
 - **Related:**
   - `plans/follow-ups/suspense-hides-mokly-render-errors.md`, a shared wider

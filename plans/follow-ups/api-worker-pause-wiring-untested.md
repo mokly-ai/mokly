@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-26, from the review of the pull request "test(cloud): speed up slow cloud tests and prove the #528 App removals in the browser" (#549).
-- **Location:** `crates/mkc-api/src/application_server.rs:117` and `:123`, `crates/mkc-api/src/worker_intervals.rs`, and `crates/mkc-api/tests/github/harness.rs:160-161`.
+- **Location:** `crates/mkc-api/src/application_server.rs:134` and `:140`, `crates/mkc-api/src/worker_intervals.rs`, and `crates/mkc-api/tests/github/harness.rs:160-161`.
 - **Reason:** The only test that would catch the break needs a new way to observe the running loops, and the break costs CI time only.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **`WorkerIntervals`:** The struct in `crates/mkc-api/src/worker_intervals.rs` that holds the pause of each worker loop. Its default is the production pause: 1 s for each webhook delivery loop, 5 s between check-delivery passes, and 2 s after a build claim that finds no build.
 - **Background:**
   - The GitHub test harness in `crates/mkc-api/tests/github/harness.rs:160-161` sets `check_delivery` and `build_claim` to a 20 ms pause.
-  - The API server copies these values into `CheckWorkerLoop` and `BuildWorkerLoop`, in `crates/mkc-api/src/application_server.rs:117` and `:123`.
+  - The API server copies these values into `CheckWorkerLoop` and `BuildWorkerLoop`, in `crates/mkc-api/src/application_server.rs:134` and `:140`.
   - Two tests are fast only because of that copy: `github::build_smoke_tests::configured_api_schedules_current_push_and_pull_heads_and_delivers_checks` (about 26 s to about 2 s in CI) and `github::check_delivery_tests::upload_creates_a_live_check_and_both_rerun_events_update_the_same_run` (about 25 s to about 2 s).
 - **Problem:** If the server passes the production defaults instead of the configured values, both tests still pass, but each takes about 25 s again. No test fails on that break.
 - **Impact if no action:** Such a regression shows only as slower CI, in the CI timing report. The product does not change.

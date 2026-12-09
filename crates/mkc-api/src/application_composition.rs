@@ -19,6 +19,7 @@ use mkc_publications::build_head::DatabaseBuildHeadRecorder;
 use mkc_publications::build_scheduler::DatabaseBuildScheduler;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
+use mokly_link::host::LinkHost;
 
 use crate::agent_logins;
 use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
@@ -26,6 +27,8 @@ use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
 use crate::builds::service::{BuildsApi, BuildsService};
+use crate::connect::link::{ConnectLinkListener, HyperReplicaScreenClient, LinkListenerOptions};
+use crate::connect::service::ConnectService;
 use crate::dispatch::ApiDispatcher;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_composition::{GitHubComposer, GitHubComposition};
@@ -187,12 +190,30 @@ impl ConfiguredApplicationFactory {
                 })),
                 _ => None,
             };
+        let link_listener = Arc::new(ConnectLinkListener::from_store(
+            store.clone(),
+            runtime.clone(),
+            runtime.id(),
+            Arc::new(LinkHost),
+            Arc::new(HyperReplicaScreenClient::default()),
+            LinkListenerOptions {
+                timings: Default::default(),
+                links_per_process: settings.connect.links_per_process,
+            },
+            None,
+        ));
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
             platform.clone(),
             &publishing,
             runtime.clone(),
         );
+        let connect = Arc::new(ConnectService {
+            store: store.clone(),
+            runtime: runtime.clone(),
+            app_origin: settings.app_origin.clone(),
+            api_origin: settings.api_origin.clone(),
+        });
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -215,6 +236,7 @@ impl ConfiguredApplicationFactory {
                 access: publishing.access,
                 viewer: publishing.viewer,
                 preview_hash_slots: Default::default(),
+                connect,
             }),
             github_worker: integration.worker,
             check_worker: integration.checks,
@@ -224,6 +246,7 @@ impl ConfiguredApplicationFactory {
             overage_worker: billing.overage_worker,
             overage_verifier: billing.overage_verifier,
             seat_worker: billing.seat_worker,
+            link_listener,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

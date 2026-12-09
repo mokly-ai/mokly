@@ -22,6 +22,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.1"
 thiserror = "2.0.21"
+ts-rs = { version = "12.0.1", features = ["no-serde-warnings", "serde-json-impl"] }
 tracing = "0.1.44"
 unimock = { version = "0.6.8", optional = true }
 url = "2.5.9"

@@ -1,0 +1,61 @@
+# The switcher's options stay Tab stops
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 20 of its fifth review round.
+- **Location:**
+  - The `option` prop and the anchor of `AppLink`: `packages/app/src/components/app-link.tsx:28-32` and `:57-69`.
+  - The linked option of `OptionRow`: `packages/app/src/viewer/panels/ref-group.tsx:76-86`.
+  - The bar and the body of `ViewerPanel`: `packages/app/src/viewer/panel.tsx:192-215`.
+  - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21`, `:135-152` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
+  - The Tab step: `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:57-70`.
+  - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
+  - The switcher paragraph: `docs/protocol/cloud/viewer-chrome-switcher.md:9-30`.
+- **Reason:** Each option either removes the Tab access to the row links that `origin/main` has, records a decision against the combobox pattern, or moves the `@firna/ui` pin that `shared-controls.md:10` records, so the owner decides.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Option:** a row of the switcher's listbox: its `AppLink` when the row leads somewhere, and its frame for the Current row.
+  - **Tab stop:** an element that Tab or Shift+Tab can move the focus to.
+  - **Modal trap:** the Tab handler of Firna's `WebModalFrame`, which keeps the focus inside an open panel.
+  - **Firna:** `@firna/ui`, the shared control library, whose source is the repository `futex-ai/ui`.
+- **Background:**
+  - On 2026-12-04 the owner answered that the switcher's rows are the options of one listbox that its search controls. A row that leads somewhere is its `AppLink`, which takes the option's role, id and selection through its `option` prop and keeps its `href`, so a Command-click still opens a new tab. `OptionRow` draws it at `ref-group.tsx:76-86`.
+  - On `origin/main` the rows were links in the Tab order. The branch's first review round kept them so as a design call, and the owner's answers kept the links.
+  - The search keeps the focus while ArrowDown and ArrowUp move the active option, which it names as its `aria-activedescendant`. An option that has the focus takes no arrow keys.
+  - The combobox pattern of the WAI-ARIA Authoring Practices leaves the popup's descendants out of the Tab sequence: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction.
+  - `ViewerPanel` draws the bar first, with the search that the body puts in the bar's lead and then Close, and then the body with the options (`panel.tsx:192-215`). No Tab stop follows the options.
+  - The modal trap's focusable selector at `WebModalFrame.web.js:13-21` lists every `a[href]` and every enabled `button`, whatever its `tabindex`. Its capture listener on `document` at `:135-152` sends each Tab to `trapWebModalFocus` at `:213-237`, which wraps only from the first or the last element of that list and leaves every other Tab to the browser.
+  - So Tab from Close walks through every option link, and Shift+Tab from the search wraps to the last option link. An in-memory probe on 2026-12-04 confirmed that the trap still focuses the last link after the link gets `tabindex="-1"`.
+  - A Command-click or a middle click on an option opens a new tab and can leave the focus on that option, so a Tab can also start on an option.
+  - The step at `switcher-keys.spec.ts:57-70` checks Tab from the search to Close and Shift+Tab back. No test presses Tab from Close or Shift+Tab from the search.
+  - Four manifests pin `@firna/ui` 4.0.0, and `shared-controls.md:10` records that one release as a decision in force. `futex-ai/ui` has no 4.x release branch, and its `main` is at 5.3.0, which keeps the same selector at `src/modal/webModalFocusTrap.ts:4-12`.
+  - The `CHANGELOG.md` of `futex-ai/ui` lists the changes from 4.0.0 to 5.3.0. Among them, 5.0.0 stacks web dialogs so that only the top dialog is live, and 5.2.0 opens a web dialog with the focus on its surface.
+  - The options differ also in which component keeps Tab and Shift+Tab inside the open switcher: the switcher, `ViewerPanel`, or the modal trap.
+  - The catalogue's switcher drawings draw each row as a `MockLink`, the authoring API's link to another catalogue page, in the Tab order (`docs/mockups/src/screens/product/viewer/panel-rows.tsx:120-130`). `docs/mockups/src/_tests_/viewer-switcher-checks.ts:58-60` counts those links.
+  - A design call of 2026-12-04 keeps the roles that a drawing's registered controls give, so the drawn rows stay list items and links while the app's rows are options (`docs/mockups/README.md:277`). So under every option the drawn rows stay links in the Tab order, and no option changes the drawings. With D, the drawings and the app have the same Tab stops. With each other option, Tab reaches the drawn rows but not the app's options.
+- **Problem:** Each linked option is a Tab stop of the open switcher, against the combobox pattern. Tab from Close enters the results, and Shift+Tab from the search focuses the last result. The trap's code and the probe show it, and no test presses either key.
+- **Screenshot:** None, because the review ran no browser. The picture would show the focus outline on the last result after Shift+Tab from the search.
+- **Impact if no action:** A keyboard reader tabs through every result before returning to the search, and a result that has the focus takes no arrow keys.
+- **Root question:** Which elements of the open switcher does Tab reach, also when a press has put the focus on an option?
+- **Options:**
+  - **A.** Take the option links out of the Tab order, and let the switcher catch each Tab that would leave its stops. Tab from Close or from any option moves to the search, and Shift+Tab from the search moves to Close. The trap wraps only from its first element, the search, and its last, the last option link (`WebModalFrame.web.js:228-236`). So without these moves, Tab from Close or from an option that is not the last link leaves the panel. The switcher then owns part of the trap that Firna owns. Its listener must see Shift+Tab before the trap's capture listener on `document` (`WebModalFrame.web.js:148`) does, or the trap first focuses the last option and scrolls the list to it. Effort: Medium.
+  - **B.** Fix the trap in a Firna 4.x release, take the option links out of the Tab order, and move the four pins together. `futex-ai/ui` has no 4.x release branch, so this needs a new release line from the 4.0.0 tag. That line must then carry each later Firna fix that the cloud needs, beside the 5.x line. Effort: Large.
+  - **C.** Fix the trap in a Firna 5.x release with one Tab-stop rule: a stop has `tabIndex` 0 or more and is rendered and not inert, and Tab moves to the next or the previous stop in DOM order and wraps. Take the option links out of the Tab order, move the four pins from 4.0.0, update `shared-controls.md:10`, and test both directions of the Tab cycle. 5.3.0 keeps the 4.0.0 selector, so this needs a new release. The move also brings every other change from 4.0.0 to 5.3.0, among them the two changes to how a web dialog stacks and takes the focus, so each cloud modal needs a check. Effort: Large.
+  - **D.** Keep the option links in the Tab order, and record that as a decision in the switcher paragraph of `viewer-chrome-switcher.md`, against the combobox pattern. No code changes. A keyboard reader still tabs through every result, and an option that has the focus still takes no arrow keys. Effort: Small.
+  - **E.** Keep Firna as the only owner of the trap. The option links take `tabIndex={-1}` through the `option` prop of `AppLink`, and `ViewerPanel` renders Close after the body while a body claims the bar's lead, so the trap's first and last elements are the search and Close. Close then comes after the options in the reading order, while the bar still draws it at the top. Effort: Medium.
+  - **F.** Take the option links out of the Tab order, and let `ViewerPanel` own the Tab cycle of every viewer panel through a capture-phase listener with the Tab-stop rule of C, before the modal trap sees the key. Two traps then act on one panel. Effort: Medium.
+- **Left out:**
+  - Setting `tabindex="-1"` on the option links alone: Tab from Close leaves the panel, and the trap still focuses the last link when Shift+Tab wraps.
+  - Removing the `href` of the option links: they lose the native link actions, such as the Command-click that the owner's answer of 2026-12-04 keeps.
+- **Wider fix:** C. The shared trap then applies one Tab-stop rule to every control of every modal, the roving rows of the More sheet included. Cal's brief for the switcher keys, of 2026-12-03, says that a later command palette will reuse the key footer and the active-row logic, so it can meet the same trap.
+- **Previous examples:** The viewer menu gives its rows one Tab stop, through the roving `tabIndex` at `packages/app/src/viewer/menu-list.tsx:163-169`. `plans/follow-ups/overlay-guard-never-tabs-past-last-control.md` records a catalogue test that misses the last Tab transition.
+- **Related:**
+  - `plans/follow-ups/more-sheet-tab-leaves-dialog.md`: the same cause, the trap's selector, in the More sheet. C here is its option A, so one release fixes both.
+  - `plans/follow-ups/escape-closes-overlays-during-composition.md`, `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`, `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`, `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` and `plans/follow-ups/viewer-more-menu-targets-below-required-size.md` also wait for a `@firna/ui` release and a move of the four pins. One release can carry C with them.
+  - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: the same README entries, `packages/app/README.md:272` and `:273`, describe the switcher's keys. Its D cuts them to entry points, so the Tab rule that this answer chooses goes to `viewer-chrome.md` only.
+  - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same Tab path, in the drawings. Its desktop problem has Tab move the focus to Close or to a row link. The drawn rows stay links in the Tab order under every option here, so that case stays whatever this item chooses, and its fix does not depend on this item.
+  - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md` and `plans/follow-ups/app-link-modified-clicks-untested.md`: weak links. Every option except D changes the `option` prop of `AppLink`, whose click rule those items change and test. They touch the same code, and their fixes do not depend on this item.
+  - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`: a weak link. E and F change `ViewerPanel`, whose key footer that item changes. It touches the same code, and its fix does not depend on this item.
+- **Recommendation:** C. It keeps one trap with one Tab-stop rule for every modal, and every option keeps its link. E is the better stopgap if the switcher must change before that release.
+- **Action:** ask the user, because the recommended C moves the `@firna/ui` 4.0.0 pin that `docs/protocol/cloud/shared-controls.md:10` records as a decision in force, and every other option either removes the Tab access to the row links that `origin/main` has or records a decision against the combobox pattern.

@@ -6,8 +6,8 @@ import type * as ViteRunner from "vite/module-runner";
 import { reviewMaterialKey } from "../authoring/data.js";
 import { createAuthoring } from "../authoring/definitions.js";
 import { AuthoringRuntime } from "../authoring/runtime.js";
+import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
-import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
 import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
@@ -19,7 +19,7 @@ import { registerNextFont } from "./registry-styles.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
-import { replayViteRenderer } from "./vite-renderer.js";
+import { replayViteRenderers } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import {
   fetchKey,
@@ -103,7 +103,7 @@ async function replay(
       names,
       runtime,
       graph.folder,
-      graph.renderer,
+      graph.renderers,
     );
     generation.registrations.imports(
       graph.folder,
@@ -124,7 +124,7 @@ async function replayGraph(
   names: { name(file: string): string },
   authoring: AuthoringRuntime,
   folder: string,
-  rendererState?: ViteRendererState,
+  rendererStates?: ViteFolderGraph["renderers"],
 ): Promise<BundleExports> {
   const origins = new WeakMap<object, string>();
   const atModule = (error: unknown, id: string): unknown => {
@@ -264,8 +264,13 @@ async function replayGraph(
       evaluator,
     );
     const exports = await runner.import<BundleExports>(recipe.entry);
-    const renderer = await replayViteRenderer(exports, rendererState);
-    return { ...exports, ...(renderer && { renderer }) };
+    if (!rendererStates) return exports;
+    const renderers = await replayViteRenderers(
+      generation.params,
+      exports,
+      rendererStates,
+    );
+    return { ...exports, renderers };
   } catch (error) {
     throw viteEvaluationFailure(
       error,

@@ -1,6 +1,7 @@
 //! Actual input-ownership chains produce direct, transitive, and historical consumers.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_model::catalogue::{CatalogueModel, EntryContent};
 use mokly_model::review_affected::{
@@ -12,6 +13,8 @@ use crate::comparison_views::UsageView;
 use crate::material::mapped;
 use crate::move_types::Pairing;
 
+/// Group each view's impacted ownership chains by changed component and consumer. Each
+/// evidence item shares the entry address and the instance strings of its usage view.
 pub(crate) fn collect(
     usage: &[UsageView],
     impact: &BTreeSet<String>,
@@ -63,7 +66,7 @@ pub(crate) fn collect(
         };
         let index: BTreeMap<_, _> = instances
             .iter()
-            .map(|instance| (instance.key.as_str(), instance))
+            .map(|instance| (&*instance.key, instance))
             .collect();
         let contexts = if view.side == ReviewSide::Before {
             &before_contexts
@@ -79,7 +82,7 @@ pub(crate) fn collect(
             let changed = if view.side == ReviewSide::Before {
                 mapped(&instance.component_id, &paths)
             } else {
-                instance.component_id.clone()
+                String::from(&*instance.component_id)
             };
             if !impact.contains(&changed) {
                 continue;
@@ -107,7 +110,7 @@ pub(crate) fn collect(
             {
                 consumers.push((
                     ConsumerKind::Component,
-                    ancestor.component_id.as_str(),
+                    &*ancestor.component_id,
                     position + 1,
                 ));
             }
@@ -142,15 +145,15 @@ pub(crate) fn collect(
                     side: view.side,
                     context: ComponentUsageContext {
                         kind: context_kind,
-                        entry: view.entry.clone(),
+                        entry: Arc::clone(&view.entry),
                         viewport,
                         color_scheme: view.key.color_scheme,
                     },
                     via: chain[start..]
                         .iter()
                         .map(|instance| AffectedInstance {
-                            component_id: instance.component_id.clone(),
-                            instance_key: instance.key.clone(),
+                            component_id: Arc::clone(&instance.component_id),
+                            instance_key: Arc::clone(&instance.key),
                         })
                         .collect(),
                 };
@@ -173,3 +176,7 @@ pub(crate) fn collect(
         .collect();
     (records, lookups)
 }
+
+#[cfg(test)]
+#[path = "_tests_/affected_sharing_tests.rs"]
+mod affected_sharing_tests;

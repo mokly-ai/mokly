@@ -17,7 +17,7 @@ test("generation identity includes entry membership in an unchanged module graph
   await sidecar.call("hello");
   const params = bundleParams({
     entryFiles: ["screen.mockup.tsx"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   const first = await sidecar.call<BundleResult>("bundle", params);
@@ -35,7 +35,7 @@ test("TypeScript assertions, fixture arrays, and ordinary props work together", 
     "bundle",
     bundleParams({
       entryFiles: ["review.mockup.ts"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -84,7 +84,7 @@ test("definition shape and reference diagnostics retain the exact prefix and use
       "bundle",
       bundleParams({
         entryFiles: [`failures/${file}`],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
     );
@@ -98,7 +98,7 @@ test("definition shape and reference diagnostics retain the exact prefix and use
     "bundle",
     bundleParams({
       entryFiles: ["failures/link-render.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );

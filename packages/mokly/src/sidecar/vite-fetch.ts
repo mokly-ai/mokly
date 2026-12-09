@@ -33,9 +33,16 @@ export type ViteFetch = (
   importer?: string,
 ) => Promise<ViteFetchResult>;
 
+/** A deferred renderer import of a virtual entry, by its renderer module. */
+export interface DeferredRenderer {
+  name: string;
+  url: string;
+  importer: string;
+}
+
 export interface ViteImports {
   deps: string[];
-  renderer?: { url: string; importer: string };
+  renderers?: DeferredRenderer[];
 }
 
 /** Runner bare imports must use the same resolved file as plugin imports. */
@@ -59,7 +66,7 @@ export function createViteFetch(
   version: string,
   reports: VitePluginReports,
   retainedFiles: ReadonlyMap<string, Uint8Array> = new Map(),
-  deferredRenderer?: string,
+  deferredRenderers: ReadonlyMap<string, string> = new Map(),
 ): ViteFetch {
   const environment = server.environments.ssr!;
   return async (url, importer) => {
@@ -142,18 +149,23 @@ export function createViteFetch(
         const graph = environment.moduleGraph;
         const { deps = [], dynamicDeps = [] } =
           graph.getModuleById(result.id)?.transformResult ?? {};
-        const renderer =
-          result.id === viteEntry && deferredRenderer
-            ? await rendererUrl(
+        const renderers =
+          result.id === viteEntry
+            ? await rendererUrls(
                 graph,
-                input.entryImports.get(deferredRenderer),
+                input.entryImports,
+                deferredRenderers,
                 dynamicDeps,
               )
-            : undefined;
+            : [];
+        const deferred = new Set(renderers.map(({ url }) => url));
         imports.set(result.id, {
-          deps: [...deps, ...dynamicDeps.filter((url) => url !== renderer)],
-          ...(renderer && {
-            renderer: { url: renderer, importer: viteImporter(result) },
+          deps: [...deps, ...dynamicDeps.filter((url) => !deferred.has(url))],
+          ...(renderers.length > 0 && {
+            renderers: renderers.map((renderer) => ({
+              ...renderer,
+              importer: viteImporter(result),
+            })),
           }),
         });
         for (const [file, digest] of reports.forModule(environment, result.id))
@@ -175,6 +187,24 @@ export function createViteFetch(
       throw viteFailure(error, input.paths, importer ?? url, version);
     }
   };
+}
+
+/**
+ * The URL of each deferred renderer import of the virtual entry, in the order
+ * of `deferred`, which maps the absolute path of each renderer to its module.
+ */
+async function rendererUrls(
+  graph: EnvironmentModuleGraph,
+  entryImports: ReadonlyMap<string, string>,
+  deferred: ReadonlyMap<string, string>,
+  urls: readonly string[],
+): Promise<{ name: string; url: string }[]> {
+  const renderers = [];
+  for (const [file, name] of deferred) {
+    const url = await rendererUrl(graph, entryImports.get(file), urls);
+    if (url !== undefined) renderers.push({ name, url });
+  }
+  return renderers;
 }
 
 /** Use the file that the protected entry lookup selected before Vite rewrote the request URL. */

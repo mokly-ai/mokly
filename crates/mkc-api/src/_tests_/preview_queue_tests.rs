@@ -242,6 +242,7 @@ fn router(admitted: Arc<AtomicUsize>, issue_session: bool) -> (Router, Arc<Semap
             cache: Default::default(),
         }),
         preview_hash_slots,
+        connect: Arc::new(Unimock::new(())),
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
         pull_requests: None,

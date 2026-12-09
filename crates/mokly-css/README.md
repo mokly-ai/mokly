@@ -95,7 +95,7 @@ but cssparser ends a style rule or a keyframe only at its `{}` block.
 failure. `rules::diff` cancels equal occurrences before pairing declaration
 edits. `rule_matching::match_document` uses Servo `selectors` against both
 available document arenas. It keeps every element that a resolved selector
-matches until attribution. An unresolved selector keeps no elements.
+matches. An unresolved selector keeps no elements.
 Deep documents follow the `:has()` rule of the
 [attribution rules](../../docs/protocol/mokly-css-attribution-rules.md), with
 the depth bound in `rule_matching::MAX_HAS_TREE_DEPTH`. `MatchTree` preserves
@@ -110,17 +110,33 @@ and ownerless proof retain no supplier path. Callers read
 share exact instance identities, so repeated component paths cannot make a
 receiving copy look like the supplying instance.
 
+`attribution::observe` and `attribution::observe_owned` detach the matches of
+one stylesheet before the caller releases its documents. They keep a selector
+only when it is unresolved or has a match, and a rule only when it keeps a
+selector. When a call has changed rules but keeps none, it keeps one marker
+rule: the stylesheet, the identity `(None, None)`, and no selector. The marker
+proves no match, owner, or own page. It only marks its stylesheet as examined.
+A whole-sheet parse failure keeps its unresolved observation. A kept selector
+keeps one match proof for each distinct chain: the region link and, in an
+owned call, the input link. Elements of one component region share one region
+link, so they keep one proof. The rules of one call share one `Arc<str>`
+stylesheet route. `RuleObservation.identity` is an `Arc<RuleIdentity>`, so a
+caller can give equal identities one copy. `OwnPageMatches` keys on that
+shared identity.
+
 `attribution::attribute` joins equal rule observations, collects unfiltered
 own-page matches, and filters nested components before one record reduction.
 Owned head styles, ownerless head styles, and linked CSS share that reducer.
 Kept own-page source paths remain separate from published ownership records.
-Callers use those paths for direct preview states and dependency reasons. A
-source with no kept rule has one empty-selector `excluded` record. Unresolved
-proof takes precedence for the same selector and source. `inline_attribution`
-uses the linked observation boundary for ownerless head rules. `observe_owned`
-retains the declared owner and supplier filter. Declared owners claim physical
-instances even when their own pages have no match. Ownerless rules require
-catalogue-wide own-page proof, as linked CSS does. The
+Callers use those paths for direct preview states and dependency reasons.
+When no rule gives an examined source a record, that source has one
+empty-selector `excluded` record. Unresolved proof takes precedence for the
+same selector and source.
+`inline_attribution` uses the linked observation boundary for ownerless head
+rules. `observe_owned` retains the declared owner and supplier filter.
+Declared owners claim physical instances even when their own pages have no
+match. Ownerless rules require catalogue-wide own-page proof, as linked CSS
+does. The
 [CSS change attribution contract](../../docs/protocol/mokly-css-attribution.md)
 owns the published evidence.
 
@@ -194,18 +210,24 @@ also fails when that exception no longer differs.
   delivers the transformed stylesheets of one root.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
-  `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
-  A `PrefixedRenderer` root carries its source Storybook folder. Its route
-  writes that folder before its module path under the folder route rule of
-  the
-  [imported styles contract](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership).
+  `StylesheetRoot::postcss` names the PostCSS module of the owner part of a
+  root.
+  `ViteStylesheetFolder` names the owner of the Vite setup that transforms a
+  root: the folder graph that imports it, or the owner part of a stylesheet
+  that no graph imports. A `PrefixedRenderer` root, the renderer copy of a
+  later graph, carries the name of its graph and its `ViteRouteSetup`: the
+  Storybook folder of the graph, or the base folder of its app setup. Its
+  route writes that folder before its module path, and `vite-app` after the
+  base folder of an app setup, under the folder route rule of the
+  [imported styles contract](../../docs/protocol/mokly-imported-styles-graph-routes.md#routes-of-later-graphs).
 - The stylesheet asset types and the unsupported-extension list come from
   [`mokly-content-types`](../mokly-content-types/src/lib.rs).
 - [`src/paths.rs`](./src/paths.rs) supplies the shared portable path rule
   for stylesheet routes, asset delivery, and document asset tokens.
   `paths::escape_segment` writes a route segment as `x~` and the lowercase
   hexadecimal of its UTF-8 bytes, the escape of a folder segment of a later
-  renderer route that cannot form a route.
+  renderer route that cannot form a route. The repository root, the base
+  folder of an app setup with one empty segment, becomes `x~`.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
 - [`src/resolution.rs`](./src/resolution.rs) defines `Resolution`, the

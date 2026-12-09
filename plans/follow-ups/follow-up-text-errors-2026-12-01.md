@@ -7,7 +7,7 @@
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
-  - `plans/follow-ups/jsconfig-resolution-input.md:85`
+  - `plans/follow-ups/jsconfig-resolution-input.md:87`
   - `plans/follow-ups/sidecar-loaded-state-selection.md:142` to line 146
   - `plans/follow-ups/ci-timing-optional-field-parsers.md:11`
   - `plans/follow-ups/actions-cache-budget-failing-mode.md:12`
@@ -42,7 +42,7 @@
       - `package-tsconfig-extends-reuse.md:37` to line 38, in the **Terms** entry of the same name: "It records no reuse evidence, and its evidence carries the marker `uncaptured: "serveEdit"`."
       - `package-tsconfig-extends-reuse.md:72` to line 74, in the **Background**: "That edit compile records no reuse evidence, so its `extends` chain cannot make it incomplete, and it is reused in the same process as above."
       - `in-process-resolution-coherence.md:63` to line 64: "Such an edit compile records no reuse evidence."
-      - `jsconfig-resolution-input.md:85`: "Since 2026-11-18, a marked Serve edit compile records no reuse evidence."
+      - `jsconfig-resolution-input.md:87`: "Since 2026-11-18, a marked Serve edit compile records no reuse evidence."
   - The reads of a chain with a package `extends`:
     - `ConfigChain.inherited`, at `packages/mokly/src/sidecar/config-inputs.ts:195`, throws "unsupported configuration extends" for an `extends` value that does not start with `.`.
     - `ConfigInputs` gives `ConfigChain` no fallback. The error then ends its read of the chain.

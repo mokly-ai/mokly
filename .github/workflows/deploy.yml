@@ -604,6 +604,9 @@ jobs:
         run: |
           bash infra/scripts/rollout.sh "$ENVIRONMENT"
           echo 'deployed=true' >> "$GITHUB_OUTPUT"
+      - name: Probe the internal connect route
+        if: steps.credentials.outputs.enabled == 'true'
+        run: python3 infra/scripts/connect-probe.py "$ENVIRONMENT"
       - name: Retain smoke evidence
         if: ${{ always() && steps.credentials.outputs.enabled == 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

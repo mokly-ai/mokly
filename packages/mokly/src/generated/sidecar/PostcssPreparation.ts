@@ -7,6 +7,7 @@ export type PostcssPreparation = {
  */
 context: string,
 /**
- * Resolved repository-relative consumer PostCSS module.
+ * Each distinct resolved repository-relative consumer PostCSS module of the
+ * parts, in configuration order. The context gets one prepared child for each.
  */
-postcss: string, };
+modules: Array<string>, };

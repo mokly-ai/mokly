@@ -10,11 +10,13 @@ use crate::methods::{BundleRequest, Call, ModuleResolution};
 pub struct PostcssPreparation {
     /// Current attempt's context id.
     pub context: String,
-    /// Resolved repository-relative consumer PostCSS module.
-    pub postcss: String,
+    /// Each distinct resolved repository-relative consumer PostCSS module of the
+    /// parts, in configuration order. The context gets one prepared child for each.
+    pub modules: Vec<String>,
 }
 
-/// The preparation of a `bundle` request, sent to its sidecar before the bundle cache read and any seed.
+/// The preparation of one PostCSS module of a `bundle` request, sent to its sidecar
+/// before the bundle cache read and any seed.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "PrepareContextParams")]
@@ -32,16 +34,23 @@ pub struct PrepareContext {
 }
 
 impl PrepareContext {
-    /// The preparation of a `bundle` request with the side and resolution settings of that request.
-    pub(crate) fn for_bundle(request: &BundleRequest) -> Option<Self> {
-        let preparation = request.preparation.as_ref()?;
-        Some(Self {
-            context: preparation.context.clone(),
-            postcss: preparation.postcss.clone(),
-            source_root: request.params.source_root.clone(),
-            repository_roots: request.params.repository_roots.clone(),
-            module_resolution: request.params.module_resolution.clone(),
-        })
+    /// One preparation for each module of the preparation of a `bundle` request, in
+    /// order, with the side and resolution settings of that request.
+    pub(crate) fn for_bundle(request: &BundleRequest) -> Vec<Self> {
+        let Some(preparation) = request.preparation.as_ref() else {
+            return Vec::new();
+        };
+        preparation
+            .modules
+            .iter()
+            .map(|module| Self {
+                context: preparation.context.clone(),
+                postcss: module.clone(),
+                source_root: request.params.source_root.clone(),
+                repository_roots: request.params.repository_roots.clone(),
+                module_resolution: request.params.module_resolution.clone(),
+            })
+            .collect()
     }
 }
 

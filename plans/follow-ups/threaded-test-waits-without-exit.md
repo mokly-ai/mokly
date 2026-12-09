@@ -119,6 +119,11 @@
   - The shared `testing` skill gained its rule for tests of waits that a
     signal opens in `Firna-AI/skills` pull request #116 (2026-12-04). A skill
     change for this item extends that rule.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: a weak link. It also
+    asks the user for a change to the shared `testing` skill, a new break in
+    the section "Prove that each test can fail" of `skills/testing/SKILL.md`.
+    It shares no file and no cause with this item. One skills branch can carry
+    both answers.
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves the
     projection overlap test, a recorded case here, to a new shared helper. The
     moved test must keep the start sender that its held thread owns and the

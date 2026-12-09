@@ -1,0 +1,33 @@
+# The API smoke script passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the fix round of review round 1 of branch `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, outside the scope.
+- **Location:** `scripts/cloud/smoke_api.py`, mostly `def smoke(api):`, which starts at line 107 and spans lines 107-283, 177 lines.
+- **Reason:** The file passed 300 lines before the branch that found it, and a split moves checks of accounts, workspaces and projects that the connect work of that branch does not touch.
+- **Category:** Code structure.
+
+- **Terms:**
+  - **Smoke script:** a Python script under `scripts/cloud/` that starts a real API process with Postgres and calls it over HTTP.
+- **Background:**
+  - `scripts/cloud/smoke_api.py` is the running-API smoke. `running_api_completes_the_platform_lifecycle` in `crates/mkc-api/tests/smoke_tests.rs` runs it in the gate against the real `mkc-api` binary, as `scripts/cloud/README.md` says.
+  - Its `smoke()` function checks health, sign-in, sessions and CSRF, then workspaces, members, projects, project tokens, visibility, pagination, the registered routes and the end of a session, in one function. Its `__main__` block starts the API three times, for the preview sign-in settings, for a run without the preview verifier, and for a run without the optional operations.
+  - Earlier splits moved scenarios into modules that `smoke()` calls: `smoke_permissions.py` (`permissions`), `smoke_concurrency.py` (`concurrency`) and `smoke_cli_project.py` (`cli_project`).
+  - The file had 295 lines before commit `56c586ed0` of 2026-12-03, which added 9 lines, and 304 lines after it. The branch that found this item adds 2 more lines: the import and the call of the new module `scripts/cloud/smoke_connect_routes.py`, which sends the connect requests of the deployment smoke to the real API.
+  - The always-on agent rules say: "Keep files short. Target about 200 lines and split a file that passes 300." The repository gate caps TypeScript, JavaScript and Rust files at 300 lines, but no gate caps Python files.
+- **Problem:** `scripts/cloud/smoke_api.py` has 306 lines after the branch, against the rule to split a file that passes 300 lines, and `smoke()` alone has 177 lines.
+- **Impact if no action:** Each new API check lands in the same long function, so the file keeps growing, and a reader finds a failed check only by its assertion line.
+- **Root question:** How does the running-API smoke keep each source file under 300 lines, with checks that a reader can find by their subject?
+- **Options:**
+  - **A.** Split `smoke()` into cohesive modules beside the existing ones, for example the workspace checks and the project and token checks, each a function that `smoke()` calls with the sessions and paths that it needs. Keep the order of the checks, because later checks read the state that earlier checks create. Effort: Small.
+  - **B.** Move only the `__main__` block and the preview helpers `preview_settings`, `preview_sign_in` and `preview_without_verifier` to a new module. The file then drops under 300 lines, but `smoke()` stays one long function. Effort: Small.
+  - **C.** Change nothing. Risk: the file stays past 300 lines against the always-on rule, and each new API check makes `smoke()` longer. Effort: Small.
+  - **D.** Add changed Python files to the changed-file length audit of the gate, with the 300-line split limit. Cost: it is a new gate rule, so it needs the user. Nine tracked Python files pass 300 lines today, this file among them, so a cap table holds them or a change splits them first. It reports the next long file but does not split this one. Effort: Medium.
+- **Left out:** None.
+- **Wider fix:** Option C of `plans/follow-ups/changed-files-have-no-length-check.md`, the open wider fix of this class. It extends the changed-file length audit to every changed hand-written file, Python included, and it waits for the user in that item. D here is its Python part.
+- **Previous examples:** The modules `smoke_permissions.py`, `smoke_concurrency.py` and `smoke_cli_project.py`, which earlier changes split out of the same smoke.
+- **Related:**
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: the shared wider fix. Its option C is the length audit for every hand-written file, and it counts this file among the nine tracked Python files past 300 lines.
+  - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same class. `infra/helm/tests/check.py` is another Python file past 300 lines that no gate reads, with one long function.
+- **Recommendation:** A. It brings the file under the limit and gives each subject of the smoke its own module, as the earlier splits did.
+- **Action:** fix after merge, apply A, because the file passed the limit before the branch that found it, and the split touches checks outside its scope.
