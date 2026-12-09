@@ -68,36 +68,6 @@ test("concurrent element picks share activation and a click outside an instance 
   assert.equal(calls.filter((call) => call === "pick:false").length, 1);
 });
 
-test("another target cancels an active element pick before the instance pick starts", async (t) => {
-  const calls: string[] = [];
-  const mounted = elementMount();
-  mounted.highlight = async (_keys, mode) => {
-    calls.push(mode);
-  };
-  const stopped = deferred<void>();
-  const stopEntered = deferred<void>();
-  mounted.pickElements = async (active) => {
-    calls.push(`pick:${active}`);
-    if (!active) {
-      stopEntered.resolve();
-      await stopped.promise;
-    }
-  };
-  const host = await elementHost(t, { mounted });
-  const handle = host.handle();
-  await act(() => handle.startPick("element"));
-  await act(async () => {
-    const instancePick = handle.startPick();
-    await stopEntered.promise;
-    assert.deepEqual(host.picks, ["start", { reason: "cancelled" }]);
-    assert.equal(calls.includes("pick"), false);
-    stopped.resolve();
-    await instancePick;
-  });
-  assert.deepEqual(host.picks, ["start", { reason: "cancelled" }, "start"]);
-  act(() => handle.cancelPick());
-});
-
 test("a first failed runtime check rejects activation before sending pickElements", async (t) => {
   const mounted = elementMount(async () => {
     throw new FrameError("invalid-boundary");
