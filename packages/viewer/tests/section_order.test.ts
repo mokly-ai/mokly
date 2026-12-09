@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js";
 import type { HierarchyNode } from "../src/registry/hierarchy.js";
 
-import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   treeRecord as entry,
   treeHierarchy,
@@ -70,16 +68,4 @@ test("each section keeps the tree's order and a folder's own page only in its ow
   assert.deepEqual(rows(fx(roots.components), "fx/kit"), [
     "entry:fx/kit/badge",
   ]);
-});
-
-test("the public reader keeps folder orders", () => {
-  const model = rawIndexFixture();
-  const folder = model.tree.find((node) => node.kind === "folder");
-  assert.ok(folder);
-  folder.order = ["...", "browse"];
-  model.treeOrder = [folder.path.split("/").at(-1)!, "..."];
-  const read = readCatalogueIndex(model);
-  assert.deepEqual(read.treeOrder, model.treeOrder);
-  const kept = read.tree.find((node) => node.path === folder.path);
-  assert.deepEqual(kept?.kind === "folder" && kept.order, ["...", "browse"]);
 });

@@ -112,9 +112,6 @@ fn readers_reject_private_fields_bad_props_and_invalid_tree_relationships() {
     value["screens"][0]["variantOf"] = json!("missing");
     cases.push(value);
     let mut value = good.clone();
-    value["treeOrder"] = json!(["a/b"]);
-    cases.push(value);
-    let mut value = good.clone();
     value["tree"][0]["hidden"] = json!(false);
     cases.push(value);
     let mut value = good.clone();

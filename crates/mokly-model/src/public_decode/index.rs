@@ -17,11 +17,10 @@ impl<'de> Deserialize<'de> for CatalogueNode {
                 title: raw.required("title")?,
                 index: raw.optional("index")?,
                 hidden: raw.optional("hidden")?,
-                order: raw.optional("order")?,
                 children: raw.required("children")?,
             }),
             "entry" => {
-                raw.reject(&["title", "index", "hidden", "order"])?;
+                raw.reject(&["title", "index", "hidden"])?;
                 Ok(Self::Entry {
                     path: raw.required("path")?,
                     children: raw.optional("children")?,

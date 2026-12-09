@@ -85,7 +85,7 @@ export function folderNode(
   path: string,
   title: string,
   children: CatalogueNode[],
-  extra: { index?: string; hidden?: true; order?: string[] } = {},
+  extra: { index?: string; hidden?: true } = {},
 ): CatalogueNode {
   return { kind: "folder", path, title, children, ...extra };
 }
@@ -94,7 +94,6 @@ export function folderNode(
 export function treeModel(
   entries: readonly ShellCatalogueRoutedEntry[],
   tree: readonly CatalogueNode[],
-  order?: readonly string[],
 ): ShellCatalogueReadModel {
   return {
     ...rawIndexFixture(),
@@ -105,7 +104,6 @@ export function treeModel(
     useCases: entries.filter((entry) => entry.kind === "use-case"),
     removedEntries: [],
     tree: [...tree],
-    ...(order ? { treeOrder: [...order] } : {}),
     details: new Map(),
   };
 }
@@ -113,7 +111,6 @@ export function treeModel(
 export function treeHierarchy(
   entries: readonly ShellCatalogueRoutedEntry[],
   tree: readonly CatalogueNode[],
-  order?: readonly string[],
 ) {
-  return createCatalogue(treeModel(entries, tree, order)).hierarchy;
+  return createCatalogue(treeModel(entries, tree)).hierarchy;
 }

@@ -28,10 +28,6 @@ pub enum CatalogueNode {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         hidden: Option<True>,
-        /// Authored child order.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        order: Option<Vec<String>>,
         /// Nonempty current children.
         children: Vec<CatalogueNode>,
     },
@@ -140,10 +136,6 @@ pub struct CatalogueReadModel {
     pub comparison_url: Nullable<String>,
     /// One tree containing each current entry exactly once.
     pub tree: Vec<CatalogueNode>,
-    /// Top-level authored child order.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub tree_order: Option<Vec<String>>,
     /// Current screens and variants.
     pub screens: Vec<CatalogueScreen>,
     /// Current pages.

@@ -76,7 +76,7 @@ its parent's family file serves it.
 
 The [catalogue tree contract](./mokly-catalogue-tree.md) defines `tree`,
 including titled folders, folder pages, and entry nodes whose only children
-are variants. It also defines `order` and `treeOrder`.
+are variants.
 
 ## Projection And Privacy
 

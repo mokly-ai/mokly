@@ -92,11 +92,6 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
         changes_status: state.changes_status,
         comparison_url: Nullable(None),
         tree: projection_tree::build(model),
-        tree_order: model
-            .folders
-            .iter()
-            .find(|folder| folder.path.is_empty())
-            .and_then(|folder| folder.order.clone()),
         screens: Vec::new(),
         components: Vec::new(),
         pages: Vec::new(),

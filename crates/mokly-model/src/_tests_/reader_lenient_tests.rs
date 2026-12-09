@@ -8,10 +8,12 @@ use crate::readers::{self, ReadError};
 
 #[test]
 fn lenient_index_ignores_additive_fields_at_every_record_depth() {
-    let value = reader_fixtures::index();
-    let expected = value.clone();
-    let mut extended = value;
+    let expected = reader_fixtures::index();
+    let mut extended = expected.clone();
     reader_fixtures::extend(&mut extended);
+    extended["treeOrder"] = json!(["a/b"]);
+    extended["tree"][0]["order"] = json!(["a/b"]);
+    extended["tree"][0]["children"][0]["order"] = json!(["a/b"]);
     let result = readers::index_lenient(&extended.to_string());
     assert!(result.is_ok(), "{result:?}");
     assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);

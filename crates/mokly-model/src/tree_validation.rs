@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::paths::{is_entry_path, is_path_segment};
+use crate::paths::is_entry_path;
 use crate::public_index::{CatalogueNode, CatalogueReadModel};
 use crate::public_validation::{entries, invalid};
 use crate::read_contract::ContractViolation;
@@ -27,7 +27,6 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         .collect();
     let mut seen = BTreeSet::new();
     let mut folders = BTreeSet::new();
-    order(index.tree_order.as_deref())?;
     walk(
         &index.tree,
         "",
@@ -70,7 +69,6 @@ fn walk<'a>(
                 path,
                 title,
                 index,
-                order: authored,
                 children,
                 ..
             } => {
@@ -83,7 +81,6 @@ fn walk<'a>(
                 {
                     return Err(invalid(ContractViolation::TreeFolder));
                 }
-                order(authored.as_deref())?;
                 if index.as_ref().is_some_and(|index| {
                     index != path
                         || !matches!(children.first(),
@@ -128,16 +125,4 @@ fn walk<'a>(
 fn direct(path: &str, parent: &str) -> bool {
     path.rsplit_once('/')
         .map_or(parent.is_empty(), |(prefix, _)| prefix == parent)
-}
-
-fn order(items: Option<&[String]>) -> Result<(), ReadError> {
-    let mut seen = BTreeSet::new();
-    if items
-        .into_iter()
-        .flatten()
-        .any(|item| !seen.insert(item) || (item != "..." && !is_path_segment(item)))
-    {
-        return Err(invalid(ContractViolation::TreeOrder));
-    }
-    Ok(())
 }
