@@ -1,0 +1,46 @@
+# A late config path answer moves the caret
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/determining-mock-path-mfid`, round 1 review, finding 3, "A late result moves the reader's caret". Its finding check added option D and changed the recommendation from B to D. The fresh check of this item turned two approaches that the check had left out into options E and F.
+- **Location:** `packages/app/src/screens/account/config-path.ts:55-67` (`settleConfigPaths`), `packages/app/src/screens/account/use-config-path.ts:24-61` (`useConfigPath`), `packages/app/src/screens/account/config-path-field.tsx:65-84` (`ConfigPathField`) and `docs/protocol/cloud/product-accounts-and-roles.md:91-101` (the fill rule).
+- **Reason:** Each option changes the fill rule that `product-accounts-and-roles.md` states, and no recorded user decision covers focus, so the user decides.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Detection read:** `GET /v1/github/repositories/{repositoryId}/config-paths`, operation `listConfigPaths`. On the **Choose a repository** step of cloud onboarding, it finds the `mokly.config.json` files of the chosen repository, so the step can fill its Config path field.
+  - **Fill rule:** the rule at `product-accounts-and-roles.md:93-95`: a result fills the field with its first path only when the reader has not edited the field since the last fill.
+  - **Suggestion-backed field:** a field that the app fills from an API answer until the reader takes it over, as the slug fields do through `packages/app/src/data/use-slug-suggestion.ts`.
+  - **Offered path:** a detected path that the field does not hold. The step shows it as a button under the field, after the line "Also found:". A press puts it in the field.
+- **Background:**
+  - The detection read makes two GitHub reads: the default branch, then its Git tree. Its answer can come seconds after the reader picks a repository. The field stays editable while the read runs.
+  - `settleConfigPaths` at `config-path.ts:55-67` fills the field when the state is not `edited`. Only typing sets `edited`, at `config-path.ts:70-75`. Focus and selection do not. A press on an offered path is a fill, not an edit: `pickConfigPath` at `config-path.ts:81-86` sets `edited` back to false.
+  - On 2026-12-08 the user chose to detect the config path from the repository, in place of a fixed default or a better build error.
+  - The slug fields follow another rule, at `product-accounts-and-roles.md:36-38`: "Automatic field updates pause as soon as it receives focus, before typing can begin. An untouched field accepts the latest suggestion when focus leaves it."
+  - `use-slug-suggestion.ts` builds that rule from layers. `focusSuggestedSlug` at `:34-40` freezes the shown text on focus, `editSuggestedSlug` at `:42-48` gives an edit permanent ownership, and `blurSuggestedSlug` at `:50-58` shows the latest suggestion when focus leaves an untouched field. The comment at `:106-112` explains the focus layer.
+  - `Field` in `packages/app/src/components/field.tsx` takes `onFocus(value)` and `onBlur`, at `:47-48` and `:156-162`. The slug field wires them at `packages/app/src/screens/account/project-address.tsx:70-72`. `ConfigPathField` passes neither.
+  - `useConfigPath(chosen)` at `use-config-path.ts:24` takes the chosen repository as input. It resets an unedited field to `mokly.config.json` during the render of a new choice, so the hook already has the shape of `useSuggestedSlug(source, load)`. A rebuild must keep that immediate reset.
+  - The unit tests of the fill rule are in `packages/app/src/_tests_/screens/account/config-path.test.ts`. The browser test at `packages/app/src/_tests_/config-paths.spec.ts:79-107` already holds the answer back with `requestGate()` and `page.route(isConfigPathsRead, …)`.
+  - A config path cannot change after creation. `docs/protocol/cloud/platform-model.md:219` says "Repository and config path are immutable after creation".
+- **Problem:** A reader can focus Config path, or select its text, before the answer comes. The answer then replaces the value, which moves the caret and clears the selection. This is read from the code, and nobody reproduced it.
+- **Impact if no action:** Sometimes a reader types into a field that the answer just changed, and sends a path with the typed text joined to the detected path. The project keeps that path, and its first cloud build fails. The severity stays Low, because the joined text shows in the field before the reader presses **Create project**, and the reader must type in the moment that the answer lands.
+- **Root question:** How does a late detection answer leave alone a field that the reader is about to type in?
+- **Options:**
+  - **A.** Count focus as the start of an edit. Change the fill rule in `product-accounts-and-roles.md` and `config-path.ts`, with unit tests. One pass of focus then becomes a lasting edit, so a reader who tabs through the field never gets a fill. Effort: Small.
+  - **B.** Apply the slug rule. An answer that comes while the field has focus waits, and fills when focus leaves the field, if the reader did not type. Wire `onFocus` and `onBlur` of `Field` in `ConfigPathField`. Add unit tests and a browser check that holds the answer back. Effort: Medium.
+  - **C.** Build Config path on one shared model for suggestion-backed fields, from the focus and edit layers of `use-slug-suggestion.ts`. Keep the immediate reset to `mokly.config.json` on a new repository. The slug model has no step for a press that is a fill, so the shared model needs one: it sets the shown value and keeps the field untouched, as `pickConfigPath` does. When focus moves from the field to an offered path, the waiting fill lands and can remove the path that the reader just focused. Effort: Medium.
+  - **D.** Build C. While an answer waits for the field to lose focus, the offered row also leaves out the waiting path. The row then does not change when the fill lands. Add unit tests and a browser check that holds the answer back. Effort: Medium.
+  - **E.** Make the field read only until the answer comes. It changes the requirement at `product-accounts-and-roles.md:93` that the field stays editable while the read runs. A reader cannot type for some seconds after each pick. Effort: Small.
+  - **F.** Read the paths of every repository with the repository list, so that the answer is there before the field can take focus. It costs two GitHub reads for each repository of the list, which slows the list and spends the GitHub rate limit on repositories that the reader never picks. It changes the API and the app. Effort: Large.
+- **Left out:**
+  - Change nothing. The caret still moves, which fails the goal.
+  - Never fill the field. It breaks the user's decision of 2026-12-08 to detect the config path.
+  - Select the whole value when the fill lands. The next keystroke then deletes the filled path, which fails the goal.
+- **Wider fix:** C. One model for suggestion-backed fields covers each field that an API answer fills. D contains C.
+- **Previous examples:** The slug focus rule at `product-accounts-and-roles.md:36-38`, and its focus layer at `use-slug-suggestion.ts:34-40`.
+- **Related:**
+  - `plans/follow-ups/offered-config-path-press-drops-focus.md`: options that conflict, and work that waits for the answer. Its option A moves focus into Config path after each press, and option A here would turn each press into an edit. Options C and D here freeze the shown text on focus, so its option A must move focus only after the field shows the pressed path. Its options B and D work with every option here. Answer the two items together.
+  - `plans/follow-ups/create-project-sends-default-config-path.md`: the same code and the same moment. Both items handle a press that comes before the detection answer fills the field. With options B, C or D here, a fill can wait until focus leaves the field, for example for a press of **Create project**. The fix of that item must then send the filled value. Check the two fixes together.
+- **Recommendation:** D. It reuses the tested slug focus rule and keeps the offered row still when the fill lands. The finding check changed the recommendation from B to D. C best protects the codebase, and D contains it.
+- **Action:** ask the user, because each option changes the fill rule that `product-accounts-and-roles.md:93-95` states, and no recorded user decision covers focus.

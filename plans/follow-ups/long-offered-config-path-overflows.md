@@ -1,0 +1,50 @@
+# A long offered config path overflows the panel
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/determining-mock-path-mfid`, round 1 review, finding 2, "A long offered path overflows the panel". Its finding check added options C, D, E and F and changed the recommendation and the wider fix from B to E. The fresh check of this item turned two approaches that the check had left out into options G and H.
+- **Location:** `packages/app/src/screens/account/config-path-field.tsx:29-40`, `packages/app/public/app.css:58-67`, `packages/app/src/components/action.tsx`, `docs/mockups/src/screens/product/action.tsx`, `docs/mockups/src/screens/product/account/config-path-field.tsx` and `docs/protocol/cloud/web-app.md:150-151`.
+- **Reason:** The bug is Rare, and the fix changes the shared `Action` of the app and of the catalogue, which the branch that found it did not change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Offered path:** on the **Choose a repository** step of cloud onboarding, a detected config path that the Config path field does not hold. The step shows it as a small button under the field, and one press puts it in the field.
+  - **`Action`:** the app's button composition in `packages/app/src/components/action.tsx`. It renders the `@firna/ui` Button with no width cap.
+  - **Catalogue `Action`:** the cloud mockup catalogue's button composition in `docs/mockups/src/screens/product/action.tsx`. It renders the registered `design/button` entry. The drawing of the step, `docs/mockups/src/screens/product/account/config-path-field.tsx`, uses it for the offered paths.
+  - **`.review-inline`:** the shared wrapping flex row in `docs/mockups/styles/product/chrome.css:34-39`.
+- **Background:**
+  - The step reads the paths of the files named `mokly.config.json` in the chosen repository, at most 20. With two or more, a line "Also found:" and a `.review-inline` row of small secondary `Action` buttons follow the field, at `config-path-field.tsx:28-40`. Each button's label is the whole path.
+  - A valid config path has up to 512 bytes, under `crates/mkc-domain/src/validation.rs:41-50`.
+  - The package Button renders a react-native-web `View`. Version 0.21.3 gives every `View` `flex-shrink: 0`. The Button has no width cap, so it keeps its full one-line width.
+  - The comment at `app.css:58-63` says that a flex item does not shrink below its content, so a long label "pushes past the panel". The rule under it, `.fo-form .review-inline > *` at `app.css:64-67`, applies only inside `.fo-form`. The step's row sits in `.fo-account-selector` under `.fo-account-body`, with no `.fo-form` ancestor.
+  - The account column is 358px wide on desktop and 280px on a 320px phone.
+  - The package Button has a fixed track height: 30px at `sm`, 38px at `md` and 46px at `lg`, in `node_modules/@firna/ui/dist/button/buttonStyles.js:15-40`. The `sm` line is 15px tall. So on a pointer surface a second line of an `sm` label already fills its box. On a phone, `Action` raises the box to the 44px touch target, and a third line spills.
+  - For the primary tone, `Action` passes `style` to the package Button as a function of the press state, `primaryHoverLift` at `action.tsx:125-134` and `:208`.
+  - `docs/protocol/cloud/product-mockups-account.md:177` describes the offered paths as small buttons. `docs/protocol/cloud/folio-chrome-account.md:48` says that every action in the account body is full width. No doc names this exception.
+  - A design call of the ui implementor on 2026-12-08 chose small buttons, because `@firna/ui` 4.0.0 has no finished free-text combobox. No user decision covers it. `docs/protocol/cloud/product-accounts-and-roles.md:96-97` requires the line "Also found:" and an offer of "each path that the field does not hold".
+- **Problem:** An offered path that is wider than the column does not wrap, and its button goes past the panel's right edge. This breaks `web-app.md:150-151`: "Account entry stays usable at 320px with 200% text, without horizontal overflow." The fixture paths have 26 to 33 characters, so no drawing and no test shows the problem. Nobody rendered a long path.
+- **Impact if no action:** A repository with deeply nested configurations shows a button outside the panel, and a phone page scrolls sideways. The reader can still type the path.
+- **Root question:** How does an offered path of any valid length stay inside the panel and inside its own control, at every supported width?
+- **Options:**
+  - **A.** Add the step's row to the app rule, for example `.fo-account-selector .review-inline > *` in `app.css`. The catalogue gets no such rule. A wrapped label spills out of the fixed-height box, and a path segment wider than the button still overflows. Effort: Small.
+  - **B.** Move the shrink rule into `docs/mockups/styles/product/chrome.css` as `.review-inline > *`, and delete the `.fo-form` copy from `app.css`. Check the other `.review-inline` rows with screenshots. A wrapped label still spills out of the box. Effort: Medium.
+  - **C.** Clamp each offered label to one line with the existing `singleLine` prop of the app `Action` and of the catalogue `Action`. Keep the width cap of A or B. A long path then ends in an ellipsis. Two paths that differ only after the cut look the same until a press puts one in the field. The whole path stays the accessible name. Effort: Small, with A.
+  - **D.** Make each offered path a full-width button with the existing `block` prop, in the app and the catalogue. It then follows `folio-chrome-account.md:48`, and no CSS rule is necessary. It changes the design call and `product-mockups-account.md:177`. Up to 20 paths take one row each, and a wrapped label still spills out of the box. Effort: Small.
+  - **E.** Give the app `Action` and the catalogue `Action` three defaults, through the package Button's `style` and `labelStyle` props. Effort: Medium.
+    - The control takes at most its container's width.
+    - The label can break inside a long path segment.
+    - The height grows with a wrapped label. A minimum height and matching vertical padding keep today's height for one line: the size's track, or 44px on a phone.
+    - Merge the new default box with the press-state `style` function that the primary tone already passes.
+    - Add a check at 320px and at 1280px with a detected path of about 60 characters to `packages/app/src/_tests_/config-paths.spec.ts`.
+    - Add a long-path variant of the mockup page `product/account/choose-repository/config-paths`, so that the responsive sweep of the catalogue checks it.
+    - Every control gets the new box, so the change needs a screenshot pass.
+  - **F.** Show each other path as wrapping text, with a short control beside it that puts the path in the field. `docs/protocol/cloud/folio-chrome.md:161-164` does the same for an address, which no control label can hold at 320px. It adds copy, and it changes the design call, the mockup page and `product-mockups-account.md:177`. Effort: Medium.
+  - **G.** Replace the row with a free-text combobox, so that the paths show as options of the field. Build it from the combobox parts of `@firna/ui/dropdown`, as `packages/app/src/viewer/panels/switcher-search.tsx` does. It removes the line "Also found:", so it changes `product-accounts-and-roles.md:96-97`, the mockup page and `product-mockups-account.md:177`. Effort: Large.
+  - **H.** Show the detected paths as a radio list, whose labels wrap as text. It marks the field's own path as chosen, so it changes the rule "offers each path that the field does not hold" in `product-accounts-and-roles.md:96-97`, the mockup page and `product-mockups-account.md:177`. Option B of `plans/follow-ups/offered-config-path-press-drops-focus.md` makes the same rule change. Effort: Medium.
+- **Left out:** Change nothing. It fails the goal, and `web-app.md:150-151` stays broken.
+- **Wider fix:** E. It keeps a label of any length inside its control in every container: another container, a wrapped label, or a long path segment.
+- **Previous examples:** The `.fo-form .review-inline > *` rule at `app.css:58-67`, which fixed the same overflow for a control that carries a long email address.
+- **Related:** `plans/follow-ups/offered-config-path-press-drops-focus.md`: the same code. Both change the offered-path row in `config-path-field.tsx`. Its option C and option E here both change `Action`. Its options B and D and options D, F, G and H here change the same mockup drawing. Its option E and option G here are the same combobox. The fixes do not conflict, so one branch can apply both. If that item takes its option B, the row keeps one more button, and every option here covers it.
+- **Recommendation:** E. It is the only option that keeps a path of any valid length inside the panel and inside its own control, in any container, with no change of a protocol rule. The finding check changed the recommendation from B, which covers only `.review-inline` rows and one-line labels.
+- **Action:** fix after merge, apply E, because the bug is Rare and E changes the shared `Action` outside the diff of the branch that found it.

@@ -1,0 +1,42 @@
+# Config path schemas carry separate, differing texts
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/determining-mock-path-mfid`, round 1 review, finding 4, "The API contract names the old app default". The branch applied the direct fix. This item holds the wider fix that the branch split off, which was option C of the finding check and is option B here. It also holds the false slug-suggestion text that the check found outside the scope.
+- **Location:** `crates/mkc-api/src/contract/parameter_schemas.rs:89-95` (`ConfigPath`), `crates/mkc-api/src/contract/projects.rs:128` (the `configPath` query of `suggestProjectSlug`), `crates/mkc-api/src/project_input.rs:26-28` and `:41-43` (the two body fields), generated into `docs/api/openapi.json:2506`, `:7202` and `:8387` and `packages/app/src/api/generated/schema.ts`.
+- **Reason:** The fix reaches the slug-suggestion query schema, which the branch that found the problem did not change.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **API contract:** the Rust `utoipa` annotations of `mkc-api`. `cargo xtask openapi` generates `docs/api/openapi.json` from them, and the app's client types in `packages/app/src/api/generated/schema.ts` from that file.
+  - **Slug suggestion:** `GET /v1/workspaces/{workspaceId}/projects/slug-suggestion`, operation `suggestProjectSlug`. It proposes a free project slug from a repository and a config path.
+- **Background:**
+  - Three contract inputs take a config path. Project creation has two body forms, `InstalledProject.config_path` at `project_input.rs:26-28` and `RepositoryProject.config_path` at `:41-43`. The slug suggestion has the `configPath` query at `contract/projects.rs:128`, which uses `inline(ConfigPath)`.
+  - `ConfigPath` at `parameter_schemas.rs:89-95` is a `pub(super)` dead-code newtype that only supplies the query schema. `parameter_schemas` is a private module of `contract`, at `crates/mkc-api/src/contract/mod.rs:24`. `project_input.rs` sits outside `contract`, so it cannot use `ConfigPath` today.
+  - Each input carries its own hand-written text. On 2026-12-08 the branch `calummoore/determining-mock-path-mfid` gave both body fields the same text: "Repository-relative config path ending in .json. Required by the API, which applies no default." It is at `docs/api/openapi.json:7202` and `:8387`.
+  - The query text at `parameter_schemas.rs:89` still says "A valid repository-relative TypeScript config path.", which `docs/api/openapi.json:2506` repeats. The text came with commit `5cba4dc4b`, which combined Mokly Cloud into this repository.
+  - Both operations refuse any path that does not end in `.json` with `validation-failed`. Project creation checks it at `crates/mkc-api/src/platform/project_creation.rs:34-36`, and the slug suggestion at `crates/mkc-api/src/platform/slugs.rs:118-120`. Both call `mkc_domain::validation::config_path`.
+  - `docs/protocol/cloud/platform-model.md:176-182` states the rule: a config path is a required API input that ends in `.json`, a `.ts` path is refused, and the API applies no default.
+  - `ProjectSlug` at `crates/mkc-domain/src/slug.rs:140-153` shows the shape of one shared schema: one description, a length and a pattern, used by both body forms at `project_input.rs:25` and `:40`.
+- **Problem:** The query text tells a client that the API takes a TypeScript config path, which the API refuses. The three inputs state one rule in three separate texts, so a change to the rule must find each text, and one text already went wrong.
+- **Impact if no action:** A client author who reads the slug-suggestion schema sends a `.ts` path and gets `validation-failed`. The next change to the config path rule can leave another text stale.
+- **Root question:** How does the API contract state the config path rule once, for every input that takes a config path?
+- **Options:**
+  - **A.** Correct only the query text, for example to the text of the body fields. The three texts stay separate. Effort: Small.
+  - **B.** Make one shared config path schema in the API contract, whose one text states only the API rule. Effort: Small.
+    - Move `ConfigPath` to a place that `project_input.rs` can reach, or make it visible to it, for example as `pub(crate)`.
+    - Both body fields use it, for example with `#[schema(value_type = ...)]`, and the slug-suggestion query keeps `inline(ConfigPath)` with the new text.
+    - Run `cargo xtask openapi`, and commit `docs/api/openapi.json` and `packages/app/src/api/generated/schema.ts`.
+  - **C.** Add a validated `ConfigPath` type to `mkc-domain`, as `ProjectSlug` is, with its schema. The validation then moves into decoding, and a refused path must still answer `validation-failed`. Effort: Medium.
+- **Left out:**
+  - Change nothing. The false text stays, which fails the goal.
+  - An API default for a missing config path. It states no rule, so it does not answer the root question.
+- **Wider fix:** B. One schema holds the one text, so the inputs cannot drift apart.
+- **Previous examples:** `plans/follow-ups/api-status-overrides-copied-by-hand.md`: hand copies of three API error statuses sit beside the code that sets them, in the envelope description of the contract.
+- **Related:**
+  - `plans/follow-ups/config-path-limits-undocumented.md`: the same schema. That item states the 512-byte and colon rules of a config path in the contract. With option B here, they go in the one shared text. Do the two items in one branch, or this item first.
+  - `plans/follow-ups/query-parsers-bypass-contract-types.md`: the same query. The slug-suggestion query is parsed by hand, apart from its contract parameters. A fix there that parses the query into its contract type touches the same `configPath` schema.
+  - `plans/follow-ups/validation-refusal-names-no-field.md`: the same refusal. Option C here moves the refusal at `project_creation.rs:34-36` and `slugs.rs:118-120` into decoding. That item adds a `data.field` to the same `validation-failed`, spelled `configPath` for this field.
+- **Recommendation:** B. It removes the false text and the drift with a small change. C protects the codebase more, but it changes the decoding of every input that takes a config path.
+- **Action:** fix after merge, apply B, because it reaches the slug-suggestion query schema, which the branch that found the problem did not change.

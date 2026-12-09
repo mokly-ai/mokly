@@ -21,9 +21,10 @@
     - A key on the whole input clears the failure at the first change of that input. That is close to the left-out option. So B must also say when the failure leaves: at the first change of the sent value, or at the next attempt.
 - **Left out:** Clear every failure on any keystroke. The reader then loses the cause while they correct it.
 - **Wider fix:** B. One rule in `write.ts` replaces every local workaround.
-- **Previous examples:** `packages/app/src/screens/account/cli-form-screen.tsx:96-101` and `packages/app/src/screens/account/choose-repository-screen.tsx:98-114`.
+- **Previous examples:** `packages/app/src/screens/account/cli-form-screen.tsx:96-101` and `packages/app/src/screens/account/repository-project.ts:52-54`, the repository step's workaround.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/cli-form-create-project-lacks-undo-row.md` adds a row to the same `undoable-writes.ts` table.
+  - `plans/follow-ups/create-project-sends-default-config-path.md`: the same `useWrite` call of **Create project**, at `repository-project.ts:48-54`. Its option A gates **Create project** with `disabled`, not with `sendable`, because a `sendable` that turns false drops a shown refusal. Option B here changes that `sendable` rule.
   - The confirmation rows in `packages/app/src/_tests_/settings/undoable-writes.ts:257-293` assert the undo rule that this fix changes. `writes.spec.ts:15-43` runs them.
 - **Recommendation:** B. It fixes the property where it lives.
 - **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 25 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.

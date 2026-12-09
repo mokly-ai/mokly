@@ -1,0 +1,41 @@
+# Create project can send the default config path
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/determining-mock-path-mfid`, round 1 review, finding 7, "Create project can send the default path". The finding check of the late-answer finding found it, and the orchestrator confirmed it at the code. The fresh check of this item turned one approach that the item had left out into option D.
+- **Location:** `packages/app/src/screens/account/repository-project.ts:48-51` (the `useWrite` condition of **Create project**), `packages/app/src/screens/account/use-config-path.ts:24-61`, `packages/app/src/screens/account/choose-repository-screen.tsx:255` (the `disabled={refreshing}` precedent) and `docs/protocol/cloud/product-accounts-and-roles.md:91-101`.
+- **Reason:** The recommended option adds a new gate on **Create project**, and the always-on rules leave each new gate to the user.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Repository step:** the **Choose a repository** step of cloud onboarding in the Expo app, `choose-repository-screen.tsx`. It creates a project from a repository that the GitHub App can read, with a Config path and a project slug.
+  - **Detection read:** `GET /v1/github/repositories/{repositoryId}/config-paths`, operation `listConfigPaths`. It finds the `mokly.config.json` files of the chosen repository. The step fills its Config path field with the first one.
+  - **Slug suggestion:** the read that proposes a free project slug from the repository and the config path, through `useSuggestedSlug` in `packages/app/src/data/use-slug-suggestion.ts`.
+- **Background:**
+  - When the reader picks a repository, `chooseConfigRepository` puts `mokly.config.json` back in an unedited field at once, and the detection read starts. A design call of the ui implementor on 2026-12-08 made this reset, so that a path detected in the repository left behind is never sent. The same call kept **Create project** enabled during the read.
+  - `useWrite(done, sendable)` at `repository-project.ts:48-51` enables **Create project** when a repository is chosen, the config path is not empty and the slug is not empty. It does not wait for the detection read.
+  - The slug suggestion first reads with `mokly.config.json`. That is one API read. The detection read is one API read plus two GitHub reads, so the slug usually comes first, and **Create project** becomes enabled before the detection answer.
+  - When the answer fills the field, the slug suggestion reads again. The slug keeps its earlier value while that read runs, at `use-slug-suggestion.ts:130-138`, so **Create project** stays enabled. `product-accounts-and-roles.md:33-34` requires this for the slug: "a nonempty value already displayed remains submittable while a later suggestion refreshes or fails".
+  - The step already disables **Create project** while the repository list reads again after a settings write, with `disabled={refreshing}` at `choose-repository-screen.tsx:255`. The comment at `:131-133` says that nothing is sent until that read is done.
+  - `useWrite` drops a shown refusal whenever `sendable` turns false: `failureAfterInput` at `packages/app/src/settings/write.ts:135-140`, called at `:226`. So a gate in `sendable` would clear a refusal at each detection read, and a gate belongs in `disabled`.
+  - A config path cannot change after creation. `docs/protocol/cloud/platform-model.md:219` says "Repository and config path are immutable after creation", and `docs/protocol/cloud/settings-dialog.md:116` shows it read only in project settings. `platform-model.md:182` says "The API applies no default config path."
+  - The unit tests of the config path rule are in `packages/app/src/_tests_/screens/account/config-path.test.ts`. The browser test at `packages/app/src/_tests_/config-paths.spec.ts:79-107` holds the detection answer back with `requestGate()` and `page.route(isConfigPathsRead, …)`.
+- **Problem:** **Create project** is enabled while the detection read runs. A press before the answer sends `mokly.config.json` for a repository that keeps its configuration elsewhere, such as `apps/web/mokly.config.json`. This is read from the code, and nobody reproduced the timing.
+- **Impact if no action:** The project keeps a config path that the reader did not choose, and the reader cannot change it. Its first cloud build fails when the repository has no root `mokly.config.json`, and the reader must create another project.
+- **Root question:** How does **Create project** send the detected config path when the reader presses it before the detection answer comes?
+- **Options:**
+  - **A.** Disable **Create project** until the detection read settles, as the step already does while the repository list refreshes. `useConfigPath` also returns whether the read runs, and the screen adds it to the `disabled` condition at `choose-repository-screen.tsx:255`, not to `sendable`. A failed read settles too, so the button does not stay disabled. Add one sentence to `product-accounts-and-roles.md:100-101`, a unit test in `config-path.test.ts`, and a step in `config-paths.spec.ts` that holds the answer back. On a slow GitHub, the button waits some seconds. Effort: Small.
+  - **B.** Let a press during the read wait for the answer, then submit the filled path. The button shows its busy state while it waits, and a change of repository cancels the waiting press. The write gets a waiting state that no other write has. Effort: Medium.
+  - **C.** Change nothing. The field shows `mokly.config.json` until the answer, so a careful reader can see it. A fast reader still creates a project with a wrong path that cannot change. Effort: Small.
+  - **D.** While the read runs, send no config path, and let the API detect the path at creation. It changes the rule at `platform-model.md:182` that the API applies no default, and it puts two GitHub reads into project creation. It changes the API, its contract and the app. Effort: Large.
+- **Left out:**
+  - Let the config path change after creation. The project is still created with the wrong path, and its first build still fails, so it fails the goal.
+  - Make the field read only until the answer comes. It does not stop a press of **Create project**, so it fails the goal.
+- **Wider fix:** None. The step has one other read that gates its submit, the `refreshing` gate, and both live in the same screen, so one local condition covers the class there.
+- **Previous examples:** `disabled={refreshing}` at `choose-repository-screen.tsx:255`.
+- **Related:**
+  - `plans/follow-ups/late-config-path-moves-caret.md`: the same code and the same moment. Both items handle a press that comes before the detection answer fills the field. Its options B, C and D let a fill wait until focus leaves the field, for example for a press of **Create project**. The fix here must then send the filled value. Check the two fixes together.
+  - `plans/follow-ups/write-failure-survives-changed-input.md`: the same `useWrite` call of **Create project**, at `repository-project.ts:48-54`. Its option B changes when `sendable` drops a refusal. Option A here keeps its gate out of `sendable`, so the two fixes do not conflict.
+- **Recommendation:** A. It is the smallest change, and it follows the step's own gate for a read that can change what the form sends.
+- **Action:** ask the user, because A adds a new gate on **Create project**, and the always-on rules leave each new gate to the user.
