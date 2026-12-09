@@ -41,7 +41,7 @@
   `CountedWorkers`),
   `crates/mokly-compare/src/capture_generation.rs:134` and `:141` (the stream
   and task forwards of `CapturedGeneration`),
-  `crates/mokly-cli/src/render_runtime.rs:136-169` and `:213-216` (the
+  `crates/mokly-cli/src/render_runtime.rs:133-166` and `:210-213` (the
   composition of the build worker chain),
   `crates/mokly-graph/src/types.rs:252-255` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
@@ -392,9 +392,9 @@
     form of C requires the attribute on it. Cost: a new lint, and more bodies
     to keep in step with each trait. Effort: Medium.
   - **E.** Move the composition of the build worker chain into one function:
-    today `crates/mokly-cli/src/render_runtime.rs:136-145` wraps
-    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:155-169`
-    adds `CountedWorkers`, and `runtime` at `:213-216` adds
+    today `crates/mokly-cli/src/render_runtime.rs:133-142` wraps
+    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:152-166`
+    adds `CountedWorkers`, and `runtime` at `:210-213` adds
     `CancellableWorkers`. Test that a stream task and an indexed task through
     the composed chain run off the calling thread, as
     `indexed_comparison_tasks_keep_parent_timing_through_cli_worker_wrappers`
@@ -588,7 +588,7 @@
     returns the worker count by default, so the sidecar capacity, which that
     item sizes, would no longer bound the slot read limits. B here makes
     those forwards required. E here moves the worker chain at
-    `crates/mokly-cli/src/render_runtime.rs:136-145`, where that item reads
+    `crates/mokly-cli/src/render_runtime.rs:133-142`, where that item reads
     the worker count. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D

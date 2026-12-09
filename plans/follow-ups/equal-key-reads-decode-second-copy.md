@@ -11,7 +11,7 @@
   - `crates/mokly-graph/src/cache.rs:151-188`, `MemoryCache::get`, whose compact branch restores a new copy at `:169-170` and promotes a second restore at `:176-186`, and `:194`, where an insert does not replace a compact entry.
   - `crates/mokly-graph/src/view_lead.rs:24-46`, the lead install, which returns a copy restored from the compact tier and does not put it back, at `:35-37`.
   - `crates/mokly-compare/tests/build_pass_tests/support.rs:126`, the cache of the build-pass tests, with a compact ceiling of zero.
-  - `docs/protocol/mokly-runtime.md:58-60`, `docs/protocol/mokly-build-pass.md:56-80`, and `crates/mokly-compare/README.md:286-289`.
+  - `docs/protocol/mokly-runtime.md:58-60`, `docs/protocol/mokly-build-pass.md:56-80`, and `crates/mokly-compare/README.md:292-295`.
 - **Reason:** The fix changes runtime code of the view pass after the official performance check of the branch that found it, and that branch deferred every runtime fix of its third review round.
 
 - **Source:** Review.

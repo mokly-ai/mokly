@@ -10,7 +10,7 @@
   - `packages/mokly/src/sidecar/storybook-folders.ts:81-116` (`probePreviews`, the preview read of a bundle) and lines 178-194 (`previewFile` and `regularFile`), with `missingFile` at `packages/mokly/src/sidecar/file-digests.ts:10-17`.
   - `crates/mokly-catalogue/src/storybook_roots.rs:132-138` (the folders whose `main.*` a root requires) and line 153 (the read), `crates/mokly-catalogue/src/storybook_links.rs:44-53` (`storybook_folders`), and `crates/mokly-catalogue/src/config_types.rs:82-101` (the two forms of the `storybook` setting of a part).
   - `crates/mokly-catalogue/src/config_paths.rs:111-128` (`storybook_folder`), with its `\` check at lines 46-51 (`DirectorySetting::lexical`, which the `dir` of a root and the `dir` of a part share), and `crates/mokly-catalogue/src/config_inputs.rs:206-209` (the colon check of the other configured paths). The tests of the folder checks are in `crates/mokly-catalogue/tests/config_storybook_tests.rs`.
-  - `docs/protocol/mokly-git.md:167-169` (the documented skip), `docs/protocol/mokly-storybook.md:64-66` (a folder without a preview file), the sections "The Framework Lookup" and "Failures" of `docs/protocol/mokly-storybook-main.md`, and the section "Validation" of `docs/protocol/mokly-configuration.md`.
+  - `docs/protocol/mokly-git.md:169-171` (the documented skip), `docs/protocol/mokly-storybook.md:64-66` (a folder without a preview file), the sections "The Framework Lookup" and "Failures" of `docs/protocol/mokly-storybook-main.md`, and the section "Validation" of `docs/protocol/mokly-configuration.md`.
 - **Reason:** The skip, from commit `d935e6a66`, and the Storybook reads, from commit `e7631becf`, predate the branch that found this, which changed neither.
 
 - **Source:** Review.
@@ -22,7 +22,7 @@
   - **Storybook folder:** the folder that the `storybook` setting of a part names, `storybook` in the flat shape or `parts[{p}].storybook` in the parts shape, which holds the `main.*` and `preview.*` files of a Storybook configuration.
   - **Link-only read:** the read of `main.*` for a part with a Storybook `url` whose roots all have `dir`, which only gives story ids and falls back when it fails.
 - **Background:**
-  - On Windows, the base extraction skips each file whose Git name has a part that Windows cannot store (`crates/mokly-git/src/disk.rs:255-266` and lines 172-175). Such a part holds `:`, `\`, `<`, `>`, `"`, `|`, `?`, `*`, or a control character, ends with `.` or a space, or has a reserved device name, such as `con`, before its first `.`. `docs/protocol/mokly-git.md:167-169` documents the skip. On Linux and macOS, the extraction keeps each name.
+  - On Windows, the base extraction skips each file whose Git name has a part that Windows cannot store (`crates/mokly-git/src/disk.rs:255-266` and lines 172-175). Such a part holds `:`, `\`, `<`, `>`, `"`, `|`, `?`, `*`, or a control character, ends with `.` or a space, or has a reserved device name, such as `con`, before its first `.`. `docs/protocol/mokly-git.md:169-171` documents the skip. On Linux and macOS, the extraction keeps each name.
   - The base reads of the Rust core read such a file through Git (`docs/protocol/mokly-base-preparation.md:28-31`). The sidecar has no such fallback: on the base side, it reads from the extraction directory (`crates/mokly-render/src/side.rs:124-129`).
   - A base needs the sidecar, and so an extraction, when a root reads Storybook before discovery, or when discovery finds a stories file or a module (`crates/mokly-cli/src/changes_base_sources.rs:123-142`, with `configured_sidecar` at lines 181-189). It attaches the extraction before it reads `main.*` (`crates/mokly-cli/src/changes_base.rs:150-152`, then `expand_storybook_roots` at line 185).
   - Configuration loading accepts each such part in a Storybook folder, except a `\` and a control character. `crates/mokly-catalogue/src/config_paths.rs:46-51` rejects only those, through `invalid_path_text` (`crates/mokly-catalogue/src/config.rs:174-176`). `RepoPath::parse` rejects only an empty path, a NUL, and a `.` or `..` part (`crates/mokly-git/src/identity.rs:38-50`). The other configured file paths, such as `renderer` and `compiler.config`, reject a colon on every platform (`crates/mokly-catalogue/src/config_inputs.rs:206`).
@@ -48,7 +48,7 @@
 - **Impact if no action:** On Windows, Changes can show false differences for each story of such a root, or it is unavailable with a text that does not give the cause, also when Linux and macOS compare the base. A link-only root of such a base can get other story ids, with no message.
 - **Root question:** How does a base whose Storybook folder holds a name that Windows cannot store give one result on every platform?
 - **Options:**
-  - **A.** Change nothing. `docs/protocol/mokly-git.md:167-169` documents the skip, so the Windows result follows from a documented rule. Windows keeps the false differences of the preview loss and its failures without a cause, and a link-only read keeps its silent fallback. Effort: Small.
+  - **A.** Change nothing. `docs/protocol/mokly-git.md:169-171` documents the skip, so the Windows result follows from a documented rule. Windows keeps the false differences of the preview loss and its failures without a cause, and a link-only read keeps its silent fallback. Effort: Small.
   - **B.** Reject, on every platform, each part of the Storybook folder that the Windows extraction skips, at configuration loading. Effort: Small.
     - The rule is the rule of `host_path`: a part with `:`, `<`, `>`, `"`, `|`, `?`, `*`, or a control character, a part that ends with `.` or a space, or a part with a reserved device name before its first `.`. Configuration loading already rejects a `\` and a control character (`config_paths.rs:46-51`).
     - Put the rule in one predicate in `crates/mokly-model/src/paths.rs`, beside `is_windows_device_name` at line 5, because `mokly-catalogue` depends on `mokly-model` and not on `mokly-git`. `host_path` keeps its own copy, unless `mokly-git` takes `mokly-model` as a new dependency.
@@ -64,7 +64,7 @@
   - **C.** Read such inputs from their Git blobs into names that the host can store. Effort: Large.
     - When the Windows extraction skips a file below a Storybook folder that a root names, write it from its Git blob under an escaped name that Windows can store, for example with `:` written as `%3A`, and give the sidecar that folder.
     - Mokly then maps each path that the reads report back to its Git name: the `main.*` and `preview.*` paths, their inputs, and the `stories` directories.
-    - It changes the extraction rule of `docs/protocol/mokly-git.md:167-169`, so it needs the user.
+    - It changes the extraction rule of `docs/protocol/mokly-git.md:169-171`, so it needs the user.
     - It also needs a new source entry identity. A source entry identifies only the base commit and the effective checkout settings (`docs/protocol/mokly-base-cache.md:228`), so a complete Windows entry from before C lacks the escaped files. `plans/follow-ups/base-extraction-committed-links.md` needs the same for its option that keeps committed links in the extraction.
     - Risk: a relative import in `main.*` or `preview.*` that names a file by its Git name still fails, and each later reader of the extraction must know the escape.
   - **D.** Let the sidecar read each base file that the extraction does not hold through the Rust core, by its Git name, as the base reads of the core already do. Effort: Large.
@@ -79,7 +79,7 @@
   - **F.** On Windows, extract each file whose part has a reserved device name or ends with `.` or a space through a path with the `\\?\` prefix, which keeps such a name on NTFS. Effort: Medium.
     - It leaves each part with `:`, `<`, `>`, `"`, `|`, `?`, or `*`, because Windows cannot hold these characters in a file name, also with that prefix.
     - Each later reader of the extraction must open such a path in a form that keeps the name. No run checked that Node, esbuild, and Storybook's loader do.
-    - It changes the extraction rule of `docs/protocol/mokly-git.md:167-169` and needs a new source entry identity, so it needs the user.
+    - It changes the extraction rule of `docs/protocol/mokly-git.md:169-171` and needs a new source entry identity, so it needs the user.
   - **G.** On Windows, fail such a base at configuration loading, with a `config-invalid` issue that names the setting and says that Windows cannot store the name. It names the case and does not read it, the same kind of fix that `plans/follow-ups/base-extraction-committed-links.md` gives for committed links. Effort: Small.
     - The base then fails with its reason, in place of the silent preview loss and the false differences.
     - Linux and macOS keep their result, so the platforms still differ, and a link-only root of such a base fails on Windows.
