@@ -12,7 +12,7 @@ import { Action } from "../page-parts";
 
 import { AttachClip, MessageField, ModelMenu } from "./agent-composer";
 import { TopRow } from "./agent-new-branch-top";
-import { SpentBlock } from "./agent-notices";
+import { SignInBlock, SpentBlock } from "./agent-notices";
 import { agentPath } from "./agent-tabs";
 import { ViewerChrome } from "./chrome";
 
@@ -25,17 +25,20 @@ import { ViewerChrome } from "./chrome";
  * panel frame, a modal on desktop and a bottom sheet on a phone, which keeps
  * a Close of its own, because a touch reader has no Escape. While the
  * workspace gets no new sandbox time, the spent notice stands in place of
- * the field and the foot, so no message can be sent.
+ * the field and the foot, so no message can be sent, and while Mokly cannot
+ * use the reader's GitHub token, the sign-in notice stands there.
  */
 
 /**
  * The drawings of the dialog: at rest, with its Start from list open, with
- * its clip's popover open, and on a spent pool.
+ * its clip's popover open, on a spent pool, and with a GitHub token that
+ * Mokly cannot use.
  */
 const dialogPath = agentPath + "/new-branch";
 const listPath = dialogPath + "/start-from";
 const attachPath = dialogPath + "/attach";
 const spentPath = dialogPath + "/spent";
+const signInPath = dialogPath + "/sign-in";
 
 /**
  * The field with Cal's first message and the dialog's foot: the clip, which
@@ -84,15 +87,21 @@ function FirstMessage({ attach }: { attach: boolean }) {
 
 /**
  * What the dialog's body holds: Cal's first message, with the clip's
- * popover open or not, or, on a spent pool, the spent notice of Cal's Team
- * workspace with his Open billing, where no message can be sent.
+ * popover open or not; on a spent pool, the spent notice of Cal's Team
+ * workspace with his Open billing; or, while Mokly cannot use his GitHub
+ * token, the sign-in notice. No message can be sent with a notice.
  */
-type DialogBody = "message" | "attach" | "spent";
+type DialogBody = "message" | "attach" | "spent" | "sign-in";
+
+/** What stands in place of the field and the foot, where a notice does. */
+function DialogNotice({ body }: { body: "spent" | "sign-in" }) {
+  return body === "spent" ? <SpentBlock plan="team" /> : <SignInBlock />;
+}
 
 /**
  * The dialog over the viewer. Every drawing of the dialog with a field holds
- * the same message, so no link between them fills or empties the field. On
- * a spent pool the branch control leads to no other drawing, because each
+ * the same message, so no link between them fills or empties the field.
+ * With a notice the branch control leads to no other drawing, because each
  * drawing of the Start from list holds the field.
  */
 function NewBranchDialog({
@@ -123,7 +132,7 @@ function NewBranchDialog({
           header={
             <TopRow
               open={open}
-              {...(body === "spent"
+              {...(body === "spent" || body === "sign-in"
                 ? {}
                 : { control: open ? dialogPath : listPath })}
             />
@@ -143,8 +152,8 @@ function NewBranchDialog({
             : {})}
         >
           <div className="fo-new-branch-body">
-            {body === "spent" ? (
-              <SpentBlock plan="team" />
+            {body === "spent" || body === "sign-in" ? (
+              <DialogNotice body={body} />
             ) : (
               <FirstMessage attach={body === "attach"} />
             )}
@@ -205,6 +214,25 @@ export function AgentNewBranchSpentScreen({
       screen={spentPath}
       open={false}
       body="spent"
+    />
+  );
+}
+
+/**
+ * The dialog while Mokly cannot use Cal's GitHub token: the sign-in notice
+ * stands in place of the field and the foot, as in the Agent tab.
+ */
+export function AgentNewBranchSignInScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={signInPath}
+      open={false}
+      body="sign-in"
     />
   );
 }

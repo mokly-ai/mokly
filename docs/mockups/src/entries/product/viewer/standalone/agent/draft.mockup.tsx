@@ -5,12 +5,14 @@ import {
   AgentDraftScreen,
 } from "../../../../../screens/product/viewer/agent-session-screens";
 import { AgentDraftSpentScreen } from "../../../../../screens/product/viewer/agent-spent-screens";
+import { AgentDraftSignInScreen } from "../../../../../screens/product/viewer/agent-wait-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: AgentDraftScreen,
   attach: AgentDraftAttachScreen,
   spent: AgentDraftSpentScreen,
+  "sign-in": AgentDraftSignInScreen,
 };
 
 const relatedDocs = [
@@ -29,7 +31,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "attach", "spent"] } },
+    properties: {
+      state: { enum: ["default", "attach", "spent", "sign-in"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -52,6 +56,14 @@ export default defineScreen({
         "Agent — Cal opened a draft tab while his Team workspace gets no new sandbox time. The sandbox is paused, so the pill says Paused, and the spent notice with Open billing stands in the composer's place before any send.",
       tags: ["product", "canvas", "viewer", "agent", "spent"],
       props: { state: "spent" },
+    },
+    {
+      slug: "sign-in",
+      title: "Agent · New session · Sign in with GitHub again",
+      description:
+        "Agent — Cal opened a draft tab while Mokly cannot use his GitHub token. The sign-in notice takes the composer's place, and the branch line offers no Open pull request.",
+      tags: ["product", "canvas", "viewer", "agent", "sign-in"],
+      props: { state: "sign-in" },
     },
   ],
 });
