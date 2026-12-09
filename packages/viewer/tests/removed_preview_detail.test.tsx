@@ -199,7 +199,7 @@ test("a failed page transport can retry and keeps its metadata request when the 
     "Previous version unavailable",
   );
   assert.equal(reads.length, 1);
-  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
   assert.equal(reads.length, 2);
   await act(async () => {
     source
