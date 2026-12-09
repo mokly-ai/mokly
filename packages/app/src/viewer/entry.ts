@@ -1,51 +1,49 @@
-import { useCallback, useEffect, useRef } from "react";
-
 import { asApiError } from "../api/errors";
 import type { ApiError } from "../api/errors";
-import type { Branch, Publication, PullRequest } from "../api/types";
-import {
-  everyBranch,
-  getPublication,
-  listBranches,
-  listPullRequests,
-  readReferenceRow,
-} from "../data/publications";
+import type {
+  AgentBranch,
+  Branch,
+  Publication,
+  PullRequest,
+} from "../api/types";
+import { readAgentBranchByName } from "../data/agent-branches";
+import type { AgentBranchReads } from "../data/agent-branches";
+import { readReferenceRow } from "../data/publications";
 import type {
   PagedItems,
   PublicationRef,
   ReferenceReads,
 } from "../data/publications";
-import {
-  projectResourceScope,
-  useInvalidateResources,
-} from "../data/resource-invalidation";
-import { isRefreshing, useResource } from "../data/use-resource";
-import type { Resource } from "../data/use-resource";
-import { useSettled } from "../data/use-settled";
 
+import { agentStageSource } from "./agent-stage";
 import { referenceStage } from "./reference-stage";
 import type { ReferenceRow } from "./reference-stage";
 import { standalonePublication } from "./resolution";
 import type { ClosedPullRequestState } from "./resolution";
 
+type PublicationEntry = { kind: "publication"; publication: Publication };
+
+/** The stage offers a way to publish the reference it names. */
+type UnpublishedEntry = {
+  kind: "unpublished";
+  reference?: PublicationRef;
+  closed: ClosedPullRequestState | undefined;
+  fork: boolean;
+};
+
+type AgentBranchEntry = {
+  kind: "agent-branch";
+  branch: AgentBranch;
+  stage: PublicationEntry | UnpublishedEntry | { kind: "live" };
+};
+
 /** What the route resolved the address to, before any URL state is read. */
 export type ViewerEntry =
   | { kind: "loading" }
-  /** An address that names a reference resolves to one immutable publication. */
   | { kind: "redirect"; publicationId: string }
-  /**
-   * This reference has nothing ready and no build to show, so the stage offers
-   * the way to publish the reference it names. A project with no branch yet
-   * names none. A pull request that is closed or merged, or that comes from a
-   * fork, gets no new build, so the entry says which and the stage names it.
-   */
-  | {
-      kind: "unpublished";
-      reference?: PublicationRef;
-      closed: ClosedPullRequestState | undefined;
-      fork: boolean;
-    }
-  | { kind: "publication"; publication: Publication }
+  | UnpublishedEntry
+  | PublicationEntry
+  | AgentBranchEntry
   /**
    * One build in the stage: the build address itself, or the build a
    * reference with nothing ready shows while it publishes or after it failed.
@@ -74,21 +72,13 @@ export interface ViewerAddress {
  * The reads one entry makes. The viewer composes the API's own; a test
  * composes doubles and sees exactly what was read.
  */
-export interface EntryReads extends ReferenceReads {
+export interface EntryReads extends ReferenceReads, AgentBranchReads {
   getPublication: (
     projectId: string,
     publicationId: string,
   ) => Promise<Publication>;
   everyBranch: (projectId: string) => Promise<PagedItems<Branch>>;
 }
-
-/** The API's own reads, which every viewer entry makes. */
-const apiReads: EntryReads = {
-  getPublication,
-  everyBranch,
-  listBranches,
-  listPullRequests,
-};
 
 /**
  * The pull request list the route already read for the chrome, once that read
@@ -166,12 +156,41 @@ async function withoutReady(
   };
 }
 
+/** Select what the agent branch shows after its first read or a notice. */
+export async function resolveAgentEntry(
+  projectId: string,
+  branch: AgentBranch,
+  reads: EntryReads,
+): Promise<AgentBranchEntry> {
+  const live = agentStageSource(branch, []);
+  if (live.kind === "live")
+    return { kind: "agent-branch", branch, stage: live };
+
+  const rows = await reads.everyBranch(projectId);
+  const source = agentStageSource(branch, rows.items);
+  const stage: AgentBranchEntry["stage"] =
+    source.kind === "publication"
+      ? {
+          kind: "publication",
+          publication: await reads.getPublication(
+            projectId,
+            source.publicationId,
+          ),
+        }
+      : {
+          kind: "unpublished",
+          reference: { kind: "branch", name: branch.name },
+          closed: undefined,
+          fork: false,
+        };
+  return { kind: "agent-branch", branch, stage };
+}
+
 /**
  * Turn one viewer address into what the stage shows, through the given reads.
- * Standalone entry follows the project's default branch, a reference follows
- * its own newest ready publication, a publication address opens exactly the
- * publication it names — refreshing it never selects a newer one — and a
- * build address opens its build.
+ * An agent branch keeps its address. Other references follow their newest
+ * ready publication. A standalone address prefers the default branch.
+ * Publication and build addresses open the record they name.
  */
 export async function resolveEntry(
   address: ViewerAddress,
@@ -189,6 +208,10 @@ export async function resolveEntry(
     }
   }
   if (ref !== undefined) {
+    if (ref.kind === "branch") {
+      const agent = await readAgentBranchByName(projectId, ref.name, reads);
+      if (agent) return resolveAgentEntry(projectId, agent, reads);
+    }
     const row = await referenceRow(projectId, ref, reads, routePulls);
     if (row && row.latestPublicationId !== null) {
       return { kind: "redirect", publicationId: row.latestPublicationId };
@@ -207,82 +230,4 @@ export async function resolveEntry(
     preferred,
     reads,
   );
-}
-
-function addressKey(address: ViewerAddress): string {
-  const plan = address.publishingAllowed ? "allowed" : "refused";
-  if (address.buildId) return "build:" + address.buildId;
-  if (address.publicationId) return "publication:" + address.publicationId;
-  if (address.ref?.kind === "branch") {
-    return plan + "|branch:" + address.ref.name;
-  }
-  if (address.ref?.kind === "pull-request") {
-    return plan + "|pull:" + address.ref.number;
-  }
-  return plan + "|standalone";
-}
-
-/**
- * Resolve one viewer address with the API's reads. `pullRequests` is the pull
- * request list the route read for the chrome, when it read one: the entry
- * waits for that read rather than listing the same rows again.
- */
-export function useViewerEntry(
-  address: ViewerAddress,
-  pullRequests?: Resource<PagedItems<PullRequest>>,
-): {
-  entry: ViewerEntry;
-  reload: () => void;
-} {
-  const routePulls = useSettled(pullRequests);
-  const key = address.projectId + "|" + addressKey(address);
-  const resource = useResource(
-    () => resolveEntry(address, apiReads, routePulls),
-    key,
-  );
-  const { reload: reloadEntry } = resource;
-  const invalidate = useInvalidateResources();
-  const latest = useRef({ address, key, pullRequests });
-  const pendingReload = useRef<
-    { key: string; previous: typeof pullRequests } | undefined
-  >(undefined);
-  useEffect(() => {
-    latest.current = { address, key, pullRequests };
-    const pending = pendingReload.current;
-    if (!pending) return;
-    if (pending.key !== key) {
-      pendingReload.current = undefined;
-      return;
-    }
-    // Invalidation renders before the route starts its refresh. Wait for a
-    // different settled resource, so that first render cannot reuse the old row.
-    if (
-      pullRequests === pending.previous ||
-      pullRequests?.status === "loading" ||
-      isRefreshing(pullRequests)
-    ) {
-      return;
-    }
-    pendingReload.current = undefined;
-    reloadEntry();
-  });
-  const reload = useCallback(() => {
-    const current = latest.current;
-    if (current.address.ref?.kind === "pull-request" && current.pullRequests) {
-      pendingReload.current = {
-        key: current.key,
-        previous: current.pullRequests,
-      };
-      invalidate([projectResourceScope(current.address.projectId)]);
-    } else {
-      reloadEntry();
-    }
-  }, [invalidate, reloadEntry]);
-  const entry: ViewerEntry =
-    resource.state.status === "loading"
-      ? { kind: "loading" }
-      : resource.state.status === "error"
-        ? { kind: "error", error: resource.state.error }
-        : resource.state.value;
-  return { entry, reload };
 }

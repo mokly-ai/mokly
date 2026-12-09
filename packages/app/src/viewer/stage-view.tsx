@@ -36,6 +36,10 @@ export interface StageView {
   message?: ReactNode;
 }
 
+export type StageCatalogue = Pick<SourceState, "failure"> & {
+  read: Pick<SourceState["read"], "status">;
+};
+
 /** What the reader can do about each state the stage can be in. */
 export interface StageActions {
   onChoose: () => void;
@@ -125,7 +129,7 @@ function unpublishedCard(
  */
 function readyView(
   access: AccessState,
-  catalogue: SourceState,
+  catalogue: StageCatalogue,
   catalogueUrl: string,
   actions: StageActions,
 ): StageView {
@@ -180,8 +184,9 @@ export function stageView(input: {
   /** Workspace ownership for the upgrade action when publishing is gated. */
   workspace: Resource<Workspace>;
   access: AccessState;
-  /** The ready publication's catalogue source and where its index read stands. */
-  catalogue: SourceState;
+  /** The stage's catalogue readiness and any version failure. */
+  catalogue: StageCatalogue;
+  liveOrigin?: string;
   isPullRequest: boolean;
   /** Whether the address named a publication; a standalone entry names none. */
   named: boolean;
@@ -191,7 +196,11 @@ export function stageView(input: {
   build: BuildWatch;
   actions: StageActions;
 }): StageView {
-  const { entry, project, workspace, access, actions } = input;
+  const { entry: resolved, project, workspace, access, actions } = input;
+  const entry = resolved.kind === "agent-branch" ? resolved.stage : resolved;
+  if (entry.kind === "live") {
+    return readyView(access, input.catalogue, input.liveOrigin ?? "", actions);
+  }
   if (entry.kind === "build") {
     const role = workspaceRole(workspace);
     const shown =

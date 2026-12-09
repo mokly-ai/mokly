@@ -13,7 +13,6 @@ import { paneQuery } from "../../settings/routes";
 import { useReaderScheme } from "../../theme/scheme";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
-import { useViewerEntry } from "../../viewer/entry";
 import { overlayOpening, useOverlayFocus } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
@@ -24,6 +23,7 @@ import { ViewerHost } from "../../viewer/published";
 import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
 import { stageView } from "../../viewer/stage-view";
+import { useViewerEntry } from "../../viewer/use-viewer-entry";
 
 import { useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
@@ -86,8 +86,8 @@ export function ViewerScreen({
     },
     pullRequests,
   );
-  const publication =
-    entry.kind === "publication" ? entry.publication : undefined;
+  const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
+  const { publication } = catalogue;
   const member = memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
   const address = useViewerAddressState(entry, publication, build.published);
@@ -95,8 +95,6 @@ export function ViewerScreen({
   // The package draws its own chrome around the cloud's slots, so it takes the
   // scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
-
-  const catalogue = useViewerCatalogue(project, publication);
 
   const branch = publication?.branch ?? undefined;
   const latest = useLatestPublication({
@@ -187,6 +185,7 @@ export function ViewerScreen({
     workspace,
     access: catalogue.access.state,
     catalogue: catalogue.state,
+    liveOrigin: catalogue.liveOrigin,
     isPullRequest: publicationRef?.kind === "pull-request",
     named: publicationId !== undefined,
     member,
@@ -224,12 +223,13 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: latest
-      ? () =>
-          router.push(
-            publicationPath(project.workspaceSlug, project.slug, latest),
-          )
-      : undefined,
+    onLatest:
+      entry.kind === "publication" && latest
+        ? () =>
+            router.push(
+              publicationPath(project.workspaceSlug, project.slug, latest),
+            )
+        : undefined,
   };
   const stage = (
     <ViewerHost

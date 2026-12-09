@@ -66,7 +66,10 @@ const carried: ApiErrorData = {
       {
         branch: {
           ...running,
-          sandbox: { ...running.sandbox, link: { id: linkId, online: false } },
+          sandbox: {
+            ...running.sandbox,
+            link: { id: linkId, online: true, serve: "ready" },
+          },
         },
         session: turn,
       },

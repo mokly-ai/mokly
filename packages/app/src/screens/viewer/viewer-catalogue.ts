@@ -1,15 +1,19 @@
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
+import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
-import type { SourceState } from "../../viewer/source-store";
+import type { StageCatalogue } from "../../viewer/stage-view";
 import { useCatalogueSource } from "../../viewer/use-catalogue-source";
+import { useLiveScreenAccess } from "../../viewer/use-live-screen-access";
 
 /** What the stage decides on, and what the package mounts once it can. */
 export interface ViewerCatalogue {
   access: CatalogueAccess;
-  state: SourceState;
+  state: StageCatalogue;
   hosted?: HostedCatalogue;
+  publication?: Publication;
+  liveOrigin?: string;
 }
 
 /**
@@ -17,7 +21,7 @@ export interface ViewerCatalogue {
  * comes first, so a private catalogue's index and details are read only with
  * a confirmed cookie; a public catalogue skips it and is read without one.
  */
-export function useViewerCatalogue(
+function usePublishedCatalogue(
   project: Project,
   publication: Publication | undefined,
 ): ViewerCatalogue {
@@ -46,7 +50,43 @@ export function useViewerCatalogue(
     state,
     hosted:
       source !== undefined && read.status === "ready"
-        ? { source, index: read.index, detail: read.detail }
+        ? {
+            kind: "publication",
+            source,
+            index: read.index,
+            detail: read.detail,
+          }
+        : undefined,
+  };
+}
+
+export function useViewerCatalogue(
+  project: Project,
+  entry: ViewerEntry,
+  holdReady: boolean,
+): ViewerCatalogue {
+  const stage = entry.kind === "agent-branch" ? entry.stage : entry;
+  const publication =
+    stage.kind === "publication" ? stage.publication : undefined;
+  const branchId =
+    entry.kind === "agent-branch" && stage.kind === "live"
+      ? entry.branch.id
+      : undefined;
+  const published = usePublishedCatalogue(project, publication);
+  const live = useLiveScreenAccess(project.id, branchId, holdReady);
+  if (branchId === undefined) return { ...published, publication };
+
+  const { state, retry, report, failure, mountKey } = live;
+  return {
+    access: { state, retry },
+    state: {
+      read: { status: state.status === "granted" ? "ready" : "idle" },
+      failure,
+    },
+    liveOrigin: "origin" in state ? state.origin : undefined,
+    hosted:
+      state.status === "granted" && failure === undefined
+        ? { kind: "live", origin: state.origin, mountKey, onError: report }
         : undefined,
   };
 }

@@ -7,6 +7,7 @@ import {
   catalogueArtifactOrigin,
   catalogueReads,
   detailSource,
+  liveDetailSource,
   readIndex,
 } from "../../viewer/catalogue-source.web";
 import type { CatalogueTransport } from "../../viewer/catalogue-source.web";
@@ -101,6 +102,23 @@ test("a public index read omits ambient credentials", async () => {
   const { calls, transport } = host({ "/mokly-viewer/index.json": indexFile });
   await readIndex(root, false, transport);
   assert.equal(calls[0]?.credentials, "omit");
+});
+
+test("the live detail source uses the session host and its current comparison generation", async () => {
+  const { calls, transport } = host({ "/mokly-viewer/index.json": indexFile });
+  const detail = liveDetailSource(root, transport);
+  assert.deepEqual(
+    await detail("guide"),
+    new URL("mokly-viewer/entries/guide.json", root),
+  );
+  assert.deepEqual(calls, []);
+  assert.deepEqual(
+    await detail(removed.screen, removed.snapshotId),
+    new URL(generation + removed.screen + ".json", root),
+  );
+  assert.deepEqual(calls, [
+    { path: "/mokly-viewer/index.json", credentials: "include" },
+  ]);
 });
 
 const request = {

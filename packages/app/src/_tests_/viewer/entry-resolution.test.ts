@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Branch, PullRequest } from "../../api/types";
+import { ApiError } from "../../api/errors";
+import type { AgentBranch, Branch, PullRequest } from "../../api/types";
 import type { PagedItems } from "../../data/publications";
 import { resolveEntry } from "../../viewer/entry";
 import type {
@@ -10,6 +11,7 @@ import type {
   ViewerAddress,
 } from "../../viewer/entry";
 
+import { agentBranch, agentSession } from "./agent-fixtures";
 import { attempt, branchRow, pullRow, summary } from "./build-fixtures";
 import { publication } from "./fixtures";
 
@@ -28,6 +30,13 @@ function reads(rows: { branches?: Branch[]; pulls?: PullRequest[] } = {}): {
 } {
   const calls: string[] = [];
   const double: EntryReads = {
+    getAgentBranch: async () => {
+      assert.fail("The session list did not name an agent branch.");
+    },
+    listAgentSessions: async () => {
+      calls.push("listAgentSessions");
+      return { items: [], nextCursor: null };
+    },
     getPublication: async (_projectId, id) => {
       calls.push("getPublication");
       return publication({ id, state: "failed", catalogueUrl: null });
@@ -91,7 +100,10 @@ for (const kind of ["branch", "pull-request"] as const) {
       kind: "redirect",
       publicationId: "ready",
     });
-    assert.deepEqual(calls, kind === "branch" ? ["listBranches"] : []);
+    assert.deepEqual(
+      calls,
+      kind === "branch" ? ["listAgentSessions", "listBranches"] : [],
+    );
     assert.equal(routeReads, kind === "branch" ? 0 : 1);
   });
 }
@@ -194,7 +206,7 @@ test("a branch alias reads its row for every plan from its own branch list", asy
       ),
       { kind: "build", buildId: running.id, route: false },
     );
-    assert.deepEqual(calls, ["listBranches"]);
+    assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
     assert.equal(asked, false);
   }
 });
@@ -214,4 +226,74 @@ test("standalone entry reads the branch list once and offers its default branch"
   );
   assert.equal(entry.kind, "publication");
   assert.deepEqual(calls, ["everyBranch", "getPublication"]);
+});
+
+function agentAddress(branch: AgentBranch): ViewerAddress {
+  return {
+    projectId: branch.projectId,
+    ref: { kind: "branch", name: branch.name },
+    publishingAllowed: true,
+  };
+}
+
+test("an agent branch keeps its branch entry and reads the first session's branch ID", async () => {
+  const branch = agentBranch({
+    sandbox: {
+      state: "running",
+      step: null,
+      link: { id: "link", online: true, serve: "ready" },
+    },
+  });
+  const other = agentBranch({ id: "other" });
+  const { double, calls } = reads({
+    branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
+  });
+  double.listAgentSessions = async (projectId, name) => {
+    calls.push(`listAgentSessions:${projectId}:${name}`);
+    return {
+      items: [agentSession(branch, "first"), agentSession(other, "second")],
+      nextCursor: "another-page",
+    };
+  };
+  double.getAgentBranch = async (projectId, id) => {
+    calls.push(`getAgentBranch:${projectId}:${id}`);
+    return branch;
+  };
+  assert.deepEqual(
+    await resolveEntry(agentAddress(branch), double, noRouteList),
+    {
+      kind: "agent-branch",
+      branch,
+      stage: { kind: "live" },
+    },
+  );
+  assert.deepEqual(calls, [
+    "listAgentSessions:project:agent/topic",
+    "getAgentBranch:project:agent-branch",
+  ]);
+});
+
+test("a not-found session list keeps the branch publication redirect", async () => {
+  const branch = agentBranch();
+  const { double, calls } = reads({
+    branches: [branchRow(branch.name, { latestPublicationId: "ready" })],
+  });
+  double.listAgentSessions = async () => {
+    calls.push("listAgentSessions");
+    throw new ApiError({
+      code: "not-found",
+      reason: "not-found",
+      message: "Not found.",
+      requestId: "request",
+      status: 404,
+    });
+  };
+  assert.deepEqual(
+    await resolveEntry(agentAddress(branch), double, noRouteList),
+    {
+      kind: "redirect",
+      publicationId: "ready",
+    },
+  );
+  assert.deepEqual(calls, ["listAgentSessions", "listBranches"]);
 });

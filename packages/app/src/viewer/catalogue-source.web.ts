@@ -1,4 +1,8 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  DetailSource,
+  EntryDetailV4,
+} from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
 import type { SourceReads } from "./source-store";
@@ -37,7 +41,7 @@ export function catalogueArtifactOrigin(value: string): URL {
  * The index and detail paths of `docs/protocol/cloud/viewer-catalogue.md`, restated
  * here once because `@mokly/viewer/data` exports no detail path function.
  */
-function indexUrl(root: URL): URL {
+export function catalogueIndexUrl(root: URL): URL {
   return new URL("mokly-viewer/index.json", root);
 }
 
@@ -51,20 +55,17 @@ function entryFile(path: string): string {
  */
 function detailUrl(
   root: URL,
-  index: CatalogueReadModel,
+  comparisonUrl: string | null,
   path: string,
   snapshotId?: string,
 ): URL {
   if (snapshotId === undefined) {
     return new URL(`mokly-viewer/entries/${entryFile(path)}`, root);
   }
-  if (index.comparisonUrl === null) {
+  if (comparisonUrl === null) {
     throw new Error("This catalogue has no previous versions.");
   }
-  return new URL(
-    `entries/${entryFile(path)}`,
-    new URL(index.comparisonUrl, root),
-  );
+  return new URL(`entries/${entryFile(path)}`, new URL(comparisonUrl, root));
 }
 
 /** A catalogue read that another origin or an unsuccessful status answered. */
@@ -118,7 +119,12 @@ export async function readIndex(
   credentialed: boolean,
   transport: CatalogueTransport = browserTransport,
 ): Promise<CatalogueReadModel> {
-  const value = await readJson(indexUrl(root), root, credentialed, transport);
+  const value = await readJson(
+    catalogueIndexUrl(root),
+    root,
+    credentialed,
+    transport,
+  );
   const { readCatalogueIndex } = await viewer();
   return readCatalogueIndex(value);
 }
@@ -153,7 +159,12 @@ export function detailSource(reads: DetailReads): DetailRead {
   const read = (url: URL) =>
     readJson(url, reads.root, reads.credentialed, transport);
   return async (path, snapshotId) => {
-    const url = detailUrl(reads.root, reads.index, path, snapshotId);
+    const url = detailUrl(
+      reads.root,
+      reads.index.comparisonUrl,
+      path,
+      snapshotId,
+    );
     let value: unknown;
     try {
       value = await read(url);
@@ -164,6 +175,19 @@ export function detailSource(reads: DetailReads): DetailRead {
     }
     const { readEntryDetail } = await viewer();
     return readEntryDetail(value);
+  };
+}
+
+/** A removed entry's detail URL uses the current live comparison generation. */
+export function liveDetailSource(
+  root: URL,
+  transport: CatalogueTransport = browserTransport,
+): DetailSource {
+  return (path, snapshotId) => {
+    if (snapshotId === undefined) return detailUrl(root, null, path);
+    return readIndex(root, true, transport).then((index) =>
+      detailUrl(root, index.comparisonUrl, path, snapshotId),
+    );
   };
 }
 

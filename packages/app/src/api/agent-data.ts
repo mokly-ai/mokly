@@ -9,6 +9,7 @@ type Actor = Schemas["AgentSessionActor"];
 type PullRequest = Schemas["AgentBranchPullRequest"];
 type Sandbox = Schemas["AgentBranchSandbox"];
 type Step = NonNullable<Sandbox["step"]>;
+type ServeState = NonNullable<Schemas["AgentBranchSandboxLink"]["serve"]>;
 type BusyAgentBranch = Schemas["BusyAgentBranch"];
 
 const sandboxStateValues = [
@@ -26,6 +27,13 @@ const stepValues = [
   "installing",
 ] as const satisfies readonly Step[];
 const steps: Every<Step, typeof stepValues> = stepValues;
+
+const serveValues = [
+  "starting",
+  "ready",
+  "stopped",
+] as const satisfies readonly ServeState[];
+const serveStates: Every<ServeState, typeof serveValues> = serveValues;
 
 const pullStateValues = [
   "open",
@@ -71,8 +79,10 @@ function pullRequest(value: unknown): PullRequest | null | undefined {
 function sandboxLink(value: unknown): Sandbox["link"] | undefined {
   if (value === null) return null;
   if (!isFields(value)) return undefined;
-  const { id, online } = value;
-  return isText(id) && typeof online === "boolean" ? { id, online } : undefined;
+  const { id, online, serve } = value;
+  return isText(id) && typeof online === "boolean"
+    ? { id, online, serve: isOneOf(serveStates, serve) ? serve : null }
+    : undefined;
 }
 
 function sandbox(value: unknown): Sandbox | undefined {
