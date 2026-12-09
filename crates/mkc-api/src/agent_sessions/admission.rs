@@ -16,8 +16,8 @@ pub(crate) fn can_start(role: Role) -> bool {
 }
 
 impl ProjectMember<'_> {
-    /// Lock the workspace row, the first lock of every write of a branch sandbox, and read
-    /// the workspace's plan.
+    /// Lock the workspace row and read the workspace's plan. The workspace row is the first lock
+    /// of the order that [`mkc_store_interface::agent_sandboxes`] gives.
     pub(super) fn lock_workspace(&self, queries: &mut dyn Queries) -> Result<Plan> {
         queries
             .lock_agent_session_plan(self.project().organization_id)

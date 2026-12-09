@@ -89,6 +89,7 @@ fn a_branch_holds_one_record_that_has_not_ended_with_its_first_interval() {
                 started_at: time(10),
                 ended_at: None,
                 charged_until: time(10),
+                timeout_end: time(910),
             }
         );
         assert_eq!(queries.lock_agent_sandbox_interval(id(4002))?, None);

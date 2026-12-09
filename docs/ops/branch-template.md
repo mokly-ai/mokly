@@ -15,7 +15,8 @@ minute at this size, so a size change is also a price change. The definition
 has no provider ID. The first build writes an operator-local `e2b.toml` with
 the real ID.
 
-`infra/e2b/branch/e2b.Dockerfile` pins each tool:
+`infra/e2b/branch/e2b.Dockerfile` installs these tools, and it pins each of
+them except the Debian packages:
 
 - The Debian base image and the Node release of the
   [build template](./build-template.md), with the same tag, digest, version
@@ -24,6 +25,10 @@ the real ID.
   same base and Node lines in both Dockerfiles, so change them together.
 - The Debian packages of the build template, Git among them, so that a
   dependency install in the sandbox can build native addons as a build does.
+  The base image holds no Git. Each release takes the Git that Debian has
+  when the release is built, so each release fixes its own Git. The
+  [check](#check-a-candidate) requires Git 2.43 or newer and reports the
+  version.
 - `gh` at `GH_VERSION`, from GitHub's release tarball, with `GH_SHA256`. Take
   the checksum from the release's `gh_<version>_checksums.txt`, and compare it
   with the asset digest on the release page.
@@ -47,6 +52,18 @@ belong to UID 1001 in the archive. So root owns `node`, `npm`, `npx`, `mokly`,
 `claude` and `gh` in `/usr/local/bin` and `git` in `/usr/bin`, and the
 workload user cannot replace them. The Dockerfile fails the build when `claude`, `mokly` or
 `gh` reports another version. Claude Code is the only agent program.
+
+A pin change keeps each source. Do not install Claude Code with Anthropic's
+native installer: it puts `claude` in one user's home and updates it, so the
+version changes without a template release and the workload user can replace
+the file. Do not install `gh` from an apt package: GitHub's package needs
+GitHub's apt source and its signing key in the image, and Debian's own package
+takes Debian's release, not `GH_VERSION`. The release archive pins the bytes
+with `GH_SHA256`, as `NODE_SHA256` pins the Node archive.
+
+npm runs install scripts only for the packages that `--allow-scripts` names:
+`@anthropic-ai/claude-code` and `esbuild`. When a pin change brings another
+package that needs its install script, add that package to the list.
 
 The workload `user` owns `/workspace`, and `HOME` is `/home/user`. The image
 holds no credential file. It sets no `PATH` and no `LD_` or `DYLD_` variable,
@@ -93,7 +110,8 @@ The command must exit zero and report the candidate ready with its build
 reference. The generated `$TEMPLATE_DIRECTORY/e2b.toml` is the receipt. Read
 `build_reference`, `TEMPLATE_ID:BUILD_ID`, from it. Record the release name,
 build reference, E2B team, source commit, base digest, the Node, `gh`, Claude
-Code and Mokly versions with the two checksums, CPU, memory and UTC time under
+Code and Mokly versions with the two checksums, the Git version that the
+[check](#check-a-candidate) reports, CPU, memory and UTC time under
 [Live Evidence](#live-evidence).
 
 ## Check A Candidate
@@ -109,7 +127,7 @@ unset E2B_API_KEY
 ```
 
 Require `PASS live branch template: assertion completed and candidate destroyed`
-and exit code zero. The script refuses a bare template ID. Like the release
+and exit code zero. The script refuses a bare template ID and a tag. Like the release
 script, it sends the key only to `https://api.e2b.dev`. It starts one sandbox of the reference with a
 6-minute lifetime, writes `infra/e2b/tests/assert_branch_template.py` to
 `/workspace`, runs it as `user` through `/bin/sh` and destroys the sandbox. It
@@ -123,6 +141,10 @@ passes the versions of the checked-in Dockerfile. The assertion requires:
 - `HOME=/home/user`, the account `user`, a `/workspace` of `user`, and no
   credential file
 - the 2 GiB swap file, `sudo` that fails for `user`, and `/` mounted `nosuid`
+
+The assertion's `PASS branch template` line names the Git version of the
+candidate. Add that version to the record of the release, because the
+Dockerfile does not pin Git.
 
 For a recheck, take the environment's `branchSandboxes.template`. For a
 production promotion, take the reference that passed in main-preview. For a

@@ -12,6 +12,8 @@ mod lost_tests;
 mod meter_tests;
 mod reconciler_tests;
 mod reentry_tests;
+mod refusal_tests;
 mod renewal_tests;
 mod resume_tests;
+mod retry_tests;
 mod start_tests;

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-25, the wider fix of review finding 6 of branch `calummoore/e2b-build-enabling-vbbo`.
-- **Location:** `infra/scripts/build_values.py:44-46`, `crates/mkc-config/src/builds.rs:56`, `docs/ops/environment.md` section on `builds`.
+- **Location:** `infra/scripts/build_values.py:50-52`, `infra/helm/mokly-cloud/values.schema.json:189`, `crates/mkc-config/src/builds.rs:59`, `docs/ops/environment.md` section on `builds`.
 - **Reason:** The fix adds stricter validation of the `builds.template` setting, which the always-on rules reserve for the user.
 
 - **Source:** Review.
@@ -14,14 +14,15 @@
 - **Background:**
   - Finding 6 showed that a build of an existing name keeps its template ID, so a bare ID can start an image that nobody verified.
   - The branch fixed the release side: `infra/e2b/build/build-template.mjs` writes `build_reference`, and the runbook, `docs/ops/environment.md` and the protocol now deploy, verify and roll back by that reference. A live probe passed on 2026-11-25 with the `mokly-build-v2` reference.
-  - The renderer and `mkc-config` still accept any nonempty trimmed string, so an operator can still deploy a bare ID.
+  - For `builds.template`, the renderer, the chart schema and `mkc-config` still accept any nonempty trimmed string, so an operator can still deploy a bare ID.
+  - The branch sandbox group already has the rule of B. A design call of 2026-12-09 in the session sandbox work made `branchSandboxes.template` accept only `TEMPLATE_ID:BUILD_ID` with a lowercase hyphenated UUID as the build ID. The call needed no answer, because that setting was not on `origin/main` and no environment held it. The rule is in the branch path of `enabled_group` in `infra/scripts/build_values.py` (its `build_reference` flag), in the `pattern` of the `branchSandboxes` block of `infra/helm/mokly-cloud/values.schema.json`, in `valid_build_reference` of `crates/mkc-config/src/e2b.rs`, and in the `REFERENCE` pattern of `infra/e2b/branch/check-template.mjs`. Until the user answers this item, the two groups follow two rules.
   - On 2026-11-26 two builds ran under the name `mokly-build-v6`. The released build `e58c1440`, which main-preview runs, ran at 12:15Z. The unreleased Debian build `b63ce806` ran at 12:43Z. Since then, the bare ID `mm5vcm4xv7inkey7ad9p` starts `b63ce806`, not main-preview's v6. The template cannot be deleted, because that also deletes main-preview's v6 build.
 - **Problem:** The build reference rule depends on the operator copying the right string.
 - **Impact if no action:** A bare ID in app-config would start the newest build of the name, verified or not.
 - **Root question:** How does every deployed template setting name one exact verified build?
 - **Options:**
   - **A.** Keep the runbook rule only. Effort: Small.
-  - **B.** Accept `builds.template` only in the form `TEMPLATE_ID:BUILD_ID` with a UUID build ID, in the renderer and in `mkc-config`, with a regression that a bare ID fails. Effort: Medium.
+  - **B.** Accept `builds.template` only in the form `TEMPLATE_ID:BUILD_ID` with a UUID build ID, in the renderer, the chart schema and `mkc-config`, with a regression that a bare ID fails. The checks of the branch group serve builds too: `builds_config` sets the `build_reference` flag of `enabled_group`, the `builds` block of the chart schema takes the same `pattern`, and `crates/mkc-config/src/builds.rs` calls `valid_build_reference`. The build samples of the tests and the Helm goldens change with it. Effort: Medium.
   - **C.** Split the setting into `templateId` and `buildId` fields that the API joins. This changes the app-config shape of each environment. Effort: Medium.
 - **Left out:** Pinning by a tag, because E2B tags can move.
 - **Wider fix:** B.
@@ -29,5 +30,7 @@
 - **Related:**
   - `build-deny-rules-e2b-rejects.md` also adds a validation of the builds group; decide them together.
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same cause. A bare template ID names no single build, so a probe pass with one proves no single build. Its option B also checks `builds.template` at deploy, where B here checks.
+  - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same cause for `branchSandboxes.template`, which already has the form rule of B. Its option B ties each deployed branch reference to a pass of the branch template check, and B here is the form rule that its option C extends to builds.
+  - `plans/follow-ups/e2b-groups-infer-presence-from-values.md`: the same files and the same builds group (`builds.rs`, the chart schema, `build_values.py`). Its option B changes the builds checks that B here also changes, so one change can do both.
 - **Recommendation:** B. It blocks a bare ID wherever it comes from.
 - **Action:** ask the user, because B adds a new configuration rejection.

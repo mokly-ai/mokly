@@ -45,17 +45,24 @@ checks out the branch. At `starting-screens` it issues a connect code through
 `ConnectCodeIssuer` and starts `mokly connect` with the exchange URL of the API
 origin. At `installing` it installs the dependencies with a 10-minute limit;
 only a gone sandbox stops the start there. At `done` it waits at most three
-minutes for the record's link to be online, then makes the record run.
+minutes for the record's link to be online, then makes the record run. The
+create and resume jobs record a renewal of the provider timeout after the
+claim's resume and after each setup step, at the time before the provider
+call, so that no recorded timeout end is later than the provider's own pause.
 
-The minute passes lock the workspace row and the records again and check
-their condition before each write, in the lock order of every write
-transaction: the workspace row, sandbox records, interval rows, then session
-rows. The meter charges each interval with `Entitlements::charge_sandbox_time`
-from its charge mark, whole seconds while it is open and up to its end once it
-is closed, and pauses every unpaused record of a workspace whose sandbox time
-is spent. The renewal pass and the reconciler read one record by its ID: the
-renewal pass resumes only a running record, and the reconciler pauses a running
-provider sandbox only when its record is paused with no pending job.
+A pause, an end or a charge of the minute passes locks the workspace row and
+the records again and checks its condition first, in the
+[lock order](../mkc-store-interface/src/agent_sandboxes.rs) of the sandbox
+transactions. The meter charges each interval with
+`Entitlements::charge_sandbox_time` from its charge mark: whole seconds up to
+the earlier of the current time and its timeout end while it is open, and up
+to its end once it is closed. It pauses every unpaused record of a workspace
+whose sandbox time is spent. The renewal pass and the reconciler read one
+record by its ID: the renewal pass resumes only a running record, and the
+reconciler pauses a running provider sandbox only when its record is paused
+with no pending job. A renewal after the timeout end closes the record's
+interval at that end and opens a new one, because the provider paused the
+sandbox in between.
 
 Log lines carry the record ID and the end cause. No log line carries a token,
 a code, or a provider's answer text.
@@ -120,8 +127,9 @@ reconciler against a migrated scratch schema of `mkc-test-pg`, with the real
 store of `mkc-store-pg` and the real `DatabaseEntitlements`. The provider, the
 connect codes and the GitHub tokens are `unimock` mocks. Each test runs on
 Tokio's paused clock, and the runtime's time follows that clock, so the waits
-of the worker run at their production values without real waiting. The unit
-test of the worker's loops uses mocks only.
+of the worker run at their production values without real waiting. A mocked
+provider call can also move the runtime's time forward, to give a step its
+duration. The unit test of the worker's loops uses mocks only.
 
 ### Key Code
 

@@ -4,6 +4,10 @@ import ipaddress
 import re
 
 
+# One template build: a bare template ID or a tag can name another build later.
+BUILD_REFERENCE = re.compile(r"[A-Za-z0-9]+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
 def valid_destination(value):
     """Match the runtime's strict IP parser and ipnet's decimal CIDR grammar."""
     destination = value.strip()
@@ -27,8 +31,11 @@ def valid_destination(value):
             raise ValueError("CIDR requires a bounded decimal prefix length")
 
 
-def enabled_group(config, name, item, optional):
-    """Validate one all-or-none E2B group of a released template and return whether it is on."""
+def enabled_group(config, name, item, optional, build_reference=False):
+    """Validate one all-or-none E2B group of a released template and return whether it is on.
+
+    With `build_reference`, the template must name one build as TEMPLATE_ID:BUILD_ID.
+    """
     fields = ["enabled", "template", "deploymentId", *optional]
     if (not isinstance(config, dict) or set(config) - set(fields)
             or type(config.get("enabled")) is not bool):
@@ -43,6 +50,9 @@ def enabled_group(config, name, item, optional):
     template = config["template"]
     if not isinstance(template, str) or not template or template.strip() != template:
         raise ValueError(f"{label} template requires a nonempty value without surrounding whitespace")
+    if build_reference and not BUILD_REFERENCE.fullmatch(template):
+        raise ValueError(f"{label} template requires one build as TEMPLATE_ID:BUILD_ID, "
+                         "where BUILD_ID is a lowercase UUID")
     deployment = config["deploymentId"]
     if not isinstance(deployment, str) or not re.fullmatch(r"[a-z0-9-]{1,63}", deployment):
         raise ValueError(f"{label} deploymentId requires 1–63 lowercase letters, digits or hyphens")
@@ -55,7 +65,7 @@ def enabled_group(config, name, item, optional):
 def branch_sandboxes_config(config):
     if config is None:
         return {"enabled": False}
-    enabled_group(config, "branch sandboxes", "branch sandbox", ("perProcess",))
+    enabled_group(config, "branch sandboxes", "branch sandbox", ("perProcess",), build_reference=True)
     return config
 
 

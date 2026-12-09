@@ -9,6 +9,7 @@ mod capabilities;
 pub mod catalogue;
 pub mod connect;
 mod desktop;
+mod e2b;
 pub mod github;
 pub mod maintenance;
 pub mod mokly_keys;

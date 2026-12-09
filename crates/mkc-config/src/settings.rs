@@ -17,6 +17,7 @@ use crate::builds::{BuildConfigProvider, BuildEnvironmentConfig, BuildSettings};
 use crate::capabilities::DeploymentEnvironment;
 use crate::connect::ConnectSettings;
 use crate::desktop::DesktopConfig;
+use crate::e2b::{E2B_API_KEY, refuse_unused_api_key};
 use crate::github::{GitHubConfigProvider, GitHubEnvironmentConfig, GitHubSettings};
 use crate::mokly_keys::{ANTHROPIC_API_KEY, MoklyKey, read_mokly_key};
 use crate::preview::{PreviewSignInConfig, PreviewSignInSettings};
@@ -202,14 +203,18 @@ impl ConfigProvider for EnvironmentConfig {
             environment: self.environment.clone(),
         }
         .load(capabilities.http_loopback)?;
+        let e2b_api_key = self.environment.get(E2B_API_KEY);
         let builds = BuildEnvironmentConfig {
             environment: self.environment.clone(),
         }
-        .load(github.is_some())?;
+        .load(github.is_some(), e2b_api_key.as_deref())?;
         let branch_sandboxes = BranchSandboxEnvironmentConfig {
             environment: self.environment.clone(),
         }
-        .load(github.is_some())?;
+        .load(github.is_some(), e2b_api_key.as_deref())?;
+        if builds.is_none() && branch_sandboxes.is_none() {
+            refuse_unused_api_key(e2b_api_key.as_deref())?;
+        }
         Ok(Settings {
             trusted_proxies: self.proxies()?,
             database_url,

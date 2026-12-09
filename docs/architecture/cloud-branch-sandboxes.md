@@ -24,8 +24,8 @@ process runs one sandbox worker, which does all the provider work:
 A job writes a record only while the job is still the record's, so a route or
 a pass that gives the record another job stops it. A job is re-entrant: a new
 claim continues from the record's state, so the work of a replica that stops
-goes on in another one. Every replica runs the passes, and each write locks
-the workspace row and the record again and checks its condition first.
+goes on in another one. Every replica runs the passes, and each pause or end
+checks the record again first, so two replicas never pause or end it twice.
 
 A start crosses these boundaries in this order:
 

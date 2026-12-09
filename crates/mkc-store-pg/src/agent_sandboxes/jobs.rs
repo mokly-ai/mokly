@@ -196,8 +196,13 @@ impl AgentSandboxJobs for PgQueries<'_> {
         passes::renewals_due(self, cutoff)
     }
 
-    fn record_agent_sandbox_renewal(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<bool> {
-        passes::record_renewal(self, id, at)
+    fn record_agent_sandbox_renewal(
+        &mut self,
+        id: Uuid,
+        at: DateTime<Utc>,
+        interval: Uuid,
+    ) -> Result<bool> {
+        passes::record_renewal(self, id, at, interval)
     }
 
     fn agent_sandbox_held(&mut self, id: Uuid, operation: Uuid) -> Result<bool> {

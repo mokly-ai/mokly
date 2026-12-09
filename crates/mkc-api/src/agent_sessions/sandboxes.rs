@@ -1,8 +1,9 @@
 //! The branch sandbox of a start or a message, and the reader reports of a branch.
 //!
-//! A start or a message starts or resumes the sandbox record of its branch. Each such write
-//! takes its locks in one order: the workspace row, then sandbox records, then interval rows,
-//! then session rows. A refusal returns before the transaction commits, so it leaves no write.
+//! A start or a message starts or resumes the sandbox record of its branch in one sandbox step
+//! around the route's own write of the message. The step takes its locks in the order that
+//! [`mkc_store_interface::agent_sandboxes`] gives. A refusal returns before the transaction
+//! commits, so it leaves no write.
 
 use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
@@ -29,15 +30,24 @@ pub(super) struct SandboxTrigger<'a> {
     pub(super) runtime: &'a dyn Runtime,
 }
 
+/// The branch of a message, as the sandbox step finds it.
+pub(super) enum MessageBranch {
+    /// A branch that the route's write inserts, so it has no record yet.
+    New(Uuid),
+    /// A branch that exists before the message, with or without a record that has not ended.
+    Existing(Uuid),
+}
+
 /// What a message needs of its branch's current record, read under the record's lock.
-pub(super) enum SandboxNeed {
+enum SandboxNeed {
     /// The record starts or runs, so the message changes nothing.
     Unchanged,
     /// The record with this ID is paused, so the message resumes it.
     Resume(Uuid),
-    /// The branch has no record that has not ended, after a loss or because the branch is
-    /// older than sandbox records, so the message starts a new record.
-    Restart,
+    /// The branch has no record that has not ended, so the message inserts a new record.
+    /// `restart` is true for a branch that existed before the message: after a loss, or for a
+    /// branch that is older than sandbox records.
+    Insert { branch: Uuid, restart: bool },
 }
 
 /// A record write that the locks of its transaction should have made certain.
@@ -55,34 +65,57 @@ pub(super) enum LockedRecord {
 }
 
 impl ProjectMember<'_> {
-    /// Lock the branch's current record. When the message must resume or start the branch's
-    /// sandbox, make a place for it under the limit of two.
-    pub(super) fn sandbox_need(
+    /// Run `write`, the route's own write of a message, in the sandbox step of the message's
+    /// branch, and return what `write` returns. The step locks the branch's current record and,
+    /// when the message must resume or start the branch's sandbox, makes a place for it under
+    /// the limit of two. Then `write` stores the message, with its session and its branch when
+    /// they are new. Last, the step resumes the paused record or inserts a new one with the
+    /// trigger's session. The caller has run its own admission checks and holds the lock of the
+    /// workspace row.
+    pub(super) fn with_sandbox_step<T>(
         &self,
         queries: &mut dyn Queries,
         trigger: &SandboxTrigger<'_>,
-        branch: Uuid,
+        branch: MessageBranch,
+        write: impl FnOnce(&mut dyn Queries) -> Result<T>,
+    ) -> Result<T> {
+        let need = self.sandbox_need(queries, trigger, branch)?;
+        let written = write(queries)?;
+        self.meet_sandbox_need(queries, trigger, need)?;
+        Ok(written)
+    }
+
+    /// Lock the branch's current record. When the message must resume or start the branch's
+    /// sandbox, make a place for it under the limit of two.
+    fn sandbox_need(
+        &self,
+        queries: &mut dyn Queries,
+        trigger: &SandboxTrigger<'_>,
+        branch: MessageBranch,
     ) -> Result<SandboxNeed> {
-        let need = match queries
-            .lock_agent_branch_sandbox(branch)
-            .context("lock the branch's sandbox record")?
-        {
-            Some(record) if record.state == BranchSandboxState::Paused => {
-                SandboxNeed::Resume(record.id)
-            }
-            Some(_) => return Ok(SandboxNeed::Unchanged),
-            None => SandboxNeed::Restart,
+        let (need, existing) = match branch {
+            MessageBranch::New(id) => (
+                SandboxNeed::Insert {
+                    branch: id,
+                    restart: false,
+                },
+                None,
+            ),
+            MessageBranch::Existing(id) => (locked_need(queries, id)?, Some(id)),
         };
-        self.make_place(queries, trigger, Some(branch))?;
+        if matches!(need, SandboxNeed::Unchanged) {
+            return Ok(need);
+        }
+        self.make_place(queries, trigger, existing)?;
         Ok(need)
     }
 
-    /// Resume or start the branch's sandbox with the trigger's session, which already exists.
-    pub(super) fn meet_sandbox_need(
+    /// Resume or insert the branch's record as `need` says, with the trigger's session, which
+    /// exists by now.
+    fn meet_sandbox_need(
         &self,
         queries: &mut dyn Queries,
         trigger: &SandboxTrigger<'_>,
-        branch: Uuid,
         need: SandboxNeed,
     ) -> Result<()> {
         match need {
@@ -102,13 +135,14 @@ impl ProjectMember<'_> {
                 }
                 Ok(())
             }
-            SandboxNeed::Restart => self.insert_sandbox(queries, trigger, branch, true),
+            SandboxNeed::Insert { branch, restart } => {
+                self.insert_sandbox(queries, trigger, branch, restart)
+            }
         }
     }
 
     /// Insert the branch's new record, which starts at once with the trigger's session.
-    /// `restart` is true for a branch that existed before the record.
-    pub(super) fn insert_sandbox(
+    fn insert_sandbox(
         &self,
         queries: &mut dyn Queries,
         trigger: &SandboxTrigger<'_>,
@@ -152,4 +186,21 @@ impl ProjectMember<'_> {
             .context("record the reader of the branch's sandbox")?;
         Ok(Reply::empty())
     }
+}
+
+/// Lock the current record of a branch that exists, and read what a message needs of it.
+fn locked_need(queries: &mut dyn Queries, branch: Uuid) -> Result<SandboxNeed> {
+    let record = queries
+        .lock_agent_branch_sandbox(branch)
+        .context("lock the branch's sandbox record")?;
+    Ok(match record {
+        Some(record) if record.state == BranchSandboxState::Paused => {
+            SandboxNeed::Resume(record.id)
+        }
+        Some(_) => SandboxNeed::Unchanged,
+        None => SandboxNeed::Insert {
+            branch,
+            restart: true,
+        },
+    })
 }

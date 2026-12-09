@@ -29,7 +29,8 @@ enum Access {
     Superseded,
 }
 
-/// Clone the branch into the record's sandbox and make the agent branch.
+/// Clone the branch into the record's sandbox and make the agent branch. A check out that ran
+/// renewed the provider timeout, which the job records.
 pub(super) async fn run(
     run: &JobRun,
     context: &BranchContext,
@@ -63,7 +64,12 @@ pub(super) async fn run(
         prefer_pushed: run.record.restart,
         token,
     };
-    let outcome = match run.parts.provider.check_out(sandbox.clone(), request).await {
+    let at = run.parts.runtime.now();
+    let checked_out = run.parts.provider.check_out(sandbox.clone(), request).await;
+    if checked_out.is_ok() {
+        run.renewed(at).await?;
+    }
+    let outcome = match checked_out {
         Ok(CheckoutOutcome::CheckedOut { .. }) => return Ok(Step::Next(())),
         Ok(CheckoutOutcome::StartBranchMissing) => {
             run.end(SandboxEndCause::StartBranchMissing).await?

@@ -1,7 +1,10 @@
 """Local checks of the branch sandbox template definition and its candidate assertion."""
 
+from contextlib import redirect_stdout
+import io
 import os
 import re
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -49,6 +52,16 @@ class BranchTemplateDefinitionTests(unittest.TestCase):
 class BranchTemplateAssertionTests(BranchSandboxFixture, unittest.TestCase):
     def test_a_complete_template_passes_with_its_tools_only_in_the_connect_path(self):
         ASSERTION.verify(PINS)
+
+    def test_the_pass_line_names_the_git_version_that_it_found(self):
+        # The Dockerfile does not pin Git, so each release record takes its version from this line.
+        self.tool("git", "echo 'git version 2.43.0'")
+        arguments = [f"--{name}-version={getattr(PINS, name)}" for name in ASSERTION.Pins._fields]
+        with patch.object(sys, "argv", ["assert_branch_template.py", *arguments]), \
+                redirect_stdout(io.StringIO()) as stdout:
+            ASSERTION.main()
+        self.assertEqual(stdout.getvalue(), "PASS branch template: pinned tools, Git 2.43.0, connect help, "
+                                            "user, PATH, credentials and sudo\n")
 
     def test_path_entries_must_be_absolute_and_loader_variables_absent(self):
         relative = ("^PATH must hold only absolute folders$",)

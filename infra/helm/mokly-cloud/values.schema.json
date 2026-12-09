@@ -221,7 +221,10 @@
           "then": {
             "required": ["template", "deploymentId"],
             "properties": {
-              "template": { "minLength": 1 },
+              "template": {
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9]+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
               "deploymentId": { "pattern": "^[a-z0-9-]{1,63}$" }
             }
           },

@@ -91,7 +91,8 @@ async fn read_context(run: &JobRun) -> Result<Option<BranchContext>> {
 
 /// The record's provider sandbox, running. Without a stored reference, the provider finds the
 /// sandbox of the record's create operation or creates it, and the job stores the reference.
-/// The resume starts a sandbox that an earlier attempt left paused, and renews its timeout.
+/// The resume starts a sandbox that an earlier attempt left paused, and renews its timeout, which
+/// the job records.
 async fn provider_sandbox(run: &JobRun) -> Result<Step<ProviderRef>> {
     let provider = &run.parts.provider;
     let sandbox = match &run.record.provider_ref {
@@ -106,8 +107,12 @@ async fn provider_sandbox(run: &JobRun) -> Result<Step<ProviderRef>> {
             Err(error) => return Ok(Step::Stop(run.failure(&error, FAILED).await?)),
         },
     };
+    let at = run.parts.runtime.now();
     Ok(match provider.resume(sandbox.clone()).await {
-        Ok(ResumeOutcome::Running) => Step::Next(sandbox),
+        Ok(ResumeOutcome::Running) => {
+            run.renewed(at).await?;
+            Step::Next(sandbox)
+        }
         Ok(ResumeOutcome::Gone) => Step::Stop(run.end(FAILED).await?),
         Err(error) => Step::Stop(run.failure(&error, FAILED).await?),
     })
@@ -134,6 +139,7 @@ async fn connect(run: &JobRun, context: &BranchContext, sandbox: &ProviderRef) -
         endpoint: format!("{}/v1/connect/exchange", run.parts.api_origin),
         code,
     };
+    let at = run.parts.runtime.now();
     Ok(
         match run
             .parts
@@ -141,21 +147,29 @@ async fn connect(run: &JobRun, context: &BranchContext, sandbox: &ProviderRef) -
             .start_connect(sandbox.clone(), request)
             .await
         {
-            Ok(()) => Step::Next(()),
+            Ok(()) => {
+                run.renewed(at).await?;
+                Step::Next(())
+            }
             Err(error) => Step::Stop(run.failure(&error, FAILED).await?),
         },
     )
 }
 
 /// Install the dependencies. Only a gone sandbox stops the start: every other result logs a
-/// warning, because serve runs from the bundled CLI and Claude can install again.
+/// warning, because serve runs from the bundled CLI and Claude can install again. An install that
+/// ran renewed the provider timeout, which the job records.
 async fn install(run: &JobRun, context: &BranchContext, sandbox: &ProviderRef) -> Result<Step> {
     let request = InstallRequest {
         config_path: context.config_path.clone(),
         time_limit: INSTALL_LIMIT,
     };
-    let id = run.record.id;
-    match run.parts.provider.install(sandbox.clone(), request).await {
+    let (id, at) = (run.record.id, run.parts.runtime.now());
+    let installed = run.parts.provider.install(sandbox.clone(), request).await;
+    if installed.is_ok() {
+        run.renewed(at).await?;
+    }
+    match installed {
         Ok(InstallOutcome::Installed | InstallOutcome::NothingToInstall) => {}
         Ok(InstallOutcome::Failed { exit_code }) => {
             tracing::warn!(sandbox_id = %id, ?exit_code, "the dependency install failed")

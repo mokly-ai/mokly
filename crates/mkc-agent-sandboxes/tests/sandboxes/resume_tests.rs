@@ -51,7 +51,11 @@ async fn a_resume_runs_once_the_link_is_online_again() {
     jobs.stop().await;
 
     let row = fixture.row(sandbox);
-    assert_eq!((row.state.as_str(), row.job.as_deref()), ("running", None));
+    assert_eq!(
+        (row.state.as_str(), row.job.as_deref(), row.renewed_at),
+        ("running", None, Some(base())),
+        "the job records the renewal of its resume"
+    );
 }
 
 #[tokio::test(start_paused = true)]

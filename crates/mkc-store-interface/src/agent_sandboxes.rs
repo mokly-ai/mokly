@@ -2,14 +2,27 @@
 //! start, send, reader and connect exchange transactions.
 //!
 //! A record's ID is also the connect `sandbox_id` of its codes and links and the provider's
-//! sandbox ID. A branch has at most one record that has not ended. Every write transaction locks
-//! the workspace row first, then sandbox records, then interval rows, then session rows.
+//! sandbox ID. A branch has at most one record that has not ended.
+//!
+//! # Lock order
+//!
+//! The sandbox transactions lock rows of four kinds: the workspace row, sandbox records, interval
+//! rows and session rows. A transaction that locks existing rows of more than one kind takes them
+//! in that order. It never comes back for a lock of an earlier kind, so two transactions cannot
+//! wait for each other. A write that changes one record in one statement, such as a reader report
+//! or a job's claim, setup step or finish, takes no workspace lock.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId};
 use uuid::Uuid;
 
 use crate::error::Result;
+
+/// The seconds after which the provider pauses a branch sandbox on its own when nobody renews its
+/// timeout. The composition of the provider gives the provider this timeout, and each unpaused
+/// interval of a record ends no later than its timeout end: the later of the record's newest
+/// renewal and the interval's start, plus these seconds.
+pub const PROVIDER_TIMEOUT_SECONDS: u32 = 900;
 
 /// The lifecycle state of a sandbox record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,7 +138,8 @@ pub struct BranchSandbox {
     pub unpaused_at: Option<DateTime<Utc>>,
     /// The newest reader report since the latest start or resume.
     pub reader_at: Option<DateTime<Utc>>,
-    /// The newest renewal of the provider's own timeout.
+    /// The newest renewal of the provider's own timeout, at a time no later than the provider call
+    /// that renewed it.
     pub renewed_at: Option<DateTime<Utc>>,
     /// The end, present exactly while the state is `Ended`.
     pub end: Option<SandboxEnd>,

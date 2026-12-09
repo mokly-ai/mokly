@@ -46,6 +46,15 @@ pub(crate) fn checkout(number: u128) -> CheckoutRequest {
     }
 }
 
+/// The check out of a start after a loss of record `number`: it prefers the agent branch as
+/// pushed.
+pub(crate) fn checkout_after_loss(number: u128) -> CheckoutRequest {
+    CheckoutRequest {
+        prefer_pushed: true,
+        ..checkout(number)
+    }
+}
+
 /// The connect code request of record `number` on branch `number` of project 1.
 pub(crate) fn code_request(number: u128) -> CodeRequest {
     CodeRequest {

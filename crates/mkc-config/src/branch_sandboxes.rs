@@ -2,14 +2,14 @@
 
 use std::sync::Arc;
 
-use crate::builds::valid_deployment_id;
+use crate::e2b::{required_api_key, valid_build_reference, valid_deployment_id};
 use crate::settings::{Environment, Error, Result};
 
 /// Branch sandbox settings used only at the API composition root; never serialized or logged.
 pub struct BranchSandboxSettings {
     /// Worker-only E2B API credential, shared with builds.
     pub api_key: String,
-    /// Released branch sandbox template ID.
+    /// The build reference `TEMPLATE_ID:BUILD_ID` of the released branch sandbox template.
     pub template: String,
     /// Deployment inventory namespace, exclusive to branch sandboxes.
     pub deployment_id: String,
@@ -19,8 +19,13 @@ pub struct BranchSandboxSettings {
 
 /// Branch sandbox configuration boundary independent of serving dependencies.
 pub trait BranchSandboxConfigProvider {
-    /// Require a complete GitHub group whenever branch sandboxes are enabled.
-    fn load(&self, github_configured: bool) -> Result<Option<BranchSandboxSettings>>;
+    /// Turn branch sandboxes on by their own settings, which then require `api_key`, the E2B
+    /// key that the settings load reads once for both E2B groups, and a complete GitHub group.
+    fn load(
+        &self,
+        github_configured: bool,
+        api_key: Option<&str>,
+    ) -> Result<Option<BranchSandboxSettings>>;
 }
 
 /// Validate branch sandbox settings through the shared environment seam.
@@ -30,7 +35,11 @@ pub struct BranchSandboxEnvironmentConfig {
 }
 
 impl BranchSandboxConfigProvider for BranchSandboxEnvironmentConfig {
-    fn load(&self, github_configured: bool) -> Result<Option<BranchSandboxSettings>> {
+    fn load(
+        &self,
+        github_configured: bool,
+        api_key: Option<&str>,
+    ) -> Result<Option<BranchSandboxSettings>> {
         let template = self.environment.get("MKC_E2B_BRANCH_TEMPLATE");
         let deployment_id = self.environment.get("MKC_E2B_BRANCH_DEPLOYMENT_ID");
         let ceiling = self.environment.get("MKC_BRANCH_SANDBOXES_PER_PROCESS");
@@ -42,11 +51,14 @@ impl BranchSandboxConfigProvider for BranchSandboxEnvironmentConfig {
                 .filter(|value| !value.is_empty() && value.trim() == value)
                 .ok_or(Error::Invalid(key))
         };
-        let api_key = required("MKC_E2B_API_KEY", self.environment.get("MKC_E2B_API_KEY"))?;
+        let api_key = required_api_key(api_key)?;
         let template = required("MKC_E2B_BRANCH_TEMPLATE", template)?;
         let deployment_id = required("MKC_E2B_BRANCH_DEPLOYMENT_ID", deployment_id)?;
         if !github_configured {
             return Err(Error::Invalid("MKC_GITHUB_APP_ID"));
+        }
+        if !valid_build_reference(&template) {
+            return Err(Error::Invalid("MKC_E2B_BRANCH_TEMPLATE"));
         }
         let builds_deployment_id = self.environment.get("MKC_E2B_DEPLOYMENT_ID");
         if !valid_deployment_id(&deployment_id)

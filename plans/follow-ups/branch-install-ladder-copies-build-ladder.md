@@ -33,5 +33,6 @@
   - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: the same class, a rule of the cloud builds with a second copy.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same kind of copy. It also records the answer of 2026-12-08.
   - `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`: it changes the `.run(` calls of the build `install.rs`, which B rewrites, so the two changes can conflict.
+  - `plans/follow-ups/branch-clone-provider-failure-ends-start.md`: the same crate. Its option D changes `process::run` and the install's handling of a provider failure, which B here rewrites, so the two changes can conflict.
 - **Recommendation:** B. One function removes the second copy and keeps the Bun difference visible.
 - **Action:** fix after merge, apply B, because the change reaches the build crate, which this branch does not change.

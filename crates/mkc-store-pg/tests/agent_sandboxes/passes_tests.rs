@@ -130,10 +130,10 @@ fn renewals_and_the_reconciler_read_only_records_that_hold_a_sandbox() {
             queries.agent_sandbox_renewals_due(time(60))?,
             [renewal(1), renewal(2)]
         );
-        assert!(queries.record_agent_sandbox_renewal(id(1001), time(60))?);
-        assert!(queries.record_agent_sandbox_renewal(id(1001), time(55))?);
+        assert!(queries.record_agent_sandbox_renewal(id(1001), time(60), id(4101))?);
+        assert!(queries.record_agent_sandbox_renewal(id(1001), time(55), id(4102))?);
         assert!(
-            !queries.record_agent_sandbox_renewal(id(1004), time(60))?,
+            !queries.record_agent_sandbox_renewal(id(1004), time(60), id(4103))?,
             "paused"
         );
         assert_eq!(queries.agent_sandbox_renewals_due(time(59))?, [renewal(2)]);
@@ -156,6 +156,36 @@ fn renewals_and_the_reconciler_read_only_records_that_hold_a_sandbox() {
         assert!(
             !queries.agent_sandbox_held(id(1002), id(2002))?,
             "ended record"
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn a_renewal_after_the_timeout_end_closes_the_interval_there_and_opens_one_at_its_time() {
+    let db = database();
+    let interval = |queries: &mut dyn Queries, number: u128| {
+        let interval = queries.lock_agent_sandbox_interval(id(number)).unwrap();
+        interval.map(|interval| (interval.started_at, interval.ended_at))
+    };
+    db.write(|queries| {
+        record(queries, 1, Progress::Running)?;
+        assert!(queries.record_agent_sandbox_renewal(id(1001), time(600), id(4101))?);
+        assert_eq!(interval(queries, 4101), None, "a renewal before the end");
+        assert!(queries.record_agent_sandbox_renewal(id(1001), time(1600), id(4102))?);
+        assert!(queries.record_agent_sandbox_renewal(id(1001), time(1550), id(4103))?);
+        assert_eq!(
+            [4001, 4102, 4103].map(|number| interval(queries, number)),
+            [
+                Some((time(0), Some(time(1500)))),
+                Some((time(1600), None)),
+                None
+            ]
+        );
+        let record = queries.agent_branch_sandbox(id(1001))?;
+        assert_eq!(
+            record.and_then(|record| record.renewed_at),
+            Some(time(1600))
         );
         Ok(())
     });

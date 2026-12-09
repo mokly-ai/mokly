@@ -99,6 +99,28 @@ impl Fixture {
 
     /// Insert record `number` of `branch` at `at`, a first start with its create job.
     pub(crate) fn insert(&self, branch: Branch, number: u128, at: DateTime<Utc>) -> Sandbox {
+        self.insert_start(branch, number, at, false)
+    }
+
+    /// Insert record `number` of `branch` at `at`, a start after a loss with its create job.
+    pub(crate) fn insert_after_loss(
+        &self,
+        branch: Branch,
+        number: u128,
+        at: DateTime<Utc>,
+    ) -> Sandbox {
+        self.insert_start(branch, number, at, true)
+    }
+
+    /// Insert record `number` of `branch` at `at` with its create job; `restart` marks a start
+    /// after a loss.
+    fn insert_start(
+        &self,
+        branch: Branch,
+        number: u128,
+        at: DateTime<Utc>,
+        restart: bool,
+    ) -> Sandbox {
         let sandbox = Sandbox {
             number,
             id: sandbox_id(number),
@@ -110,7 +132,7 @@ impl Fixture {
                 id: sandbox.id,
                 project_id: branch.project,
                 agent_branch_id: branch.id,
-                restart: false,
+                restart,
                 trigger_session_id: branch.sessions[0],
                 operation_id: operation_id(number),
                 job_id: sandbox.job,
@@ -180,7 +202,7 @@ impl Fixture {
     /// Record a renewal of the record's provider timeout at `at`.
     pub(crate) fn renewed(&self, sandbox: Sandbox, at: DateTime<Utc>) {
         self.write(|queries| {
-            assert!(queries.record_agent_sandbox_renewal(sandbox.id, at)?);
+            assert!(queries.record_agent_sandbox_renewal(sandbox.id, at, Uuid::now_v7())?);
             Ok(())
         });
     }

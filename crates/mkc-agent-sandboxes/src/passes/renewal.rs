@@ -18,7 +18,7 @@ use super::service::MinutePasses;
 
 /// Renew the provider timeout of each `running` record whose last renewal is at least the
 /// renewal age old. A running record has no job. A starting record is left to its job, whose
-/// provider calls renew the timeout.
+/// provider calls renew the timeout and which records each renewal.
 pub(super) async fn run(passes: &MinutePasses) -> Result<()> {
     let now = passes.runtime.now();
     let cutoff = before(now, RENEW_AFTER);
@@ -37,8 +37,9 @@ pub(super) async fn run(passes: &MinutePasses) -> Result<()> {
     Ok(())
 }
 
-/// Resume the sandbox of a running record, which renews its provider timeout. A gone sandbox
-/// ends the record as lost.
+/// Resume the sandbox of a running record, which renews its provider timeout, and record the
+/// renewal at `now`, the time of the pass before the provider call. A gone sandbox ends the
+/// record as lost.
 async fn renew(passes: &MinutePasses, renewal: SandboxRenewal, now: DateTime<Utc>) -> Result<()> {
     let id = renewal.id;
     let record = read(&passes.store, "read a sandbox record", move |queries| {
@@ -54,10 +55,11 @@ async fn renew(passes: &MinutePasses, renewal: SandboxRenewal, now: DateTime<Utc
         .await
     {
         Ok(ResumeOutcome::Running) => {
+            let interval = passes.runtime.id();
             write(
                 &passes.store,
                 "record a sandbox timeout renewal",
-                move |queries| queries.record_agent_sandbox_renewal(id, now),
+                move |queries| queries.record_agent_sandbox_renewal(id, now, interval),
             )
             .await?;
         }

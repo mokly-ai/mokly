@@ -8,7 +8,8 @@ from support import load
 
 RENDER = load("render-values")
 GITHUB = {"enabled": True, "appId": "123", "clientId": "Iv1.fixture", "appSlug": "mokly-test"}
-BRANCHES = {"enabled": True, "template": "released-template:build", "deploymentId": "main-preview-branches"}
+REFERENCE = "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d"
+BRANCHES = {"enabled": True, "template": REFERENCE, "deploymentId": "main-preview-branches"}
 BUILDS = {"enabled": True, "template": "released-template:build", "deploymentId": "main-preview-builds"}
 DIGEST = "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:" + "a" * 64
 
@@ -62,6 +63,13 @@ class BranchSandboxValuesTests(unittest.TestCase):
         for ceiling in (1, 16):
             self.assertEqual(values("production", dict(BRANCHES, perProcess=ceiling))
                              ["branchSandboxes"]["perProcess"], ceiling)
+
+    def test_the_template_must_name_one_build_by_its_lowercase_uuid(self):
+        message = ("^Branch sandbox template requires one build as TEMPLATE_ID:BUILD_ID, "
+                   "where BUILD_ID is a lowercase UUID$")
+        for template in ("branchtemplate", "branchtemplate:default", REFERENCE.upper()):
+            with self.subTest(template=template), self.assertRaisesRegex(ValueError, message):
+                values("production", dict(BRANCHES, template=template))
 
     def test_github_previews_and_the_build_inventory_bound_the_group(self):
         with self.assertRaisesRegex(ValueError, "^Branch sandboxes require GitHub configuration$"):

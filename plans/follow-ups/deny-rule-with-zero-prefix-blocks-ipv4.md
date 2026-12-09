@@ -21,6 +21,9 @@
 - **Left out:** None.
 - **Wider fix:** C.
 - **Previous examples:** None found.
-- **Related:** `build-deny-rules-e2b-rejects.md` adds validation in the same places.
+- **Related:**
+  - `plans/follow-ups/build-deny-rules-e2b-rejects.md` adds validation in the same places.
+  - `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md`: its options B and D apply the operator list to branch sandboxes too, so a `/0` rule would then also block all IPv4 for branch sandboxes, and their clone and link would fail.
+  - `plans/follow-ups/e2b-groups-infer-presence-from-values.md`: a weak link. The builds presence test in `crates/mkc-config/src/builds.rs` counts `MKC_E2B_DENIED_DESTINATIONS`, whose parse B here changes.
 - **Recommendation:** B, decided together with `build-deny-rules-e2b-rejects.md`.
 - **Action:** ask the user, because B adds a configuration rejection.

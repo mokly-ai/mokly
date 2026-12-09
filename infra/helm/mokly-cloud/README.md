@@ -64,7 +64,9 @@ environment without a secret mount. See
 
 `branchSandboxes` defaults to `enabled: false`. Stable app-config JSON can
 enable it with `template` and `deploymentId`, plus optional `perProcess`
-(1–16, default 4). The API alone receives `MKC_E2B_BRANCH_TEMPLATE`,
+(1–16, default 4). The schema accepts only a `template` that names one build
+as `TEMPLATE_ID:BUILD_ID` with a lowercase UUID as the build ID, and refuses a
+bare template ID or a tag. The API alone receives `MKC_E2B_BRANCH_TEMPLATE`,
 `MKC_E2B_BRANCH_DEPLOYMENT_ID` and `MKC_BRANCH_SANDBOXES_PER_PROCESS`. The
 `e2b-api-key` CSI entry, which builds use too, renders once when either group
 is enabled. Enabled branch sandboxes require GitHub and a deployment ID apart
@@ -350,7 +352,7 @@ template change, review every generated diff, then rerun the checks.
 - `templates/_validation.tpl` — `mkc.validateRuntimeEnv`, which rejects runtime assertions that differ from the release origins and storage.
 - `templates/_runtime.tpl` — the workload environment, security context and secret volumes, including `mkc.trustedProxyCidrs`, which appends the Cloudflare list to the mode-specific proxy ranges, and `mkc.sqlProxyHealthPort`, the health port 9090 that the Cloud SQL proxy and the connect port check of `mkc.validate` both use.
 - `templates/_builds.tpl` — `mkc.validateBuilds`, which fails a render that enables builds in a PR preview, without GitHub, with fewer than two API replicas or with a malformed denied destination, and `mkc.buildEnv`, the API's cloud build settings.
-- `templates/_branch_sandboxes.tpl` — `mkc.validateBranchSandboxes`, which fails a render that enables branch sandboxes in a PR preview, without GitHub, with a padded template or with the build deployment ID, and `mkc.branchSandboxEnv`, the API's branch sandbox settings.
+- `templates/_branch_sandboxes.tpl` — `mkc.validateBranchSandboxes`, which fails a render that enables branch sandboxes in a PR preview, without GitHub or with the build deployment ID, and `mkc.branchSandboxEnv`, the API's branch sandbox settings.
 - `templates/_init.tpl` and `files/wait-for-api.mjs` — the namespace-mode init containers: `wait-for-postgres` and `migrate` for the API, and the catalogue's `wait-for-api` gate that polls the API health for the intended revision.
 - `templates/postgres.yaml` — the namespace Postgres Service and StatefulSet, whose PVC `data-postgres-0` is retained on deletion and scale-down.
 - `templates/workloads.yaml` — the three Deployments; the namespace-mode API uses `Recreate`.

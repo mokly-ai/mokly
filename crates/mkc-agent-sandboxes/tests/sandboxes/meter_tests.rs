@@ -2,7 +2,9 @@
 
 use chrono::{DateTime, Utc};
 use mkc_agent_sandboxes::passes::service::SandboxPasses;
-use unimock::Unimock;
+use mkc_branch_sandbox::outcome::ResumeOutcome;
+use mkc_branch_sandbox::provider::BranchSandboxProviderMock;
+use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::support::clock::{base, millis, time};
@@ -55,12 +57,15 @@ async fn a_charge_that_spends_the_pool_pauses_every_unpaused_sandbox_of_the_work
     let fixture = Fixture::new();
     let running = fixture.insert(fixture.branch(project(1), 1), 1, time(-18_000));
     fixture.make_running(running);
+    for minute in (0..=300).step_by(5) {
+        fixture.renewed(running, time(minute * 60 - 18_000));
+    }
     let starting = fixture.insert(fixture.branch(project(1), 2), 2, time(-60));
     let other = fixture.project(OTHER_WORKSPACE, 9, GitHub::Connected);
     let elsewhere = fixture.insert(fixture.branch(other, 3), 3, time(-120));
     fixture.make_running(elsewhere);
+    fixture.renewed(elsewhere, base());
     for sandbox in [running, elsewhere] {
-        fixture.renewed(sandbox, base());
         fixture.read_by_a_reader(sandbox, base());
     }
     let mocks = Unimock::new(());
@@ -78,6 +83,39 @@ async fn a_charge_that_spends_the_pool_pauses_every_unpaused_sandbox_of_the_work
         [
             part(interval_id(1), time(-18_000), 18_000),
             part(interval_id(2), time(-60), 60),
+        ]
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn after_an_outage_the_passes_charge_no_time_after_the_provider_timeout_end() {
+    let fixture = Fixture::new();
+    let [idle, read, starting] = [(1, 0), (2, 1), (3, 2)].map(|(number, second)| {
+        let sandbox = fixture.insert(fixture.branch(project(1), number), number, time(second));
+        fixture.renewed(sandbox, time(second));
+        sandbox
+    });
+    for sandbox in [idle, read] {
+        fixture.make_running(sandbox);
+    }
+    fixture.read_by_a_reader(read, time(1500));
+    fixture.runtime.advance_to(time(1800)).await;
+    let mocks = Unimock::new(
+        BranchSandboxProviderMock::resume
+            .next_call(matching!((sandbox) if sandbox.as_str() == "sbx-2"))
+            .returns(Ok(ResumeOutcome::Running)),
+    );
+
+    passes(&fixture, &mocks).run_once().await;
+
+    let states = [idle, read, starting].map(|sandbox| fixture.row(sandbox).state);
+    assert_eq!(states, ["paused", "running", "starting"]);
+    assert_eq!(
+        fixture.ledger(WORKSPACE),
+        [
+            part(interval_id(1), time(0), 900),
+            part(interval_id(2), time(1), 900),
+            part(interval_id(3), time(2), 900),
         ]
     );
 }

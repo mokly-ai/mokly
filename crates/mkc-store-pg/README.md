@@ -184,20 +184,23 @@ branch: an insert into a branch that has one inserts nothing and returns
 a literal, because Postgres matches a bound parameter of a generic plan to no
 partial index. An insert, a resume, a pause and an end open or close the
 record's interval in the same transaction, and a close never sets an end before
-the interval's start. The limit's lock and the idle pass share
-`activity.sql`: a record is busy while it starts or while a turn of its branch
-has not ended and its token has not expired, and its idle time is the latest of
-its start, its reader report, the event at the last sequence of each session of
-its branch and its branch's newest turn end. The limit locks the unpaused
+the interval's start or after its timeout end: the later of its start and the
+record's newest renewal, plus `PROVIDER_TIMEOUT_SECONDS`. The limit's lock and
+the idle pass share `activity.sql`: a record is busy while it starts or while
+a turn of its branch has not ended and its token has not expired, and its idle
+time is the latest of its start, its reader report, the event at the last
+sequence of each session of its branch and its branch's newest turn end. The limit locks the unpaused
 records of a workspace with `FOR UPDATE OF`. A job claim takes the due jobs with
 `FOR UPDATE SKIP LOCKED`, the never claimed ones first and then the oldest
 claim, and each job write changes the record only while its job ID still
 matches. The worker's read of one record by its ID returns an ended record
 too. A job finish turns a `starting` record `running` only after its setup is
-done. A reader report and a renewal never move a time back. The interval
-queries list the open intervals with at least one uncharged second and the
-closed intervals with uncharged time, and move a charge mark only forward and
-never past the interval's end.
+done. A reader report and a renewal never move a time back. A renewal locks
+its record before its interval writes, and a renewal after the timeout end
+closes the open interval at that end and opens a new one at the renewal. The
+interval queries list the open intervals with at least one uncharged second
+before their timeout end and the closed intervals with uncharged time, and
+move a charge mark only forward and never past the interval's end.
 
 `PgRunnerStore::connect` opens the durable `runner-receiver` store for
 runner IDs bound to sessions. Its writes lock one runner's checkpoint and

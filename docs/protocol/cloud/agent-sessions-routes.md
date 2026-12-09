@@ -145,10 +145,6 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   [Pause And Resume](./agent-sessions-sandbox.md#pause-and-resume). On a
   paused or lost sandbox, the report changes nothing. It never starts or
   resumes a sandbox, and the branch sandbox settings do not gate it.
-- Decision: the app reports each reader, rather than the API taking a reader
-  from the screen requests, the live channel or the reads, because the live
-  stage holds one event stream open, the live channel names no branch, and a
-  read writes nothing.
 - `GET /v1/projects/{projectId}/agent-sessions?branch={name}` lists the
   sessions of the agent branch of that name, newest first. Any other branch
   name gets an empty page.

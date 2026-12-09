@@ -1,5 +1,6 @@
 //! The paused Tokio clock as the time of the runtime.
 
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
@@ -24,9 +25,12 @@ pub(crate) fn millis(milliseconds: i64) -> DateTime<Utc> {
 }
 
 /// The runtime of the tests. Its time is the start time plus the advance of the paused Tokio
-/// clock, so the worker's waits and its time move together.
+/// clock, plus the time that the provider calls of the test took, so the worker's waits and its
+/// time move together.
 pub(crate) struct PausedRuntime {
     origin: Instant,
+    /// The milliseconds that the provider calls of the test took.
+    spent: AtomicI64,
 }
 
 impl PausedRuntime {
@@ -34,6 +38,7 @@ impl PausedRuntime {
     pub(crate) fn new() -> Self {
         Self {
             origin: Instant::now(),
+            spent: AtomicI64::new(0),
         }
     }
 
@@ -41,11 +46,19 @@ impl PausedRuntime {
     pub(crate) async fn advance_to(&self, at: DateTime<Utc>) {
         tokio::time::advance((at - self.now()).to_std().unwrap()).await;
     }
+
+    /// Let a provider call of a mock take `delta`: the runtime's time moves on at once. The paused
+    /// clock stays, so no wait of the worker ends during the call.
+    pub(crate) fn spend(&self, delta: TimeDelta) {
+        self.spent
+            .fetch_add(delta.num_milliseconds(), Ordering::SeqCst);
+    }
 }
 
 impl Runtime for PausedRuntime {
     fn now(&self) -> DateTime<Utc> {
-        base() + TimeDelta::from_std(self.origin.elapsed()).unwrap()
+        let spent = TimeDelta::milliseconds(self.spent.load(Ordering::SeqCst));
+        base() + TimeDelta::from_std(self.origin.elapsed()).unwrap() + spent
     }
 
     fn monotonic(&self) -> Duration {

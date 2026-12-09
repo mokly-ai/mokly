@@ -311,7 +311,7 @@ spec:
             - name: MKC_E2B_DENIED_DESTINATIONS
               value: "203.0.113.0/24,2001:db8::/32"
             - name: MKC_E2B_BRANCH_TEMPLATE
-              value: "released-branch-template"
+              value: "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d"
             - name: MKC_E2B_BRANCH_DEPLOYMENT_ID
               value: "fixture-branches"
             - name: MKC_BRANCH_SANDBOXES_PER_PROCESS

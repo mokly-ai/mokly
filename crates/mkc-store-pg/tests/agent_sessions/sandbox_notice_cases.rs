@@ -55,7 +55,7 @@ pub(super) fn record_sandbox_cases(
     write(store, |queries| {
         queries.claim_agent_sandbox_jobs(time(8), time(9), 1)?;
         queries.set_agent_sandbox_provider_ref(record, job, "sbx-1")?;
-        queries.record_agent_sandbox_renewal(record, time(8))?;
+        queries.record_agent_sandbox_renewal(record, time(8), Uuid::now_v7())?;
         queries.record_agent_sandbox_reader(branch, time(8))
     });
     record_case(

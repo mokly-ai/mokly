@@ -8,12 +8,10 @@ use mkc_branch_sandbox::provider::BranchSandboxProvider;
 use mkc_branch_sandbox::sandbox::{BranchSandboxCapabilities, SandboxBranchProvider};
 use mkc_build_sandbox::policy::denied_destinations;
 use mkc_config::branch_sandboxes::BranchSandboxSettings;
+use mkc_store_interface::agent_sandboxes::PROVIDER_TIMEOUT_SECONDS;
 use sandbox_e2b::{E2bAdapterConfig, E2bProfile, E2bSandboxBackend};
 
 use crate::error::{ApiErrorResultExt, Result};
-
-/// The seconds after which the provider pauses a branch sandbox whose timeout nobody renewed.
-const IDLE_TIMEOUT_SECONDS: u32 = 900;
 
 /// The provider of the branch sandboxes, selected at the application composition root.
 #[unimock::unimock(api = BranchProviderFactoryMock)]
@@ -42,7 +40,7 @@ impl BranchProviderFactory for SystemBranchProviderFactory {
             "https://api.e2b.dev",
             settings.api_key.clone(),
             profiles,
-            IDLE_TIMEOUT_SECONDS,
+            PROVIDER_TIMEOUT_SECONDS,
         )
         .context("configure branch sandbox backend")?;
         let backend =

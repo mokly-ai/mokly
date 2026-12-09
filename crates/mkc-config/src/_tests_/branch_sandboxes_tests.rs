@@ -21,10 +21,14 @@ fn config(values: Vec<(&'static str, String)>) -> BranchSandboxEnvironmentConfig
     }
 }
 
+/// The E2B key that the settings load passes to both groups.
+const KEY: Option<&str> = Some("secret-api-key");
+/// A build reference: the template ID and the UUID of one build.
+const REFERENCE: &str = "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d";
+
 fn complete() -> Vec<(&'static str, String)> {
     vec![
-        ("MKC_E2B_API_KEY", "secret-api-key".into()),
-        ("MKC_E2B_BRANCH_TEMPLATE", "branch-v1".into()),
+        ("MKC_E2B_BRANCH_TEMPLATE", REFERENCE.into()),
         (
             "MKC_E2B_BRANCH_DEPLOYMENT_ID",
             "main-preview-branches".into(),
@@ -34,21 +38,18 @@ fn complete() -> Vec<(&'static str, String)> {
 
 #[test]
 fn a_missing_group_disables_branch_sandboxes_and_every_partial_group_fails() {
-    assert!(matches!(config(vec![]).load(true), Ok(None)));
-    let builds_only = vec![
-        ("MKC_E2B_API_KEY", "secret-api-key".into()),
-        ("MKC_E2B_DEPLOYMENT_ID", "main-preview".into()),
-    ];
+    assert!(matches!(config(vec![]).load(true, None), Ok(None)));
+    let builds_only = vec![("MKC_E2B_DEPLOYMENT_ID", "main-preview".into())];
     assert!(
-        matches!(config(builds_only).load(true), Ok(None)),
+        matches!(config(builds_only).load(true, KEY), Ok(None)),
         "the shared key alone"
     );
-    for (bits, key) in [
-        (0b010, "MKC_E2B_API_KEY"),
-        (0b100, "MKC_E2B_API_KEY"),
-        (0b011, "MKC_E2B_BRANCH_DEPLOYMENT_ID"),
-        (0b101, "MKC_E2B_BRANCH_TEMPLATE"),
-        (0b110, "MKC_E2B_API_KEY"),
+    for (key, bits, expected) in [
+        (None, 0b01, "MKC_E2B_API_KEY"),
+        (None, 0b10, "MKC_E2B_API_KEY"),
+        (KEY, 0b01, "MKC_E2B_BRANCH_DEPLOYMENT_ID"),
+        (KEY, 0b10, "MKC_E2B_BRANCH_TEMPLATE"),
+        (None, 0b11, "MKC_E2B_API_KEY"),
     ] {
         let values = complete()
             .into_iter()
@@ -57,17 +58,17 @@ fn a_missing_group_disables_branch_sandboxes_and_every_partial_group_fails() {
             .map(|(_, item)| item)
             .collect();
         assert!(
-            matches!(config(values).load(true), Err(Error::Invalid(found)) if found == key),
-            "group {bits:03b}"
+            matches!(config(values).load(true, key), Err(Error::Invalid(found)) if found == expected),
+            "key {key:?}, group {bits:02b}"
         );
     }
     let per_process_only = vec![("MKC_BRANCH_SANDBOXES_PER_PROCESS", "4".into())];
     assert!(matches!(
-        config(per_process_only).load(true),
+        config(per_process_only).load(true, None),
         Err(Error::Invalid("MKC_E2B_API_KEY"))
     ));
     assert!(matches!(
-        config(complete()).load(false),
+        config(complete()).load(false, KEY),
         Err(Error::Invalid("MKC_GITHUB_APP_ID"))
     ));
 }
@@ -76,7 +77,7 @@ fn a_missing_group_disables_branch_sandboxes_and_every_partial_group_fails() {
 fn a_complete_group_uses_the_default_cap_and_its_own_deployment_id() {
     let mut values = complete();
     values.push(("MKC_E2B_DEPLOYMENT_ID", "main-preview".into()));
-    let settings = config(values).load(true).unwrap().unwrap();
+    let settings = config(values).load(true, KEY).unwrap().unwrap();
     assert_eq!(
         (
             settings.api_key.as_str(),
@@ -84,17 +85,20 @@ fn a_complete_group_uses_the_default_cap_and_its_own_deployment_id() {
             settings.deployment_id.as_str(),
             settings.per_process
         ),
-        ("secret-api-key", "branch-v1", "main-preview-branches", 4)
+        ("secret-api-key", REFERENCE, "main-preview-branches", 4)
     );
+    assert!(matches!(
+        config(complete()).load(true, Some(" padded")),
+        Err(Error::Invalid("MKC_E2B_API_KEY"))
+    ));
     for (index, key) in [
-        (0, "MKC_E2B_API_KEY"),
-        (1, "MKC_E2B_BRANCH_TEMPLATE"),
-        (2, "MKC_E2B_BRANCH_DEPLOYMENT_ID"),
+        (0, "MKC_E2B_BRANCH_TEMPLATE"),
+        (1, "MKC_E2B_BRANCH_DEPLOYMENT_ID"),
     ] {
         let mut values = complete();
         values[index].1 = " padded".into();
         assert!(
-            matches!(config(values).load(true), Err(Error::Invalid(found)) if found == key),
+            matches!(config(values).load(true, KEY), Err(Error::Invalid(found)) if found == key),
             "{key}"
         );
     }
@@ -104,14 +108,49 @@ fn a_complete_group_uses_the_default_cap_and_its_own_deployment_id() {
         shared,
         vec![
             complete()[0].clone(),
-            complete()[1].clone(),
             ("MKC_E2B_BRANCH_DEPLOYMENT_ID", "Main_Preview".into()),
         ],
     ] {
         assert!(matches!(
-            config(values).load(true),
+            config(values).load(true, KEY),
             Err(Error::Invalid("MKC_E2B_BRANCH_DEPLOYMENT_ID"))
         ));
+    }
+}
+
+#[test]
+fn the_template_must_name_one_build_by_its_lowercase_uuid() {
+    for (form, template) in [
+        ("a bare template ID", "branchtemplate"),
+        ("a tag", "branchtemplate:default"),
+        ("no template ID", ":4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d"),
+        (
+            "a template ID with a hyphen",
+            "branch-template:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d",
+        ),
+        (
+            "an uppercase build ID",
+            "branchtemplate:4F8B1C2A-9D3E-4A7B-B6C5-0E1F2A3B4C5D",
+        ),
+        ("a missing group", "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5"),
+        (
+            "a long last group",
+            "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d0",
+        ),
+        (
+            "a letter that is not hex",
+            "branchtemplate:4f8b1c2g-9d3e-4a7b-b6c5-0e1f2a3b4c5d",
+        ),
+    ] {
+        let mut values = complete();
+        values[0].1 = template.into();
+        assert!(
+            matches!(
+                config(values).load(true, KEY),
+                Err(Error::Invalid("MKC_E2B_BRANCH_TEMPLATE"))
+            ),
+            "{form}"
+        );
     }
 }
 
@@ -121,14 +160,14 @@ fn the_process_cap_is_a_bounded_integer_and_errors_hide_values() {
         let mut values = complete();
         values.push(("MKC_BRANCH_SANDBOXES_PER_PROCESS", value.into()));
         assert_eq!(
-            config(values).load(true).unwrap().unwrap().per_process,
+            config(values).load(true, KEY).unwrap().unwrap().per_process,
             expected
         );
     }
     for value in ["0", "17", "-1", "1.5", "", "secret-value"] {
         let mut values = complete();
         values.push(("MKC_BRANCH_SANDBOXES_PER_PROCESS", value.into()));
-        let error = config(values).load(true).err();
+        let error = config(values).load(true, KEY).err();
         assert!(
             matches!(
                 error,

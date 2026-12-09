@@ -64,9 +64,10 @@ pub(super) async fn run(passes: &MinutePasses) -> Result<()> {
 /// Lock the workspace row, then its unpaused records, then the interval. Charge the interval
 /// from its mark to the new mark and move the mark. Return the records that the charge paused.
 ///
-/// An open interval charges its whole seconds only. A closed interval charges up to its end.
-/// Each charge takes an ID made from the interval and its mark, so a repeated charge of the
-/// same part charges nothing again.
+/// An open interval charges its whole seconds only, up to the earlier of `now` and its timeout
+/// end, because the provider pauses the sandbox at that end on its own. A closed interval charges
+/// up to its end. Each charge takes an ID made from the interval and its mark, so a repeated
+/// charge of the same part charges nothing again.
 fn charge(
     queries: &mut dyn Queries,
     entitlements: &dyn Entitlements,
@@ -82,7 +83,10 @@ fn charge(
     let mark = interval.charged_until;
     let until = match interval.ended_at {
         Some(end) => end,
-        None => after(mark, TimeDelta::seconds((now - mark).num_seconds())),
+        None => {
+            let limit = now.min(interval.timeout_end);
+            after(mark, TimeDelta::seconds((limit - mark).num_seconds()))
+        }
     };
     if until <= mark {
         return Ok(Vec::new());

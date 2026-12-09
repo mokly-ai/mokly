@@ -187,6 +187,10 @@ login pays for a turn.
   unpaused sandbox ran since its last charge, and the rest of a period up to
   its pause or end. Reason: the pool sees the running time within a minute,
   and the ledger stays exact.
+- A period ends no later than the provider's own pause of the sandbox, 15
+  minutes after the later of the period's start and its timeout's newest
+  renewal, as [Pause and resume](./agent-sessions-sandbox.md#pause-and-resume)
+  says. A renewal after that time starts a new period.
 - The meter splits each charge at each pool reset and charges each part to
   its period. A retry of a charge keeps its original allocation. Paused time
   and builds use no minutes.

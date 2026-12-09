@@ -1,8 +1,5 @@
-//! Record writes of the jobs and the passes.
-//!
-//! Every write transaction takes its locks in one order: the workspace row, then sandbox
-//! records, then interval rows, then session rows. A transaction never comes back for an
-//! earlier lock, so two of them cannot wait for each other.
+//! Record writes of the jobs and the passes that lock the workspace row, then the record, in the
+//! lock order of [`mkc_store_interface::agent_sandboxes`].
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;

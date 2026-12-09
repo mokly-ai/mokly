@@ -3,6 +3,7 @@
 use diesel::prelude::*;
 use mkc_db::schema::agent_sandboxes::agent_sandbox_intervals;
 use mkc_store_interface::agent_sandbox_intervals::SandboxInterval;
+use mkc_store_interface::agent_sandboxes::SandboxEndCause;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -71,6 +72,7 @@ fn the_meter_reads_due_intervals_and_moves_their_charge_marks_forward_to_their_e
                 started_at: time(10),
                 ended_at: None,
                 charged_until: time(10),
+                timeout_end: time(910),
             })
         );
         let unlocked = agent_sandbox_intervals::table
@@ -83,6 +85,61 @@ fn the_meter_reads_due_intervals_and_moves_their_charge_marks_forward_to_their_e
             .unwrap();
         assert_eq!(unlocked, None, "another connection can lock the interval");
         assert_eq!(queries.lock_agent_sandbox_interval(id(4999))?, None);
+        Ok(())
+    });
+}
+
+#[test]
+fn an_open_interval_has_time_to_charge_only_up_to_its_provider_timeout_end() {
+    let db = database();
+    db.write(|queries| {
+        assert!(queries.insert_agent_branch_sandbox(&new_sandbox(1, branch(1), time(0)))?);
+        assert!(queries.insert_agent_branch_sandbox(&new_sandbox(2, branch(2), time(0)))?);
+        assert!(queries.record_agent_sandbox_renewal(id(1002), time(300), id(4102))?);
+        assert!(queries.move_agent_sandbox_interval_charge(id(4001), time(899))?);
+        assert!(queries.move_agent_sandbox_interval_charge(id(4002), time(1199))?);
+        Ok(())
+    });
+    db.write(|queries| {
+        assert_eq!(
+            due(queries, 5000, 10),
+            [id(4001), id(4002)],
+            "a second before each end"
+        );
+        assert!(queries.move_agent_sandbox_interval_charge(id(4001), time(900))?);
+        assert!(queries.move_agent_sandbox_interval_charge(id(4002), millis(1_199_500))?);
+        assert_eq!(
+            due(queries, 5000, 10),
+            Vec::<Uuid>::new(),
+            "less than a second before each end"
+        );
+        let ends = [4001, 4002].map(|number| {
+            let interval = queries.lock_agent_sandbox_interval(id(number)).unwrap();
+            interval.map(|interval| interval.timeout_end)
+        });
+        assert_eq!(ends, [Some(time(900)), Some(time(1200))]);
+        Ok(())
+    });
+}
+
+#[test]
+fn a_pause_or_an_end_closes_the_interval_no_later_than_its_provider_timeout_end() {
+    let db = database();
+    db.write(|queries| {
+        for number in 1..=3 {
+            let record = new_sandbox(number, branch(number), time(0));
+            assert!(queries.insert_agent_branch_sandbox(&record)?);
+        }
+        assert!(queries.record_agent_sandbox_renewal(id(1002), time(600), id(4102))?);
+        assert!(queries.pause_agent_branch_sandbox(id(1001), time(2000), id(3101))?);
+        let lost = SandboxEndCause::Lost;
+        assert!(queries.end_agent_branch_sandbox(id(1002), time(2000), lost, id(3102))?);
+        assert!(queries.pause_agent_branch_sandbox(id(1003), time(500), id(3103))?);
+        let ends = [4001, 4002, 4003].map(|number| {
+            let interval = queries.lock_agent_sandbox_interval(id(number)).unwrap();
+            interval.and_then(|interval| interval.ended_at)
+        });
+        assert_eq!(ends, [Some(time(900)), Some(time(1500)), Some(time(500))]);
         Ok(())
     });
 }

@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use mkc_branch_sandbox::error::Error;
 use mkc_branch_sandbox::request::SandboxRecord;
 use mkc_store_interface::agent_sandboxes::{
@@ -95,6 +96,20 @@ impl JobRun {
             move |queries| queries.set_agent_sandbox_provider_ref(id, job, &reference),
         )
         .await
+    }
+
+    /// Record the renewal of the provider timeout that a provider call of the job made, at `at`,
+    /// a time taken before the call, so that no recorded timeout end is later than the provider's
+    /// own pause. The job's guarded writes, not the renewal, decide whether the job goes on.
+    pub(super) async fn renewed(&self, at: DateTime<Utc>) -> Result<()> {
+        let (id, interval) = (self.record.id, self.parts.runtime.id());
+        write(
+            &self.parts.store,
+            "record a sandbox timeout renewal",
+            move |queries| queries.record_agent_sandbox_renewal(id, at, interval),
+        )
+        .await?;
+        Ok(())
     }
 
     /// Clear the job while it is still the record's, which makes a starting record run.

@@ -101,9 +101,17 @@ pub trait AgentSandboxJobs {
     /// List the unpaused records with a provider reference whose provider timeout was never
     /// renewed, or last renewed at or before `cutoff`.
     fn agent_sandbox_renewals_due(&mut self, cutoff: DateTime<Utc>) -> Result<Vec<SandboxRenewal>>;
-    /// Record a renewal of the provider timeout of an unpaused record. A renewal never moves the
-    /// time back. Return false for a record that is not unpaused.
-    fn record_agent_sandbox_renewal(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<bool>;
+    /// Record a renewal of the provider timeout of an unpaused record at `at`, a time no later
+    /// than the provider call that renewed it. A renewal never moves the time back. A renewal
+    /// after the timeout end of the open interval closes that interval at its timeout end and
+    /// opens the interval `interval` at `at`, because the provider paused the sandbox in between.
+    /// Return false for a record that is not unpaused.
+    fn record_agent_sandbox_renewal(
+        &mut self,
+        id: Uuid,
+        at: DateTime<Utc>,
+        interval: Uuid,
+    ) -> Result<bool>;
     /// Whether a sandbox ID names a record that has not ended and that the create operation
     /// `operation` made.
     fn agent_sandbox_held(&mut self, id: Uuid, operation: Uuid) -> Result<bool>;

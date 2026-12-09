@@ -11,13 +11,13 @@ use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
 
 use super::reads::session;
-use super::sandboxes::SandboxTrigger;
+use super::sandboxes::{MessageBranch, SandboxTrigger};
 use super::service::ProjectMember;
 
 impl ProjectMember<'_> {
-    /// Record the starter's message. A message to a branch whose sandbox is paused resumes
-    /// it, and a message to a branch without a sandbox starts a new one. The locks follow the
-    /// order of sandbox writes: the workspace row, the branch's record, then the session.
+    /// Record the starter's message in the sandbox step of its branch, so that a message to a
+    /// branch whose sandbox is paused resumes it, and a message to a branch without a sandbox
+    /// starts a new one.
     pub(super) fn send(
         &self,
         queries: &mut dyn Queries,
@@ -37,13 +37,13 @@ impl ProjectMember<'_> {
             at,
             runtime,
         };
-        let branch = row.start.agent_branch_id;
-        let need = self.sandbox_need(queries, &trigger, branch)?;
-        self.meet_sandbox_need(queries, &trigger, branch, need)?;
-        locked_session(queries, self.project().id, id)?;
-        let event = queries
-            .append_agent_session_event(id, at, kind)
-            .context("store agent session message")?;
+        let branch = MessageBranch::Existing(row.start.agent_branch_id);
+        let event = self.with_sandbox_step(queries, &trigger, branch, |queries| {
+            locked_session(queries, self.project().id, id)?;
+            queries
+                .append_agent_session_event(id, at, kind)
+                .context("store agent session message")
+        })?;
         Ok(Reply::created(Payload::AgentSessionEvent(event.into())))
     }
 

@@ -93,6 +93,20 @@ async fn a_message_after_a_loss_starts_a_new_sandbox_that_restarts() {
         )
     );
     assert_eq!(fixture.sandbox_records(), 2);
+
+    fixture.lose_sandbox(branch_id);
+    let added = fixture
+        .add_session(Reader::Owner, &created["session"], "Second task")
+        .await;
+    let record = fixture
+        .sandbox(branch_id)
+        .map(|record| (record.state, record.restart, record.trigger_session_id));
+    assert_eq!(
+        record,
+        Some((BranchSandboxState::Starting, true, id(&added["id"]))),
+        "the first message of a new session also starts a new sandbox"
+    );
+    assert_eq!(fixture.sandbox_records(), 3);
 }
 
 #[tokio::test]

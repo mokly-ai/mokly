@@ -18,8 +18,12 @@ const PINS = {
   mokly: "MOKLY_VERSION",
 };
 const VERSION = /^[0-9A-Za-z.+-]+$/;
-/** A bare template ID starts the newest build of its name; a reference names one build. */
-const REFERENCE = /^[A-Za-z0-9]+:[0-9A-Za-z-]+$/;
+/**
+ * A reference names one build by its UUID. A bare template ID starts the newest build of its
+ * name, and a tag can move to another build.
+ */
+const REFERENCE =
+  /^[A-Za-z0-9]+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** The lifetime ends the sandbox when the destroy call fails or the operator stops. */
 const SANDBOX_TIMEOUT_MS = 360_000;
 const COMMAND_TIMEOUT_MS = 120_000;
@@ -81,7 +85,7 @@ async function check() {
   if (!sdkDirectory || !reference) return refuse(usage);
   if (!REFERENCE.test(reference)) {
     return refuse(
-      "BUILD_REFERENCE must name one build as TEMPLATE_ID:BUILD_ID",
+      "BUILD_REFERENCE must name one build as TEMPLATE_ID:BUILD_ID, where BUILD_ID is a lowercase UUID",
     );
   }
   stage = "read the template pins";

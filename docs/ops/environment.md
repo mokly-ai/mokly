@@ -565,10 +565,12 @@ The environment's `MKC_MAIN_PREVIEW_APP_CONFIG` or `MKC_PRODUCTION_APP_CONFIG`
 JSON carries `branchSandboxes`. Omit it or use exactly `{ "enabled": false }`
 before provisioning. To enable it, supply `enabled: true`, `template` (the
 verified build reference `TEMPLATE_ID:BUILD_ID` from the
-[branch template runbook](./branch-template.md), nonempty without surrounding
-whitespace) and `deploymentId` (1–63 lowercase letters, digits or hyphens).
-Optional `perProcess` is an integer from 1 through 16, default 4. It caps the
-sandbox jobs that one API process runs at once.
+[branch template runbook](./branch-template.md), with a lowercase UUID as the
+build ID) and `deploymentId` (1–63 lowercase letters, digits or hyphens).
+The renderer, the chart and the API refuse a bare template ID or a tag, because
+each can start another build later. Optional `perProcess` is an integer from 1
+through 16, default 4. It caps the sandbox jobs that one API process runs at
+once.
 
 The deployment ID belongs only to branch sandboxes and must differ across
 environments. It must also differ from the build `deploymentId`, because each

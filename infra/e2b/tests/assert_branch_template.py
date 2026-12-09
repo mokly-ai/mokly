@@ -106,6 +106,7 @@ def verify_root_owned(name, path):
 
 
 def verify_tools(pins):
+    """Check each tool and its release; return the Git version, which the Dockerfile does not pin."""
     for agent in OTHER_AGENTS:
         require(shutil.which(agent) is None and shutil.which(agent, path=CONNECT_PATH) is None,
                 f"{agent} is installed; Claude Code must be the only agent")
@@ -116,8 +117,8 @@ def verify_tools(pins):
     require(output([paths["node"], "--version"], "node failed") == "v" + pins.node,
             "Node release differs from the pin")
     output([paths["npm"], "--version"], "npm failed")
-    git = re.match(r"git version (\d+)\.(\d+)", output([paths["git"], "--version"], "git failed"))
-    require(git is not None and tuple(map(int, git.groups())) >= GIT_MINIMUM,
+    git = re.match(r"git version ((\d+)\.(\d+)\S*)", output([paths["git"], "--version"], "git failed"))
+    require(git is not None and (int(git[2]), int(git[3])) >= GIT_MINIMUM,
             "Mokly base reads require Git 2.43 or newer")
     gh = output([paths["gh"], "--version"], "gh failed").splitlines()
     require(gh[:1] != [] and gh[0].startswith(f"gh version {pins.gh} "),
@@ -128,6 +129,7 @@ def verify_tools(pins):
             "Mokly release differs from the pin")
     usage = output([paths["mokly"], "connect", "--help"], "mokly connect --help failed")
     require("Usage: mokly connect" in usage, "mokly connect --help printed no connect usage")
+    return git[1]
 
 
 def proc_fields(path):
@@ -156,11 +158,13 @@ def verify_swap_and_sudo():
 
 
 def verify(pins):
+    """Check the whole candidate and return the Git version that it holds."""
     verify_environment()
     verify_account()
     verify_credentials()
-    verify_tools(pins)
+    git = verify_tools(pins)
     verify_swap_and_sudo()
+    return git
 
 
 def main():
@@ -169,10 +173,10 @@ def main():
         parser.add_argument(f"--{name}-version", required=True)
     arguments = parser.parse_args()
     try:
-        verify(Pins(*(getattr(arguments, f"{name}_version") for name in Pins._fields)))
+        git = verify(Pins(*(getattr(arguments, f"{name}_version") for name in Pins._fields)))
     except TemplateAssertionError as error:
         parser.exit(1, f"FAIL branch template: {error}\n")
-    print("PASS branch template: pinned tools, connect help, user, PATH, credentials and sudo")
+    print(f"PASS branch template: pinned tools, Git {git}, connect help, user, PATH, credentials and sudo")
 
 
 if __name__ == "__main__":

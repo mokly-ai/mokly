@@ -4029,9 +4029,42 @@ template, under rule 185. Cal can reverse each one.
 - The template installs Claude Code, whose licence is Anthropic's own, "All
   rights reserved", under Anthropic's terms. Decisions 1 G and 180 put Claude
   Code in the sandbox, and Mokly runs the image and never distributes it, so
-  the licence needs no new decision. The dependency record: Claude Code
-  2.1.318 from npm, by Anthropic, with the runner's pin as its source; `gh`
-  2.106.1, MIT, by GitHub; and `@mokly/mokly` 0.27.0, MIT, Mokly's own CLI.
+  the licence needs no new decision. The records of the two outside tools
+  follow, after review 2183 C of 2026-12-09. `@mokly/mokly` 0.27.0 is the
+  repository's own MIT CLI, so it needs no record. Its direct packages are in
+  the workspace lock.
+  - **Dependency:** Claude Code, `@anthropic-ai/claude-code` 2.1.318 from npm,
+    with its platform package `@anthropic-ai/claude-code-linux-x64`.
+  - **Need:** decisions 1 G and 180: the runner runs `claude`, and offers it
+    only at its pin, `runner_agents::CLAUDE_VERSION`.
+  - **Candidates:** npm, chosen; Anthropic's native installer, left out,
+    because it installs into one user's home and updates itself, which breaks
+    the pin rule and the root-owned rule of the template.
+  - **Signals:** Anthropic publishes it, with releases most days (2.1.318 on
+    2026-11-03, 2.1.340 on 2026-12-08). The pin follows the runner, not the
+    newest release. No advisory check ran, because the image installs with
+    `--no-audit`.
+  - **Brings:** no npm dependency, one prebuilt native platform package, and
+    an install script that `--allow-scripts` lets run.
+  - **Artifact needs:** none. The image is run by Mokly and not distributed.
+  - **Licence:** Anthropic's own terms, covered by decisions 1 G and 180.
+  - **Consumers inherit:** none.
+  - **Dependency:** GitHub CLI, `gh` 2.106.1, from GitHub's release archive
+    with its SHA-256.
+  - **Need:** decision 180: `gh` acts with the turn's GitHub token in the
+    sandbox.
+  - **Candidates:** the release archive, chosen; GitHub's apt source, left out,
+    because it needs GitHub's apt key in the image; Debian's own package, left
+    out, because it lags GitHub's releases. The archive pins the bytes as the
+    Node archive does.
+  - **Signals:** GitHub maintains it (about 48,000 stars, pushed 2026-12-08),
+    with regular releases and advisories handled by GitHub.
+  - **Brings:** one static Go binary, no other package.
+  - **Artifact needs:** none. **Licence:** MIT. **Consumers inherit:** none.
+  - **Brings of the one global npm install:** 39 packages with the
+    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. Only
+    `@anthropic-ai/claude-code` and `esbuild` run install scripts, and both
+    template builds run the version check of each tool.
 
 My calls of 2026-12-09 from the build of the routes and the worker, under rule 185. Cal can reverse each one.
 
@@ -4050,16 +4083,29 @@ My calls of 2026-12-09 from the build of the routes and the worker, under rule 1
   tokens, a connect code issuer and the pool.
 - A create job resumes the provider sandbox at each claim, because the create
   can adopt a sandbox that an earlier attempt left paused. A gone sandbox
-  ends a start with `start-failed` at once. A clone token that GitHub refuses
-  ends it with `clone-failed` at once. Other failures of a job, a failed code
-  issue and a `connect` that did not start included, wait for the claim to
-  lapse and try again, at most three times.
+  ends a start with `start-failed` at once. A clone token that GitHub refuses,
+  and a check out that fails, end it with `clone-failed` at once. Other
+  failures of a job, a failed code issue and a `connect` that did not start
+  included, wait for the claim to lapse and try again, at most three times.
+  A provider failure inside the check out still ends the start with
+  `clone-failed`, as `plans/follow-ups/branch-clone-provider-failure-ends-start.md`
+  says.
 - The meter charges at most 500 intervals each pass, and a closed interval
   with less than one second left moves its mark with no charge, so no ledger
   entry has 0 seconds. The job loop claims every 2 seconds.
 - The words of the log lines of each `sandbox` cause are in
   `agent-sessions-sandbox-ends.md`, "Log Lines", with the product's names for a
   GitHub account and the Mokly app.
+- After the review of 2026-12-09: the shared `MKC_E2B_API_KEY` has one owner in
+  the settings load, so branch sandboxes run with builds off (review 2180 B);
+  `branchSandboxes.template` takes only a build reference with a UUID build ID,
+  because the setting is not on `origin/main` (review 2181 D); each unpaused
+  period of a sandbox ends no later than its provider timeout, so the meter
+  never charges time that the provider paused (review 2144 D); one helper runs
+  the sandbox step of the three message routes (review 2100 B); the sandbox
+  lock order has one home, the module doc of the store's sandbox queries
+  (review 2103 D); and the template takes Git from the build template's Debian
+  packages, with the Git version of each release in its record (review 2182 E).
 - The lost sandbox and the log lines move to the new page
   `agent-sessions-sandbox-ends.md`, because the merge of Milestone 48 took
   `agent-sessions-sandbox.md` past the cap of 250 lines.

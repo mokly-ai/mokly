@@ -112,9 +112,10 @@ class BranchTemplateCheckTests(unittest.TestCase):
         self.assertIn("FAIL live branch template: assertion exited 1; candidate destroyed", result.stderr)
         self.assertEqual(self.calls()["calls"][-1], ["kill"])
 
-    def test_a_bare_template_id_or_a_malformed_key_starts_no_sandbox(self):
+    def test_a_bare_template_id_a_tag_or_a_malformed_key_starts_no_sandbox(self):
+        form = "BUILD_REFERENCE must name one build as TEMPLATE_ID:BUILD_ID, where BUILD_ID is a lowercase UUID"
         for key, reference, message in (
-                (KEY, "stubtemplate", "BUILD_REFERENCE must name one build as TEMPLATE_ID:BUILD_ID"),
+                (KEY, "stubtemplate", form), (KEY, "stubtemplate:default", form),
                 ("e2b_first_SECRET\ne2b_second_SECRET", REFERENCE, "one token of visible ASCII characters")):
             with self.subTest(reference=reference):
                 result = self.check(key=key, reference=reference)

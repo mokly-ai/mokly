@@ -216,8 +216,9 @@ record that has not ended, or `Lost` when it has none.
 
 The sandbox traits own the branch sandbox records, one for each sandbox of an
 agent branch, whose ID is also the connect `sandbox_id`. A branch has at most
-one record that has not ended. Every write transaction locks the workspace row
-first, then sandbox records, then interval rows, then session rows.
+one record that has not ended. The module doc of
+[`agent_sandboxes`](./src/agent_sandboxes.rs) states the lock order of the
+sandbox transactions.
 `AgentSandboxes` holds the queries of the API's transactions: the insert of a
 `starting` record at setup `cloning` with its `create` job and its first open
 interval, the lock of the current record of a branch, the locked list of the
@@ -227,9 +228,12 @@ report, and the `SandboxBinding` that the connect exchange compares with its
 code. `AgentSandboxJobs` holds the worker's queries: the job claim with a
 lease, the job writes that hold only while the job ID is still the record's,
 the end of a record with its cause and its `destroy` job, one `sandbox` event
-for each session of a branch, and the reads of the idle, stale, offline and
-renewal passes and of the reconciler. `AgentSandboxIntervals` holds the
-meter's due intervals, its interval lock and the move of a charge mark.
+for each session of a branch, the reads of the idle, lost and renewal passes
+and of the reconciler, and the renewal write, which starts a new interval
+after the provider timeout ended. `AgentSandboxIntervals` holds the meter's
+due intervals, its interval lock and the move of a charge mark. Each interval
+ends no later than its timeout end, `PROVIDER_TIMEOUT_SECONDS` after the later
+of its start and the record's newest renewal.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization. They retain confirmed seat and metered item

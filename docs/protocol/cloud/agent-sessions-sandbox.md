@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal.
+Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -22,9 +22,13 @@ GitHub token of a turn and the commit author.
 - Decision: one shared sandbox for each branch, rather than one member for
   each sandbox or one sandbox for each member, so that a branch stays shared
   work.
-- The sandbox's template pins the versions of the Mokly CLI, `claude`, `git`,
-  `gh` and Node. The runner never updates itself. Reason: a template rebuild
-  then changes every version at once, as the build template does.
+- The sandbox's template pins the versions of the Mokly CLI, `claude`, `gh`
+  and Node. Git comes with the Debian packages of the build template, at the
+  version that Debian has when the release is built, so each template release
+  fixes its Git. That Git meets the
+  [floor of the build template](./cloud-build-template.md#tools). The runner
+  never updates itself. Reason: a template rebuild then changes every version
+  at once, as the build template does.
 
 ## The Runner
 
@@ -112,8 +116,15 @@ the cloud.
   resume, the newest event of a session of the branch, the end of the newest
   turn of the branch, and the newest report of a reader that shows the branch,
   unless a turn of the branch runs. A check each minute pauses each such
-  sandbox. The app reports a reader as
-  [Agent sessions: routes](./agent-sessions-routes.md) says.
+  sandbox.
+- The app reports a reader to the reader route of
+  [Agent sessions: routes](./agent-sessions-routes.md) when it shows the
+  branch, and once a minute while it shows it, so that the sandbox pauses
+  only about 10 minutes after the last reader leaves.
+- Decision: the app reports each reader, rather than the API taking a reader
+  from the screen requests, the live channel or the reads, because the live
+  stage holds one event stream open, the live channel names no branch, and a
+  read writes nothing.
 - The next message resumes a paused sandbox. Opening the branch does not
   resume it.
 - Decision: only a message resumes the sandbox, rather than the opening of

@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
+use super::intervals;
 use super::records::{UNPAUSED, later};
 use super::row::Row;
 
@@ -110,21 +111,32 @@ pub(super) fn renewals_due(
         .collect())
 }
 
-/// Record a renewal of an unpaused record's provider timeout, never moving the time back.
+/// Record a renewal of an unpaused record's provider timeout, never moving the time back. The
+/// record lock comes before the interval writes, as the lock order asks, and a renewal after the
+/// timeout end of the open interval starts the interval `interval`.
 pub(super) fn record_renewal(
     queries: &mut PgQueries<'_>,
     id: Uuid,
     at: DateTime<Utc>,
+    interval: Uuid,
 ) -> Result<bool> {
-    let changed = diesel::update(
-        agent_branch_sandboxes::table
-            .find(id)
-            .filter(agent_branch_sandboxes::state.eq_any(UNPAUSED)),
-    )
-    .set(agent_branch_sandboxes::renewed_at.eq(later(agent_branch_sandboxes::renewed_at, at)))
-    .execute(queries.connection)
-    .context("record a sandbox timeout renewal")?;
-    Ok(changed == 1)
+    let locked = agent_branch_sandboxes::table
+        .find(id)
+        .filter(agent_branch_sandboxes::state.eq_any(UNPAUSED))
+        .select(agent_branch_sandboxes::id)
+        .for_update()
+        .first::<Uuid>(queries.connection)
+        .optional()
+        .context("lock an unpaused sandbox record for a renewal")?;
+    if locked.is_none() {
+        return Ok(false);
+    }
+    intervals::reopen_after_timeout(queries, id, interval, at)?;
+    diesel::update(agent_branch_sandboxes::table.find(id))
+        .set(agent_branch_sandboxes::renewed_at.eq(later(agent_branch_sandboxes::renewed_at, at)))
+        .execute(queries.connection)
+        .context("record a sandbox timeout renewal")?;
+    Ok(true)
 }
 
 /// Whether a record with this ID has not ended and was made by the create operation `operation`.

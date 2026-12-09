@@ -7,8 +7,8 @@ from build_contract import BUILD_KEYS, DISABLED as NO_BUILDS, ENABLED as BUILDS
 from chart_support import environment, parse_yaml, resource
 
 
-ENABLED = {"enabled": True, "template": "released-branch-template",
-           "deploymentId": "fixture-branches", "perProcess": 6}
+REFERENCE = "branchtemplate:4f8b1c2a-9d3e-4a7b-b6c5-0e1f2a3b4c5d"
+ENABLED = {"enabled": True, "template": REFERENCE, "deploymentId": "fixture-branches", "perProcess": 6}
 BRANCH_KEYS = {"MKC_E2B_BRANCH_TEMPLATE", "MKC_E2B_BRANCH_DEPLOYMENT_ID",
                "MKC_BRANCH_SANDBOXES_PER_PROCESS"}
 WORKLOADS = ("api", "app", "catalogue")
@@ -70,11 +70,13 @@ def check_branch_sandboxes(options, run, golden, environment_name, update):
     assert api["MKC_BRANCH_SANDBOXES_PER_PROCESS"] == {"value": "4"}
     rejections = [
         (dict(ENABLED, template=""), None, "at '/branchSandboxes/template': minLength"),
+        *((dict(ENABLED, template=template), None,
+           f"at '/branchSandboxes/template': '{template}' does not match pattern")
+          for template in ("branchtemplate", "branchtemplate:default", " " + REFERENCE)),
         (dict(ENABLED, deploymentId="UPPER"), None, "at '/branchSandboxes/deploymentId'"),
         (dict(ENABLED, apiKey="never-a-chart-secret"), None, "additional properties 'apiKey' not allowed"),
         (dict(NO_BUILDS, template="t"), None, "at '/branchSandboxes/template': maxLength"),
         (dict(NO_BUILDS, perProcess=4), None, "at '/branchSandboxes': 'not' failed"),
-        (dict(ENABLED, template=" t"), None, "Branch sandbox template must have no surrounding whitespace"),
         (dict(ENABLED, deploymentId=BUILDS["deploymentId"]), None, "need a deploymentId apart from builds"),
     ]
     for ceiling in (0, 17, "4"):
