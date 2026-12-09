@@ -12,8 +12,8 @@ use crate::agent_usage::{
     AgentCharge, AgentPool, CreditHold, CreditHoldRequest, ModelUsage, NANOCENTS_PER_CENT,
     PoolSnapshot, model_entry, trial_left,
 };
-use crate::error::{Error, ErrorResultExt, Feature, Result};
 pub use crate::database_entitlements::DatabaseEntitlements;
+use crate::error::{Error, ErrorResultExt, Feature, Result};
 
 /// Plan behavior evaluated within the caller's transaction.
 #[unimock::unimock(api = EntitlementsMock)]
