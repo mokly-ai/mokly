@@ -47,7 +47,7 @@ pub struct Rebuild {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum RebuildState {
-    /// The rebuild waits for its delay, or for the rebuild before it.
+    /// The rebuild waits for its delay.
     Waiting,
     /// The rebuild prepares a new catalogue.
     Running,

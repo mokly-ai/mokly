@@ -401,13 +401,19 @@ host origin, and adds the frame probe. A reserved frame probe attribute in a doc
 the terminal as `build-invalid`, with the detail of the static build.
 
 Serve answers its [build state](../../docs/protocol/mokly-serve-build-state.md)
-at `/mokly-viewer/build.json`. `serve_delivery::create` makes one
-`MemoryRebuilds` of `mokly-server`, gives it to the `Application`, and returns
-it for `ManualRebuilds`. The rebuild loop records a rebuild as waiting when its
-batch gets an action, as running when it starts, and as finished after it
-drains the watch changes and the rebuild requests that arrived meanwhile. So
-a rebuild that ends with queued work hands over to the next rebuild in one
-record. `ServeLines` words each failure for the record with the same functions
+at `/mokly-viewer/build.json`. `serve_rebuild::queue` makes one
+`MemoryRebuilds` of `mokly-server`, the request channel of the rebuild loop,
+and `RebuildRequests`, the only sender of rebuild requests.
+`serve_delivery::create` gives the record to the `Application`, and
+`ManualRebuilds` writes it. The `r` shortcut and a render that found a changed
+source send each request through `RebuildRequests::request`, which counts the
+request in the record before it queues the request. A request with no rebuild
+that waits or runs starts a waiting rebuild, and a request during a rebuild
+marks the running rebuild. The rebuild loop records a rebuild as waiting when
+its batch gets an action, as running when it starts, and as finished after it
+drains the watch changes and the rebuild requests that arrived meanwhile. A
+rebuild that ends with queued work, or with a mark, hands over to the next
+rebuild in one record. `ServeLines` words each failure for the record with the same functions
 that print it: the plain errors of a failed rebuild through
 `RebuildReporter::catalogue_diagnostics` and `server_diagnostics`, and the
 plain errors of a failed render through the `FailureText` of `mokly-server`,

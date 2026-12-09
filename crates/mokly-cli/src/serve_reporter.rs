@@ -19,9 +19,8 @@ use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::diagnostics::{Diagnostics, FailureText};
 use mokly_server::error::ServerError;
 use mokly_watch::event::Batch;
-use tokio::sync::mpsc;
 
-use crate::serve_rebuild::RebuildReporter;
+use crate::serve_rebuild::{RebuildReporter, RebuildRequests};
 use crate::serve_warnings::{AttemptWarnings, WarningScopes};
 use crate::terminal::Terminal;
 
@@ -45,7 +44,7 @@ impl GitRefresh for ServeLines {
 }
 
 pub(super) struct ServeLines {
-    pub(super) rebuild: Option<mpsc::Sender<()>>,
+    pub(super) rebuild: Option<RebuildRequests>,
     pub(super) cwd: PathBuf,
     pub(super) cancellation: Arc<dyn Cancellation>,
     pub(super) terminal: Arc<dyn Terminal>,
@@ -75,7 +74,7 @@ impl Diagnostics for ServeLines {
         } = error
             && let Some(rebuild) = &self.rebuild
         {
-            let _ = rebuild.try_send(());
+            rebuild.request();
         }
         self.terminal.stderr(&error_blocks::text(blocks));
     }

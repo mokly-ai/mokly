@@ -1,5 +1,6 @@
 //! Failed rechecks retain pending records and error records through a successful repair.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -181,12 +182,22 @@ fn watched_recheck_keeps_first_pass_warnings_only_when_its_recheck_fails() {
             options: Common::default(),
         };
         let attempt = scopes.begin();
-        let result = action.rebuild(&Batch::default(), attempt.clone());
-        assert_eq!(matches!(result, Outcome::Failed(_)), fails);
-        if let Outcome::Adopted(summary) = result {
-            attempt.finish(&summary.warnings, false, &|records| {
-                assert_eq!(records, [warning("final")])
-            });
-        }
+        let reported = RefCell::new(None);
+        let outcome = match action.rebuild(&Batch::default(), attempt.clone()) {
+            Outcome::Adopted(summary) => {
+                attempt.finish(&summary.warnings, false, &|records| {
+                    *reported.borrow_mut() = Some(records.to_vec());
+                });
+                ("adopted", reported.into_inner())
+            }
+            Outcome::Failed(_) => ("failed", None),
+            Outcome::Stopped => panic!("the rebuild stopped, fails: {fails}"),
+        };
+        let expected = if fails {
+            ("failed", None)
+        } else {
+            ("adopted", Some(vec![warning("final")]))
+        };
+        assert_eq!(outcome, expected, "fails: {fails}");
     }
 }

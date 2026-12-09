@@ -15,7 +15,7 @@ use mokly_graph::write_activity::WriteActivity;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::error::{InternalError, Result, ServerError};
 use mokly_server::publication::{PublicationWriter, Publications};
-use mokly_server::rebuilds::{RebuildResult, Rebuilds};
+use mokly_server::rebuilds::{MemoryRebuilds, RebuildResult, Rebuilds};
 use mokly_watch::event::{Action, Batch};
 use tokio::sync::mpsc;
 
@@ -72,6 +72,40 @@ pub trait RebuildReporter: Send + Sync {
     /// The errors of a failed projection or adoption as plain mode prints them, for the
     /// build state.
     fn server_diagnostics(&self, error: &ServerError) -> Vec<BuildDiagnostic>;
+}
+
+/// The only sender of rebuild requests: the `r` shortcut and a render that found a
+/// changed source. Each request counts in the rebuild record before the rebuild loop can
+/// take it, so the build state never shows an idle queue while a request waits.
+#[derive(Clone)]
+pub(super) struct RebuildRequests {
+    sender: mpsc::Sender<()>,
+    rebuilds: Arc<dyn Rebuilds>,
+}
+
+impl RebuildRequests {
+    pub(super) fn new(sender: mpsc::Sender<()>, rebuilds: Arc<dyn Rebuilds>) -> Self {
+        Self { sender, rebuilds }
+    }
+
+    /// Count one request, then queue it. A full queue already holds a request that the
+    /// loop has not taken, and that request covers this one.
+    pub(super) fn request(&self) {
+        self.rebuilds.requested();
+        let _ = self.sender.try_send(());
+    }
+}
+
+/// The rebuild queue of one Serve process: the request sender, the receiver of the
+/// rebuild loop, and the rebuild record that both write and the build state route reads.
+pub(super) fn queue() -> (RebuildRequests, mpsc::Receiver<()>, Arc<dyn Rebuilds>) {
+    let rebuilds: Arc<dyn Rebuilds> = Arc::new(MemoryRebuilds::default());
+    let (sender, receiver) = mpsc::channel(1);
+    (
+        RebuildRequests::new(sender, rebuilds.clone()),
+        receiver,
+        rebuilds,
+    )
 }
 
 #[derive(Clone)]

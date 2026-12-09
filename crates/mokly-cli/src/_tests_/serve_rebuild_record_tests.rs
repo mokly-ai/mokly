@@ -16,7 +16,7 @@ use tokio::sync::{Notify, mpsc};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve_candidates::ManualCandidates;
-use crate::serve_rebuild::{ManualRebuilds, RebuildReporterMock, ServeActions};
+use crate::serve_rebuild::{ManualRebuilds, RebuildReporterMock, RebuildRequests, ServeActions};
 use crate::serve_state::ServeStateFactoryMock;
 use crate::serve_watch::{CandidateWatch, WatchInputsMock, WatchWait};
 use crate::warning_support::{Scripted, catalogue, invalid, plan, record};
@@ -172,4 +172,28 @@ async fn each_rebuild_is_recorded_and_queued_work_follows_without_an_idle_record
         .unwrap();
     assert!(accepts.lock().unwrap().is_empty());
     assert_eq!(current.lock().unwrap().index.revision, 3);
+}
+
+#[test]
+fn a_request_counts_in_the_record_before_the_loop_can_take_it() {
+    let (sender, receiver) = mpsc::channel(1);
+    let receiver = Arc::new(Mutex::new(receiver));
+    let queue = receiver.clone();
+    let rebuilds = Unimock::new(RebuildsMock::requested.next_call(matching!()).answers_arc(
+        Arc::new(move |_| {
+            let queued = queue
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .try_recv();
+            assert!(queued.is_err(), "the loop can take the request first");
+        }),
+    ));
+
+    RebuildRequests::new(sender, Arc::new(rebuilds)).request();
+
+    let queued = receiver
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .try_recv();
+    assert_eq!(queued, Ok(()), "the request is queued after it counts");
 }

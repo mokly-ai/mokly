@@ -69,21 +69,25 @@ the `r` shortcut or after a render that found a changed source. The build of
 Serve's start is not a rebuild. `number` counts the rebuilds of one Serve
 process from 1.
 
-| State       | Meaning                                                                             |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `waiting`   | Serve accepted a change or a request, and waits for the delay or the earlier action |
-| `running`   | Serve prepares, validates, and publishes the candidate catalogue                    |
-| `succeeded` | Serve adopted the candidate                                                         |
-| `failed`    | Serve kept the last good catalogue                                                  |
+| State       | Meaning                                                                   |
+| ----------- | ------------------------------------------------------------------------- |
+| `waiting`   | Serve accepted a change or a request, and the rebuild waits for its delay |
+| `running`   | Serve prepares, validates, and publishes the candidate catalogue          |
+| `succeeded` | Serve adopted the candidate                                               |
+| `failed`    | Serve kept the last good catalogue                                        |
 
-A change that arrives while a rebuild waits joins that rebuild. A change that
-arrives while a rebuild runs starts the next rebuild. Serve writes the end of
-the running rebuild and the next waiting rebuild in one step, so no reader
-sees a moment with no rebuild between them.
+A change or a request that arrives while a rebuild waits joins that rebuild.
+A change or a request that arrives while a rebuild runs starts the next
+rebuild, which waits from the end of the running rebuild. While the running
+rebuild runs, the state names it, and a reader keeps waiting. Serve writes the
+end of the running rebuild and the next waiting rebuild in one step, so no
+reader sees a moment with no rebuild between them.
 
 A rebuild publishes its catalogue before its state becomes `succeeded`. A
 reader that reads `succeeded` therefore reads the views of that catalogue or of
-a later publication.
+a later publication. Each answer takes the rebuild and the catalogue from one
+moment: no rebuild starts to wait, starts to run, or ends between the two
+reads.
 
 `failedRebuild` names the newest finished rebuild while it failed. It stays
 while the next rebuild waits or runs, and it goes when a later rebuild
@@ -91,7 +95,11 @@ succeeds.
 
 A change counts from the moment that Serve accepts it as an input of the
 catalogue, after its watcher reports the change. A read right after an edit can
-show the state before that edit.
+show the state before that edit. A request counts from the moment that the `r`
+shortcut or the render queues it. Decision: a request counts at its sender. A
+count from the moment that the rebuild queue takes the request was rejected,
+because a request that arrives as a rebuild ends could then show a finished
+rebuild while the request waits.
 
 ## Views
 
@@ -108,7 +116,9 @@ host origin, is a failed render. A later successful render of the view removes
 it from `failedViews`.
 
 A reader can treat Serve as settled when no rebuild waits or runs and
-`pendingViews` is empty.
+`pendingViews` is empty. After that point, Serve can still publish the usage of
+the rendered views and the Changes status. Each such publication raises
+`revision` and keeps the catalogue and its documents.
 
 ## Diagnostics
 
@@ -140,9 +150,9 @@ page can read it, as every response of Serve.
 Under [`mokly connect`](./mokly-connect-agents.md#local-serve-origin), the
 local serve origin forwards each request to Serve, so the MCP server reads the
 state. The link forwards each screen request, so the host can read it too. The
-diagnostics hold repository-relative paths and messages that the terminal
-already shows. Decision: no other guard, because the host already runs agents
-in the checkout and reads its screens through the link.
+diagnostics hold only text that the terminal prints, so they can name local
+paths, absolute paths included. Decision: no other guard, because the host
+already runs agents in the checkout and reads its screens through the link.
 
 Serve keeps the state in process memory only. It writes the state to no file
 and to no publication. A new Serve process starts with no rebuild. Decision:

@@ -117,3 +117,31 @@ fn an_end_without_a_rebuild_that_waits_or_runs_changes_nothing() {
         }
     );
 }
+
+#[test]
+fn a_request_counts_at_its_sender_and_a_request_during_a_run_starts_the_next_rebuild() {
+    let rebuilds = MemoryRebuilds::default();
+    let steps: [(&dyn Fn(), Option<Rebuild>); 9] = [
+        (&|| rebuilds.requested(), rebuild(1, RebuildState::Waiting)),
+        (&|| rebuilds.requested(), rebuild(1, RebuildState::Waiting)),
+        (&|| rebuilds.waiting(), rebuild(1, RebuildState::Waiting)),
+        (&|| rebuilds.running(), rebuild(1, RebuildState::Running)),
+        (&|| rebuilds.requested(), rebuild(1, RebuildState::Running)),
+        // The queue read before the end missed the request, so the mark starts rebuild 2.
+        (
+            &|| rebuilds.finished(RebuildResult::Succeeded, false),
+            rebuild(2, RebuildState::Waiting),
+        ),
+        (&|| rebuilds.running(), rebuild(2, RebuildState::Running)),
+        // The end of rebuild 1 used the mark.
+        (
+            &|| rebuilds.finished(RebuildResult::Succeeded, false),
+            rebuild(2, RebuildState::Succeeded),
+        ),
+        (&|| rebuilds.requested(), rebuild(3, RebuildState::Waiting)),
+    ];
+    for (index, (step, expected)) in steps.into_iter().enumerate() {
+        step();
+        assert_eq!(rebuilds.record().rebuild, expected, "step {index}");
+    }
+}

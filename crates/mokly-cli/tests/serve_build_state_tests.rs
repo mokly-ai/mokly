@@ -116,6 +116,26 @@ async fn until(serve: &Serve, done: impl Fn(&Value) -> bool) -> Value {
     .unwrap()
 }
 
+/// The index after the publications that follow a settled build state: the usage of
+/// the rendered views, then the Changes status, which comes last.
+async fn published(serve: &Serve) -> String {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        loop {
+            let text = get(serve, "/mokly-viewer/index.json").await;
+            let index: Value = serde_json::from_str(&text).unwrap();
+            if !matches!(
+                index["changesStatus"].as_str(),
+                Some("pending" | "preparing")
+            ) {
+                return text;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap()
+}
+
 /// No rebuild waits or runs, and no view waits for its first render.
 fn settled(state: &Value, rebuild: Value) -> bool {
     state["rebuild"] == rebuild && state["pendingViews"] == json!([])
@@ -207,7 +227,7 @@ async fn the_build_state_follows_rebuilds_and_keeps_failed_renders() {
     assert!(rebuilt["revision"].as_u64() > first["revision"].as_u64());
     let document = "/static/mokly-generated/home/index.mobile.html";
     assert!(get(&serve, document).await.contains("Second"));
-    let index = get(&serve, "/mokly-viewer/index.json").await;
+    let index = published(&serve).await;
 
     write(serve.root.path(), HOME, "---\ntitle: Broken");
     let failed = until(&serve, |state| {

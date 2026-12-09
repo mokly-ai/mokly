@@ -10,10 +10,11 @@ use mokly_model::build_state::{
 use unimock::{MockFn, Unimock, matching};
 
 use crate::backend::{DocumentsMock, RenderState};
-use crate::build_state::project;
+use crate::build_state::{capture, project};
 use crate::evidence::{Completion, RenderRoute};
+use crate::publication::PublicationsMock;
 use crate::publication_support::snapshot;
-use crate::rebuilds::RebuildRecord;
+use crate::rebuilds::{RebuildRecord, RebuildsMock};
 
 fn route(route: &str, path: &str, viewport: Option<Viewport>, scheme: ColorScheme) -> RenderRoute {
     RenderRoute {
@@ -114,5 +115,53 @@ fn the_state_lists_pending_and_failed_views_in_catalogue_order_with_the_record()
                 diagnostics: vec![diagnostic()],
             }],
         }
+    );
+}
+
+#[test]
+fn a_rebuild_step_between_the_reads_repeats_them_until_the_record_holds() {
+    let failed = RebuildRecord {
+        rebuild: Some(Rebuild {
+            number: 1,
+            state: RebuildState::Failed,
+        }),
+        failed: Some(FailedRebuild {
+            number: 1,
+            diagnostics: vec![diagnostic()],
+        }),
+    };
+    let succeeded = RebuildRecord {
+        rebuild: Some(Rebuild {
+            number: 2,
+            state: RebuildState::Succeeded,
+        }),
+        failed: None,
+    };
+    let mut adopted = (*snapshot(0, Arc::new(Unimock::new(())))).clone();
+    adopted.index.revision = 2;
+    let adopted = Arc::new(adopted);
+    // Rebuild 2 publishes its catalogue and ends between the first two record reads.
+    let reads = Unimock::new((
+        RebuildsMock::record.next_call(matching!()).returns(failed),
+        PublicationsMock::current
+            .next_call(matching!())
+            .returns(adopted.clone()),
+        RebuildsMock::record
+            .next_call(matching!())
+            .returns(succeeded.clone()),
+        PublicationsMock::current
+            .next_call(matching!())
+            .returns(adopted.clone()),
+        RebuildsMock::record
+            .next_call(matching!())
+            .returns(succeeded.clone()),
+    ));
+
+    let (record, current) = capture(&reads, &reads);
+
+    assert_eq!(
+        (record, current.index.revision),
+        (succeeded, 2),
+        "the answer pairs the failure of rebuild 1 with the catalogue of rebuild 2"
     );
 }

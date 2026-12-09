@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::grammar::Common;
+use mokly_cli::grammar::{Common, Serve};
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
 use mokly_compare::comparison_reuse;
@@ -22,7 +22,7 @@ use mokly_server::error::{Result, ServerError};
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::publication::SharedPublication;
-use mokly_server::rebuilds::{MemoryRebuilds, Rebuilds};
+use mokly_server::rebuilds::Rebuilds;
 use mokly_server::snapshot::{Projector, Snapshot};
 use mokly_server::work::Workers;
 
@@ -117,19 +117,20 @@ pub(super) struct Delivery {
     pub(super) publications: Arc<SharedPublication>,
     pub(super) background: Arc<dyn Background>,
     pub(super) app: Arc<Application>,
-    /// The rebuild record that the rebuild queue writes and the build state route reads.
-    pub(super) rebuilds: Arc<dyn Rebuilds>,
 }
 
+/// Create the delivery of one Serve process. Its `Application` answers the build state
+/// from `rebuilds`, the record that the rebuild queue writes.
 pub(super) fn create(
     snapshot: Arc<Snapshot>,
     workers: u32,
     entropy: Arc<dyn Entropy>,
     diagnostics: Arc<dyn Diagnostics>,
-    watching: bool,
-    host_origin: Option<HostHeaders>,
+    options: &Serve,
+    rebuilds: Arc<dyn Rebuilds>,
     services: &ServeServices,
 ) -> Delivery {
+    let watching = !options.no_watch;
     let publications = Arc::new(SharedPublication::new(snapshot));
     let sidecars = services.sidecars.clone();
     let activity = Some(services.activity());
@@ -176,14 +177,12 @@ pub(super) fn create(
         diagnostics,
     );
     app.comparisons = Some(comparisons);
-    app.host_origin = host_origin;
-    let rebuilds: Arc<dyn Rebuilds> = Arc::new(MemoryRebuilds::default());
-    app.rebuilds = rebuilds.clone();
+    app.host_origin = options.host_origin.clone();
+    app.rebuilds = rebuilds;
     Delivery {
         publications,
         background,
         app: Arc::new(app),
-        rebuilds,
     }
 }
 

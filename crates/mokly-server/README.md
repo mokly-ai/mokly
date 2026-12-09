@@ -133,10 +133,16 @@ each temporary preview. Without a host origin, Serve adds none of these
 headers and no probe.
 
 The build state route answers the
-[build state](../../docs/protocol/mokly-serve-build-state.md) of Serve. It
-reads the record of `dyn Rebuilds` first and the current publication second,
-because the rebuild loop of the CLI publishes a catalogue before it records
-the rebuild as finished. `MemoryRebuilds` keeps that record in memory. Each
+[build state](../../docs/protocol/mokly-serve-build-state.md) of Serve.
+`build_state::capture` reads the record of `dyn Rebuilds`, the current
+publication, and the record again, and it reads again while the two records
+differ. Each rebuild step changes the record, and the rebuild loop of the CLI
+replaces the publication only between two steps of a rebuild, so two equal
+records show that the publication belongs to them. `MemoryRebuilds` keeps
+that record in memory. `Rebuilds::requested` counts a rebuild request at its
+sender: it starts a waiting rebuild when no rebuild waits or runs, and it
+marks a running rebuild, so that the end of that rebuild starts the next
+waiting rebuild. Each
 `GraphDocuments` keeps the newest render result of each declared document in
 its `Renders`. It records each result under the route's lock, after the
 delivery step, so the usage and the result of a route change together. A

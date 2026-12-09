@@ -15,7 +15,7 @@ use mokly_cli::{computed_values::ServeUrl, serve_errors, serve_output};
 use mokly_server::entropy::{Entropy, RandomEntropy};
 use mokly_server::error::{InternalError, ServerError};
 use mokly_server::runtime::{ServerRuntime, TokioServer};
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 
 use crate::serve_candidates::{CandidateWork, ManualCandidates};
 use crate::serve_delivery::{self, StateInputs};
@@ -23,7 +23,7 @@ use crate::serve_git::{ServeGit, SystemRunners};
 use crate::serve_lifecycle::{self, ServeLifecycle};
 use crate::serve_lifeline::Lifeline;
 use crate::serve_progress::{Progress, ServeProgress};
-use crate::serve_rebuild::{ManualRebuilds, ServeActions};
+use crate::serve_rebuild::{self, ManualRebuilds, ServeActions};
 use crate::serve_reporter::ServeLines;
 use crate::serve_services::{ServeOutput, ServeServices};
 use crate::serve_terminal::ServeTerminal;
@@ -80,7 +80,7 @@ pub(super) fn run(
         redactor.clone(),
     ));
     let attempt = warnings.begin();
-    let (rebuild, requests) = mpsc::channel(1);
+    let (rebuild, requests, rebuilds) = serve_rebuild::queue();
     let reporter = Arc::new(ServeLines {
         rebuild: (!options.no_watch).then(|| rebuild.clone()),
         cwd: cwd.clone(),
@@ -197,8 +197,8 @@ pub(super) fn run(
                 workers,
                 entropy.clone(),
                 reporter.clone(),
-                !options.no_watch,
-                options.host_origin.clone(),
+                options,
+                rebuilds.clone(),
                 &services,
             );
             let publications = delivery.publications;
@@ -262,7 +262,7 @@ pub(super) fn run(
                 publications: publications.clone(),
                 writer: publications,
                 reporter: reporter.clone(),
-                rebuilds: delivery.rebuilds,
+                rebuilds,
                 cwd: cwd.clone(),
                 options: common.clone(),
             };
