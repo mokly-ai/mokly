@@ -2,14 +2,17 @@
 
 ## Controls Panel
 
-The Props and controls artboards, except the one of a screen without props,
-show the Action's variant set on the canvas with a saved variant chosen: its
-Light frame is selected, and Inspect's Props section holds the controls of
-that variant, while Inspect's details and Usage stay available. The leaf
-Action component has no component tree. A desktop
-render draws the right panel beside the canvas, and a mobile render opens the
-panel sheet at Props over the chosen frame. The controls fill Inspect's Props
-section under the
+The Props and controls artboards on Inspect, except the one of a screen
+without props, show the Action's variant set on the canvas with a saved
+variant chosen: its Light frame is selected, and Inspect's Props section holds
+the controls of that variant. Their Inspect holds the Layers tree of the
+selected frame's page at its top, then the Selection section, Props, and
+Usage. The Action renders no registered component, so its Layers tree lists
+elements alone. A desktop render draws the right panel beside the canvas, and
+a mobile render opens the panel sheet at Props over the chosen frame. The two
+states of the static build on the Browse tab show the same chosen frame, as
+the [owning catalogue](#owning-catalogue) says. The controls fill Inspect's
+Props section under the
 [inspector design](./mokly-component-inspector-design.md#inspect), and the
 [workspace design](./mokly-component-workspace-design.md#frames-filter-and-highlighting)
 gives the Frames filter and highlighting.
@@ -35,7 +38,9 @@ A component page edits props in place: Props shows the controls of the entry
 that it edits, which on a variant set is the variant of the selected frame.
 Decision: no separate Edit props link, because Props already holds the
 controls. `design/canvas/props/editing` depicts Default chosen on the Action's
-variant set, and Inspect's Variants list opens Default and Disabled.
+variant set, on Inspect. Its Browse tab opens
+`design/canvas/stage/component-set/default`, the same choice on the Browse
+tab, whose Variants list opens Default and Disabled.
 
 An edited-state indicator and Reset action accompany temporary overrides. Reset
 restores the saved props of the entry that Props edits: a component's own
@@ -98,12 +103,19 @@ through Serve or make a static preview reactive.
 The `Props and controls` folder of the Canvas family, `design/canvas/props`,
 owns the states of Inspect's Props section. The
 [component design inventory](./mokly-component-design-inventory.md#owning-catalogue)
-lists its five screens and thirteen saved variants. Each screen holds one kind
+lists its five screens and fifteen saved variants. Each screen holds one kind
 of state: `editing` the edits of Default and their reset, `states` a render in
 flight and its failures, `preparing` the start of editing, `read-only` the
 static build and an entry without props, and `loading` the route's details.
-Every entry renders in both viewports and both schemes, and its files derive
-from its path under the [artifact path contract](./mokly-artifact-paths.md).
+The static build also has two states on the Browse tab,
+`design/canvas/props/read-only/browse` and
+`design/canvas/props/read-only/disabled-browse`. Each shows Default or
+Disabled chosen in Variants, with its frame selected. Its Inspect tab opens
+the read-only Props of the same variant, and its Variants rows of Default and
+Disabled open these two states, so a reader who switches variants in a static
+build never reaches an editable form. Every entry renders in both viewports
+and both schemes, and its files derive from its path under the
+[artifact path contract](./mokly-artifact-paths.md).
 The catalogue provides state navigation without adding a footer to the
 rendered artboard.
 
@@ -112,12 +124,11 @@ Other Canvas artboards show the same Props section in their own context:
 | Entry                                                 | Props state                                               |
 | ----------------------------------------------------- | --------------------------------------------------------- |
 | `design/canvas/inspect/props`                         | A screen's own props, with no instance selected           |
-| `design/canvas/stage/component-set/disabled`          | The Disabled saved variant chosen                         |
+| `design/canvas/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                         |
 | `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay       |
 | `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only          |
 | `design/canvas/components/usage/loading` and `failed` | Props waiting for the parent's detail, or failing with it |
-| `design/canvas/loading/entry` and `failed`            | Props waiting for the entry's detail, or failing with it  |
-| `design/canvas/stories/failed`                        | Editable props of a story that could not render           |
+| `design/canvas/stories/failed/inspect`                | Editable props of a story that could not render           |
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

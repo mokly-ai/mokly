@@ -2,6 +2,8 @@ export type * from "./catalogue/types.js";
 export type {
   Box,
   BoxSides,
+  ElementBoundary,
+  ElementCheck,
   FrameAdapter,
   FrameErrorCode,
   FrameEvent,

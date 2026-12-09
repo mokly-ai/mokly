@@ -6,11 +6,13 @@
 - **Location:**
   - Twenty-nine decisions in force on 14 protocol pages give a date, as on the branch head:
     - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
-    - `docs/protocol/mokly-viewer.md:127`
-    - `docs/protocol/mokly-build-pass.md:23`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
-    - `docs/protocol/cloud/catalogue-hosting.md:137` and `:140`, `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
+    - `docs/protocol/mokly-viewer.md:128`
+    - `docs/protocol/mokly-build-pass.md:25`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
+    - `docs/protocol/cloud/catalogue-hosting.md:137` and `:140` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
     - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`
     - `docs/protocol/cloud/cloud-build-template.md:15`, `:42`, `:106`, `:114`, `:131`, and `:152`
+  - The element inspection branch `calummoore/json-data-views-mm0d`, which merged this item on 2026-12-07, adds protocol pages with more dated decisions that the list above does not name, such as "Decision by Cal on 2026-12-03" at `docs/protocol/mokly-viewer-layers.md:14`.
+  - `docs/protocol/mokly-viewer-element-host-features.md:113`, the decision "Decision by Cal on 2026-12-05:" that pull request #732 added for Milestone 7 of the element inspection plan. Finding 143 of its review round 2 found it, and its fix waits for the answer here: the shape that this item chooses also applies to that paragraph.
   - The rule: the section "Protocol docs (`docs/protocol`), the specs" and the table "The home of each kind of content" of the shared `documentation` skill, in the repository `Firna-AI/skills` at `skills/documentation/SKILL.md`.
 - **Reason:** Each option changes a rule of a shared skill, and the task message of 2026-12-06 reserves each shared-skill change for Cal.
 
@@ -26,7 +28,7 @@
   - They use seven shapes: "(decided {date})" nine times, "Decision of the performance orchestrator on {date}:" six times, "Decision by Cal on {date}:" five times, "Decision ({date}, user):" four times, "(the user's choice, {date})" three times, "(Cal's choice, {date})" once, and "Decision ({date}):" once.
   - So thirteen decisions name Cal or the user as the decider, six name the performance orchestrator, which is an agent, and ten name no decider. For some of those ten, the commit messages name one: #611 and #631 say "The user chose", #668 says "Cal chose", and #428 applies "the user's answer". #510 says only "each decided on 2026-11-24".
   - On 2026-12-06 the performance orchestrator asked the branch above, for Cal, to state four answers of Cal "each as a decision with its date". Its first review found that the dates put decision history on protocol pages, and the finding check agreed. The branch kept the dates, because the task message asked for them.
-  - `plans/follow-ups/cloud-build-pages-name-code.md` reads the same rule as a ban on any date, and it drops one date.
+  - `plans/follow-ups/cloud-build-pages-name-code.md` reads the same rule otherwise: the rule does not forbid the date of a decision in force, so its option A keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24`.
 - **Problem:** The pages and the rule disagree on whether a decision in force gives its date and its decider, and the pages use seven shapes for them.
 - **Impact if no action:** Each new decision copies one of the seven shapes, and each review can raise the same finding again. An agent can also take an old date for history and propose a choice that a later decision replaced.
 - **Root question:** What does a decision in force on a protocol page give about who decided and when, and in which one shape?
@@ -41,9 +43,9 @@
   - A link from the page to the plan or the follow-up item in place of the date: a plan is deleted when its work merges, and the branch that applies an item deletes the item, so the link breaks.
   - A repository check of the chosen shape: a new check is a gate change, which needs the user, and no test asserts the words of a protocol page.
 - **Wider fix:** Each option. Each makes the `documentation` skill exact, which stops the class on every page.
-- **Previous examples:** `plans/follow-ups/cloud-build-pages-name-code.md`, added on 2026-12-01, found the same class in `docs/protocol/cloud/cloud-build-sandbox.md:24`.
+- **Previous examples:** `plans/follow-ups/cloud-build-pages-name-code.md`, added on 2026-12-01, found the same class in `docs/protocol/cloud/cloud-build-sandbox.md:24`. On 2026-12-04 a change of the element inspection work made that item keep the date.
 - **Related:**
-  - `plans/follow-ups/cloud-build-pages-name-code.md`: the same cause and options that conflict. Its option A drops the date at `docs/protocol/cloud/cloud-build-sandbox.md:24`, which A and B here also do, and C here keeps. Its date step waits for the answer here.
+  - `plans/follow-ups/cloud-build-pages-name-code.md`: the same line and options that conflict. Its option A keeps the date at `docs/protocol/cloud/cloud-build-sandbox.md:24`, as C here does, and A and B here drop it. Its date step waits for the answer here.
   - `plans/follow-ups/overlapping-reachable-pnp-roots.md`: the same line. Its option B replaces the dated decision at `docs/protocol/mokly-sidecar-folder-reuse.md:106`, so the answer here gives the shape of the new line. Neither item waits for the other.
   - `plans/follow-ups/build-deny-rules-e2b-rejects.md`: the same line. It quotes the dated decision at `docs/protocol/cloud/cloud-build-sandbox.md:24`. Neither item waits for the other.
   - `plans/follow-ups/frame-probe-answers-previous-wire-version.md`: the same line. Its chosen option replaces the dated decision at `docs/protocol/cloud/desktop-app.md:70`, so the answer here gives the shape of the new line. Neither item waits for the other.

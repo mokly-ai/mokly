@@ -1,4 +1,4 @@
-import { isEntryPath } from "@mokly/model";
+import { isEntryPath, MAX_ELEMENT_COUNT } from "@mokly/model";
 
 import type {
   Box,
@@ -57,6 +57,13 @@ export const rangeId = (value: unknown): value is string =>
   textMatch(value, RANGE, 16);
 export const requestId = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) > 0;
+export const boundedInteger = (value: unknown, max: number): value is number =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= max;
+export const elementNumber = (value: unknown): value is number =>
+  boundedInteger(value, MAX_ELEMENT_COUNT - 1);
 export const array = (value: unknown, max: number): value is unknown[] =>
   Array.isArray(value) && value.length <= max;
 export const unique = (value: readonly unknown[]): boolean =>

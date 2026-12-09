@@ -140,6 +140,13 @@
     `crates/mokly-platform/tests/plain_group_tests.rs` wait for a reader thread
     that can block. They have the deadline of option C here, but no failure
     message. Option A of that item gives them one.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak
+    link, the same test file and one shared cause. The trait default of
+    `RenderWorkers::comparison_tasks` runs every index on the calling thread,
+    so a lost `ThreadWorkers` override hangs the recorded barrier wait at
+    `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs:20`. Option B of
+    that item removes that default, so the loss cannot compile. The rule here
+    still covers every other wait. Neither item waits for the other.
 - **Recommendation:** C. It makes most waits fail at once and bounds the rest,
   at the lowest cost.
 - **Action:** ask the user, because C changes the shared `testing` skill, a

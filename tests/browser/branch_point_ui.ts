@@ -31,11 +31,11 @@ export const BRANCH_POINT_WIDTHS = {
   mobile: { width: 390, height: 844 },
 } as const;
 
-/** Inspect's head, which names the routed entry and holds its Details rows. */
+/** The entry's head, which names the routed entry and holds its Details rows. */
 const HEAD = '[data-inspect-section="details"]';
 
 /**
- * Each segment of the Path row of Inspect's head as `segment -> href`,
+ * Each segment of the Path row of the entry's head as `segment -> href`,
  * `segment [button]`, or `segment [text]`: a folder's breadcrumb links to
  * the folder's own page or reveals the folder, and the rest is text.
  */
@@ -64,7 +64,7 @@ function locationRow(page: Page): Locator {
 }
 
 /**
- * Inspect's Variants list as `label -> path`: the checked row marked
+ * The Variants list as `label -> path`: the checked row marked
  * current. A removed row's label names its state.
  */
 export async function variantBar(page: Page): Promise<string[]> {
@@ -88,7 +88,7 @@ export async function variantBar(page: Page): Promise<string[]> {
 }
 
 /**
- * Inspect's head, once it settles: its title, the segments of its Path row,
+ * The entry's head, once it settles: its title, the segments of its Path row,
  * and for a removed entry the base folder titles of its Location row. In the
  * compact layout the head stands in the panel's sheet, which this opens.
  */
@@ -203,7 +203,7 @@ export async function search(
   if (compact) await page.getByRole("button", { name: "Close search" }).click();
 }
 
-/** Wait until Inspect's Path row and the host's page path name one entry. */
+/** Wait until the Path row and the host's page path name one entry. */
 export async function expectRouted(
   page: Page,
   host: EntryHost,
@@ -223,7 +223,7 @@ export async function openEntry(
   entry: string,
 ): Promise<void> {
   await host.open(page, entry);
-  // Inspect's head names the entry, or in the compact layout, whose head
+  // The head names the entry, or in the compact layout, whose head
   // stands in the panel's closed sheet, the entry bar does.
   await expect(
     page

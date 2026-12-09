@@ -173,7 +173,7 @@ test(
           "Rendering catalogue…",
           "Rendering catalogue (<duration>)",
           "Writing static output…",
-          "Built Mokly to mokly-static (15 files).",
+          "Built Mokly to mokly-static (17 files).",
           "Deploy this directory at your site's root with your hosting provider.",
           "",
         ].join("\n"),

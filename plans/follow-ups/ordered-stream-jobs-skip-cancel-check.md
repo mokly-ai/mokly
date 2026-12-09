@@ -65,8 +65,9 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:101-103`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
-    `:153-156`). The reads of the slots that the stream already admitted have
+    (the `sink.view` call at
+    `crates/mokly-compare/src/comparison_pipeline.rs:123-127`, and `consume` at
+    `:154-157`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
     runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
@@ -238,7 +239,7 @@
     keeps the stop skip in that function.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same file,
     `crates/mokly-cli/src/cancelled_work.rs`. Its option A changes the
-    `capture_observer` forward of every wrapper, at `cancelled_work.rs:153`
+    `capture_observer` forward of every wrapper, at `cancelled_work.rs:158`
     here, and C wraps the scheduler methods of the same wrapper. A branch
     that does one should check the other.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
@@ -248,13 +249,12 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:118-127`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:119-128`, whose failure
     is the failed stage write that makes `consume` return `false` here.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change
-    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
-    wrapper forwards.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
-    option B removes the default bodies of the same scheduler methods. Until
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
+    change `RenderWorkers::comparison_stream` and `comparison_tasks` and
+    their wrapper forwards. Its option B removes the default bodies of the
+    same scheduler methods. Until
     then, a wrapper above `CancellableWorkers` that drops a forward runs the
     jobs serially and skips the check that C adds.
   - `plans/follow-ups/indexed-results-helper.md`: its helper would own the

@@ -9,8 +9,8 @@
   `crates/mokly-cli/src/changes_output.rs`,
   `crates/mokly-cli/src/one_shot/phases.rs:108` to line 121,
   `docs/protocol/mokly-terminal-output.md:56` to line 62,
-  `docs/protocol/mokly-terminal-errors.md:161` to line 174, and
-  `crates/mokly-cli/tests/changes_build_tests.rs:157` to line 192.
+  `docs/protocol/mokly-terminal-errors.md:163` to line 176, and
+  `crates/mokly-cli/tests/changes_build_tests.rs:161` to line 196.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
 
@@ -59,9 +59,13 @@
     `! Changes unavailable · {reason}` line on stdout. Each terminal writer
     accepts only `SafeText`: the text that the redactor returns, or fixed and
     computed text, as `safe_text.rs:10-12` says.
-  - Rich Serve shows the same base diagnostics in an error block and in a
-    reason line. It cuts the detail line of the block and the reason line.
-    The reason line leaves the scripts hint out.
+  - Rich Serve shows a failed base in an error block and in a reason line.
+    Both take their text from `failure_detail` in
+    `crates/mokly-cli/src/changes_diagnostics.rs`. For a base catalogue
+    failure, both show only `catalogue validation failed` with internal tags,
+    not the base diagnostics of `build`, because of the fallback at line 193.
+    Rich Serve cuts the detail line of the block and the reason line. The
+    reason line leaves the scripts hint out.
   - The test
     `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
     runs a rich `build` with an unknown width. It expects the full message
@@ -111,7 +115,7 @@
     `changes_output::summary_with_duration`, `publish_errors.rs:203`, and
     `serve_diagnostics.rs:33`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:56` to line 62,
-    `docs/protocol/mokly-terminal-errors.md:56` to line 58, and
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60, and
     `docs/protocol/mokly-build-warnings.md:122` to line 124. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
@@ -121,13 +125,13 @@
     `docs/protocol/mokly-base-preparation.md:109` to line 110
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "Base diagnostics are detail lines that name ..."), and
-    `docs/protocol/mokly-terminal-errors.md:56` to line 58. Every option
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:166` to line 167. Every option
+    `docs/protocol/mokly-terminal-errors.md:168` to line 169. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:167` to line 170, and the user's
+    `docs/protocol/mokly-terminal-errors.md:169` to line 172, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
     `docs/protocol/mokly-terminal-output.md:31` to line 32. Every option
@@ -138,7 +142,7 @@
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:166` to line 170, which the
+    `docs/protocol/mokly-terminal-errors.md:168` to line 172, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:109` to line 110
@@ -167,6 +171,11 @@
   - `plans/follow-ups/base-read-cause-unknown.md`: the same printer, which
     prints the detail line that loses its cause in that item. A change of the
     printer for one item must keep the other item true.
+  - `plans/follow-ups/serve-hides-base-diagnostics.md`: work that interacts
+    on the same lines. Serve prints one line with internal tags for a failed
+    base catalogue, and its option C makes rich Serve show each base
+    diagnostic, as `build` does. The width rule here then reaches each of
+    those lines. No option of either item depends on the other.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

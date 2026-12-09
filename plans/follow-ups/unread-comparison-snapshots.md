@@ -52,8 +52,10 @@
     build keeps for each compared document, pages and Markdown documents
     included, in `crates/mokly-compare/src/comparison_types.rs:31-48`. Its
     fact `same_document` says that both sides hold its route with the same
-    bytes. It is not the comparison record of a view that
-    `docs/protocol/mokly-removed-previews.md:91-92` names.
+    bytes. Its fact `before_embed_markup` says that the before document
+    holds a frame element or a `base` element. It is not the comparison
+    record of a view that `docs/protocol/mokly-removed-previews.md:91-92`
+    names.
 - **Background:**
   - What a build with Changes writes on the before side:
     - It writes no after snapshot. Under
@@ -160,7 +162,7 @@
     - In each build of `examples/basic` on 2026-12-02, all 220 current
       screen and component details carried `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:91-92` says that they have no
+    `docs/protocol/mokly-removed-previews.md:93-94` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison` with its fact `same_document`. So only a nested
     frame or a removed preview reads the before snapshot of a page or a
@@ -383,6 +385,7 @@
     and stores it with each deferred document, and it removes the
     `equal_bytes` parameter of `comparison_files::same_document`, which B and
     D here change. A branch that does one should check the other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-build-pass.md:173` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes

@@ -34,7 +34,7 @@ its one switch width, the label rule of History and the application's
 probes, `viewer-controls.css`, which `viewer.css` imports too, the
 bar's publication pill, the reader's avatar and the account control,
 `viewer-depiction.css`, which only the drawing's module imports, its sample
-screen and its comparison message, `overlays.css` the registered panel frame and
+screen, `overlays.css` the registered panel frame and
 a row's three-dot menu, `records.css` the panels, rows, facts and people,
 `inventory.css` the sections, forms, notes and states, `builds.css` the build
 card a cloud build draws in the stage, `settings.css` the overlay, `account.css`

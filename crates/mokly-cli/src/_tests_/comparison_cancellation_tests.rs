@@ -49,6 +49,7 @@ fn capture_tasks_forward_capacity_and_keep_task_owned_cancellation_errors() {
                 cancelled.store(true, Ordering::SeqCst);
                 Ok(ComparisonDocument {
                     artifact: Arc::new(Artifact {
+                        elements: None,
                         bytes: b"first".to_vec(),
                         content_type: "text/html".into(),
                         document: None,

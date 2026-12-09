@@ -101,6 +101,7 @@
   `scripts/verification/ratchets/typescript-length.mjs:7` has the same stale
   `src` root.
 - **Related:**
+  - [type-only-reexports-escape-export-audit.md](./type-only-reexports-escape-export-audit.md): the same audit, for unused type-only re-exports, which it skips. Neither answer depends on the other.
   - [test-helper-unused-exports.md](./test-helper-unused-exports.md) asks
     whether the same audit should also scan `tests/browser`, `tests/helpers`,
     and `packages/viewer/tests`. It changes the same `SOURCE_ROOTS` line,

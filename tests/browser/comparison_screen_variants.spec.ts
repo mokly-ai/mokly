@@ -2,7 +2,7 @@
  * Screen variants in Changes on the copied comparison output, under the
  * variant navigation contract. The tree lists no variants: Changes shows the
  * screen parent whose variant changed or was removed, with the changed mark,
- * and its row opens the parent. Inspect's Variants list marks the changed
+ * and its row opens the parent. The Variants list marks the changed
  * variant, names the removed one, and opens each. A removed variant opens its
  * previous version and links back to its parent.
  */
@@ -21,7 +21,7 @@ import {
 import { inspectHead } from "./inspect_head.js";
 import { previousVersionLabel } from "./previous_version.js";
 
-test("Changes opens an unmodified screen parent, and Inspect marks its changed variant and opens it", async ({
+test("Changes opens an unmodified screen parent, and the Variants list marks its changed variant and opens it", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
@@ -75,7 +75,7 @@ test("the changed mark draws one trailing dot on a screen parent", async ({
   );
 });
 
-test("a removed screen variant of a surviving parent opens from Inspect's Variants list", async ({
+test("a removed screen variant of a surviving parent opens from the Variants list", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.screenParent}/`);
@@ -103,7 +103,7 @@ test("a removed screen variant of a surviving parent opens from Inspect's Varian
   await expect(
     page.frameLocator("[data-mokly-preview] iframe").first().locator("h1"),
   ).toHaveText("Workspace deleted");
-  // Inspect's head names the surviving parent in its Variant of row.
+  // The entry's head names the surviving parent in its Variant of row.
   await expect(
     inspectHead(page).getByRole("link", {
       name: "Workspace screen",

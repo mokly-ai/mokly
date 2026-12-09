@@ -21,6 +21,9 @@ use crate::{normalized_usage, parse, regions, serialize};
 pub(crate) const ATTRIBUTE: &str = "data-mokly-normalize";
 pub(crate) const PREFIX: &str = "mokly-normalize:";
 
+/// Mark a fallback wrapper added after the annotator assigns element IDs.
+pub(crate) const NOSCRIPT_WRAPPER_MARK: &str = "noscript-wrapper";
+
 pub(crate) struct Metadata {
     pub(crate) style_owners: Option<Vec<String>>,
     pub(crate) style_attribution: Option<Vec<StyleAttribution>>,
@@ -93,7 +96,7 @@ fn reparse(
     let source = nodes.clone();
     let mut repair = Repair::default();
     let marked = normalization_annotate::annotate(nodes, &mut repair);
-    let serialized = serialize::document(&marked, false);
+    let serialized = serialize::for_normalization(&marked, false);
     let mut parsed = parse::html(DeliveredHtml::document(&serialized.html));
     let plaintext_ok = serialized.plaintext.as_ref().is_none_or(|start| {
         confirmed_plaintext(&parsed, &start.id)
@@ -107,7 +110,7 @@ fn reparse(
     if !plaintext_ok || !confirmed_raw_text(&parsed, &serialized.raw_text) {
         repair = Repair::default();
         let retry = normalization_annotate::annotate_with_plaintext(source, &mut repair, false);
-        let retried = serialize::document_with_options(&retry, true, false);
+        let retried = serialize::for_normalization(&retry, true);
         parsed = parse::html(DeliveredHtml::document(&retried.html));
     } else if let Some(start) = &serialized.plaintext {
         normalized_plaintext::close_root(&mut parsed, &repair, &start.id);
@@ -203,3 +206,7 @@ pub(crate) fn metadata(element: &mut Element, repair: &Repair) {
 #[cfg(test)]
 #[path = "_tests_/plaintext_validation_tests.rs"]
 mod plaintext_validation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/noscript_reparse_tests.rs"]
+mod noscript_reparse_tests;

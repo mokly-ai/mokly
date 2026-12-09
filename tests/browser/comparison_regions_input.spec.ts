@@ -140,7 +140,7 @@ test("an anchor inside a panel reveals it in every version, then the page", asyn
   // The browser also brings the target to the top of the page.
   await expectPageAtTarget(stack, top);
   await expect(page).toHaveURL(address);
-  // The Changes tab hides Inspect, so its title is mounted but hidden.
+  // The Changes tab hides the entry's head, so its title is mounted but hidden.
   const title = mainHeading(page, "Changed screen", { includeHidden: true });
   await expect(title).toBeAttached();
 

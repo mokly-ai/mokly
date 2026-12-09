@@ -56,17 +56,22 @@
 - **Wider fix:** A. One listed kind keeps every later record correct.
 - **Previous examples:** none outside these records.
 - **Related:**
-  [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
-  a weak link, the same template. Its option C adds fields to the
-  placeholders of `skills/plans/templates/follow-up.md`, where option A here
-  adds a kind. One pull request to the skills repository can carry both
-  changes. Neither item waits for the other.
-  [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
-  the same template, whose option D changes its **Location** slot, so the
-  same pull request to the skills repository can carry it too.
-  [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
-  the same template, whose **Location** slot its option B changes, so the
-  same pull request to the skills repository can carry it too.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same template. Its option B changes the **Reason** and **Action**
+    placeholders of `skills/plans/templates/follow-up.md`, where option A
+    here adds a kind.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    a weak link, the same template. Its option C adds fields to the
+    placeholders of `skills/plans/templates/follow-up.md`, where option A
+    here adds a kind. One pull request to the skills repository can carry
+    both changes. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same template, whose option D changes its **Location** slot, so the
+    same pull request to the skills repository can carry it too.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template, whose **Location** slot its option B changes, so the
+    same pull request to the skills repository can carry it too.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

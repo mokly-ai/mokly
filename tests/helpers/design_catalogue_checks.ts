@@ -182,6 +182,7 @@ const CANVAS_ROUTE_SHEETS = [
   "design-canvas-props.css",
   "design-canvas-shell.css",
   "design-canvas-compact.css",
+  "design-canvas-pan.css",
 ];
 
 /**

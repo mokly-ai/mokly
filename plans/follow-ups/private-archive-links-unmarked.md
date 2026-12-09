@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the review of pull request #705 on the branch `calummoore/process-answers-rules-references-matrix-lxlr`, the wider fix of its round 1 finding 4.
-- **Location:** The 128 Markdown files that link into `https://github.com/mokly-ai/mokly-cloud`, `plans/README.md:25-28`, and the section "Repository rules" of `AGENTS.md`.
+- **Location:** The 128 Markdown files that link into `https://github.com/mokly-ai/mokly-cloud`, `plans/README.md:30-33`, and the section "Repository rules" of `AGENTS.md`.
 - **Reason:** The fix adds a writing rule, and the user chooses its home: this repository or the shared skills.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - This repository is public. Its plans, follow-up items, and runbooks keep links into the old repository as history: pull requests, commits, and permalinks to deleted files.
   - `gh repo view mokly-ai/mokly-cloud --json visibility,isArchived` gives `PRIVATE` and `true`. `docs/ops/repository-cutover.md:3` calls it "the private repository".
   - On 2026-12-04, a request without a GitHub session for a file permalink into the old repository returned HTTP 404. A reader without access to the `mokly-ai` organization cannot tell a private link from a broken one.
-  - `plans/README.md:25-28` introduces the old repository and its archived plans. It does not say that the repository is private. A reader who opens a follow-up item or a runbook directly does not see that page.
+  - `plans/README.md:30-33` introduces the old repository and its archived plans. It does not say that the repository is private. A reader who opens a follow-up item or a runbook directly does not see that page.
   - #705 marked one link. Decision 2 of `plans/loading-states-match-content.md` names "the old private `mokly-ai/mokly-cloud` repository" next to its permalink, and says in words what the linked item held.
 - **Problem:** On 2026-12-04, before this item, `git grep -l 'github.com/mokly-ai/mokly-cloud' -- '*.md'` listed 128 files, and `git grep -n` with the same pattern listed 164 lines:
   - 114 follow-up items under `plans/follow-ups/`.

@@ -29,16 +29,24 @@ export interface InstanceRef {
   colorScheme: "light" | "dark";
   key: string;
 }
+export interface ElementRef {
+  screenPath: string;
+  stepIndex?: number;
+  viewport: "mobile" | "desktop";
+  colorScheme: "light" | "dark";
+  documentKey: string;
+  element: number;
+}
 export interface InstanceEvent {
   instance: InstanceRef | null;
+  /** The element under the pointer, beside the instance. */
+  element: ElementRef | null;
   boxes: readonly Box[];
   frame: { entryPath: string; stepIndex?: number };
 }
-export interface ViewerMarker {
-  id: string;
-  instance: InstanceRef;
-  content: ReactNode;
-}
+export type ViewerMarker =
+  | { id: string; instance: InstanceRef; content: ReactNode }
+  | { id: string; element: ElementRef; content: ReactNode };
 export type MarkerStatus = "visible" | "hidden" | "unavailable";
 export interface MarkerState {
   id: string;
@@ -51,8 +59,10 @@ export interface ScreenNavigateEvent {
   fragment?: string;
   navigation?: FrameNavigation;
 }
+export type PickTarget = "instance" | "element";
 export type PickEnd =
   | { reason: "selected"; instance: InstanceRef }
+  | { reason: "selected"; element: ElementRef }
   | {
       reason:
         | "cancelled"
@@ -86,8 +96,10 @@ export interface MoklyViewerHandle {
   select(selection: Partial<ViewerSelection>): void;
   highlightInstance(instance: InstanceRef | null): Promise<void>;
   highlightInstances(instances: readonly InstanceRef[]): Promise<void>;
+  highlightElements(elements: readonly ElementRef[]): Promise<void>;
   scrollToInstance(instance: InstanceRef): Promise<void>;
-  startPick(): Promise<void>;
+  scrollToElement(element: ElementRef): Promise<void>;
+  startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
 }
 export interface ViewerEvents {
@@ -126,12 +138,21 @@ export type SourceProps = { detail: DetailSource } & (
  */
 export type ViewerTheme = "auto" | "dark" | "light";
 
+/** A read that the viewer makes itself, which a host transport carries. */
+export interface ViewerRead {
+  url: URL;
+  kind: "element-map" | "comparison" | "previous-version";
+  signal: AbortSignal;
+}
+export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+
 export type MoklyViewerProps = SourceProps &
   SelectionProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
+    transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;

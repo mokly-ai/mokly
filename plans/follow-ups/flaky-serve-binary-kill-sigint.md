@@ -23,7 +23,7 @@
   - `startServe` returns the Node worker as `child`, at `scripts/verification/serve-process.mjs:174-175`. `serveHost` does not pass it on, so option A only needs `serveHost` to expose the worker's exit.
   - Before 2026-11-26, the test accepted each error that contained `Example Serve did not stop cleanly`. Commit `4d48e9810`, PR #552, made it require `exit code 1, signal null`. So only since then does an end by a signal fail the test.
   - Ten other test and script files call `startServe`, `spawnServe`, or `serveHost`, so they share `stop`. `tests/browser/hosts.ts` builds `serveHost` on `startServe`. `scripts/large/benchmark.ts` and `scripts/large/render_store.ts` name their own `startServe`, which uses `scripts/large/process.ts`, not this `stop`.
-  - Other callers also check the outcome of a stop. `tests/serve_process.test.ts:110`, `tests/helpers/served_design.ts:87`, and `scripts/release/smoke_example.mjs:194` expect exit code 0, and the `close` of `serveHost` throws on any other code.
+  - Other callers also check the outcome of a stop. `tests/serve_process.test.ts:110`, `tests/helpers/served_design.ts:110`, and `scripts/release/smoke_example.mjs:194` expect exit code 0, and the `close` of `serveHost` throws on any other code.
   - In this test, `stop` can meet a Node worker that exits by itself, because the test kills the native binary and does not wait for the worker.
   - In `tests/browser_hosts.test.ts:82-99`, the worker also exits by itself. But there `stop` runs only after `listening` has seen that exit, so `stop` sends no SIGINT.
   - The failures:
@@ -60,6 +60,7 @@
       ```
 
     - That test passed when it ran alone right after, with `npm test -- tests/browser_host_parent_death.test.ts --test-name-pattern="killing the Serve binary"`. It also passed in five later complete viewer suite runs on 2026-12-01 and 2026-12-02.
+    - On 2026-12-08, CI run 48077013798 of pull request #771, branch `calummoore/element-inspection-browse-and-inspect-62jf`, at merge commit `793af9823`, failed the same test at line 58 in the job `Viewer (Node 22.15.0, shard 5/5)`, with the same `exit code null, signal SIGINT` text and one `[mokly/git-failed]` line. The CI run of the primary branch at `5f12bb2dd`, one parent of that merge, passed it, and the branch does not change the test, `tests/browser/hosts.ts`, the scripts under `scripts/verification/`, or the shim.
   - What the outcome shows:
     - `exit code null, signal SIGINT` means that a SIGINT ended the Node worker itself. A SIGINT that ended the shim instead would still give the worker exit code 1.
     - `stop` sends SIGINT to the Node worker only, not to its process group, in `scripts/verification/serve-process.mjs:31-33`. The worker leads a detached process group, so no terminal SIGINT reaches it.

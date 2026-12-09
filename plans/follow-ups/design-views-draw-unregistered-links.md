@@ -10,7 +10,7 @@
   - `tests/helpers/design_rules.ts:147`, `adoptionViolations`, the check of
     each design view against its required components. The test "each design
     view records the shared components of its family" at
-    `tests/design_catalogue.test.ts:73` runs it.
+    `tests/design_catalogue.test.ts:74` runs it.
   - `tests/helpers/design_expectations.ts:123`, `requiredComponents`.
   - `tests/fixtures/design/adoption.json`, the adoption table.
   - `tests/helpers/design_catalogue_checks.ts:107`, where each shared
@@ -127,6 +127,17 @@
     `packages/ui/src/reset/reset.css`, which every design view loads. A view
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the same
+    test file. `tests/design_catalogue.test.ts` has 297 of its 300 lines, so
+    a new test for C or D here fails the file-length gate. Under option D of
+    that item, the new check adds a row to a table of design checks and no
+    line to the test file. Neither answer depends on the other.
+  - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same cause.
+    The check of C or D here reads the class `mbk-external-link`, so it
+    needs a class read. After option C of that item, it imports `hasClass`
+    from `tests/helpers/html.ts` and adds no private copy. If C or D here
+    lands first, that item moves its copy too. Neither answer depends on
+    the other.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

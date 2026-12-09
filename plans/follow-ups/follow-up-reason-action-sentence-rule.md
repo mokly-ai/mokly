@@ -43,11 +43,19 @@
     - the **Reason** and the **Action** of `probe-clip-reads-every-ancestor.md`, `probe-nested-range-candidate-search.md`, and `shard-spread-budget-values.md`
     - the **Reason** of `purge-delay-switch-after-replaced-changes.md`, `eager-claim-slot-ranking.md`, and `large-react-head-validation-timing.md`
     - the **Action** of `workspace-contracts-cache-misses-openapi-builds.md` and `build-worker-shares-api-process.md`
+  - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` fixed `probe-clip-reads-every-ancestor.md` and deleted it. The same branch wrote the **Reason** and the **Action** of `probe-nested-range-candidate-search.md` again, as one sentence each, after Cal chose on 2026-12-01 that the frame probe budget grows as needed.
   - The 176 fields on `main` that the count of **Problem** found.
 - **Related:**
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt of "Checking new items", which its option B makes report every break of the item layout. One pull request can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule to "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page. Its option B changes "Writing an item" and "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same file. Its option B states a rule in the grade line of `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same file. Its option A adds a kind to `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field. Its option B reads the outcome of the **Action** field, the words before its first comma, and option B here limits that field to one sentence.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same prompt. Its option B adds a point to the prompt of the item check, which option B here also changes. One pull request to the skills repository can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): the same template, whose **Location** slot its option B changes, so the same pull request to the skills repository can carry it too.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.

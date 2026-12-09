@@ -102,6 +102,24 @@ so an aliased output directory stays outside the entry inventory.
 subdirectories and symlinks. Excluded files remain protected source inputs.
 The inventory stores lexical paths, physical aliases, file kinds, and root
 ownership. Later stages reuse it instead of walking again.
+After the walks, `Discoverer` checks the repository path of each matched
+file, also an excluded file, with `mokly_model::paths::is_repository_path`.
+Each file that breaks that path rule fails the build with the
+`invalid-source-path` issue of the
+[path diagnostics](../../docs/protocol/mokly-paths.md#diagnostics).
+Preparation applies the same check to the defining module of each JavaScript
+definition, including a module that no root matches.
+
+After the walk of each root, `Discoverer` also checks each path that the tree
+lists through `SourceTree::non_native_paths`. It applies the rules of the walk
+to the path in its Git spelling: the `_folder.json` and Storybook kind rules,
+the denied directories, the output directory, the globs, and the owner rule.
+The globs match the bytes of the Git name, so a `\` stays a character of a
+name on every platform. A matched listed path counts for the empty-root check
+as a file that no folder record excludes. The path check covers it with the
+walked files, in one UTF-16 order. Discovery reads no folder record in a
+directory whose name the host cannot hold, and it adds no pruned directory
+below such a directory to the `not searched` list.
 
 A root without `dir` needs the `main.*` of its part's Storybook folder before
 discovery. `storybook_roots::expand` replaces each such root with one root for
@@ -355,6 +373,10 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and
   `Discoverer`, which walk the roots once and return the source `Inventory`.
   [`src/discovery_walk.rs`](./src/discovery_walk.rs) walks one root.
+  [`src/discovery_non_native.rs`](./src/discovery_non_native.rs) applies the
+  rules of the walk to the paths that `SourceTree::non_native_paths` lists,
+  and checks the repository paths of both lists. It repeats the
+  root rules of the walk, so a change to one of those rules changes both files.
   [`src/discovery_folders.rs`](./src/discovery_folders.rs) applies exclusions
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
@@ -365,6 +387,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   builder that it returns scans the selected preview file of the Storybook
   folder of each part with stories. Each preview file that calls `sb.mock()`
   gives one `storybook-mock-without-vite` warning.
+- [`src/prepare_definitions.rs`](./src/prepare_definitions.rs) checks defining
+  module paths and attaches described JavaScript definitions to preparation.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
   variant props. Inference and validation use the same
   [complete props](../../docs/protocol/mokly-entry-props.md#one-model) of the
@@ -400,7 +424,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
   records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON
   quoting helper for catalogue warning messages, with the escapes of the build
-  warnings contract. `STORY_RENDER_FAILED` identifies a saved story error document.
+  warnings contract. `diagnostic::invalid_source_path` builds every
+  `invalid-source-path` issue for discovery and preparation.
+  `STORY_RENDER_FAILED` identifies a saved story error document.
 
 ### Related Docs
 

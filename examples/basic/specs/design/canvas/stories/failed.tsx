@@ -13,10 +13,12 @@ import { useChosenFrame } from "../parts/picked_frames.js";
 import { CanvasShell } from "../parts/shell.js";
 import { CanvasStage } from "../parts/stage.js";
 
-import { StoryInspectArtboard } from "./parts/artboard.js";
+import { StoryArtboard } from "./parts/artboard.js";
 import { MENU_STORIES, STORY_KEYS, storyChanges } from "./parts/branch.js";
+import { MenuBrowse } from "./parts/browse.js";
 import { EXPANDED_FRAME, ExpandedChanges } from "./parts/changes.js";
 import { STORY_PAGES as S } from "./parts/destinations.js";
+import { FailedStoryInspect } from "./parts/inspect.js";
 import {
   MENU_FITS,
   expandedFrames,
@@ -27,22 +29,37 @@ import {
 const EXPANDED = MENU_STORIES.expanded;
 
 /**
- * The failed Expanded story on Inspect, opened from the Changes filter: the
- * Menu's variant set, with Expanded's Light frame selected, and on a phone
- * its frame of the appearance's scheme alone. Each of Expanded's frames
- * holds the error document in its own scheme. A phone opens the Inspect
- * sheet over the frame.
+ * The failed Expanded story, opened from the Changes filter: the Menu's
+ * variant set, with Expanded's Light frame selected, and on a phone its
+ * frame of the appearance's scheme alone. Each of Expanded's frames holds
+ * the error document in its own scheme. Browse shows the story's head with
+ * its Storybook link, and Inspect the error document's Layers tree and the
+ * story's args in Props. A phone opens the panel sheet over the frame.
  */
-function FailedOnInspect({ viewport }: { viewport: ArtboardViewport }) {
+function FailedStory({
+  tab,
+  viewport,
+}: {
+  tab: "browse" | "inspect";
+  viewport: ArtboardViewport;
+}) {
   const frames = menuSetFrames();
   const frame = useChosenFrame(frames, EXPANDED.slug, viewport);
   return (
-    <StoryInspectArtboard
-      catalogue={storyChanges(STORY_KEYS.expanded, "inspect")}
-      design={S.storyFailed}
+    <StoryArtboard
+      catalogue={storyChanges(STORY_KEYS.expanded)}
+      design={tab === "browse" ? S.storyFailed : S.storyFailedInspect}
       frame={frame}
       frames={frames}
+      panel={
+        tab === "browse" ? (
+          <MenuBrowse story={EXPANDED} />
+        ) : (
+          <FailedStoryInspect frame={frame} />
+        )
+      }
       story={EXPANDED}
+      tab={tab}
       viewport={viewport}
     />
   );
@@ -62,7 +79,7 @@ function FailedComparison({ viewport }: { viewport: ArtboardViewport }) {
   );
   return (
     <CanvasShell
-      catalogue={storyChanges(STORY_KEYS.expanded, "changes")}
+      catalogue={storyChanges(STORY_KEYS.expanded)}
       compactZoom={MENU_FITS.pair.phone}
       design={S.storyFailedChanges}
       entry={EXPANDED.entry}
@@ -93,12 +110,18 @@ export const canvasStoryFailedScreen = defineScreen({
     "The Menu's Expanded story renders its list through a portal on this branch, so it could not render. Each of its frames holds the error document that Mokly writes in place of the story: the story and its failure, the !mokly tag that leaves the story out, and then the reason. The document follows the scheme of its view, so the Dark frame shows it dark.",
   ...artboardStates(
     {
-      state: "inspect",
+      state: "browse",
       title: "Failed story",
-      desktop: <FailedOnInspect viewport="desktop" />,
-      mobile: <FailedOnInspect viewport="mobile" />,
+      desktop: <FailedStory tab="browse" viewport="desktop" />,
+      mobile: <FailedStory tab="browse" viewport="mobile" />,
     },
     [
+      explorerState(
+        "inspect",
+        "Failed story on Inspect",
+        "Expanded's Light frame selected on Inspect: the Layers tree lists the error document's elements under the line that the view uses no registered component, and Props edits the story's args, so a reader can try args that render.",
+        (viewport) => <FailedStory tab="inspect" viewport={viewport} />,
+      ),
       explorerState(
         "changes",
         "Failed story in Changes",
@@ -109,6 +132,6 @@ export const canvasStoryFailedScreen = defineScreen({
   ),
   slug: "failed",
   rationale:
-    "The document loaded, so the shell around it stays as it is: the Changed badge, the Changes tab, and Highlight components unavailable, because the document renders no registered component. Expanded is a changed story, so Details keep its Storybook link. Props still edits the story's args, so a reader can try args that render.",
+    "The document loaded, so the shell around it stays as it is: the Changed badge, the Changes tab, and Highlight components unavailable, because the document renders no registered component. Expanded is a changed story, so Details keep its Storybook link. On Inspect, Props still edits the story's args, so a reader can try args that render.",
   title: "Failed story",
 });

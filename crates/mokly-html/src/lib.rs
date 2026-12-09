@@ -6,6 +6,7 @@ pub mod composition;
 pub mod controls;
 pub mod delivered_document;
 pub mod diagnostic_code;
+pub mod element_map;
 pub mod embeds;
 pub mod error;
 pub mod fragment;
@@ -40,6 +41,7 @@ mod control_tiers;
 mod document_style;
 mod elements;
 mod expansion;
+mod foreign_content;
 mod forwarded_slots;
 mod fragment_rebase;
 mod fragment_validation;
@@ -60,6 +62,7 @@ mod normalized_keys;
 mod normalized_plaintext;
 mod normalized_regions;
 mod normalized_usage;
+mod noscript_tags;
 mod noscript_text;
 mod pipeline;
 mod placeholders;
@@ -100,6 +103,9 @@ mod marker_tests;
 #[cfg(test)]
 #[path = "_tests_/navigation_sweep_tests.rs"]
 mod navigation_sweep_tests;
+#[cfg(test)]
+#[path = "_tests_/noscript_nested_tests.rs"]
+mod noscript_nested_tests;
 #[cfg(test)]
 #[path = "_tests_/noscript_tests.rs"]
 mod noscript_tests;

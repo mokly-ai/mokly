@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use crate::axes::{ColorScheme, Viewport};
 use crate::diagnostic::{AuthoringKind, Context};
-use crate::paths::is_entry_path;
+use crate::paths::{is_entry_path, is_repository_path};
 use crate::public_comparison;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::CatalogueEntry;
@@ -167,15 +167,7 @@ pub(crate) fn metadata(entry: &CatalogueEntry) -> Result<(), ReadError> {
     {
         return Err(invalid(ContractViolation::EntryMetadata));
     }
-    if entry.details.source_path.is_empty()
-        || entry.details.source_path.starts_with('/')
-        || entry.details.source_path.contains(['\\', ':'])
-        || entry
-            .details
-            .source_path
-            .split('/')
-            .any(|segment| matches!(segment, "" | "." | ".."))
-    {
+    if !is_repository_path(&entry.details.source_path) {
         return Err(invalid(ContractViolation::SourcePath));
     }
     let mut tags = BTreeSet::new();

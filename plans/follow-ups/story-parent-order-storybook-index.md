@@ -113,7 +113,7 @@
     variant. When `Secondary` comes first, `Primary` gives two variants at
     one path, and the build fails with `duplicate-path`, from
     `crates/mokly-catalogue/src/identity.rs:172-175`. The path rules call
-    this code a build failure, at `docs/protocol/mokly-paths.md:147`
+    this code a build failure, at `docs/protocol/mokly-paths.md:149`
     ([Diagnostics](../../docs/protocol/mokly-paths.md#diagnostics): "Every
     message below is a build failure ..."). So the
     severity of the item is High. Storybook's indexer lists each of these

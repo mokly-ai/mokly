@@ -19,6 +19,7 @@ fn graph(bytes: &'static [u8], resource: &'static [u8]) -> Arc<dyn RenderGenerat
         RenderGenerationMock::render
             .next_call(matching!("sample/index.mobile.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: bytes.into(),
                 document: None,
                 fragment: None,

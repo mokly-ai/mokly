@@ -1,0 +1,66 @@
+# Frame clip rules ignore clip paths
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 85 of review round 2 of Milestone 5, outside the scope.
+- **Location:** `packages/frame/src/probe/clipping.ts:106-126` (`overflowBounds`), `packages/frame/src/probe/clipping.ts:136-137` (`invisible`), `packages/frame/src/probe/clipping.ts:174-207` (`ancestorClip` and `clip`), `packages/frame/src/probe/geometry.ts:104` (the clip of each cover)
+- **Reason:** The gap is older than the branch: the code before the branch's review fixes and `main` read no `clip-path` either.
+
+- **Terms:**
+  - **Clip path:** the CSS `clip-path` of an element. It hides each part of the element and of its descendants outside a shape, and that part takes no hits.
+  - **Reference box:** the box of the element that a clip path's shape is relative to. It is the border box unless the value names another box.
+  - **Visually hidden text:** text that screen readers read but the page does not show. `@mokly/ui` puts it in a 1 by 1 box with `overflow: hidden` and `clip-path: inset(50%)`.
+- **Background:**
+  - The frame reports each box after clipping ancestors and occlusion (`docs/protocol/mokly-frame-adapter.md:120-121`). A clip path is a clip, so this rule already covers it, and a fix needs no protocol change.
+  - The shared clip walk in `clipping.ts` reads `overflow`, paint containment, `visibility`, and `opacity` (`clipping.ts:106-137`). No file under `packages/frame/src` reads `clip-path` or the legacy `clip` property, and `main` reads neither.
+  - The same walk clips targets and covers. A cover cuts a target's box only inside the cover's clip (`geometry.ts:104`).
+  - `clipNode` (`clipping.ts:212-214`) also clips each frame to its host page, for the viewer's mask, markers, and labels (`packages/viewer/src/shell/component_geometry.ts:13`). `@mokly/ui` clips the current pane of the swipe comparison with `clip-path: inset(0 0 0 var(--mbk-frame-split, 50%))` (`packages/ui/src/canvas-comparison/canvas-comparison.css:63-66`).
+  - The viewer draws no inspection over that pane. A compared pane is a viewer-owned `srcdoc` frame (`packages/viewer/src/shell/comparison_frame.tsx:30-37`) that never joins the frame registry. Only registered frames get a mask, markers, labels, or a pick (`packages/viewer/src/shell/frame_mount_hook.ts:155`, `registry.add(session)`). The live frames hide while a stacked comparison shows (`packages/viewer/src/shell/comparison_cells.tsx:172-180`), and workspace inspection is off while a comparison is active (`inspectionAvailability` at `packages/viewer/src/shell/workspace_inspection_runtime.ts:93`).
+  - Every other clip path of `@mokly/ui` hides text, so no frame of the shell has an ancestor with a clip path today. So B changes no host clip of the shell, and its tests stay inside the frame.
+  - In Chromium 149 on 2026-12-02, an ancestor's `clip-path: inset(50%)` also clipped an absolute and a fixed descendant whose containing block lay outside it. An `overflow: hidden` box did not clip the fixed descendant.
+  - `@mokly/ui` hides text with `clip-path: inset(50%)` in six stylesheets. One is the label `.mbk-appearance-value` of the Appearance control below the layout breakpoint (`packages/ui/src/appearance-selector/appearance-selector.css:85-92`). `packages/ui/src/shell-layout/shell-layout.css:47` uses the legacy `clip: rect(0, 0, 0, 0)`.
+  - The probe budget: on 2026-12-01 Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the budget to the measured size of the built probe. It rounds the size up to the next 256 bytes, in minified uncompressed bytes. The raise needs no user decision. The section "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md` holds the rule and the current budget, and `packages/frame/tests/probe_budget.test.ts` checks it. A new probe also changes the cloud contract fixtures, so run `cargo xtask mokly-fixtures` and commit its output.
+  - Chromium 149 gave these results on the light documents of the example build on 2026-12-02:
+    - At `95414f615`, the label `.mbk-appearance-value` got a 1 by 1 box on each of the 129 mobile pages that show it. At the branch head it gets no box on these pages. The only reason is that the glyph `svg` of the control lies over that box, and the branch's cover check now cuts it.
+    - A visually hidden label with nothing over it still gets a 1 by 1 box at the branch head.
+    - With the branch's code, 59 elements under a clip path got boxes on 13 of the 474 documents. 11 of them, on 10 documents, sit under `clip-path: inset(50%)`, such as `span.cv-frame-step-word` with a 1 by 1 box on the pages of `design/canvas/flows/tour/changes`.
+    - The other 48, on 3 documents, sit under `clip-path: inset(0px 0px 0px 50%)` on the swipe comparison pages. Each of the 36 such elements on the two desktop swipe pages has a box that reaches into the half that the clip path hides.
+- **Problem:** The clip rules never read `clip-path`, so a part that a clip path hides counts as visible. Visually hidden text gets a 1 by 1 box, and an element under a partial clip path keeps the hidden part of its box. On the swipe comparison pages of the example catalogue, each of 36 elements under `clip-path: inset(0px 0px 0px 50%)` has a box in the hidden half.
+- **Screenshot:** None, because the finding check that found this problem is read-only and takes no pictures, and the review takes none for a problem outside its scope.
+- **Impact if no action:** Highlights and markers show hidden parts of swipe comparisons, reveal effects, and visually hidden text in the mockups. A cover with a clip path also cuts the boxes below it where it does not paint.
+- **Root question:** How do the frame's clip rules follow the parts that a clip path hides?
+- **Options:**
+  - **A.** Treat a clip that leaves no area as hidden, as `visibility: hidden` is today.
+    - Read the computed `clip-path` of the node and of each ancestor. When it is an `inset()` whose two sides on one axis cover the whole reference box, the node gets no boxes and cuts nothing.
+    - Also read the legacy `clip` of an absolute element, when its rectangle has no area.
+    - It fixes visually hidden text. A partial clip path, such as the one of the swipe comparison, keeps its full box.
+    - Effort: Small.
+  - **B.** Clip at the bounding rectangle of each clip path.
+    - In the shared clip walk, read the computed `clip-path` of the node and of each ancestor. Resolve `inset()`, `rect()`, `xywh()`, `circle()`, `ellipse()`, and `polygon()` against the reference box. Intersect the clip with the bounding rectangle of the shape, as an overflow clip does.
+    - For `path()`, `shape()`, and `url()`, keep the border box. This fallback keeps the behaviour of `main` for a case that the fix does not cover, so it adds no rule and needs no doc change. If the fixer wants to state the limit in a protocol page, that sentence is a requirement change, and the fixer asks the user before the merge.
+    - Read the legacy `clip` of an absolute element as a rectangle in the same way.
+    - A clip path clips each descendant, also one that escapes overflow clips. So the escapes of the walk must not skip it.
+    - Then visually hidden text gets no box, and a partial clip path cuts the boxes below it. A cover cuts only where its clip path lets it paint.
+    - Add browser cases for visually hidden text, a partial `inset()`, and a cover under a partial clip path, in a new spec beside `tests/browser/same_origin_elements.spec.ts`, such as `tests/browser/same_origin_clip_paths.spec.ts`. That spec has 220 lines, and the gate caps a changed TypeScript file at 300 lines.
+    - The probe grows, under the budget rule in **Background**.
+    - Effort: Medium.
+- **Left out:**
+  - Change nothing. Each clip path keeps the hidden part of its box, so it fails the goal.
+  - Drop a box that the browser's hit test does not reach. Elements with `pointer-events: none` and covered elements take no hits either.
+  - `checkVisibility()`. It does not read `clip-path`.
+  - IntersectionObserver. It answers only in a later rendering update, and a pick measures at once in its click handler.
+  - Exact shapes in place of rectangles. Each box of the wire is one axis-aligned rectangle.
+  - CSS `mask`. Its alpha comes from an image, so no rectangle bounds the part that paints.
+  - Only two approaches are real, because the others fail the goal or break the rectangle of the wire.
+- **Wider fix:** B. Every clip shape goes through the shared clip walk, so targets, covers, and the host clip all follow it.
+- **Previous examples:** On 2026-12-02 the first review of the same branch found that the walk clipped at an inline `overflow: hidden` span and at a `display: contents` wrapper. CSS does not clip at either. Its fix made `scrollport` return no clip for them (`clipping.ts:28-33`).
+- **Related:**
+  - [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md): work that waits. Its option A brings back 260 boxes of 1 px or less on 175 example documents, mostly visually hidden text. A glyph over that text then stops cutting it. Fix this item before that option, or with it.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): the same code. B adds a clip to the walk whose escapes that item changes, and a clip path clips the descendants that those escapes skip.
+  - [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md): the same code. A clip path lies in the element's own coordinates, so under a turned ancestor its bounding rectangle needs the map of that item.
+  - [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md): the same code. A hides a node as the paint rule does, so its check fits the paint predicate of that item.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same code and the same probe budget. The clip of each cover at `geometry.ts:104` lies inside the candidate search that that item changes. Its option D keeps the cut of each candidate, and B here clips that cut by the clip path. Both changes add probe bytes under the same budget rule.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md), [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md), and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same probe budget. Each one also changes the probe size under the same budget rule. The change that lands second measures the probe again.
+- **Recommendation:** B. It applies every clip path through the walk that targets, covers, and the host clip share, where A fixes only a clip that leaves no area.
+- **Action:** fix after merge, apply B, because the gap is older than the branch: the code before its review fixes and `main` read no `clip-path` either.
+- **Done when:** The clip rules read `clip-path`, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names it.

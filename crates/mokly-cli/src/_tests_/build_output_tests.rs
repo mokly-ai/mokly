@@ -241,6 +241,7 @@ fn stored_vite_replaced_setting_warning_has_exact_plain_and_rich_terminal_text()
     };
     let artifact = Artifact {
         bytes: Vec::new(),
+        elements: None,
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
         document: Some(Composed {

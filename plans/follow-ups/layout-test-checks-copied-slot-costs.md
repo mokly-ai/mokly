@@ -1,0 +1,47 @@
+# Layout test checks copies of slot costs
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2, finding 502, with the layout entries without a table that its check found.
+- **Location:** `crates/mokly-element-match/src/_tests_/memory_layout_tests.rs:19-52` (`fixed_slot_costs_cover_64_bit_record_layouts`: `RegionPair` at line 34, the digest table at line 28, and the entries without a table at lines 22, 24, 26, and 50), `crates/mokly-element-match/src/lib.rs:37` (the 64-bit gate of the test), `crates/mokly-element-match/src/regions.rs:19` (`BudgetVec<RegionPair, 96>`), `crates/mokly-element-match/src/anchor_chain.rs:36` (an inline table), `crates/mokly-model/src/element_map_decode.rs:100-102` (the private reader tables), `crates/mokly-model/src/element_map.rs:69-71` (`ElementSource` inside `ElementRow`), `crates/mokly-model/src/element_map_memory/vector.rs` and `crates/mokly-model/src/element_map_memory/tables.rs` (the table types, with `TreePool::for_regions` at `tables.rs:70`), `crates/mokly-element-match/tests/lookup_memory/fixtures.rs:99` (the fixture with dense region keys), `crates/mokly-compare/src/captured_views.rs:18`, `crates/mokly-element-match/README.md:135-136`, `plans/follow-ups/map-integers-depend-on-pointer-width.md:6` and line 21.
+- **Reason:** No slot cost is wrong today, and the fix reaches about 30 table declarations in two crates outside the branch that found it.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Slot cost:** the fixed number of bytes that a lookup reserves for one entry of a budgeted table, such as `96` in `BudgetVec<RegionPair, 96>`.
+  - **Layout test:** `fixed_slot_costs_cover_64_bit_record_layouts`, which checks `size_of::<T>() <= slot` for a list of types on 64-bit hosts.
+- **Background:**
+  - On 2026-12-04 Cal chose one memory budget of 1 GiB for each lookup: the two map reads and the alignment call that follow one element reference. Each slot of a budgeted table has a fixed cost in bytes, so every platform counts the same (`docs/protocol/mokly-element-references.md`, section "Work Budget").
+  - A slot must cover the 64-bit size of its type. A slot that covers the 64-bit size also covers each smaller layout.
+  - The layout test checks a list of types against literal slot numbers (lines 20-51). It runs only on 64-bit hosts (`lib.rs:37`).
+  - The production cost and the test cost are separate literals. The alignment stores its region pairs in `BudgetVec<RegionPair, 96>` (`regions.rs:19`), and the test checks `fits::<RegionPair>(96)` (line 34). `align_with_budget` (`crates/mokly-element-match/src/alignment.rs:64`) takes the type of the pairs by inference, so a change of the production cost to `48` compiles and leaves the test unchanged.
+  - The heap test of the fixture with dense region keys (`fixtures.rs:99`) also passes that change. Its region pool (`TreePool::for_regions`, `tables.rs:70`) reserves 270,336 bytes ahead, so even a slot cost of 0 passes.
+  - For the fixture `many region keys`, the meter peak at the last growth of the pairs vector is 444,832 bytes with a slot of 96, 407,968 bytes with 48, and 371,072 bytes with 0. The heap upper bound at that point is 189,802 bytes. No test asserts the reservations of the alignment tables.
+  - Four entries check types that no table charges as a slot: `ElementPlace` (line 22), `ElementSource` (line 24), `Option<usize>` (line 26), and `Guess` (line 50).
+  - The layout test checks `ElementSource` against 24 bytes at line 24. The reader charges the entire `ElementRow` as one 112-byte slot, which includes its `ElementSource`.
+  - `crates/mokly-compare/src/captured_views.rs:18` already checks a slot charge against `size_of` at compile time, with `const _: () = assert!(...)`.
+- **Problem:** The layout test checks copies of the slot costs, not the costs that the tables use. A slot cost can shrink below the size of its type while the test passes. Four entries check types that hold no slot.
+- **Impact if no action:** The lookup then counts too little memory for every allocated slot of that type, so the budget of 1 GiB no longer bounds the memory of a lookup.
+- **Root question:** How does each fixed slot cost stay at or above the 64-bit size of the type that its table holds, also for a table that a later change adds?
+- **Options:**
+  - **A.** Share one named constant between the vector of region pairs and its layout entry. The other tables keep their separate values. Effort: Small.
+  - **B.** Read the slot cost from each production table type in the existing layout test, so that a change of the cost of a table changes what the test checks. About 30 table declarations in two crates need a name. `grep -rnE 'Budget(Vec|HashMap|Tree)(::)?<' crates/mokly-element-match/src crates/mokly-model/src` lists them with their return types: 36 lines outside the `_tests_` folders and `element_map_memory` on 2026-12-04. Each inline table needs a type alias, such as `BudgetVec::<_, 8>` at `anchor_chain.rs:36`. The reader tables at `element_map_decode.rs:100-102` and the four validation tables at `element_map_validation.rs:23-25` and line 104 are private to `mokly-model`. Drop or replace the four entries without a slot. B misses a table that a later change adds, until someone adds it to the list. Effort: Medium.
+  - **C.** Make the table types check at compile time that the declared cost covers the type, `size_of::<T>() <= SLOT`, in `crates/mokly-model/src/element_map_memory/vector.rs` and `tables.rs`. Every table of both crates then gets the check, also a new one. C replaces the layout test, so it also updates the sentence on that test in `crates/mokly-element-match/README.md:135-136` and the citations of the test at `plans/follow-ups/map-integers-depend-on-pointer-width.md:6` and line 21. It is a compile-time check of internal code, so under the call of 2026-12-04 it needs no approval of Cal. Effort: Medium, close to Small.
+- **Left out:**
+  - A charge of the native size of each type. Different platforms would then give different lookup counts, which breaks the rule that every platform counts the same.
+  - A debug assertion in the table constructors. The `rust` skill forbids a panic in production code, and C makes the same check at compile time.
+  - A charge of the larger of the slot and the native size. It hides the wrong slot, and the count then differs between platforms.
+  - One slot cost on each element type through a trait. It still needs the check of B or C. The orphan rule also makes tuples and options of crate types, such as `(Run, Run)` and `Option<&Row>`, need new wrapper types.
+  - One heap measurement for each table. It needs the list of B and more code, and the comparison of `size_of` with the slot already proves the bound.
+  - A generator that writes the costs from the 64-bit sizes, with a drift check. It still needs a list of types, and it adds a gate.
+- **Wider fix:** C. The check sits in the table types, so a wrong slot fails to compile, also for a table that a later change adds. Under the call of 2026-12-04 on compile-time checks of internal code, it needs no approval of Cal.
+- **Previous examples:** `plans/follow-ups/kept-view-charge-misses-new-fields.md`: a hand-written charge missed fields of the records that it counted, in the reuse charge of `mokly-compare`.
+- **Related:**
+  - `plans/follow-ups/lookup-heap-test-misses-small-tables.md`: the same code, and part of the same cause. Each option there keeps the region pool in the heap comparison, so none of them sees a slot that is too small. Its option D and B here cover the two halves of the rule. Neither item waits for the other.
+  - `plans/follow-ups/map-reader-string-work-rests-on-memos.md`: the same code. Its option B changes the slot type of the digest table, whose entry is `fits::<Option<u32>>(8)` at line 28. Under C here, the new table gets the check by construction. Neither item waits for the other.
+  - `plans/follow-ups/map-integers-depend-on-pointer-width.md`: the same test. It cites the layout test at lines 6 and 21, and its option D keeps the fixed slot costs. C here replaces that test, so it updates those citations, and option D there then also gets the slot check on 32-bit hosts. Neither item waits for the other.
+  - `plans/follow-ups/published-source-paths-have-no-validated-type.md` covers the same row layout. Its option B can change the size of `ElementSource`. The source must fit within the `ElementRow` slot. Each change can land on its own.
+  - `plans/follow-ups/kept-view-charge-misses-new-fields.md`: the same class in `mokly-compare`, a hand-written charge that can drift from its type. The two wider fixes differ, so neither item waits for the other.
+- **Recommendation:** C. It checks every table at compile time, also a new one. Under the call of the W-440 orchestrator of 2026-12-04, a compile-time check of internal code that no product input can reach is a contract of the code, not a build error of the product, so C needs no approval of Cal.
+- **Action:** fix after merge, apply C, because the fix reaches about 30 table declarations in two crates, and the branch that found it had no review round left.

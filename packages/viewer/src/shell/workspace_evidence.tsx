@@ -1,6 +1,6 @@
 /**
  * Factual comparison evidence of a screen or a component, in the right
- * panel: in its Changes tab, or in Inspect while it has no Changes tab. This
+ * panel: in its Changes tab, or in the Browse tab while it has none. This
  * container projects the evidence, words each reason, and decides which
  * facts show. `@mokly/ui/comparison-evidence` renders them in the designs'
  * order.

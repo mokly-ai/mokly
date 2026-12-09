@@ -104,6 +104,7 @@
     work that waits. Options B, C, and D here change how readers read the
     ranges. The released reader has the same checks, so these options need a
     format version raise. A and E change no format.
+  - [tree-order-check-has-two-copies.md](./tree-order-check-has-two-copies.md): the same check. Its option A shares the range stack of the usage reader with the map reader, and it keeps the root check at the bottom of that stack (`crates/mokly-model/src/usage_references.rs:115-124`), which options B, C, and D here change. Whichever item lands second adapts the shared validator to the root rule in force.
 - **Recommendation:** E. It keeps every root and range rule, covers all four
   cases, and changes no format. Its cost: renderer content on a component
   page records no use, as before track I.

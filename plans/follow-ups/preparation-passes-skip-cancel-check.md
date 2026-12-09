@@ -21,7 +21,7 @@
   `docs/protocol/mokly-base-preparation.md:193-195`
   ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
   "While Serve prepares a base, the cancellation ..."), and
-  `docs/protocol/mokly-terminal-errors.md:70-71`.
+  `docs/protocol/mokly-terminal-errors.md:72-73`.
 - **Reason:** The extra work happens only in a cancelled preparation and
   gives no wrong output, and the fix costs the same after the merge.
 
@@ -109,7 +109,7 @@
     ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
     "While Serve prepares a base, the cancellation ...") says: "While Serve
     prepares a base, the cancellation of its owner stops all of its base
-    work." `docs/protocol/mokly-terminal-errors.md:70-71` says: "The first
+    work." `docs/protocol/mokly-terminal-errors.md:72-73` says: "The first
     interrupt cancels source reads, graph preparation, and queued renders,
     then drains the sidecar pool." Neither rule gives a time limit. A step
     that already runs can finish.

@@ -5,7 +5,9 @@ fixes the canvas below the top bar: the panels that float over it, the selected
 entry's section with its frames, a use case's section, the Frames filter, and
 pan, zoom and Fit. The
 [canvas frames contract](./mokly-shell-device-chrome.md) fixes each frame,
-the preview scheme, and the compact layout below the layout breakpoint.
+the preview scheme, and the compact layout below the layout breakpoint. The
+[active frame contract](./mokly-shell-canvas-active-frame.md) fixes the one
+frame that scrolls its document with the wheel.
 
 ## Canvas
 
@@ -69,18 +71,19 @@ The selected entry stands on the canvas as one section.
 
 ## Frames Filter
 
-The Frames filter in [Inspect](./mokly-component-inspector-design.md) turns the
-frames of each viewport and each scheme on and off. It replaces the viewport
-choice. Decision: one filter of the shown frames, not a viewport dropdown with
-a scheme control, because the canvas shows every frame at once and the reader
-hides only the frames that they do not compare.
+The Frames filter sits in the Frames section of the
+[Browse tab](./mokly-component-inspector-design.md#browse). It turns the frames
+of each viewport and each scheme on and off. It replaces the viewport choice.
+Decision: one filter of the shown frames, not a viewport dropdown with a scheme
+control, because the canvas shows every frame at once and the reader hides only
+the frames that they do not compare.
 
 - The viewport toggles show the selection's `viewport`, whatever sets it: Both
   turns both toggles on, and Mobile or Desktop turns that toggle on alone.
 - A change of a viewport toggle sets `viewport` to the viewport that stays on,
   or to Both while both are on, as one selection change. A controlled host
   receives it as a proposal, and the standalone shell writes it to its
-  [address](./mokly-viewer-selection.md#shell-tree-and-state).
+  [address](./mokly-viewer-shell-state.md#shell-tree-and-state).
 - The scheme toggles are view state of the shell, apart from the selection, as
   the zoom is. In-shell navigation keeps them, and a full page load turns both
   on.
@@ -106,7 +109,10 @@ meaning, the preview scheme.
 - A screen without a dark view disables the Dark toggle, which reads
   `Light only`.
 - The filter holds the Highlight components switch. With the switch on, every
-  shown frame draws the highlight of its view's registered instances.
+  shown frame draws the highlight of its view's registered instances. The
+  switch keeps one state in every tab, and
+  [Highlight components](./mokly-component-explorer.md#highlight-components)
+  gives what the highlight does in each tab.
 - A toggle that hides a changed view carries the change dot: a 6px accent dot
   in its top-right corner, ringed 1.5px in the surface colour. The toggle names
   a visually hidden `Other viewport changed` or `Other theme changed` through
@@ -120,10 +126,13 @@ meaning, the preview scheme.
 - A drag on the canvas around the frames pans it. The wheel and a two-finger
   trackpad scroll over the canvas pan it too. On a touch screen, one finger
   pans.
-- Over the [active frame](#active-frame), the wheel and a swipe scroll that
-  frame's document. They do not pan the canvas, also at either end of the
-  document. Over any other frame, the wheel pans the canvas, as it does over
-  the empty canvas, and a touch swipe scrolls the frame's document.
+- Over the [active frame](./mokly-shell-canvas-active-frame.md), the wheel
+  and a swipe scroll that frame's document. They do not pan the canvas, also
+  at either end of the document. Over any other frame, the wheel pans the
+  canvas, as it does over the empty canvas, and a touch swipe scrolls the
+  frame's document. These rules hold over a frame whose page takes input, and
+  the [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input)
+  gives the input over a frame whose page takes none.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
   screen zoom the canvas about the pointer or the pinch, over every frame.
 - While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
@@ -143,9 +152,10 @@ meaning, the preview scheme.
   sizes from their documents after they load, so another component opens
   fitted.
 - Changing the Frames filter refits the stage, also when the frames keep
-  their layout. While the stage stays fitted, it refits when the stage changes
-  size. After the reader pans or zooms, the stage keeps its zoom and its
-  position until the next Fit.
+  their layout. While Fit placed the view, the stage refits when it or its
+  frames change size. After a pan or a zoom of the reader, or a move of the
+  shell such as the phone's pan above the panel sheet, the stage keeps its
+  view until the next Fit. A shell's move leaves a reader's view the reader's.
 - The zoom scales each frame with its document. A frame's document lays out at
   the frame's nominal size at every zoom.
 
@@ -158,80 +168,19 @@ reader who follows a link between screens of a mockup expects each frame to
 stay in its place. An entry of another layout fits, because the old view
 would not place its frames.
 
-## Active Frame
-
-At most one frame of the canvas is active. Only the active frame scrolls its
-document with the wheel. Every frame still takes clicks, hover and keys.
-
-- A press in a frame's document makes that frame active. The press also
-  reaches the page, so one click on an inactive frame activates the frame and
-  clicks the element under the pointer. A move into a frame's document by Tab
-  also makes it active.
-- In Inspect, selecting an instance or a frame, by a click, the component
-  tree, Variants or a link, also makes that frame active.
-- In Changes, both versions of one comparison frame are active together, in
-  every compare mode.
-- A click on the empty canvas, Escape, a press in another frame, and a change
-  between the compact and the wide layout end the active frame. An Escape that
-  ends Highlight components or a pick keeps it, as it keeps the selection. A
-  move of focus out of the frame, such as into the right panel, keeps it.
-- Every frame of the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout) is active.
-- The canvas draws no mark for the active frame.
-
-Decision: only the active frame scrolls, not every frame, because a reader who
-scrolls over the canvas to move it should not stop at the first frame under
-the pointer. Decision: a click activates the frame and still reaches the page,
-not a first click that only activates, because the reader then clicks once.
-Decision: a press in the document, not a focus change, activates a frame,
-because a page that cancels `mousedown` keeps focus away, and a document that
-already holds focus reports no new focus. Decision: one active frame in both
-tabs, not only the frame that holds the selection, because Changes selects
-nothing and its frames must still scroll. Decision: every frame of the compact
-layout is active, not a tap before each scroll, because the one frame fills
-the screen there. Decision: no mark, because the active frame shows itself
-when it scrolls.
-
 ## Use Case
 
-A use case opens as one section of its steps. The section pans, zooms and fits
-as a screen's section does.
-
-- The section holds one canvas frame for each step, in step order, in one row
-  from left to right, at one zoom. Each
-  [step frame](./mokly-shell-device-chrome.md#canvas-frames) shows its step
-  screen's view of the viewport and the scheme that the Frames filter chooses.
-- The Frames filter of a use case holds two choices: Mobile or Desktop, and
-  Light or Dark. Choosing one turns the other off, so each step shows one
-  frame.
-- A use case always opens on Desktop and Light at or above the layout
-  breakpoint, and on Mobile and Light in the compact layout. A choice in its
-  Frames filter applies to that use case alone. A screen keeps its own Frames
-  filter, which a use case neither reads nor changes. Decision: a use case
-  opens on these fixed choices and keeps its own choice, not on the
-  selection's saved viewport and scheme and not with a filter that it shares
-  with the screens, because it then always opens the same way and leaves the
-  reader's screen filter as they set it.
-- When no step's screen has a dark view, the Dark toggle is disabled and reads
-  `Light only`. A step whose screen has no dark view follows the
-  [light-only rule](./mokly-shell-device-chrome.md#color-scheme).
-- Below the layout breakpoint, the
-  [compact layout](./mokly-shell-device-chrome.md#compact-layout) shows one
-  step at a time.
-- A use case offers no compare mode. The comparison of each step stays on the
-  step's screen.
-
-Decision: a use case opens as one row of step frames that pans, zooms and fits
-like a screen, not as a column of steps in device frames or in canvas frames
-at a fixed zoom, because one frame model then serves every entry kind. Each
-step shows one frame, not one for each viewport and scheme, because five steps
-would then show twenty frames.
+A use case opens as one section of its steps, which pans, zooms and fits as a
+screen's section does. The [use case contract](./mokly-shell-canvas-use-case.md)
+defines that section.
 
 ## Related Docs
 
 - [Shell design contract](./mokly-shell-design.md)
 - [Shell canvas frames, preview scheme and compact layout](./mokly-shell-device-chrome.md)
 - [Shell navigation design](./mokly-shell-design-navigation.md)
+- [Shell canvas use case](./mokly-shell-canvas-use-case.md)
+- [Shell canvas active frame](./mokly-shell-canvas-active-frame.md)
 - [Component inspector design](./mokly-component-inspector-design.md)
 - [Comparison panes](./mokly-comparison-panes.md)
 - [Removed content previews](./mokly-removed-previews.md)

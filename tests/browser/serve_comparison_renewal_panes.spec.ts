@@ -82,7 +82,7 @@ test("retained snapshots share one renewal and use the latest viewport, theme an
   const originalMetadata = [...metadata];
   const pending = await holdRenewal(page);
   try {
-    await openPanelTab(page, "Inspect");
+    await openPanelTab(page, "Browse");
     await chooseViewport(page, "mobile");
     await pending.arrived;
     // The Frames filter shows the Dark frames alone, as a theme switch.
@@ -125,7 +125,7 @@ test("a pending renewal cannot replace Current", async ({ page, changes }) => {
   await openOverlay(page, changes.paths.changed);
   const pending = await holdRenewal(page);
   try {
-    await openPanelTab(page, "Inspect");
+    await openPanelTab(page, "Browse");
     await chooseViewport(page, "mobile");
     await pending.arrived;
     await openPanelTab(page, "Changes");
@@ -163,7 +163,7 @@ test("renewal failure offers a retry that reacquires the selected comparison", a
   });
   // One change of the shown frames, the Mobile column, renews the row. A
   // second change would request the failed row again for its new frames.
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   await chooseViewport(page, "both");
   await openPanelTab(page, "Changes");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -204,7 +204,7 @@ test("a pending renewal cannot restore a previously selected saved variant", asy
   const pending = await holdRenewal(page);
   try {
     // A variant set shows desktop frames alone, so its scheme renews instead.
-    await openPanelTab(page, "Inspect");
+    await openPanelTab(page, "Browse");
     await setFrames(page, { dark: true, light: false });
     await pending.arrived;
     await navRow(page, card).click();
@@ -235,7 +235,7 @@ editableTest(
     );
     const pending = await holdRenewal(page);
     try {
-      await openPanelTab(page, "Inspect");
+      await openPanelTab(page, "Browse");
       await chooseViewport(page, "mobile");
       await pending.arrived;
       const consumer = changes.paths.consumer;

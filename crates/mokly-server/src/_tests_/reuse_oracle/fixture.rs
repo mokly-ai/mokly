@@ -158,6 +158,7 @@ impl Fixture {
         )
         .into_bytes();
         Arc::new(Artifact {
+            elements: None,
             bytes,
             content_type: "text/html".into(),
             fragment: None,

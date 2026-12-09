@@ -1,8 +1,8 @@
 /**
  * The workspace of a screen or a component on the canvas: the preview fills
  * the canvas, the entry bar of the compact layout stands over its top, and
- * the right panel, which the host gives with its tabs, Inspect and Changes,
- * floats over its right edge. The preview is busy while a render of it is
+ * the right panel, which the host gives with its tabs, floats over its
+ * right edge. The preview is busy while a render of it is
  * pending.
  */
 

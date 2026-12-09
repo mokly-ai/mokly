@@ -2,7 +2,7 @@
  * Removed rows follow real background baselines in Serve: base moves add and
  * reconcile removed rows in place, a changed historical record replaces the
  * previous one rather than showing stale content, and a removed screen
- * variant joins its surviving parent's Variants list in Inspect. Only Changes
+ * variant joins its surviving parent's Variants list. Only Changes
  * shows removed rows.
  */
 
@@ -190,7 +190,7 @@ test("a background baseline names a removed variant in its parent's Variants lis
   // The parent itself is unchanged, so only its removed variant marks it.
   await expect(parentRow).not.toHaveAttribute("data-changed", "true");
   await expect(row).toHaveCount(0);
-  // Inspect's Variants list names the removed variant.
+  // The Variants list names the removed variant.
   const removed = page
     .getByRole("region", { name: "Variants" })
     .locator(`[data-inspect-variant="${parent}/extra"]`);

@@ -1,6 +1,9 @@
+import { BROWSE_PAGES } from "../browse/parts/destinations.js";
 import { EXPLORER_PAGES } from "../components/parts/destinations.js";
+import { ELEMENT_PAGES } from "../elements/parts/destinations.js";
 import { EVIDENCE_PAGES } from "../evidence/parts/destinations.js";
 import { FLOW_PAGES } from "../flows/parts/destinations.js";
+import { LAYERS_PAGES } from "../layers/parts/destinations.js";
 import { LOADING_PAGES } from "../loading/parts/destinations.js";
 import { OUTCOME_PAGES } from "../outcomes/parts/destinations.js";
 import { PROPS_PAGES } from "../props/parts/destinations.js";
@@ -8,16 +11,25 @@ import { SEARCH_PAGES } from "../search/parts/destinations.js";
 import { STORY_PAGES } from "../stories/parts/destinations.js";
 
 /**
- * The stage, Inspect, Changes and added-entry artboards of the Canvas viewer
- * family. Each state kind that the family adds later keeps its own pages in
- * its folder's `parts/destinations.ts`.
+ * The stage, Browse, Inspect, Changes and added-entry artboards of the
+ * Canvas viewer family. Each state kind that the family adds later keeps its
+ * own pages in its folder's `parts/destinations.ts`.
  */
 const STAGE_PAGES = {
   overview: "design/canvas/overview",
   zoomed: "design/canvas/stage/zoomed",
   componentSet: "design/canvas/stage/component-set",
+  componentSetInspect: "design/canvas/stage/component-set/inspect",
+  componentSetDefault: "design/canvas/stage/component-set/default",
   componentSetDisabled: "design/canvas/stage/component-set/disabled",
+  componentSetDisabledInspect:
+    "design/canvas/stage/component-set/disabled-inspect",
   componentSetToolbar: "design/canvas/stage/component-set/toolbar",
+  componentSetToolbarInspect:
+    "design/canvas/stage/component-set/toolbar-inspect",
+  componentSetToolbarBrowse: "design/canvas/stage/component-set/toolbar-browse",
+  componentSetToolbarSecondaryBrowse:
+    "design/canvas/stage/component-set/toolbar-secondary-browse",
   componentSetPrimary: "design/canvas/stage/component-set/toolbar-primary",
   componentSetSecondary: "design/canvas/stage/component-set/toolbar-secondary",
   document: "design/canvas/stage/document",
@@ -39,6 +51,8 @@ const STAGE_PAGES = {
   changesSwipe: "design/canvas/changes/swipe",
   added: "design/canvas/outcomes/added",
   addedChanges: "design/canvas/outcomes/added/changes",
+  addedInspect: "design/canvas/outcomes/added/inspect",
+  addedInspectSheet: "design/canvas/outcomes/added/inspect-sheet",
   addedWelcome: "design/canvas/outcomes/added/welcome",
   addedToolbar: "design/canvas/outcomes/added/toolbar",
   addedPrimary: "design/canvas/outcomes/added/primary",
@@ -52,6 +66,7 @@ const STAGE_PAGES = {
  */
 export const CANVAS_PAGES = {
   ...STAGE_PAGES,
+  ...ELEMENT_PAGES,
   ...OUTCOME_PAGES,
   ...LOADING_PAGES,
   ...SEARCH_PAGES,
@@ -59,6 +74,8 @@ export const CANVAS_PAGES = {
   ...PROPS_PAGES,
   ...EVIDENCE_PAGES,
   ...FLOW_PAGES,
+  ...BROWSE_PAGES,
+  ...LAYERS_PAGES,
   ...STORY_PAGES,
 } as const;
 

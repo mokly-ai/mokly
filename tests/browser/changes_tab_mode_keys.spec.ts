@@ -2,8 +2,8 @@
  * The compare modes of the right panel's Changes tab and their keys, on the
  * copied comparison output. An eligible screen shows the five tiles in the
  * order of their keys, and while Changes is the selected tab each key selects
- * its mode. A key typed in a text field, or pressed while Inspect is the
- * selected tab, selects nothing. An added screen offers Current alone, so its
+ * its mode. A key typed in a text field, or pressed while the Browse tab or
+ * Inspect is the selected tab, selects nothing. An added screen offers Current alone, so its
  * key 2 selects nothing.
  */
 
@@ -78,17 +78,22 @@ test("a key typed in the search field types its digit and selects no mode", asyn
   await expect(comparisonFrames(page)).toHaveCount(0);
 });
 
-test("a key pressed while Inspect is selected selects no mode", async ({
+test("a key pressed while the Browse tab or Inspect is selected selects no mode", async ({
   page,
 }) => {
   await openChanges(page, comparisonPaths.changed);
   await page.keyboard.press("2");
   await expectShownMode(page, "Side by side");
-  await openPanelTab(page, "Inspect");
-  await page.keyboard.press("3");
-  await passRenderingUpdates(page);
-  await openPanelTab(page, "Changes");
-  await expectShownMode(page, "Side by side");
+  for (const [tab, key] of [
+    ["Browse", "3"],
+    ["Inspect", "4"],
+  ] as const) {
+    await openPanelTab(page, tab);
+    await page.keyboard.press(key);
+    await passRenderingUpdates(page);
+    await openPanelTab(page, "Changes");
+    await expectShownMode(page, "Side by side");
+  }
 });
 
 test("an added screen offers Current alone, and its key 2 selects nothing", async ({

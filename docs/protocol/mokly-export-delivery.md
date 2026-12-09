@@ -42,19 +42,20 @@ needs no rewrite rules. Every rendered file name derives from its entry's path
 under the [artifact path contract](./mokly-artifact-paths.md) and keeps the
 authored case of each segment when written into URLs.
 
-| Path                                                                        | Content                                              |
-| --------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `index.html`                                                                | the shell stub                                       |
-| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry     |
-| `404.html`                                                                  | the same stub                                        |
-| `mokly-viewer/index.json`                                                   | the catalogue index                                  |
-| `mokly-viewer/deployment.json`                                              | the deployment file v1                               |
-| `mokly-viewer/entries/<entry path>.json`                                    | one entry detail per current entry                   |
-| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                            |
-| `static/mokly-generated/<route>`                                            | rendered views and documents                         |
-| `static/<closure path>`                                                     | referenced authored resources                        |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts |
-| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)  |
+| Path                                                                        | Content                                               |
+| --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `index.html`                                                                | the shell stub                                        |
+| `view/<path>/index.html`                                                    | the same stub, one per current and removed entry      |
+| `404.html`                                                                  | the same stub                                         |
+| `mokly-viewer/index.json`                                                   | the catalogue index                                   |
+| `mokly-viewer/deployment.json`                                              | the deployment file v1                                |
+| `mokly-viewer/entries/<entry path>.json`                                    | one entry detail per current entry                    |
+| `mokly-viewer/elements/<document key>.json`                                 | one element map per current screen and component view |
+| `mokly-viewer/diffs/generations/<generation>/**`                            | the comparison generation                             |
+| `static/mokly-generated/<route>`                                            | rendered views and documents                          |
+| `static/<closure path>`                                                     | referenced authored resources                         |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | the shell bundle, the frame probe, styles, and fonts  |
+| `.mokly-export-artifact`                                                    | the [ownership marker](./mokly-export-ownership.md)   |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file.
@@ -89,7 +90,7 @@ kind under the Changes contract.
 Every JSON file is served as `application/json; charset=utf-8`, and every
 `mokly-viewer/` and `static/` response carries `X-Content-Type-Options: nosniff`.
 
-A new deployment replaces the stubs, the index, the deployment file, the details, the documents,
+A new deployment replaces the stubs, the index, the deployment file, the details, the element maps, the documents,
 the resources, the bundle, the styles, and the fonts at the same paths.
 Serve those paths with revalidation, `Cache-Control: no-cache` or an
 equivalent validator policy, so the next navigation sees the new deployment.
@@ -105,6 +106,7 @@ When a detail keeps its `detailId`, its bytes stay unchanged across deployments.
 
 For cross-origin catalogue and viewer consumers, the public fetch paths are
 `mokly-viewer/index.json`, `mokly-viewer/deployment.json`, `mokly-viewer/entries/**`,
+`mokly-viewer/elements/**`,
 `static/mokly-generated/<route>`, `static/<referenced closure path>`,
 `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**`,
 and `mokly-viewer/diffs/generations/**`. Send correct MIME types,
@@ -112,7 +114,9 @@ and `mokly-viewer/diffs/generations/**`. Send correct MIME types,
 `X-Content-Type-Options: nosniff`, including on GET, HEAD, and error
 responses. Use `Vary: Origin` when selecting an allowed origin dynamically. No
 wildcard CORS, cookies, authorization headers, or credentials are used; clients
-fetch with `credentials: "omit"`. CORS is unnecessary for same-origin reads.
+fetch with `credentials: "omit"`. A [host transport](./mokly-shell-fences.md#host-transport)
+makes its reads with the credentials that its host chooses, and that host
+serves the CORS headers that its credentials need. CORS is unnecessary for same-origin reads.
 The [shell delivery fences](./mokly-shell-delivery.md#fetch-and-fences)
 own the client side. The viewer fetches and validates the removed-preview and
 comparison HTML beneath a generation's `snapshots/before/` tree, and the
@@ -154,7 +158,7 @@ and accepted only under the removed-entry fence. Unknown, stale, and
 mismatched identities stay unavailable.
 
 Static frame-link enhancement uses the same canonical path and activation
-rules as [Browse navigation](./mokly-navigation.md#browse-presentation).
+rules as [Browse navigation](./mokly-navigation-presentation.md#browse-presentation).
 Canonical `/view/<path>/` pages need no alias or redirect. The
 [navigation contract](./mokly-navigation.md) applies unchanged: trusted
 ownership-checked link markers only, immediate-frame parent enhancement,

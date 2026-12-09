@@ -11,7 +11,7 @@
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
   - `crates/mokly-render/src/graph.rs:190` to line 206.
-  - `crates/mokly-graph/src/graph.rs:260` to line 270
+  - `crates/mokly-graph/src/graph.rs:261` to line 271
     (`Graph::prepare_generation`).
   - `crates/mokly-server/src/changes_execution.rs:141` to line 150
     (`ChangesPass::prepare`).
@@ -64,7 +64,7 @@
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:260` to line 270.
+      `crates/mokly-graph/src/graph.rs:261` to line 271.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
@@ -360,6 +360,7 @@
     shared trigger: in one process, an editor file in a consumed-module
     directory gives the next Serve edit compile a new salt. Of the options of
     that item, only option B would remove this salt case.
+  - [serve-map-404-outlives-undo.md](./serve-map-404-outlives-undo.md): the same keys. That item asks how long the viewer keeps a 404 of a saved map in Serve, where a document key can leave the index and come back after an undo. A view whose key uses the salt here gets a new key after an undo, so stable keys make that item matter for more views.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

@@ -1,4 +1,4 @@
-import type { PickEnd, ViewerEvents } from "../host/types.js";
+import type { PickEnd, PickTarget, ViewerEvents } from "../host/types.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
 /** A single cancellable activation shared by all concurrent start requests. */
@@ -7,18 +7,28 @@ export class Picking {
   private epoch = 0;
   private cancellation: AbortController | undefined;
   private pending: Promise<void> | undefined;
+  private requested: PickTarget | undefined;
   constructor(
     private events: () => ViewerEvents,
     private available: () => boolean,
     private off: () => void,
-    private report: (error: unknown) => Error,
+    private report: (error: unknown, target: PickTarget) => Error,
   ) {}
   get activating(): boolean {
     return !this.active && this.pending !== undefined;
   }
-  start(activate: (valid: () => boolean) => Promise<void>): Promise<void> {
+  get target(): PickTarget | undefined {
+    return this.requested;
+  }
+  start(
+    activate: (valid: () => boolean) => Promise<void | (() => void)>,
+    target: PickTarget = "instance",
+  ): Promise<void> {
+    if (this.requested && this.requested !== target)
+      this.end({ reason: "cancelled" });
     if (this.active) return Promise.resolve();
     if (this.pending) return this.pending;
+    this.requested = target;
     const epoch = ++this.epoch;
     const cancellation = new AbortController();
     this.cancellation = cancellation;
@@ -31,29 +41,35 @@ export class Picking {
       ),
     );
     const pending = Promise.race([activate(valid), cancelled])
-      .then(() => {
+      .then((onActivated) => {
         if (!valid()) throw new ObsoleteInspection();
+        return onActivated;
       })
       .catch((error) => {
         if (error instanceof ObsoleteInspection) throw error;
         if (valid()) {
           this.off();
-          throw this.report(error);
+          throw this.report(error, target);
         }
         throw this.report(
           cancellation.signal.aborted
             ? cancellation.signal.reason
             : new ObsoleteInspection(),
+          target,
         );
       })
-      .then(() => {
+      .then((onActivated) => {
         if (!valid()) throw new ObsoleteInspection();
         this.active = true;
+        onActivated?.();
         this.events().onPickStart?.();
       });
     this.pending = pending;
     const settled = () => {
-      if (this.pending === pending) this.pending = undefined;
+      if (this.pending === pending) {
+        this.pending = undefined;
+        if (!this.active) this.requested = undefined;
+      }
     };
     void pending.then(settled, settled);
     return pending;
@@ -64,6 +80,7 @@ export class Picking {
     this.cancellation?.abort(cause);
     this.cancellation = undefined;
     this.pending = undefined;
+    this.requested = undefined;
     const active = this.active;
     this.active = false;
     this.off();

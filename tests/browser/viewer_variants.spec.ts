@@ -12,7 +12,8 @@ let fixture: Awaited<ReturnType<typeof followupFixture>>;
 
 /**
  * The frame that holds the selection: on the canvas, the selected saved
- * variant's Light frame in its component's variant set.
+ * variant's Light frame in its component's variant set, which the canvas
+ * marks.
  */
 const SELECTED = ".mbk-canvas-frame[data-selected] iframe";
 
@@ -24,7 +25,7 @@ async function expectSelectedVariant(page: Page, path: string) {
   );
 }
 
-/** The row of Inspect's Variants that the selection checks. */
+/** The row of the Browse tab's Variants that the selection checks. */
 const CHECKED = '[data-inspect-section="variants"] [data-checked]';
 
 /** The selection and navigation events that root `one` reported. */
@@ -54,8 +55,8 @@ async function openViewer(page: Page, cross: boolean, controlled = false) {
       }),
     { cross, controlled },
   );
-  // The routed saved variant's frame is selected, so Inspect's Variants
-  // checks its row; the compact layout keeps Inspect in its closed sheet.
+  // The routed saved variant's frame is selected, so the Browse tab's
+  // Variants checks its row; the compact layout keeps it in its closed sheet.
   await expect(page.locator(CHECKED)).toHaveText("Default");
 }
 
@@ -66,8 +67,8 @@ test("same-origin opens a row of the workspace as its variant's route, and the p
   page,
 }) => {
   await openViewer(page, false);
-  // A row of Inspect's Variants opens its variant's route, which selects its
-  // Light frame on the canvas.
+  // A row of the Browse tab's Variants opens its variant's route, which
+  // selects its Light frame on the canvas.
   await page
     .locator(
       '[data-inspect-section="variants"] [data-inspect-variant="pane/second"]',

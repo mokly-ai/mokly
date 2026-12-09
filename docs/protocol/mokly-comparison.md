@@ -1,5 +1,7 @@
 # Tree Comparison And Changes
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue.
+
 ## Purpose And Inputs
 
 Comparison decides, for every entry and view, whether the base and the head

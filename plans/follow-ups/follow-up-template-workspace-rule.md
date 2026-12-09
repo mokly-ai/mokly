@@ -47,8 +47,8 @@
   bodies.
 - **Related:**
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-    another rule for the shared `plans` skill from the same reviews. The two
-    can change the skill in one pull request.
+    the same reviews. Its open choice concerns the status lines that link
+    follow-up items. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same code, the template `templates/follow-up.md` of the shared `plans`
     skill. B here changes the placeholders of the body and of the
@@ -64,6 +64,7 @@
     2026-12-05, changes the sentence of the body placeholder about a link,
     which B here also edits. One pull request to the skills repository can
     carry both changes. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same template of the `plans` skill. That item asks which step of the shared skills catches an item that breaks a rule of the item layout. Neither answer depends on the other.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
     the same template. Its option B changes the **Location** slot, and B
     here changes the body and **Reason** placeholders. One pull request to

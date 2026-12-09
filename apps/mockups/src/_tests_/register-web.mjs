@@ -7,9 +7,11 @@
  * `@mokly/ui/styles.css`, the package stylesheet that the viewer drawings
  * import, and each relative `.css` import of a mockup source load as empty
  * modules. The tsconfig paths cover the public script entries that the
- * catalogue imports; they do not reach inside dependencies or name a
- * stylesheet, and Node finds no package from `docs/mockups`, which is why
- * this hook exists. It first removes every inherited `GIT_*` variable.
+ * catalogue imports, and they name no stylesheet. tsx applies them to the
+ * catalogue and to the workspace packages' built output, but not to a
+ * module under `node_modules`, so a dependency's own `react-native` import
+ * reaches the web runtime only through this hook. It first removes every
+ * inherited `GIT_*` variable.
  */
 import "./clear-git-environment.mjs";
 

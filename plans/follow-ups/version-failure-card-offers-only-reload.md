@@ -1,0 +1,43 @@
+# The version failure card offers only Reload
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 101 of round 4 of the review of Milestone 6, outside the scope.
+- **Location:** `docs/protocol/cloud/viewer-host.md:135-144` (the named copy exception, with its reason at line 139), `docs/protocol/cloud/product-copy.md:73-82` (section "Upstream Viewer Version Failure"), `VersionFailure` in `packages/app/src/viewer/version-failure.tsx`, `onReload` at `packages/app/src/screens/viewer/viewer-screen.tsx:201`, `packages/app/src/_tests_/viewer/version-failure.spec.ts:68-72` and `:77-88`, the mockup `docs/mockups/src/screens/product/viewer/version-screen.tsx`
+- **Reason:** The card and its reason are older than the branch that found the gap.
+
+- **Terms:**
+  - **Version failure card:** the cloud stage card that the app shows when the package viewer rejects the version of a catalogue index or an entry detail. Its headline is **This catalogue needs a compatible viewer**.
+  - **Publication address:** the app URL that names one stored publication, `/:workspaceSlug/:projectSlug/publications/:publicationId` (`docs/protocol/cloud/viewer-address-state.md:11`). A branch or pull request address resolves to one.
+  - **View latest:** the chrome action that opens the newest ready publication of the same branch or pull request, when the app's poll finds one (`docs/protocol/cloud/viewer-address-state.md:160-163`).
+- **Background:**
+  - The package viewer reads catalogue index 10 and entry detail 4 only. On any other version it reports `onError` with `code: "version"` and a diagnostic that names the boundary, the received version, and the supported version (`docs/protocol/mokly-viewer-namespace.md:123-141`). `ViewerError.details` carries that diagnostic as a string.
+  - The app then shows the version failure card inside the cloud chrome. Its one action, **Reload**, reloads the browser document at the same complete URL (`docs/protocol/cloud/viewer-host.md:128-133`, `viewer-screen.tsx:201`).
+  - The named copy exception gives the reason for that action: "because a reload loads the app's current viewer" (`viewer-host.md:139`). `product-copy.md:73-82` allows exactly the headline, no supporting sentence, and one **Reload** action.
+  - A reload helps when the app in the tab is older than the catalogue, because the reload loads the deployed app. When the stored catalogue is older than the app's formats, the reload opens the same publication, and the card comes back. The app test `version-failure.spec.ts:68-72` shows this: after **Reload**, the card is visible again at the same URL.
+  - A publication address keeps its stored bytes (`docs/protocol/cloud/retention.md`, section "Publication Policy"). The same test publishes a valid catalogue, opens the old address, and still sees the card. It reaches the new publication from History (`:77-88`).
+  - The chrome around the card offers History, and in the wide bar **View latest** (`viewer-screen.tsx:101-110` and `:226-231`). The compact bar hides **View latest**, as `compact-viewer-hides-latest-publication-offer.md` records.
+  - The receiver refuses an upload with another index version. No receiver runs the content check of each entry detail yet (the status line of `docs/protocol/mokly-upload-validation.md`), so an upload with an older entry detail version is stored today. The app test above stores entry detail 3 that way (`version-failure.spec.ts:9-12`).
+  - Every release since 0.18 writes entry detail 4, and an older CLI writes an index that the receiver refuses. So in real use, a stored catalogue older than the app's formats comes from a format change that deployed without the reset that `docs/ops/deploy.md:808` gives it.
+- **Problem:** For a stored catalogue older than the app's formats, **Reload** opens the same publication, and the card comes back. The card has no other action, and the reason at `viewer-host.md:139` is false for that case.
+- **Screenshot:** None, because this docs task ran no app and no build. The app test `packages/app/src/_tests_/viewer/version-failure.spec.ts` reaches the state: the card with its one **Reload** action, and the same card at the same URL after the reload.
+- **Impact if no action:** A reader of an old publication address presses **Reload** and gets the same card, with no action on the card that can help. The protocol page gives a reason that does not hold for that reader.
+- **Root question:** How does the version failure card help a reader recover when the stored catalogue is older than the app's formats?
+- **Options:**
+  - **A.** Correct the reason only. `viewer-host.md:139` and `product-copy.md:78-79` say that **Reload** helps when the app in the tab is older than the catalogue. They also say that a reader of an older catalogue opens a newer publication from History or **View latest**. The card does not change, so the reader still sees a **Reload** that cannot help. Effort: Small.
+  - **B.** Add **View latest** to the card, beside **Reload**, when the app's poll finds a newer ready publication of the same branch or pull request. The app already runs that poll (`useLatestPublication` in `packages/app/src/viewer/latest.ts`). With no newer publication, the card keeps only **Reload**. The named copy exception changes from one action to up to two. The two protocol pages, the mockup, and the tests that assert exactly one action change: `version-failure.spec.ts:33` and "the compact version card keeps cloud actions and one Reload" (`packages/app/src/_tests_/viewer/version-failure-mobile.spec.ts:5`, assertion at `:25`). Effort: Medium.
+  - **C.** Choose the card's action by the direction of the version mismatch: **Reload** when the catalogue is newer than the app, and **View latest** or History when it is older. The app needs the received and the supported version as data. `ViewerError.details` is a string, so the package adds typed fields, or the app parses the diagnostic text. It changes the named copy exception, the package contract of `docs/protocol/mokly-viewer-namespace.md`, the mockup, and the tests. Effort: Large.
+- **Left out:**
+  - Change nothing. The protocol page keeps a reason that is false for one case.
+  - A supporting sentence that tells the reader to publish again. It breaks the rule "no supporting sentence" of the named copy exception, and most readers cannot publish.
+  - A redirect of the old address to the newer publication. It breaks the rule "Never move a reader to a new head silently" (`viewer-address-state.md:162-163`) and the rule that a publication address names one immutable publication.
+  - A cloud converter for old catalogues. It breaks the decision that the cloud converts no stored publication (`docs/protocol/cloud/mokly-artifact-compatibility.md`, section "Mokly Changes").
+- **Wider fix:** C. The card then offers the action that can help, in each direction, for every later version failure. B covers only a reader whose reference has a newer publication.
+- **Previous examples:** `unsupported-version-message-blames-service.md` records the same class: the CLI's message for HTTP 426 names one remedy, an update of the service, whichever side is older.
+- **Related:**
+  - [compact-viewer-hides-latest-publication-offer.md](./compact-viewer-hides-latest-publication-offer.md): a shared fix. On a narrow bar, the card's **View latest** of B or C would be the only visible offer of a newer publication. Choose both placements together.
+  - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md): the same class. Its option C also learns which side of a version mismatch is older, as C here does.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same cause. It adds the content check that refuses an upload with another entry detail version, so fewer stored catalogues reach this card.
+  - [screens-read-fails-on-old-index.md](./screens-read-fails-on-old-index.md): the same stored publications. Its Screens read of an old stored index answers HTTP 500, where the viewer shows this card.
+- **Recommendation:** B. It gives a reader of an old address a working action whenever a newer publication exists, with data that the app already has, and it keeps **Reload** for a tab whose app is older than the catalogue. C best protects the codebase.
+- **Action:** ask the user, because B changes the named copy exception of `docs/protocol/cloud/product-copy.md`, which allows exactly one **Reload** action.

@@ -90,9 +90,9 @@ export function registerComponentEvidence() {
           await expect(
             page.getByRole("list", { name: "Comparison mode" }),
           ).toHaveCount(0);
-          // Inspect, the panel's other tab, opens Farewell's Removed state.
+          // Browse, the panel's other tab, opens Farewell's Removed state.
           await panel
-            .getByRole("link", { name: "Inspect", exact: true })
+            .getByRole("link", { name: "Browse", exact: true })
             .click();
           await expect(page).toHaveURL(
             designDocumentUrl(
