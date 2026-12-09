@@ -375,8 +375,8 @@ Depends on: every other milestone
 - [x] Merge the newest head of the branch
       `calummoore/mokly-connect-544-f-terminal-message-npqp` (its final head
       `2b749f412`, the tree of the squash commit `3a7df65c5` on `main`).
-- [ ] Merge `origin/main` again before the pull request, and again before it
-      merges if PR #786 lands first.
+- [x] Merge `origin/main` after PR #786 landed (merge `d24412877`).
+- [ ] Merge `origin/main` again before the pull request when it moved.
 - [ ] Run the targeted tests and `cargo xtask check --suite repository`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the diff against the merged head of the 544 F branch with the
@@ -392,5 +392,5 @@ Depends on: every other milestone
       example, and gives the decisions and the design calls of this plan
       with their dates, a permalink to this plan, and the follow-up items
       that the change adds.
-- [x] After #790 lands, merge `main` (merge `69610d2ea`).
+- [x] After #790 lands, merge `main` (merge `fbaf5ed4d`).
 - [ ] Confirm CI of the pull request.
