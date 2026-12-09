@@ -55,9 +55,9 @@ type ShellFrame = {
   macApp?: boolean;
   /**
    * The page lies beneath an open layer, as a setup form lies beneath the
-   * settings dialog that its Open billing opens. The layer holds the
-   * document's one landmark, heading and screen, so the page keeps none of
-   * its own and draws its title as text.
+   * settings dialog of the Checkout landing that its Upgrade returns to. The
+   * layer holds the document's one landmark, heading and screen, so the page
+   * keeps none of its own and draws its title as text.
    */
   beneath?: boolean;
 };

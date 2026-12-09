@@ -111,10 +111,11 @@ export const billingSituations = [
     states: ["default"],
     pending: true,
   },
-  // The pane as each setup form's Open billing opens it on the free plan: the
-  // dialog over that form, whose Create project the plan keeps disabled
-  // beneath it, and on a compact surface the full-screen route in its place,
-  // whose way back returns to the form.
+  // The Checkout landing that each setup form's Upgrade returns to, the pane
+  // confirming the plan: the dialog over that form, whose Create project the
+  // free plan keeps disabled beneath it until a read reports Team, and on a
+  // compact surface the full-screen route in its place, whose way back
+  // returns to the form.
   {
     path: "product/settings/billing/repository-step",
     family: "settings",

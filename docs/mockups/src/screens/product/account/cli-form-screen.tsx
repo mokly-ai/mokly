@@ -54,7 +54,8 @@ import type { VisibilitySetting } from "./visibility-choice";
  * The project's visibility is chosen as on the repository step, with the same
  * control and the same plan consequence: Private chosen on the free plan keeps
  * Create project disabled until the plan is Team. Beneath the settings dialog
- * that its Open billing opens, the form keeps the answers the reader gave.
+ * of the Checkout landing that its Upgrade returns to, the form keeps the
+ * answers the reader gave.
  */
 function CliFormPage({
   state,
@@ -203,8 +204,8 @@ export function CliFormWorkspaceLoadingScreen(_props: { viewport: Viewport }) {
 }
 
 /**
- * An owner chose Private on the free plan: the plan consequence offers Open
- * billing, and Create project waits disabled until the plan is Team.
+ * An owner chose Private on the free plan: the plan consequence offers
+ * Upgrade, and Create project waits disabled until the plan is Team.
  */
 export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
   return (
@@ -217,8 +218,32 @@ export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
   );
 }
 
+/** Upgrade's write: the form as the owner left it, with Upgrade busy. */
+export function CliFormPrivateOpeningScreen(_props: { viewport: Viewport }) {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={{ ...ownerChosePrivate, upgrade: "opening" }}
+      screen="product/account/choose-repository/cli/private/opening"
+    />
+  );
+}
+
+/** Upgrade's write refused while Mokly was busy, with the way back. */
+export function CliFormPrivateRefusedScreen(_props: { viewport: Viewport }) {
+  return (
+    <CliFormPage
+      state="default"
+      installation="connected"
+      choice={{ ...ownerChosePrivate, upgrade: "refused" }}
+      screen="product/account/choose-repository/cli/private/refused"
+    />
+  );
+}
+
 /**
- * A member chose Private on the free plan: only an owner opens Billing, so
+ * A member chose Private on the free plan: only an owner starts Checkout, so
  * the consequence says to ask one, and Create project waits disabled.
  */
 export function CliFormPrivateMemberScreen(_props: { viewport: Viewport }) {
@@ -248,8 +273,10 @@ export function CliFormTeamScreen(_props: { viewport: Viewport }) {
 }
 
 /**
- * The form beneath the settings dialog that the owner's Open billing opens:
- * the page the reader left, Private chosen, which Close returns to.
+ * The form beneath the settings dialog of the Checkout landing that the
+ * owner's Upgrade returns to: the page the reader left, Private chosen and
+ * still on the free plan while the pane confirms the plan, which Close
+ * returns to.
  */
 export function CliFormBeneath() {
   return (

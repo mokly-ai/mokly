@@ -2,6 +2,8 @@ import { defineScreen } from "@mokly/mokly";
 
 import {
   CliFormPrivateMemberScreen,
+  CliFormPrivateOpeningScreen,
+  CliFormPrivateRefusedScreen,
   CliFormPrivateScreen,
   CliFormTeamScreen,
 } from "../../../../../screens/product/account/cli-form-screen";
@@ -9,6 +11,8 @@ import {
 /** The named screen component that each state draws. */
 const screens = {
   default: CliFormPrivateScreen,
+  opening: CliFormPrivateOpeningScreen,
+  refused: CliFormPrivateRefusedScreen,
   member: CliFormPrivateMemberScreen,
   team: CliFormTeamScreen,
 };
@@ -16,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Publish with the CLI · Private on the free plan",
   description:
-    "An owner on the free plan chose Private on the CLI form, with the repository step's control and plan consequence: Private projects are on Team stands beside Open billing, which opens the Billing pane over the form, and Create project waits disabled until the plan is Team. Static controls depict the documented action; no live writes occur.",
+    "An owner on the free plan chose Private on the CLI form, with the repository step's control and plan consequence: Private projects are on Team stands beside Upgrade, which starts Stripe's Checkout in one press and leads to the Checkout landing over the form, and Create project waits disabled until the plan is Team. Static controls depict the documented action; no live writes occur.",
   relatedDocs: [
     "docs/protocol/cloud/product-mockups-account.md",
     "docs/protocol/cloud/billing.md",
@@ -28,7 +32,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "member", "team"] } },
+    properties: {
+      state: { enum: ["default", "opening", "refused", "member", "team"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -37,10 +43,28 @@ export default defineScreen({
   },
   variants: [
     {
+      slug: "opening",
+      title:
+        "Publish with the CLI · Private on the free plan · Opening checkout",
+      description:
+        "Upgrade's write on the CLI form: the control keeps its place and reads Opening… with the busy spinner until the page leaves for Stripe's Checkout, screen readers hear Opening checkout, and the form stays as the owner left it, with Create project disabled. The form inserts nothing. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "loading"],
+      props: { state: "opening" },
+    },
+    {
+      slug: "refused",
+      title:
+        "Publish with the CLI · Private on the free plan · Upgrade refused",
+      description:
+        "Upgrade's write on the CLI form refused while Mokly was busy: the refusal stands above Try again, which starts Checkout again, the request's reference sits in Details beneath it, and Create project waits disabled. Static controls depict the documented action; no live writes occur.",
+      tags: ["product", "folio", "account", "upgrade-refused"],
+      props: { state: "refused" },
+    },
+    {
       slug: "member",
       title: "Publish with the CLI · Private on the free plan, as a member",
       description:
-        "The same choice on the CLI form read by a member: only an owner opens Billing, so Ask an owner to upgrade to Team stands where Open billing would be, and Create project waits disabled. Static controls depict the documented action; no live writes occur.",
+        "The same choice on the CLI form read by a member: only an owner starts Checkout, so Ask an owner to upgrade to Team stands where Upgrade would be, and Create project waits disabled. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "account", "plan-member"],
       props: { state: "member" },
     },

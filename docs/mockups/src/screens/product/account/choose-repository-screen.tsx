@@ -18,8 +18,9 @@ import type { VisibilitySetting } from "./visibility-choice";
  * otherwise. The route draws it only for a connected workspace, which is the
  * CLI form it offers, and a project made from an installed repository builds.
  * While the step reads, where the line to the CLI form leads is not known yet,
- * so the line draws its words as text. Beneath the settings dialog that its
- * Open billing opens, the step keeps the answers the reader gave.
+ * so the line draws its words as text. Beneath the settings dialog of the
+ * Checkout landing that its Upgrade returns to, the step keeps the answers
+ * the reader gave.
  */
 function ChooseRepositoryPage({
   state,
@@ -165,8 +166,8 @@ export function ChooseRepositoryOneAccountScreen(_props: {
 }
 
 /**
- * An owner chose Private on the free plan: the plan consequence offers Open
- * billing, and Create project waits disabled until the plan is Team.
+ * An owner chose Private on the free plan: the plan consequence offers
+ * Upgrade, and Create project waits disabled until the plan is Team.
  */
 export function ChooseRepositoryPrivateScreen(_props: { viewport: Viewport }) {
   return (
@@ -178,8 +179,34 @@ export function ChooseRepositoryPrivateScreen(_props: { viewport: Viewport }) {
   );
 }
 
+/** Upgrade's write: the step as the owner left it, with Upgrade busy. */
+export function ChooseRepositoryPrivateOpeningScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={{ ...ownerChosePrivate, upgrade: "opening" }}
+      screen="product/account/choose-repository/private/opening"
+    />
+  );
+}
+
+/** Upgrade's write refused while Mokly was busy, with the way back. */
+export function ChooseRepositoryPrivateRefusedScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={{ ...ownerChosePrivate, upgrade: "refused" }}
+      screen="product/account/choose-repository/private/refused"
+    />
+  );
+}
+
 /**
- * A member chose Private on the free plan: only an owner opens Billing, so
+ * A member chose Private on the free plan: only an owner starts Checkout, so
  * the consequence says to ask one, and Create project waits disabled.
  */
 export function ChooseRepositoryPrivateMemberScreen(_props: {
@@ -206,8 +233,10 @@ export function ChooseRepositoryTeamScreen(_props: { viewport: Viewport }) {
 }
 
 /**
- * The step beneath the settings dialog that the owner's Open billing opens:
- * the page the reader left, Private chosen, which Close returns to.
+ * The step beneath the settings dialog of the Checkout landing that the
+ * owner's Upgrade returns to: the page the reader left, Private chosen and
+ * still on the free plan while the pane confirms the plan, which Close
+ * returns to.
  */
 export function RepositoryStepBeneath() {
   return (

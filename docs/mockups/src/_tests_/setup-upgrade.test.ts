@@ -1,0 +1,166 @@
+/**
+ * The owner's Upgrade on the two setup forms, with Private chosen on the free
+ * plan: its write, which leaves for Stripe's Checkout and holds only its
+ * control busy, its refusal, which offers the same start again, and the
+ * Checkout landing that it leads to, where Billing confirms the plan over the
+ * form that offered it, or in the form's place, and whose ways out return to
+ * that form.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { parse } from "parse5";
+
+import {
+  billing,
+  causes,
+  failureReference,
+  visibilityLines,
+} from "../fixtures/product-states";
+
+import type { Viewport } from "./catalogue-paths";
+import {
+  attribute,
+  byClass,
+  elements,
+  label,
+} from "./design-site-test-helpers";
+import {
+  busyActions,
+  destination,
+  drawnPage,
+  links,
+  only,
+  pendingLabels,
+} from "./drawn-page";
+import {
+  choice,
+  createProject,
+  privateChosen,
+  upgradeLandings,
+} from "./visibility-reads";
+
+const viewports: readonly Viewport[] = ["desktop", "mobile"];
+
+test("Upgrade's write and its refusal keep the form, the choice and the plan's gate", () => {
+  for (const viewport of viewports)
+    for (const { form, landing } of upgradeLandings) {
+      for (const id of [form + "/opening", form + "/refused"]) {
+        const where = id + " " + viewport;
+        const page = drawnPage(id, viewport);
+        // The write is Upgrade's alone, so the choice stays as the owner left
+        // it, and the plan still keeps Create project disabled.
+        assert.deepEqual(
+          choice(page, where),
+          {
+            name: "Visibility",
+            options: privateChosen,
+            disabled: false,
+            line: visibilityLines.private,
+          },
+          where,
+        );
+        assert.ok(page.html.includes(billing.copy.privateVisibility), where);
+        assert.deepEqual(
+          createProject(page, where),
+          { disabled: true, links: 0 },
+          where,
+        );
+        assert.deepEqual(links(page, "Upgrade"), [], where);
+      }
+      // While the start runs, Upgrade keeps its place with the Billing pane's
+      // working word and leads nowhere, and screen readers hear the operation.
+      const opening = drawnPage(form + "/opening", viewport);
+      const where = form + "/opening " + viewport;
+      assert.deepEqual(busyActions(opening), ["Opening…"], where);
+      assert.deepEqual(links(opening, "Opening…"), [], where);
+      assert.deepEqual(
+        pendingLabels(opening),
+        [["Opening checkout…", "screen-reader-only"]],
+        where,
+      );
+      // Refused while Mokly was busy: the same start can succeed, so the cause
+      // stands above the way back, which leads where Upgrade leads, and the
+      // reference that Mokly answered with sits beneath it.
+      const refused = drawnPage(form + "/refused", viewport);
+      const there = form + "/refused " + viewport;
+      const fragment = only(refused.main, "fo-write-failure");
+      assert.deepEqual(
+        elements(
+          fragment,
+          (element) => attribute(element, "role") === "alert",
+        ).map(label),
+        [causes.busy],
+        there,
+      );
+      assert.deepEqual(
+        links(refused, "Try again").map(destination),
+        [landing],
+        there,
+      );
+      assert.ok(label(fragment).includes(failureReference), there);
+    }
+});
+
+test("Upgrade lands on Billing confirming the plan over the form that offered it, or in its place, and its ways out return to that form", () => {
+  for (const { form, title, landing: id } of upgradeLandings) {
+    for (const viewport of viewports) {
+      const where = id + " " + viewport;
+      const page = drawnPage(id, viewport);
+      // Checkout returned, so the pane confirms the plan and offers nothing to
+      // press until a read reports Team: no Upgrade to Team and no prices.
+      assert.deepEqual(
+        pendingLabels(page),
+        [[billing.copy.confirming + "…", "visible"]],
+        where,
+      );
+      assert.ok(!page.html.includes("Upgrade to Team"), where);
+      // The dialog lies over the form on a wide surface. On a compact one the
+      // full-screen route lies in its place, as every pane's route does.
+      assert.equal(
+        byClass(parse(page.html), "fo-settings-backdrop").length,
+        viewport === "desktop" ? 1 : 0,
+        where,
+      );
+    }
+    // The form beneath is the one the reader left, Private chosen and still
+    // on the free plan until a read reports Team, and Close returns to it. It
+    // keeps no landmark or heading of its own.
+    const where = id + " desktop";
+    const page = drawnPage(id, "desktop");
+    const [backdrop] = byClass(parse(page.html), "fo-settings-backdrop");
+    assert.ok(backdrop, where);
+    assert.equal(attribute(backdrop, "aria-hidden"), "true", where);
+    assert.equal(label(only(backdrop, "fo-account-heading")), title, where);
+    assert.ok(label(backdrop).includes(billing.copy.privateVisibility), where);
+    assert.deepEqual(
+      elements(backdrop, (element) => ["main", "h1"].includes(element.tagName)),
+      [],
+      where,
+    );
+    assert.deepEqual(links(page, "Close").map(destination), [form], where);
+    // A setup form names no project, so the rail has no Project section.
+    assert.deepEqual(
+      byClass(only(page.main, "fo-dialog-sections"), "fo-group-label").map(
+        label,
+      ),
+      ["You", "Workspace"],
+      where,
+    );
+    // On a compact surface the bar goes back to that same form, in place of
+    // the settings index, named by the title that the form's heading shows,
+    // because the Checkout record of Upgrade's press holds the form.
+    const back = only(drawnPage(id, "mobile").main, "fo-layer-back");
+    assert.deepEqual([label(back), destination(back)], [title, form], id);
+  }
+  // The Billing route that the settings index opens goes back to the index.
+  const index = only(
+    drawnPage("product/settings/billing", "mobile").main,
+    "fo-layer-back",
+  );
+  assert.deepEqual(
+    [label(index), destination(index)],
+    ["Settings", "product/settings/sections"],
+  );
+});

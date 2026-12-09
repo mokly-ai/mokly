@@ -8,19 +8,20 @@ export type SentenceDeclaration =
  * Exact sentences whose parity matters beyond controls, options and titles.
  *
  * The label comparison reads buttons, segmented options and state titles, and
- * three of the Billing pane's pages draw none of them: the landing Checkout
- * returns to says only what it is doing, the admin's reading answers with a
- * sentence rather than an action, and a deployment with no billing configured
- * says the one thing it knows. A page with nothing to compare is a gap rather
- * than a pass, so each names the sentences it draws instead, and the suite
- * holds both the drawn page and the owning source to them. A page may also
- * name essential prose beside a title, as the admin's Free plan, the
- * unsupported-lockfile build's line, the plan refusal's line for everyone but
- * an owner, a reviewer's queued build's line and the fork card's line do. It
- * may also name the heading of an account panel, which no control, option or
- * state title carries. The install step read by a member or a reviewer draws
- * no control at all, and the GitHub installation landings say their outcome in
- * a heading and a line.
+ * three kinds of the Billing pane's pages draw none of them: the landing
+ * Checkout returns to, over the blank stage or over the setup form whose
+ * Upgrade left for it, says only what it is doing, the admin's reading
+ * answers with a sentence rather than an action, and a deployment with no
+ * billing configured says the one thing it knows. A page with nothing to
+ * compare is a gap rather than a pass, so each names the sentences it draws
+ * instead, and the suite holds both the drawn page and the owning source to
+ * them. A page may also name essential prose beside a title, as the admin's
+ * Free plan, the unsupported-lockfile build's line, the plan refusal's line
+ * for everyone but an owner, a reviewer's queued build's line and the fork
+ * card's line do. It may also name the heading of an account panel, which no
+ * control, option or state title carries. The install step read by a member
+ * or a reviewer draws no control at all, and the GitHub installation landings
+ * say their outcome in a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
  * compared by the heading its accounts sit under.
  */
@@ -28,6 +29,8 @@ export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
 > = {
   "product/settings/billing/confirming": ["Confirming your subscription"],
+  "product/settings/billing/repository-step": ["Confirming your subscription"],
+  "product/settings/billing/cli-form": ["Confirming your subscription"],
   "product/settings/billing/admin": [
     {
       sentence: "An owner manages billing.",

@@ -1,6 +1,24 @@
 import type { Owner } from "../app-regions";
 
 /**
+ * A form with Private chosen on the free plan, read by an owner: the form's
+ * own module, the Visibility choice, and the plan consequence, which writes
+ * the owner's Upgrade in each of its states.
+ */
+function upgradeOwner(form: "repository" | "cli") {
+  return {
+    region: "panelled",
+    files: [
+      form === "repository"
+        ? "screens/account/choose-repository-screen.tsx"
+        : "screens/account/cli-form-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+      "components/plan-consequence.tsx",
+    ],
+  } as const satisfies Owner;
+}
+
+/**
  * The repository step and the CLI form beside it, the two forms of setup's
  * third step. Each drawing is the form's own, so the form's module answers for
  * it, beside the shared parts it draws. Every drawing with the form's fields
@@ -38,16 +56,14 @@ export const repositoryStepOwners = {
     ],
   },
   // Private chosen on the free plan and the form on Team: each form's own
-  // drawings. The owner's Open billing is the plan consequence's, which every
-  // surface draws through its one shared part.
-  "product/account/choose-repository/private": {
-    region: "panelled",
-    files: [
-      "screens/account/choose-repository-screen.tsx",
-      "screens/account/visibility-choice.tsx",
-      "components/plan-consequence.tsx",
-    ],
-  },
+  // drawings. The owner's Upgrade, with its working word, its operation and
+  // its way back, is the plan consequence's, which every surface draws
+  // through its one shared part.
+  "product/account/choose-repository/private": upgradeOwner("repository"),
+  "product/account/choose-repository/private/opening":
+    upgradeOwner("repository"),
+  "product/account/choose-repository/private/refused":
+    upgradeOwner("repository"),
   "product/account/choose-repository/private/member": {
     region: "panelled",
     files: [
@@ -77,14 +93,9 @@ export const repositoryStepOwners = {
       "screens/account/visibility-choice.tsx",
     ],
   },
-  "product/account/choose-repository/cli/private": {
-    region: "panelled",
-    files: [
-      "screens/account/cli-form-screen.tsx",
-      "screens/account/visibility-choice.tsx",
-      "components/plan-consequence.tsx",
-    ],
-  },
+  "product/account/choose-repository/cli/private": upgradeOwner("cli"),
+  "product/account/choose-repository/cli/private/opening": upgradeOwner("cli"),
+  "product/account/choose-repository/cli/private/refused": upgradeOwner("cli"),
   "product/account/choose-repository/cli/private/member": {
     region: "panelled",
     files: [

@@ -70,6 +70,8 @@ test("every reader who can create a project is offered the CLI form their worksp
     "product/account/choose-repository/one-account": connected,
     "product/account/choose-repository/slug-taken": connected,
     "product/account/choose-repository/private": connected,
+    "product/account/choose-repository/private/opening": connected,
+    "product/account/choose-repository/private/refused": connected,
     "product/account/choose-repository/private/member": connected,
     "product/account/choose-repository/private/team": connected,
   };
@@ -191,6 +193,8 @@ test("the repository step sends its manage line to where the accounts are kept",
       "product/account/choose-repository/open",
       "product/account/choose-repository/slug-taken",
       "product/account/choose-repository/private",
+      "product/account/choose-repository/private/opening",
+      "product/account/choose-repository/private/refused",
       "product/account/choose-repository/private/member",
       "product/account/choose-repository/private/team",
     ]) {

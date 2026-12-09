@@ -1,85 +1,34 @@
 /**
  * The visibility choice of the two setup forms: the Visibility field above
  * Create project at the plan's default, with the line that says who can open
- * the project's publications, the plan consequence of Private on the free
- * plan for an owner and for everyone else, and the Billing pane that an
- * owner's Open billing opens over the form that offered it, whose ways out
- * return to that form.
+ * the project's publications, and the plan consequence of Private on the free
+ * plan for an owner, whose Upgrade starts Checkout, and for everyone else.
+ * `setup-upgrade.test.ts` holds Upgrade's write, its refusal and the Checkout
+ * landing that it leads to.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { parse } from "parse5";
-
 import { billing, visibilityLines } from "../fixtures/product-states";
 
 import type { Viewport } from "./catalogue-paths";
-import {
-  attribute,
-  byClass,
-  elements,
-  label,
-} from "./design-site-test-helpers";
-import { destination, drawnPage, facts, links, only } from "./drawn-page";
+import { actions, destination, drawnPage, facts, links } from "./drawn-page";
 import type { DrawnPage } from "./drawn-page";
+import {
+  choice,
+  createProject,
+  privateChosen,
+  publicChosen,
+  upgradeLandings,
+} from "./visibility-reads";
 
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
-/** The page's one choice: its name, its options, whether it waits, its line. */
-function choice(page: DrawnPage, where: string) {
-  const [group, ...more] = elements(
-    page.main,
-    (element) => attribute(element, "role") === "radiogroup",
-  );
-  assert.ok(group, where + " draws no choice");
-  assert.equal(more.length, 0, where + " draws more than one choice");
-  const radios = elements(
-    group,
-    (element) => attribute(element, "role") === "radio",
-  );
-  const lineId = attribute(group, "aria-describedby");
-  const [line] = elements(
-    page.main,
-    (element) => lineId !== undefined && attribute(element, "id") === lineId,
-  );
-  return {
-    name: attribute(group, "aria-label"),
-    options: radios.map((radio) => [
-      label(radio),
-      attribute(radio, "aria-checked") === "true",
-    ]),
-    disabled: radios.every(
-      (radio) => attribute(radio, "aria-disabled") === "true",
-    ),
-    line: line ? label(line) : undefined,
-  };
+/** The labels of the page's drawn actions, in document order. */
+function actionLabels(page: DrawnPage): string[] {
+  return actions(page).map(([, name]) => name);
 }
-
-/** Create project's one control on the page, and whether it is disabled. */
-function createProject(page: DrawnPage, where: string) {
-  const [create, ...more] = elements(
-    page.main,
-    (element) =>
-      attribute(element, "data-testid") === "firna-button-primary" &&
-      label(element) === "Create project",
-  );
-  assert.ok(create, where + " draws no Create project");
-  assert.equal(more.length, 0, where);
-  return {
-    disabled: attribute(create, "aria-disabled") === "true",
-    links: links(page, "Create project").length,
-  };
-}
-
-const publicChosen = [
-  ["Public", true],
-  ["Private", false],
-];
-const privateChosen = [
-  ["Public", false],
-  ["Private", true],
-];
 
 test("the setup forms choose who opens the project at the free plan's Public", () => {
   // Each drawing of either form with its fields, and whether the choice waits:
@@ -138,26 +87,21 @@ test("the setup forms choose who opens the project at the free plan's Public", (
 
 test("Private on the free plan waits on Team and gives each reader their way on", () => {
   for (const viewport of viewports) {
-    for (const [id, billingPane] of [
-      [
-        "product/account/choose-repository/private",
-        "product/settings/billing/repository-step",
-      ],
-      [
-        "product/account/choose-repository/cli/private",
-        "product/settings/billing/cli-form",
-      ],
-    ] as const) {
+    for (const { form: id, landing } of upgradeLandings) {
       const where = id + " " + viewport;
       const owner = drawnPage(id, viewport);
       assert.deepEqual(choice(owner, where).options, privateChosen, where);
       assert.equal(choice(owner, where).line, visibilityLines.private, where);
       assert.ok(owner.html.includes(billing.copy.privateVisibility), where);
+      // The owner's Upgrade starts Checkout in one press. The catalogue cannot
+      // draw Stripe, so it leads to the Checkout landing over the same form,
+      // and no Billing pane opens in between.
       assert.deepEqual(
-        links(owner, "Open billing").map(destination),
-        [billingPane],
+        links(owner, "Upgrade").map(destination),
+        [landing],
         where,
       );
+      assert.ok(!owner.html.includes("Open billing"), where);
       assert.ok(!owner.html.includes(billing.copy.askOwner), where);
       assert.deepEqual(
         createProject(owner, where),
@@ -174,6 +118,7 @@ test("Private on the free plan waits on Team and gives each reader their way on"
       assert.deepEqual(choice(member, where).options, privateChosen, where);
       assert.ok(member.html.includes(billing.copy.privateVisibility), where);
       assert.ok(member.html.includes(billing.copy.askOwner), where);
+      assert.ok(!actionLabels(member).includes("Upgrade"), where);
       assert.ok(!member.html.includes("Open billing"), where);
       assert.deepEqual(
         createProject(member, where),
@@ -211,6 +156,7 @@ test("on Team the choice starts at Private and asks nothing of the plan", () => 
         where,
       );
       assert.ok(!team.html.includes(billing.copy.privateVisibility), where);
+      assert.ok(!actionLabels(team).includes("Upgrade"), where);
       assert.ok(!team.html.includes("Open billing"), where);
       assert.equal(createProject(team, where).disabled, false, where);
       // Create project lands on the finished project, which reads Private.
@@ -227,69 +173,4 @@ test("on Team the choice starts at Private and asks nothing of the plan", () => 
         finished,
       );
     }
-});
-
-test("Open billing opens the Billing pane over the form that offered it, or in its place, and its way out returns to that form", () => {
-  // Each form's Billing drawing, the form's title, and the form with Private
-  // chosen that the dialog's Close and the compact bar's way back return to.
-  for (const [id, form, close] of [
-    [
-      "product/settings/billing/repository-step",
-      "Choose a repository",
-      "product/account/choose-repository/private",
-    ],
-    [
-      "product/settings/billing/cli-form",
-      "Publish with the CLI",
-      "product/account/choose-repository/cli/private",
-    ],
-  ] as const) {
-    // The dialog opens over the form on a wide surface. On a compact one the
-    // full-screen route replaces the form, as every pane's route does.
-    for (const viewport of viewports) {
-      const page = drawnPage(id, viewport);
-      assert.ok(page.html.includes("Upgrade to Team"), id + " " + viewport);
-      assert.equal(
-        byClass(parse(page.html), "fo-settings-backdrop").length,
-        viewport === "desktop" ? 1 : 0,
-        id + " " + viewport,
-      );
-    }
-    // The form beneath is the one the reader left, Private chosen, and Close
-    // returns to it. It keeps no landmark or heading of its own.
-    const where = id + " desktop";
-    const page = drawnPage(id, "desktop");
-    const [backdrop] = byClass(parse(page.html), "fo-settings-backdrop");
-    assert.ok(backdrop, where);
-    assert.equal(attribute(backdrop, "aria-hidden"), "true", where);
-    assert.equal(label(only(backdrop, "fo-account-heading")), form, where);
-    assert.ok(label(backdrop).includes(billing.copy.privateVisibility), where);
-    assert.deepEqual(
-      elements(backdrop, (element) => ["main", "h1"].includes(element.tagName)),
-      [],
-      where,
-    );
-    assert.deepEqual(links(page, "Close").map(destination), [close], where);
-    // A setup form names no project, so the rail has no Project section.
-    assert.deepEqual(
-      byClass(only(page.main, "fo-dialog-sections"), "fo-group-label").map(
-        label,
-      ),
-      ["You", "Workspace"],
-      where,
-    );
-    // On a compact surface the bar goes back to that same form, in place of
-    // the settings index, named by the title that the form's heading shows.
-    const back = only(drawnPage(id, "mobile").main, "fo-layer-back");
-    assert.deepEqual([label(back), destination(back)], [form, close], id);
-  }
-  // The Billing route that the settings index opens goes back to the index.
-  const index = only(
-    drawnPage("product/settings/billing", "mobile").main,
-    "fo-layer-back",
-  );
-  assert.deepEqual(
-    [label(index), destination(index)],
-    ["Settings", "product/settings/sections"],
-  );
 });

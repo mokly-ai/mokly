@@ -5,9 +5,9 @@
  * project, or between the two forms of setup's third step, takes that fact as
  * a required argument. No link can then draw one workspace while its reader
  * stands in the other, show a build that the new project can never run, show
- * a visibility the new project does not have, open Billing over a form the
- * reader did not leave, or return from Billing to a form the reader did not
- * leave.
+ * a visibility the new project does not have, land from Checkout over a form
+ * the reader did not leave, or return from that landing to a form the reader
+ * did not leave.
  */
 
 import type { Visibility } from "../../fixtures/product-states";
@@ -53,9 +53,12 @@ export function cliForm(installation: Installation): string {
 }
 
 /**
- * The Billing pane that a setup form's Open billing opens for an owner who
- * chose Private on the free plan: the settings dialog over that same form on
- * a wide surface, and the full-screen Billing route on a compact one.
+ * Where a setup form's Upgrade leads, for an owner who chose Private on the
+ * free plan. Upgrade leaves for Stripe's Checkout, which the catalogue cannot
+ * draw, so it leads to what the owner sees next: the Checkout landing, where
+ * the Billing pane confirms the plan in the settings dialog over that same
+ * form on a wide surface, and in the full-screen Billing route on a compact
+ * one.
  */
 export function setupBilling(form: SetupForm): string {
   return form === "repository"
@@ -65,7 +68,8 @@ export function setupBilling(form: SetupForm): string {
 
 /**
  * Where that Billing pane's Close returns: the form beneath it as the owner
- * left it, Private chosen on the free plan.
+ * left it, Private chosen and still on the free plan while the pane confirms
+ * the plan.
  */
 export function setupBillingClose(form: SetupForm): string {
   return form === "repository"
@@ -86,7 +90,9 @@ const setupFormTitles = {
 /**
  * The compact bar's way back from that Billing pane's full-screen route: the
  * same form that Close returns to on a wide surface, named by its title, as
- * the bar names the settings index that it returns to otherwise.
+ * the bar names the settings index that it returns to otherwise. The Checkout
+ * record of Upgrade's press holds the form, so the landing keeps this way
+ * back while the pane confirms the plan.
  */
 export function setupBillingBack(form: SetupForm): {
   label: string;

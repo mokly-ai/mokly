@@ -92,16 +92,17 @@ export const billingOwners = {
     region: "pane",
     files: ["settings/panes/billing-plans.tsx"],
   },
-  // The free plan as each setup form's Open billing opens it, over that form:
-  // the plans own its Upgrade to Team and its state title, and the form
-  // beneath answers for its own labels in its own drawings.
+  // The Checkout landing over each setup form, which the form's Upgrade
+  // returns to: the pane owns what it says while it confirms the plan, as on
+  // the landing above, and the form beneath answers for its own labels in its
+  // own drawings.
   "product/settings/billing/repository-step": {
     region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
+    files: ["settings/panes/billing-pane.tsx"],
   },
   "product/settings/billing/cli-form": {
     region: "pane",
-    files: ["settings/panes/billing-plans.tsx"],
+    files: ["settings/panes/billing-pane.tsx"],
   },
   // The same free plan as an owner's Open billing opens it over a viewer
   // page: the plans own its labels, and the viewer page answers for its own.

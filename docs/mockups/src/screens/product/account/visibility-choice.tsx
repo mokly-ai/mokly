@@ -1,6 +1,12 @@
 import { Segmented } from "../../../entries/design/segmented.mockup";
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import type { Visibility } from "../../../fixtures/product-states";
-import { billing, visibilityLines } from "../../../fixtures/product-states";
+import {
+  billing,
+  causes,
+  failureReference,
+  visibilityLines,
+} from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 import { setupBilling } from "../setup-destinations";
 import type { SetupForm } from "../setup-destinations";
@@ -8,8 +14,15 @@ import type { SetupForm } from "../setup-destinations";
 /** The workspace's plan, which decides where the choice starts. */
 export type Plan = "free" | "team";
 
-/** Who reads the step: only an owner opens Billing. */
+/** Who reads the step: only an owner starts Checkout. */
 export type SetupRole = "owner" | "member";
+
+/**
+ * What the owner's Upgrade shows after a press: its write while it opens
+ * Stripe's Checkout, or the refusal that Mokly answered the write with. An
+ * Upgrade that nobody pressed is at rest.
+ */
+export type UpgradePress = "opening" | "refused";
 
 /** The visibilities, in the order the choice offers them. */
 const options = [
@@ -22,6 +35,8 @@ export interface VisibilitySetting {
   visibility: Visibility;
   plan: Plan;
   role: SetupRole;
+  /** The owner's Upgrade after a press, in a drawing that shows one. */
+  upgrade?: UpgradePress;
 }
 
 /** The plan's default: private on Team, public on Free. */
@@ -51,16 +66,57 @@ export function planGates(plan: Plan, visibility: Visibility): boolean {
 }
 
 /**
+ * The owner's way to Team. Upgrade starts Stripe's Checkout in one press, as
+ * the Billing pane's Upgrade to Team does, and the tab leaves for Stripe. The
+ * catalogue cannot draw Stripe, so Upgrade leads to what the owner sees next:
+ * the Checkout landing over the same form, where Billing confirms the plan.
+ * While its write runs, the control keeps its place and reads Opening… with
+ * the busy spinner until the page leaves, and screen readers hear Opening
+ * checkout. A start that Mokly refused while it was busy says so above the
+ * control, which reads the way back and leads where Upgrade leads, because
+ * the same request can succeed, and the reference stays beneath it.
+ */
+function Upgrade({ form, press }: { form: SetupForm; press?: UpgradePress }) {
+  if (press === "opening")
+    return (
+      <Action
+        label="Opening…"
+        instance="setup-upgrade"
+        size="sm"
+        busy="Opening checkout"
+      />
+    );
+  const control = (
+    <Action
+      label={press === "refused" ? "Try again" : "Upgrade"}
+      instance="setup-upgrade"
+      to={setupBilling(form)}
+      size="sm"
+    />
+  );
+  return press === "refused" ? (
+    <WriteFailure
+      moklyInstance="setup-upgrade-failure"
+      cause={causes.busy}
+      reference={failureReference}
+      control={control}
+    />
+  ) : (
+    control
+  );
+}
+
+/**
  * Who can open the new project's publications, chosen above Create project
  * on the repository step and on the CLI form alike. The choice starts at the
  * plan's default, and the line under it says who can open the publications,
  * in the visibility modal's words. Private is on Team, so on the free plan the
- * plan consequence follows it, as its composition draws it everywhere: the
- * sentence and an owner's Open billing, which opens the Billing pane over the
- * form that draws the choice, or for everyone else the sentence and the one
- * thing they can do. While the workspace is read, or while Create project's
- * write runs, the choice draws itself disabled at the value it holds: the free
- * plan's default while it waits, and what was sent while it writes.
+ * plan consequence follows it: the sentence and an owner's Upgrade, which
+ * starts Checkout from the form that draws the choice, or for everyone else
+ * the sentence and the one thing they can do. While the workspace is read, or
+ * while Create project's write runs, the choice draws itself disabled at the
+ * value it holds: the free plan's default while it waits, and what was sent
+ * while it writes. Upgrade's own write holds only its control busy.
  */
 export function VisibilityChoice({
   setting,
@@ -68,11 +124,11 @@ export function VisibilityChoice({
   disabled = false,
 }: {
   setting: VisibilitySetting;
-  /** The setup form that draws the choice, which Billing opens over. */
+  /** The setup form that draws the choice, which Checkout returns to. */
   form: SetupForm;
   disabled?: boolean;
 }) {
-  const { visibility, plan, role } = setting;
+  const { visibility, plan, role, upgrade } = setting;
   return (
     <div className="fo-account-selector">
       <Segmented
@@ -88,7 +144,7 @@ export function VisibilityChoice({
         <div className="review-inline">
           <p className="fo-copy">{billing.copy.privateVisibility}</p>
           {role === "owner" ? (
-            <Action label="Open billing" to={setupBilling(form)} size="sm" />
+            <Upgrade form={form} press={upgrade} />
           ) : (
             <p className="fo-copy">{billing.copy.askOwner}</p>
           )}

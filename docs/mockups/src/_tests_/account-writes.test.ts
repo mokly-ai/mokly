@@ -2,10 +2,11 @@
  * The writes of the account family: sign in, sign up and Check your email send
  * a sign-in link, sign in and sign up connect GitHub, sign in's password
  * section signs in the shared account, and the onboarding steps create a
- * workspace, create a project with the CLI, install the App and connect an
- * installation. While a write runs, the pressed control carries the wait, as
- * Write in progress in `folio-chrome.md` defines. The form inserts nothing.
- * Before the reader types, a control that sends typed text waits disabled.
+ * workspace, create a project with the CLI, install the App, connect an
+ * installation and, from each setup form's Upgrade, start Stripe's Checkout.
+ * While a write runs, the pressed control carries the wait, as Write in
+ * progress in `folio-chrome.md` defines. The form inserts nothing. Before the
+ * reader types, a control that sends typed text waits disabled.
  */
 
 import assert from "node:assert/strict";
@@ -124,6 +125,22 @@ const writes = [
     working: "Connecting…",
     heard: "Connecting a GitHub account…",
     typed: [onboarding.workspace],
+  },
+  {
+    resting: "product/account/choose-repository/private",
+    running: "product/account/choose-repository/private/opening",
+    control: "Upgrade",
+    working: "Opening…",
+    heard: "Opening checkout…",
+    typed: [onboarding.config, onboarding.projectSlug],
+  },
+  {
+    resting: "product/account/choose-repository/cli/private",
+    running: "product/account/choose-repository/cli/private/opening",
+    control: "Upgrade",
+    working: "Opening…",
+    heard: "Opening checkout…",
+    typed: [onboarding.cliRepository, onboarding.cliProjectSlug],
   },
 ] as const;
 

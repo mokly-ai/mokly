@@ -6,13 +6,13 @@ const repositoryStep = "product/account/choose-repository";
 
 /**
  * The private choice of one setup form, declared once for both forms:
- * Private chosen on the free plan by an owner, whose Open billing opens the
- * Billing pane, and by a member, who is told to ask an owner, and the form on
- * Team, whose choice starts at Private. The plan keeps Create project
- * disabled on the free plan. Each form's page already draws five, so the
- * choice owns a folder beside it. The repository step is the screen itself,
- * and the CLI form is one of its situations, which the CLI form's choice
- * names as its parent.
+ * Private chosen on the free plan by an owner, whose Upgrade starts Stripe's
+ * Checkout, with that write while it runs and after Mokly refused it, by a
+ * member, who is told to ask an owner, and the form on Team, whose choice
+ * starts at Private. The plan keeps Create project disabled on the free plan.
+ * Each form's page already draws five, so the choice owns a folder beside it.
+ * The repository step is the screen itself, and the CLI form is one of its
+ * situations, which the CLI form's choice names as its parent.
  */
 function privateChoice<const Form extends string>(form: Form) {
   const path = `${form}/private` as const;
@@ -23,6 +23,25 @@ function privateChoice<const Form extends string>(form: Form) {
       screen: "choose-repository",
       name: "private",
       ...(form === repositoryStep ? {} : { parent: form }),
+      states: ["default"],
+      gated: "Create project",
+    },
+    // Upgrade's write, which leaves for Stripe and holds its control busy.
+    {
+      path: `${path}/opening`,
+      family: "account",
+      screen: "choose-repository",
+      name: "opening",
+      parent: path,
+      states: ["default"],
+      pending: true,
+    },
+    {
+      path: `${path}/refused`,
+      family: "account",
+      screen: "choose-repository",
+      name: "refused",
+      parent: path,
       states: ["default"],
       gated: "Create project",
     },

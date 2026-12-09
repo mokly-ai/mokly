@@ -86,7 +86,7 @@ test("the CLI form's Private on the free plan is the same form, waiting on Team"
     assert.ok(chosen.html.includes('value="' + onboarding.cliRepository + '"'));
     // The owner's way to Team comes before the control it unblocks.
     assert.deepEqual(actions(chosen), [
-      ["secondary", "Open billing"],
+      ["secondary", "Upgrade"],
       ["primary", "Create project"],
     ]);
     assert.deepEqual(links(chosen, "Back").map(destination), [
