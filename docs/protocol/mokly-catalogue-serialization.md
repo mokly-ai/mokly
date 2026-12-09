@@ -95,8 +95,18 @@ A family file requires `detailId` and `revision`. A historical file requires
 ## Family Schema
 
 The family file of a screen or component family holds the prop schema, the
-controls and the control order of the family once, and its variants use
-them. A historical file holds those of its one entry, also for a variant.
+controls and the control order of the family once, in its head, and its
+variants use them. A component variant whose controls differ from its
+parent's, such as a Storybook story variant with control hints of its own,
+also holds its own `controls` in its entry and uses them. A variant holds no
+copy of its parent's controls, and no prop schema or control order of its own.
+A historical file holds the prop schema, the controls and the control order of
+its one entry in its head, also for a variant.
+Decision: a variant holds only controls that differ, so that a family file
+repeats no controls. Controls in every variant entry were rejected, because
+each other variant then repeats its parent's controls. One merged set of
+controls in the head was rejected, because the hints of two stories can
+conflict.
 Each screen family file holds its own copy of a schema that other screens
 share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
 

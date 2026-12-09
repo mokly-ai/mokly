@@ -25,7 +25,8 @@ file's argTypes enrich the derived controls under the
 derived ones; a declared control must name a declared prop, and optionality
 and types come only from the schema. A prop whose shape has no control is
 shown but not editable. The detail file of each screen or component family
-carries the result as `controls`, once for the family, under the
+carries the result as `controls`, once for the family, and a component variant
+whose result differs carries its own, under the
 [entry details](./mokly-entry-details.md#files).
 
 The [generated control type](../../packages/model/src/generated/catalogue/ComponentControl.ts)

@@ -162,8 +162,11 @@ exactly on variants and places current variants in their parent's tree node;
 the catalogue readers validate those relationships. A current variant has no
 detail file of its own: the [family file](./mokly-entry-details.md#files) of
 its parent holds it after the parent, in authored order, and its index record
-carries no `detailId`. It uses its parent's prop schema, controls and control
-order. A removed variant keeps its own historical file.
+carries no `detailId`. It uses its parent's prop schema and control order. It
+uses its parent's controls, except that a component variant whose controls
+differ from its parent's uses its own, under the
+[family schema rule](./mokly-catalogue-serialization.md#family-schema). A
+removed variant keeps its own historical file.
 
 ## Related Docs
 

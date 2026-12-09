@@ -69,7 +69,10 @@ Their readers gate the version before decoding payload fields.
 `EntryDetailV5` is one detail file: the family file of a current parent entry
 and its variants, or the historical file of one removed entry. The file's head
 holds the shared fields once, and `records` holds the distinct usage records
-without `key`, `propsKey`, `order`, or `source`. Views and records name records
+without `key`, `propsKey`, `order`, or `source`. A current component variant
+holds its own `controls` in its entry only when they differ from the head's:
+`pending_details` gives such a variant its controls only then, and the encoder
+drops a copy equal to the head's. Views and records name records
 by table position. Records that differ only in `order` or `source` share one
 table record.
 `readers::detail`, `readers::detail_lenient`, and `detail_context::read`
@@ -82,7 +85,13 @@ No reader returns `EntryDetail`, the in-memory detail of one entry that the
 producers build and the encoder writes.
 The head of a screen or component file carries `controlOrder`. It lists every
 editable key once, in declaration order, independently of canonical object keys.
-Detail validation checks that list against the controls of the same file.
+Detail validation checks that list against the head's controls and against the
+own controls of each component variant, and fails with
+`ContractViolation::ControlOrder` when the keys differ.
+`member_controls::MemberControls` gives each family member the head's prop
+schema and control order, and its own controls when its entry holds them, else
+the head's. The readers, `detail_context::validate`, and Serve's live edit use
+it.
 Index validation checks private fields, paths, variants, trees, flow
 membership, removed metadata, snapshot identities, the base commit of ready
 Changes, and generation roots.
@@ -90,8 +99,10 @@ Ready component and view eligibility follows the same kind rules as the viewer,
 including removed component parents.
 Detail validation checks the current or historical fence, the placement of
 each field in the file's head or in an entry by kind, and canonical tagged
-props in usage and input-change records. A structural read compiles the head
-schema of a screen or component file. It decodes the tagged props of each
+props in usage and input-change records. Only a variant entry of a component
+family file can hold `controls`. On any other entry, the strict reader rejects
+the key as an unknown field, and the lenient reader drops it. A structural
+read compiles the head schema of a screen or component file. It decodes the tagged props of each
 screen and component entry. It checks the props of each screen and of a
 component parent against the head schema. A position outside its table, in a
 record or in a view, fails with `ContractViolation::UsageReference`. A cycle of
@@ -141,7 +152,9 @@ so its work stays in proportion to the file.
 and details. They check recorded props against component schemas,
 recompute the shared props, instance, and slot keys, and check references,
 cycles, input order, locations, and physical ranges. They share each rule with
-the file checks. Each check compares a slot
+the file checks. `detail_context::validate` also checks that the own controls
+of an in-memory current component variant name exactly the keys of its
+parent's control order. Each check compares a slot
 name with the declared slots of the receiving component. An instance of a
 stories entry, whose index record carries `story`, skips the schema check and
 accepts every slot name. Historical callers supply
@@ -353,6 +366,10 @@ compiles `detail_expansion::expand` for tests.
 - [`src/detail_context.rs`](./src/detail_context.rs) provides `read`, which
   reads a current family file against its index, and the in-memory validators
   `validate` and `validate_with`.
+- [`src/member_controls.rs`](./src/member_controls.rs) defines
+  `MemberControls`, the prop schema, controls, and control order that one
+  family member uses: the head's schema and order, and its own controls, else
+  the head's.
 - [`src/family_validation.rs`](./src/family_validation.rs) defines
   `FamilyValidation`, the contextual check of the family files of one
   publication.
