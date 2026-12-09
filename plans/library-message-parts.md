@@ -242,7 +242,7 @@ The inventories are in `.context/library-message-parts/inventory/`.
 
 Depends on: none
 
-- [ ] Update the section "Token Exposure" of `docs/protocol/mokly-upload.md`:
+- [x] Update the section "Token Exposure" of `docs/protocol/mokly-upload.md`:
       only the values of a message that Mokly writes are input. Keep the page
       within 250 lines. Give it a status line that links Milestone 9.
 
@@ -250,12 +250,12 @@ Depends on: none
 
 Depends on: none
 
-- [ ] Add `MessageText` and `MessagePart` in `mokly_model::message_text`, with
+- [x] Add `MessageText` and `MessagePart` in `mokly_model::message_text`, with
       the unit tests of joined-text equality and order.
-- [ ] Add `Message::text` and `Message::text_with` in the CLI, with the
+- [x] Add `Message::text` and `Message::text_with` in the CLI, with the
       redactor tests of a short secret, an input secret, and the line feeds of
       each layout.
-- [ ] Update the `mokly-model` README.
+- [x] Update the `mokly-model` README.
 
 ## Milestone 3: Warnings
 
