@@ -95,7 +95,5 @@ export const canvasSelectionScreen = defineScreen({
     ],
   ),
   slug: "selection",
-  rationale:
-    "A click on an element of a frame selects its component instance, so a reader sees which component drew it, the props it received, and its spacing, without leaving the canvas. The Layers tree selects the same instances.",
   title: "Selection",
 });

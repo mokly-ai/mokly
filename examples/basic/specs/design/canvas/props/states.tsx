@@ -137,7 +137,5 @@ export const canvasPropsStatesScreen = defineScreen({
     ],
   ),
   slug: "states",
-  rationale:
-    "An edit never blanks a frame: the last valid preview stays until a render succeeds, and each failure names what failed and offers one way on.",
   title: "Edit states",
 });

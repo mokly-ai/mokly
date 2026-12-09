@@ -1,5 +1,7 @@
 # Pages In The Catalogue
 
+Status: A page still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning, which [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores with the `removed-field` warning. The inspector still shows its value, until [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes it.
+
 ## Purpose And Boundary
 
 A page is one complete authored HTML document that belongs to the same
@@ -21,9 +23,10 @@ A page has two forms. Each produces one entry of kind `page`.
 An HTML page is a `.page.html` file matched by a root. It starts with the
 front matter block of the
 [HTML screens contract](./mokly-html-screens.md#front-matter): `title` is
-required, and `description`, `tags`, `path`, `movedFrom`, `rationale`,
-and `relatedDocs` are accepted; every other key is unknown for
-a page. The body after the closing `---` is the complete document. It may use
+required, and `description`, `tags`, `path`, `movedFrom`, and
+`relatedDocs` are accepted. Every other key, except a
+[removed field](./mokly-authoring.md#removed-fields), is unknown for a page.
+The body after the closing `---` is the complete document. It may use
 component elements with literal attribute values, `to` link controls, `mock:`
 links, and `mokly-ignore` markers like a screen body. A page has no props, so
 a `$name`, `{{name}}`, or `mokly-if` reference fails with `html-props`.
@@ -64,7 +67,7 @@ interface PageInput extends EntryInput {
 
 `PageDefinition` adds `kind: "page"` and the module attribution of every
 definition. Common metadata (`slug`, `path`, `movedFrom`, `title`,
-`description`, `relatedDocs`, optional `rationale`) follows `EntryInput` of
+`description`, `relatedDocs`) follows `EntryInput` of
 the [authoring contract](./mokly-authoring.md). The slug defaults to the
 module's file name under the
 [entry module contract](./mokly-entry-modules.md#slugs). Tags follow the
@@ -153,8 +156,8 @@ identity; folder identities follow the [folder contract](./mokly-folders.md).
 A page appears once at its path with the page icon. The heading uses its
 title; breadcrumbs use the resolved titles of its folders; the path chip, the
 shared [search rule](./mokly-folders.md#titles), the tag picker, Details, and
-the home counts include pages. The inspector shows the authored description,
-rationale, and related docs. Once Changes is ready, the heading shows the page
+the home counts include pages. The inspector shows the authored description
+and related docs. Once Changes is ready, the heading shows the page
 status and the inspector adds the comparison details under the
 [evidence contract](./mokly-css-evidence-presentation.md#status-lines).
 

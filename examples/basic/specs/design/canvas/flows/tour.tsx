@@ -151,7 +151,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The Changes tab of the use case: its place among the branch's changes, Compared, and the comparison details, which link each changed step to its screen's Changes tab. A use case offers no compare mode. On a phone, the Changes sheet is open.",
+          "The Changes tab of the use case: its place among the branch's changes, Compared, and the comparison details, which link each changed step to its screen's Changes tab. A use case offers no compare mode, because each step's screen keeps its own comparison. On a phone, the Changes sheet is open.",
         desktop: <UseCase state={STATES.changes} viewport="desktop" />,
         mobile: <UseCase state={STATES.changes} viewport="mobile" />,
         slug: "changes",
@@ -187,7 +187,5 @@ export const canvasUseCaseScreen = defineScreen({
     ],
   ),
   slug: "tour",
-  rationale:
-    "A use case reads like a prototype flow in a design file: the steps stand in order at one zoom, one frame each, and each step opens its own screen, which keeps the step's comparison, so the use case offers no compare mode.",
   title: "Use case",
 });

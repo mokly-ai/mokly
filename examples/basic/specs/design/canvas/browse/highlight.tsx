@@ -51,7 +51,5 @@ export const browseHighlightScreen = defineScreen({
     mobile: <Highlight viewport="mobile" />,
   }),
   slug: "highlight",
-  rationale:
-    "In Browse, a highlight only shows where the components are, so a reader finds them without losing the page's own links.",
   title: "Highlight components",
 });

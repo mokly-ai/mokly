@@ -53,8 +53,8 @@ const toggles: readonly FramesToggle[] = [
  * the status of the shown frames, the path, the schemes and the changed
  * views; the Variants list, which holds the screen alone; and the Frames
  * section with its count and the Frames filter. The Highlight components
- * switch starts off. The fixture holds no source file, rationale or
- * comparison evidence, so the drawing draws none of them.
+ * switch starts off. The fixture holds no source file or comparison
+ * evidence, so the drawing draws neither of them.
  */
 export function PublishedBrowse({ status }: { status: ChangeStatusValue }) {
   return (

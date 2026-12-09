@@ -6,15 +6,14 @@ import type { CanvasEntry } from "../../parts/entries.js";
 /**
  * A removed entry as its artboards show it: the entry that the section head
  * names, the key of its row in the Changes filter, and the metadata of its
- * base-commit record, which Browse keeps: the description, the rationale of
- * a screen, the source file, the schemes of its historical views, the
- * folders that held it, and its tags.
+ * base-commit record, which Browse keeps: the description, the source file,
+ * the schemes of its historical views, the folders that held it, and its
+ * tags.
  */
 export interface RemovedRecord {
   entry: CanvasEntry;
   key: string;
   description: string;
-  rationale?: string | undefined;
   source: string;
   schemes: "light" | "light, dark";
   location: string;
@@ -44,7 +43,7 @@ function removed(
 /** A screen that the canonical branch removed, by its row on that branch. */
 function removedScreen(
   screen: (typeof REMOVED_SCREENS)[keyof typeof REMOVED_SCREENS],
-  record: Pick<RemovedRecord, "description" | "rationale">,
+  record: Pick<RemovedRecord, "description">,
 ): RemovedRecord {
   return {
     ...record,
@@ -64,28 +63,18 @@ function removedScreen(
 export const REMOVED_SCREEN_RECORDS = {
   farewell: removedScreen(REMOVED_SCREENS.farewell, {
     description: "A closing screen that thanks the reader for looking around.",
-    rationale:
-      "The catalogue needs a clear end, so the last screen says that everything the reader opened stays in the navigation.",
   }),
   survey: removedScreen(REMOVED_SCREENS.survey, {
     description: "Six short questions about the example catalogue.",
-    rationale:
-      "Readers answer in one sitting, so every question shares one long screen.",
   }),
   invite: removedScreen(REMOVED_SCREENS.invite, {
     description: "An invitation to share the catalogue with a teammate.",
-    rationale:
-      "Sharing starts from one screen, so the invitation asks only for an address.",
   }),
   archive: removedScreen(REMOVED_SCREENS.archive, {
     description: "The screens that the catalogue stopped showing.",
-    rationale:
-      "Older screens stay findable in one place instead of crowding the navigation.",
   }),
   timeline: removedScreen(REMOVED_SCREENS.timeline, {
     description: "A year of the example catalogue, season by season.",
-    rationale:
-      "The seasons read across a wide screen, so the timeline was drawn for desktop only.",
   }),
 } as const satisfies Record<string, RemovedRecord>;
 
@@ -97,8 +86,6 @@ export const REMOVED_VARIANT_RECORD: RemovedRecord = {
   entry: removed("Save failed", ENTRY_PATHS.welcomeError, "screen"),
   key: "welcome-error",
   description: "Welcome after its workspace could not be saved.",
-  rationale:
-    "A failed save keeps the reader on Welcome, with the error above the heading, so they can try again.",
   source: "specs/catalogue.tsx",
   schemes: "light, dark",
   location: "Example › Screens",

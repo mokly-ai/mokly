@@ -52,7 +52,5 @@ export const canvasEvidenceIgnoredScreen = defineScreen({
     mobile: <Ignored viewport="mobile" />,
   }),
   slug: "ignored",
-  rationale:
-    "A difference inside excluded content never lists an entry or offers a comparison, but the evidence still names that content, so a reader can see why the screen stays unchanged.",
   title: "Excluded content only",
 });

@@ -29,7 +29,7 @@ const FAILED: DefaultState = {
 export const canvasPropsPreparingScreen = defineScreen({
   ...propsDesignMetadata,
   description:
-    "Until local Serve installs editing, Props shows Default's saved props in read-only fields under Preparing to edit props…. Browsing keeps working, and a later refresh keeps editing available once it starts.",
+    "Until local Serve installs editing, Props shows Default's saved props in read-only fields under Preparing to edit props…. Browsing keeps working, and a later refresh keeps editing available once it starts. The fields keep their place, so they do not move when they turn editable.",
   ...artboardStates(
     {
       state: "preparing",
@@ -49,7 +49,5 @@ export const canvasPropsPreparingScreen = defineScreen({
     ],
   ),
   slug: "preparing",
-  rationale:
-    "The fields hold their place while editing starts, so they never move when they turn editable, and a failed start keeps every saved value readable.",
   title: "Preparing to edit",
 });

@@ -13,7 +13,5 @@ export const canvasChangesSwipeScreen = defineScreen({
     mobile: <WelcomeChangesArtboard mode="swipe" viewport="mobile" />,
   }),
   slug: "swipe",
-  rationale:
-    "A reader drags the divider across a frame to see where the two versions part, and every frame follows it, so the change reads in each viewport and scheme.",
   title: "Swipe",
 });

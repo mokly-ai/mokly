@@ -1,5 +1,7 @@
 # HTML Screens, Pages, And Use Cases
 
+Status: The front matter and the screen variants still accept the [removed field](./mokly-authoring.md#removed-fields) without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
+
 ## File Kinds Without JavaScript
 
 | Kind      | File suffix       | Body                                              |
@@ -32,7 +34,6 @@ is required because `title` is required; a missing block fails with
 | `tags`         | string list      | kebab-case tags, unique, authored order kept                                                      |
 | `path`         | string           | declared complete path replacing the derived one                                                  |
 | `movedFrom`    | string           | previous complete path for the [move contract](./mokly-moves.md)                                  |
-| `rationale`    | string           | design rationale shown in Details                                                                 |
 | `relatedDocs`  | string list      | related document links                                                                            |
 | `address`      | string           | screens: the address that the Address row of the Browse tab's Details shows                       |
 | `useCasePaths` | string list      | screens: use cases the screen belongs to                                                          |
@@ -43,7 +44,7 @@ is required because `title` is required; a missing block fails with
 | `steps`        | list             | use cases: `{ screenPath, title?, description? }` in order                                        |
 
 An unknown key fails with `unknown field <field>`. Keys that do not apply to
-a kind are unknown for that kind. A prop name matches
+a kind are unknown for that kind. A [removed field](./mokly-authoring.md#removed-fields) is not unknown: it gives the `removed-field` warning. A prop name matches
 `^[A-Za-z][A-Za-z0-9_-]*$`; a prop that no `$name`, `{{name}}`, or `mokly-if`
 reference in the body reads is the `html-unused-props` warning. Props, schema inference, and variants follow the
 [entry props contract](./mokly-entry-props.md).
@@ -146,8 +147,8 @@ The [public closure](./mokly-public-closure.md) and Changes never see unknown at
 ## Variants
 
 A screen `variants` entry declares `slug` and `title` and may declare
-`description`, `tags`, `colorSchemes`, `address`, `rationale`, `relatedDocs`,
-`useCasePaths`, `movedFrom`, and `props`. A variant `props`
+`description`, `tags`, `colorSchemes`, `address`, `relatedDocs`,
+`useCasePaths`, `movedFrom`, and `props`. A [removed field](./mokly-authoring.md#removed-fields) gives the `removed-field` warning. A variant `props`
 map replaces matching top-level keys and never deep merges, under the
 [entry props contract](./mokly-entry-props.md). Metadata inheritance follows the
 [variant contract](./mokly-variants.md). The body is shared: a variant changes

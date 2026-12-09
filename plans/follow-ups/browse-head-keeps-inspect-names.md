@@ -12,11 +12,11 @@
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
-  - **Browse tab:** the first tab of the right panel. It shows the entry's head, its rationale, and its variants, and the page takes input there. The element inspection branch renamed it from the old Inspect tab and added a new Inspect tab that selects.
+  - **Browse tab:** the first tab of the right panel. It shows the entry's head and its variants, and the page takes input there. The element inspection branch renamed it from the old Inspect tab and added a new Inspect tab that selects.
   - **Entry head:** the section at the top of the Browse tab that names the entry: its title, the kind tag of a component, its change status, its description, and its Details rows.
 - **Background:**
   - Before the element inspection branch merged, the right panel on `main` had an Inspect tab whose body was the entry head, the rationale, and the variants. `InspectHead` and the spec helpers took their names from that tab. The element inspection branch renamed that tab to Browse, under Cal's decision of 2026-12-03 that the first tab is labelled Browse, and added a new Inspect tab with the Selection section and the Layers tree. `docs/protocol/mokly-component-inspector-design.md` states the tabs.
-  - The Browse tab still renders the head with `InspectHead` of `@mokly/ui/inspect-panel`. Its markup carries the classes `mbk-inspect-section`, `mbk-inspect-head`, and `mbk-inspect-title`, and the marks `data-inspect-section="details"`, `"rationale"`, and `"variants"`, and `data-inspect-variant`.
+  - The Browse tab still renders the head with `InspectHead` of `@mokly/ui/inspect-panel`. Its markup carries the classes `mbk-inspect-section`, `mbk-inspect-head`, and `mbk-inspect-title`, and the marks `data-inspect-section="details"` and `"variants"`, and `data-inspect-variant`.
   - The browser specs read the head through `inspectHead`, `inspectTitle`, `inspectStatus`, and `inspectVariant`, which follow the same names.
 - **Problem:** The head of the Browse tab carries the name of the other tab in its component, its classes, its marks, and its test helpers. A reader of the code or of a spec takes the Browse head for a part of the Inspect tab.
 - **Impact if no action:** Each later change of the two tabs can put Browse code under an Inspect name, or test the wrong tab, as review round 1 of the Browse and Inspect milestone found with specs whose titles named one tab and whose steps opened the other.

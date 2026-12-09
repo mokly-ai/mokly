@@ -207,7 +207,7 @@ directory, never in the repository, and deleting that cache is safe.
 ### Review Policy
 
 - Screens show product copy and decisions, with notes in entry descriptions,
-  rationale, related docs, or catalogue-only sections outside the artboard.
+  related docs, or catalogue-only sections outside the artboard.
 - Every screen has mobile and desktop views in light and dark. A screen draws
   its canonical representation and carries at most four variants, so five
   semantic states at most; viewport/theme combinations do not count as

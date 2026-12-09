@@ -3,7 +3,7 @@ import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
 import type { CatalogueTag } from "../../parts/tags.js";
 
 import type { CanvasEntry } from "./entries.js";
-import { InspectFrames, InspectHead, InspectRationale } from "./inspect.js";
+import { InspectFrames, InspectHead } from "./inspect.js";
 import { SubjectRows } from "./inspect_entries.js";
 import { InspectVariants, type InspectVariant } from "./inspect_variants.js";
 
@@ -45,7 +45,7 @@ interface ScreenBrowseSubject {
 
 /**
  * Browse for a depicted screen: its head with its Details rows, its
- * rationale, its variants, and its frames with Highlight components.
+ * variants, and its frames with Highlight components.
  */
 export function ScreenBrowse({
   activeTag,
@@ -64,7 +64,6 @@ export function ScreenBrowse({
         rows={<SubjectRows activeTag={activeTag} subject={id} />}
         source={subject.source}
       />
-      <InspectRationale noun="screen" text={subject.rationale} />
       <InspectVariants variants={variants} />
       <InspectFrames
         count={frames.count}

@@ -110,7 +110,7 @@ export const canvasExplorerRemovedScreen = defineScreen({
     "docs/protocol/mokly-removed-previews.md",
   ],
   description:
-    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected, while Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version.",
+    "A removed saved variant: the Action's Compact, which the branch removed, stays on its parent's variant set after the current variants. It has no current version, so each of its frames says so, and Inspect's Layers tree names that its view cannot be inspected, while Props keeps its saved props read-only. Its Usage keeps Farewell, a former consumer that the branch also removed, which opens its previous version. Removing a saved variant changes no current consumer's render, so Farewell is the one affected screen.",
   ...artboardStates(
     {
       state: "inspect",
@@ -146,7 +146,5 @@ export const canvasExplorerRemovedScreen = defineScreen({
     ],
   ),
   slug: "removed",
-  rationale:
-    "A removed variant is its own Removed entry and leaves its parent unmarked, so the set keeps its row in its place. Removing a saved variant changes no current consumer's render, so Usage lists the Action's consumers, and its affected list keeps only the removed Farewell, which links to its Removed state.",
   title: "Removed variant",
 });

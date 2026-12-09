@@ -13,12 +13,7 @@ import type { CatalogueTag } from "../../parts/tags.js";
 
 import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
-import {
-  InspectFrames,
-  InspectHead,
-  InspectRationale,
-  WrappingPath,
-} from "./inspect.js";
+import { InspectFrames, InspectHead, WrappingPath } from "./inspect.js";
 import { InspectVariants } from "./inspect_variants.js";
 
 /**
@@ -95,7 +90,6 @@ export function ProfileBrowse() {
         rows={<SubjectRows subject="profile" />}
         source={subject.source}
       />
-      <InspectRationale noun="screen" text={subject.rationale} />
       <InspectVariants
         variants={[
           { label: "Profile", current: true },

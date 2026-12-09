@@ -22,7 +22,6 @@ interface SubjectMetadata {
   description: string;
   /** The path a moved entry had at the branch point. */
   previousPath?: string;
-  rationale: string;
   /** Whether the entry names a document a reader can still open. */
   relatedDocs: boolean;
   schemes: string;
@@ -44,8 +43,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   welcome: {
     address: "example.test/welcome",
     description: "A linked landing screen for the neutral fixture.",
-    rationale:
-      "The landing screen anchors the example catalogue, so every cross-screen link starts from a known state.",
     relatedDocs: true,
     schemes: "light, dark",
     source: "specs/catalogue.tsx",
@@ -55,8 +52,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   details: {
     address: "example.test/details",
     description: "Additional context for the example catalogue.",
-    rationale:
-      "The Details screen completes the example tour and provides a return to Welcome.",
     relatedDocs: true,
     schemes: "light, dark",
     source: "specs/catalogue.tsx",
@@ -66,37 +61,25 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   farewell: {
     ...removed,
     description: "Farewell was removed from the catalogue.",
-    rationale:
-      "The previous version keeps a removed screen readable, so its recorded details describe something the reader can still see.",
   },
   survey: {
     ...removed,
     description: "The reader survey was removed from the catalogue.",
-    rationale:
-      "A tall previous screen proves the preview keeps the screen's own scrolling instead of cropping it to the frame.",
   },
   invite: {
     ...removed,
     description: "The invite screen was removed from the catalogue.",
-    rationale:
-      "The previous version is retrieved only when the screen is opened, so the wait belongs on the stage rather than in the navigation.",
   },
   archive: {
     ...removed,
     description: "The archive screen was removed from the catalogue.",
-    rationale:
-      "A previous version that cannot be loaded must say so and offer another attempt, never substitute current content.",
   },
   timeline: {
     ...removed,
     description: "The timeline was removed from the catalogue.",
-    rationale:
-      "The timeline was only ever drawn at desktop width, so the stage says which viewport has no previous version instead of leaving that viewport blank.",
   },
   welcomeError: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    rationale:
-      "A deleted state keeps its recorded details under the screen it belonged to, so the group stays readable after the removal.",
     relatedDocs: false,
     schemes: "light, dark",
     source: "Previous version",
@@ -107,8 +90,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
     description:
       "An invoice with its line items, the amount due, and a way to pay.",
     previousPath: PREVIOUS_PATHS.invoice,
-    rationale:
-      "Customers open an invoice to see what they owe and pay it, so the amount due and the payment action come first.",
     relatedDocs: false,
     schemes: "light",
     source: "specs/account/billing/invoice.screen.html",
@@ -118,8 +99,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   profile: {
     description:
       "The account holder's name, email address, and photo, with the settings kept beside them.",
-    rationale:
-      "The profile is the Profile folder's own page, so it leads the folder: its row opens the profile and lists its own variant, and the security and notification settings follow it.",
     relatedDocs: false,
     schemes: "light",
     source: "specs/account/profile/index.mockup.tsx",
@@ -128,8 +107,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   },
   profileSecurity: {
     description: "The password, two-step sign-in, and signed-in devices.",
-    rationale:
-      "Security settings live in the Profile folder, so they follow the profile in that folder and their breadcrumbs end in the profile it belongs to.",
     relatedDocs: false,
     schemes: "light",
     source: "specs/account/profile/security.mockup.tsx",
@@ -138,8 +115,6 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
   },
   welcomeErrorReparented: {
     description: "Welcome after saving failed was removed from the catalogue.",
-    rationale:
-      "Welcome is now another screen's variant, so this removed state stays as one flat Changes row instead of nesting a second variant level.",
     relatedDocs: false,
     schemes: "light, dark",
     source: "Previous version",

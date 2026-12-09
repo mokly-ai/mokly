@@ -139,7 +139,7 @@ function OverlayInspect({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerCompareScreen = defineScreen({
   ...explorerChangesMetadata,
   description:
-    "A changed component compares on its variant set: the Action's Default variant on the Changes tab, where Overlay holds both versions in every frame of the set. The stepper, Compared, the compare modes, and the comparison details with the saved variant follow.",
+    "A changed component compares on its variant set: the Action's Default variant on the Changes tab, where Overlay holds both versions in every frame of the set. The stepper, Compared, the compare modes, and the comparison details with the saved variant follow. A return to Overlay discards a props edit, because a comparison compares the saved props.",
   ...artboardStates(
     {
       state: "overlay",
@@ -175,7 +175,5 @@ export const canvasExplorerCompareScreen = defineScreen({
     ],
   ),
   slug: "compare",
-  rationale:
-    "On the Action branch the Action's render changed, so the Action and its three saved variants each changed. Every frame of the set, the own example's included, compares its own view, and both versions share the frame's size. A compare mode shows only on the Changes tab, so Inspect keeps the current frames, where Props edits and Highlight components works while Overlay stays chosen. Showing Overlay again discards the edit, because a comparison compares the saved props.",
   title: "Compare a component",
 });

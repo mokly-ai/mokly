@@ -42,13 +42,11 @@ function Selected({ viewport }: { viewport: ArtboardViewport }) {
 export const elementSelectedScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "The first Action's button selected inside Welcome's Toolbar on Mobile · Light, after a click inside that Action, which the reader had selected: the outline with its handles, the name tag with the element's tag and first class, the size tag, and the padding redline, while Inspect's Layers tree opens the element's path and its own row, which it marks, and the Selection section shows its tag, classes, size, box model, and the line where its Action is used. On a phone, the pill above the dock names the element.",
+    "The first Action's button selected inside Welcome's Toolbar on Mobile · Light, after a click inside that Action, which the reader had selected: the outline with its handles, the name tag with the element's tag and first class, the size tag, and the padding redline, while Inspect's Layers tree opens the element's path and its own row, which it marks, and the Selection section shows its tag, classes, size, box model, and the line where its Action is used. On a phone, the pill above the dock names the element. The same gesture works with a mouse and on a touch screen, and a first click still selects the component.",
   ...artboards({
     desktop: <Selected viewport="desktop" />,
     mobile: <Selected viewport="mobile" />,
   }),
   slug: "selected",
-  rationale:
-    "A click inside the selected component selects the element under the pointer, so a reader reaches a plain element, such as a button's link, with the same gesture on a mouse and a touch screen, while a first click, and a click on a component nested in the selection, still selects the component.",
   title: "Element selected",
 });

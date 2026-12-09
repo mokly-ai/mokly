@@ -78,7 +78,7 @@ export const canvasStorybookLinkScreen = defineScreen({
     "docs/protocol/mokly-storybook.md",
   ],
   description:
-    "The Menu's own page, which its first story, Collapsed, renders. Details name that story directly below the stories file. The configuration gives the URL of the published Storybook, so the next row links the same story there. The link opens in a new tab, and its icon and its screen-reader label say so.",
+    "The Menu's own page, which its first story, Collapsed, renders. Details name that story directly below the stories file. The configuration gives the URL of the published Storybook, so the next row links the same story there. The link opens in a new tab, and its icon and its screen-reader label say so. A new tab keeps the reader's place and prop edits. Without the URL, Details show no Storybook row.",
   ...artboardStates(
     {
       state: "page",
@@ -102,7 +102,5 @@ export const canvasStorybookLinkScreen = defineScreen({
     ],
   ),
   slug: "storybook",
-  rationale:
-    "Each story's page links its own story, from the story's Storybook id, and a new tab keeps the reader's place and prop edits. A link to a story that the branch adds would open a missing page, so an added entry has none. Without the URL, Details show no Storybook row.",
   title: "Link to Storybook",
 });

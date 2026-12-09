@@ -1,5 +1,7 @@
 # HTML Components
 
+Status: A component file still accepts the [removed field](./mokly-authoring.md#removed-fields) as a key without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
+
 ## Purpose And Boundary
 
 An HTML component is one `.component.html` file: front matter that declares
@@ -24,7 +26,6 @@ rules. Keys:
 | `tags`         | string list      | kebab-case tags                                                     |
 | `path`         | string           | declared complete path                                              |
 | `movedFrom`    | string           | previous complete path                                              |
-| `rationale`    | string           | design rationale                                                    |
 | `relatedDocs`  | string list      | related document links                                              |
 | `colorSchemes` | string list      | non-empty subset including `light`                                  |
 | `propSchema`   | map, required    | a JSON Schema object under the prop schema profile; see Props       |

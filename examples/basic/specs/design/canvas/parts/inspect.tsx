@@ -176,22 +176,6 @@ export function InspectHead({
   );
 }
 
-/** Why the entry exists, as a quiet section. */
-export function InspectRationale({
-  noun,
-  text,
-}: {
-  noun: string;
-  text: string;
-}) {
-  return (
-    <section aria-label={`Why this ${noun}`} className="cv-sec cv-why">
-      <h3 className="cv-sec-head">Why this {noun}</h3>
-      <p>{text}</p>
-    </section>
-  );
-}
-
 /**
  * The Frames section of Browse: the shown frames' count, and the Frames
  * filter with Highlight components.

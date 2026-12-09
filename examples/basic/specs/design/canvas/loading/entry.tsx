@@ -54,7 +54,7 @@ function EntryStage({
 export const canvasEntryLoadingScreen = defineScreen({
   ...entryLoadingMetadata,
   description:
-    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. The same stage covers a replaced catalogue: after another deployment answers, it keeps loading until the new catalogue arrives.",
+    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. The same stage covers a replaced catalogue: after another deployment answers, it keeps loading until the new catalogue arrives. The catalogue index already names the entry, so only the frames and Highlight components wait for its detail.",
   ...artboardStates(
     {
       state: "loading",
@@ -68,15 +68,11 @@ export const canvasEntryLoadingScreen = defineScreen({
           "The entry's detail could not be loaded. The catalogue and Browse stay in place, the stage holds no zoom controls, and Try again loads the detail again, which shows the loading stage. Highlight components keeps waiting for the component preview.",
         desktop: <EntryStage state="failed" viewport="desktop" />,
         mobile: <EntryStage state="failed" viewport="mobile" />,
-        rationale:
-          "Recovery states are reached by readers who are already lost, so they keep the chosen appearance, the catalogue, and the right panel instead of resetting to a bare page.",
         slug: "failed",
         title: "Entry unavailable",
       },
     ],
   ),
   slug: "entry",
-  rationale:
-    "The catalogue index already names the entry and its views, so the catalogue row, Browse's head, and the compact entry bar with its frame picker show at once; only the frames and Highlight components wait for the entry's detail. The zoom controls act only on a section, so they wait with the frames.",
   title: "Entry loading",
 });

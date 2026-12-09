@@ -1,5 +1,7 @@
 # Build Warnings
 
+Status: No producer reports `removed-field` yet. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) adds it.
+
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is
@@ -62,6 +64,7 @@ order, the operating system, or the absolute checkout path.
 | `props-not-data`                 | A non-data prop value excluded from an inferred schema ([entry props](./mokly-entry-props.md#schema-inference))                                                                                                                                     |
 | `props-unsafe-integer`           | An unsafe integer in props, schema keywords, or authored control metadata ([entry props](./mokly-entry-props.md#schema-inference))                                                                                                                  |
 | `props-control-bounds`           | A saved prop or story arg outside its editing bounds ([component controls](./mokly-component-controls.md))                                                                                                                                          |
+| `removed-field`                  | A field that Mokly no longer reads, in an entry or a screen variant ([authoring](./mokly-authoring.md#removed-fields))                                                                                                                              |
 | `story-render-failed`            | A saved view whose story could not render ([Storybook story failures](./mokly-storybook-failures.md#the-warning))                                                                                                                                   |
 | `storybook-mock-without-vite`    | A selected preview file whose `sb.mock()` calls have no effect, because the Vite adapter is off ([Vite adapter Storybook mocks](./mokly-vite-adapter-storybook-mocks.md#mocks-without-the-adapter))                                                 |
 | `storybook-parameter-ignored`    | A malformed value of a story's `mokly` parameter that Mokly ignores ([Storybook stories](./mokly-storybook-setup.md#globals-for-views))                                                                                                             |

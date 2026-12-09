@@ -1,5 +1,7 @@
 # Changes and screen comparisons
 
+Status: Changes still compares the [removed field](./mokly-authoring.md#removed-fields) as reviewable metadata. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) stops it.
+
 The [catalogue change metadata contract](./mokly-catalogue-changes.md) states
 what Changes shows when the base commit has no configuration file, when a base
 read fails, and when a comparison budget is exceeded. Runtime failure outcomes
@@ -18,7 +20,7 @@ rule reads a source file or a repository path on its own.
 - A source edit alone never lists an entry. An unreferenced public file alone
   never lists an entry and never supplies evidence.
 - Reviewable metadata is the address, the titles, the descriptions, the
-  rationale, the tags, the related-document links, the use case steps and
+  tags, the related-document links, the use case steps and
   memberships, and the view structure: the set of viewports and colour
   schemes. It excludes folder titles, source locations, and declared
   dependencies.

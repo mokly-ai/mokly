@@ -56,7 +56,7 @@ function step(id: WelcomeElementId) {
 export const elementPathScreen = defineScreen({
   ...elementDesignMetadata,
   description:
-    "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected element and its tags above the sheet.",
+    "The Toolbar's top element, which its row under the Toolbar's row in the Layers tree selects: the tree marks the row, with the rows of its children under it, and the owner chip of the Selection section names the Toolbar. On a phone, the Inspect sheet at its first height holds the same tree and section, and the canvas pans the selected element and its tags above the sheet. A keyboard reader moves up and down the tree without a pointer, and the owner chip leads back to the component.",
   ...artboardStates(
     { state: "toolbar", title: "Toolbar · section", ...step("toolbar") },
     [
@@ -71,7 +71,5 @@ export const elementPathScreen = defineScreen({
     ],
   ),
   slug: "path",
-  rationale:
-    "The Layers tree is a tree widget, so a keyboard reader moves up and down from a selected component without a pointer, and the owner chip stays the quick way back to the component.",
   title: "Layers path",
 });

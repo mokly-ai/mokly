@@ -223,7 +223,5 @@ export const canvasAddedScreen = defineScreen({
     ],
   ),
   slug: "added",
-  rationale:
-    "An added entry has no version before, so Changes offers it only in Current and says why, while the stepper still steps through the branch's changes.",
   title: "Added entry",
 });

@@ -121,7 +121,7 @@ function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasExplorerUsageScreen = defineScreen({
   ...explorerMetadata,
   description:
-    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame.",
+    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame. Only the component changed, so the screens that it affects stay out of Changes.",
   ...artboardStates(
     {
       state: "affected",
@@ -151,7 +151,5 @@ export const canvasExplorerUsageScreen = defineScreen({
     ],
   ),
   slug: "usage",
-  rationale:
-    "A component changed alone: Welcome and Details render it, so its change affects them, yet they stay out of Changes. A saved variant shows its parent's lists, which arrive with the parent's detail, so Usage never shows an empty state before then, and the stage and Props wait for the same detail.",
   title: "Component usage",
 });

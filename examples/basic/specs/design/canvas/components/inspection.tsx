@@ -123,7 +123,5 @@ export const canvasExplorerInspectionScreen = defineScreen({
     ],
   ),
   slug: "inspection",
-  rationale:
-    "Pending usage is neither empty nor unavailable, so each state keeps its own words, and none of them reads as a view without components.",
   title: "Screen inspection",
 });

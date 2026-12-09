@@ -95,7 +95,5 @@ export const canvasRemovedVariantScreen = defineScreen({
     ],
   ),
   slug: "removed-variant",
-  rationale:
-    "A removed variant is its own Removed entry and leaves its parent in place, so it keeps its row under the parent that still exists and opens like a screen, as its historical frames.",
   title: "Removed screen variant",
 });

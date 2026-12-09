@@ -85,18 +85,14 @@ export const canvasCatalogueLoadingScreen = defineScreen({
       },
       {
         description:
-          "The catalogue and the viewer come from different Mokly versions. In Serve and the static build, Reload loads the viewer that matches the catalogue.",
+          "The catalogue and the viewer come from different Mokly versions. In Serve and the static build, Reload loads the viewer that matches the catalogue. An embedded viewer shows no action and reports the failure to its host, because only the host can update the viewer.",
         desktop: <Startup state="version" viewport="desktop" />,
         mobile: <Startup state="version" viewport="mobile" />,
-        rationale:
-          "Every host shows the same headline. Serve and the static build ship their matching viewer, so the standalone shell offers Reload. An embedded viewer shows no action and reports the failure to its host, because only the host can update the viewer.",
         slug: "version",
         title: "Incompatible viewer",
       },
     ],
   ),
   slug: "catalogue",
-  rationale:
-    "The shell has nothing to draw before the catalogue arrives, so the page shows one status line instead of empty chrome that would shift when the catalogue appears. The reader's appearance applies before then, so every startup state renders in both schemes, in the Canvas palette.",
   title: "Catalogue loading",
 });

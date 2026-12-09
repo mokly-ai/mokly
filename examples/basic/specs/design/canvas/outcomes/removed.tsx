@@ -186,7 +186,5 @@ export const canvasRemovedScreen = defineScreen({
     ],
   ),
   slug: "removed",
-  rationale:
-    "A removed screen has nothing current to compare, so it opens as every other screen does, as its frames on the canvas, and the section head says that they show the previous version.",
   title: "Removed screen",
 });

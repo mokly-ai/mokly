@@ -89,7 +89,5 @@ export const layersElementScreen = defineScreen({
     ],
   ),
   slug: "element",
-  rationale:
-    "A selection made on the canvas opens its path and its own row in the tree, so a reader sees where the element sits and what it holds, and a row under the pointer outlines its part of the page, so a reader finds a row's content before selecting it.",
   title: "Element selected",
 });

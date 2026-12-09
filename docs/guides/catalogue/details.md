@@ -31,7 +31,6 @@ The Browse tab lists these parts from the top, each when the entry has it:
   the previous path when Changes paired a moved entry, its schemes, the views
   that changed, its tags as chips you can search from, its related documents
   and the flows that use it. Each folder of its path is a breadcrumb.
-- The rationale, under a heading such as Why this screen.
 - The comparison details of an entry without a Changes tab, as Stylesheet
   evidence below explains.
 - Variants: the entry and its saved variants. Choose one to open it.
@@ -130,11 +129,11 @@ nothing, so it leaves the highlight as it is.
 
 The comparison details hold the evidence behind a change. They follow the
 compare modes in the Changes tab, and an entry without a Changes tab keeps
-them in the Browse tab, after its head and its rationale. There they start
-with the branch point that Changes compares with, when the catalogue knows its
-name. The sentence stays while the next entry's details load. A catalogue
-embedded in another product has no name, so its evidence leaves that sentence
-out and keeps the rest.
+them in the Browse tab, after its head. There they start with the branch point
+that Changes compares with, when the catalogue knows its name. The sentence
+stays while the next entry's details load. A catalogue embedded in another
+product has no name, so its evidence leaves that sentence out and keeps the
+rest.
 
 When a stylesheet you link has changed, the comparison details name the
 changed styles that apply to this screen outside the components changed by

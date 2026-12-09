@@ -32,7 +32,5 @@ export const browseSelectionScreen = defineScreen({
     mobile: <Selection viewport="mobile" />,
   }),
   slug: "selection",
-  rationale:
-    "A reader can use the page between two looks at the same selection, because Browse keeps the selection without drawing it.",
   title: "Selection kept",
 });

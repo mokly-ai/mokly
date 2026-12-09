@@ -13,7 +13,5 @@ export const canvasChangesDifferenceScreen = defineScreen({
     mobile: <WelcomeChangesArtboard mode="difference" viewport="mobile" />,
   }),
   slug: "difference",
-  rationale:
-    "A small change, such as a moved line or a new word, is easy to miss between two versions; the blend leaves only the change in light.",
   title: "Difference",
 });

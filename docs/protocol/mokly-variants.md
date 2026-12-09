@@ -1,5 +1,7 @@
 # Variants
 
+Status: A screen variant still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
+
 ## Purpose And Boundary
 
 A variant records one entry with one deliberate shift: the same kind, the same
@@ -41,8 +43,11 @@ A story variant renders its own story under the
 under the [HTML screens](./mokly-html-screens.md#variants) and
 [HTML components](./mokly-html-components.md#variants) contracts. A screen
 variant may also declare `description`, `tags`, `colorSchemes`, `address`,
-`rationale`, `relatedDocs`, `useCasePaths`, and `movedFrom`. A component
-variant may also declare `description`, `tags`, `movedFrom`, and `slots`.
+`relatedDocs`, `useCasePaths`, and `movedFrom`. A component
+variant may also declare `description`, `tags`, `movedFrom`, and `slots`. A
+screen variant that declares a
+[removed field](./mokly-authoring.md#removed-fields) gives the
+`removed-field` warning.
 
 ```tsx
 export default defineScreen({

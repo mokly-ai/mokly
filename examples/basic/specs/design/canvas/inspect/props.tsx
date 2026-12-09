@@ -51,7 +51,5 @@ export const canvasPropsScreen = defineScreen({
     mobile: <Props viewport="mobile" />,
   }),
   slug: "props",
-  rationale:
-    "Editing an entry's props stays one click away in Inspect, beside the selection, so a reader can try a state without leaving the canvas.",
   title: "Props",
 });

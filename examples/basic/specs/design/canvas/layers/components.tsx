@@ -45,7 +45,5 @@ export const layersComponentsScreen = defineScreen({
     mobile: <Components viewport="mobile" />,
   }),
   slug: "components",
-  rationale:
-    "The usage records still nest the components where element details are missing, so the tree keeps its shape for components, and one line says why no element rows show.",
   title: "No element details",
 });

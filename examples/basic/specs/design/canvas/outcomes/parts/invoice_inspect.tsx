@@ -16,7 +16,6 @@ import {
   InspectFold,
   InspectFrames,
   InspectHead,
-  InspectRationale,
   WrappingPath,
 } from "../../parts/inspect.js";
 import { InspectElementSelected } from "../../parts/inspect_element.js";
@@ -79,7 +78,7 @@ function InvoiceRows() {
 
 /**
  * Browse for the moved Invoice: its head with the Moved from row, its
- * rationale, its Overdue variant, and its two Light frames.
+ * Overdue variant, and its two Light frames.
  */
 export function InvoiceBrowse() {
   const subject = SUBJECTS.invoice;
@@ -91,7 +90,6 @@ export function InvoiceBrowse() {
         rows={<InvoiceRows />}
         source={subject.source}
       />
-      <InspectRationale noun="screen" text={subject.rationale} />
       <InspectVariants
         variants={[{ label: "Invoice", current: true }, { label: "Overdue" }]}
       />

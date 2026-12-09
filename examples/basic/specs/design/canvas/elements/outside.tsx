@@ -109,7 +109,5 @@ export const elementOutsideScreen = defineScreen({
     ],
   ),
   slug: "outside",
-  rationale:
-    "Content outside every component has no component to select first, so a click there selects its element at once, and a screen built without components stays inspectable.",
   title: "Element outside components",
 });

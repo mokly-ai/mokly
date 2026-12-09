@@ -1,5 +1,7 @@
 # Mokly Shell Design Contract
 
+Status: The Browse tab still shows a section named for the entry's kind with the value of the [removed field](./mokly-authoring.md#removed-fields). [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes the section.
+
 ## Scope
 
 This document records the design of the package-owned Browse shell and its
@@ -127,9 +129,8 @@ The head of the [Browse tab](./mokly-component-inspector-design.md#browse)
 names the entry, its kind and its change status, and shows its
 description and its Details rows: Path, Source, Story, Storybook, Address,
 Moved from, Schemes,
-Changed views, Tags, Related docs, Dependencies and Used by, in that order. A
-section named for the entry's kind, such as `Why this screen`, holds its
-rationale. Paths render as monospace chips that may wrap after each `/`; use
+Changed views, Tags, Related docs, Dependencies and Used by, in that order.
+Paths render as monospace chips that may wrap after each `/`; use
 cases render as pill chips with the flow icon; a related doc that is itself a
 catalogue document links to its entry; the Schemes row is plain text naming the
 schemes the screen renders in (`light, dark`). The Changed views row is plain

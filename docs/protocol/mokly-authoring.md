@@ -1,5 +1,7 @@
 # Mokly Public Authoring Contract
 
+Status: Mokly still reads each removed field and reports no `removed-field` warning yet. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) builds the [removed field rule](#removed-fields).
+
 ## Public Authoring API
 
 Mokly has two authoring forms. HTML screens, HTML components, HTML pages, and
@@ -41,7 +43,6 @@ interface EntryInput {
   description: string;
   movedFrom?: string;
   path?: string;
-  rationale?: string;
   relatedDocs: readonly string[];
   slug?: string;
   tags?: readonly string[];
@@ -110,6 +111,25 @@ Unknown flow-step fields use the same code and the text
 inputs use `invalid-folder` with the same `unknown field <field>` reason
 under the folder-record schema. Component variants use the same general
 `invalid-field` rule after their parent's final path is resolved.
+
+## Removed Fields
+
+A removed field is an input field that Mokly no longer reads. A removed field
+is not an unknown key. An entry or a screen variant that declares a removed
+field still builds. Mokly ignores the value and does not check it. Mokly
+reports one `removed-field` [build warning](./mokly-build-warnings.md) for
+each removed field that the entry or the variant declares. The warning subject
+is that entry or that variant, at its complete resolved path. The rule applies
+to HTML front matter, HTML screen variants, JavaScript definitions, and
+JavaScript screen variants.
+
+| Field       | Message                                                      |
+| ----------- | ------------------------------------------------------------ |
+| `rationale` | `rationale was removed. Move its text into the description.` |
+
+Decision: a removed field gives a warning, not a failure, because Mokly can
+ignore the value and the catalogue stays correct. A failure as an unknown key
+was rejected, because it would stop catalogues that built before.
 
 ## Paths And URLs
 

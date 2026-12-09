@@ -86,10 +86,10 @@ native controls that the Canvas stylesheets read in place.
 ## Tabs of the right panel
 
 The right panel's tabs split today's inspector. Browse draws the entry: the
-head with its Details rows, the rationale, the comparison evidence of an
-entry without Changes, Variants, and the Frames filter with Highlight
-components. Inspect draws the selection: the Layers tree at its top, and under
-the separator the details in a scroll region of their own, the Selection
+head with its Details rows, the comparison evidence of an entry without
+Changes, Variants, and the Frames filter with Highlight components. Inspect
+draws the selection: the Layers tree at its top, and under the separator the
+details in a scroll region of their own, the Selection
 section, which draws the selected instance's props in metadata rows, its box
 model, and its source, with the line under its head that says the frame's
 element details load, or that the frame gives none, a selected element's

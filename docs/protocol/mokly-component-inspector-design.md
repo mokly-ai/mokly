@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The Browse tab still shows a section named for the entry's kind with the value of the [removed field](./mokly-authoring.md#removed-fields), until [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes it.
 
 ## Right Panel
 
@@ -74,15 +74,13 @@ when the entry has it:
    status, its description, and the Details rows that the
    [shell design](./mokly-shell-design.md#layout) lists, with its path and its
    source first. The folder segments of the path are the entry's breadcrumbs.
-2. The rationale, in a section named for the entry's kind, such as
-   `Why this screen`.
-3. The comparison evidence of an entry without Changes, under
+2. The comparison evidence of an entry without Changes, under
    [Changes And Evidence](#changes-and-evidence).
-4. Variants: a radio list that names the entry itself first and then its saved
+3. Variants: a radio list that names the entry itself first and then its saved
    variants, with their count. Each changed row carries the
    [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
    catalogue tree lists no variants.
-5. Frames: the count of the shown frames, the
+4. Frames: the count of the shown frames, the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
@@ -207,7 +205,7 @@ ellipsis on the chip was rejected, because it hides the component's name.
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
 stepper, the host slot, the compared versions, the compare modes and the
 comparison details. An entry without Changes shows its comparison evidence in
-the Browse tab, after the head and the rationale. Decision: that evidence sits
+the Browse tab, after the head. Decision: that evidence sits
 in the Browse tab, not in a Changes tab of its own, because the entry has no
 change and no comparison to show there. Evidence availability,
 comparison-mode eligibility, and the tab and the section that a state opens
