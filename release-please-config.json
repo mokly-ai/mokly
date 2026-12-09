@@ -319,11 +319,13 @@
       "package-name": "@mokly/mokly",
       "exclude-paths": [
         "apps",
+        "crates/mkc-agent-sandboxes",
         "crates/mkc-api",
         "crates/mkc-auth",
         "crates/mkc-billing",
         "crates/mkc-billing-interface",
         "crates/mkc-billing-stripe",
+        "crates/mkc-branch-sandbox",
         "crates/mkc-build-interface",
         "crates/mkc-build-sandbox",
         "crates/mkc-catalogue-server",

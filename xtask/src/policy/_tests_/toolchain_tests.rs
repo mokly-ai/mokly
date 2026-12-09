@@ -52,7 +52,12 @@ fn check(replacement: Option<(&str, &str)>) -> Result<(), Error> {
         ReadMock
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, path: &Path| {
-                Ok(files.get(path.to_str().unwrap()).unwrap().clone())
+                // Compare paths, not strings: on Windows a joined path uses `\`.
+                let (_, text) = files
+                    .iter()
+                    .find(|(key, _)| Path::new(key) == path)
+                    .unwrap();
+                Ok(text.clone())
             })),
         OutputMock
             .each_call(matching!(_))
