@@ -49,8 +49,18 @@
 - **Wider fix:** B. It catches each removed field before the merge. A is the rule-only fix and catches no case. C also writes the names, but its guarantee still rests on its drift check, and it adds a generator and a release step.
 - **Previous examples:**
   - The index 11 case at `docs/guides/start/upgrade.md:373-375`, fixed in the branch of the **Added** line. The class has no other case.
-  - Two texts still put `documentKey` in the index: `crates/mokly-graph/src/types.rs:41`, "Document node input hash, exposed as documentKey in the index.", and the term "Document key" at `plans/follow-ups/config-keys-hash-written-values.md:47`. The review of the primary branch of 2026-12-08 listed them. They are stale facts, another class.
+  - On 2026-12-08 the review of the branch `calummoore/json-optimisation-plan-4bg8` listed two texts that put `documentKey` in the index: the doc comment at `crates/mokly-graph/src/types.rs:41`, and the term "Document key" of `plans/follow-ups/config-keys-hash-written-values.md`. Since a change of the same day, both name the entry detail files: the doc comment at that line, and the item at its lines 47 and 62. They were stale facts, another class.
 - **Related:**
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md):
+    a weak link, the same remedy. Its option C checks test inputs with field
+    lists that follow the generated index types, as B here compares the
+    fields of the generated types. Neither item waits for the other.
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
+    a weak link, the same generated types. Its option C adds an
+    always-absent marker field to each member of the unions that B here
+    expands. A marker such as `detailId?: never` keeps the name of a removed
+    field, so B must not count a marker as a field. Neither item waits for
+    the other.
   - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. B here reads only `docs/guides/start/upgrade.md`, as the export ratchet does, and option B there keeps the format upgrade sections on that page. Options D and E there retire or move sections, and C here writes a list into the section of each release. The branch that lands second moves the lists with their sections. Neither item waits for the other.
   - [model-frame-public-export-baselines.md](./model-frame-public-export-baselines.md): the same code. That item asks whether the export ratchet audits the exports of `@mokly/model`, and B here reads the generated types that `@mokly/model` exports at the same release tags. The branch that lands second keeps one list of audited packages for both checks. Neither item waits for the other.
   - [public-export-ratchet-history.md](./public-export-ratchet-history.md): the same cause. B here compares with the newest release tag, so a clone without the newest tags gets false findings, as that item records for the export ratchet. Its answer applies to B too. Neither item waits for the other.

@@ -209,6 +209,7 @@
     variant path of `crates/mokly-compare/src/projection_inputs.rs:70-76`
     and `:79-83` into a record of carried changes. The branch that lands
     second keeps the fix of the first. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes the change snapshot at `crates/mokly-compare/src/snapshots.rs:167-175`, beside lines 45-55 here. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

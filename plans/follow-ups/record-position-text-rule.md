@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, review finding 207. The item letters are the letters of finding 207.
 - **Location:** `packages/viewer/src/catalogue/detail_reader.ts:65-86`, `docs/protocol/mokly-viewer.md:50-52`, `docs/protocol/mokly-component-usage-records.md:81-82`, `:129-132` and `:139-142`, `docs/protocol/mokly-shell-fences.md:82`, `docs/architecture/package-boundary.md:72-73`, `packages/viewer/docs/api/README.md:81-82`, `packages/viewer/code.md:163-165`, and `crates/mokly-model/README.md:113-116`.
-- **Reason:** The recommended option rejects a position written as text that the viewer accepts today, and only the user can approve a new rejection.
+- **Reason:** No Mokly writer produces a position written as text, so no catalogue that Mokly builds meets the missing rule while the work waits.
 
 - **Source:** Review.
 - **Category:** Docs or spec.

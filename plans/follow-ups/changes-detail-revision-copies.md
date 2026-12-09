@@ -201,12 +201,12 @@
         `RecentDetails::publish` then copies nothing more, because each
         rebuilt member has one owner and already holds the new revision.
       - Usage completion and the rebuild copy the unchanged members of each
-        family that they encode. `stamp` at
+        family that they encode. Usage completion is `evidence::complete` at
+        `crates/mokly-server/src/evidence.rs:43`. `stamp` at
         `crates/mokly-server/src/detail_publication.rs:97-107` and the
-        `detailId` writes at
-        `crates/mokly-server/src/detail_encoding.rs:42-46` call
-        `Arc::make_mut` on members that the previous snapshot or the rebuild
-        sources still own.
+        `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:42-46`
+        call `Arc::make_mut` on members that the previous snapshot or the
+        rebuild sources still own.
       - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
         holds this work.
   - The `README.md` of `mokly-server` says that each response inserts the
@@ -607,6 +607,18 @@
     same code. Its option C and option G here both add sub-stages to the
     allow list in `crates/mokly-cli/src/serve_trace_stages.rs`. One change
     can carry both. Neither item waits for the other.
+  - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
+    a part of the same cost. Its option D makes `DetailView.usage` an
+    `Arc<CatalogueUsage>`, so each detail copy that this item counts no longer
+    deep-copies usage. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the
+    same span. Its options change how the Serve `detail.build` span at
+    `crates/mokly-server/src/detail_encoding.rs:25` reports its status, and A
+    here counts that span. The counts of A do not depend on the status.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    weak link, the same function. Its options wrap the thread hop inside
+    `install_ready`, at `crates/mokly-server/src/changes_execution.rs:207-209`.
+    Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.

@@ -16,7 +16,7 @@
   - `sidecar-bundle-row-fields.md:48`.
   - `follow-up-list-approval-state.md:31`.
   - `follow-up-list-hides-item-choices.md:6` and `:42`.
-  - `doc-splits-have-no-removal-audit.md:29`.
+  - `doc-splits-have-no-removal-audit.md:30`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
   - `installed-module-watch-paths.md:163-169`.
   - `storybook-preset-outside-roots.md:111` and `:113`.
@@ -96,7 +96,7 @@
       `futex-ai/skills`, at lines 6, 15, 21, and 25. The 2026-12-03 review
       found that name in two more items on its branch:
       `follow-up-list-hides-item-choices.md:6` and
-      `doc-splits-have-no-removal-audit.md:29`. The catalogue JSON branch
+      `doc-splits-have-no-removal-audit.md:30`. The catalogue JSON branch
       corrected the first item on 2026-12-02 in `8110387d7`. The second
       item still needs the correction.
     - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6

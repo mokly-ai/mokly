@@ -21,9 +21,8 @@
   `suspense-hides-mokly-render-errors.md`,
   `describe-preview-error-names-a-story.md`, and
   `storybook-discovery-reads-framework.md`.
-- **Reason:** The problems were in these items before the second review round
-  of the Storybook branch on 2026-12-01, and the orchestrator of that branch
-  chose on 2026-12-02 to record them and keep that round to its own findings.
+- **Reason:** The problems are in the text of other follow-up items, which no
+  product code, gate or test reads.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -33,10 +32,14 @@
   - **Weak link:** a link between two items that share a file or a class but
     no fix. Neither item waits for the other.
 - **Background:**
-  - The fix round of the second review round of the Storybook branch
-    re-anchored line pointers into protocol pages in 17 items, in a commit
-    of #664, which merged into `main` as `e7631becf`. Its check of new items found older problems in 16 of them,
+  - The fixes of the review of 2026-12-01 of the Storybook branch
+    `calummoore/mokly-storybook-integration` re-anchored line pointers into
+    protocol pages in 17 items, in a commit of #664, which merged into `main`
+    as `e7631becf`. Its check of new items found older problems in 16 of them,
     also wrong protocol pointers.
+  - The problems were in these items before that review. On 2026-12-02 the
+    orchestrator of that branch chose to record them here and to keep the
+    fixes of that review to its own findings.
   - This item holds the seven of them whose names do not start with `vite-`,
     and five more items with problems that the checks saw in passing.
     `vite-items-stale-facts.md` holds the nine Vite adapter items.
@@ -69,8 +72,8 @@
     working tree for a protocol page. On 2026-12-08 each open target below
     holds at `cc5742c7e`. A `.ts` file without a directory is under
     `packages/mokly/src/sidecar/`.
-- **Problem:** On 2026-12-08, these items hold 27 line pointers that miss
-  their target, 12 missing links between two items, and the content
+- **Problem:** On 2026-12-09, these items hold 27 line pointers that miss
+  their target, 11 missing links between two items, and the content
   problems of the third list. Commits from 2026-11-21 to 2026-12-01 moved most
   targets, and a few pointers were wrong when written.
   - Pointers that miss their target, by item:
@@ -143,9 +146,6 @@
       `related-docs-viewer-compatibility.md`: options that interact. Each
       could raise the index number. It also had a weak link to
       `upload-plan-index-version-status.md` through the 426 answer.
-    - `react-lazy-first-render-fallback.md` pairs with
-      `suspense-hides-mokly-render-errors.md`: options that interact. Option B
-      of each moves `renderMarkup` to `prerenderToNodeStream`.
     - `mokly-parameter-getters-run-early.md` pairs with
       `describe-preview-error-names-a-story.md`: options that interact, at
       `story-reader.ts:86-88`. Also `storybook-discovery-reads-framework.md`:
@@ -286,9 +286,11 @@
     the same class and the same files, `react-lazy-first-render-fallback.md`
     and `suspense-hides-mokly-render-errors.md`, and that item leaves out the
     facts of the first that this item records.
+  - [scripts-off-flag-record.md](./scripts-off-flag-record.md): a weak link.
+    The **Background** here names it as history, for the pointers that were
+    corrected there on 2026-12-03. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.
-- **Action:** fix after merge, apply B, because the orchestrator kept the
-  review round to its own findings. That call sets aside the `fix now` rule
-  for a doc that contradicts the changed code of the branch.
+- **Action:** fix after merge, apply B, because B edits 17 follow-up items
+  that the branch of the **Added** line did not change.

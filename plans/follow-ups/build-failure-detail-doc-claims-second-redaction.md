@@ -43,6 +43,8 @@
   - Delete only `detail` and the fallback branch, and keep the trait object. The branch for a failure with no native error must then still print some text, so it keeps a path for a type that does not exist. B is better on every point.
 - **Wider fix:** None. B removes this path, and the `documentation` skill already says that a code comment states a current fact about the code.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same reader. It lists `publish_errors.rs:104` as an input part that holds the text of another crate. B deletes that site, so that item then drops it from its Location.
+- **Related:**
+  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same reader. It lists `publish_errors.rs:104` as an input part that holds the text of another crate. B deletes that site, so that item then drops it from its Location.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: the same code. Its options B and C rewrite the static arms of `BuildError::category` at `crates/mokly-cli/src/publication/failure.rs:59-75`, which B here keeps as a method of `BuildError`. B here also deletes the publish caller of `category` that its **Background** names. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** B. The four conditions of dead code hold by search, so B deletes the false comment together with the only path that reads the text, and needs no approval.
 - **Action:** fix after merge, apply B, because the code is dead under the rule of the `git-commit` skill, the deletion needs no approval, and the fix costs the same after the merge.

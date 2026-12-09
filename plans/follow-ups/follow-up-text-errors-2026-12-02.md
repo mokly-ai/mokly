@@ -29,10 +29,7 @@
       `docs/protocol/mokly-component-props.md:3`.
     - `plans/follow-ups/viewer-clock-lint.md`:
       `docs/protocol/ci-test-timing.md:3`.
-  - One-way **Related** links:
-    `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` links
-    `plans/follow-ups/test-helper-unused-exports.md`, whose **Related** line
-    at lines 71 to 82 does not link back.
+  - One-way **Related** link:
     `plans/follow-ups/basic-stylesheet-chain.md` links
     `plans/follow-ups/postcss-request-order-varies.md`, which does not link
     back.
@@ -99,7 +96,7 @@
     `plans/follow-ups/docs-copy-ci-shard-totals.md` only under **Previous
     examples**. Each of those two items had a **Related** line that named the
     new item. The fresh item check of that branch did not report the gap. The
-    fix round then added the two **Related** lines to the new item.
+    same branch then added the two **Related** lines to the new item.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. Its option B adds a report to the same script, so one

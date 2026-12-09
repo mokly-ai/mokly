@@ -182,6 +182,10 @@
     lock, which holds the usage slot of the route. Option C of that item makes
     one settle function the only writer of that slot. Neither item waits for
     the other.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md):
+    the same code. Its options wrap the thread hops of the file jobs in
+    `crates/mokly-server/src/work_delivery.rs`, which C and D here move. The
+    change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

@@ -69,7 +69,7 @@
     `unwrap` lines.
   - When this item was added on 2026-11-22, eight production `expect` lines
     had come after #284.
-  - Later cases, from round 1 of the review of pull request #768, branch
+  - Later cases, from the first review of pull request #768, branch
     `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08.
     The review named six production `expect` calls of `mokly-model` of the
     same kind. It found no input that makes them fail:
@@ -102,7 +102,12 @@
     `68a6f6904` of 2026-12-03. The count
     leaves out the debug-only `crates/mokly-cli/src/test_faults/allocator_probe.rs`
     and `mokly-test-support`.
-  - So a plain opt-in of the workspace lints would also reject that FFI code.
+  - Since #750, commit `50a48cbc5` of 2026-12-09,
+    `crates/mokly-cli/src/entry.rs:165` and `:213` also hold `unsafe` blocks
+    that are not FFI. Each calls `env::remove_var` while only the main thread
+    runs, as its `SAFETY` comment says.
+  - So a plain opt-in of the workspace lints would also reject that FFI code
+    and the two `env::remove_var` blocks.
     Under `-D warnings`, it would also turn `missing_docs` into an error for
     each undocumented public item.
 - **Problem:** The shared `rust` skill forbids the `expect` calls that #284
@@ -131,7 +136,8 @@
     - One way is a lint table in each Mokly manifest, or flags in the Mokly
       Clippy stage.
     - Another way is `[lints] workspace = true`, with `unsafe_code = "deny"`
-      and a local allow in each FFI module. That way also turns on
+      and a local allow in each FFI module and at each `env::remove_var`
+      block of `crates/mokly-cli/src/entry.rs`. That way also turns on
       `missing_docs`, which `-D warnings` makes an error for each
       undocumented public item.
 - **Left out:** Change nothing. Each review would keep finding the same calls.
@@ -161,7 +167,7 @@
   so it does not turn on `missing_docs`.
   - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:47-53` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
-- **Action:** decide after merge, because the user said on 2026-11-03 that the user
-  changes the shared `rust` skill, and a new lint is the user's choice.
+- **Action:** decide after merge, because A changes the shared `rust` skill, a rule that the user merged, and on 2026-11-03 the user said that the user changes that skill.

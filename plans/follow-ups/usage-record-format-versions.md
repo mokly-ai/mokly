@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, review finding 86, with option E as its wider fix. Updated on 2026-11-30 from the re-check of finding 86 in review round 2.
 - **Location:** `crates/mokly-model/src/usage_context.rs:106-119` and `:130-132`, `crates/mokly-model/src/usage_references.rs:100`, `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", `docs/protocol/mokly-format-versions.md`, section "Version Inventory", `docs/protocol/mokly-component-usage-records.md`, section "Validation", and `crates/mkc-mokly-contract/src/index.rs:31-46`, the `CatalogueIndex::parse` function.
-- **Reason:** Option E proposes a compatibility gate, a new gate that no recorded user decision covers.
+- **Reason:** On 2026-12-03 the primary branch `calummoore/json-optimisation-plan-4bg8` raised the versions for the existing Storybook usage rules, so only a check for the next such change remains.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -139,6 +139,15 @@
     E needs a stories fixture. Cost: the gate builds a second copy of the
     crate, and a change that raises a format number on purpose must tell the
     check to expect the version error. Effort: Large.
+    - The suite commands of `cargo xtask check` live in
+      `xtask/src/check/commands.rs`, so the new check goes there.
+    - The Vite fixture of `tests/static_changes_story_usage.test.ts` already
+      writes a stories file, `usage/Badge_Story.stories.tsx`, so E can build
+      its fixture from it.
+    - The repository has more than one tag family. On 2026-12-09 the newest
+      tags are `v0.26.0` and `viewer-v0.26.0`. The last release of the
+      readers is the newest tag of the form `v{version}`, not a `viewer-v` or
+      `desktop-v` tag.
 - **Left out:**
   - Use one optional field as the sign, as the code now does with `story`.
     The v0.22.0 reader ignores that field, and the incompatible data stays in
@@ -181,9 +190,11 @@
     also carries the usage rules that option A here asked to raise. No option there
     raises the number itself. Neither item waits for the other.
   - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    a fix of the links. Its Background names this item and
-    `related-docs-viewer-compatibility.md` as a pair, and its option B
-    corrects the links of such pairs. Neither item waits for the other.
+    a weak link. Its **Background** names this item,
+    `related-docs-viewer-compatibility.md` and
+    `upload-plan-index-version-status.md` as items that missed only a link to
+    a deleted item, and it says that they have no problem left. Its options
+    change nothing here. Neither item waits for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     the same class. It asks what an earlier viewer must show after a later
     layout change, and its option B states that rule in
@@ -203,7 +214,20 @@
     **Location** here names. A here raised the index number that the gate
     reads, so a released CLI gets that answer. Neither side waits for the
     other.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md):
+    the same section. Its option G narrows the viewer sentence at lines
+    139-142 of the section "Validation" of
+    `docs/protocol/mokly-component-usage-records.md`, the lines for which
+    this item links `record-position-text-rule.md`. The branch that lands
+    second keeps the words of the first. Neither item waits for the other.
+  - [usage-record-names-two-things.md](./usage-record-names-two-things.md):
+    a weak link, the same section. Its option A rewords lines 124-126 of the
+    section "Validation" that the **Location** here names. Neither item waits
+    for the other.
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md):
+    a weak link, the same readers. Its option A adds rejections to the
+    current index readers, and E here would run the readers of the last release on
+    new output. Neither item waits for the other.
 - **Recommendation:** E. A is already applied for the existing Storybook
   usage rules, and only E catches the next such change before a release.
-- **Action:** ask the user, because E adds a new gate, a check with the
-  readers of the last release, and no recorded user decision covers it.
+- **Action:** decide after merge, because the recommended option E is blocked: it adds a new gate, a check with the readers of the last release.

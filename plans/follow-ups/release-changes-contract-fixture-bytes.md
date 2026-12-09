@@ -39,7 +39,7 @@
   - `crates/mokly-cli/build.rs` embeds the npm package version of
     `packages/mokly/package.json` into the native binary as `MOKLY_VERSION`.
     The sidecar reads the same file when it runs, and its hello requires the
-    exact version.
+    exact version, at `crates/mokly-sidecar/src/client.rs:94`.
   - The build graph hashes that version into its configuration key in
     `crates/mokly-graph/src/config_key.rs`. Every document key, deployment ID,
     inventory, and archive checksum of a build depends on that key.
@@ -51,7 +51,8 @@
     `dogfood.tar.gz`, `index-v10.json`, `inventory.json`,
     `moves-checksums.json`, `moves-export.tar.gz`, `moves-index-v10.json`,
     `moves-inventory.json`, `moves-plan.tar.gz`, and `plan.tar.gz`. Index 11
-    keeps the same roles in `index.json` and `moves-index.json`.
+    keeps the same roles in `index.json` and `moves-index.json`. The current
+    files use versionless names.
   - `docs/protocol/ci-verification.md` says: "Fixed placeholder versions keep
     release numbers out of fixture drift."
     `docs/protocol/cloud/mokly-fixture-regeneration.md` says: "A release alone
@@ -61,8 +62,7 @@
   fixtures, but each release changes ten fixture files. On the 0.25.0
   release pull request the drift check reported "Mokly fixture drift:
   checksums.json, dogfood.tar.gz, index-v10.json, [...]. Run cargo xtask
-  mokly-fixtures and review the changes." The current files use versionless
-  names. `Required CI` stays red until someone adds a regeneration commit.
+  mokly-fixtures and review the changes." `Required CI` stays red until someone adds a regeneration commit.
 - **Impact if no action:** Each release waits for a manual commit. Each push
   to `main` makes Release Please rewrite the release branch and drop that
   commit, so the commit must follow the last Release Please update.
@@ -150,6 +150,15 @@
     sentence "A release alone changes no fixture." that option A here
     changes. The change that lands second keeps the words of the first.
     Neither item waits for the other.
+  - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same
+    version check, at `xtask/scripts/mokly-fixtures.mjs:164-169`. Option C
+    here makes the generator build its own fixture binary and sidecar. Option
+    E there does not compare the CLI build that a run uses, so a branch that
+    does both decides whether E compares that build too. Neither item waits
+    for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text
+    problems of this item that a later branch fixes. Neither item waits for
+    the other.
 - **Recommendation:** C. It meets the requirement in force and removes the
   manual step from every later release.
 - **Action:** decide after merge, because no option is clearly best until a check

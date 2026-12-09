@@ -179,7 +179,10 @@
       The pattern skips the index method `detail_id()`, the `detail_ids` maps
       and one write. One of the 7 files is the helper
       `crates/mokly-server/src/_tests_/publication_support.rs`, at line 87.
-      The 4 test files that mock `DetailEncoder` change too.
+      The search scans only `src/_tests_/`. On 2026-12-09, the same pattern
+      finds one more stored read in the HTTP tests, at
+      `crates/mokly-server/tests/http/shared_detail_tests.rs:52`, which C
+      changes too. The 4 test files that mock `DetailEncoder` change too.
   - **D.** Give `mokly-model` a typed family value with its entries. The
     value holds the file identity and the head once: `detailId`, `revision`,
     identity, path, kind, schema, controls and control order. The family
@@ -266,7 +269,7 @@
     it records text problems of this item that a later branch fixes. Its
     entry of 2026-12-08 also plans fixes of the **Problem** and of option C
     here. Neither item waits for the other.
-  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** C. It shares every unchanged entry on the usage,
   rebuild and Changes paths. It changes no stored type, and it adds no second
   home of the family `detailId` beside the index. D best protects the

@@ -34,6 +34,11 @@
     writer fills after it writes the text, such as `detailId` or `revision`.
   - **Canonical JSON:** the compact JSON with sorted keys that
     `crates/mokly-model/src/canonical.rs` writes for every published file.
+  - **Family file:** the detail file of a current family, a parent entry and
+    its variants, at `mokly-viewer/entries/{parent path}.json`.
+  - **Family encoder:** `detail_encoding::family` at
+    `crates/mokly-model/src/detail_encoding.rs:83`, which writes the canonical
+    bytes of one family file through `encode` at line 131.
 - **Background:**
   - Serve serves the index and each current family file with the revision of
     the current publication. It stores each one as a `RevisionFile`, so one

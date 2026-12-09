@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
 - **Location:** `apps/site/README.md:235-236`, the sentence "The site expects the 34 guides of the workspace `@mokly/mokly` package", in the section Content Boundaries. `apps/site/tests/docs_package.test.ts:18-54`, the `EXPECTED` list, and `:108`, the test "the installed package supplies the exact 35-guide reading order".
-- **Reason:** The merge base with `main`, `b561a50c6`, has the same README text and the same test, and the branch that found the problem did not change the README.
+- **Reason:** The merge base with `main`, `4eb670d7f`, has the same README text and the same test, and the branch that found the problem did not change the README.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -30,5 +30,7 @@
   - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same file. That item splits `apps/site/README.md` and moves the section Content Boundaries, which holds the sentence here. The branch that lands second edits the sentence at its new place. Neither item waits for the other.
   - [xtask-readme-browser-sidecar-count.md](./xtask-readme-browser-sidecar-count.md): the same class. `xtask/README.md` copies the sidecar count of the test helper by hand, and the copy went wrong. Neither item waits for the other.
   - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): the same class. The docs copy the CI shard totals of `scripts/verification/ci-shards.json` by hand, and one copy went wrong. Neither item waits for the other.
+  - [connect-members-guide.md](./connect-members-guide.md): the same count. That item adds a guide to `EXPECTED` of `apps/site/tests/docs_package.test.ts:18-54`, so the guide count that the README copies changes. Under A here, that branch must edit the README count again. Under B here, it needs no README edit. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md) and [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same count. Their split options add guides to the guide set, for example options A and B of the Storybook item raise it to 38. Under A here, each such branch must edit the README count again. Under B here, it needs no README edit. Neither item waits for the other.
 - **Recommendation:** B. It fixes the count at Small effort and removes the copy that drifted.
 - **Action:** fix after merge, apply B, because the sentence is older than the branch that found it, and that branch did not change the site.

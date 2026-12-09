@@ -114,8 +114,18 @@
     Effort: Small.
   - **C.** Report from the family files that each publication installs.
     Measure the exact delivered size of each file from its `RevisionFile`
-    slices and the active revision. Take the 32 MiB rule from `mokly-model`,
-    so that `build` and Serve keep one rule. Effort: Medium.
+    slices and the active revision. Share the 32 MiB rule of `mokly-model`, so
+    that `build` and Serve keep one rule. Effort: Medium.
+    - `RevisionFile` keeps its `before` and `after` slices private and has no
+      size method, at `crates/mokly-server/src/revision_file.rs:14-17` and
+      `:20-53`. Add a method that gives the length of the two slices and the
+      digits of a revision.
+    - No shared function holds the 32 MiB rule today. The encoder compares
+      with `FILE_LIMIT / 2` inline, at
+      `crates/mokly-model/src/detail_encoding.rs:106`, and `FILE_LIMIT` is at
+      `crates/mokly-model/src/output/validation.rs:9`. Add one public function
+      in `mokly-model` for the rule, and let the encoder and this report call
+      it.
     - Each publication installs its family files in its next snapshot: the
       rebuild at `crates/mokly-server/src/replacement.rs:104`, usage
       completion at `crates/mokly-server/src/evidence.rs:174`, and the Changes
@@ -202,9 +212,23 @@
     `RecentDetails::publish`, a new path that installs a family file with no
     encode. A and B here must then cover that path too. C here reads the
     installed files, so it needs no change.
+  - [serve-warning-form-written-by-hand.md](./serve-warning-form-written-by-hand.md):
+    a weak link, the same output. Its option A changes
+    `build_output::warnings`, which prints the Serve warnings of an attempt,
+    this one included, at `crates/mokly-cli/src/serve_warnings.rs:121`. The
+    report of C here feeds the same printed list. Neither item waits for the
+    other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a previous
+    example there. That item names this item as one that a status line
+    linked while it had no **Done when**, and it asks for upkeep rules that
+    catch such a gap. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same status line. `docs/protocol/mokly-catalogue-serialization.md:3`
+    names this item and that one, and each removes only its own clause.
+    Neither item waits for the other.
 - **Recommendation:** C. It covers all three reuse places without knowing
   them, while A covers only the rebuild branch and B must replay at each
   place.

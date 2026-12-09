@@ -23,8 +23,8 @@
 - **Impact if no action:** A change of the detail layout or of the path encoding breaks the detail reads of the cloud, and no type check finds it.
 - **Root question:** How does a host get the detail path rules of the viewer?
 - **Options:**
-  - **A.** Keep the restated rules in each host. Effort: Small.
-  - **B.** Export `familyDetailPath` and `removedEntryDetailPath` from `@mokly/viewer/data`, document them, and move the cloud app to them. Effort: Small.
+  - **A.** Keep the restated rules in each host. Cost: the cloud copy can drift from the viewer, and each new host restates the rules again. Effort: Small.
+  - **B.** Export `familyDetailPath` and `removedEntryDetailPath` from `@mokly/viewer/data`, document them, and move the cloud app to them. Cost: both functions become public API, so a later change of their signatures breaks each host that imports them. Effort: Small.
 - **Left out:** Return a URL from the `detail` source and let the viewer fetch it. The viewer fetches a URL with `credentials: "omit"`, as `docs/protocol/mokly-viewer.md:66-69` states, so a private catalogue cannot send its cookie.
 - **Wider fix:** B. One module then owns each path rule.
 - **Previous examples:** `plans/follow-ups/workspace-presentation-rule-not-exported.md`: a consumer restates the workspace presentation rule of the viewer, because no export gives it.

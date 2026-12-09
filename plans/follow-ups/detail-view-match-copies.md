@@ -31,8 +31,12 @@
     Four attach usage or evidence (`assembly_views.rs`,
     `projection_removed.rs`, `evidence.rs`, `replacement.rs`), one fills a
     parallel evidence vector by index (`projection_detail.rs:58`), and one
-    only reads the usage (`projection_inputs.rs:38-40`). The plan, the
-    document key, and `RenderRoute` hold `Option<Viewport>`. A two-axis key
+    only reads the usage (`projection_inputs.rs:38-40`). The plan,
+    `DocumentPlan` in `crates/mokly-graph/src/types.rs`, holds
+    `Option<Viewport>` at line 46, and `RenderRoute` holds it at
+    `crates/mokly-server/src/evidence.rs:29`. The document key, `DocumentKey`
+    at `crates/mokly-model/src/public_detail.rs:49`, holds only the color
+    scheme axis. A two-axis key
     already exists as `ViewKey` in
     `crates/mokly-compare/src/comparison_types.rs:24`, and `mokly-model` has
     another `ViewKey` at `crates/mokly-model/src/projection.rs:20`. The same
@@ -44,8 +48,10 @@
     the `sameDocument` marker on a view and lets the writer, `BeforeFiles` in
     `crates/mokly-static/src/comparison_pass_files.rs`, skip the before
     snapshot of that view. It uses byte equality from the comparison facts
-    without reading the head document. Commit `a8126228f` gave it a seventh
-    copy of the axis match on 2026-12-02. A fix later that day replaced it.
+    without reading the head document. On 2026-12-02 commit `a8126228f` of
+    the branch `calummoore/comparison-copies-by-reference-nvrk` gave it a
+    seventh copy of the axis match. A fix later that day on the same branch
+    replaced it, before pull request #667 merged the branch.
     At `crates/mokly-static/src/comparison_files.rs:95-97`, `same_document`
     finds the view whose `routes::view` address equals the planned route.
   - That route names the before file that the writer skips, and the viewer

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:97-102`.
+- **Location:** `crates/mokly-model/README.md:117-122`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,14 +18,14 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:91-106` says what detail validation checks.
-    It is part of the paragraph at lines 56-106. Its sentences that start
-    "Detail validation checks" are at lines 85 and 91.
-    Lines 97-100 describe the optional `reasons` of each entry, and they link
-    the entry details contract. Lines 100-101 then say that a view's `state`
+  - `crates/mokly-model/README.md:106-126` says what detail validation checks.
+    It is part of the paragraph at lines 62-126. Its sentences that start
+    "Detail validation checks" are at lines 94 and 106.
+    Lines 117-120 describe the optional `reasons` of each entry, and they link
+    the entry details contract. Lines 120-121 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that
     `before` names the base side of a ready current screen or component.
-  - Line 102 follows: "Ready included entries carry it even when their usage
+  - Line 122 follows: "Ready included entries carry it even when their usage
     workspace is unavailable." Its "it" refers to `before`, the field of the
     sentence before it.
   - The contract gives that rule for `reasons`.

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix E of review finding 4, and the receiver gap outside the scope that the check of finding 4 found. Option B stands for option E of finding 4. Option A has no letter in the finding.
 - **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:259-299`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
-- **Reason:** Both options add an upload rejection that no protocol page states, and only the user can approve a new rejection.
+- **Reason:** No receiver checks the detail files of an upload with the core readers yet, because the post-merge task `receiver-read-model-validation.md` that adds the check, which this rule extends, has not started.
 
 - **Source:** Review.
 - **Category:** Docs or spec.

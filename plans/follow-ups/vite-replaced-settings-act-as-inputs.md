@@ -290,6 +290,11 @@
     link, the same reader `collect_vite_replaced_settings` in
     `crates/mokly-catalogue/src/config_warnings.rs`. Neither item waits for
     the other.
+  - [mockup-determinism-rebuilds-in-same-checkout.md](./mockup-determinism-rebuilds-in-same-checkout.md):
+    a weak link, the same rule. Its option D changes the bullet at
+    `docs/protocol/mokly-watch.md:91` to which this item gives a Vite scope.
+    The change that lands second keeps the words of the first. Neither item
+    waits for the other.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

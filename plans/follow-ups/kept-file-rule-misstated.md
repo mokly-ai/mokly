@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found in the sentence now at `docs/protocol/mokly-shell-fences.md:70`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
 - **Location:** `docs/protocol/mokly-shell-fences.md:58-59` and `:70`, in Fetch And Fences, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:50-84` and `:108-110`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
-- **Reason:** Option A changes a protocol rule with no recorded user decision, and options B, C and D change tested behaviour that `main` has.
+- **Reason:** The page and the code already disagree on `main`, and no work of the branch that found it depends on the held-file rule.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -22,7 +22,7 @@
   - Two reviewers read the family sentence of the held-file rule in opposite ways. One read it as a rule that keeps the file across revisions. The other read it as a rule that also requires the same `revision`.
   - The comparison condition dates from #199, commit `d935e6a66` of 2026-10-25. A historical file then carried a `generation` field.
   - On 2026-10-27 the user chose that historical files carry `detailId` in place of `generation`. Commit `f93afceaa` of 2026-10-29 records that decision.
-  - `f93afceaa` also wrote the first held-file sentence: "Held details stay installed when a new index lists the same `detailId`". `main` keeps those words. `c3e1026b3` of 2026-12-01 wrote the current words for family files.
+  - `f93afceaa` also wrote the first held-file sentence: "Held details stay installed when a new index lists the same `detailId`". `main` keeps those words. On 2026-12-01 the branch `calummoore/json-optimisation-plan-4bg8` wrote the current words for family files, when it stated index 10 and entry detail 5 before the code.
   - The fence of a family file checks the `revision`, the `detailId`, the catalogue identity, and the `path` and `kind` through `matchesEntry`, at `packages/viewer/src/catalogue/detail_fences.ts:55-66` and `:108-110`.
   - The fence of a historical file is at lines 68-83. It checks the catalogue identity and the removed record with the same path and `snapshotId`. It also checks that the file has no `revision`, that its own `snapshotId` equals the request, at line 78, and its `detailId`, `path` and `kind`.
   - On 2026-12-05 the user chose that the fence page states the `path` and `kind` checks of both file shapes, which it had left out since #285. So under D a held file follows those checks too.
@@ -61,7 +61,7 @@
 - **Previous examples:**
   - #285, commit `b2196424d` of 2026-11-06, wrote the decision of the same section that the fence compares no other field, while the code kept its `path` and `kind` checks. On 2026-12-05 the user chose to state those two checks on the fence page.
   - [strict-warning-summaries.md](./strict-warning-summaries.md) records summaries of the Strict Mode rule on other pages that drifted from that rule.
-  - Commit `af84622d8` of 2026-12-02 corrected the "detail-root `reasons`" sentences of `crates/mokly-model/README.md` and `crates/mokly-static/README.md`. They still described one detail file for each entry.
+  - On 2026-12-02 the branch `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected the "detail-root `reasons`" sentences of `crates/mokly-model/README.md` and `crates/mokly-static/README.md`. They still described one detail file for each entry.
 - **Related:**
   - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same code and options that overlap. Option B here is option C there. If the user chooses C there, its page edit replaces the family sentence here.
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same section and the same promise. Each option here corrects the sentence at `docs/protocol/mokly-shell-fences.md:70`, which promises that the shell keeps the details for the page's lifetime. That item reports a gap in that promise for static tabs. Its option A edits the trigger rule at lines 15-24 of the same section. When both apply, make the edits in one pass.
@@ -69,5 +69,7 @@
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same function, `withIndex` in `packages/viewer/src/shell/data_commit.ts`. That item weighs the remaining viewer work of each Serve refresh. The options here decide which held files a publication keeps, so they decide which files each refresh fetches again. Its option B holds refreshes while frames load, which changes when a refresh runs, not which files it keeps. The options do not conflict.
   - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same fence. That item copies the historical rule of `fenceDetail`, at `packages/viewer/src/catalogue/detail_fences.ts:68-83`, into a core check of an upload. D here makes `withIndex` call `fenceDetail`. The options do not conflict, and neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option C changes the decoder `decodeMembers` at `packages/viewer/src/catalogue/detail_members.ts:27-52`, beside lines 54-62 here. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** D. `withIndex` then follows the fence, so the held-file rule cannot drift from the fence again, and D needs no new field. C costs less, but it keeps a second, smaller copy of the fence, and the comparison condition shows that such a copy drifts.
 - **Action:** ask the user, because A changes a protocol rule with no recorded decision, and B, C and D change tested behaviour that `main` has.

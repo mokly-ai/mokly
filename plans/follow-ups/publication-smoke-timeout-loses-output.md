@@ -22,7 +22,7 @@
   - Most steps of the script print a `PASS` line at their end. `failure_checks` at `smoke_publications.py:19-26` prints none.
   - The CLI step prints `Published CLI installed:` at `scripts/cloud/publication_smoke_consumer.py:77`. It prints its `PASS` lines only at its end, at `publication_smoke_cli.py:146-148`.
   - The SQL queries of the script stop within 10 s, at `scripts/cloud/smoke_support.py:127`. `Api.event` at `smoke_support.py:54-55` waits up to 15 s for a server start or an event.
-  - The plan, blob and completion requests go through `send` at `scripts/cloud/publication_exchange.py:58-61`. It sets a 120-second socket timeout for each socket operation, so one request can wait up to 240 s.
+  - The plan, blob and completion requests go through `send` at `scripts/cloud/publication_exchange.py:59-62`. It sets a 120-second socket timeout for each socket operation, so one request can wait up to 240 s.
   - The CLI step runs child processes with longer limits. The install of the published CLI has 120 s and 480 s, at `publication_smoke_consumer.py:29-30` and `:59-63`.
   - The fixture build has 480 s for each of its three runs, at `publication_smoke_fixture.py:76-77`. Each of the three `mokly publish` runs has 480 s, at `publication_smoke_cli.py:65`, `:127` and `:141`.
   - The Git calls of `_git` at `publication_smoke_fixture.py:42-47` have no time limit.
@@ -55,5 +55,7 @@
   - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper. On 2026-12-05 the user chose its option C, one longer start allowance for every cloud server start, which must stay below the hang guard here.
   - `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md`: the same code. Its helper `cli_result` at `publication_smoke_fixture.py:13` prints what the CLI printed. Options A and D here can use it for a CLI child process that stops at its limit.
   - `plans/follow-ups/cli-smoke-cleanup-capture-test.md`: the same code. Its option E moves the cleanup out of `cli_smoke` and `smoke_publications.smoke`, which options A and D here also change.
+  - `plans/follow-ups/smoke-helper-expects-code-status.md`: a weak link, the same file. It cites `send` of `scripts/cloud/publication_exchange.py` as the request helper of the upload smokes, and its options change only `Api.call` of `scripts/cloud/smoke_support.py`. Neither item waits for the other.
+  - `plans/follow-ups/empty-generation-publish-unchecked.md`: the same publication smoke, `crates/mkc-catalogue-server/tests/publish_tests.rs:104-134`. Its options D and E add work to the run whose 600 s timeout this item names. Neither item waits for the other.
 - **Recommendation:** A. It names the step that hangs at the next failure, and it ends the script and its servers before the hang guard. E best protects the codebase, because it gives every child process of the integration tests one bounded runner that keeps the output.
 - **Action:** ask the user, because the hanging step is unknown, so no fix is clearly best, and the `testing` skill gives an unknown source that outcome.

@@ -14,12 +14,13 @@
 - **Background:**
   - The fixture runtime builds the child environment from an allowlist. It sets `TMPDIR`, `TMP`, `TEMP`, and `XDG_CACHE_HOME` to folders under the fixture root.
   - It also passes the caller's `HOME` through when `HOME` is set.
-  - The cache location library of the CLI uses `HOME` plus `Library/Caches` on macOS. `XDG_CACHE_HOME` alone does not redirect that path. `plans/follow-ups/non-serve-process-cache-homes.md` records the same library behaviour for two Rust CLI fixtures.
+  - `SystemLocations` at `crates/mokly-compare/src/locations.rs:34-45` takes the cache root from `directories::BaseDirs`, which uses `HOME` plus `Library/Caches` on macOS. `XDG_CACHE_HOME` alone does not redirect that path. `plans/follow-ups/non-serve-process-cache-homes.md` records the same library behaviour for two Rust CLI fixtures.
   - The `xtask` fixture tests in `xtask/tests/cli/fixture_tests.rs` run the generator in temporary roots, and some now run two generations side by side.
+  - With `CI=1` the CLI prints the path of its comparison cache as a `Mokly cache:` line, at `crates/mokly-cli/src/changes_runtime.rs:226-231`. Source reads establish the problem below. No macOS run confirmed it.
 - **Problem:**
-  - On macOS, each fixture generation can write cache entries into the user's real `~/Library/Caches`, not into the fixture root.
-  - Source reads establish the gap. No macOS run measured it.
-- **Impact if no action:** Fixture generation and the `xtask` fixture tests can leave cache files in the developer's macOS profile. Each generation uses a new absolute root, so no output defect is known.
+  - On macOS, the `build --strict --base HEAD~1` step at `xtask/scripts/mokly-fixture-artifacts.mjs:132-136` likely puts its comparison cache under the real `~/Library/Caches`, not under the fixture root.
+  - `verifyCache` at `xtask/scripts/mokly-fixture-runtime.mjs:42-46` then stops the run with "CLI state escaped its private root:", at lines 114-120.
+- **Impact if no action:** Fixture generation and the `xtask` fixture tests likely fail on a macOS host, so a macOS developer must regenerate the fixtures on Linux or in CI. A run that gets past the check would leave cache files in the developer's macOS profile.
 - **Root question:** How can each fixture generation keep its cache files inside its own fixture root on every platform?
 - **Options:**
   - **A.** Set the child `HOME` to a folder under the fixture root, beside the existing `XDG_CACHE_HOME`, and also set `LOCALAPPDATA`. Check first that no child step needs the real home, for example for Git configuration or the npm cache. Effort: Small.
@@ -27,6 +28,6 @@
 - **Left out:** Changing the developer's or the CI job's `HOME` changes unrelated tools and goes beyond child-only isolation.
 - **Wider fix:** A. It follows the child-only cache-home rule that the Rust process fixtures already use.
 - **Previous examples:** `crates/mokly-cli/tests/process_support/cache.rs` gives Serve fixtures an owned home. `plans/follow-ups/non-serve-process-cache-homes.md` covers two Rust launchers with the same gap.
-- **Related:** [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same child environment. Both items decide which `HOME` and which Git settings a child of a test or a fixture run reads. [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md): its option C changes the same fixture runtime file. [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): a weak link, the same `cargo xtask mokly-fixtures` run. Its options C and D change which cloud index corpus files that run generates or checks. Neither item waits for the other.
+- **Related:** [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same child environment. Both items decide which `HOME` and which Git settings a child of a test or a fixture run reads. [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md): its option C changes the same fixture runtime file. [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): a weak link, the same `cargo xtask mokly-fixtures` run. Its options C and D change which cloud index corpus files that run generates or checks. Neither item waits for the other. [non-serve-process-cache-homes.md](./non-serve-process-cache-homes.md): the same cause and the same fix. A child there also keeps the host `HOME`, and its fix gives the child a home that the test owns. Either fix can go first.
 - **Recommendation:** A. It isolates the cache with no product change.
 - **Action:** fix after merge, apply A. The script was outside the change that found the gap.

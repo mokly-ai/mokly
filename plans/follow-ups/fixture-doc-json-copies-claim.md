@@ -24,13 +24,13 @@
 - **Root question:** How does the regeneration doc say which golden JSON bytes the generator changes?
 - **Options:**
   - **A.** Narrow both sentences to the exception, with the words of the fixture README, for example "JSON copies preserve all other producer bytes." Cost: the rule keeps three places in one doc, and each must name the exception. Effort: Small.
-  - **B.** Delete both sentences. Cost: the doc loses the word "bytes", which lines 98-103 do not say and which the Prettier exclusion of golden JSON depends on. It also deletes protocol text that is on `origin/main`, so it needs the user. Effort: Small.
+  - **B.** Delete both sentences. Cost: the doc loses the rule that the other golden JSON files keep the producer bytes, which the Prettier exclusion of golden JSON depends on. Lines 98-103 name only the normalized bytes of the envelope, and they say "No other producer content changes", not bytes. It also deletes protocol text that is on `origin/main`, so it needs the user. Effort: Small.
 - **Left out:** Stopping the normalization breaks a requirement that stays: a real client time makes the drift check fail on every run. The release placeholder is the subject of `plans/follow-ups/release-changes-contract-fixture-bytes.md`.
 - **Wider fix:** None, because the `documentation` skill already says that each fact has one home.
-- **Previous examples:** Review finding 3 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`: the new "Frozen Viewer Client" section of the same doc said that the generator changes no digest. It now links to "Reproducible Output".
+- **Previous examples:** The review of the branch `calummoore/freeze-viewer-client-in-contract-uonq` found that the new "Frozen Viewer Client" section of the same doc said that the generator changes no digest. It now links to "Reproducible Output".
 - **Related:**
   - `plans/follow-ups/release-changes-contract-fixture-bytes.md`: the same envelope rule. Its option C builds the fixture binary with the placeholder version, so the generator would stop replacing `moklyVersion`. The exception that option A names then shrinks to the client time.
-  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix 4 edits the authored-inputs sentence of the same doc, at lines 145-148. The two edits touch different paragraphs and do not conflict.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: one of its fixes edits the authored-inputs sentence of the same doc, at lines 145-148. The two edits touch different paragraphs and do not conflict.
   - `plans/follow-ups/index-corpus-copies-example-index.md`: a weak link, the same doc at other lines. Its options C and D rewrite the corpus sentences of `docs/protocol/cloud/mokly-fixture-regeneration.md`, at lines 132-148. Neither item waits for the other.
 - **Recommendation:** A. It aligns both sentences with the rule that the same doc already requires, keeps the byte rule that the Prettier exclusion needs, and deletes no protocol text.
 - **Action:** fix after merge, apply A, because both sentences are outside the diff of the branch whose review found them.

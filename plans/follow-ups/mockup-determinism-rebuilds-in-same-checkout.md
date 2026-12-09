@@ -4,13 +4,15 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the closed [PR #68](https://github.com/mokly-ai/mokly-cloud/pull/68), which re-landed findings P1 and P2 of the closed PR #39. On 2026-10-31 it took in the allow-list record from the review of PR #68, finding 1. On 2026-11-01 the Mokly 0.18.0 upgrade applied its decided Git isolation, dropped its 0.14.0 parts, and found that the moved second build conflicts with the exact comparison.
 - **Location:** `apps/mockups/scripts/check-determinism.mjs:11-24`, `apps/mockups/scripts/determinism.mjs:99-136` and `docs/protocol/cloud/mockup-verification.md`, section "Build Determinism".
-- **Reason:** The check runs today with a second build in the same checkout, and the recommended option C changes only the test of the cloud mockups, so it costs the same after a later merge as now.
+- **Reason:** The check runs today with a second build in the same checkout, and the recommended option C changes only the test of the cloud mockups and the section "Build Determinism" of `docs/protocol/cloud/mockup-verification.md`, so it costs the same after a later merge as now.
+- **Source:** Review.
 - **Category:** Test.
 
 - **Terms:**
   - **Determinism check:** `test:determinism`, the first step of `mockups:test`. It builds the catalogue a second time and compares every file of both builds by exact bytes.
   - **Moved checkout:** a copy of the repository at another absolute path below `.context/mockups-determinism/<run>/`: a shared clone of `HEAD` with every tracked and unignored file of the working tree copied in.
   - **Document key:** Mokly's hash of the inputs of one rendered document.
+  - **Dogfood catalogue:** the cloud mockup catalogue under `docs/mockups`, which the `cloud-mockups` suite builds with the workspace Mokly.
 - **Background:**
   - Path-dependent output means rendered bytes that change with the checkout's absolute path, such as a render that prints `process.cwd()`.
   - Mokly 0.18.0 renders the base side of a comparison from an extraction in its cache, at another path. Path-dependent output therefore shows as false Changes.
@@ -34,18 +36,20 @@
   - Compare only the documents in a moved second build. It drops the index from the exact comparison, which the protocol requires. C keeps both.
 - **Wider fix:** D, because it removes the cause, the location-dependent keys. C is the strongest check that needs no Mokly change.
 - **Previous examples:**
-  - The closed PR #39 found the same-checkout rebuild as findings P1 and P2 in the review of PR #36.
+  - The review of PR #36 found the same-checkout rebuild, and the closed PR #39 fixed it.
   - The closed branch `calummoore/reland-mockup-rebuild-isolation`, commit `f34f79d5`, ran the second build in a moved checkout for Mokly 0.14.0, whose output had no location-dependent keys.
 - **Related:**
-  - `plans/follow-ups/mockup-determinism-builds-share-time-zone.md`, same code. Both determinism builds keep the caller's environment except `GIT_*` variables, so they share the time zone and the locale. Its option A sets another time zone and locale for a second build, which fits every option here.
+  - `plans/follow-ups/mockup-determinism-builds-share-time-zone.md`, same code. Both determinism builds keep the caller's whole environment, `GIT_*` variables included: `apps/mockups/scripts/check-determinism.mjs:16-29` passes no environment, and `test:determinism` at `apps/mockups/package.json:18` loads no `clear-git-environment.mjs`. So they share the time zone and the locale. Its option A sets another time zone and locale for a second build, which fits every option here.
   - `docs/protocol/cloud/mockup-source-policy.md` states the source policy that option A relies on.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md` marks its edit of `docs/protocol/cloud/mockup-verification.md` as done.
   - `plans/follow-ups/vite-output-two-checkouts.md`, the same class for Mokly's own tests. Its option D builds a Vite Storybook fixture in two folders and compares every generated file, and its option E does the same for `examples/basic`. C here is the same kind of check for the cloud mockup catalogue, so one helper that builds in two folders and compares every file can serve both.
   - `plans/follow-ups/serve-head-reads-base-renders.md`, a weak link: the same condition, a build in another folder. There, a base render in Serve keeps the document key of the head view, and its output can depend on its folder. Here, a moved checkout moves every document key. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
-  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): a weak link, the same rule. It gives a Vite scope to the bullet at `docs/protocol/mokly-watch.md:91` that says the bundle settings and the dependency installation move every key, which option D here changes. The change that lands second keeps the words of the first. Neither item waits for the other.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md): a weak link, the same class. It holds a second remaining case of render keys that depend on the checkout path, a base folder outside `repoRoot`. D here needs both cases closed. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that applies the 2026-10-12 decision and keeps the rule that the check normalizes nothing, for one more build per test run. D best protects the codebase.
-- **Action:** decide after merge, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
+- **Action:** decide after merge, because C adds a third build that skips four kinds of files, which changes the requirement of "Build Determinism" in `docs/protocol/cloud/mockup-verification.md:41-71` that two builds compare every regular file, and no answer of the user covers that change.
 
 Decided on 2026-10-12, applied on 2026-11-01:
 

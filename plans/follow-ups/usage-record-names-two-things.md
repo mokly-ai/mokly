@@ -30,5 +30,6 @@
 - **Previous examples:** `packages/viewer/docs/api/README.md:76-77`, fixed on 2026-12-08 as the **Background** says.
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same section. Its option D rewords the receiver sentence at `docs/protocol/mokly-component-usage-records.md:129-132` and the viewer sentence at `:139-142`, in the Validation section whose lines 124-126 A here rewords. One pass can make both edits. Neither item waits for the other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak link, the same section. The **Location** of that item names the section "Validation" whose lines 124-126 A here rewords. Neither item waits for the other.
 - **Recommendation:** A. It uses the word that the entry details page and the `DetailView` field already use, and it changes no requirement.
 - **Action:** fix after merge, apply A, because the text predates the branch, and A changes the words of two passages and no behaviour.

@@ -7,10 +7,11 @@
   `calummoore/mokly-parallel-view-comparison-n4kr`. The check listed this
   outside the scope.
 - **Location:**
-  - `crates/mokly-server/src/application_evidence.rs:43` and `:153-158`.
-  - `crates/mokly-server/src/background.rs:158-162`.
+  - `crates/mokly-server/src/application_evidence.rs:43`, `:103` and `:153-158`.
+  - `crates/mokly-server/src/asset_response.rs:65` and `clients.rs:73`.
+  - `crates/mokly-server/src/background.rs:158-162` and `:179`.
   - `crates/mokly-server/src/changes_background.rs:99-107` and `:199-206`.
-  - `crates/mokly-server/src/changes_execution.rs:41-45`, `:88-90` and
+  - `crates/mokly-server/src/changes_execution.rs:41-45`, `:51`, `:88-90` and
     `:207-209`.
   - `crates/mokly-server/src/changes_seed.rs:26-33`.
   - `crates/mokly-server/src/comparison_requests.rs:70-84` and `:123-128`.
@@ -142,6 +143,10 @@
     blocking thread when the thread starts. So that test sees the work after
     the hops, and it cannot show this loss.
   - No production symptom was observed.
+  - On 2026-12-09, `crates/mokly-cli/src/entry_serve.rs` has 299 lines.
+    `cargo xtask rust-file-length-lint` caps each Rust file at 300 lines,
+    with no override. Options A, B and D edit its line 269, so a change that
+    adds lines there must first move code out of the file.
 - **Problem:** Eighteen Serve thread hops carry the caller's span but not the
   caller's subscriber: 17 in `mokly-server` and 1 in `mokly-cli`. Seven more
   hops carry neither, and the Serve background starts at one of them. Under a
@@ -158,11 +163,13 @@
     each blocking closure in `tracing::dispatcher::with_default`, and each
     spawned future in
     `tracing::instrument::WithSubscriber::with_current_subscriber`. Also wrap
-    the two task starts in which some of these hops run,
-    `application_evidence.rs:43` and `entry_serve.rs:269`, so that those hops
-    capture the caller's dispatch. Cost: 20 local edits and a test with a
-    scoped subscriber that first shows the loss. A leaves out the hop of
-    `serve_rebuild.rs:130-147` and the five other hops with no context. A new
+    the three task starts in which some of these hops run,
+    `application_evidence.rs:43`, `entry_serve.rs:269` and the connection
+    tasks of `clients.rs:73`, so that those hops capture the caller's
+    dispatch. The request-path hops, such as `json_delivery.rs:195-205`, run
+    in those connection tasks. Cost: 21 local edits and a test with a scoped
+    subscriber that first shows the loss. A leaves out the hop of
+    `serve_rebuild.rs:130-147` and the four other hops with no context. A new
     hop can forget the rule, as the hop of `serve_rebuild.rs` shows. Effort:
     Medium.
   - **B.** Add one `mokly-server` helper that carries the span and the
@@ -218,6 +225,23 @@
     into a blocking task, as `crates/mokly-graph/src/worker_context.rs` does.
     The helper that D here exports from `mokly-graph` can serve it, because
     the cloud may depend on the Mokly crates. Neither waits for the other.
+  - [same-route-waits-hold-workers.md](./same-route-waits-hold-workers.md):
+    the same code. Its options C and D move the file jobs of
+    `crates/mokly-server/src/work_delivery.rs`, whose hops at `:28-31`,
+    `:64-72` and `:96-104` the options here wrap. The change that lands second
+    adapts. Neither item waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    a weak link, the same function. The hop at `changes_execution.rs:207-209`
+    runs inside `install_ready`, which that item measures and changes. Neither
+    item waits for the other.
+  - [json-gzip-route-test-gaps.md](./json-gzip-route-test-gaps.md): a weak
+    link, the same function. The hop at `json_delivery.rs:195-205` runs inside
+    `Gzip::get`, which that item tests. Neither item waits for the other.
+  - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
+    a weak link, the same code. Its options change the base preparation task
+    at `crates/mokly-cli/src/serve_eager_task.rs:108-140`, which carries the
+    dispatch with its own code. The helper of D here can replace that code.
+    Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.

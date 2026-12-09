@@ -237,6 +237,11 @@
   `docs/protocol/mokly-eager-base-preparation.md` in the same change, and that
   change deletes this item.
 - **Related:**
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    weak link, the same code. Its option D can replace the code that carries
+    the tracing dispatch into the base preparation thread, at
+    `crates/mokly-cli/src/serve_eager_task.rs:107-111`. Neither item waits for
+    the other.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the CPU contention of eager work with the head usage pass after
     readiness. This item covers the readiness cost before that pass. Options

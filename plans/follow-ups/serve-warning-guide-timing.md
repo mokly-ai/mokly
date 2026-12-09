@@ -37,14 +37,23 @@
 - **Options:**
   - **A.** Rewrite the two passages of `docs/guides/cli/serve.md` under the
     protocol: preparation warnings before `Catalogue ready`, and the
-    warnings of later renders when they appear, once each. Effort: Small.
-  - **B.** Change nothing. Effort: Small.
+    warnings of later renders when they appear, once each. Cost: the guide
+    ships with the npm package, so the new words reach users only with the
+    next release. Effort: Small.
+  - **B.** Change nothing. Risk: users keep expecting every warning before
+    `Catalogue ready`, and can miss a later one. Effort: Small.
 - **Left out:** Holding every warning until readiness. It changes the
   protocol rule, and a warning of a later render would never print. Only
   two options remain, because the protocol already settles the behaviour.
 - **Wider fix:** None. The `documentation` skill already requires a guide to
   follow the behaviour that it describes.
 - **Previous examples:** None found.
+- **Related:**
+  - [strict-warning-summaries.md](./strict-warning-summaries.md): the same
+    paragraph. Its **Location** edits the `--strict` sentence at
+    `docs/guides/cli/serve.md:71`, the last line of the paragraph at lines
+    68-71 that A here rewrites. One pass can make both edits. Neither item
+    waits for the other.
 - **Recommendation:** A. The protocol settles the behaviour, so
   only the guide is wrong.
 - **Action:** fix after merge, apply A, because the guide

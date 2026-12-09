@@ -11,8 +11,10 @@
   section "What This Crate Does" at `crates/mokly-cli/README.md:50-51` that
   names the trigger, the Key Code entry of
   `src/allocator.rs` in `crates/mokly-cli/README.md:511-518`, the module and
-  trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, and the
-  definition in `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
+  trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, the
+  sentence of `docs/architecture/rust-core.md:74-76` that names the trigger,
+  and the definition in
+  `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
   Rare product bug, because it is not High and gets no harder later.
 
@@ -62,7 +64,7 @@
   1,000 ms.
 - **Impact if no action:** In this rare case, the core keeps the mimalloc
   default of 1,000 ms for longer. It then keeps up to about 100 MiB more
-  memory. The docs promise a switch that does not come at that point.
+  memory.
 - **Root question:** Which event counts as Serve's first ready Changes for the
   switch, and how do the code and the docs agree on it when Serve replaces a
   comparison right after its ready publication?
@@ -86,7 +88,9 @@
     Changes that Serve completes before a newer comparison replaces it, and say
     that a replaced ready result does not count. Edit the sentence of
     `crates/mokly-cli/README.md` that starts with "After Serve publishes its
-    first ready Changes", the module and trait docs of `allocator.rs`, and the
+    first ready Changes", the module and trait docs of `allocator.rs`, the
+    sentence of `docs/architecture/rust-core.md:74-76` that says the CLI
+    shortens the purge delay "after Serve's first ready Changes", and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
     Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:511-518`.
@@ -98,7 +102,8 @@
     wrapper around the shared publications. It forwards each `Publications`
     method and calls `PurgeDelay` when a ready `changes` call returns
     `Ok(true)`. A method that the wrapper misses silently uses the trait
-    default. Effort: Small.
+    default. The trait and its default methods are at
+    `crates/mokly-server/src/publication.rs:59-94`. Effort: Small.
 - **Left out:**
   - Running the hook after classification: Serve can still reject the result
     before its publication (`crates/mokly-server/src/changes_execution.rs:154-165`

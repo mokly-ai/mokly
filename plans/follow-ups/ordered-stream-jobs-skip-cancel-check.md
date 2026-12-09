@@ -35,20 +35,20 @@
     A `false` from `consume` stops new admission, but every admitted job
     still runs.
   - `CancellableWorkers`: the scheduler wrapper in
-    `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
-    before a background, closure, document, stylesheet, or validation job.
-    Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 156 to
-    180). The same wrapper runs in Serve
-    (`crates/mokly-cli/src/serve_eager_native.rs:166`,
-    `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
-    a base lifetime, not Ctrl+C.
+    `crates/mokly-cli/src/cancelled_work.rs` that checks a stop signal before some jobs.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
     Changes. Each slot of its ordered stream reads the head and then the base
     of one view, and the consumer compares and writes that view.
   - Head-only build: a build with `--no-changes`, a build without a base, or
     a build whose Changes became unavailable before the view pass.
 - **Background:**
+  - `CancellableWorkers` checks the command signal before a background,
+    closure, document, stylesheet, or validation job. Its `capture_window`,
+    `prefetch_tasks`, `comparison_tasks`, and `comparison_stream` methods pass
+    the task on with no check (`cancelled_work.rs:156-180`). The same wrapper
+    runs in Serve (`crates/mokly-cli/src/serve_eager_native.rs:166`,
+    `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
+    a base lifetime, not Ctrl+C.
   - The contract of the task schedulers leaves the checks to each task:
     `crates/mokly-graph/src/workers.rs:133-134`,
     `crates/mokly-graph/src/types.rs:202-203`, and
@@ -203,12 +203,12 @@
   and only moves the wrapper.
 - **Wider fix:** C, because the shared schedulers then cover every task, for
   both skips.
-- **Previous examples:** Review finding 1 of 2026-12-01 on branch
-  `calummoore/cpu-performance-issue-59gf`, fixed for static assembly only.
-  Static assembly reads had the stop skip from their first commit on the
-  branch `calummoore/cpu-performance-issue-59gf`, but no cancel skip until
-  review finding 1 of 2026-12-01.
-  Review finding 7 found no test of the stop skip, and that branch added
+- **Previous examples:** The missing cancel skip of static assembly reads,
+  which a review of branch `calummoore/cpu-performance-issue-59gf` found on
+  2026-12-01 and that branch fixed for static assembly only. Those reads had
+  the stop skip from their first commit on that branch, but no cancel skip
+  until that fix.
+  The same review found no test of the stop skip, and that branch added
   `a_failed_write_stops_reads_that_have_not_started`. Commit `d2155653a`
   (#639) squashed both fixes onto `main`. On 2026-12-02 a review of branch
   `calummoore/conductive-page-writes-at-full-cpu-998a` found no test that
@@ -278,6 +278,9 @@
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same stop. A failed read of the view pass makes `consume` return `false`. Option C there keeps the stream reading in a validation-only mode after that failure, and option C here skips the admitted jobs once `consume` returns `false`. So a branch that does one must keep the rule of the other.
   - `plans/follow-ups/oversized-family-loses-size-warning.md`: the same function, `Writes::file` of `crates/mokly-static/src/detail_files.rs`. Its option A sends the `detail-size` warning before `Writes::file` returns an encode error. C here adds a checkpoint to the same function. The options do not conflict. The change that lands second adapts. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - `plans/follow-ups/failed-stage-spans-report-ok.md`: the same function, `Encodings::run` of `crates/mokly-static/src/detail_files.rs`. Its options change the `detail.build` span there, and C here removes the cancel check of the same function. The change that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/size-warning-subject-and-message.md`: the same functions. Its options change the `detail-size` warning of `Writes::file` at `crates/mokly-static/src/detail_files.rs:186-192` and the flag callback of `Encodings::run` at `:111-113`. C here adds a checkpoint to `Writes::file` and removes the cancel check of `Encodings::run`. The change that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/input-failures-discard-warnings.md`: a weak link, the same producer. Its **Location** names `Writes::file`, the `detail-size` producer, and its options change when `build` collects and prints that warning. C here adds a checkpoint to `Writes::file`. The change that lands second keeps the warning of the first. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

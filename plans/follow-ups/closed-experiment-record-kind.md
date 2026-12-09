@@ -75,6 +75,7 @@
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same template, whose option D changes its **Location** slot, so the
     same pull request to the skills repository can carry it too.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md), [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md) and [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): weak links, the same template. Each of their B options changes other slots or placeholders of `skills/plans/templates/follow-up.md`, where option A here adds a kind. One pull request to the skills repository can carry them all. Neither side waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

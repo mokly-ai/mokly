@@ -7,8 +7,8 @@
   options check of that decision. The branch applied the check at the
   early-render start. The options check named a check at the callback
   boundary as the wider fix.
-- **Location:** `crates/mokly-cli/src/base_render_admission.rs:16` to line
-  40, `crates/mokly-cli/src/changes_static.rs:18-32`,
+- **Location:** `crates/mokly-cli/src/base_render_admission.rs:15` to line
+  39, `crates/mokly-cli/src/changes_static.rs:18-32`,
   `crates/mokly-cli/src/changes_base.rs:54-59` and `:217-226`,
   `crates/mokly-cli/src/changes_base_sources.rs:25-47`,
   `crates/mokly-graph/src/types.rs:127`,
@@ -35,7 +35,7 @@
     for `build` and `publish`.
   - **Early render:** a render of a base view that no render cache tier
     holds. It starts as soon as base graph preparation knows the document
-    key, before the capture reaches the view. Since 2026-12-03, only Serve
+    key, before the capture reaches the view. Since 2026-12-06, only Serve
     starts early renders.
   - **Admission policy:** the `BaseRenderAdmission` trait in
     `crates/mokly-cli/src/base_render_admission.rs`. `StaticBase` in
@@ -49,7 +49,7 @@
     [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md),
     at lines 44-45:
     "Bundled modules and PostCSS witnesses are compared before document
-    callbacks run." Since 2026-12-03,
+    callbacks run." Since 2026-12-06,
     `docs/protocol/mokly-base-preparation.md:71-72`
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "`build` and `publish` start no early renders ...") says that `build` and
@@ -74,7 +74,7 @@
     check runs once, on the classification thread, after graph preparation
     and before any base callback, as before. It keeps its typed errors and
     the failure order. Serve still starts known misses immediately.
-  - Since 2026-12-03, `StaticBase` overrides `admit`, at
+  - Since `ddb4bd310` (#734) of 2026-12-06, `StaticBase` overrides `admit`, at
     `crates/mokly-cli/src/changes_static.rs:19-32`. It runs `check` and
     starts no early render.
   - The first base callback of a build then runs after the base preparation
@@ -98,7 +98,7 @@
     `crates/mokly-graph/src/temporary.rs:135`. Only Serve uses the separate
     background path at `crates/mokly-graph/src/background_render.rs:60`.
   - Today a failed check returns a `BasePreparationError`. `Changes` gives a
-    recorded base source failure precedence over it.
+    recorded base source failure precedence over it, in `prepare_base` at `crates/mokly-compare/src/base_classification.rs:99-105`.
     `crates/mokly-cli/src/build_changes.rs` maps a changed input to
     `BuildError::Static`, which prints
     `[mokly/export-invalid] Inputs changed during the build`. After any other
@@ -165,7 +165,7 @@
     It still guards one start, as the admission check does, and it duplicates
     the start and lifetime code.
   - Early renders in Serve only, with the outer static check of `main`. It
-    answers whether static commands start early renders. Since 2026-12-03,
+    answers whether static commands start early renders. Since 2026-12-06,
     static commands start none, and the check stays in the admission. A later
     static start would raise this item again.
   - A static `RenderGeneration` wrapper. Early renders call `Session::raw`, at
@@ -226,6 +226,7 @@
     pointers, the links, and the split of option D that it listed.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md): the same code, a weak link. Its option D sends the plain arm at `crates/mokly-cli/src/build_changes.rs:128`, an exit of `settle_changes`, through one helper, `static_result`. B here maps a failed backstop check to the changed-input exit at line 121. The options do not conflict. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes Serve's temporary render at `crates/mokly-graph/src/temporary.rs:108-110`, so that it reads the parent's schema. Neither item waits for the other.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

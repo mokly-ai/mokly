@@ -35,5 +35,6 @@
   - `plans/follow-ups/affected-component-artboards.md`: the same section. That item adds new Affected lists to Usage in the design, and their heading count depends on the answer here.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class of drift. It names this item as one whose pointers a file split moved on 2026-12-08, and it asks how such pointers are found at the change that moves them.
   - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file. That item changes the usage rows in `packages/ui/src/usage-list/usage-list.tsx` and their test in `packages/ui/tests/usage-list.test.tsx`, where option C here adds a Usage fold and a test.
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md): the same code. Its option B rewrites the delivery mapping of `WorkspaceUsage` at `packages/viewer/src/shell/workspace_usage.tsx:51-61`, whose readiness checks `usageCount` repeats. Neither item waits for the other.
 - **Recommendation:** A. The Usage section holds both lists under one head, so its count names everything that the reader can open, and the product already shows it.
 - **Action:** ask the user, because A decides which side of the mismatch between the mockups and the product is right, and no protocol page states the rule.

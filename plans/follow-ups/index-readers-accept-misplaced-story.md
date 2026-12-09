@@ -126,13 +126,32 @@
     core reader yet. The rejection of A, B, or C reaches Cloud uploads only
     after that task.
   - `plans/follow-ups/contract-violation-table-test.md`: the same reader
-    contract. It asks for one rejected document for each `ContractViolation`,
-    so a new variant of A adds a case there.
+    contract. Its options A and D ask for one rejected document for each
+    `ContractViolation`, so under them a new variant of A here adds a case
+    there. On 2026-12-09 that item recommends F, a mutation run, which needs
+    no such case.
   - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
-    the same code and the same wider fix. Its option A removes five moved
-    fields from the reject lists to which A here adds `story`. Its option B
-    is C here, and it waits for the answer here. The two A options do not
-    conflict.
+    the same code and a shared fix. Its option A removes five moved fields
+    from the reject lists to which A here adds `story`. Its option B, its
+    wider fix, is C here, and it waits for the answer here. The wider fix
+    here is B. The two A options do not conflict.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md):
+    a weak link. It names this item as a case of its class: a stored
+    `ask the user` outcome that held a merge, although no condition held.
+    Neither item waits for the other.
+  - [route-reveal-one-visibility-rule.md](./route-reveal-one-visibility-rule.md):
+    the same code. Its **Location**, `packages/viewer/src/shell/selection.ts:99-172`,
+    holds the `story` read at `selection.ts:172` that this item cites. The
+    change that lands second adapts. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md):
+    the same file. Its option B replaces the contract error helpers, also the
+    import of `crates/mokly-model/src/removed_validation.rs`, where A here
+    adds a rejection. The change that lands second adapts. Neither item
+    waits for the other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a
+    weak link, the same readers. Its option E runs the readers of the last
+    release on new output, and A here adds rejections to the current
+    readers. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
@@ -140,4 +159,4 @@
   exist, at Small effort. B best protects the format over time, because the
   type then cannot hold the field.
 - **Action:** decide after merge, because option A adds a rejection to the
-  index 11 readers, and a new rejection needs the user's approval.
+  strict and the lenient reader, and a new rejection needs the user's approval.

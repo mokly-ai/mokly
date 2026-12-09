@@ -26,5 +26,7 @@
 - **Related:**
   - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: the same class, a CLI text kept in two places.
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same expression at `crates/mokly-cli/src/static_errors.rs:38-39`, which adds the text of a `mokly-static` module error as input before the fixed hint. Its option A changes the input part of that expression, and A here changes its fixed part.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: a weak link, the same file at other lines. Its option C makes `code` in `crates/mokly-cli/src/static_errors.rs` name every static error with no catch-all arm, beside the hint at lines 38-39 here. Neither item waits for the other.
+  - `plans/follow-ups/serve-warning-form-written-by-hand.md`: a weak link, the same file. Its option A changes `warnings` at `crates/mokly-cli/src/build_output.rs:22-37`, and this item changes the message of `BuildError::Viewer` at `:169`. Neither item waits for the other.
 - **Recommendation:** A. The hint of the category is the natural owner, and the presentation table already holds it.
 - **Action:** fix after merge, apply A, because the copies are older than the branch that found them and the fix stays the same later.

@@ -10,8 +10,8 @@
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
-  the section "Window" of `docs/protocol/mokly-build-pass.md`, and
-  `docs/protocol/mokly-build-pass.md:113-121`.
+  the status line at `docs/protocol/mokly-build-pass.md:3`, and the section
+  "Window" of the same page, at `:113-121` and `:123-128`.
 - **Reason:** Every option that removes the block changes a window rule of a
   protocol doc, and the measured gain is small.
 
@@ -46,12 +46,16 @@
     capacity (`crates/mokly-cli/src/capture_workers.rs:53-58`), and its caller
     decides when a finished view leaves.
 - **Background:**
-  - `docs/protocol/mokly-export.md:139-140` holds at most twice the worker
-    count of rendered views in the assembly of a head-only build.
-  - The section "Window" of `docs/protocol/mokly-build-pass.md` makes that
-    output read the head views through a window of twice the worker count and
-    write them in route order, "so its bytes and its first error do not depend
-    on the window".
+  - `docs/protocol/mokly-export.md:139-140` says that output assembly holds
+    its views in the window of the view pass, since #746 of 2026-12-07.
+  - `docs/protocol/mokly-build-pass.md:123-128`, in the section "Window", says
+    that a view pass with no base side takes its views in route order, through
+    a window of at most twice the worker count. Its decision, at `:126-128`,
+    keeps such a pass in a window and rejects one view at a time.
+  - The status line at `docs/protocol/mokly-build-pass.md:3` says that a build
+    without Changes does not run the view pass yet. So a head-only build still
+    writes its pages through the page-write stream, with the same window of
+    twice the worker count in route order.
   - The view pass of a build with Changes reads, compares, and writes each
     view through `comparison_stream::parallel` too, but on its own pass
     threads, twice the worker count, and with a window of four views for each
@@ -80,11 +84,12 @@
     cause.
   - Since 2026-12-06, the last output step of every `mokly build` and
     `mokly publish` also streams the entry detail files, one JSON file for
-    each catalogue entry, through `comparison_stream::parallel` with the
-    window of twice the worker count
+    each family of a parent entry and its variants, through
+    `comparison_stream::parallel` with the window of twice the worker count
     (`crates/mokly-static/src/detail_files.rs:76`), and writes them in path
-    order. For Conductive pull request #709 at `fa86dd8b1` (1,746 detail
-    files, 415 MB, the largest 12.2 MB), that stream took 2.53 s on a 4 vCPU
+    order. For Conductive pull request #709 at `fa86dd8b1`, a commit of
+    Conductive, with one detail file for each entry (1,746 detail files,
+    415 MB, the largest 12.2 MB), that stream took 2.53 s on a 4 vCPU
     machine. A replay of the detail sizes in path order spreads an estimated
     6.3 s of worker time over the details by size: the 2.99 s that the byte
     encoding took on the workers, and the 2.73 s that the ids took on one
@@ -125,10 +130,11 @@
     a failure, admission stops and the lowest failed index returns. No
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
-    replay with no window limit does not model. B changes the window rules of
-    `docs/protocol/mokly-export.md:139-140` and of the section "Window" of
-    `docs/protocol/mokly-build-pass.md`. It also changes the window decision of
-    that section. B leaves the view pass of a build with Changes as it is.
+    replay with no window limit does not model. B changes the window rule of
+    a view pass with no base side, at `docs/protocol/mokly-build-pass.md:123-128`,
+    which the status line at `:3` gives to head-only builds. It also changes
+    the window decision at `:126-128`. B leaves the view pass of a build with
+    Changes as it is.
     Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
@@ -160,8 +166,10 @@
     `comparison_stream::parallel` and `Reads::run`, the same code.
   - `plans/follow-ups/default-sidecar-count.md`: it sets the sidecar capacity
     that bounds these renders.
-  - `plans/follow-ups/asset-copies-retain-payloads.md`: it copies the
-    `mokly-export.md` bound that B and C change.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: the same memory bound.
+    It cites `docs/protocol/mokly-export.md:139-140`, which gives every build
+    the window of the view pass. B and C change that window for a view pass
+    with no base side. Neither item waits for the other.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves
@@ -188,13 +196,17 @@
     pass, and option D here puts a byte bound on the views that wait in that
     window.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item keeps the size warning flag with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md):
+    a weak link, the same file. Its option D changes the calls at
+    `crates/mokly-cli/src/build_changes.rs:63` and `:128`, near the lines that
+    this item cites. The change that lands second re-anchors the other's
+    lines. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build
   with Changes. B leaves the entry detail stream as it is, and only D removes
   its loss. After the head-only work that Cal chose on 2026-12-05, B has
   nothing left to fix, so weigh D again when that work lands.
-- **Action:** decide after merge, because B changes the window rules of
-  `docs/protocol/mokly-export.md` and of the section "Window" of
-  `docs/protocol/mokly-build-pass.md`, which are requirements on `main`, and
-  no recorded user decision covers that change.
+- **Action:** decide after merge, because B changes the window rule of a
+  view pass with no base side at `docs/protocol/mokly-build-pass.md:123-128`,
+  a requirement on `main`, and no recorded user decision covers that change.

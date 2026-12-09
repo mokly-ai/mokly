@@ -111,6 +111,11 @@
     and B here adds a rule to "Keeping an item current" of the same page. One
     pull request to the skills repository can carry both. Neither item waits
     for the other.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
+    the same page at the same section. Its option D adds a rule to "Keeping an
+    item current" for the crate names that a lock update moves, and B here
+    adds a rule to the same section. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** decide after merge, because B changes a rule of the shared
   skills that the user merged, and no answer of the user covers it.

@@ -26,9 +26,9 @@
     `docs/protocol/cloud/publication-review.md:98-110`, and
     `crates/mkc-mokly-contract/fixtures/README.md:117-120` and `:131-167`:
     the authored-inputs sentence and the corpus section.
-- **Reason:** Each option that removes the copy changes the authored-corpus
-  rule of two cloud protocol pages and puts the corpus base under the check
-  mode of the generator, so the user decides.
+- **Reason:** Since the test fix of 2026-12-09, the corpus base and its three
+  raw documents equal the example index, so the copy gives no wrong count
+  until the example index changes again.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -113,6 +113,11 @@
       an authored file of their own, so that the generator never edits an
       authored input, and let the generator write the corpus that both
       harnesses read.
+    - Today the Rust harness loads `index-cases.json` with `include_bytes!`
+      at `crates/mkc-mokly-contract/tests/compatibility/corpus_tests.rs:22-23`.
+      The generator gives its path to the Node check `check-index-corpus.mjs`
+      at `xtask/scripts/mokly-fixtures.mjs:216-217`. Under C both read the
+      written corpus.
     - Check mode then covers the written corpus, as it covers the copy of
       `catalogue.json`.
     - The `corpusSha256` of the generator, at
@@ -181,7 +186,7 @@
 - **Previous examples:** The copy drifted twice before the test fix of
   2026-12-09.
   - Older ids. At `origin/main` commit `41d89192c`, all ten example ids of
-    index 10 and entry detail 4 differed from the preimage hashes of their
+    index 9 and entry detail 4 differed from the preimage hashes of their
     details. They had differed since fixture commit `f93afceaa`. The
     `components/action` id began with `7734ac0c`, but the hash began with
     `010c7613` before #667 and `e98b3eda` after its marker edit. #667 added
@@ -253,7 +258,8 @@
     [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md)
     (the fixture runtime of `cargo xtask mokly-fixtures`). Neither item waits
     for the other.
-  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on the same day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the same class. Its **Previous examples** give this item, under its old name `stale-detail-fixture-id.md`, as a file name that named a problem that the item no longer held. Its option B adds a rule that renames such a file. Neither item waits for the other.
 - **Recommendation:** C. It removes the copy at its source, keeps the corpus
   schema, and keeps the exact raw documents.
 - **Action:** decide after merge, because C and D each change the authored-corpus

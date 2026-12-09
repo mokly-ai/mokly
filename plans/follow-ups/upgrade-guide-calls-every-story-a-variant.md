@@ -35,11 +35,9 @@
     makes the first included story in source order the parent page. Each
     other included story is a variant.
   - The user chose this on 2026-11-06, in the brainstorm of the Storybook
-    work, because it matches the docs page of Storybook. Commit
-    `ff85f9580`, "feat(storybook): render the first included story as the
-    parent page", of 2026-11-23, applied it on the branch
-    `calummoore/mokly-storybook-integration`. That commit did not change the
-    upgrade guide.
+    work, because it matches the docs page of Storybook. On 2026-11-23 the
+    branch `calummoore/mokly-storybook-integration` made the first included
+    story the parent page. That change did not edit the upgrade guide.
   - The integration branch merged into `main` on 2026-12-03 as `e7631becf`
     (#664). On `main`, `docs/protocol/mokly-storybook.md:107` says "The first
     included story in source order is the parent page." Release v0.26.0
@@ -98,6 +96,10 @@
   - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
     a weak link, the same file. That item asks how each upgrade step names
     every field that a release removes. Neither item waits for the other.
+  - [data-url-error-advice.md](./data-url-error-advice.md): a weak link, the
+    same section "Update your authoring" of `docs/guides/start/upgrade.md`.
+    That item cites the relative URL advice at `:96-98`. One guide change can
+    carry both. Neither item waits for the other.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

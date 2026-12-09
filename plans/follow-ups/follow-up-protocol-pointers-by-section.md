@@ -460,6 +460,10 @@
     the item layout of the same `SKILL.md` and the section "Scope" of the same
     `review-prompt.md`. One pull request to the skills repository can carry
     both. Neither item waits for the other.
+  - [pr-39-doc-fixes-still-apply.md](./pr-39-doc-fixes-still-apply.md): a
+    weak link. The **Background** here names it among the items whose line
+    pointers into docs drift, with its range of `docs/ops/deploy.md`.
+    Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

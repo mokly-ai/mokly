@@ -58,8 +58,9 @@
     the path, and it prints the error on a failure. The loop still accepts
     any error for its own `assemble` case.
   - `origin/main` has the same loop.
-- **Problem:** The loop passes when a failing step returns another error
-  kind. For example, its `assemble` case passes when the builder turns an
+- **Problem:** The loop asserts only `is_err()`, at
+  `crates/mokly-cli/src/_tests_/static_build/sequence_tests.rs:69-83`, so it
+  passes when a failing step returns another error kind. For example, its `assemble` case passes when the builder turns an
   assembly failure into `BuildError::Strict`, or loses it behind another
   error.
 - **Impact if no action:** A change that maps a pipeline failure to the wrong
@@ -102,8 +103,9 @@
     tests can fix both.
   - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
     the same `Builder` in `crates/mokly-cli/src/static_build.rs`, and the
-    same static build tests. Its options B and C change what `Builder::build`
-    returns when a phase fails. A here pins the typed error of each failing
+    same static build tests. Its option B changes what `Builder::build`
+    returns when a phase fails. Its option C keeps one warning scope for each
+    run and changes no result. A here pins the typed error of each failing
     step, so it catches a fix there that turns an assembly failure into
     `BuildError::Strict`, the example of the Problem. The fix that lands
     second updates the expected errors of the other.
@@ -132,6 +134,7 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same test. Its **Background** cites the `detail-size` warning that the mock of `strict_build_reports_the_warning_and_abandons_when_the_family_is_too_large` sends, at `crates/mokly-cli/src/_tests_/static_build/warning_tests.rs:96`, a test that the **Background** here names. Neither item waits for the other.
 - **Recommendation:** A. It gives each case its typed error at the lowest
   cost. B best protects the codebase, but it adds a gate.
 - **Action:** fix after merge, apply A, because the test is on `origin/main`,

@@ -39,15 +39,16 @@
     except `base-dependencies`.
   - The record also named `docs/architecture/build-pipeline.md:114`. That page
     later merged into `docs/architecture/rust-core.md` without this summary.
-  - On 2026-12-02 the short summaries that say that every warning fails are
-    at:
+  - On 2026-12-09, at the head of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob`, the short summaries
+    that say that every warning fails are at:
     - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
     - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
       `docs/guides/cli/publish.md:33` and `:105-106`.
     - `docs/guides/cli/serve.md:71`,
       `docs/guides/authoring/screens.md:236-237`, and
       `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
-    - `docs/protocol/mokly-upload.md:84-85`, and the
+    - `docs/protocol/mokly-upload.md:82-83`, and the
       [Command](../../docs/protocol/mokly-export.md#command) section of
       `docs/protocol/mokly-export.md`, at lines 37-40.
     - `docs/protocol/mokly-package.md:91-92`, and
@@ -61,7 +62,7 @@
       this repository.
     - The CLI help in `grammar.rs`. The `publish` help at line 142 says
       "Fail on every build warning before uploading.".
-  - On 2026-12-02, the second fix round of the review of the branch
+  - On 2026-12-02, the fixes of a review of the branch
     `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected three
     summaries that this list held. `docs/protocol/README.md:19` and the
     Publish section of `docs/protocol/mokly-export.md`, at lines 202-203, now
@@ -76,7 +77,7 @@
     `docs/guides/cli/options-and-exit-status.md:35`, whose table says that
     `--strict` requires a warning-free build.
 - **Problem:** Short summaries elsewhere still say that every warning
-  fails. The **Background** lists them, as they were on 2026-12-02.
+  fails. The **Background** lists them, as they are on 2026-12-09.
 - **Impact if no action:** A user can expect a failed exit when only a
   `base-dependencies` warning exists.
 - **Root question:** How should each summary of strict mode stay true to
@@ -105,8 +106,7 @@
   Only two distinct approaches exist: correct each summary, or remove it.
 - **Wider fix:** None. The `documentation` skill already requires one home
   for a rule and summaries that agree with it.
-- **Previous examples:** On 2026-12-02, the second fix round of the review of
-  the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`
+- **Previous examples:** On 2026-12-02, the fixes of a review of the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`
   corrected three summaries of this class: `docs/protocol/README.md:19`,
   `docs/protocol/mokly-export.md:202-203`, and
   `docs/protocol/mokly-runtime.md:113-115`.
@@ -134,6 +134,11 @@
     a weak link, the same page. Its option A relies on the rule of
     `docs/guides/cli/options-and-exit-status.md:52-53` that `--strict` fails
     on warnings. Neither item waits for the other.
+  - [serve-warning-guide-timing.md](./serve-warning-guide-timing.md): the
+    same paragraph. Its option A rewrites the warning sentences at
+    `docs/guides/cli/serve.md:68-70`, directly above the `--strict` sentence
+    at line 71 that the **Location** here names. One pass can make both
+    edits. Neither item waits for the other.
   - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: the same
     paragraph of `docs/protocol/mokly-package.md`, and the same kind of
     problem, a short summary that disagrees with the rule that it sums up.
@@ -143,7 +148,7 @@
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
     and its task change the options table of
     `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
-  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

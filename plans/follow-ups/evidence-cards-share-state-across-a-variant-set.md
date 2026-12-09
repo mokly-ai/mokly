@@ -25,8 +25,8 @@
     `packages/viewer/src/shell/data_store.ts:105-108`, the effect that
     requests the details after the route changes.
   - `packages/viewer/src/shell/data_requests.ts:46-47`, where the route of a
-    current page of the set requests the detail of each current variant. At
-    lines 46-47 it also requests its own detail and the component's.
+    current page of the set requests the one family file of the set, through
+    `entryDetailRequest` at `packages/viewer/src/catalogue/detail_fences.ts:16-27`.
   - `packages/ui/src/comparison-evidence/evidence-files.tsx:57-58`, the open
     rule, and `:64`, where `FileList` keys the item of each file by the
     file's path.
@@ -85,8 +85,8 @@
     - The default open state of the list does not change, so it still holds
       one stylesheet with outcomes, or several.
   - Outside these conditions, the cards start again with the open rule.
-  - The route of a current page of the set requests the details of the
-    component and of each current variant. A removed variant's page requests
+  - The route of a current page of the set requests one family file, under
+    the component's path, which holds the component and each current variant. A removed variant's page requests
     its own detail only. A request is not an arrival, so a move right after
     the first page load can still restart the cards.
   - Reproduction: `components/card` and `components/card/featured` of the
@@ -116,7 +116,7 @@
   - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
     does not fit. It passes no initial details. The workspace also reads the
     route and the catalogue of the store, at
-    `packages/viewer/src/shell/workspace_context.tsx:47-57`, so a `rerender`
+    `packages/viewer/src/shell/workspace_context.tsx:51-58`, so a `rerender`
     with other props does not move it.
   - On 2026-12-04 the branch that found this item recorded the same cause for
     whole-document pages in
@@ -210,6 +210,7 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option C removes the parent lookup at `packages/viewer/src/catalogue/shell_model.ts:96-98`, beside lines 177-199 here. Neither item waits for the other.
 - **Recommendation:** A. The workspace keeps its other state on a move inside
   a variant set, so the reader's choice holding there matches the rest of the
   workspace.

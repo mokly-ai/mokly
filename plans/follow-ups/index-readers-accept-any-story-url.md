@@ -155,6 +155,12 @@
     a weak link, the same file under its option B. That option replaces
     `public_validation::invalid`, which the new check of D here would call.
     Neither item waits for the other.
+  - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
+    a weak link, the same code. Its option B rewrites the reads and the reject
+    lists of the component decoder, which reads `story` at
+    `crates/mokly-model/src/public_decode/records.rs:66`. D here checks
+    `story.url` in the same readers. The branch that lands second adapts.
+    Neither item waits for the other.
 - **Recommendation:** D. The readers then apply the rule of the build, so a
   receiver rejects an index that the build never writes. C best protects the
   codebase, because its type cannot hold another address.

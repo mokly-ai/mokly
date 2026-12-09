@@ -6,7 +6,7 @@
 - **Location:**
   - `crates/mokly-static/src/detail_files.rs:109-115`, the warning flag in `Encodings::run` at lines 97-116, and `:178-192`, its use in `Writes::file` at lines 172-196.
   - `crates/mokly-static/src/_tests_/assembly_tests.rs:128-142`: the test `rejects_a_current_family_above_the_output_file_limit_with_its_path`.
-- **Reason:** The warning is lost only for a family file above 64 MiB, which no measured catalogue reaches, and the build still fails with an error that names the family and the fix.
+- **Reason:** The warning is lost only for a family file above 64 MiB, about 100 times the largest measured family file that `docs/protocol/mokly-catalogue-serialization.md:121-122` gives, and the build still fails with an error that names the family and the fix.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -30,8 +30,11 @@
     - In `crates/mokly-static/src/detail_files.rs`, store `warned` beside the result in `State::Encoded`, not inside its `Ok` value.
     - `Writes::file` sends the `detail-size` warning first, and then returns the error or writes the file.
     - Extend `rejects_a_current_family_above_the_output_file_limit_with_its_path` to collect the warnings and assert the warning for `home` with the error.
+    - The test collects the warnings as its sibling test `reports_a_detail_size_warning_when_assembling_a_large_page` does, at `crates/mokly-static/src/_tests_/assembly_tests.rs:145-165`: it sets `assembly.warnings` to a callback that pushes each warning into a `RefCell`, at line 153.
     - Cost: only a test of assembly checks the case, and no CLI test runs the real writer above the ceiling.
-  - **B.** A, and one CLI integration test that builds a catalogue with a family above 64 MiB, and checks the printed error line and the warning. Cost: it needs more than 64 MiB of input and a full build in the test suite. Effort: Medium.
+  - **B.** A, and one CLI integration test that builds a catalogue with a family above 64 MiB, and checks the printed error line and the warning. Effort: Medium.
+    - The assembly test of A already encodes a 64 MiB description through a full `assemble`, at `assembly_tests.rs:130-132`. So B adds only the CLI layer, which prints the error line and the warning.
+    - Cost: a full CLI build of more than 64 MiB of input in the test suite, which runs much longer than the assembly test.
 - **Left out:** Only two approaches are real: the writer keeps the warning of a failed encode, or the requirement drops it.
   - Let the worker task send the warning at once. The `warnings` callback of `Writes` is a plain `&dyn Fn(Warning)` on the calling thread, at `crates/mokly-static/src/detail_files.rs:150`, and `ComparisonTask` at `crates/mokly-graph/src/workers.rs:26` requires `Send + Sync`. A worker call needs a thread-safe sink and loses the path order of the warnings. A is better on every point.
   - Change the requirement, so that a family above the ceiling gets only the error. The error already names the same fix as the warning. A is better on every point: it costs the same, keeps the requirement that the user chose on 2026-11-30, and needs no decision.
@@ -50,6 +53,9 @@
   - [stream-forwarders-untested.md](./stream-forwarders-untested.md): a weak link, the same file. It names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and A here changes the encode results that this stream hands to `Writes::file`. Neither item waits for the other.
   - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md): a weak link, the same file. It names the window of the same stream in `crates/mokly-static/src/detail_files.rs`, and A here changes the encode results that the stream hands to `Writes::file`. Neither item waits for the other.
   - [serve-warning-form-written-by-hand.md](./serve-warning-form-written-by-hand.md): a weak link, the same warning. Its options change `warnings` at `crates/mokly-cli/src/build_output.rs:22-37`, which prints the `detail-size` warning that A here keeps. Neither item waits for the other.
-- **Recommendation:** A. It adds the warning that the protocol requires at Small effort, and the extended assembly test checks it without a 64 MiB build.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class. Its **Previous examples** give this item as one that built the `detail-size` warning with no **Done when**, while three pages stated the warning with no status line. Its option B makes **Done when** a slot of every item that builds stated behaviour. Neither item waits for the other.
+  - [static-sequence-tests-untyped-errors.md](./static-sequence-tests-untyped-errors.md): a weak link, the same test. Its **Background** names `strict_build_reports_the_warning_and_abandons_when_the_family_is_too_large` of `crates/mokly-cli/src/_tests_/static_build/warning_tests.rs`, whose mock warning **Background** here cites at line 96. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same status line. `docs/protocol/mokly-catalogue-serialization.md:3` names this item and that one, and each removes only its own clause. Neither item waits for the other.
+- **Recommendation:** A. It adds the warning that the protocol requires at Small effort, and the extended assembly test checks it through `assemble` without a CLI build.
 - **Action:** fix after merge, apply A, because a product bug with the likelihood Rare and the severity Low waits for a later branch, also when its fix is Small, unless the fix gets much harder after the merge, which it does not.
 - **Done when:** `build` and `publish` give the `detail-size` warning for a family file above 64 MiB, and the status lines of `docs/protocol/mokly-catalogue-serialization.md`, `docs/protocol/mokly-build-warnings.md` and `crates/mokly-static/README.md` no longer name the oversized family.
