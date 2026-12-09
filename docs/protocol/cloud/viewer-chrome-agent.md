@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states.
+Status: The bar has no + beside the branch selector, the right panel has no Agent tab, the stage shows no dimmed screens of the start branch, and the tag row has no Live tag. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, the start branch's dimmed screens with their note, the Live tag of the tag row, and the pill's states.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -199,6 +199,13 @@ owns what the panel shows and does.
 
 ## The Live Stage
 
+- The stage shows the live screens of an agent branch while its sandbox starts
+  or runs, its link is online and serve is ready. Otherwise it shows the
+  newest ready publication of the agent branch, else that of its start branch,
+  else the card of a branch with no ready publication, as
+  [Viewer builds](./viewer-builds.md#references-without-a-ready-publication)
+  says. The [session host](./catalogue-session-host.md) serves the live
+  screens.
 - On an agent branch, the publication pill names the branch. It says
   Starting while the sandbox starts, resumes or starts again, until serve is
   ready. It says Live while the stage shows the live screens, and Paused

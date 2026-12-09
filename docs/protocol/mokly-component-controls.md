@@ -143,9 +143,12 @@ client-side prop interpolation or arbitrary HTML execution substitutes for
 the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.
 
-Only the standalone shell that Serve delivers builds this capability; a
-React host that embeds `MoklyViewer` and the static output have none, their
-controls are read-only, and they open no event stream. The shell keeps the
+The standalone shell that Serve delivers builds this capability. An embedded
+viewer with a [live source](./mokly-viewer-live.md) builds it too, when the
+Serve of that source admits the host page's origin as its
+[host origin](./mokly-serve-host.md). An embedded viewer without a live source
+and the static output have no capability. Their controls are read-only, and
+they open no event stream. The shell keeps the
 render token in memory. The token never enters the index, a detail, a URL, or
 local storage. The shell discards a render result whose route,
 `deploymentId`, or `revision` differs from the installed ones. Navigation, a

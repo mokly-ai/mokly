@@ -34,9 +34,9 @@ document beneath `static/mokly-generated/` at the source origin root, and so
 is the address that the before pane of a view with `sameDocument: true`
 fetches.
 The GET carries the comparison's abort signal and uses the comparison
-credential rule: `credentials: "omit"` for pinned delivery and
-`credentials: "same-origin"` for live delivery. The standalone shell sends
-`credentials: "same-origin"` for both, under the
+credential rule. An embedded viewer sends the mode of its
+[`credentials` option](./mokly-viewer-live.md#credentials) in both deliveries.
+The standalone shell sends `credentials: "same-origin"` in both, under the
 [shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
 
 The entry detail addresses panes by entry identity, view axes, view state, and
@@ -220,8 +220,9 @@ generations.
 An embedded viewer may fetch, on the source origin, every path beneath the
 advertised generation's `snapshots/before/` directory and the current
 documents beneath `static/mokly-generated/` once a comparison is selected,
-under the CORS, `credentials: "omit"`, `nosniff`, and `text/html` rules of the
-[static delivery contract](./mokly-export-delivery.md). The host CORS
+under the CORS, `nosniff`, and `text/html` rules of the
+[static delivery contract](./mokly-export-delivery.md), with the mode of its
+`credentials` option. The host CORS
 requirement of that contract covers `mokly-viewer/diffs/generations/**` and
 `static/mokly-generated/<route>`, which hold the pane documents. A `srcdoc`
 document inherits the embedding

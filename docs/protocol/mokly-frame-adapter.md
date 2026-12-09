@@ -229,6 +229,12 @@ its mount, its handshake with the frame probe, its wire protocol, and its
 [frame probe contract](./mokly-frame-probe.md) defines the frame probe script
 that the static build injects.
 
+`postMessageAdapter` mounts only current documents. An embedded viewer that
+follows a Serve on another origin, as
+[live sources](./mokly-viewer-live.md#following-serve) say, mounts each edited
+preview of the render route with the same handshake. That mount accepts only
+a document of one render bundle on the origin of the Serve.
+
 ## Related Docs
 
 - [Frame package](./mokly-frame-package.md)

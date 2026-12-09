@@ -168,15 +168,16 @@ has no comparison. See [Mockups](./mockups.md) and
 
 ## Private Artifact Limit
 
-The viewer sends `credentials: "omit"` on URL sources, the static
+An embedded viewer sends the mode of its
+[`credentials` option](../mokly-viewer-live.md#credentials), `omit` by default, on URL sources, the static
 deployment file, comparison pane documents and removed-preview documents.
 The standalone shell sends `credentials: "same-origin"` on its
 index, detail, deployment, comparison and removed-preview reads.
 The root React API
 accepts index and detail objects, so the app fetches the index and every
 detail itself, for public and private catalogues, with the catalogue cookie
-for a private one. The package has no transport for comparison documents or
-removed previews. Private comparisons and removed-entry previews stay unavailable
+for a private one. The app sets no `credentials` option for a publication, so
+comparison documents and removed previews carry no cookie. Private comparisons and removed-entry previews stay unavailable
 in the embedded viewer. The standalone shell needs a catalogue cookie
 in its own browser cookie store.
 
@@ -187,8 +188,7 @@ offers no **Open catalogue in a new tab** recovery,
 because a browser that refused the app cookie has none for that tab either.
 The cloud never patches the package at run time, replaces global `fetch`,
 deep-imports internals or exposes private files to restore these reads,
-because it uses only the viewer's documented exports. A credentialed
-transport is a change to the viewer package and its protocol. See
+because it uses only the viewer's documented exports. See
 [Viewer](./viewer.md#private-artifact-limit) and
 [Catalogue hosting](./catalogue-hosting.md#private-access).
 

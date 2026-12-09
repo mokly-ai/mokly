@@ -58,8 +58,9 @@ body, `no-store`, `nosniff`, and GET/HEAD parity. The selection's documents
 resolve relative to that root and only from that generation; unknown paths, traversal, encoded separators, and private data
 are unavailable through this route. No comparison directory is written.
 
-Serve uses live delivery, and a static build and a React host use pinned
-delivery. In live delivery, each row renews its own generation. A switch
+Serve and an embedded viewer with a [live source](./mokly-viewer-live.md) use
+live delivery. A static build and an embedded viewer without a live source use
+pinned delivery. In live delivery, each row renews its own generation. A switch
 between diff modes first renews each loaded row's generation with its own
 non-cached HEAD request to its root, before the row's new panes load. A
 change of one row's shown views renews that row's generation alone. A

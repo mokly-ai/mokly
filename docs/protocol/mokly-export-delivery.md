@@ -112,7 +112,9 @@ and `mokly-viewer/diffs/generations/**`. Send correct MIME types,
 `X-Content-Type-Options: nosniff`, including on GET, HEAD, and error
 responses. Use `Vary: Origin` when selecting an allowed origin dynamically. No
 wildcard CORS, cookies, authorization headers, or credentials are used; clients
-fetch with `credentials: "omit"`. CORS is unnecessary for same-origin reads.
+fetch with `credentials: "omit"`. An embedded viewer whose
+[`credentials` option](./mokly-viewer-live.md#credentials) is `include` is the
+one exception. CORS is unnecessary for same-origin reads.
 The [shell delivery fences](./mokly-shell-delivery.md#fetch-and-fences)
 own the client side. The viewer fetches and validates the removed-preview and
 comparison HTML beneath a generation's `snapshots/before/` tree, and the

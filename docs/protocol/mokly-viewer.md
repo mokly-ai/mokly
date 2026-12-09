@@ -65,8 +65,8 @@ request. The stage, Props, and Usage wait for all route details under the
 [route delivery rules](./mokly-shell-delivery.md#fetch-and-fences).
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
-fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
-no redirect outside the origin. A static viewer also reads
+fetch rules of the shell delivery contract: same origin, the mode of the
+[`credentials` option](./mokly-viewer-live.md#credentials), no redirect outside the origin. A static viewer also reads
 `mokly-viewer/deployment.json` at the catalogue origin root with each detail
 request of an in-shell navigation and before a comparison or removed-entry
 request when it fetched the index from a URL. An object index does not request
@@ -241,7 +241,7 @@ defines the shell tree and its state.
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-and comparison generation files of its artifact origin root, under the fetch
+and comparison generation files of its artifact origin root, and with a [live source](./mokly-viewer-live.md) the live descriptor, the event stream and the render route, under the fetch
 rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences).
 It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The

@@ -1,6 +1,6 @@
 # Connected Machines
 
-Status: [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours. [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host, which sends the screen requests.
+Status: [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours.
 
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
@@ -179,8 +179,8 @@ link. The expiry of the turn token ends the model requests of the turn.
 
 ## Replicas
 
-The session host serves the screens of a branch sandbox to the readers of
-the app. Each replica serves an internal route for screen requests on a port
+The [session host](./catalogue-session-host.md) serves the screens of a
+branch sandbox to the readers of the app. Each replica serves an internal route for screen requests on a port
 that only pods reach. A network policy admits only the API and the catalogue
 server to that port. A replica or the session host sends each screen request
 to the replica that holds its link. A screen request carries only these parts

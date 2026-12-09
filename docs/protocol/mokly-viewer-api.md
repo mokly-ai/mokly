@@ -3,7 +3,9 @@
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules, and the [host tab](#host-tab) section below defines
-the host tab of the right panel.
+the host tab of the right panel. The
+[live sources and credentials contract](./mokly-viewer-live.md) defines
+`credentials`, `live` and `serveLiveSource`.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -53,6 +55,11 @@ type PickEnd =
         | "error";
     };
 type ViewerError = import("@mokly/viewer").ViewerError;
+/** An opaque Serve on another origin; only `serveLiveSource` makes one. */
+type ViewerLiveSource = import("@mokly/viewer").ViewerLiveSource;
+declare function serveLiveSource(options: {
+  origin: string | URL;
+}): ViewerLiveSource;
 type ViewerTheme = "auto" | "light" | "dark";
 /** "inspect", "changes", or the `id` of the host tab. */
 type ViewerPanelTab = string;
@@ -87,6 +94,8 @@ interface MoklyViewerProps {
   index: IndexSource;
   detail: DetailSource;
   baseUrl?: string | URL;
+  credentials?: "omit" | "include";
+  live?: ViewerLiveSource;
   frameAdapter?: FrameAdapter;
   defaultSelection?: Partial<ViewerSelection>;
   selection?: ViewerSelection;

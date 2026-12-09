@@ -67,6 +67,7 @@ name no user reads.
 | publication_events          | mkc-store-pg | mkc-publications                                           |
 | publication_branch_aliases  | mkc-store-pg | mkc-publications                                           |
 | catalogue_grants            | mkc-store-pg | mkc-publications                                           |
+| screen_grants               | mkc-store-pg | mkc-session-host                                           |
 | publication_screen_views    | mkc-store-pg | mkc-publications                                           |
 | builds                      | mkc-store-pg | build scheduler and worker in mkc-publications             |
 | build_upload_grants         | mkc-store-pg | build worker and ingest in mkc-publications                |

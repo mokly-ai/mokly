@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its
@@ -9,8 +9,9 @@ Mokly MCP server.
 ## Live Screens
 
 - The stage shows the branch's live screens from the Mokly serve that
-  `mokly connect` runs in the sandbox. A session host on the catalogue domain
-  reaches that serve through the link, because the screens are user content.
+  `mokly connect` runs in the sandbox. A
+  [session host](./catalogue-session-host.md) on the catalogue domain reaches
+  that serve through the link, because the screens are user content.
 - Only a reader with [member access](./agent-sessions.md#roles) gets the live
   screens.
 - The live screens never wait for a push, because serve reads the files of

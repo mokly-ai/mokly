@@ -164,7 +164,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [CSS Evidence In The Shell](./mokly-css-evidence-shell.md)
 - [CSS Evidence Presentation](./mokly-css-evidence-presentation.md)
 - [Embeddable Mokly Viewer](./mokly-viewer.md)
-- [Embeddable Viewer API](./mokly-viewer-api.md)
+- [Embeddable Viewer API](./mokly-viewer-api.md) and its [live sources and credentials](./mokly-viewer-live.md)
 - [Frame Box Model](./mokly-frame-box-model.md)
 - [Frame Canvas Input](./mokly-frame-canvas-input.md)
 - [Frame Content Box](./mokly-frame-content-box.md)

@@ -212,7 +212,7 @@ Change a doc only when a requirement or a decision changes.
   owns the delta exchange and build uploads;
   [blob durability](./publication-blob-durability.md) owns durability markers
   and parallel storage writes.
-- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery.
+- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery, with the [session host](./catalogue-session-host.md) for the live screens of agent branches.
 - [Catalogue delivery](./catalogue-delivery.md) — headers, ranges, compression and cache.
 - [Changes check](./changes-check.md) — immutable check results and rerequests,
   and [build checks](./changes-check-builds.md) the check of each cloud build.

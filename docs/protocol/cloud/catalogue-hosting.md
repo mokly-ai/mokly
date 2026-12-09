@@ -3,7 +3,7 @@
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor
-rewrites HTML. The one exception is the [frame probe](#frame-probe). The [architecture doc](../../architecture/cloud.md) places it among the
+rewrites HTML. The one exception is the [frame probe](#frame-probe). The [session host](./catalogue-session-host.md) of an agent branch serves the answers of a sandbox's serve instead. The [architecture doc](../../architecture/cloud.md) places it among the
 other components.
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
@@ -57,7 +57,7 @@ the same domain. A database alias resolves to the newest ready publication by
 server creation time and ID, never exported time. It returns 307 to that
 publication's host, preserving path and query, with `no-store`. Aliases serve
 no publication bytes and hold no authentication cookie. Failed uploads do not
-advance aliases; expired publications cannot be alias targets.
+advance aliases; expired publications cannot be alias targets. Session hosts `s-<agent branch ID>` serve the live screens of agent branches, as [Session host](./catalogue-session-host.md) says.
 
 Application links returned for a publication use the current workspace and
 project slugs: `/:workspace/:project/publications/:publicationId`. This includes
@@ -200,8 +200,8 @@ fallback.
 
 Only the app's `POST /_access` sets the catalogue cookie. The app sends it on
 its own index and detail reads, and the browser sends it on current screen
-frames. The embedded viewer's comparison and removed-preview reads
-send no credentials, so they return 401 for a private catalogue.
+frames. The app sets no `credentials` option of the viewer for a publication, so the comparison and removed-preview reads
+send no credentials, and they return 401 for a private catalogue.
 The standalone shell sends same-origin cookies and needs an existing
 catalogue cookie in its own browser store. A private-comparison error shows an
 overlay without an action, and the app offers no new-tab link.

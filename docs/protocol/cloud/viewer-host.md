@@ -3,8 +3,8 @@
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
 and what the reader sees when the package reports a version
-failure. The reads the package cannot authenticate are in the
-[private artifact limit](./viewer.md#private-artifact-limit), and the origin,
+failure. The publication reads that the package sends without credentials
+are in the [private artifact limit](./viewer.md#private-artifact-limit), and the origin,
 frame and access rules are in
 [Catalogue isolation](./viewer.md#catalogue-isolation).
 
@@ -58,8 +58,9 @@ redirects to another origin and unsuccessful responses. A
 private detail read that answers 401 runs the access exchange once more and
 repeats the read once, because the catalogue cookie lives 300 seconds and
 details load during navigation. Decision: the host reads the
-index and the details itself rather than passing their URLs, because the
-package reads a URL source without credentials. It does so for
+index and the details of a publication itself rather than passing their URLs,
+because a URL source would leave the detail reads without the host's access
+exchange and its repeat after a 401. It does so for
 a public catalogue too, so one credential policy covers both visibilities.
 
 While the index read runs, the stage shows the same pending card as the
@@ -74,6 +75,25 @@ and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
 changes only with that origin; the package runtime remounts only when one of
 them changes. A traversal that reconstructs the route keeps the same source
 and its version failure.
+
+The live stage of an agent branch passes other sources, and publications keep
+the sources above. When the stage shows the
+[live screens](./viewer-chrome-agent.md#the-live-stage), the host passes the
+package these values for the [session host](./catalogue-session-host.md) of
+the branch:
+
+- `index`: the URL of `mokly-viewer/index.json` on the session host
+- `credentials: "include"`
+- `live`: `serveLiveSource` of the session host origin
+- `detail`: a source that answers with detail URLs of the session host origin
+- `frameAdapter`: `postMessageAdapter` of the session host origin
+
+Before the stage mounts the package, the host exchanges a
+[screen grant](./agent-sessions-routes.md#screen-grants) and confirms the
+exchange, as for a private catalogue. While the live screens show, the host
+renews the screen cookie every 4 minutes. After the package reports a
+`catalogue` error, the host mounts the package again. Reason: the screen
+cookie lives 5 minutes, and the event stream keeps no credential of its own.
 
 Link the public `@mokly/viewer/styles.css` export once, and serve the font
 bytes it declares unchanged beside it. The package and the app chrome take

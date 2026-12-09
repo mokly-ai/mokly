@@ -31,8 +31,9 @@ mapping, the consumed `onError` codes and the version failure.
 The app reads the catalogue index and every entry detail itself, with the
 catalogue cookie for a private catalogue, and passes them to the package as
 objects, as [Viewer host](./viewer-host.md#sources) defines.
-The viewer sends its own reads with `credentials: "omit"`, and its root
-React API has no transport for them. These reads are the documents of a pinned
+The viewer sends its own reads with the mode of its
+[`credentials` option](../mokly-viewer-live.md#credentials). The app does not
+set that option for a publication, so these reads carry no cookie. These reads are the documents of a pinned
 comparison, which its Side by side, Overlay, Difference and Swipe modes
 present, and documents of a removed entry's previous version. For a private catalogue
 they answer 401 even after the access exchange succeeds.
@@ -41,9 +42,7 @@ Public catalogues, including their comparisons and previous versions, are
 supported, and so is the current content of a private catalogue in the app.
 Private comparisons and previous versions stay unavailable in the embedded
 viewer. The standalone shell sends same-origin cookies, but needs a cookie
-in its own browser store. Embedded comparisons and previous versions wait for
-a published viewer that documents a transport for every package-owned read.
-Cloud must not patch the package, replace global `fetch`, deep-import
+in its own browser store. Cloud must not patch the package, replace global `fetch`, deep-import
 internals or expose private files.
 
 On the documented `comparison` error for a private publication, the host
