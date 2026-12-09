@@ -47,7 +47,9 @@ nothing again. `charge_held_model_usage` charges the answer of a held request
 to the credits and the period that its hold took, at the time of the request's
 start: the trial credit, or the pool and the overage room of the hold's Team
 period, with at least the pool's credits and the overage limit that the hold
-counted, also after a return to Free. After a delete of the workspace, a trial
+counted, also after a return to Free; a higher limit of now counts only while
+the period is current, and the overage stop of a workspace delete stops the
+overage. After a delete of the workspace, a trial
 hold's answer spends the trial credit with no ledger entry, and Mokly absorbs
 a pool hold's answer with a warning. A sandbox charge takes an interval ID and its inclusive start and
 exclusive end. It splits the elapsed time at pool resets. Run each charge, and

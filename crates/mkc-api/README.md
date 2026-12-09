@@ -105,8 +105,8 @@ The gateway's usage sink, `MoklyUsageSink`, meters only the `mokly-claude`
 login, so the gateway reads a cut answer to its end only for a turn on Mokly
 credits. Each usage record charges once, at the list price, the credits that
 the hold of its request took, with `Entitlements::charge_held_model_usage`,
-and deletes that hold in the same transaction. So an answer still charges
-them after a delete of its project or workspace, or a change of its credits.
+and deletes that hold in the same transaction, as "The End Of A Hold" of
+`docs/protocol/cloud/agent-credit-holds.md` says for each case of a delete.
 A record with no hold charges the turn's workspace and session starter with
 `charge_model_usage`. A record of an unknown turn or of another agent
 than Claude, and a record whose charge fails, log `agent usage not charged`

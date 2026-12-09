@@ -8,6 +8,8 @@ use mkc_billing::agent_usage::CreditHold;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::{Plan, Role};
 use mkc_store_interface::agent_usage::AgentChargeSplit;
+use mokly_test_support::capture::Trace;
+use tracing::Level;
 use uuid::Uuid;
 
 use super::agent_held_charge_tests::{DOLLAR, charge_answer, held};
@@ -70,14 +72,33 @@ fn a_pool_holds_answer_after_its_workspace_delete_is_absorbed() {
     let pool_hold = held(&db, &policy, &request(team, payer, time(6)));
 
     delete_workspace(&db, team);
-    let split = charge_answer(&db, &policy, Uuid::now_v7(), &pool_hold, &model(300));
+    let trace = Trace::default();
+    let split =
+        trace.in_scope(|| charge_answer(&db, &policy, Uuid::now_v7(), &pool_hold, &model(300)));
 
+    let warnings: Vec<_> = trace
+        .events()
+        .into_iter()
+        .filter(|event| event.level == Level::WARN)
+        .map(|event| event.fields)
+        .collect();
     assert_eq!(
         split,
         AgentChargeSplit {
             absorbed_nanocents: 3 * DOLLAR,
             ..AgentChargeSplit::default()
         }
+    );
+    assert_eq!(
+        warnings,
+        [vec![
+            (
+                "message".to_owned(),
+                "absorbed a held answer of a deleted workspace".to_owned(),
+            ),
+            ("organization".to_owned(), team.to_string()),
+            ("absorbed_nanocents".to_owned(), (3 * DOLLAR).to_string()),
+        ]]
     );
     assert_eq!(trial_spent(&db, payer), 0);
     assert_eq!(db.entry_count(), 0);

@@ -3,9 +3,9 @@
 //! The sink meters Mokly's own key only, so the gateway reads a cut answer to
 //! its end only for a turn on Mokly credits. Each record charges once, at the
 //! answer's list price, the credits that the hold of its request took, at the
-//! time of the request's start, and ends that hold in the same transaction.
-//! So an answer that ends after its project or its workspace was deleted, or
-//! after its credits changed, still charges them. A record with no hold
+//! time of the request's start, and ends that hold in the same transaction,
+//! as "The End Of A Hold" of `docs/protocol/cloud/agent-credit-holds.md` says,
+//! also after a delete of the project or the workspace. A record with no hold
 //! charges the turn's workspace and its session starter. Mokly counts no use
 //! of a personal or a workspace login.
 

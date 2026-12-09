@@ -3920,6 +3920,23 @@ payer's trial credit, and a pool hold's answer is absorbed. My calls of
   counted the higher limit can spend the overage room first, and Mokly
   absorbs the answers whose holds counted only the lower limit. The owner
   pays more overage than Mokly then absorbs.
+- Replaced on 2026-12-09 (review 1920, option D of its check, and the
+  problem of the same cause that its check found): a new billing period ends
+  each earlier saved Stripe pool of the workspace that runs past its start,
+  at that start, where `save_billing_subscription` writes Stripe's dates. The
+  held charge then reads a saved row that ends where the next period starts,
+  and the limit of now counts only while the hold's period is still the
+  subscription's current period. Reason: after Stripe deleted a subscription
+  and the owner subscribed again while a request ran, the saved row of the old
+  period kept its stale end, so the held answer counted the new period's use,
+  and its report sent cents that the new period had already reported; the
+  limit of the new subscription would also reach a period that the old one
+  paid. Ending the row where the dates are written gives each reader of the
+  row the right end, also after a second restart during one hold. Cost: an
+  unsent report of the ended period meets its invoice cutoff at the new start
+  plus the grace, not at the stale end, and a Team period from the calendar
+  keeps its row, so a later period's use there moves only part of a held
+  answer's cost from the pool to Mokly.
 - The overage stop of a workspace delete still stops the overage of a held
   answer. Reason: the delete cancels the subscription at once, so no invoice
   would bill that overage.

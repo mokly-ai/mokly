@@ -45,7 +45,8 @@ login pays for a turn.
 - If a continuing Team subscription renews before Mokly receives the new
   dates, the next pool starts at the last saved end. Its temporary end is one
   month later. The Stripe subscription update confirms that end. Late usage
-  can count in a saved Stripe pool that covers its occurrence time.
+  can count in a saved Stripe pool that covers its occurrence time. A new
+  billing period ends each earlier saved Stripe pool at the period's start.
 - A Team pool follows the Editor count. Each read of the pool and each charge
   count the Editor seats that the workspace has at that time. So a removed
   Editor seat lowers the pool, also below what the period already used. An
@@ -185,10 +186,9 @@ login pays for a turn.
   raw usage. Mokly keeps nothing else of the answer.
 - The meter charges the whole answer, also an answer that the agent left, as
   [Model gateway](./model-gateway.md#metering) says.
-- Mokly charges each answer to the credits that its
-  [hold](./agent-credit-holds.md#the-end-of-a-hold) took, at the time of its
-  request's start, also when the credits change, or the turn's project or
-  workspace is deleted, before the answer ends.
+- Mokly charges each answer to the credits that its hold took, at the time of
+  its request's start, as [The end of a hold](./agent-credit-holds.md#the-end-of-a-hold)
+  says.
 - Each price input of a record costs the provider's list price: each kind of
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.

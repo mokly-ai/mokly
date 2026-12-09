@@ -4,9 +4,10 @@
 //! pool and the overage room of one Team period, with the pool's credits and
 //! the overage limit that it counted. Its answer charges those credits at the
 //! time of its request's start, whatever changed since: the plan, the end or
-//! the renewal of the period, the Editor seats or the overage limit. Credits
-//! that grew since also pay. Only the overage stop of a workspace delete still
-//! stops its overage.
+//! the renewal of the period, the Editor seats or the overage limit. Editor
+//! seats added since also pay, and so does a higher limit while the period is
+//! still the subscription's current one. Only the overage stop of a workspace
+//! delete still stops its overage.
 //!
 //! A hold outlives a delete of its workspace. Its answer then spends a trial
 //! hold's trial credit with no ledger entry, because a ledger entry needs its
@@ -129,7 +130,8 @@ impl PoolSnapshot {
     /// at `at`, the start of the request: the period's saved row, which can
     /// hold a newer end, and its totals; at least the pool's credits and the
     /// overage limit that the hold counted; and the larger limit of now while
-    /// Stripe can still bill the period's overage.
+    /// the period is still the subscription's current one and Stripe can bill
+    /// its overage. A renewed or replaced period keeps the counted limit only.
     fn held(
         queries: &mut dyn Queries,
         organization: OrganizationId,
@@ -157,9 +159,14 @@ impl PoolSnapshot {
         let subscription = queries
             .billing_subscription(organization)
             .context("read subscription for a held answer")?;
+        let current = subscription.as_ref().filter(|binding| {
+            binding
+                .current_period_start
+                .is_some_and(|start| start <= pool.period_start)
+        });
         let billable_now = pool.stripe_period
             && overage
-                .zip(subscription.as_ref())
+                .zip(current)
                 .is_some_and(|(price, binding)| price.can_bill(binding, at));
         let limit_now = if billable_now {
             i64::from(settings.overage_limit_usd) * 100
