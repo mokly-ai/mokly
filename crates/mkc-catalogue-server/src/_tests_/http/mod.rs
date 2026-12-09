@@ -25,6 +25,7 @@ mod refused_identity_tests;
 mod session_access_tests;
 mod session_fixture;
 mod session_proxy_tests;
+mod session_stream_tests;
 mod stream_tests;
 
 fn router(catalogue: Unimock) -> Router {
