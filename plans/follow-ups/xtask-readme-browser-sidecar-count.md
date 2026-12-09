@@ -14,5 +14,6 @@
   - **B.** Replace the number in the README with a link to the helper. Effort: Small.
 - **Related:**
   - [site-readme-guide-count.md](./site-readme-guide-count.md): the same class. `apps/site/README.md` copies the guide count of the site test by hand, and the copy went wrong. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records the stale pointer of this item into `xtask/README.md`, its kind, and its missing slots, which a later branch fixes. Neither item waits for the other.
 - **Recommendation:** A. The README states a current fact, and the fix is one line.
 - **Action:** fix after merge, apply A.

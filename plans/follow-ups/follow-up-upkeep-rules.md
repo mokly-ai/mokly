@@ -1,9 +1,9 @@
-# Follow-up items lack four upkeep rules
+# Follow-up items lack six upkeep rules
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 3 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: the blocked wider fixes of findings 212, 213, 214 and 215.
-- **Location:** "Writing an item", "Keeping an item current", and "Checking new items" of `skills/plans/references/follow-up-items.md`, and the **Location**, **Terms**, and **Done when** slots of `skills/plans/templates/follow-up.md`, in the shared skills repository `Firna-AI/skills`.
+- **Location:** "Adding an item", "Writing an item", "Keeping an item current", and "Checking new items" of `skills/plans/references/follow-up-items.md`, and the **Location**, **Terms**, and **Done when** slots of `skills/plans/templates/follow-up.md`, with its closing note on **Done when**, in the shared skills repository `Firna-AI/skills`.
 - **Reason:** Each option except A changes rules of the shared skills that every repository uses, and the user has not answered.
 
 - **Source:** Review.
@@ -21,16 +21,22 @@
   - Eight items cited commit `4a2abae9f`, which the squash merge of #734 dropped.
   - The item check of that round also found line pointers that merges had moved. This is a fifth kind. B adds no rule for it, and C names targets so that fewer pointers go stale.
   - Later on 2026-12-08, after the hand fixes that **Previous examples** gives, no other item cites `4a2abae9f` or `88c63463a`. Four items still cite `376abfc4a`, which no branch of the remote holds. Nine items still list six to nine terms.
-- **Problem:** The shared skills have no rule for three of these cases, and the template does not give the **Terms** cap that the item layout of `decisions-and-findings` gives, so each case comes back until a review finds it.
+  - On 2026-12-09 the review of the branch `calummoore/smaller-json-final-review-fixes-3eob` found two more kinds, which **Previous examples** gives: pages that state the behaviour of an item with no status line, and file names that name a problem that the item no longer holds.
+  - "Adding an item" of `skills/plans/references/follow-up-items.md` says that an item that builds behaviour that a protocol doc states gives that doc a status line.
+  - The template asks for **Done when** only after a status line links the item. So no slot names the pages that state the behaviour of an item, and the item check asks for none.
+  - The same section says "Name the file after the problem in concise kebab-case." No rule renames the file when a change fixes part of the item or turns the item into its wider fix.
+- **Problem:** The shared skills have no rule for four of these cases, and the template does not give the **Terms** cap that the item layout of `decisions-and-findings` gives. An item that builds stated behaviour needs a **Done when** only after a status line links it, so the page and the item can both lack the link. Each case comes back until a review finds it.
 - **Impact if no action:** Reviews keep fixing these cases by hand, and a wrong **Done when** can delete a warning that is still true.
-- **Root question:** How do the shared skills keep each follow-up item true and inside its layout when branches merge and pages change?
+- **Root question:** How do the shared skills keep each follow-up item true, linked with its pages and inside its layout when branches merge, pages change and items narrow?
 - **Options:**
   - **A.** Change nothing. Effort: Small.
-  - **B.** Add four rules to the `plans` skill and its template, each with one line in the item check. Effort: Small. The rules:
+  - **B.** Add six rules to the `plans` skill and its template, each with one line in the item check. Effort: Small. The rules:
     - The merge of a branch searches the items for its name and pull request number.
     - A **Done when** names each part of a status line by its link.
     - The **Terms** slot gives the cap of five.
     - A live item cites only commits in the history of `main`.
+    - In `skills/plans/templates/follow-up.md`, **Done when** becomes a slot of every item that is not a post-merge task. It names each page that states the behaviour that the item builds, or says that no page does. The item check of `skills/plans/references/follow-up-items.md` asks for each page that states the behaviour of an item and has no status line that links it. Cost: every such item gets one more slot, often with no page.
+    - A change that fixes part of an item, or turns the item into its wider fix, renames the file after the problem that remains. It updates each reference, also the paths in code spans, which the link check does not see. The item check asks: does the file name name the problem that the item holds? Cost: an open branch that links the old name fails the link check at its next merge.
   - **C.** Do B, and let pointers name their target: protocol pointers by section and code pointers by function or test name, with a line only in **Location**. Effort: Medium.
 - **Left out:** A gate in `follow-ups.sh` for these cases, because the rules and the item check report them without a failure.
 - **Wider fix:** C, because a named target does not go stale when lines move.
@@ -44,6 +50,16 @@
     - `376abfc4a` in `comparison-reads-bypass-side-permits.md`, `default-sidecar-count.md`, `equal-key-reads-decode-second-copy.md` and `view-pass-end-peak-memory.md`.
     - Six to nine terms in `ancestor-churn-disables-durable-capture.md`, `bundle-response-single-encoding.md`, `capacity-reading-sampling-cost.md`, `input-failures-discard-warnings.md`, `pass-writer-repeats-equality-check.md`, `sequential-evidence-capture-cost.md`, `serve-refresh-refetches-unchanged-families.md`, `static-tabs-mix-held-details.md` and `upload-misses-family-files.md`.
   - A later case, from round 2 of the review of pull request #768 on 2026-12-08, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: references that only a plan, a review or an orchestrator message explains. The item bodies that the branch added or rewrote named review finding numbers, milestone labels such as "Milestone 8" and "track I", "the plan", "the primary branch" without its name, and the path of the plan of the change. The review counted 16 places in 8 items, and its fix found 26 places in 13 items, among them `record-positions-share-one-number-type.md`, `model-readme-passes-300-lines.md`, `test-only-detail-expansion.md` and `sidecar-readme-split.md`. The fix replaced each one by hand with the fact that it stood for. "Writing an item" already forbids such numbers in the body, but no question of the item check names them. Neither B nor C adds such a question.
+  - Missing status lines, from the review of 2026-12-09 of the branch `calummoore/smaller-json-final-review-fixes-3eob`:
+    - `docs/protocol/mokly-catalogue-serialization.md`, `docs/protocol/mokly-build-warnings.md` and `crates/mokly-static/README.md` stated the `detail-size` warning for cases that the code does not meet, with no status line.
+    - Neither item that builds the warning, now `oversized-family-loses-size-warning.md` and `serve-size-warning-for-reused-families.md`, had a **Done when**. `input-failures-discard-warnings.md` built a third case of the warnings page, also with no status line and no **Done when**.
+    - The fresh item checks of 2026-12-09 read all three items and reported neither the missing status lines nor the missing **Done when** slots.
+    - The fix round of that review then added the status lines and the **Done when** slots.
+  - File names that name a problem that the item no longer holds:
+    - `sidecar-boot-and-encoding.md` has the title "Sidecar start loads Babel before its first answer". On 2026-11-21 the branch `calummoore/mokly-sidecar-bundle-tail-mge9` made the response encoder faster and narrowed the item, so its name still names the encoding, which the item no longer holds.
+    - `story-variants-lose-control-hints.md`, now `component-variants-copy-family-controls.md`, got its name on 2026-12-09, when a current story variant lost the control hints of its own story. The fix round of that day restored the hints, and the item kept only its wider fix: component variants copy the control fields of their family.
+    - `stale-detail-fixture-id.md`, now `index-corpus-copies-example-index.md`, got its name on 2026-12-02, when the example details of `docs/protocol/fixtures/entry-details-v4.json` carried ids that differ from their content hashes. Later changes narrowed it to its wider fix: the index corpus copies the example index by hand.
+    - The fix round of the review of 2026-12-09 of the branch `calummoore/smaller-json-final-review-fixes-3eob` renamed both items and updated each reference by hand, also the paths in code spans.
 - **Related:**
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): the same class for moved code pointers. It asks for a report of the pointers that a change moves, and C here names targets so that fewer pointers move. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same class for pointers into protocol pages. Its rule of protocol pointers by section is the protocol part of C here. Neither item waits for the other.
@@ -59,5 +75,6 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same cause, and that item adds the cost of A and a fact to the **Problem** here, with no change of the options.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same prompt of the item check and the same template. Its options B, C and D add four points to the item check, for the fix rule, the severity scale, the order of the options, and one root question in each item, and B here adds four lines to it. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md): a weak link, the same template at other placeholders. Its options B, D and E change the **Options** placeholder of `skills/plans/templates/follow-up.md`, and B here changes the **Location**, **Terms** and **Done when** slots. One pull request to the skills repository can carry both. Neither item waits for the other.
-- **Recommendation:** B, because four small rules close four gaps that reviews keep fixing by hand. C best protects the codebase.
-- **Action:** ask the user, because B changes rules of the shared skills that every repository uses.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): the same cause, item text that stays wrong when the rules or the code change, and the same shared skills. Its option B changes the merge rule of `finish-work`, the outcome rules and the follow-up template, and B here changes the same template. One pull request to the skills repository can carry both. Neither item waits for the other.
+- **Recommendation:** B, because six small rules close six gaps that reviews keep fixing by hand. C best protects the codebase.
+- **Action:** decide after merge, because B changes the shared skills on the `main` branch of `Firna-AI/skills`, which the user merged.

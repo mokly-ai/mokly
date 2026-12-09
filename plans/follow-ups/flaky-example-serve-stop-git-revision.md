@@ -105,6 +105,7 @@
     item keeps it and the directory. Neither waits for the other.
   - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
   - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): both items copy the browser total of `scripts/verification/ci-shards.json`. A change of that total makes the sentence of option A here wrong, and only a hand edit corrects it. That item removes the copies from the docs, and it does not reach this item. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link. It records that `docs-copy-ci-shard-totals.md` places option A here at a stale line, which a later branch fixes there. Neither item waits for the other.
 - **Recommendation:** A. The initial recommendation was A. The 21 clean
   repetitions of 2026-11-19 gave no failure to study, so the recommendation
   changed to B to capture the exit code and signal in CI. The user chose B on

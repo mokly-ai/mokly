@@ -75,6 +75,11 @@
     the version gate statement of its section Version Boundary. The branch
     that lands second keeps the change of the other. Neither item waits for
     the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class. It records five crate READMEs that copy the receiver's
+    version numbers, and their fix links the page that states the version
+    gates, which B here chooses. It also records text problems of this item
+    that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. One list keeps every page true when a gate changes,
   at the cost of A.
 - **Action:** fix after merge, apply B, because the remaining duplicate is

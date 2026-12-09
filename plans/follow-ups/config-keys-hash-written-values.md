@@ -220,6 +220,7 @@
     identity of D. Neither item waits for the other.
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose line 57 the **Location** here names, and which has `validate` at line 82. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
 - **Action:** fix after merge, apply D, because D reaches every

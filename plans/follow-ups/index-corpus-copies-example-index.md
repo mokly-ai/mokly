@@ -253,6 +253,7 @@
     [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md)
     (the fixture runtime of `cargo xtask mokly-fixtures`). Neither item waits
     for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** C. It removes the copy at its source, keeps the corpus
   schema, and keeps the exact raw documents.
 - **Action:** decide after merge, because C and D each change the authored-corpus

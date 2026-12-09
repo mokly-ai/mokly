@@ -1,0 +1,49 @@
+# The merge trusts stored item outcomes
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** in the shared skills repository `Firna-AI/skills`, at commit `dcd1662`:
+  - `skills/finish-work/SKILL.md:125-130`, the merge rule for items that wait for the user.
+  - `skills/decisions-and-findings/references/outcomes.md:28-58`, the section "Now or after merge".
+  - `skills/plans/templates/follow-up.md:37`, the **Action** placeholder.
+  - `skills/plans/references/follow-up-items.md:112-115`, in the section "Work with more than one open question".
+- **Reason:** Each branch can re-grade the items about its own change by hand before its merge, so the change of the shared rules can wait.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Outcome:** the first words of the **Action** of an item, such as `ask the user` or `decide after merge`, from the outcome rules of the shared skills.
+  - **About the change:** an item whose options change the diff of the pull request into `main`, as the merge rule of the `finish-work` skill says.
+  - **Now or after merge:** the section of `outcomes.md` that lists when an item needs action before the merge into `main`.
+- **Background:**
+  - The outcome rules of the shared skills changed at commit `dcd1662` of `Firna-AI/skills`, on 2026-12-09.
+  - Under those rules, an item that needs action now and needs the user gets `ask the user`. An item that can wait and needs the user gets `decide after merge`.
+  - The merge rule of `finish-work` says: "An item that waits for the user and is about the change holds only the merge into `main`." An item waits for the user when its outcome is `ask the user`. So the merge reads the outcome that each item stores.
+  - The rules in force do not re-grade the older outcomes. On `origin/main` at `4eb670d7f`, on 2026-12-09, 461 of the 1,210 files under `plans/follow-ups/` have `ask the user`. Each got its outcome under the rules in force when a branch wrote or last edited it.
+  - The section "Work with more than one open question" of the `plans` skill still says: "While a decision item is open, the parent item has the kind Needs decision and `Action: ask the user`." This holds also when the work of the parent item can wait.
+  - The section "Now or after merge" gives the conditions of action now: a High severity, work of the branch that waits, a fix that gets much harder after the merge, a broken gate or test, a doc that contradicts the changed code, new behaviour at a boundary with no requirement, or a request of the user.
+- **Problem:** The merge into `main` trusts the outcome that each item stores, and no rule re-grades the 461 older `ask the user` items on `origin/main` under the rules of 2026-12-09. A stale `ask the user` on an item about the change holds a merge that need not wait, and a stale `decide after merge` frees a merge that should wait. On 2026-12-09 a branch held 13 older items that it had edited with `ask the user`, although 12 of them can wait.
+- **Impact if no action:** A pull request into `main` lists older decisions that can wait under "Needs an answer before merge", and its merge can wait for them. Each branch re-grades the items that it touches by hand, and every other item keeps its stale outcome.
+- **Root question:** How does the merge into `main` find the items that hold it, so that a stale stored outcome neither holds the merge nor frees it?
+- **Options:**
+  - **A.** Keep the stored outcome as it is. Each branch re-grades only the items that it edits, under the outcome rules in force. Cost: the merge still trusts the stale outcome of each item that no branch edits, and each later change of the rules makes more outcomes stale. Effort: Small.
+  - **B.** Change the merge rule of the shared `finish-work` skill, with the outcome rules and the follow-up template. Before a merge into `main`, the branch applies "Now or after merge" to each item that is about the change. Only an item that needs action now for that merge and needs the user holds the merge, whatever outcome the item stores. Cost: it changes the shared skills of every repository, and each merge checks its items again. Effort: Medium.
+  - **C.** A separate branch re-grades every open `ask the user` item under the rules of 2026-12-09, as #260 re-graded all 151 items on 2026-11-01. Cost: about 461 items to read, and the next change of the rules makes the outcomes stale again. Effort: Large.
+- **Left out:**
+  - Record the older outcomes in a catch-all item of text errors. It fails the goal, because the merge still reads each stale outcome.
+  - A rule that re-grades every open item at each change of the outcome rules. B is better on every point, because a merge under B reads no stored outcome.
+  - A check in `follow-ups.sh` that flags `ask the user`. It is a new check, which needs the user, and B removes the case.
+  - A plan TODO that re-grades the items of one plan before its merge. It fails the goal, because it reaches only the items of that plan.
+- **Wider fix:** B. A merge then reads no stored outcome, so a later change of the rules, or another merge, cannot make a stale outcome hold the merge or free it.
+- **Previous examples:**
+  - #260, commit `75bacb9d0` of 2026-11-01, re-graded all 151 items under the decision rules of that day by hand.
+  - Commit `97e63d7c6` of 2026-12-09, on the branch `calummoore/json-optimisation-plan-4bg8`, applied the outcome rules of 2026-12-09 to the plan of that branch by hand.
+  - On 2026-12-09 the review of the branch `calummoore/smaller-json-final-review-fixes-3eob` found that 13 older items that the branch had edited kept `ask the user`. Among them, `index-readers-accept-misplaced-story.md` held the merge of the plan branch into `main`, although it is Low, Rare, and not harder later.
+  - The fix round of that review gave 12 of the 13 items `decide after merge` by hand. `index-carries-unused-order-fields.md` kept `ask the user`, because a removal of its fields after the first index 11 release needs a new index version.
+- **Related:**
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same cause, item text that stays wrong when the rules or the code change, and the same shared skills. Its option B changes the follow-up template, and B here changes the same template. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same cause. Its entries on `static-pane-deployment-mix.md` and `static-stage-frame-deployment-mix.md` give stale `ask the user` outcomes the outcome of the rules of 2026-12-09. Its entry on "Work with more than one open question" proposes a change of that rule of the `plans` skill. Under B, neither stale outcome can hold a merge. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same shared skills. Its option B changes the **Action** placeholder of the follow-up template and "The Action line" of `outcomes.md`, which B here also changes. One pull request to the skills repository can carry both. Neither item waits for the other.
+- **Recommendation:** B. It makes each merge apply the rules in force to the items about its change, so no stale outcome holds or frees the merge.
+- **Action:** decide after merge, because B changes the shared skills on the `main` branch of `Firna-AI/skills`, which the user merged.

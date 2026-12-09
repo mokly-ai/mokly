@@ -75,7 +75,8 @@
     shared skills repository `Firna-AI/skills`, with its test
     `tests/follow_ups_test.sh`. The report lists each item that a status
     line links with no **Done when**, and each one-way **Related** link of
-    the plans directory. Effort: Medium.
+    the plans directory. The report would also have listed the two one-way
+    links of 2026-12-09 that **Previous examples** gives. Effort: Medium.
 - **Left out:**
   - Change nothing, because the gaps stay.
   - A test in this repository, because the `testing` skill gives plans no
@@ -91,6 +92,14 @@
     of errors in follow-up items.
   - `plans/follow-ups/experiment-records-related-lines.md` records missing
     **Related** lines in older experiment records.
+  - On 2026-12-09 the review of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob` found two one-way
+    links. The new item `plans/follow-ups/site-readme-guide-count.md` named
+    `plans/follow-ups/xtask-readme-browser-sidecar-count.md` and
+    `plans/follow-ups/docs-copy-ci-shard-totals.md` only under **Previous
+    examples**. Each of those two items had a **Related** line that named the
+    new item. The fresh item check of that branch did not report the gap. The
+    fix round then added the two **Related** lines to the new item.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. Its option B adds a report to the same script, so one
@@ -120,5 +129,6 @@
     both. Neither item waits for the other.
 - **Recommendation:** A. It fixes each named gap now, and the blocked report
   of B waits for the user.
-- **Action:** fix after merge, apply A, because the texts predate the pull
-  request that found them.
+- **Action:** fix after merge, apply A, because A edits only older item
+  texts outside the diffs of the branches that found the gaps, and changes
+  no rule that the user chose.

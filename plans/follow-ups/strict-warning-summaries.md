@@ -143,6 +143,7 @@
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
     and its task change the options table of
     `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the fix round of its review cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23
