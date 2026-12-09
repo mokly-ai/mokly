@@ -1,0 +1,36 @@
+# The accept warning of connect is not listed
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, a new problem of the check of finding 538, outside the scope of that review.
+- **Location:** `accept` at `crates/mokly-cli/src/connect/origin.rs:85-100`, with the warning at `:94`, the warning layer `WarningLayer` in `crates/mokly-cli/src/connect/warnings.rs`, and the warning list of `docs/protocol/mokly-connect.md:154-170`, with its lead-in at `:154-156` and its fenced block at `:158-170`, which holds the warnings at `:159-169`, and the sentence on library warnings at `:194-195`.
+- **Reason:** No fix commit of the review touched these lines, so the review put the problem outside its scope.
+
+- **Terms:**
+  - **Local serve origin:** the loopback HTTP listener of `mokly connect` in `crates/mokly-cli/src/connect/origin.rs`. It forwards each local request to the Serve that the command runs.
+  - **Warning layer:** `WarningLayer` in `warnings.rs`. It prints each WARN event and each ERROR event with a message, of a `runner_` or `mokly_` target, as a `!` line on stderr. It skips an event that has no message. It writes the message, then each other field as ` name=value`.
+- **Background:**
+  - `docs/protocol/mokly-connect.md:154-170` lists the warnings that the command writes to stderr. In plain mode each one is `! {message}`, such as `! Connect could not start the local serve origin: <reason>.`
+  - `Forwarding::start` in `origin.rs` writes that warning through the command's own warning writer, `Lines::warning`, with the text `Connect could not start the local serve origin: {error}.`
+  - `accept` in the same file writes its warning with `tracing::warn!(%error, "Connect could not accept a local serve request")`. The event has a message and the target `mokly_cli::connect::origin`, so the warning layer prints `! Connect could not accept a local serve request error=<reason>`.
+  - `docs/protocol/mokly-connect.md:194-195` says: "The command also writes each warning of the agent runner and of Mokly's own libraries as a warning line, redacted the same way." That sentence covers the warnings that the command passes on from the libraries that it runs. The accept warning is the command's own warning, written in `mokly-cli` itself, and the layer prints it only because its target starts with `mokly_`. So the list of the command's own warnings must name it.
+  - After a failed accept, `accept` waits 1 second and tries again. So the warning repeats each second while the cause lasts, for example when the process has no free file descriptor.
+- **Problem:** The list of the command's warnings does not name the accept warning, and the warning prints in another form than the list uses: ` error=<reason>` in place of `: <reason>.`
+- **Impact if no action:** A user or a script that reads the stated warnings meets a line that the contract does not describe. A later warning written the same way adds another case.
+- **Root question:** How does each warning that `connect` writes itself follow the stated list and its form?
+- **Options:**
+  - **A.** Write the reason into the message: `tracing::warn!("Connect could not accept a local serve request: {error}.")`. Add the line `! Connect could not accept a local serve request: <reason>.` to the list of `docs/protocol/mokly-connect.md`, with one sentence that it repeats each second while the cause lasts. Add a unit test of `accept`, or of the warning text, that checks the form. Cost: the page has 250 lines, and the gate caps protocol pages at 250, so the change must move other text off the page to make room. Effort: Small.
+  - **B.** Give `accept` the command's warning writer, as `Forwarding::start` has, so that it writes through `Lines::warning`. Add the same line to the list. Cost: `accept` runs as a spawned task, and `Lines` borrows its writer, so the task needs an owned writer. The new line of the list also needs other text to move off the page, which has all 250 of its 250 lines. Effort: Small.
+  - **C.** Make one typed list of the warnings that `connect` writes itself. Each case holds its text and its reason, and each warning site of `connect` uses it. The warning layer stays for the warnings of the libraries. Add the accept case to the list of the page. Cost: it changes each warning site of `connect` and its tests. The new line of the list also needs other text to move off the page, which has all 250 of its 250 lines. Effort: Medium.
+- **Left out:**
+  - A lower level, such as `debug`, for the accept failure. It fails the goal, because the user then gets no sign that local requests fail.
+  - A change of the warning layer that prints ` error=` as `: <reason>.`. It fails the goal, because the layer also prints the warnings of the libraries, whose fields have other names and meanings.
+- **Wider fix:** C. The type makes a new warning of `connect` pick its text and form in one place.
+- **Previous examples:** Commit `98a1b2613` fixed another line of the same layer in a form that the page does not state: the `!  error=...` line of `#[tracing::instrument(err)]` on `Loader::load`, which the layer now skips because it has no message.
+- **Related:**
+  - `plans/follow-ups/serve-warning-form-written-by-hand.md`: a weak link. It shares the Serve warning form, while `connect` writes the connect warning form through `warning_line`. The typed list of C here would hold the connect form only.
+  - `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: the same output. Its option F gives each terminal line a message type with fixed and input parts, which can hold the typed list of C.
+  - `plans/follow-ups/connect-member-banner.md`, `plans/follow-ups/connect-agent-version-rule.md` and `plans/follow-ups/connect-codex-agent.md`: the same page. Each adds lines to the section "Output" of `docs/protocol/mokly-connect.md`, which has all 250 of its 250 lines. The banner of the first item prints as warning lines, which the typed list of C would hold.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`, `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/connect-secrets-readable-in-proc.md`: weak links. Each adds text to the same page, which is at its cap of 250 lines.
+- **Recommendation:** C. It is the structural wider fix, and nothing blocks it, so the fix rule ranks it before the direct fix A. It also gives the warnings of the items above one place.
+- **Action:** fix after merge, apply C, because the failure is Rare and C changes each warning site of `connect`. No user answer is needed: the list exists to name each warning that the command writes itself, in one form, and the code already writes this warning. The new line keeps the form of the list and adds no behaviour, gate or refusal. Under agents-panel decision 181 C, Cal's process rule of 2026-12-05 for the agents panel plan, the Mokly connect plan and their sub-workspaces, an agent inside that scope makes the call. An agent outside that scope asks the user, because the line changes a protocol page.

@@ -34,5 +34,6 @@
 - **Related:**
   - `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md`: the same driver difference. A sender connect that hangs past `connect_timeout` keeps the queue full, so the hub refuses each tick until the connect ends.
   - `plans/follow-ups/hot-cache-logs-each-eviction.md`: the same class. The catalogue hot cache writes one info line for each eviction, so its log rate follows the eviction rate.
+  - `plans/follow-ups/connect-status-reader-has-no-pace.md`: the same class, peer-driven work with no bound, on the status path of a connect link.
 - **Recommendation:** B. It takes the warning for each tick out of the hub for every relay. It puts the count in the relay, which already counts the ticks that its sender drops and records the projects of each refused tick.
 - **Action:** fix after merge, apply B, because no client event kind exists yet, so no tick can be refused before the presence work adds the first kind.

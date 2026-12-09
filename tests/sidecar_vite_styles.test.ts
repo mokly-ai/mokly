@@ -42,7 +42,7 @@ test("Vite style wrappers keep linked dependencies external and collect their CS
         const { generation } = await sidecar.call<BundleResult>("bundle", {
           ...fixture.params,
           entryFiles: ["src/style.mockup.tsx"],
-          renderer: null,
+          parts: [{}],
         });
         await sidecar.call("cssModules", { generation, classMaps: {} });
         await installBindings(sidecar, generation);

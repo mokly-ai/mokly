@@ -112,7 +112,11 @@ for (const vite of [false, true]) {
         await write(
           fixture.root,
           "mokly.config.json",
-          JSON.stringify({ vite, renderer, roots: [{ dir: "usage" }] }),
+          JSON.stringify({
+            compiler: vite ? "vite" : "mokly",
+            renderer,
+            roots: [{ dir: "usage" }],
+          }),
         );
         const result = await build(fixture.root, ["--no-changes"], "plain");
         const detail = await currentDetail(

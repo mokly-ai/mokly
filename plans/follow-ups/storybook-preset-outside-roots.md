@@ -262,7 +262,9 @@
     static build rule of that item must say whether they take part.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
     error of `setupChanged` follows the rule of
-    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    `docs/protocol/mokly-vite-adapter.md:139-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "No
+    Vite diagnostic or `diagnostic` event shows ...") that no Vite diagnostic
     shows a virtual module, and option C of that item changes that rule.
   - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same section
     and the same list of Storybook setup inputs. That item decides whether

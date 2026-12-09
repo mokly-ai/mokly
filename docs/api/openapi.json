@@ -773,6 +773,169 @@
         ]
       }
     },
+    "/v1/connect/exchange": {
+      "post": {
+        "tags": [
+          "Connect"
+        ],
+        "summary": "Exchange a branch sandbox's code for a link grant.",
+        "operationId": "exchangeConnectCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Bearer token and locations for the sandbox link.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectLinkGrant"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Persistent peer admission limit reached.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until another attempt can be admitted."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [],
+        "x-reasons": [
+          "connect-code-invalid",
+          "connect-unsupported-version",
+          "internal-error",
+          "payload-too-large",
+          "permission-denied",
+          "rate-limited",
+          "validation-failed"
+        ]
+      }
+    },
+    "/v1/connect/link": {
+      "get": {
+        "tags": [
+          "Connect"
+        ],
+        "summary": "Open the WebSocket for a branch sandbox link.",
+        "operationId": "openConnectLink",
+        "parameters": [
+          {
+            "name": "Upgrade",
+            "in": "header",
+            "description": "Contains the websocket token.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Connection",
+            "in": "header",
+            "description": "Contains the Upgrade token.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-WebSocket-Version",
+            "in": "header",
+            "description": "WebSocket version 13.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-WebSocket-Key",
+            "in": "header",
+            "description": "Base64-encoded 16-byte WebSocket key.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "WebSocket open.",
+            "headers": {
+              "Connection": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Upgrade"
+              },
+              "Sec-WebSocket-Accept": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "WebSocket acceptance of the supplied key."
+              },
+              "Upgrade": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "websocket"
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "security": [
+          {
+            "connectLinkToken": []
+          }
+        ],
+        "x-reasons": [
+          "connect-token-invalid",
+          "internal-error",
+          "unavailable",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/auth/github": {
       "post": {
         "tags": [
@@ -6225,6 +6388,162 @@
         },
         "additionalProperties": false
       },
+      "ConnectExchangeRequest": {
+        "type": "object",
+        "description": "Code and checkout description sent by the machine.\n\nThis schema describes a version 1 body only. `linkVersion` can be any positive integer.\nA body of another version gets 426 `connect-unsupported-version` after the rate limit\nadmits it, whatever its other fields.",
+        "required": [
+          "code",
+          "linkVersion",
+          "moklyVersion",
+          "platform",
+          "machineLabel",
+          "checkoutId",
+          "repository",
+          "configPath",
+          "branch",
+          "headSha"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "One-use connect code.",
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "linkVersion": {
+            "type": "integer",
+            "description": "Requested link protocol version. The exchange accepts version 1.",
+            "minimum": 1
+          },
+          "moklyVersion": {
+            "type": "string",
+            "description": "Exact SemVer of the CLI, at most 255 UTF-8 bytes.",
+            "maxLength": 255,
+            "minLength": 5,
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/ConnectPlatform",
+            "description": "Operating system of the machine."
+          },
+          "machineLabel": {
+            "type": "string",
+            "description": "Machine label, at most 100 UTF-8 bytes.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$"
+          },
+          "checkoutId": {
+            "type": "string",
+            "description": "Checkout identity in lowercase hexadecimal.",
+            "maxLength": 16,
+            "minLength": 16,
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "repository": {
+            "$ref": "#/components/schemas/ConnectRepository",
+            "description": "Identity of the checkout's remote repository."
+          },
+          "configPath": {
+            "type": "string",
+            "description": "Portable path from the repository root, at most 1024 UTF-8 bytes.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "pattern": "^(?!(?:[^/]*/)*\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+(?:/[^/\\\\:\\x00-\\x1F\\x7F-\\x9F]+)*$"
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Current branch, at most 255 UTF-8 bytes, or null for a detached checkout.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1F\\x7F-\\x9F]+$"
+          },
+          "headSha": {
+            "type": "string",
+            "description": "Commit of HEAD in lowercase hexadecimal.",
+            "maxLength": 64,
+            "minLength": 40,
+            "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectLinkGrant": {
+        "type": "object",
+        "description": "Credential and locations returned once by a successful exchange.",
+        "required": [
+          "linkToken",
+          "linkUrl",
+          "hostOrigin",
+          "viewerUrl"
+        ],
+        "properties": {
+          "linkToken": {
+            "type": "string",
+            "description": "Bearer token that the machine uses to open the socket.",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._~+/-]+=*$"
+          },
+          "linkUrl": {
+            "type": "string",
+            "description": "Absolute WebSocket URL on the API origin."
+          },
+          "hostOrigin": {
+            "type": "string",
+            "description": "App origin allowed to frame the machine's screens."
+          },
+          "viewerUrl": {
+            "type": "string",
+            "description": "Absolute app URL for the sandbox's branch."
+          }
+        }
+      },
+      "ConnectPlatform": {
+        "type": "string",
+        "description": "Operating system named by the connecting machine.",
+        "enum": [
+          "linux",
+          "macos"
+        ]
+      },
+      "ConnectRepository": {
+        "type": "object",
+        "description": "Repository identity in the checkout's exchange body.",
+        "required": [
+          "host",
+          "owner",
+          "name"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Lowercase host with no port.",
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Owner or slash-separated group path.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^(?:(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+/)*(?!\\.{1,2}$)[A-Za-z0-9._-]+$"
+          },
+          "name": {
+            "type": "string",
+            "description": "Repository name.",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]+$"
+          }
+        },
+        "additionalProperties": false
+      },
       "Connection": {
         "type": "object",
         "required": [
@@ -6445,7 +6764,7 @@
       },
       "Error": {
         "type": "object",
-        "description": "The rpc-error envelope. `code` is one of rpc-error's fixed standard codes;\nupload refusals use HTTP 426 for unsupported versions, 408 for request\ndeadlines and 410 for expired or closed attempts; `reason`\nis this API's stable kebab-case identifier for the condition, catalogued in\ndocs/protocol/cloud/rest-api.md; `message` is client-safe; `request_id` correlates\nserver diagnostics. `error` is one closed variant per `data` type, keyed by\n`reason`, and one variant without `data` for every other reason.",
+        "description": "The rpc-error envelope. `code` is one of rpc-error's fixed standard codes.\nSome reasons carry their own HTTP status in place of the status of their code.\nSee the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.\n`reason` is the API's stable kebab-case identifier for the condition. `message` is client-safe.\n`request_id` correlates server diagnostics. `error` has one closed variant per\n`data` type, keyed by `reason`, and one variant without `data` for every other reason.",
         "required": [
           "error"
         ],
@@ -6845,6 +7164,9 @@
                     "enum": [
                       "already-member",
                       "builds-unavailable",
+                      "connect-code-invalid",
+                      "connect-token-invalid",
+                      "connect-unsupported-version",
                       "csrf-rejected",
                       "desktop-grant-invalid",
                       "github-auth-invalid",
@@ -6910,6 +7232,9 @@
           "build-already-published",
           "build-ineligible",
           "builds-unavailable",
+          "connect-code-invalid",
+          "connect-token-invalid",
+          "connect-unsupported-version",
           "csrf-rejected",
           "desktop-grant-invalid",
           "duplicate-project",
@@ -7756,21 +8081,6 @@
         "additionalProperties": false,
         "allOf": [
           {
-            "else": {
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "version": {
-                  "format": "int64",
-                  "minimum": 1,
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "version"
-              ]
-            },
             "if": {
               "properties": {
                 "inherited": {
@@ -7784,6 +8094,21 @@
                   "type": "null"
                 },
                 "version": false
+              }
+            },
+            "else": {
+              "required": [
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
               }
             }
           }
@@ -9305,7 +9630,7 @@
     },
     "responses": {
       "ErrorResponse": {
-        "description": "rpc-error envelope; the standard code fixes the status, except for the upload statuses that the Error schema names, and the reason names the condition. See the API conventions and rest-api.md.",
+        "description": "The rpc-error envelope. Some reasons carry their own HTTP status in place of the status of their code. See the HTTP column of the REST reason catalogue in docs/protocol/cloud/rest-api.md.",
         "content": {
           "application/json": {
             "schema": {
@@ -9324,6 +9649,11 @@
       }
     },
     "securitySchemes": {
+      "connectLinkToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Link token from the connect exchange. Accepted only by the link upgrade."
+      },
       "projectToken": {
         "type": "http",
         "scheme": "bearer",
@@ -9353,6 +9683,10 @@
     {
       "name": "Account",
       "description": "Sessions, identity and installation selection."
+    },
+    {
+      "name": "Connect",
+      "description": "Code exchange for mokly connect."
     },
     {
       "name": "Workspace",

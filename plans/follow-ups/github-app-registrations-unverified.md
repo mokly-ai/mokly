@@ -25,6 +25,8 @@
 - **Impact if no action:** If Redirect on update is off, Configure on GitHub does not return to Mokly. A wrong callback or webhook URL would break sign-in, installs or check delivery.
 - **Needs:** Owner access to both GitHub App registrations.
 - **Done when:** Both registrations match the table, and the runbook records the check.
-- **Related:** `plans/follow-ups/github-app-live-smoke-not-recorded.md` runs the live walk after this check.
+- **Related:**
+  - `plans/follow-ups/github-app-live-smoke-not-recorded.md` runs the live walk after this check.
+  - Cal's answer of 2026-12-08 to the deleted item `turn-github-token-outlives-turn.md`, option C, in [Milestone 45 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/479c416d2e53c99658e744dc66ed3c12f53e7d37/plans/agents-panel.md?plain=1#L4099): a scoped token for each turn, revoked at turn end. Until it is built, the eight-hour life of a copied user token rests on the row "Expire user authorization tokens: Enabled" at `docs/ops/github-app-smoke.md:57`. A registration with the expiry off gives that copy no end.
 
 Source: [the workspaces post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/workspaces.md?plain=1#L1019-L1038) and [the readable addresses post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/readable-addresses.md?plain=1#L1223-L1254) of the deleted plans.

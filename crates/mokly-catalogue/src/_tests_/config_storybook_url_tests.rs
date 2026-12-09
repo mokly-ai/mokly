@@ -26,26 +26,34 @@ fn rejects_storybook_urls_with_the_authored_value_and_field() {
         json!(42),
         json!(null),
     ] {
-        let value = json!({"roots":[
-            {"dir":"specs"},
-            {"dir":"library","storybook":{"config":".storybook","url":url}}
-        ]});
-        let CatalogueError::Config(issue) =
-            parse(&value.to_string(), "mokly.config.json").unwrap_err()
-        else {
-            panic!("expected config-invalid for {url}");
-        };
-        assert_eq!(issue.code, Code::ConfigInvalid);
-        assert!(
-            issue.message.starts_with("roots[1].storybook.url: "),
-            "{url}: {}",
-            issue.message
-        );
-        assert!(
-            issue.message.contains(&url.to_string()),
-            "{}",
-            issue.message
-        );
+        let storybook = json!({"config":".storybook","url":url});
+        for (value, setting) in [
+            (
+                json!({"roots":[{"dir":"specs"},{"dir":"library"}],"storybook":storybook}),
+                "storybook.url",
+            ),
+            (
+                json!({"parts":[{},{"roots":[{"dir":"library"}],"storybook":storybook}]}),
+                "parts[1].storybook.url",
+            ),
+        ] {
+            let CatalogueError::Config(issue) =
+                parse(&value.to_string(), "mokly.config.json").unwrap_err()
+            else {
+                panic!("expected config-invalid for {value}");
+            };
+            assert_eq!(issue.code, Code::ConfigInvalid);
+            assert!(
+                issue.message.starts_with(&format!("{setting}: ")),
+                "{value}: {}",
+                issue.message
+            );
+            assert!(
+                issue.message.contains(&url.to_string()),
+                "{}",
+                issue.message
+            );
+        }
     }
 }
 
@@ -57,7 +65,7 @@ fn accepts_http_and_https_storybook_urls() {
         "https://example.com/storybook/",
         "HTTPS://[::1]:443/a%20b/@scope",
     ] {
-        let value = json!({"roots":[{"storybook":{"config":".storybook","url":url}}]});
+        let value = json!({"roots":[{}],"storybook":{"config":".storybook","url":url}});
         assert!(
             parse(&value.to_string(), "mokly.config.json").is_ok(),
             "{url}"

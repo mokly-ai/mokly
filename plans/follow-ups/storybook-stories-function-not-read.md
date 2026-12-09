@@ -16,8 +16,10 @@
 - **Source:** Implementation.
 - **Category:** Product bug.
 - **Terms:**
-  - **Root without `dir`:** a configuration root that names a Storybook
-    folder and no directory. Mokly runs that folder's `main.*` before
+  - **Root without `dir`:** a configuration root without a directory, in a
+    part that sets `storybook`. A part is one product of the configuration,
+    and since 2026-12-03 the `storybook` field sits on the part, not on each
+    root. Mokly runs the `main.*` of the part's Storybook folder before
     discovery and turns each `stories` entry into a root.
   - **Presets:** Storybook's chain of configuration modules, from the
     framework, the addons, and `main.*`. Storybook applies them in order to

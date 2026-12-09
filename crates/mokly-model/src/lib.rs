@@ -33,6 +33,7 @@ pub mod diagnostic;
 pub mod error;
 pub mod evidence;
 pub mod family_validation;
+pub mod host_origin;
 pub mod inference;
 pub mod limits;
 pub mod material;

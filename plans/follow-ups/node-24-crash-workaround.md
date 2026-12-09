@@ -20,6 +20,6 @@
 - **Left out:** Accepting the versions without a workaround, because the process can abort without a diagnostic.
 - **Wider fix:** C, because it removes the dependence on the consumer's Node. Its cost is far above the value for a range that shrinks.
 - **Previous examples:** None found.
-- **Related:** None.
+- **Related:** `plans/follow-ups/npm-shim-kill-leaves-native-command.md`: a weak link. Its option E needs a Node floor of at least 22.15.0 in the support rule that this item holds.
 - **Recommendation:** A. The clear shim message and the widened `engines` range already make the fix plain, and the affected range shrinks over time. Option B is the next step if users report that they cannot update Node.
 - **Action:** ask the user, because the user deferred this choice on 2026-11-17 and it changes which Node versions Mokly supports.

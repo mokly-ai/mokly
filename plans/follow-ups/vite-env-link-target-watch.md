@@ -33,7 +33,7 @@
   - `docs/protocol/mokly-vite-adapter-inputs.md` makes each env file that Vite
     reads an input of a Vite compile. A change to one causes a rebuild in
     Serve and reloads the setup. The Vite guide at
-    `docs/guides/authoring/vite.md:150` promises the same reload.
+    `docs/guides/authoring/vite.md:264` promises the same reload.
   - The same page lets an env file be a symbolic link to a regular file, also
     outside the repository. The input keeps the env file's own path. So the
     link path stays an exact watch input, and a retarget of the link still

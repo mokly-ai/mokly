@@ -27,6 +27,8 @@
   - An update message in the frame and a minimum desktop version keep no previews.
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
 - **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
-- **Related:** [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md): the same section, "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`. Its Terms copy the fallback rule of that section, which option C here changes. The change that lands second updates the copy. Neither fix waits for the other.
+- **Related:**
+  - [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md): the same section, "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`. Its Terms copy the fallback rule of that section, which option C here changes. The change that lands second updates the copy. Neither fix waits for the other.
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same 13,312-byte probe budget.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

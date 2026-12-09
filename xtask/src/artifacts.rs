@@ -5,6 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_catalogue::config_typescript;
 use mokly_model::typescript;
 use mokly_sidecar::typescript::generate;
 
@@ -194,6 +195,7 @@ impl Artifacts for DefaultArtifacts {
         for directory in [
             "packages/model/src/generated",
             "packages/model/src/generated/catalogue",
+            "packages/mokly/src/generated/config",
             "packages/mokly/src/generated/sidecar",
         ] {
             for path in self.files.entries(&self.workspace.join(directory))? {
@@ -215,6 +217,10 @@ fn generated_sources(workspace: &Path) -> Vec<(PathBuf, String)> {
         workspace.join("packages/model/src/generated/model.ts"),
         typescript::generate(),
     )];
+    sources.push((
+        workspace.join("packages/mokly/src/generated/config/MoklyConfig.ts"),
+        config_typescript::generate(),
+    ));
     sources.extend(
         typescript::catalogue_modules()
             .into_iter()

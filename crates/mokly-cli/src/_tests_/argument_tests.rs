@@ -1,6 +1,7 @@
 //! Regression cases for strict argument forms and typed CLI errors.
 
 use crate::errors::Failure;
+use crate::grammar::Cli;
 use crate::parsing::{ParseError, parse};
 
 fn arguments(values: &[&str]) -> Vec<String> {
@@ -57,4 +58,78 @@ fn strict_uses_the_command_position_not_an_option_value() {
             Err(ParseError::Invalid(Failure::StrictOutsideBuild))
         ));
     }
+}
+
+fn parse_args<const N: usize>(values: [&str; N]) -> Result<Cli, ParseError> {
+    parse(&arguments(&values))
+}
+
+#[test]
+fn host_origin_is_a_serve_only_value_option() {
+    for args in [
+        vec!["mokly", "--host-origin", "https://host.example"],
+        vec!["mokly", "serve", "--host-origin=mokly-app://desktop"],
+    ] {
+        assert!(parse(&arguments(&args)).is_ok(), "rejected {args:?}");
+    }
+    for value in ["", "null", "https://host.example/"] {
+        let result = parse_args(["mokly", "serve", &format!("--host-origin={value}")]);
+        assert!(
+            matches!(result, Err(ParseError::Invalid(Failure::Syntax { source }))
+                if source.kind() == clap::error::ErrorKind::ValueValidation),
+            "expected invalid host origin: {value:?}"
+        );
+    }
+    let Err(ParseError::Invalid(failure)) = parse_args(["mokly", "serve", "--host-origin=null"])
+    else {
+        panic!("expected an invalid host origin");
+    };
+    assert_eq!(
+        failure.detail(),
+        "invalid value 'null' for '--host-origin <ORIGIN>': host origin must have the form \
+         scheme://host[:port] and must not be a file: origin"
+    );
+    let Err(ParseError::Invalid(failure)) =
+        parse_args(["mokly", "serve", "--host-origin=https://*"])
+    else {
+        panic!("expected an invalid wildcard host origin");
+    };
+    assert_eq!(
+        failure.detail(),
+        "invalid value 'https://*' for '--host-origin <ORIGIN>': host origin must not have * in its host"
+    );
+    let separator = match parse_args(["mokly", "serve", "--host-origin=https://a.example%3Bb"]) {
+        Err(ParseError::Invalid(failure)) => failure.detail(),
+        _ => String::new(),
+    };
+    assert_eq!(
+        separator,
+        "invalid value 'https://a.example%3Bb' for '--host-origin <ORIGIN>': host origin must not \
+         have ; or , in its host"
+    );
+    for command in ["build", "publish", "connect"] {
+        let result = parse_args(["mokly", command, "--host-origin", "https://host.example"]);
+        assert!(
+            matches!(
+                result,
+                Err(ParseError::Invalid(Failure::UnknownOption { option }))
+                    if option == "--host-origin"
+            ),
+            "{command}"
+        );
+    }
+    assert!(
+        matches!(
+            parse_args(["mokly", "--host-origin", "https://host.example", "--host-origin=mokly-app://desktop"]),
+            Err(ParseError::Invalid(Failure::RepeatedOption { option })) if option == "--host-origin"
+        ),
+        "repeated --host-origin must use the preflight diagnostic"
+    );
+    assert!(
+        matches!(
+            parse_args(["mokly", "serve", "--host-origin", "-host.example"]),
+            Err(ParseError::Invalid(Failure::SeparateHyphen { option })) if option == "--host-origin"
+        ),
+        "separate hyphen value must use the preflight diagnostic"
+    );
 }

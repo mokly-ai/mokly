@@ -75,7 +75,8 @@ the CI identities. The Deploy run of the same commit builds the three workload
 images while it waits for that apply. It then deploys the Worker, applies the
 saved Terraform plans for the stable environments, syncs the email templates to
 Postmark, releases the Helm charts and runs the smoke checks against each
-rollout. The site workflow deploys the site from the same merge without that
-wait. A labelled pull request gets its own preview namespace with its own
-Postgres and blob prefix on the shared preview platform, seeded with a sample
+rollout. Before production, it also probes the internal connect route of each
+main-preview API pod. The site workflow deploys the site from the same merge
+without that wait. A labelled pull request gets its own preview namespace with
+its own Postgres and blob prefix on the shared preview platform, seeded with a sample
 project, and cleaned up when the label or the pull request goes away.

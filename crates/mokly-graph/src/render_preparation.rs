@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mokly_catalogue::config_types::DEFAULT_STORYBOOK_FOLDER;
 use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod, StoryRegistration};
 use mokly_model::material::digest;
 use serde_json::to_vec;
@@ -18,8 +17,8 @@ const OPAQUE: &str = "opaque";
 /// The extra closure required by one exporting module.
 #[derive(Clone, Copy)]
 pub(crate) enum Common<'a> {
-    /// Use the catalogue renderer closure.
-    Renderer,
+    /// Use the closure of the renderer of the module's part, if its part names one.
+    Renderer(Option<&'a str>),
     /// Use the story's selected preview closure, if present.
     Preview(Option<&'a str>),
 }
@@ -34,10 +33,14 @@ pub(crate) struct Prepared<'a> {
     pub(crate) records: Records<'a>,
     pub(crate) shared: String,
     exporters: BTreeSet<&'a str>,
-    stories: BTreeMap<&'a str, &'a str>,
+    /// The Storybook folder of each story module, from the part of its file.
+    stories: BTreeMap<&'a str, Option<&'a str>>,
     previews: BTreeMap<&'a str, Preview>,
-    unnamed_renderer: bool,
-    pub(crate) renderer: Option<&'a str>,
+    /// The renderer of the part of each entry module.
+    renderers: &'a BTreeMap<String, String>,
+    /// The renderers that the graph names, and those that it does not name.
+    named_renderers: BTreeSet<&'a str>,
+    unnamed_renderers: BTreeSet<&'a str>,
 }
 
 impl<'a> Prepared<'a> {
@@ -50,10 +53,7 @@ impl<'a> Prepared<'a> {
             .filter(|source| source.method == RenderMethod::Story)
             .filter_map(|source| handle_module(graph, &source.handle))
             .map(|module| {
-                let folder = inputs
-                    .storybook_folders
-                    .get(module)
-                    .map_or(DEFAULT_STORYBOOK_FOLDER, String::as_str);
+                let folder = inputs.storybook_folders.get(module).map(String::as_str);
                 (module, folder)
             })
             .collect();
@@ -61,7 +61,6 @@ impl<'a> Prepared<'a> {
             .storybook_folders
             .values()
             .map(String::as_str)
-            .chain(stories.values().copied())
             .collect();
         let mut candidates = BTreeSet::new();
         let previews = folders
@@ -106,9 +105,11 @@ impl<'a> Prepared<'a> {
         } else {
             to_vec(&(shared, shared_stories))?
         });
-        let unnamed_renderer = inputs
-            .renderer
-            .is_some_and(|renderer| !graph.contains_key(renderer));
+        let (named_renderers, unnamed_renderers) = inputs
+            .renderers
+            .values()
+            .map(String::as_str)
+            .partition(|renderer| graph.contains_key(*renderer));
         let mut exporters = BTreeSet::new();
         for (handle, binding) in inputs.bindings {
             let exporter = handle_module(graph, handle);
@@ -136,9 +137,15 @@ impl<'a> Prepared<'a> {
             exporters,
             stories,
             previews,
-            unnamed_renderer,
-            renderer: inputs.renderer,
+            renderers: inputs.renderers,
+            named_renderers,
+            unnamed_renderers,
         })
+    }
+
+    /// Each renderer closure is calculated once, even for the modules of several parts.
+    pub(crate) fn named_renderers(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.named_renderers.iter().copied()
     }
 
     /// Each named preview closure is calculated once, even for several stories.
@@ -152,16 +159,16 @@ impl<'a> Prepared<'a> {
     /// Current eligible exporters, selected directly into a caller's job vector.
     pub(crate) fn exporters(&self) -> impl Iterator<Item = (&'a str, Common<'_>)> + '_ {
         self.exporters.iter().copied().filter_map(|module| {
-            let common = match self
-                .stories
-                .get(module)
-                .map(|folder| &self.previews[folder])
-            {
-                Some(Preview::Absent) => Common::Preview(None),
-                Some(Preview::Named(path)) => Common::Preview(Some(path)),
-                Some(Preview::Unnamed) => return None,
-                None if !self.unnamed_renderer => Common::Renderer,
-                None => return None,
+            let common = match self.stories.get(module) {
+                Some(folder) => match folder.map(|folder| &self.previews[folder]) {
+                    None | Some(Preview::Absent) => Common::Preview(None),
+                    Some(Preview::Named(path)) => Common::Preview(Some(path)),
+                    Some(Preview::Unnamed) => return None,
+                },
+                None => match self.renderers.get(module).map(String::as_str) {
+                    Some(renderer) if self.unnamed_renderers.contains(renderer) => return None,
+                    renderer => Common::Renderer(renderer),
+                },
             };
             Some((module, common))
         })

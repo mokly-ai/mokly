@@ -34,7 +34,7 @@ test("Vite's virtual entry keeps configured files and preview ahead of absolute 
   const entry = "src/review.mockup.ts";
   const stories = "src/proof.stories.ts";
   fixture.params.storiesFiles.push(stories);
-  fixture.params.renderer = "renderer.ts";
+  fixture.params.parts = [{ renderer: "renderer.ts", storybook: ".storybook" }];
   await fixture.write(entry, reviewPage('"configured"'));
   await fixture.write(stories, 'export default { title: "Proof" };');
   await fixture.write(".storybook/main.mjs", reactViteMain);

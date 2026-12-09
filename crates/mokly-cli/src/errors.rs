@@ -69,6 +69,26 @@ pub enum Failure {
     /// Invalid bearer credential.
     #[error("[mokly/cli-invalid] publish token must use the bearer-token grammar")]
     TokenInvalid,
+    /// No Connect exchange endpoint was supplied.
+    #[error("[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT")]
+    ConnectEndpointRequired,
+    /// The exchange endpoint is not permitted.
+    #[error(
+        "[mokly/cli-invalid] connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment"
+    )]
+    ConnectEndpointInvalid,
+    /// No one-use code was supplied.
+    #[error("[mokly/cli-invalid] connect requires --code or MOKLY_CONNECT_CODE")]
+    ConnectCodeRequired,
+    /// The code breaks the one-use credential grammar.
+    #[error("[mokly/cli-invalid] connect code must have 1 to 256 letters, digits, - or _")]
+    ConnectCodeInvalid,
+    /// The cleaned machine label has no text.
+    #[error("[mokly/cli-invalid] --name must contain a character other than a control character")]
+    ConnectNameInvalid,
+    /// No host name could be read to provide a label.
+    #[error("[mokly/cli-invalid] the host name could not be read; pass --name")]
+    ConnectHostName,
     /// Another clap grammar or value error.
     #[error("[mokly/cli-invalid] {}", syntax_detail(.source))]
     Syntax {
@@ -102,6 +122,12 @@ impl Failure {
             }
             Self::TokenRequired => "publish requires --token or MOKLY_TOKEN".into(),
             Self::TokenInvalid => "publish token must use the bearer-token grammar".into(),
+            Self::ConnectEndpointRequired => "connect requires --endpoint or MOKLY_ENDPOINT".into(),
+            Self::ConnectEndpointInvalid => "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment".into(),
+            Self::ConnectCodeRequired => "connect requires --code or MOKLY_CONNECT_CODE".into(),
+            Self::ConnectCodeInvalid => "connect code must have 1 to 256 letters, digits, - or _".into(),
+            Self::ConnectNameInvalid => "--name must contain a character other than a control character".into(),
+            Self::ConnectHostName => "the host name could not be read; pass --name".into(),
             Self::Syntax { source } => syntax_detail(source),
         }
     }

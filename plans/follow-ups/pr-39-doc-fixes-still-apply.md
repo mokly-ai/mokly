@@ -46,7 +46,7 @@ The fixes, most misleading first. Each line gives the current place and the smal
 2. **D4 and L1, landmark rule.** `docs/protocol/cloud/web-app.md:149` and `docs/protocol/cloud/product-navigation.md:215-216` say that every screen owns one `main` landmark, one `h1` and a skip link. `docs/protocol/cloud/web-product-shell.md:179-181` records two nested `main` landmarks and two skip links in the ready viewer. Add one sentence to each rule that names this exception and links `web-product-shell.md#viewer`.
 3. **P3, runbooks.** The list below gives the two edits.
    - "Interactive Local Procedure" in `docs/ops/publish-smoke.md`: add "Run the pinned command above from the temporary fixture checkout that step 9 prepares."
-   - Done by the Mokly 0.18.0 docs: `docs/ops/deploy.md:734-738` now says that the comparison renders the merge base of `HEAD` and `--base`. The anchor edit no longer applies: `docs/protocol/cloud/mockup-baselines.md` has no rebuild recipe and no `#base-rebuild-recipe` heading, and the link at line 739 names that whole page.
+   - Done by the Mokly 0.18.0 docs: `docs/ops/deploy.md:752-753`, the sentence "Its comparison renders the merge base" of [Publish Proof](../../docs/ops/deploy.md#publish-proof), now says that the comparison renders the merge base of `HEAD` and `--base`. The anchor edit no longer applies: `docs/protocol/cloud/mockup-baselines.md` has no rebuild recipe and no `#base-rebuild-recipe` heading, and the link "Mockup comparison base" at line 756 names that whole page.
 4. **D1, fixtures.** The list below gives the two edits.
    - `docs/protocol/cloud/mokly-fixture-regeneration.md` lists the authored
      inputs. On 2026-10-26 the generator also accepted the corpus module
@@ -83,5 +83,5 @@ The fixes, most misleading first. Each line gives the current place and the smal
    - `docs/protocol/cloud/preview-seed-local.md:22-25` links the comparison base section of `preview-capture.md`, not Mockup baselines, and restates the base render in one sentence.
    - "Mokly Changes" in `docs/protocol/cloud/mokly-artifact-compatibility.md` restates two base rules and links Mockups and Mockup tooling, not Mockup baselines.
    - The copies agree today.
-10. **D7, change wording.** Done on 2026-11-18. Commit `a81cf356` rewrote the sentence. `docs/product-direction.md:58-59` now says that the cloud hosts the workspace packages, which is the steady state. No edit remains.
+10. **D7, change wording.** Done on 2026-11-18. Commit `a81cf356` rewrote the sentence. `docs/product-direction.md:63-64` now says that the cloud hosts the workspace packages, which is the steady state. No edit remains.
 11. **D6, owner of the signed-out defect.** Done on 2026-10-30. The plans migration deleted the plan whose [status paragraph](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-dependencies-upgrade.md?plain=1#L1-L12) named no owner. `plans/follow-ups/shared-link-loses-screen-through-sign-in.md` now owns the defect and the open decision on PR #37.

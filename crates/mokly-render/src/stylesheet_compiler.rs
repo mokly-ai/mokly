@@ -10,7 +10,6 @@ use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
     Bundle, CssProcessor, IdentityProcessor, StylesheetBundler, StylesheetRoot,
-    ViteStylesheetFolder,
 };
 use mokly_css::vite::{self, Transform};
 use mokly_css::watch_inputs::WatchInputs;
@@ -115,8 +114,7 @@ pub(crate) struct ViteRootCompiler {
 
 impl RootCompiler for ViteRootCompiler {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);
-        let transform = self.transform.for_folder(folder);
+        let transform = self.transform.for_root(root.vite_folder.as_ref());
         let mut compilation = self.base.compile_with(root, Some(&transform))?;
         self.transform.record_inputs(root, &mut compilation);
         Ok(compilation)
@@ -150,9 +148,11 @@ impl CapturingCompiler {
             repo_root: self.root.clone(),
             settings: self.resolution.clone(),
         });
-        let processor: Arc<dyn CssProcessor> = match &self.postcss {
-            Some(postcss) => postcss.for_root(tree.clone(), resolver.clone()),
-            None => Arc::new(IdentityProcessor),
+        let processor: Arc<dyn CssProcessor> = match (&self.postcss, &root.postcss) {
+            (Some(postcss), Some(module)) => {
+                postcss.for_root(module, tree.clone(), resolver.clone())
+            }
+            _ => Arc::new(IdentityProcessor),
         };
         let compiler = Compiler {
             tree: tree.clone(),

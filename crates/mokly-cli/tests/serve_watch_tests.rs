@@ -10,6 +10,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mokly_model::namespace::viewer;
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
@@ -91,7 +92,14 @@ async fn watched_html_css_membership_config_and_failure_recovery_share_one_port(
     }
     let cache = Cache::new();
     let mut child = Command::new(env!("CARGO_BIN_EXE_mokly"))
-        .args(["serve", "--port", "0", "--debug-timings"])
+        .args([
+            "serve",
+            "--port",
+            "0",
+            "--debug-timings",
+            "--host-origin",
+            "https://host.example",
+        ])
         .current_dir(root.path())
         .envs(cache.environment())
         .env("MOKLY_VIEWER_DIST", root.path().join("viewer"))
@@ -158,10 +166,16 @@ async fn watched_html_css_membership_config_and_failure_recovery_share_one_port(
     .await
     .unwrap();
     assert_eq!(index(host).await, second);
+    let document = get(host, "/static/mokly-generated/home/index.mobile.html").await;
+    assert!(document.contains("Second"));
     assert!(
-        get(host, "/static/mokly-generated/home/index.mobile.html")
-            .await
-            .contains("Second")
+        document.contains("<template data-mokly-frame-probe="),
+        "replacement document is missing the frame probe template"
+    );
+    let probe = viewer("client/frame-probe.js");
+    assert!(
+        document.contains(&format!(r#"<script src="/{probe}""#)),
+        "replacement document is missing the frame probe script"
     );
     fs::write(&source, "---\ntitle: Home\n---\n<h1>Recovered</h1>").unwrap();
     let (recovered, _) = ready(host, second["revision"].as_u64().unwrap(), "Recovered").await;

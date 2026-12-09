@@ -20,7 +20,7 @@
     of Storybook's setup. Option A adds a wrapper of the same kind there.
   - `tests/sidecar_vite_storybook.test.ts:172-183`, the render test of the
     `nextjs-vite` framework, beside which option A adds its test.
-  - `packages/mokly/src/sidecar/README.md:1056-1062`, the entry of
+  - `packages/mokly/src/sidecar/README.md:1090-1096`, the entry of
     `storybook-vite-next-io.ts`, which describes the SWC adapter, and
     `:1088-1094`, the entry of `storybook-vite-plugins.ts`, which describes
     `storybookEnvPlugin`.
@@ -46,9 +46,12 @@
     Next's SWC compiler and bring features such as `next/font`.
   - **SWC adapter:** the module that `swcAdapter` builds in place of the SWC
     module that this plugin imports from `next/dist/build/swc/index.js`.
-  - **Optional file:** the file that the `vite.config` field of the
-    configuration names, whose default export can change Storybook's setup
-    for Mokly.
+  - **Optional file:** the file that the `compiler.config` field of the
+    configuration names, as in
+    `{ "compiler": { "name": "vite", "config": "mokly.vite.config.ts" } }`,
+    whose default export can change Storybook's setup for Mokly. The user
+    chose the `compiler` field on 2026-12-06. It replaced the `vite` field
+    and its `vite.config` option.
 - **Background:**
   - On 2026-11-06 the user chose to keep the server render of stories.
     Mokly renders each story and screen to static HTML in Node, with no DOM
@@ -56,9 +59,15 @@
     stories.
   - On 2026-11-06 the user also chose that a catalogue with a Storybook
     folder loads Storybook's merged setup for every JavaScript entry. So
-    stories compile as in their own Storybook. The section "Storybook's
-    Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md` states
-    the rule.
+    stories compile as in their own Storybook. On 2026-12-03 the user chose
+    parts, option E, "parts as the unit of setup", which replaced that rule.
+    A part is one product of the catalogue. Each Storybook folder of the
+    parts gets Storybook's merged setup, and the entries of a part without a
+    Storybook folder use the app setup of the part's base folder. The section
+    "Storybook's Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md`
+    and `docs/protocol/mokly-vite-adapter-folder-graphs.md:81-85` state the
+    rule. Mokly builds the app setup of a part since 2026-12-08, so those
+    entries no longer run in the graph of the first Storybook folder.
   - Mokly already changes that setup for the Node render. A design call of
     2026-11-06 removes Storybook's browser-only plugins. A design call of
     2026-11-27 removes the define of the whole `import.meta.env` object of

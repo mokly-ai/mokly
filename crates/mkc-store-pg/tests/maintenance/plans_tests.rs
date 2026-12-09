@@ -117,3 +117,27 @@ fn github_retention_filters_by_cutoff_before_each_limit() {
         assert!(output.contains("Index Cond:"), "{output}");
     }
 }
+
+#[test]
+fn connect_link_retention_uses_an_ordered_cutoff_index_scan() {
+    let Some(mut db) = database() else { return };
+    diesel::sql_query("SET enable_seqscan = off")
+        .execute(&mut db.connection)
+        .unwrap();
+    let sql = include_str!("../../src/connect_link_retention.sql");
+    let output = plan(
+        diesel::sql_query(format!("EXPLAIN (COSTS OFF) {sql}"))
+            .bind::<Timestamptz, _>(Utc::now())
+            .bind::<BigInt, _>(1_i64)
+            .load::<PlanLine>(&mut db.connection)
+            .unwrap(),
+    );
+    assert!(output.contains("connect_links_retention_idx"), "{output}");
+    assert!(
+        output.lines().any(|line| {
+            line.contains("Index Cond:") && line.contains("LEAST(") && line.contains(" <= ")
+        }),
+        "{output}"
+    );
+    assert!(!output.contains("Sort"), "{output}");
+}

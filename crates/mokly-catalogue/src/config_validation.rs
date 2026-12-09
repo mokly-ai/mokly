@@ -7,13 +7,13 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::SourceLocation;
 use serde_json::Value;
 
-use crate::config_postcss;
+use crate::config_parts::part_setting;
 use crate::config_types::{Config, SourcePackage, SourcePackages};
 use crate::diagnostic::{Code, Issue};
 use crate::error::{CatalogueError, Result};
 use crate::globs::{self, GlobSyntax};
 use crate::locations::{at, json_positions};
-use crate::storybook_links;
+use crate::{config_compiler, config_parts, config_postcss, storybook_links};
 
 /// Exact schema shipped by the public package; no schema is fetched at runtime.
 pub const CONFIG_SCHEMA: &str = include_str!("../../../packages/mokly/config.schema.json");
@@ -24,6 +24,8 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
         Ok(value) => value,
         Err(error) => return Err(json_error(path, &error, format!("invalid JSON: {error}"))),
     };
+    config_parts::shape(&value)?;
+    config_compiler::shape(&value)?;
     config_postcss::shape(&value)?;
     let schema: Value = serde_json::from_str(CONFIG_SCHEMA)
         .expect("the embedded configuration schema is valid JSON");
@@ -58,30 +60,37 @@ pub fn parse(text: &str, path: &str) -> Result<Config> {
         Ok(config) => config,
         Err(error) => return Err(invalid(format!("{path}: {error}"))),
     };
-    if let Some(roots) = &config.roots {
+    let named = config.parts.is_some();
+    let parts = config.effective_parts();
+    for (part, value) in parts.iter().enumerate() {
+        storybook_links::validate(
+            value.storybook.as_ref(),
+            &part_setting(named, part, "storybook"),
+        )?;
         let mut directories = BTreeSet::new();
-        for (index, root) in roots.iter().enumerate() {
-            storybook_links::validate(root, index)?;
+        for (index, root) in value.roots.iter().flatten().enumerate() {
+            let setting = part_setting(named, part, &format!("roots[{index}]"));
             if !root.dir.is_empty() && !directories.insert(&root.dir) {
                 return Err(invalid(format!(
-                    "roots[{index}].dir: duplicate directory {}",
+                    "{setting}.dir: duplicate directory {}",
                     root.dir
                 )));
             }
             if let Some(files) = &root.files
                 && let Err(reason) = globs::compile(files, GlobSyntax::Posix)
             {
-                return Err(invalid(format!("roots[{index}].files: {reason}")));
+                return Err(invalid(format!("{setting}.files: {reason}")));
             }
         }
-    }
-    let mut matches = BTreeSet::new();
-    for (index, rule) in config.stylesheets.iter().flatten().enumerate() {
-        if !matches.insert(&rule.r#match) {
-            return Err(invalid(format!(
-                "stylesheets[{index}].match: duplicate match {}",
-                rule.r#match
-            )));
+        let mut matches = BTreeSet::new();
+        for (index, rule) in value.stylesheets.iter().flatten().enumerate() {
+            if !matches.insert(&rule.r#match) {
+                let setting = part_setting(named, part, &format!("stylesheets[{index}].match"));
+                return Err(invalid(format!(
+                    "{setting}: duplicate match {}",
+                    rule.r#match
+                )));
+            }
         }
     }
     let mut watch_paths = BTreeSet::new();

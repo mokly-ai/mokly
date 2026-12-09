@@ -33,7 +33,7 @@ async function source(context: TestContext) {
       sourceRoot: root,
       entryFiles: [],
       storiesFiles: ["story.stories.tsx"],
-      renderer: null,
+      parts: [{ storybook: ".storybook" }],
     }),
   };
 }
@@ -186,7 +186,8 @@ test("adding a higher priority preview in the second folder invalidates the comp
   const folder = "packages/ui/.storybook";
   const second = "ui.stories.tsx";
   params.storiesFiles.push(second);
-  params.storybookFolders = { [second]: folder };
+  params.parts = [{ storybook: ".storybook" }, { storybook: folder }];
+  params.fileParts = { ...params.fileParts, [second]: 1 };
   await fs.mkdir(path.join(root, folder), { recursive: true });
   await fs.writeFile(
     preview,

@@ -20,7 +20,9 @@
   - `packages/mokly/src/sidecar/storybook-main-worker.ts:98`, where the worker
     takes the selected file from Storybook's `getInterpretedFile`.
   - The section "Inputs" of `docs/protocol/mokly-storybook-main.md` and
-    `docs/protocol/mokly-watch.md:85`, the input rules.
+    `docs/protocol/mokly-watch.md:96`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "the `main.*` file of a Storybook folder ..."), the input rules.
   - The section "Failures" of `docs/protocol/mokly-storybook-main.md` and the
     section "Storybook" of `docs/protocol/mokly-sidecar.md`, the `mainError`
     rule.
@@ -64,7 +66,9 @@
       rule covers a read before discovery and a framework lookup that loads
       `main.*` itself. For such a read, `main.*`, each other candidate name,
       and each local file that the load reads are inputs.
-    - `docs/protocol/mokly-watch.md:85` to line 88: the `main.*` file, its
+    - `docs/protocol/mokly-watch.md:96` to line 99
+      ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+      "the `main.*` file of a Storybook folder ..."): the `main.*` file, its
       other candidate names, and the files that it loads move every render
       key. The rule holds when Mokly reads `main.*` to resolve
       `@storybook/react`.
@@ -98,7 +102,9 @@
     `crates/mokly-static/src/fingerprint_walk.rs:21`.
   - Two design calls of track G, of 2026-11-28, bound the fix:
     - `url` is not a render input. A change of `url` changes no document,
-      view, or comparison, as `docs/protocol/mokly-storybook-links.md:42`
+      view, or comparison, as `docs/protocol/mokly-storybook-links.md:44`
+      ([The Storybook URL](../../docs/protocol/mokly-storybook-links.md#the-storybook-url):
+      "`url` is not a render input.")
       says.
     - A root with `dir` can give `url` while its `main.*` is missing or fails
       to load. Its files then take their ids from the meta `id` or the meta

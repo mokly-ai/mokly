@@ -43,7 +43,7 @@ test("Storybook links use source-indexed IDs for story exports", async (context)
   await sidecar.call("hello");
   const params = bundleParams({
     sourceRoot: root,
-    renderer: null,
+    parts: [{ storybook: ".storybook" }],
     entryFiles: [],
     storiesFiles: Object.keys(stories),
   });
@@ -55,12 +55,7 @@ test("Storybook links use source-indexed IDs for story exports", async (context)
     folder: ".storybook",
   });
   assert.ok("entries" in main, JSON.stringify(main));
-  const { generation } = await sidecar.call<BundleResult>("bundle", {
-    ...params,
-    storybookFolders: Object.fromEntries(
-      Object.keys(stories).map((file) => [file, ".storybook"]),
-    ),
-  });
+  const { generation } = await sidecar.call<BundleResult>("bundle", params);
   const unlinked = await sidecar.call<Definitions>("describe", { generation });
   assert.deepEqual(
     unlinked.stories.map(({ storybookId }) => storybookId),

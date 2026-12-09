@@ -13,7 +13,9 @@
   75, `packages/mokly/src/sidecar/config-inputs.ts:145` to line 150,
   `crates/mokly-graph/src/render_closure.rs:10`,
   `crates/mokly-graph/src/render_inputs.rs:140` to line 148, and
-  `docs/protocol/mokly-watch.md:70`.
+  `docs/protocol/mokly-watch.md:87`
+  ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+  "a `package.json` or `tsconfig.json` candidate in the ...").
 - **Reason:** The exhaustive watch-input and render-key rule omits these
   files, so the user must choose whether that requirement changes.
 
@@ -126,7 +128,9 @@
     per-module view whose key did not move can still serve the render of the
     old code. Only the whole-bundle fallback key contains the id.
   - `docs/protocol/mokly-watch.md:57` to line 59 makes the render-key input
-    list exhaustive with "and only then". `mokly-watch.md:70` names the
+    list exhaustive with "and only then". `mokly-watch.md:87`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "a `package.json` or `tsconfig.json` candidate in the ...") names the
     `package.json` and `tsconfig.json` candidates.
   - `docs/protocol/mokly-runtime.md:46` says that a watched change renders
     again the outputs whose inputs changed.
@@ -164,7 +168,9 @@
     enters the input stamp and the watch inputs. No module chain names these
     files, so each edit moves every key of its side. A target without a
     logical name, outside the source root and the dependency roots, stays
-    reuse evidence only. Update `docs/protocol/mokly-watch.md:70`. Effort:
+    reuse evidence only. Update `docs/protocol/mokly-watch.md:87`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "a `package.json` or `tsconfig.json` candidate in the ..."). Effort:
     Medium.
   - **B.** Apply A. Also add `jsconfig.json` to `RESOLUTION_FILES` in
     `crates/mokly-graph/src/render_closure.rs:10`, so that a `jsconfig.json`
