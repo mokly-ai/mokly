@@ -8,7 +8,7 @@
   - The other callers of `followPages`: `listScreens` at `publications.ts:176-189`, `listInstallations` and `listRepositories` at `packages/app/src/data/installations.ts:18-45`, and `listEveryWorkspace` at `packages/app/src/data/workspaces.ts:30-40`.
   - The cursors and the orders: `crates/mkc-store-pg/src/viewer/pull_requests.sql:26-29` and `crates/mkc-store-pg/src/viewer/branches.sql:49-51`. The default branch: `branches.sql:5-11`.
   - The key, the id and the selection of each option: `packages/app/src/viewer/panels/ref-group.tsx:131-137`.
-  - The live-list rule at `docs/protocol/cloud/viewer-read-model.md:41-44`, and the paging rule at `docs/protocol/cloud/viewer.md:80-81`.
+  - The live-list rule at `docs/protocol/cloud/viewer-read-model.md:41-44`, and the paging rule at `docs/protocol/cloud/viewer.md:82-83`.
   - The fake-page harness `paged`: `packages/app/src/_tests_/data/publications.test.ts:15-40`.
 - **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
 

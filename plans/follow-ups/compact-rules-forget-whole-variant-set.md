@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: two problems outside the scope that the orchestrator of Milestone 17 of `plans/element-inspection.md` listed after the review of pull request #697. One change fixes both.
-- **Location:** `docs/protocol/mokly-shell-device-chrome.md:115-116` and lines 139-141, section "Compact Layout". `docs/protocol/mokly-comparison-panes.md:147-152`, section "Layout". `packages/viewer/src/shell/comparison_compared_frame.ts:1-6` and lines 42-47 (`comparedFrameKey`). `packages/viewer/src/shell/canvas_compact.ts:120-124` (`compactFrames`).
+- **Location:** `docs/protocol/mokly-shell-device-chrome.md:115-116` and lines 139-141, section "Compact Layout". `docs/protocol/mokly-comparison-panes.md:149-154`, section "Layout". `packages/viewer/src/shell/comparison_compared_frame.ts:1-6` and lines 42-47 (`comparedFrameKey`). `packages/viewer/src/shell/canvas_compact.ts:120-124` (`compactFrames`).
 - **Reason:** No milestone of `plans/element-inspection.md` changes these two pages or that code comment.
 
 - **Source:** Review.
@@ -16,7 +16,7 @@
   - The device chrome page says: "Below the layout breakpoint, the shell draws the compact layout, with one frame at a time" (`docs/protocol/mokly-shell-device-chrome.md:115-116`).
   - The same section says: "A variant set shows the whole set until a selection picks a frame, and then shows that frame alone with the picker." (lines 139-141). The viewer shows every frame while no frame is picked (`canvas_compact.ts:120-124`).
   - A design call of 2026-12-03 of the orchestrator of Milestone 17 rests on that rule (`plans/element-inspection.md`, section "Design calls of Milestone 17"). The Layers tree lists the frame that holds the selection, else the first frame that the canvas draws. Its reason: a compact variant set draws its whole set until a selection picks a frame.
-  - The panes page says that Side by side "starts on the first shown frame of a compared row, or on the picked frame in the compact layout, whose frame picker picks another frame's pair" (`docs/protocol/mokly-comparison-panes.md:150-152`).
+  - The panes page says that Side by side "starts on the first shown frame of a compared row, or on the picked frame in the compact layout, whose frame picker picks another frame's pair" (`docs/protocol/mokly-comparison-panes.md:152-154`).
   - A compact variant set has no picked frame and no picker until a selection picks a frame. The viewer then starts Side by side on the first compared frame (`comparedFrameKey`, `comparison_compared_frame.ts:42-47`).
   - The comment of that file repeats the claim: the first compared frame "in the compact layout is the picked frame, because the compact canvas shows that frame alone" (`comparison_compared_frame.ts:1-6`).
 - **Problem:** Two pages describe the compact layout as one picked frame, which a variant set does not have until a selection picks a frame. The device chrome page contradicts its own variant set rule. The panes page gives no start frame for a phone's Side by side on such a set.

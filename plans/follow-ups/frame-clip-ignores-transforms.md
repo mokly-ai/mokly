@@ -11,7 +11,7 @@
   - **Linear part:** the 2 by 2 matrix of a 2D transform without its translation. It rotates, mirrors, skews, and scales.
   - **Nearest scroll:** the scroll that brings a box into view by the shortest distance, as `scrollIntoView({ block: "nearest", inline: "nearest" })` does.
 - **Background:**
-  - The frame reports each box after clipping ancestors and occlusion (`docs/protocol/mokly-frame-adapter.md:118-119`). `scrollTo` and `scrollToElement` scroll the first box of a target into the nearest view, also inside inner scroll containers (`mokly-frame-adapter.md:127-128`, `docs/protocol/mokly-frame-elements.md:124-126`).
+  - The frame reports each box after clipping ancestors and occlusion (`docs/protocol/mokly-frame-adapter.md:120-121`). `scrollTo` and `scrollToElement` scroll the first box of a target into the nearest view, also inside inner scroll containers (`mokly-frame-adapter.md:127-128`, `docs/protocol/mokly-frame-elements.md:126-128`).
   - `scrollport` (`clipping.ts:19-63`) starts from the bounding rectangle of the element. It scales `clientLeft`, `clientTop`, `clientWidth`, and `clientHeight` on each screen axis by `rect.width / offsetWidth` and `rect.height / offsetHeight` (`clipping.ts:40-50`). The clip of each overflow ancestor (`overflowBounds`) and each scroll step use this client area.
   - `scrollFirstBox` (`element_geometry.ts:43-61`) divides the nearest distance on each screen axis by the same scale. It then calls `scrollBy` on the element's own axes (`element_geometry.ts:55-59`).
   - The scale on each screen axis is right only for a positive scale on each axis. A rotation, a mirror, or a skew on the element or on any ancestor swaps or mixes the axes. `getBoundingClientRect` then gives only the bounding rectangle of the turned box.
@@ -90,3 +90,4 @@
   - [frame-scroll-follows-smooth-scroll-behavior.md](./frame-scroll-follows-smooth-scroll-behavior.md): the same function and the same probe budget. Its option A passes `behavior: "instant"` to the `scrollBy` call of `scrollFirstBox`, whose distances this item changes under a transform. Neither answer depends on the other.
 - **Recommendation:** D. It fixes both directions of the clip error and the older scroll half for any 2D transform, and its prototype matched the browser in all 26 fixtures.
 - **Action:** fix after merge, apply D, because the bug is Rare: no page of the repository turns or mirrors a scroll container, and no mockup box changes in the `svg` cases.
+- **Done when:** Turned, mirrored, and skewed containers clip and scroll at their true client area, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names transforms.

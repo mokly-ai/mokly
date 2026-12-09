@@ -37,5 +37,6 @@
   - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, same cause: under option A, the frames of the sample project break after 300 seconds until that item's fix.
   - `plans/follow-ups/preview-capture-after-workspace-sources.md`, same check: its task checks that a preview shows Changes, which the overlay blocks until the transport ships.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
+  - `plans/follow-ups/private-comparison-fonts-load-without-cookie.md`: the web fonts of the private artifact limit. That item decides how the fonts load. Neither answer depends on the other.
 - **Recommendation:** A. Once the app passes the host transport, it meets the goal for every reviewer who can sign in to a preview, and it keeps a private catalogue and the transport under test. C helps a reader without the password only after `plans/follow-ups/public-links-require-sign-in.md`. The first recommendation was C.
 - **Action:** ask the user, because A closes this item without a change, and only the user drops an item.

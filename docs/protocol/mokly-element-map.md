@@ -1,5 +1,7 @@
 # Element Map
 
+Status: A parser copy of a misnested formatting element still gets the source of the authored tag, until [the parser copies item](../../plans/follow-ups/element-map-parser-copies-take-authored-source.md) leaves it without one. An authored element whose tag the parser renames, such as `<image>`, still gets no source, until [the renamed tags item](../../plans/follow-ups/renamed-tags-lose-their-source.md) gives it the source of its start tag.
+
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The
 [frame elements contract](./mokly-frame-elements.md) gives the frame side, the

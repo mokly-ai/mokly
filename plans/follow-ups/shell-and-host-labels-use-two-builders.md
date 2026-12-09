@@ -1,0 +1,52 @@
+# Shell and host labels use two builders
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 601: the wider fix that the fix round split off.
+- **Location:**
+  - `packages/viewer/src/shell/workspace_inspection_labels.tsx:67-114`, `workspaceHighlightLabels`, the label builder of the shell's overlay of Highlight components.
+  - `packages/viewer/src/viewer/inspection_labels.ts`, the label step of the viewer's host layer, which `inspectionLabels` and `elementLabels` call.
+  - `packages/viewer/src/shell/highlight_label_places.ts`, which holds `placeLabel`, `labelArea`, and `overlaps`.
+  - `docs/protocol/mokly-viewer-selection-presentation.md:57-62`, the rule that a label gives way to a name tag.
+- **Reason:** The direct fix of 2026-12-09 joined the two host label paths, and the one builder for every layer rewrites the builder of the shell's overlay, whose places several unit tests and browser specs pin.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Highlight label:** the chip that names an instance or an element beside its highlight box.
+  - **Name tag:** the chip above the top-left corner of the canvas selection in Inspect. It names the selected instance or element.
+  - **Give way:** a highlight label draws no chip where a name tag covers it at the label's own place.
+  - **Tag zoom:** the canvas zoom below which the shell draws no fixed-size tag on a frame, such as a highlight label.
+  - **Shown part:** the part of a frame that the canvas stage shows, after a pan or a zoom.
+  - **Label rule:** the rule that places a label 22px above the first box of its copy, or 3px below the copy when another highlighted box covers the place above. `placeLabel` in `highlight_label_places.ts` holds it.
+- **Background:**
+  - The viewer draws highlight labels in three layers. The shell's overlay draws the labels of Highlight components. The viewer's host layer draws the labels of a host's instance highlight, `InstanceInspectionLayer`, and of a host's element highlight, `ViewerElementHighlight`.
+  - Review round 5 of the element inspection branch found that the element labels gave no way to the name tag, because `ViewerElementHighlight` read no name tag and kept its own placement function. The fix of 2026-12-09 built the element labels with the label step of `inspection_labels.ts` that builds the instance labels, and deleted that placement function. Since then, both host layers place their labels with `placeLabel` and apply the name tag test in one step. The tests in `packages/viewer/tests/viewer_label_places.test.tsx` render both host layers under a selection whose name tag covers the label.
+  - The shell's overlay still builds its labels in its own loop in `workspaceHighlightLabels`. The loop calls `placeLabel`, and then applies its own rules: no label below the canvas's tag zoom, no label whose first box lies outside the frame's shown part, a left clamp to the window's edge, no label for the selected copy, and its own copy of the name tag test with `overlaps` and `labelArea`.
+  - The selection presentation page says that a label gives way to the name tag of any selection that covers it.
+  - A design call of 2026-12-05 in the element inspection plan gave element labels and instance labels one placement function, so that "one rule keeps them the same". Milestone 19 then moved the instance labels to `placeLabel` and the give-way, and left the element labels on the old function, until the fix of 2026-12-09.
+- **Problem:** Two label builders apply the label rules: the shell's overlay and the host layer. Each copies the name tag test, and each chooses which rules apply in its own code. A new label rule must reach both builders by hand.
+- **Impact if no action:** The next label rule, such as option A of `plans/follow-ups/highlight-label-drops-off-stage-copy.md`, can reach one builder and miss the other, as the give-way missed the element labels until review round 5.
+- **Root question:** How does every label layer of the viewer apply each label rule, unless the layer leaves a rule out by name?
+- **Options:**
+  - **A.** Change nothing. The host layers share one step since the fix of 2026-12-09, and the shell's overlay keeps its own loop. Effort: Small.
+  - **B.** Move the name tag test into one function of `highlight_label_places.ts` that both builders call. It ends the copy of that test only, and each builder must still call it. Effort: Small.
+  - **C.** One label builder for every label layer. Effort: Medium.
+    - Put one builder in `highlight_label_places.ts` or a module beside it. It places each label and applies the name tag test.
+    - It takes each layer's own rules as named options: the shown-part test, the tag zoom, the left clamp, the selected-copy rule of the shell's overlay, and no move below for element labels.
+    - The shell's overlay and both host layers call it. A new label rule then reaches every layer unless an option leaves a layer out.
+    - Cost: it rewrites the builder of the shell's overlay. The cases of `packages/viewer/tests/workspace_label_places.test.tsx`, `packages/viewer/tests/canvas_sheet_pan_marks.test.tsx`, and `packages/viewer/tests/viewer_label_places.test.tsx`, and browser specs such as `tests/browser/highlight_nested_depth.spec.ts`, pin the places, so those suites must run.
+  - **D.** Put the give-way in `LabelLayer` of `@mokly/ui/highlight-label`. The layer takes the name tag's area as a prop and draws no chip for a label that the area covers. Cost: `LabelLayer` takes children, not label data, so it must measure the drawn labels after a render. The shell's focus after a label press reads the builder's list at `packages/viewer/src/shell/workspace_highlight_overlay.tsx:42-49`, so the layer must also report the labels that it hides. It changes a package prop. Effort: Medium.
+- **Left out:** A rule that element labels never give way, because it breaks the give-way rule of the selection presentation page, which stays.
+- **Wider fix:** C. A new label rule then reaches every label layer, and a layer leaves it only through a named option. B is a direct fix of one rule, because each builder must still call its function.
+- **Previous examples:**
+  - The design call of 2026-12-05 gave element and instance labels one placement function. Milestone 19, commit `3ec8e868f`, then moved only the instance labels to `placeLabel` and the give-way.
+  - The same Milestone 19 call rejected "the new places in the shell's overlay alone, which leave a host's labels on the old rule". That is the same drift between two label builders.
+  - `plans/follow-ups/highlight-label-drops-off-stage-copy.md` records another label rule that two label builders apply in two places.
+- **Related:**
+  - `plans/follow-ups/highlight-label-drops-off-stage-copy.md`: a shared wider fix. Under C, its option A reaches every layer through the one builder. Neither answer depends on the other.
+  - `plans/follow-ups/highlight-label-size-has-no-package-home.md`: the same label code. Its fix gives the label rule the drawn height and a declared size, which the one builder of C then takes for every layer. Either can land first.
+  - `plans/follow-ups/viewer-label-click-shares-boxes.md`: the same host label step, whose label click passes the boxes of `inspectionLabels`. Neither answer depends on the other.
+  - `plans/follow-ups/element-highlight-measures-twice.md` and `plans/follow-ups/element-highlight-labels-take-the-pointer.md`: the same element labels. The later change rebases on the earlier one. Neither answer depends on the other.
+- **Recommendation:** C. No label layer then keeps its own copy of a label rule, for a Medium change whose places the existing tests already pin.
+- **Action:** fix after merge, apply C, because the defect of review round 5 is fixed, and C rewrites the builder of the shell's overlay outside that fix.

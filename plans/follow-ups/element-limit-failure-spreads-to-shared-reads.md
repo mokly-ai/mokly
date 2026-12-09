@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 46 of review round 1, with its option B and the two conditions of its check.
-- **Location:** `packages/viewer/src/shell/frame_element_geometry.ts:15-60` (`ShellFrameElementGeometry`, with the merged list at lines 51-58). `packages/viewer/src/shell/frame_marker_elements.ts:75-97` (`elementMarkerMeasurement`). `packages/viewer/src/shell/frame_markers.ts:141-146` (the hold of a pending marker and the report of a failed one). `packages/viewer/src/viewer/inspection_element_highlight.tsx:90-97` (the error path of an element highlight). `packages/viewer/src/viewer/host_bridge.tsx:161-174` (`clearElementHighlight` and `reportFrameError`). `docs/protocol/mokly-frame-elements.md:128-133`, section "Measurement".
+- **Location:** `packages/viewer/src/shell/frame_element_geometry.ts:15-60` (`ShellFrameElementGeometry`, with the merged list at lines 51-58). `packages/viewer/src/shell/frame_marker_elements.ts:75-97` (`elementMarkerMeasurement`). `packages/viewer/src/shell/frame_markers.ts:141-146` (the hold of a pending marker and the report of a failed one). `packages/viewer/src/viewer/inspection_element_highlight.tsx:96-103` (the error path of an element highlight). `packages/viewer/src/viewer/host_bridge.tsx:161-174` (`clearElementHighlight` and `reportFrameError`). `docs/protocol/mokly-frame-elements.md:130-135`, section "Measurement".
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, and the fix changes the shared measurement scheduler of element markers and element highlights.
 
 - **Source:** Review.
@@ -13,16 +13,16 @@
   - **Element marker:** host content that the viewer places over a referenced element of a frame.
   - **Element highlight:** the masks and labels that `highlightElements` draws over referenced elements.
 - **Background:**
-  - A frame rejects a whole boundary list with `limit` when one element has more than 64 boxes, or when the result has more than 8,192 boxes. A list holds at most 1,024 numbers, and the frame never cuts a list short (`docs/protocol/mokly-frame-elements.md:128-133`). A long inline element that wraps has one box for each line.
+  - A frame rejects a whole boundary list with `limit` when one element has more than 64 boxes, or when the result has more than 8,192 boxes. A list holds at most 1,024 numbers, and the frame never cuts a list short (`docs/protocol/mokly-frame-elements.md:130-135`). A long inline element that wraps has one box for each line.
   - `ShellFrameElementGeometry` joins the element numbers of every marker and every highlight of a frame into one request for each refresh (lines 51-58).
-  - The error of that one request reaches every consumer of the frame. A marker whose element was in the list becomes `unavailable`, with one `markers` error for each refresh generation (`frame_marker_elements.ts:94-96` and `frame_markers.ts:142-146`, under `docs/protocol/mokly-viewer-markers.md:62-64` and line 74). An element highlight passes the error to `onError` (`inspection_element_highlight.tsx:93-95`). The bridge's `reportFrameError` then clears the highlight and reports one `frame` error (`host_bridge.tsx:168-174`).
+  - The error of that one request reaches every consumer of the frame. A marker whose element was in the list becomes `unavailable`, with one `markers` error for each refresh generation (`frame_marker_elements.ts:94-96` and `frame_markers.ts:142-146`, under `docs/protocol/mokly-viewer-markers.md:62-64` and line 74). An element highlight passes the error to `onError` (`inspection_element_highlight.tsx:99-101`). The bridge's `reportFrameError` then clears the highlight and reports one `frame` error (`host_bridge.tsx:168-174`).
   - At most 16 requests of a cross-origin frame are pending, and every other request rejects with `limit` while 16 wait (`docs/protocol/mokly-frame-probe-wire.md:49-52`).
 - **Problem:** One element that the frame cannot measure fails the measurement of every other element of the same request. The review reproduced an over-limit marker that removed an element highlight that was already shown and whose own elements measured well.
 - **Screenshot:** None was saved. A picture would show the embedded viewer, with an ordinary element whose highlight disappears when a marker asks for a long wrapped element in the same frame.
 - **Impact if no action:** One element that the frame cannot measure removes a valid element highlight, and it makes the other markers of that frame `unavailable`.
 - **Root question:** How does a measurement limit affect only the elements that reach it?
 - **Shared assumptions:**
-  - The frame rejects the whole list when one element passes its box limit. Source: `docs/protocol/mokly-frame-elements.md:128-133`. Option D drops it.
+  - The frame rejects the whole list when one element passes its box limit. Source: `docs/protocol/mokly-frame-elements.md:130-135`. Option D drops it.
   - A failing marker is `unavailable`, with one `markers` error for each refresh generation. Source: `docs/protocol/mokly-viewer-markers.md:62-64` and line 74. It stays.
 - **Options:**
   - **A.** After a `limit` error of a joined request, measure each element alone, and keep the results that succeed. It can add many requests. Effort: Medium.

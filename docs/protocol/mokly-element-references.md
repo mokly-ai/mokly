@@ -1,6 +1,6 @@
 # Element References
 
-Status: No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server.
+Status: No host follows a reference into a later build yet. The [cloud element comments step item](../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that step to Mokly Cloud's server. An absent instance key still makes `highlightInstances` and `scrollToInstance` reject without the `missing-instance` code, until [the instance rejections item](../../plans/follow-ups/instance-call-rejections-lack-missing-instance.md) gives them the code.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that

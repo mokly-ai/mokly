@@ -1,5 +1,7 @@
 # Publication Viewer
 
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
+
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with

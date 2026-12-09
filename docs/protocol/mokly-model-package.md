@@ -1,5 +1,7 @@
 # Model Package
 
+Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package.
+
 This continues the [embeddable viewer contract](./mokly-viewer.md).
 
 ## Package And Entry

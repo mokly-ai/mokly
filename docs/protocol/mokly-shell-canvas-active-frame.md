@@ -1,5 +1,7 @@
 # Shell Canvas Active Frame
 
+Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both.
+
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.
 

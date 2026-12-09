@@ -13,7 +13,7 @@
   - `packages/ui/tests/icons.test.tsx`, the glyph tests of the 24-unit icon
     set: the test of every glyph at line 130, the workspace icon test at
     lines 145-158, which D copies, and the shape check of `external` at line 160.
-  - `examples/basic/specs/design/library/canvas/glyphs.tsx:4-29`,
+  - `examples/basic/specs/design/library/canvas/glyphs.tsx:4-28`,
     `CanvasGlyphName`, the design library's own copy of the Canvas glyphs.
 - **Reason:** A test for the class waits for the user, and the branch that
   found it fixed only the `external` glyph.
@@ -59,13 +59,16 @@
     under test.
   - The design mockups draw most glyphs from their own copy,
     `CanvasGlyph` in `examples/basic/specs/design/library/canvas/glyphs.tsx`,
-    with 25 names. Five come from `CanvasIcon`, through the package
+    with 24 names. Eight come from `CanvasIcon`, through the package
     components that the mockups render: `external` through `ExternalLink`,
     `branch` through `CatalogueNavigation`, `chevron` and `document` through
     the file cards of `ComparisonEvidence`
-    (`packages/ui/src/comparison-evidence/file-card.tsx:90` and `:125`), and
+    (`packages/ui/src/comparison-evidence/file-card.tsx:90` and `:125`),
     `close` through the sheets of `ShellLayout`
-    (`packages/ui/src/floating-panel/floating-panel.tsx:51`). So a broken
+    (`packages/ui/src/floating-panel/floating-panel.tsx:51`), and
+    `component`, `element`, and `slot` through the rows of `LayersTree`
+    (`packages/ui/src/layers-tree/layer-row.tsx:86`), which the mockups'
+    Layers part renders since Milestone 19 of the element inspection work. So a broken
     package glyph does not show in most mockups.
 - **Problem:** No test fails when a canvas glyph other than `external` draws
   nothing, or draws the same shape as another glyph.
@@ -114,6 +117,7 @@
     `packages/ui/tests/canvas-selection.test.tsx:21-26`, and
     `packages/ui/tests/selection-pill.test.tsx:42-43`. So an empty `element`,
     `screen`, or `component` glyph passes them.
+- **Related:** `plans/follow-ups/docs-deny-package-canvas-parts.md`: the same glyph copy of the design library. Its option E makes the mockups draw the strokes of `CanvasIcon`, which changes the claim of **Background** that most mockups draw their own copy. Neither answer depends on the other.
 - **Recommendation:** D. One small table test covers every glyph, and its
   type makes each new glyph join the table. E best protects the shapes, at a
   higher cost of upkeep.

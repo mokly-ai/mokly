@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 2 of review round 1 found.
-- **Location:** `packages/viewer/src/catalogue/index_reader.ts:14-30` (`readCatalogueIndex`, `adoptFetchedCatalogueIndex`, and `checkCatalogueIndex`). `packages/viewer/src/catalogue/detail_reader.ts:14-28` (`readEntryDetail`, `adoptFetchedEntryDetail`, and `checkEntryDetail`). `docs/protocol/mokly-viewer.md:48-58`. `docs/protocol/mokly-shell-fences.md:63`.
+- **Location:** `packages/viewer/src/catalogue/index_reader.ts:14-30` (`readCatalogueIndex`, `adoptFetchedCatalogueIndex`, and `checkCatalogueIndex`). `packages/viewer/src/catalogue/detail_reader.ts:14-28` (`readEntryDetail`, `adoptFetchedEntryDetail`, and `checkEntryDetail`). `docs/protocol/mokly-viewer.md:48-58`. `docs/protocol/mokly-shell-fences.md:65`.
 - **Reason:** The readers predate the branch that found the problem, outside its files, whose fix covered only the element map reader.
 
 - **Source:** Review.
@@ -15,7 +15,7 @@
 - **Background:**
   - The index and detail readers check only the version, and keep the whole parsed value. `readCatalogueIndex` and `readEntryDetail` return a `structuredClone` of it. `adoptFetchedCatalogueIndex` and `adoptFetchedEntryDetail` keep the parsed value itself (`index_reader.ts:14-30`, `detail_reader.ts:14-28`).
   - The viewer contract says that the viewer checks the versions, and does not check the other content of a supported version. Its decision: a receiver checks the read model once, and no viewer checks it, because a check in every viewer ships the core's readers, which add at least 350 KB gzip, or keeps a second copy of the rules that drifts (`docs/protocol/mokly-viewer.md:48-58`).
-  - The shell keeps the index and the details for the page's lifetime (`docs/protocol/mokly-shell-fences.md:63`). `build` fails on a regular file over 64 MiB (`docs/protocol/mokly-export.md:170`). Mokly Cloud's receiver takes at most 64 MiB for a regular file and for the index (`docs/protocol/cloud/publication-upload-validation.md:24` and line 30). The viewer itself sets no size limit on these reads (`packages/viewer/src/catalogue/sources.ts:85`).
+  - The shell keeps the index and the details for the page's lifetime (`docs/protocol/mokly-shell-fences.md:65`). `build` fails on a regular file over 64 MiB (`docs/protocol/mokly-export.md:170`). Mokly Cloud's receiver takes at most 64 MiB for a regular file and for the index (`docs/protocol/cloud/publication-upload-validation.md:24` and line 30). The viewer itself sets no size limit on these reads (`packages/viewer/src/catalogue/sources.ts:85`).
   - Mokly's writer adds no unknown field. Mokly Cloud's receiver reads uploads with lenient readers, so an upload from another producer can carry unknown fields (`plans/follow-ups/receiver-read-model-validation.md`).
   - The branch that found this problem makes the element map reader build its result from the format's field list, in the same pull request, under its call of 2026-12-05. That list, `mapFields`, is typed with `satisfies Record<keyof ElementMapV1, true>`, so the compiler keeps it equal to the type (`packages/viewer/src/catalogue/element_map_json.ts:3-10`).
 - **Problem:** The index and the details keep every unknown field in browser memory for the page's lifetime.

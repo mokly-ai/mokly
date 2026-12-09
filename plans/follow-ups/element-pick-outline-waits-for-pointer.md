@@ -130,3 +130,4 @@
   pick, and the end of the pick does not change.
 - **Action:** fix after merge, apply A, because the bug is Low and Rare, and
   the branch that found it had no review round left for a source change.
+- **Done when:** An element pick that starts while the pointer rests on a frame draws its hover outline at once, and the status line of `docs/protocol/mokly-viewer-element-host-features.md` no longer names the outline that waits for a pointer move.

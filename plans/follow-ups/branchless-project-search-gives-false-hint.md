@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 8 found.
-- **Location:** the no-row branch of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:204-219`, which chooses between the no-match card and `NoBranches`, the switcher rule at `docs/protocol/cloud/product-mockups-viewer.md:64-67`, and the browser spec at `packages/app/src/_tests_/viewer/entry-states.spec.ts:125-128`.
+- **Location:** the no-row branch of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:204-219`, which chooses between the no-match card and `NoBranches`, the switcher rule at `docs/protocol/cloud/product-mockups-viewer.md:66-69`, and the browser spec at `packages/app/src/_tests_/viewer/entry-states.spec.ts:125-128`.
 - **Reason:** The switcher keys change did not touch the empty states, which `origin/main` already orders this way.
 
 - **Terms:**

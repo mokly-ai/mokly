@@ -52,3 +52,4 @@
   - [phone-frame-pick-keeps-old-panel.md](./phone-frame-pick-keeps-old-panel.md): the same frame picker of the compact layout. Neither answer depends on the other.
 - **Recommendation:** B. The cause is not known yet, and a fix at the cause keeps one measurement for each document.
 - **Action:** fix after merge, apply B, because the problem predates the branch that found it, and under the process rule that Cal chose on 2026-12-05 for the element inspection work, a review finding that is not a defect of the milestone's own changes goes to a follow-up item for after the merge.
+- **Done when:** A route between the variants of a set in the compact layout measures the shown frame as a direct load does, and the status line of `docs/protocol/mokly-shell-device-chrome.md` no longer names the variant route.

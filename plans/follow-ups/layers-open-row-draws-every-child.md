@@ -31,7 +31,7 @@
 - **Background:**
   - The design call of 2026-12-02 in "The Layers tree" of the element
     inspection plan draws the rows under open rows only, because a map can
-    hold up to 1,000,000 rows (`docs/protocol/mokly-element-map-validity.md:66`).
+    hold up to 1,000,000 rows (`docs/protocol/mokly-element-map-validity.md:68`).
     The tree has no windowing, so an open row draws all of its children.
   - Measured on 2026-12-09, with the product code of commit `5bd7f6f26`. On
     the example's 934 views (build of

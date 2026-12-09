@@ -1,5 +1,7 @@
 # Comparison Tree Model
 
+Status: A Review-ignore region that holds the first content of a `pre` or a `listing` still drops a leading line feed, until [the pre line feed item](../../plans/follow-ups/ignore-region-drops-pre-line-feed.md) keeps it. The end comment of a Review-ignore region still adds a wrapper around a nested `noscript`, until [the private comments item](../../plans/follow-ups/private-comments-force-noscript-replacement.md) writes the fallback without it.
+
 The [comparison contract](./mokly-comparison.md) uses the following tree model.
 
 A deeply nested rendered tree never aborts comparison. Canonical equality,

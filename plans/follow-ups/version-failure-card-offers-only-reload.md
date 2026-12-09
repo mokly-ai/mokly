@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 101 of round 4 of the review of Milestone 6, outside the scope.
-- **Location:** `docs/protocol/cloud/viewer-host.md:133-142` (the named copy exception, with its reason at line 137), `docs/protocol/cloud/product-copy.md:73-82` (section "Upstream Viewer Version Failure"), `VersionFailure` in `packages/app/src/viewer/version-failure.tsx`, `onReload` at `packages/app/src/screens/viewer/viewer-screen.tsx:201`, `packages/app/src/_tests_/viewer/version-failure.spec.ts:68-72` and `:77-88`, the mockup `docs/mockups/src/screens/product/viewer/version-screen.tsx`
+- **Location:** `docs/protocol/cloud/viewer-host.md:135-144` (the named copy exception, with its reason at line 139), `docs/protocol/cloud/product-copy.md:73-82` (section "Upstream Viewer Version Failure"), `VersionFailure` in `packages/app/src/viewer/version-failure.tsx`, `onReload` at `packages/app/src/screens/viewer/viewer-screen.tsx:201`, `packages/app/src/_tests_/viewer/version-failure.spec.ts:68-72` and `:77-88`, the mockup `docs/mockups/src/screens/product/viewer/version-screen.tsx`
 - **Reason:** The card and its reason are older than the branch that found the gap.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - **View latest:** the chrome action that opens the newest ready publication of the same branch or pull request, when the app's poll finds one (`docs/protocol/cloud/viewer-address-state.md:160-163`).
 - **Background:**
   - The package viewer reads catalogue index 10 and entry detail 4 only. On any other version it reports `onError` with `code: "version"` and a diagnostic that names the boundary, the received version, and the supported version (`docs/protocol/mokly-viewer-namespace.md:123-141`). `ViewerError.details` carries that diagnostic as a string.
-  - The app then shows the version failure card inside the cloud chrome. Its one action, **Reload**, reloads the browser document at the same complete URL (`docs/protocol/cloud/viewer-host.md:126-131`, `viewer-screen.tsx:201`).
+  - The app then shows the version failure card inside the cloud chrome. Its one action, **Reload**, reloads the browser document at the same complete URL (`docs/protocol/cloud/viewer-host.md:128-133`, `viewer-screen.tsx:201`).
   - The named copy exception gives the reason for that action: "because a reload loads the app's current viewer" (`viewer-host.md:137`). `product-copy.md:73-82` allows exactly the headline, no supporting sentence, and one **Reload** action.
   - A reload helps when the app in the tab is older than the catalogue, because the reload loads the deployed app. When the stored catalogue is older than the app's formats, the reload opens the same publication, and the card comes back. The app test `version-failure.spec.ts:68-72` shows this: after **Reload**, the card is visible again at the same URL.
   - A publication address keeps its stored bytes (`docs/protocol/cloud/retention.md`, section "Publication Policy"). The same test publishes a valid catalogue, opens the old address, and still sees the card. It reaches the new publication from History (`:77-88`).

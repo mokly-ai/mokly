@@ -36,3 +36,4 @@
   - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same code. `matchFrameInstances` calls `frameHasInstance`, whose `validFrameUsage` call is at `frame_instances.ts:53`. Since 2026-12-08, `validFrameUsage` returns false for malformed usage, so `frameHasInstance` returns false and the match rejects with `missing-instance`, as A here expects. Option B there keeps that result. Neither answer depends on the other.
 - **Recommendation:** A. The pages state the rule in force, the element methods already keep it, and the fix is small.
 - **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and A applies a requirement in force with no user decision.
+- **Done when:** Both instance methods reject an absent instance key with the `missing-instance` code, and the status lines of `docs/protocol/mokly-viewer-markers.md` and `docs/protocol/mokly-element-references.md` no longer name the instance rejections.

@@ -39,3 +39,4 @@
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same hold, whose `inert` frame lets the press reach the frame's box. Neither answer depends on the other.
 - **Recommendation:** B. One rule at the stage covers every press that starts away from the empty canvas, also the control case that predates the branch.
 - **Action:** fix after merge, apply B, because the likelihood is Rare, the severity is Low, and the control case predates the branch that found it.
+- **Done when:** A press on a held frame that ends on the empty canvas keeps the selection and the active frame, and the status line of `docs/protocol/mokly-shell-canvas-active-frame.md` is gone.

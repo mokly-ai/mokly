@@ -1,0 +1,31 @@
+# Usage harness comments name a host's detail
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, the check of finding 603: a problem that no fix of that round covered.
+- **Location:** `packages/viewer/tests/usage_update_harness.tsx:5` and `:237`.
+- **Reason:** The comments change no behaviour and no test result, so the fix costs the same after the merge.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Usage update:** new usage data for a mounted frame whose URL, viewport, scheme, and step stay the same. The viewer gives it to the frame through `mounted.updateUsage` and keeps the page.
+- **Background:**
+  - `packages/viewer/tests/usage_update_harness.tsx` is a Node harness that renders the production host bridge over one or two frames and replaces their usage, so that tests can drive a usage update under an active pick.
+  - Its header at line 5 says that the frame hook adopts each new usage and keeps the page "as a host's newer detail does". The doc comment of its usage control at line 237 says "Give a frame new usage, as a host's newer detail does."
+  - A new `detail` function or a new `index` from a React host remounts `MoklyViewer`, and an active pick ends once with `source-change`. `docs/protocol/mokly-viewer-shell-state.md` states the source change rule, and the API guide `packages/viewer/docs/api/README.md` states it for a pick since 2026-12-09.
+  - A frame takes a usage update from a temporary render of Serve, or from a newer held detail of its view that the data controller installs with a newer index.
+- **Problem:** Both comments name a host's newer detail as the source of a usage update, but that host action remounts the viewer.
+- **Impact if no action:** A reader of the harness believes that a host's new data keeps an active pick, which the API guide now denies.
+- **Root question:** What source of a usage update do the harness comments name?
+- **Options:**
+  - **A.** Replace "as a host's newer detail does" in both comments with "as a newer held detail of the view does". Effort: Small.
+  - **B.** Delete the comparison from both comments, so that they name no source. Effort: Small.
+- **Left out:** Fewer than three approaches are real, because a comment either names the true source or names none.
+- **Wider fix:** None, because the rule of the `documentation` skill on comments that contradict the code is in force.
+- **Previous examples:** Finding 603 of review round 5 of the element inspection branch: the API guide named "after you supply newer catalogue data" as the source of a usage update, and its fix stated the `source-change` end.
+- **Related:**
+  - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same harness and the same source of a usage update, which that item's **Background** gives. Neither item waits for the other.
+  - `plans/follow-ups/viewer-node-tests-lack-timeout.md`, `plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`, `plans/follow-ups/evidence-harness-equal-update-check.md`, and `plans/follow-ups/element-pick-end-at-mount-replacement.md`: the same harness or the same usage update. A change of the harness rebases on the other. Neither answer depends on the other.
+- **Recommendation:** A. It keeps the comparison that tells a reader what the control stands for, with the true source.
+- **Action:** fix after merge, apply A, because a comment fix changes no behaviour and can join the next change of the harness.

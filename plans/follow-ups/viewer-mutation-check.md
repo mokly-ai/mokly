@@ -7,6 +7,9 @@
   option F of the check of finding 4, the shared detection fix of findings
   2, 3, 4, 102, 103, and 104 of that round. Options C and D here are its
   report-only and gate forms, and option B here is option E of that check.
+  Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`,
+  review round 5: the cases of findings 602 and 701, option E, and the
+  narrowed **Wider fix**.
 - **Location:** `packages/viewer/src` and `packages/ui/src`, the code that a
   mutation run would change. `package.json`, the dev dependencies and the
   scripts that a check would add. `scripts/verification/node-execution.mjs`,
@@ -14,9 +17,9 @@
   of `packages/viewer/package.json` and `packages/ui/package.json`, which run
   `tsx --test tests/*.test.ts tests/*.test.tsx`. `xtask/`, the suites of
   `cargo xtask check`, for option D. The `testing` skill of the shared skills
-  repository `Firna-AI/skills`, for option B.
-- **Reason:** Each option but A waits for the user: B changes a shared skill,
-  C adds a check that is a test for the class, which the user decides, and D
+  repository `Firna-AI/skills`, for options B and E.
+- **Reason:** Each option but A waits for the user: B and E change a shared
+  skill, C adds a check that is a test for the class, which the user decides, and D
   also adds a gate.
 
 - **Source:** Review.
@@ -137,7 +140,7 @@
       `packages/viewer/src/shell/use_label_measures.ts:118-138`, so that a
       host's layer misses a move of the canvas selection. And a dropped
       `marks` argument in the `frameHighlightMask` call of
-      `packages/viewer/src/viewer/inspection_element_highlight.tsx:126`,
+      `packages/viewer/src/viewer/inspection_element_highlight.tsx:128`,
       which compiles because `clear` is optional.
     - Finding 103: a dropped `focus` in the dependencies of the presentation
       effect of `packages/viewer/src/shell/workspace_inspection.tsx`, and a
@@ -178,6 +181,12 @@
     with the value from its real source. Cost: a shared skill change, and it
     acts only when agents follow it. It covers gaps 1 and 3, not the others.
     Effort: Small.
+  - **E.** Add a rule to the `testing` skill, beside its rule for a guard with
+    two or more conditions: when a rule must run before each of several early
+    returns, give one test case for each early return. Cost: a shared skill
+    change, and it acts only when agents follow it. It covers the case of the
+    pick switch in **Previous examples**, which no standard mutant of C
+    reaches. Effort: Small.
   - **C.** Add a report-only mutation run, such as StrykerJS, over the changed
     files of `packages/viewer/src` and `packages/ui/src`, as an npm script
     that a writer or a reviewer runs. It reports each surviving change and
@@ -193,9 +202,13 @@
   - A lint. No lint can tell whether a test catches the break of a rule.
   - A browser spec for each rule. The rules need no layout, so a unit test is
     the lowest level that fails, and a spec does not find a missing test.
-- **Wider fix:** C. It finds the class, whatever shape the next untested path
-  takes. D is its gate form. No structural fix removes the class, because the
-  break is a changed value inside code that looks right.
+- **Wider fix:** C. It finds each untested path that a standard mutant of
+  its tool reaches. D is its gate form. It does not find every shape: the
+  standard StrykerJS mutators change one operator, condition, or value, so a
+  break that adds a condition, such as the pick switch of finding 602 in
+  **Previous examples**, passes it. E covers that shape as a written rule. No
+  structural fix removes the class, because the break is a changed value
+  inside code that looks right.
 - **Previous examples:**
   - The six gaps and the six more changes in **Background**.
   - On 2026-12-08, the finding checks of review round 2 of pull request #732
@@ -203,6 +216,22 @@
     map read rules of `packages/viewer`, and all 968 viewer Node tests passed
     under each break. `plans/follow-ups/gate-test-release-order-proof.md`
     records them.
+  - On 2026-12-09 review round 5 of the element inspection branch,
+    `calummoore/json-data-views-mm0d`, found two more gaps. The final call of
+    each finding was to add its missing case in that branch.
+    - Finding 602: `Picking.start` in `packages/viewer/src/viewer/picking.ts`
+      ends a pick of the other target with `cancelled` at line 27, before it
+      returns the activation of a pending pick at lines 29-30. A change of
+      line 27 to `if (this.active && this.requested !== target)` passed every
+      test, and `startPick()` during a pending element pick then returned the
+      element pick's activation. By a reading of the StrykerJS mutators, no
+      standard mutant of lines 27, 28, and 30 makes this change, so C cannot
+      find it. E covers it.
+    - Finding 701: `useWorkspaceSelection` in
+      `packages/viewer/src/shell/workspace_selection_view.tsx` hides the phone
+      pill outside Inspect with the condition `tab === "inspect"`. A change
+      that dropped the condition passed every test. A report-only run of C
+      reports the dropped condition as a surviving change.
 - **Related:**
   - `plans/follow-ups/gate-test-release-order-proof.md`: the same kind of
     tool. Its option C proposes a mutation-testing gate, such as

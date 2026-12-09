@@ -1,5 +1,7 @@
 # Canvas Selection
 
+Status: A navigation that no click comes before can still restore the selection from before an earlier Inspect click, until [the link record item](../../plans/follow-ups/link-record-outlives-its-click.md) ties the record to its click.
+
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
 and the [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) define

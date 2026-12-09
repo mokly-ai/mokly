@@ -1,5 +1,7 @@
 # Instance Copies
 
+Status: On a page that scrolls smoothly, the chosen copy can still be a copy from before the scroll, until [the smooth scroll item](../../plans/follow-ups/frame-scroll-follows-smooth-scroll-behavior.md) measures the copy that the scroll brings into view.
+
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines the copies of an instance, the copy that a selection keeps, and what
 that copy changes.

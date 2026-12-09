@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
-  `docs/protocol/mokly-comparison-panes.md:52-55`, and
+  `docs/protocol/mokly-comparison-panes.md:54-57`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C as its own change, which
   needs its own plan and two user decisions first.
@@ -64,12 +64,12 @@
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
-    `docs/protocol/mokly-shell-fences.md:12-17`. An embedded viewer runs it
+    `docs/protocol/mokly-shell-fences.md:14-19`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
     under `docs/protocol/mokly-viewer.md:70-74`.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
-    under `static/`, under `docs/protocol/mokly-comparison-panes.md:52-55`.
+    under `static/`, under `docs/protocol/mokly-comparison-panes.md:54-57`.
   - Some pane requests start long after the pane loads: lazy images and
     frames, and images and fonts that a hover or focus rule starts. Pane
     frames take pointer hover, because
@@ -218,7 +218,7 @@
     request file, `packages/viewer/src/shell/comparison_request.ts`, whose
     Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
     reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:50-55`: the standalone shell
+    rule of `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell
     sends `same-origin` credentials, and an embedded viewer sends none. That
     item corrects the READMEs that misstate the rule. Neither item waits for
     the other.

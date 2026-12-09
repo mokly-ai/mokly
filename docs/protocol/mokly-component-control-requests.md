@@ -1,5 +1,7 @@
 # Component Control Requests
 
+Status: Serve without `--host-origin` still keeps the element map bytes of a document after it leaves the map out of the bundle and the budget, until [the preview store item](../../plans/follow-ups/preview-store-keeps-uncharged-bytes.md) frees them.
+
 This continues the
 [component controls contract](./mokly-component-controls.md#rendering-boundary).
 It defines the request, security, queue, memory, and revision rules of the

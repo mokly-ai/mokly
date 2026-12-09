@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: option E of finding 501 of round 5 of the review of the complete element inspection branch, its wider fix, with its detection variant F.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: option E of finding 501 of round 5 of the review of the complete element inspection branch, its wider fix, with its detection variant F. Updated on 2026-12-09 from the same branch, the check of finding 1002: the case of #789 in **Previous examples**.
 - **Location:**
   - `skills/git-commit/SKILL.md` of the shared skills repository `Firna-AI/skills`, section "Message format", which option A changes.
   - `docs/protocol/npm-release-management.md:39-42` and `docs/protocol/ci-verification.md:176-179`, which keep the `BREAKING CHANGE:` footer of a breaking change in the squash body.
@@ -45,6 +45,7 @@
 - **Wider fix:** A. It records each break where its author knows it, and it covers behaviour breaks, which no report of types sees. B is its detection variant, and it is blocked as a new gate.
 - **Previous examples:**
   - Pull request #488, squash `6d4f4f6cf`, released in 0.22.0, moved the frame probe wire from version 3 to version 4. Its only footer named `SavedPropsPanel`, inside one commit message, before a `Deleted:` paragraph. The 0.22.0 notes in `CHANGELOG.md` give only the pull request title under "⚠ BREAKING CHANGES", and `grep -n SavedPropsPanel CHANGELOG.md` finds nothing. The upgrade guide of 0.22.0 named both breaks.
+  - Pull request #789, squash `d18f307dc` on `main`, `feat(config): add parts to mokly.config.json`, makes a root `storybook` field fail with `unknown configuration field: storybook`, and makes the `vite` field of `v0.26.0` fail too. `docs/guides/start/upgrade.md` gives both steps, but the squash title has no `!` and its body has no `BREAKING CHANGE:` footer, so the next release notes do not list these breaks. The check of finding 1002 of review round 5 of the element inspection branch found it on 2026-12-09.
   - Pull request #642, squash `30f5f86d7`, held a footer that named its wire move to version 5 and its API change of `listenForCanvasInput`, at the end of its third commit message. That footer reached the 0.25.0 notes, at `CHANGELOG.md:54`.
 - **Related:**
   - `plans/follow-ups/model-frame-public-export-baselines.md`: the same detection area. Its option C makes the public-export ratchet audit every package of the shared root release, for removed export names only. B here also reports a changed type of an existing export. Build B on the package list of C there when both are taken. Neither answer depends on the other.

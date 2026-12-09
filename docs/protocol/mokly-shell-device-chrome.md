@@ -1,6 +1,6 @@
 # Shell Canvas Frames, Preview Scheme And Compact Layout
 
-Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds.
+Status: The canvas does not pan yet for a selection that a press in the open panel sheet causes but does not name, which [the follow-up item for caused selections](../../plans/follow-ups/sheet-pan-for-caused-selections.md) adds. After a route between the variants of a set in the compact layout, the shown frame still keeps the desktop size 1280 × 800, until [the phone variant route item](../../plans/follow-ups/phone-variant-route-keeps-desktop-size.md) measures it. After a page scroll, the pan can still measure the labels at their places from before the scroll, until [the sheet pan labels item](../../plans/follow-ups/sheet-pan-labels-before-page-scroll.md) waits for them.
 
 ## Canvas Frames
 

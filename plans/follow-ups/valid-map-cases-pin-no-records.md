@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from branch `calummoore/element-inspection-core-answers-m25-g9kh`, pull request #715, review round 2: option D of finding 403, its blocked wider fix.
-- **Location:** `packages/viewer/tests/fixtures/element-maps/cases.json` (the valid cases, and `expectedNumbers` of the case `equivalent-integer-spellings`), `packages/viewer/tests/fixtures/element-maps/README.md` (the case format), `packages/viewer/tests/fixtures/element-maps/core/` (the three core maps), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`shared_corpus_enforces_each_element_map_rule`), `docs/protocol/mokly-element-map-validity.md:11-20` (one corpus for every reader).
+- **Location:** `packages/viewer/tests/fixtures/element-maps/cases.json` (the valid cases, and `expectedNumbers` of the case `equivalent-integer-spellings`), `packages/viewer/tests/fixtures/element-maps/README.md` (the case format), `packages/viewer/tests/fixtures/element-maps/core/` (the three core maps), `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` (`shared_corpus_enforces_each_element_map_rule`), `docs/protocol/mokly-element-map-validity.md:13-22` (one corpus for every reader).
 - **Reason:** The wider fix adds a rule that fails a valid case without expected records, which acts like a lint on the corpus, so only Cal can approve it.
 
 - **Source:** Review.

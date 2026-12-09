@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: A comparison document read whose body cancel never settles still keeps the loading state, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) shows the failure state.
+
 ## Behavior
 
 Compare works on the frames of the

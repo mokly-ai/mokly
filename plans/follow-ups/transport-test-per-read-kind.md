@@ -13,7 +13,7 @@
   - **Catalogue cookie:** the host-only cookie that a private publication's host sets after the access exchange.
   - **Renewal:** the access exchange again, through `renewCatalogueAccess` at `packages/app/src/viewer/access.ts:94`. `shared` at `packages/app/src/viewer/source-store.ts:86-94` lets reads at the same time share one exchange.
 - **Background:**
-  - `docs/protocol/cloud/viewer-host.md:66-75`, section "Sources", requires Mokly Cloud's transport to read every file that the package reads itself with the catalogue cookie.
+  - `docs/protocol/cloud/viewer-host.md:68-77`, section "Sources", requires Mokly Cloud's transport to read every file that the package reads itself with the catalogue cookie.
   - Mokly Cloud's transport is `viewerTransport` at `packages/app/src/viewer/catalogue-source.web.ts:200-210`. It ignores the read kind and the path, sends the cookie, and renews once after a 401.
   - Since 2026-12-02, `viewer-transport.test.ts` runs the success case and the renewal case for a comparison read and for a previous-version read, at lines 55-93. The second-401 case, the refused-renewal case, and the aborted case use only the comparison read. Each kind gets its cases by hand.
   - Milestone 7 of `plans/element-inspection.md` added reads of kind `"element-map"`, at `mokly-viewer/elements/{document key}.json` (`docs/protocol/mokly-element-map-routes.md:6`). No case of `viewer-transport.test.ts` covers that kind yet.

@@ -20,9 +20,9 @@
     back only the selection of its own click: after a click that keeps the
     selection, or that a host pick takes, the earlier click's selection
     stays".
-  - `docs/protocol/mokly-viewer-selection-canvas.md:164-165`, the rule that a
+  - `docs/protocol/mokly-viewer-selection-canvas.md:166-167`, the rule that a
     selection made in Inspect stays while the Browse tab or Changes shows.
-  - `docs/protocol/mokly-frame-elements.md:95-98`, section "Element Under The
+  - `docs/protocol/mokly-frame-elements.md:97-100`, section "Element Under The
     Pointer": in mode `highlight` or `pick`, a click outside the highlighted
     keys sends no event, and a click with neither a key nor an element sends
     no event. Option C changes this rule.
@@ -113,7 +113,7 @@
     lets navigate, also with no instance key and no element, so that each
     navigation follows its own click. Cost: it changes when the frame sends a
     message, the version 6 click event, and the rule of
-    `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal, the
+    `docs/protocol/mokly-frame-elements.md:97-100`, so only Cal, the
     maintainer who answers the decisions of `plans/element-inspection.md`,
     can answer it. It also needs a probe build, a check of the probe's script
     budget (`docs/protocol/mokly-frame-probe.md:99-108`), and new contract
@@ -173,3 +173,4 @@
   scope of the review that found it: the code before that branch kept the
   record in the same way, and B narrows the design call of the record that
   the branch wrote.
+- **Done when:** A navigation that no click comes before restores no older selection, and the status line of `docs/protocol/mokly-viewer-selection-canvas.md` is gone.

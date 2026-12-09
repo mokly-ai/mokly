@@ -1,5 +1,7 @@
 # Frame Elements
 
+Status: `postMessageAdapter` still rejects some invalid element requests with `invalid-message`, such as a list of more than 1,024 numbers or a negative number, where this page states another code, until [the request codes item](../../plans/follow-ups/element-request-codes-differ-by-adapter.md) gives both adapters the same codes.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The
 [element map contract](./mokly-element-map.md#element-numbers) defines the

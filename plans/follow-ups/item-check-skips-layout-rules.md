@@ -50,5 +50,6 @@
   - [plan-hand-offs-go-stale.md](./plan-hand-offs-go-stale.md): a weak link. Both items change the shared `plans` skill. Neither answer depends on the other.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link. It also asks how an item keeps a rule of its fields, there the status lines that link a changed item. Neither answer depends on the other.
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md), [follow-up-list-approval-state.md](./follow-up-list-approval-state.md), and [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): weak links. Each changes `follow-ups.sh`, which C here extends. Neither answer depends on the other.
+  - `plans/follow-ups/item-checks-miss-plan-process.md`: the same prompt of "Checking new items". One skills branch can carry both. Neither answer depends on the other.
 - **Recommendation:** B. One point in the prompt covers every rule of the layout where each new item is already checked.
 - **Action:** ask the user, because each option changes the shared skills or adds a gate.

@@ -94,6 +94,7 @@
   - `plans/follow-ups/shell-breakpoint-source-claims.md`: a weak link. The
     catalogue's starting widths follow the 73.75rem panel step, which the
     script and the stylesheets also declare apart.
+  - `plans/follow-ups/highlight-label-size-has-no-package-home.md`: the same pattern for the drawn size of a highlight label, which its option C writes as custom properties. Neither item waits for the other.
 - **Recommendation:** A. It removes the copy where a render writes the value,
   and records why the catalogue's fallbacks stay.
 - **Action:** fix after merge, apply A, because the copies are older than the

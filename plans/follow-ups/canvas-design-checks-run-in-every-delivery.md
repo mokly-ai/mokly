@@ -1,0 +1,35 @@
+# Canvas design checks run in every delivery
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, the check of finding 804: a problem outside the scope of that finding.
+- **Location:**
+  - `tests/browser/design_portable_cases.ts:32`, which registers `registerCanvasCases` of `tests/browser/design_canvas_cases.ts` for every delivery.
+  - `tests/browser/design_portable_cases.ts:123-146`, the check "desktop: a focused portable link draws the dark focus glow".
+  - `tests/browser/README.md:109-113`, section "Delivery spec inventory", the rule.
+- **Reason:** #488 of 2026-11-24 added these checks, #576 of 2026-11-26 kept the glow check there, and a move of seven checks on `main` out of the static jobs, six Canvas checks and the glow check, needs a saved proof for each under the removal rule of the `testing` skill.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Delivery:** the way a browser opens the built design catalogue: Serve, a static HTTP server, or `file://`. `playwright.delivery.config.ts` runs the portable design spec in the static HTTP job and in the `file://` job, beside the Serve suite.
+- **Background:**
+  - `registerDesignPortable` runs from `tests/browser/design_portable.spec.ts` in the Serve suite and in both static delivery jobs.
+  - The section "Delivery spec inventory" of `tests/browser/README.md` says that a check that does not depend on the delivery, such as the width of each Canvas artboard, runs on Serve only. `builtCatalogueDelivery()` in `tests/browser/design_fixture.ts` tells a case module that it runs on built output. `tests/browser/component_design_cases.ts:59` uses it for the artboard widths.
+  - `registerCanvasCases` registers seven checks of the Canvas artboards: the frame picker's order, the Dark phone picks, the labels of a picked desktop frame, the Layers head of a phone, two checks of the Frames filter, and the box model of a selection. Each check reads the no-script markup of a design document, so its result is the same in each delivery. Six of them are on `main`. Review round 5 of the element inspection branch made the Layers head check run on Serve only with `builtCatalogueDelivery()`, and it made the sheet pan check of `registerSheetPanCases` run on Serve only.
+  - The dark focus glow check also runs in every delivery, and its result does not depend on the delivery.
+  - `tests/browser/design_library_cases.ts:116-126` already checks, in each delivery, that every stylesheet link of a design document resolves, which is the one part of these checks that a delivery can change.
+- **Problem:** Six Canvas checks and the glow check run in all three deliveries, against the rule of the README.
+- **Impact if no action:** Each static delivery job runs seven checks that cannot fail there for a reason of the delivery. A later Canvas check copies the place where these register.
+- **Root question:** Where do the layout checks of the Canvas artboards run, when their result is the same in every delivery?
+- **Options:**
+  - **A.** Wrap each of the seven checks in `builtCatalogueDelivery()`, as the Layers head check does. Effort: Small.
+  - **B.** Register `registerCanvasCases` and the glow check from one new Serve-only spec, such as `design_canvas.spec.ts`, with the builder of `designDocumentFixture()` of `tests/browser/component_design_fixture.ts:12`, whose inventory holds every path of the Canvas cases. `design_portable.spec.ts` then keeps the link checks. A later check of a Canvas artboard then runs on Serve by default. Effort: Small.
+  - **C.** Give the checks a Playwright tag, such as `@serve`, and add `grepInvert: /@serve/` to `playwright.delivery.config.ts`. It adds a second switch beside `builtCatalogueDelivery()`, which the README names. Effort: Small.
+- **Left out:** Change nothing, because it breaks the rule of the README, which stays.
+- **Wider fix:** B. A later Canvas check then runs on Serve unless it moves to the portable spec on purpose.
+- **Previous examples:** Commit `6d4f4f6cf` (#488) made the artboard width check run on Serve only, and commit `82cf9ad68` (#527) wrote the rule into the README. Finding 804 of review round 5 of the element inspection branch, the sheet pan check.
+- **Related:** `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: the same glow check at `tests/browser/design_portable_cases.ts:123`, whose comment that item changes. Neither answer depends on the other.
+- **Recommendation:** B. It applies the rule in force to the whole Canvas family once, so a later check does not repeat the wrong place. Save a proof for each moved check under the removal rule of the `testing` skill.
+- **Action:** fix after merge, apply B, because the six checks and the glow check are on `main`, outside the scope of the review that found them.
+- **Done when:** The Canvas checks and the glow check run on Serve only, and the status line of `tests/browser/README.md` no longer names them.

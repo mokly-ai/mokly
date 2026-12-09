@@ -17,7 +17,7 @@
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
   `packages/viewer/src/shell/data_detail_loader.ts:66-69` and `:74-82`,
-  `docs/protocol/mokly-shell-fences.md:10-17`, and
+  `docs/protocol/mokly-shell-fences.md:12-19`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C of
   static-pane-deployment-mix.md as its own change, which needs its own plan
@@ -53,7 +53,7 @@
     URL.
   - A static catalogue requests the deployment file with the detail requests
     of an in-shell navigation, and before it opens a comparison or a removed
-    entry, under `docs/protocol/mokly-shell-fences.md:10-17`. An embedded
+    entry, under `docs/protocol/mokly-shell-fences.md:12-19`. An embedded
     viewer checks only when it fetched the index from a URL.
   - The check runs beside the detail loads, not before them.
     `startDeploymentCheck`, at `packages/viewer/src/shell/data_requests.ts:98-114`,
@@ -141,7 +141,7 @@
     - On a change, the shell performs a full page load, and an embedded
       viewer emits one `onError`.
     - It adds one deployment read to the first load and to each navigation.
-      `docs/protocol/mokly-shell-fences.md:10-15` says that the first load
+      `docs/protocol/mokly-shell-fences.md:12-17` says that the first load
       reads no deployment file, so that rule and the list of requests
       change.
     - A mixed frame stays visible until the check answers. A resource that a
@@ -198,7 +198,7 @@
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
     adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:50-55`: the standalone shell sends
+    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.

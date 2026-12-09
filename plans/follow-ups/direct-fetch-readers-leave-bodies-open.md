@@ -37,5 +37,6 @@
   - [viewer-credential-rule.md](./viewer-credential-rule.md): the same readers, `fetchJson` and `requestComparison`, whose credentials that item states. Neither answer depends on the other.
   - [transport-test-per-read-kind.md](./transport-test-per-read-kind.md): the same code. Its tests cover the 401 path of `viewerTransport` that B changes. Run them after B.
   - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, and the order of two changes. `readCatalogueResponse` waits for the body cancel, so a host stream whose cancel never finishes holds a read forever. That item starts the cancel without a wait. B here splits the release into the new owner, so do that item first, or both in one change, and keep the release without a wait.
+  - `plans/follow-ups/transport-metadata-skips-final-url-check.md`: the same helper, `readCatalogueResponse`. That item gives every transport read one final URL check. The later change rebases on the earlier one. Neither answer depends on the other.
 - **Recommendation:** B. It puts every viewer read under the owner that the branch added, so no later reader can skip the cleanup. A is the Small direct fix.
 - **Action:** fix after merge, apply B, because the readers predate the branch that found them and lie outside its files.

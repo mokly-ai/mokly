@@ -1,5 +1,7 @@
 # Element Map Validity
 
+Status: On a 32-bit host, the map reader still rejects integer values above 4,294,967,295, until [the pointer width item](../../plans/follow-ups/map-integers-depend-on-pointer-width.md) reads the whole range.
+
 This page gives the rules of a valid [element map](./mokly-element-map.md).
 The viewer checks each map that it [reads](./mokly-element-map.md#reads). A
 host checks each map that it aligns under the

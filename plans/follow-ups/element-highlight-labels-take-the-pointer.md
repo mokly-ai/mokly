@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/ui/src/highlight-label/highlight-label.css:3-5`: `.mbk-highlight-label` sets `pointer-events: auto` on every label.
   - `packages/ui/src/highlight-label/highlight-label.tsx:148` (`interactive`), `:164` (`pointerEvents`), and `:188-192`, where a label with `interactive={false}` draws a `span`.
-  - `packages/viewer/src/viewer/inspection_element_highlight.tsx:134-141`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
+  - `packages/viewer/src/viewer/inspection_element_highlight.tsx:137-144`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
   - `packages/viewer/src/shell/workspace_inspection_labels.tsx:163`: the workspace's labels that only draw, which pass `pointerEvents: "none"`.
   - `packages/ui/README.md:494-497`: the sentence on `HighlightLabel`.
   - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 135-140: the element highlight rule.
@@ -40,5 +40,7 @@
   - The places of these labels: Milestone 19 of `plans/element-inspection.md` removed the top clamp of the labels of an element highlight on 2026-12-09, under Cal's answer B of 2026-12-04 to [the item `highlight-label-clamp-has-no-rule.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/highlight-label-clamp-has-no-rule.md), and deleted that item. Neither change depends on the other.
   - [hover-tag-dims-under-highlight.md](./hover-tag-dims-under-highlight.md): the same highlight layers over the frame. That item asks whether the scrim also leaves the hover outline's tag clear. Neither answer depends on the other.
   - [use-case-highlight-unavailable.md](./use-case-highlight-unavailable.md): the same labels that only draw. Option B there draws such labels on the step frames of a use case through the workspace's overlay. Neither answer depends on the other.
+  - `plans/follow-ups/shell-and-host-labels-use-two-builders.md`: the same label code. That item gives every label layer one builder, which then carries each label rule. Neither answer depends on the other.
 - **Recommendation:** B. One default in the package keeps every label that only draws out of the reader's way.
 - **Action:** fix after merge, apply B, because the problem predates Milestone 18, and under the process of 2026-12-05 of `plans/element-inspection.md` a finding that is not a defect of the milestone's own changes goes to a follow-up item.
+- **Done when:** Hover and click over the label of an element highlight reach the frame's page, and the status line of `docs/protocol/mokly-viewer-element-host-features.md` no longer names the labels that take the pointer.

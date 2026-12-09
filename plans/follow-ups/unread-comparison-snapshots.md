@@ -54,7 +54,7 @@
     fact `same_document` says that both sides hold its route with the same
     bytes. Its fact `before_embed_markup` says that the before document
     holds a frame element or a `base` element. It is not the comparison
-    record of a view that `docs/protocol/mokly-removed-previews.md:89-90`
+    record of a view that `docs/protocol/mokly-removed-previews.md:91-92`
     names.
 - **Background:**
   - What a build with Changes writes on the before side:
@@ -162,7 +162,7 @@
     - In each build of `examples/basic` on 2026-12-02, all 220 current
       screen and component details carried `workspace`.
   - Pages and Markdown documents have no comparison pane.
-    `docs/protocol/mokly-removed-previews.md:91-92` says that they have no
+    `docs/protocol/mokly-removed-previews.md:93-94` says that they have no
     comparison record, the record of a compared view. Each of them still has
     a `DocumentComparison` with its fact `same_document`. So only a nested
     frame or a removed preview reads the before snapshot of a page or a

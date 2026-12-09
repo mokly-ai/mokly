@@ -1,5 +1,7 @@
 # Removed Content Previews
 
+Status: A previous version read whose body cancel never settles still keeps the loading state, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) shows the failure state.
+
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the

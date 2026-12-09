@@ -41,3 +41,4 @@
   - [highlight-label-drops-off-stage-copy.md](./highlight-label-drops-off-stage-copy.md): it changes where `workspaceHighlightLabels` drops a label, which sets the extent that the pan measures, and which option C would copy.
 - **Recommendation:** A. It measures the drawn labels after a read that the controller already promises, and it adds no second move.
 - **Action:** fix after merge, apply A, because the case is rare and the box, the tags, and the anchor already stand where the rule says.
+- **Done when:** The phone pan measures the labels at their places after a page scroll, and the status line of `docs/protocol/mokly-shell-device-chrome.md` no longer names the labels from before the scroll.

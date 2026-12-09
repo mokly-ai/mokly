@@ -1,5 +1,7 @@
 # Viewer Frame Adapter
 
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until [the frame mode clears item](../../plans/follow-ups/frame-mode-clears-lack-one-owner.md) gives the clears one owner. Frame boxes still ignore `clip-path`, until [the clip path item](../../plans/follow-ups/frame-clip-ignores-clip-path.md) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until [the containing blocks item](../../plans/follow-ups/frame-clip-edges-follow-containing-blocks.md) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until [the transforms item](../../plans/follow-ups/frame-clip-ignores-transforms.md) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until [the paint rule item](../../plans/follow-ups/frame-paint-rule-misses-css-cases.md) applies them. The cover check still follows hit tests, not paint, until [the cover check item](../../plans/follow-ups/frame-cover-check-follows-hits-not-paint.md) decides occlusion by paint.
+
 ## Public Interface
 
 The [frame package](./mokly-frame-package.md) defines these types and the

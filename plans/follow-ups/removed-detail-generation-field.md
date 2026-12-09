@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the viewer investigation.
-- **Location:** `docs/protocol/mokly-removed-previews.md:82`, `docs/protocol/mokly-removed-previews.md:168-169`, and `docs/protocol/mokly-shell-delivery.md:109-110`.
+- **Location:** `docs/protocol/mokly-removed-previews.md:84`, `docs/protocol/mokly-removed-previews.md:170-171`, and `docs/protocol/mokly-shell-delivery.md:109-110`.
 - **Reason:** The fix changes the words of a protocol requirement, and no recorded decision says which page is right.
 
 - **Source:** Review.

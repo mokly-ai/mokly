@@ -1,5 +1,7 @@
 # Cross-Origin Frame Adapter
 
+Status: A newer clear that replaces a waiting clear can still go out after an `inspect` call that came later, until [the state channel order item](../../plans/follow-ups/state-channel-no-message-step-order.md) keeps the place of the replaced call.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin, and
 how it sends the state changes of a mount.

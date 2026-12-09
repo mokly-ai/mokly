@@ -1,6 +1,6 @@
 # Paths, Roots, And Identity
 
-Status: On Windows, the base folder of a part, a configured root, or a `main.*` stories directory of a base commit whose Git name has a part with a drive prefix, such as `specs/c:archive`, fails the base with `config-invalid` before discovery runs, so the matched files below it get no `invalid-source-path` issue yet. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) reports them as Linux and macOS do.
+Status: On Windows, the base folder of a part, a configured root, or a `main.*` stories directory of a base commit whose Git name has a part with a drive prefix, such as `specs/c:archive`, fails the base with `config-invalid` before discovery runs, so the matched files below it get no `invalid-source-path` issue yet. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) reports them as Linux and macOS do. On Linux and macOS, some code still turns a backslash in a file or directory name into `/`, until [the backslash conversions item](../../plans/follow-ups/backslash-conversions-split-file-names.md) keeps each character of the name.
 
 ## Identity
 

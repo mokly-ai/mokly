@@ -1,5 +1,7 @@
 # Product Mockups: Viewer
 
+Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
+
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 

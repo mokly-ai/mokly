@@ -385,8 +385,8 @@
     to lines 138-139. The check of that finding also found two pointers of
     decision 21 in `plans/element-inspection.md` that cited `:121-122` for the
     element highlight rule, now at lines 128-129. The fix wrote each pointer
-    as `docs/protocol/mokly-viewer-element-host-features.md:138-139` and
-    `:128-129`. Option H as written takes a pointer's path only from the
+    as `docs/protocol/mokly-viewer-element-host-features.md:149-150` and
+    `:139-140`. Option H as written takes a pointer's path only from the
     pointer's own bullet, so it also misses a "lines N-M" pointer whose page
     the bullet names only in prose. It is a case for options D, E, and H.
   - On 2026-12-08 the branch

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding checks of findings 85 and 88 of review round 2 of Milestone 5, outside the scope.
-- **Location:** `packages/frame/src/probe/geometry.ts:65-90` (`covers` and its two maps), `packages/frame/src/probe/geometry.ts:96-109` (the cuts of each box), `packages/frame/src/probe/clipping.ts:136-137` (`invisible`), `packages/frame/src/probe/clipping.ts:152-173` (`hiddenByStyle`), `docs/protocol/mokly-frame-adapter.md:118-119`
+- **Location:** `packages/frame/src/probe/geometry.ts:65-90` (`covers` and its two maps), `packages/frame/src/probe/geometry.ts:96-109` (the cuts of each box), `packages/frame/src/probe/clipping.ts:136-137` (`invisible`), `packages/frame/src/probe/clipping.ts:152-173` (`hiddenByStyle`), `docs/protocol/mokly-frame-adapter.md:120-121`
 - **Reason:** The rule is older than the branch: `main` and the code before the review fixes also let the hit test decide which layers hide a box.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - **Hit stack:** the elements that the browser finds under a point, front first, from `document.elementsFromPoint`. It holds only the elements that take pointer events.
   - **Paint order:** the order in which the browser paints overlapping elements. Stacking contexts, `z-index`, positioning, and document order decide it.
 - **Background:**
-  - The frame reports each box after occlusion (`docs/protocol/mokly-frame-adapter.md:118-119`). The highlight, the markers, and the pick outline use these boxes.
+  - The frame reports each box after occlusion (`docs/protocol/mokly-frame-adapter.md:120-121`). The highlight, the markers, and the pick outline use these boxes.
   - For each box, the frame finds each element outside the node whose box overlaps it (`geometry.ts:96-103`). The cut is that overlap, clipped by the element's own ancestors (`geometry.ts:104`).
   - `covers` (`geometry.ts:67-90`) decides whether the element hides the cut. At the center of the cut, it reads the hit stack, once for each point of a measurement. It walks the stack from the front:
     - It stops with no cut at the measured node, at an ancestor of it, or at a descendant of it.
@@ -57,7 +57,7 @@
     - It fixes the strip case and the glyph case.
     - Risk: the probe emulates the browser's paint order, which the frame cannot check against the browser. A wrong order cuts visible area or keeps hidden area. The scan above measured the browser's own order, not an emulation.
     - Cost: painted layers with `pointer-events: none`, such as glyphs, labels, dividers, and fades, start to cut the boxes below them, also where they are translucent. In the scan, 627 boxes on 82 documents split.
-    - More pieces can push an instance range above 64 boxes. That fails the whole instance measurement with `limit` (`packages/frame/src/probe/box_budget.ts:2`). An instance with more than 64 boxes across its ranges also fails an instance hover or click over it (`packages/frame/src/probe/inspection.ts:107`). During an element pick, such a limit keeps the pick active (`docs/protocol/mokly-frame-elements.md:157-159`). The hover and the click still report the numbered element under the pointer while the page matches the last passed runtime check (`docs/protocol/mokly-frame-elements.md:84-88`).
+    - More pieces can push an instance range above 64 boxes. That fails the whole instance measurement with `limit` (`packages/frame/src/probe/box_budget.ts:2`). An instance with more than 64 boxes across its ranges also fails an instance hover or click over it (`packages/frame/src/probe/inspection.ts:107`). During an element pick, such a limit keeps the pick active (`docs/protocol/mokly-frame-elements.md:159-161`). The hover and the click still report the numbered element under the pointer while the page matches the last passed runtime check (`docs/protocol/mokly-frame-elements.md:86-90`).
     - Repeat the instance count with and without B. Build the example with `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/cover-instance-count`. Serve the build over HTTP and load each light HTML document under `static/mokly-generated` in Chromium. Use 390 by 844 for mobile and 1280 by 800 for desktop. Wait for `document.fonts.ready`.
     - Match the start and end `mokly-instance` comment markers by range ID. Use one `geometry(document)` from `packages/frame/src/probe/geometry.ts` to measure all those ranges in the page. Count boxes for each range and sum them by instance key. Compare the number of documents with a range or instance above 64 before and after B.
     - After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`.
@@ -85,3 +85,4 @@
   - [first-click-large-page-long-task.md](./first-click-large-page-long-task.md): the cost of the same cover check. On the largest example views, `elementsFromPoint` in `covers` took 63–87 ms of a 145–320 ms long task at the first click. A change of the rule here changes that cost, so one branch can take both and measure again.
 - **Recommendation:** A. It gives back visible area to 679 elements on 99 example documents at Medium effort, with no emulation of paint order that can be wrong. B best protects the codebase against the class.
 - **Action:** ask the user, because A and B have real trade-offs: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
+- **Done when:** The cover check decides occlusion by paint, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names the cover check.

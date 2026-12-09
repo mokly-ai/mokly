@@ -1,0 +1,35 @@
+# Blocked options ignore a plan's own process
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: a gap of the shared skills that the orchestrator of Milestone 19 of the element inspection plan reported.
+- **Location:** In the shared skills repository `Firna-AI/skills`, the section "Blocked options" of `skills/decisions-and-findings/references/outcomes.md`, its first point: an option is blocked when it "decides which side of a mockup and product mismatch is right".
+- **Reason:** The fix changes a rule of the shared skills, which every repository that uses them follows.
+
+- **Source:** Implementation.
+- **Category:** Process.
+- **Terms:**
+  - **Blocked option:** an option that the outcome rules of the `decisions-and-findings` skill reserve for the user. An item whose recommended option is blocked goes to the user.
+  - **Design call:** a choice that an agent makes without the user, records in the plan with its date and reason, and names in its report.
+  - **Plan process:** a section of a plan that records how the user chose to run that plan, such as which questions go to the user.
+- **Background:**
+  - The section "Blocked options" of `skills/decisions-and-findings/references/outcomes.md` lists when an option is blocked. Its first point blocks an option that "decides which side of a mockup and product mismatch is right".
+  - The element inspection plan, `plans/element-inspection.md`, has the section "Process from 2026-12-05". There Cal chose on 2026-12-05 how the rest of that plan runs: the orchestrator settles each edge case inside a recorded decision or answer as a design call, records it, and names it to Cal, who can reverse it. Cal answers only a new gate, rejection, or stricter validation, a change of a stored format or a frame message, a reversal of one of his decisions, and a new rule for hosts.
+  - So under that process, the orchestrator may decide which side of a mismatch between a mockup and the product is right, when a recorded decision covers the screen.
+  - The outcome rules say nothing of a plan's own process. A finding check or a reviewer that applies the list as written marks such an option as blocked, and sends to the user a question that the plan's process gives to the orchestrator.
+  - On 2026-12-09 the orchestrator of Milestone 19 met this conflict and reported it.
+- **Problem:** The general rule of the shared skills and the process that the user chose for one plan disagree on one kind of choice. The skills do not say which one wins.
+- **Impact if no action:** Agents of a plan with its own process send the user questions that the user already gave to the orchestrator, or they skip the general rule without a written reason.
+- **Root question:** How does an agent know when a plan's own process, which the user chose, overrides a general rule of the blocked options?
+- **Options:**
+  - **A.** Change nothing. Each orchestrator that has its own process names the override in each prompt. Effort: Small.
+  - **B.** Add one sentence to "Blocked options": a process that the user records in a plan can move a listed kind of choice to the agent, and then that kind is not blocked for that plan. Effort: Small.
+  - **C.** Drop the mockup and product mismatch from the list, and leave it to the decision test, so that a mismatch goes to the user only when a test condition holds. It changes the rule for every repository. Effort: Small.
+- **Left out:** A list of plan overrides in the shared skills, because each plan's process belongs to that plan.
+- **Wider fix:** B. It covers each listed kind of choice that a plan's process can move, not only this one.
+- **Previous examples:** On 2026-12-09 the fresh check of the new items of the Layers tree branch of the element inspection work, pull request #797, applied the general rule on protocol changes without the plan's process, and sent a question of the orchestrator to Cal.
+- **Related:**
+  - `plans/follow-ups/item-checks-miss-plan-process.md`: the same cause, a shared rule that does not read the plan's process. That item adds the process to the prompt of the check of new items. One skills branch can carry both. Neither answer depends on the other.
+  - `plans/follow-ups/decision-test-waits-before-measuring.md`: the same file of the shared skills, `outcomes.md`. One skills branch can carry both. Neither answer depends on the other.
+- **Recommendation:** B. One sentence lets a user's recorded process win over the general list, for the plan that records it.
+- **Action:** ask the user, because B changes a rule of the shared skills, which live outside this repository and outside the process of any one plan, and no recorded user decision covers the change.
