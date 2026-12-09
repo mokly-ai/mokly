@@ -13,7 +13,7 @@
   - **Secret request:** the runner's `secret.request` event, sent when an agent calls the runner's `run_with_secrets` tool. The backend answers with `secret.grant` or `secret.deny`.
   - **Receipt:** the stored record of one numbered runner event, in `agent_runner_receipts`. The table has no sandbox column; its runner state row in `agent_runner_states` names the sandbox.
   - **Key ring:** `KeyRing` of the key list `MKC_SECRET_KEYS`, in `crates/mkc-api/src/secret_sealing.rs`. The API seals each queued runner command with it in `crates/mkc-api/src/agent_runners/seal.rs`, so the store crate cannot seal a row itself.
-  - **Command pump lanes:** the API sends the waiting runner commands of a sandbox in three lanes, notes, stops and ordinary commands, each in queue order; a command waits behind the earlier commands of its lane.
+  - **Command pump:** the API code that sends the waiting runner commands of a sandbox. It sends each `stop`, and each command that spends no slot of the runner, on its own, and the other commands in one note queue and one ordinary queue for each runner thread, each in queue order.
 - **Background:**
   - `docs/protocol/cloud/agent-sessions.md` requires: "In v1, the API refuses each `secret.request` of the runner in the branch sandbox". The requirement holds also when a denial is lost, because the request expires and grants nothing; this item makes the refusal prompt.
   - The handler reads each committed event from `runner-receiver` and sends `secret.deny` with the command ID `deny-{requestId}` for each `secret.request`.
@@ -24,10 +24,10 @@
 - **Root question:** How does a secret run in a branch sandbox end promptly as refused, also when the runner channel ends right after the API stores its request?
 - **Options:**
   - **A.** At each channel start, scan the receipts of the sandbox's runners, joined through `agent_runner_states`, for secret requests that have not expired and whose turn has not ended, and send their denials again with the same command IDs. Nothing prunes receipts, so the scan reads more rows over time. Effort: Medium.
-  - **B.** Store each owed denial as a row of the sealed runner command queue in the receipt transaction, and deliver it through the pump. It needs the key ring inside the store, and a denial waits behind the commands of its lane. Effort: Medium.
+  - **B.** Store each owed denial as a row of the sealed runner command queue in the receipt transaction, and deliver it through the pump, which sends a command that spends no slot on its own. It needs the key ring inside the store, because the API seals each queued row. Effort: Medium.
   - **C.** Extend `runner-receiver` to persist and replay the replies that a committed event needs. It changes the shared receiver and needs a new agent-runner pin. Effort: Large.
   - **D.** Remove `run_with_secrets` from Claude's tools in each turn, with the disallowed-tools list that option A of `plans/follow-ups/claude-web-tools-stay-on-in-turns.md` adds, and keep the direct denial for other code. It waits for that item's agent-runner change and releases. Effort: Small with that item, Medium alone.
-  - **E.** Make the denial an effect of a reader of the stored receipts that turns them into session events, which the turns of agent sessions need and which does not exist yet: it queues the denial in the transaction that records its progress. It lands with that reader and meets the pump's lanes. Effort: Medium.
+  - **E.** Make the denial an effect of a reader of the stored receipts that turns them into session events, which the turns of agent sessions need and which does not exist yet: it queues the denial in the transaction that records its progress. It lands with that reader, and it needs the key ring for the queued row, as B does. Effort: Medium.
   - **F.** Add a runner setting that stops the runner from serving `run_with_secrets`, and set it in `crates/mokly-cli/src/connect/runner/settings.rs`. The pinned runner's `Settings` (`crates/runner-core/src/settings.rs`) has no such setting, so F needs an agent-runner change and a pin move. It also changes the decision in `docs/protocol/mokly-connect-agents.md` that the host decides on secret runs, so the user must choose. Effort: Medium.
   - **G.** In the receipt transaction of a `secret.request`, write the sandbox, the request ID and the turn ID to a small new table; a denial holds no secret, so the row needs no seal. Keep today's direct send on the live channel. At each channel start (`serve_channel`), send `deny-{requestId}` for each row of the sandbox. Delete a turn's rows in the transaction that stores the turn's end, and a sandbox's rows in `end_agent_branch_sandbox`. It needs a migration, one more write for each request and a read at each channel start. Effort: Medium.
 - **Left out:**
@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: option B here would add a writer of that queue, which its lock rule protects. G adds the same pair of deletes, at the turn end and at the record end, for its new table, so that item's lock rule applies to G's table too.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: option D here uses the disallowed-tools list of its option A.
-- **Recommendation:** G. It keeps today's direct send, which never waits, and its record needs no seal and no queue order. D is a cheap addition when the web-tools item lands.
+  - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: the same pump and the same receiver. Option C here and option B there both change `runner-receiver` and move the pin, so one agent-runner change and one pin move can carry both.
+- **Recommendation:** G. It keeps today's direct send, which never waits, and its record needs no seal. D is a cheap addition when the web-tools item lands.
 - **Action:** fix after merge, apply G, because it is a Rare product bug, and a lost denial grants nothing.

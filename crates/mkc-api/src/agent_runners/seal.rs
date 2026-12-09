@@ -18,6 +18,15 @@ pub(super) trait CommandSeal: Send + Sync {
     fn open(&self, row: &QueuedRunnerCommand) -> Option<Command>;
 }
 
+/// Open a waiting row and log only its identifiers if it does not open.
+pub(super) fn open_waiting(row: &QueuedRunnerCommand, seal: &dyn CommandSeal) -> Option<Command> {
+    let command = seal.open(row);
+    if command.is_none() {
+        tracing::warn!(sandbox_id = %row.sandbox_id, row_id = row.id, "cannot open runner command");
+    }
+    command
+}
+
 pub(super) struct KeyRingCommandSeal {
     keys: Arc<KeyRing>,
     nonce: fn() -> Result<SealingNonce, Error>,

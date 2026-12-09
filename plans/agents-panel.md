@@ -4762,6 +4762,25 @@ of the calls above, which stay as the record:
   socket at a time, and a new exchange follows only a start that stops the
   earlier `mokly connect`, so a superseded runner channel has no live peer.
 
+My calls of 2026-12-09 from review round 2 of Milestone 10. They replace parts
+of the calls above, which stay as the record:
+
+- The replica that holds the link sends each `stop`, and each command that
+  spends no slot of the runner, on its own, as soon as it reads the row. It
+  sends the other commands in two queues for each runner thread, one for
+  notes and one for the rest, each in queue order, one command at a time, and
+  all queues at the same time. A `notice` still waits until each earlier
+  waiting `turn` of its turn has gone out. It replaces the three lanes of
+  round 1. Reason: a Stop or a note that waited inside the receiver held back
+  the Stops and notes of other sessions of the branch, while the runner
+  protocol lets commands of different threads go on their own and lets a Stop
+  pass earlier commands (finding 2416 B). Not chosen: one ordinary lane with a
+  note queue for each thread (finding 2416 D), because a later wait of one
+  thread in the ordinary class would block the other threads again.
+- Review finding 2417 was removed by its check: the shared receiver confirms
+  an event only after it stores it, its own tests prove that, and the
+  receipt rollback test proves Mokly's store half.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their

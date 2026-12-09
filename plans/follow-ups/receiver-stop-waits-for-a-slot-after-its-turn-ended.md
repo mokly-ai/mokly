@@ -1,0 +1,37 @@
+# A receiver Stop waits for a slot after its turn ended
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m10-sessions-on-the-link-ld14`, a problem that the check of its review finding 2416 found outside the scope.
+- **Location:** In `Firna-AI/agent-runner` at the pin `ee58a2d` that `Cargo.toml:38-44` names for its seven runner crates: the Stop wait in `send` of `crates/runner-receiver/src/command.rs:123-136`, the end of `cancel_known_turn` at `command.rs:211-216`, and the store of a turn's end in `run` of `crates/runner-receiver/src/receiver.rs:189-204`. In Mokly: the command pump in `crates/mkc-api/src/agent_runners/pump.rs`, `pump_queue.rs` and `pump_send.rs`, which sends each Stop on its own and handles each send's outcome in `deliver`, and `RunnerWakes::dispatch` in `crates/mkc-api/src/agent_runners/wakes.rs`.
+- **Reason:** The code is in the shared agent-runner repository, and Mokly's pump sends each Stop on its own, so such a wait holds back no other Stop or thread.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Runner receiver:** `runner-receiver`, the backend library of the agent-runner protocol that `mkc-api` uses on the runner channel of each branch sandbox's link.
+  - **Stop admission:** the protocol rules for `stop` and `stop.cancel` in "Stop admission" of agent-runner's `docs/protocol.md`. A backend sends `stop.cancel` for a registered turn and needs no ordinary slot for it. With no registration, or after a `known: false` result, it waits for an ordinary slot and sends `stop`.
+  - **Ordinary slot:** one place in the runner's queue for an ordinary command. The runner has 32 across connections, and its offer holds only the free ones.
+- **Background:**
+  - Mokly's welcome accepts `stopCancel` and the command budgets, because `LinkAcceptance` returns the default options and the receiver copies both from the runner's hello, which offers them.
+  - For a `stop`, `CommandSender::send` first calls `cancel_known_turn`. When the turn is registered, it sends `stop.cancel` and waits for the result.
+  - When the result is `known: false`, or the turn has no registration, `send` waits in a loop on two events: its thread's `turn_sent` change, which a `turn` send of that thread fires, and an ordinary slot (`command.rs:131-135`). A channel close also ends the wait, with `Error::Closed`.
+  - A `stop.cancel` that reaches the runner just after the turn ended gets `known: false`, because the runner no longer has a running turn to signal.
+- **Problem:**
+  - When the receiver stores the turn's end, it takes the `ends` write lock of the thread and fires no wake (`receiver.rs:189-204`). So a Stop that waits for a slot does not wake. It finds the stored end only when a slot frees, and then returns `Error::TurnEnded`.
+  - The end can also be stored while the Stop waits for its `stop.cancel` result, because `cancel_known_turn` lets go of the `ends` lock before it awaits the result (`command.rs:211-216`). After the result, the loop goes to the slot wait with no check of the end.
+- **Impact if no action:** The send of a Stop for an ended turn stays open until a slot frees or the channel closes. When a slot frees, the Stop can take it and hold it for one store transaction before it gives it back.
+- **Root question:** How does a Stop that waits for a slot learn that the end of its turn was stored, so that its send ends at once?
+- **Options:**
+  - **A.** Change nothing, and accept the open send of an ended turn's Stop until a slot frees. Effort: Small.
+  - **B.** In `runner-receiver`, wake each waiting Stop of a thread when the receiver stores the first end of a turn of that thread, and check for the stored end after the `stop.cancel` result and before each slot wait. It needs an agent-runner pull request, and Mokly then moves the pin of all seven runner crates. Effort: Medium.
+  - **C.** In Mokly's pump, drop the in-flight send of a Stop when its queue row leaves the queue, because the transaction that stores the turn's end deletes the turn's rows. The pump does not see that delete today: the queue's notice trigger fires only after an insert, `RunnerWakes::dispatch` wakes a pump only on an insert notice, a relay gap or the first readiness, and the handler reads only secret requests. So C also needs a pump wake for each event that records the end of a turn, and it works around the receiver in Mokly. Effort: Medium.
+- **Left out:** A timeout on the Stop send: a Stop for a running turn that waits for a slot must not give up. A runner that answers `known: true` for a turn that it just ended: it needs a protocol change, runner memory of ended turns, which the runner forgets today, and a new `mokly` release for the sandboxes, and B is better on every point.
+- **Wider fix:** B. The receiver then ends each Stop wait whose target ended, for every backend that uses it.
+- **Previous examples:** Two agent-runner fixes of 2026-12-01 of the same class, a Stop wait that did not wake when its target changed: commit `fb0be38`, "fix(protocol): preserve Stop and note progress", and commit `95d64ac`, "fix(receiver): reserve Stop slots only for sending".
+- **Related:**
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a weak link. Option B moves the agent-runner pin, and that item moves the doc links with the pin.
+  - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: the same pump and the same receiver. Its option C also changes `runner-receiver` and moves the pin, so one agent-runner change and one pin move can carry both.
+  - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: a weak link. Option C here relies on the turn-end delete of the queue, which that item's option D changes.
+- **Recommendation:** B. It fixes the wait where it is, for every backend, with no Mokly workaround.
+- **Action:** fix after merge, apply B, because it is a Low, Rare problem in the shared receiver, and no other command waits on it.

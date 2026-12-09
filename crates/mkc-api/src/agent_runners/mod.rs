@@ -7,6 +7,7 @@ mod error;
 mod handler;
 mod pump;
 mod pump_queue;
+mod pump_send;
 mod queue;
 mod seal;
 mod sender;

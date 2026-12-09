@@ -46,5 +46,6 @@
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: its option C retries every write after a deadlock, which would make "the store does not retry it" false here. Decide that retry before D's statement of the rule.
   - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`: a weak link, the same `retry.rs` seam, which the runner store uses through `Backoff`.
   - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: its option B would add a READ COMMITTED writer of this queue, which B and D here protect. Its recommended option G adds a new table with the same pair of deletes at the turn end and the record end, so D's lock rule must cover that table too.
+  - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: a weak link. Its option C relies on the turn-end delete of this queue, which option D here changes.
 - **Recommendation:** D. It puts the open check and the order in the one write that every caller uses, at any isolation level, and the same lock rule removes the deadlock of the two deletes.
 - **Action:** fix after merge, apply D, because it is a Rare product bug: the planned callers of the turns milestone already keep the races away, and the deadlock recovers on its own.

@@ -1,9 +1,10 @@
 //! The runner commands that wait for the runner of a branch sandbox.
 //!
 //! A command waits, sealed, from the transaction of its caller until the API stores the first end
-//! of its turn or the sandbox record ends. The replica that holds the sandbox's link sends the
-//! waiting commands to the runner in queue order. The queue stores the sealed bytes only and
-//! never sees the text of a command.
+//! of its turn, the sandbox record ends, or the API deletes the row because the runner's receiver
+//! refused to send it after the end of its turn. A read returns the waiting commands of a sandbox
+//! in queue order; the API decides when each one goes to the runner. The queue stores the sealed
+//! bytes only and never sees the text of a command.
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
