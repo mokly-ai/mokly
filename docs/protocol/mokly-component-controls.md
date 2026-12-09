@@ -64,9 +64,9 @@ build with `component-controls`, because it would offer invalid values.
 The read model stores effective number limits for declared controls. Each
 bound uses the control's own value, else the schema's `minimum` or `maximum`.
 Step uses the control's own value, else the schema's `multipleOf`, else 1 for
-an integer, else no step. Parents and saved variants carry the same limits.
-Saved props or story args outside their controls produce `props-control-bounds`
-build warnings. This includes Storybook hints and the
+an integer, else no step. The controls that each entry uses carry these
+effective limits. Saved props or story args outside their controls produce
+`props-control-bounds` build warnings. This includes Storybook hints and the
 [complete props](./mokly-entry-props.md#one-model) of variants.
 Each warning names the entry or the variant, including a Storybook story. Its
 message is `saved prop <JSON-quoted-pointer> is outside its control bounds`,

@@ -23,7 +23,7 @@ export interface WorkspaceData {
   viewUsagePending?: boolean;
   /** The exact routed entry whose chrome and lifecycle own this workspace. */
   entry: WorkspaceEntry;
-  /** Parent schema and controls for a component parent or variant route. */
+  /** The component's record, or its parent component's for a variant route. */
   component?: ShellCatalogueComponent;
   components: readonly Pick<ShellCatalogueComponent, "path" | "title">[];
   views: readonly GeneratedComponentView[];
