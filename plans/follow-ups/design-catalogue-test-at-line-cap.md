@@ -11,7 +11,7 @@
     `:105-108`, `lengthFinding`, which fails a changed file with more than
     300 lines.
   - `tests/helpers/file_fixture.ts:15`, `fileFixture`, and
-    `tests/helpers/served_design.ts:63`, `serveExample`, which give the file
+    `tests/helpers/served_design.ts:86`, `serveExample`, which give the file
     its one Serve of the example.
   - `scripts/verification/node-execution.mjs:20-23`, where the viewer runner
     starts `node --test` over the test files, with the arguments that lines
@@ -56,12 +56,13 @@
     the machine of the branch that found the problem.
   - A test name can be selected with
     `npm test -- tests/design_catalogue.test.ts --test-name-pattern={regex}`.
-- **Problem:** One more line in `tests/design_catalogue.test.ts` passes the
-  file-length gate, and a second fails it. A new design check needs at least
-  an import line and a call line, so the next check that a branch adds there
-  fails the gate.
-- **Impact if no action:** The next branch that adds a design check with its
-  own import meets a gate failure and must make room first, under time
+- **Problem:** Three more lines in `tests/design_catalogue.test.ts` pass
+  the file-length gate, and a fourth fails it. An import line and a call
+  line inside an existing test still fit, but a new `test(...)` block with
+  its own name, its setup, and its assertion needs more than three lines, so
+  the next design test that a branch adds there fails the gate.
+- **Impact if no action:** The next branch that adds a design test with its
+  own name meets a gate failure and must make room first, under time
   pressure. It may then pack the check into an unrelated test or start a
   second Serve.
 - **Root question:** Where does the next design check of the served example
@@ -69,8 +70,8 @@
 - **Options:**
   - **A.** Change nothing. Add each new check inside an existing helper or
     test, as the Layers mark check did. With three lines left, a new check fits
-    only when an existing helper returns its violations, so no import line
-    is added. Cost: test names stop saying what they check, and the first
+    only inside an existing test, with at most an import line, a call, and
+    a comment. Cost: test names stop saying what they check, and the first
     check that needs its own test still meets the gate. Effort: Small.
   - **B.** Move the bodies of the three long tests into helpers under
     `tests/helpers/`, with no change of behaviour. Each test keeps its name,

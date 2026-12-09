@@ -17,7 +17,9 @@
   Updated on 2026-12-08 from the branch
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 1,
   finding 202: the pointers in the live records of a plan, and the merge of
-  two sides that each re-aimed their own pointers into one page.
+  two sides that each re-aimed their own pointers into one page. Updated on
+  2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round
+  6, finding 1204: the case of a fix round in **Previous examples**.
 - **Location:** The line pointers into docs in the items under
   `plans/follow-ups/`, which
   `grep -oE 'docs/[A-Za-z0-9_./-]+\.md:[0-9]+' plans/follow-ups/*.md` lists,
@@ -467,6 +469,17 @@
     of the re-anchored protocol pointers it added a section link and the
     opening words of the rule, and 14 more already had a section link. It
     kept every line pointer, because this item asks the user about the form.
+  - On 2026-12-09 round 6 of the review of the element inspection branch,
+    `calummoore/json-data-views-mm0d`, found in its finding 1204 that the
+    fix round of round 5 had moved the lines of 48 pointers in 23 items and
+    made 10 line counts in 9 items false. The fix commits of that round
+    re-anchored only the pointers that each commit knew of: a commit that
+    added status lines moved the pointers with a full path, and skipped the
+    short names such as `mokly-frame-adapter.md:127-128` on the same lines.
+    The upgrade steps of two fix commits moved 9 guide pointers that no
+    commit re-anchored. The fix of that finding ran a scan of each item
+    line that the round did not change, mapped each pointer by its exact
+    text, and re-anchored all of them in one last commit of the round.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):

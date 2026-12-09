@@ -48,5 +48,6 @@
   - `plans/follow-ups/highlight-label-size-has-no-package-home.md`: the same label code. Its fix gives the label rule the drawn height and a declared size, which the one builder of C then takes for every layer. Either can land first.
   - `plans/follow-ups/viewer-label-click-shares-boxes.md`: the same host label step, whose label click passes the boxes of `inspectionLabels`. Neither answer depends on the other.
   - `plans/follow-ups/element-highlight-measures-twice.md` and `plans/follow-ups/element-highlight-labels-take-the-pointer.md`: the same element labels. The later change rebases on the earlier one. Neither answer depends on the other.
+  - `plans/follow-ups/label-sizes-need-a-record-step.md`: the same three label layers and their record step. Its option C removes the record step and keeps each builder call. Either can land first.
 - **Recommendation:** C. No label layer then keeps its own copy of a label rule, for a Medium change whose places the existing tests already pin.
 - **Action:** fix after merge, apply C, because the defect of review round 5 is fixed, and C rewrites the builder of the shell's overlay outside that fix.

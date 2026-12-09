@@ -6,7 +6,7 @@
   `calummoore/element-inspection-mockups-m16-a9kk`, review round 2, finding 18. This item is the blocked wider fix of that finding.
 - **Location:** `tests/browser/component_design_cases.ts:60-75`, the Canvas
   sweep that opens every Canvas artboard by folder, and
-  `tests/browser/design_portable_cases.ts:50`, the portable link journey.
+  `tests/browser/design_portable_cases.ts:55`, the portable link journey.
 - **Reason:** The wider fix adds a test for a whole class of defect, and the
   user approves each such test.
 

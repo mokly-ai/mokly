@@ -141,7 +141,7 @@
     item names the action Try again at line 65, so the rule that C here
     quotes then says Try again in place of Retry. No options conflict.
   - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
-    test file of D here. `tests/design_catalogue.test.ts` has 299 lines,
+    test file of D here. `tests/design_catalogue.test.ts` has 297 lines,
     and the file-length gate fails it above 300, so the test of D needs
     room. Under option D of that item, the check adds a row to a table of
     design checks and no line to the test file. No options conflict.

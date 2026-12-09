@@ -200,7 +200,7 @@
     drawing without the marker still escapes the check, and the current
     search by shape finds more copies.
   - A diagnostic line for each skipped copy. Nobody reads the diagnostics of
-    a passing run. Also, `tests/design_catalogue.test.ts` has 299 lines, and
+    a passing run. Also, `tests/design_catalogue.test.ts` has 297 lines, and
     the file-length gate fails it above 300.
   - One shared report of skipped inputs for every design check. For this
     check, C gives the same protection at a lower cost.

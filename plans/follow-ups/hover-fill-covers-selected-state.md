@@ -58,7 +58,7 @@
     without an ARIA state, such as the tag chip's link at
     `packages/ui/src/tag-chip/tag-chip.tsx:42-53`, gets one. The README tells
     authors to use the rule. Check the computed fill of each hover state, and
-    keep `tests/browser/layers_tree.spec.ts:53-63`, which checks that the
+    keep `tests/browser/layers_tree.spec.ts:52-62`, which checks that the
     marked row keeps its fill under the pointer. A static depiction draws a
     hovered row with `[data-layer-hovered]`, which has no `:hover`, so the
     shared rule takes that marker too. The other `:hover` rules of the

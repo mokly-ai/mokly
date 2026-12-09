@@ -73,11 +73,11 @@
     (`root_context.tsx:53`); add a reader of the outline's drawn areas to
     `@mokly/ui/canvas-selection`; and add those areas to the clear areas that
     `useDrawnSelection` gives. When `useDrawnSelection` reads the ref through
-    `useShellRoot()`, its callers need no change: `useLabelMeasures` and
-    `packages/viewer/src/viewer/inspection_element_highlight.tsx` call it,
-    and `packages/viewer/src/shell/workspace_highlight_overlay.tsx` and
-    `packages/viewer/src/viewer/inspection_layer.tsx` reach it through
-    `useLabelMeasures`. Remove the status line of
+    `useShellRoot()`, its callers need no change: `useLabelMeasures` is its
+    one caller, and `packages/viewer/src/shell/workspace_highlight_overlay.tsx`,
+    `packages/viewer/src/viewer/inspection_layer.tsx`, and
+    `packages/viewer/src/viewer/inspection_element_highlight.tsx` reach it
+    through `useLabelMeasures`. Remove the status line of
     `docs/protocol/mokly-component-inspection-boundary.md`, whose section
     "Highlight Masks And Bounds" already states the rule. Effort: Small.
   - **B.** Keep the hover tag under the scrim, and state on that page that

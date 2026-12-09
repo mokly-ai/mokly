@@ -4850,6 +4850,26 @@ the complete branch.
   `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`
   records the case. Rejected: the two lines in this footer, because they
   name breaks of an earlier release as breaks of the next one.
+- Design call (2026-12-09), fix round of review round 6, finding 1202 with
+  option D: the TODO "Open the pull request" gives the squash message as a
+  fixed form. The footer is one block directly after the title, the first
+  paragraph of the squash body: a `BREAKING CHANGE:` marker line with a lead
+  sentence, one `- ` line for each break, wrapped lines with two spaces of
+  indent, and no blank line. Its lines name a version range in place of one
+  release, such as an earlier `@mokly/viewer`, and they name no plan item
+  or decision. Cal's answer of 2026-12-09 on the merge moves above the
+  block, in the TODO's own text, with the same words. Reason: Release
+  Please reads at most about the first 64 KiB of a commit message through
+  the GitHub GraphQL API, and the squash body with the default commit list
+  of this branch has 407,091 bytes. The footer of #488 stood at byte
+  257,123 of its 305,894 bytes, and it missed the 0.22.0 notes. Release
+  Please also ends its note at the first blank line after the marker. The
+  release notes name no plan item, and a release number went stale when
+  0.27.0 shipped with frame wire version 5. This replaces the sentence of
+  the fix of finding 501, "The footer is the last paragraph of the squash
+  body." Rejected: the footer as the last paragraph, because the API cuts a
+  long body before it; and one footer for each break, because Release
+  Please keeps one note for each commit.
 
 ### Size and cost
 
@@ -8227,56 +8247,86 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
-      and the follow-up items that the change adds. Its squash title marks
-      the break with `!`, and its squash body keeps a `BREAKING CHANGE:`
-      footer, as `docs/protocol/npm-release-management.md` says. The footer
-      is the last paragraph of the squash body. It names each break of the
-      published packages, with no angle brackets:
-  - The frame probe accepts only wire version 6, so an adapter of version 5
-    or earlier, such as the one of desktop 0.5.0 or of `@mokly/viewer`
-    0.26.0, cannot mount pages of this release. `postMessageAdapter` still
-    opens version 5 and 4 pages.
-  - Version 6 sends a `boundaries` list that passes the message cap in
-    parts with `more: true`, and a custom adapter joins them.
-  - The `click` event of `FrameEvent` has `key: string | null`.
-  - A `sameOriginAdapter` mount ends at a later load of a document that it
-    does not accept, and later calls reject with `disposed`.
-  - `CanvasView` of `@mokly/ui/canvas-stage` has `placedBy` in place of
-    `fitted`, under option C of item 186.
-  - `PanelTab` of `@mokly/ui/panel-tabs` adds `"browse"`.
-  - The subpath `@mokly/ui/instance-tree` is removed, with `InstanceTree`,
-    `InstanceNode`, `InstanceViewport`, and `InstanceTreeUsage`, under
-    decision 15's C.
-  - Another inspection owner, such as a host highlight or Highlight
-    components, ends an active pick of either target once with
-    `cancelled`, and a pending `startPick` rejects with `disposed`, under
-    option B of item 184.
-  - `PickEnd` adds the member `reason: "selected"` with `element`.
-  - `ViewerMarker` is a union of an instance marker and an element marker.
-  - In the Browse tab, which a mount opens, a host instance highlight only
-    draws: hover and click report any instance, and the page's links
-    follow.
-  - The build of `@mokly/mokly` fails with `invalid-source-path` for each
-    file that a root matches whose repository path holds a backslash or a
-    colon, also a file that a folder record excludes, and for each module
-    with such a path that calls a definition function such as
-    `defineScreen`, also outside the roots. A base commit with such a file
-    shows Changes as unavailable.
-  - `build` and Serve write an element map for each current screen and
-    component view at `mokly-viewer/elements/{documentKey}.json`. A host on
-    another origin than its viewer sends the CORS headers of
-    `mokly-viewer/entries/**` on these files too.
-  - On Linux and macOS, a backslash in the path of the configuration file
-    from the Git root no longer becomes a slash, so `mokly publish` fails
-    with `export-invalid` after the render.
-  - Each element map counts toward the upload limit of 60,000 files, so
-    `mokly publish` of a catalogue near the limit can fail with
-    `upload-too-large`.
+      and the follow-up items that the change adds. Cal's answer of
+      2026-12-09, "merge when ready" and "when no blocking decisions
+      remain", lets the orchestrator merge the pull request into `main` when
+      it is ready and no item about the change waits for Cal, as the
+      `finish-work` skill says.
 
-    Cal's answer of 2026-12-09, "merge when ready" and "when no blocking
-    decisions remain", lets the orchestrator merge the pull request into
-    `main` when it is ready and no item about the change waits for Cal, as
-    the `finish-work` skill says.
+      The squash commit marks the break with `!` in its title and holds a
+      `BREAKING CHANGE:` footer, as `docs/protocol/npm-release-management.md`
+      says. Release Please reads at most about the first 64 KiB of a commit
+      message through the GitHub API, and its note runs from the first
+      `BREAKING CHANGE:` marker to the first blank line. So the squash
+      message has this form, with the footer block as the first paragraph
+      directly after the title, and the rest of the body after one blank
+      line, such as the default list of commit messages:
+
+      ```text
+      feat!: {title}
+
+      {footer block}
+
+      {rest of the body}
+      ```
+
+      The title is a Conventional Commits title of at most 72 characters.
+      The footer block is the block below, copied as it is: its marker line
+      holds the lead sentence, each break follows on its own `- ` line, each
+      wrapped line has two spaces of indent, and the block has no blank line
+      and no angle brackets.
+
+      ```text
+      BREAKING CHANGE: element inspection changes the published packages:
+      - The frame probe accepts only wire version 6, so an adapter of version
+        5 or earlier, such as the one of an earlier desktop app or of an
+        earlier `@mokly/viewer`, cannot mount pages of this release.
+        `postMessageAdapter` still opens version 5 and 4 pages.
+      - Version 6 sends a `boundaries` list that passes the message cap in
+        parts with `more: true`, and a custom adapter joins them.
+      - The `click` event of `FrameEvent` has `key: string | null`.
+      - A `sameOriginAdapter` mount ends at a later load of a document that
+        it does not accept, and later calls reject with `disposed`.
+      - `CanvasView` of `@mokly/ui/canvas-stage` has `placedBy` in place of
+        `fitted`.
+      - `PanelTab` of `@mokly/ui/panel-tabs` adds `"browse"`.
+      - The subpath `@mokly/ui/instance-tree` is removed, with
+        `InstanceTree`, `InstanceNode`, `InstanceViewport`, and
+        `InstanceTreeUsage`.
+      - Another inspection owner, such as a host highlight or Highlight
+        components, ends an active pick of either target once with
+        `cancelled`, and a pending `startPick` rejects with `disposed`.
+      - `PickEnd` adds the member `reason: "selected"` with `element`.
+      - `ViewerMarker` is a union of an instance marker and an element
+        marker.
+      - In the Browse tab, which a mount opens, a host instance highlight
+        only draws: hover and click report any instance, and the page's
+        links follow.
+      - The build of `@mokly/mokly` fails with `invalid-source-path` for each
+        file that a root matches whose repository path holds a backslash or
+        a colon, also a file that a folder record excludes, and for each
+        module with such a path that calls a definition function such as
+        `defineScreen`, also outside the roots. A base commit with such a
+        file shows Changes as unavailable.
+      - `build` and Serve write an element map for each current screen and
+        component view at `mokly-viewer/elements/{documentKey}.json`. A host
+        on another origin than its viewer sends the CORS headers of
+        `mokly-viewer/entries/**` on these files too.
+      - On Linux and macOS, a backslash in the path of the configuration
+        file from the Git root no longer becomes a slash, so
+        `mokly publish` fails with `export-invalid` after the render.
+      - Each element map counts toward the upload limit of 60,000 files, so
+        `mokly publish` of a catalogue near the limit can fail with
+        `upload-too-large`.
+      ```
+
+      Before the merge, save the real squash message to a file and check the
+      note that Release Please takes from it. The command prints one note,
+      whose text holds the lead sentence and every break as a nested list:
+
+      ```bash
+      node -e 'const { parseConventionalCommits: parse } = require("./node_modules/release-please/build/src/commit.js"); const message = require("node:fs").readFileSync(process.argv[1], "utf8"); for (const commit of parse([{ sha: "x", message, files: [] }])) console.log(commit.type, commit.breaking, JSON.stringify(commit.notes));' {message file}
+      ```
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
 Evidence for the comparison copies and 0.25.0 merge is in

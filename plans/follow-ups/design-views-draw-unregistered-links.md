@@ -128,7 +128,7 @@
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
   - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the same
-    test file. `tests/design_catalogue.test.ts` has 299 of its 300 lines, so
+    test file. `tests/design_catalogue.test.ts` has 297 of its 300 lines, so
     a new test for C or D here fails the file-length gate. Under option D of
     that item, the new check adds a row to a table of design checks and no
     line to the test file. Neither answer depends on the other.

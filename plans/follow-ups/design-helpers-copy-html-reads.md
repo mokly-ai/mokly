@@ -23,17 +23,17 @@
     `tests/helpers/design_view_facts.ts:14`.
   - The other copies: `tests/helpers/design_layers.ts:36`, an inline class
     check, and `:43-45`, `text`; `tests/helpers/design_reasons.ts:84-86`,
-    `words`; `tests/helpers/design_link_checks.ts:13-14`, `classes`;
+    `words`; `tests/helpers/design_link_checks.ts:17-18`, `classes`;
     `tests/helpers/design_appearance_views.ts:80`, an inline white-space
     join.
   - The walks of a subtree that keep no ancestors:
     `tests/helpers/design_layers_marks.ts:65-66`,
     `tests/helpers/design_label_places.ts:74-78`, `inside`, and `:107-114`,
-    `elements`, `tests/helpers/design_link_checks.ts:78-81`, `byClass`, and
-    `:102-103`, and `tests/helpers/design_appearance_views.ts:47`.
+    `elements`, `tests/helpers/design_link_checks.ts:82-85`, `byClass`, and
+    `:104-105`, and `tests/helpers/design_appearance_views.ts:47`.
   - The walks that read ancestors through `withAncestors`:
     `tests/helpers/design_layers.ts:28-40`, `byClass`, and `:126-133`,
-    `tests/helpers/design_link_checks.ts:32-40`, and
+    `tests/helpers/design_link_checks.ts:36-44`, and
     `tests/helpers/design_reasons.ts:93-95`, `elements`, which only spreads
     `withAncestors` into an array.
 - **Reason:** The fix changes twelve helper files outside the diff of the
@@ -55,7 +55,7 @@
 - **Background:**
   - The test helpers under `tests/helpers/` read the served design views as
     parse5 trees, through `attribute` and `textContent` of `html.ts`.
-    `tests/helpers/served_design.ts:138` parses each view.
+    `tests/helpers/served_design.ts:161` parses each view.
   - Each helper that needs `hasClass` declares its own private copy. Four
     earlier commits added five of the six older copies.
   - On 2026-12-07 the branch
@@ -97,7 +97,7 @@
     `design_appearance_views.ts`.
   - Three more walks filter `withAncestors` by hand with their ancestors:
     `byClass` and the Selection lookup in `design_layers.ts`, and the link
-    walk at `design_link_checks.ts:32-40`. `elements` in `design_reasons.ts`
+    walk at `design_link_checks.ts:36-44`. `elements` in `design_reasons.ts`
     only spreads `withAncestors` into an array.
   - The generic reads have two homes. `withAncestors` is in
     `design_accessibility.ts`, and the other generic reads are in

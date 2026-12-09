@@ -12,7 +12,7 @@
 - **Background:**
   - When no row is listed, `SwitcherPanel` looks at the query first. With text in the search, it shows "No branch or pull request matches" and "Clear the search to see every branch and pull request." With an empty search, it shows the no-branches state.
   - The search is enabled once the read lands, also when the project lists no branch and no pull request. On desktop it then takes the focus.
-  - The switcher rule at `product-mockups-viewer.md:64-67` says that a project with no branches "is not the empty search beside it: only one of the two has a search to clear".
+  - The switcher rule at `product-mockups-viewer.md:66-69` says that a project with no branches "is not the empty search beside it: only one of the two has a search to clear".
   - The browser spec at `entry-states.spec.ts:125-128` checks the no-branches state with an empty search only.
   - On 2026-12-04 Cal chose what marks the focus while no row is listed: the search draws no focus ring in any state, and its text caret is the focus mark. The no-branches state is one of the two states that this covers. The Chrome And Publication Identity section of `docs/protocol/cloud/viewer-chrome.md` and the focus rule of `docs/protocol/cloud/design-tokens.md` state it.
   - The same day Cal chose that the key strip names Move and Open only while the search has the focus and a row is listed, and Close always. So the no-branches state names only "esc Close".

@@ -17,7 +17,7 @@
   The generated `EntryDetailV4` type has no `generation` field, in
   `crates/mokly-model/src/public_detail.rs:145` and
   `packages/model/src/generated/catalogue/EntryDetailV4.ts`.
-- **Problem:** `mokly-removed-previews.md:82` says that the removed detail
+- **Problem:** `mokly-removed-previews.md:84` says that the removed detail
   "carries `generation` and `snapshotId`". Lines 170-171 say that the
   detail's `generation` confirms the generation. `mokly-shell-delivery.md:109-110`
   says that a removed detail carries no `generation`, and the code agrees.

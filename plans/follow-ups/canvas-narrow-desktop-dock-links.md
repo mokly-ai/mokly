@@ -236,7 +236,7 @@
     approval covers only that check. So F here still waits for the user's approval of
     a new check.
   - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
-    test file of F here. `tests/design_catalogue.test.ts` has 299 lines,
+    test file of F here. `tests/design_catalogue.test.ts` has 297 lines,
     and the file-length gate fails it above 300, so the test of F needs
     room. Under option D of that item, F adds a row to a table of design
     checks and no line to the test file. Neither answer depends on the

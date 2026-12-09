@@ -16,7 +16,7 @@
     `branch_point_destinations.ts:6-7`,
     `comparison_sibling_variants.spec.ts:113`,
     `component_controls_cases.ts:177`, `design_highlight.spec.ts:2`,
-    `design_links_cases.ts:73`, `design_portable_cases.ts:123`,
+    `design_links_cases.ts:73`, `design_portable_cases.ts:128`,
     `details_implementation.spec.ts:64`, and `details_reasons.spec.ts:3`.
   - `tests/rust/`: `registry_fixture.rs:1`.
   - `packages/viewer/tests/`: `affected_comparison.test.ts:2` and `:4`,
@@ -127,7 +127,7 @@
     - Decision 6 of the shell views plan:
       `tests/browser/design_highlight.spec.ts:2`.
     - Decision 38: `tests/browser/design_links_cases.ts:73`,
-      `tests/browser/design_portable_cases.ts:123`, and
+      `tests/browser/design_portable_cases.ts:128`, and
       `docs/mockups/src/_tests_/responsive.spec.ts:66`.
       `docs/protocol/mokly-shell-design-focus.md:18` states it.
     - Decision 4 of the cloud theme:
