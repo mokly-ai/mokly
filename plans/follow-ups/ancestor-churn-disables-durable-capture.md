@@ -222,6 +222,22 @@
       during the run is not known. Nobody traced the run.
     - The test then passed 3 of 3 runs alone, and once more in a full
       `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`.
+  - A third natural failure of the same test, on 2026-12-09:
+    - The run was `cargo xtask check --suite repository`, with
+      `CARGO_INCREMENTAL=0` and `CARGO_PROFILE_DEV_DEBUG=0`, on the branch
+      `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, whose
+      changes touch no `mokly-*` crate and no sidecar code.
+    - The failed case was "index priority", not "link". The failure text,
+      at `plan_invalidation_tests.rs:57:9`: "assertion `left == right`
+      failed: initial capture index priority". The first capture had the
+      same flags as on 2026-12-07: `durable: false` and `plan: false`.
+    - 2669 of the 2670 tests that ran passed, and the run stopped at this
+      failure, with 3805 tests in its list. About an hour before, the disk of the computer had filled up,
+      and old test executables under `target/debug/deps` and the folders
+      `target/debug/examples` and `target/rust-audit-tool` were deleted, so
+      the suite rebuilt some of them in `target/` before its tests. Nobody
+      traced the run.
+    - The test then passed 1 of 1 run alone, on the same build.
   - Test isolation and its limit:
     - Two shared helpers give each owner its own folder under
       `target/durable-capture-fixtures` in the checkout. They serve 16 tests.
