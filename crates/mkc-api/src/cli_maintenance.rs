@@ -1,9 +1,10 @@
-//! Database-only pruning and database/file-store publication cleanup commands.
+//! Database-only pruning and counting, and database/file-store publication cleanup commands.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use mkc_api::error::{ApiErrorResultExt, Result};
+use mkc_api::maintenance::daily_counts::{DailyCount, DailyCounter};
 use mkc_api::maintenance::factory::{
     PublicationMaintenanceFactory, SystemPublicationMaintenanceFactory,
 };
@@ -28,6 +29,8 @@ pub(crate) trait MaintenanceRunner {
     fn prune_github(&self) -> Result<()>;
     /// Recover failed uploads and collect unreferenced file-store objects.
     fn maintain_publications(&self) -> Result<()>;
+    /// Store the operator counts of the UTC day that ended.
+    fn record_daily_counts(&self) -> Result<()>;
     /// Apply pending database migrations and exit.
     fn migrate(&self) -> Result<()>;
 }
@@ -134,6 +137,41 @@ impl MaintenanceRunner for SystemMaintenanceRunner {
             blobs = report.blobs,
             orphans = report.orphans,
             "publication maintenance complete"
+        );
+        Ok(())
+    }
+
+    fn record_daily_counts(&self) -> Result<()> {
+        let settings = self
+            .config
+            .maintenance()
+            .context("load daily counts database")?;
+        let factory: &dyn StoreFactory = &PgStoreFactory {
+            runtime: Arc::new(SystemRuntime),
+        };
+        let counter: &dyn DailyCounter = &DailyCount {
+            store: factory
+                .connect(&settings.database_url)
+                .context("connect daily counts store")?,
+            runtime: Arc::new(runtime::SystemRuntime),
+        };
+        let counts = counter.record().context("record operator daily counts")?;
+        tracing::info!(
+            day = %counts.day,
+            users = counts.users,
+            sign_ups = counts.sign_ups,
+            builds = counts.builds,
+            active_30_days = counts.active_30_days,
+            active_90_days = counts.active_90_days,
+            free_workspaces = counts.workspaces.free,
+            team_workspaces = counts.workspaces.team,
+            projects = counts.projects,
+            publications = counts.publications,
+            stored_bytes = counts.stored_bytes,
+            subscriptions = counts.subscriptions,
+            editor_seats = counts.seats.editors,
+            collaborator_seats = counts.seats.collaborators,
+            "daily counts recorded"
         );
         Ok(())
     }

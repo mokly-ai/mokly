@@ -68,6 +68,7 @@ name no user reads.
 | connect_codes               | mkc-store-pg | connect service in mkc-api                     |
 | connect_links               | mkc-store-pg | connect service and link listener in mkc-api   |
 | connect_replicas            | mkc-store-pg | link listener in mkc-api                       |
+| operator_daily_counts       | mkc-store-pg | daily counts command in mkc-api                |
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.

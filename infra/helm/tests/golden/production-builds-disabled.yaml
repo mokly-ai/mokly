@@ -973,6 +973,82 @@ spec:
                   memory: 128Mi
 
 ---
+# Source: mokly-cloud/templates/maintenance.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-counts
+spec:
+  schedule: "7 0 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 0
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: maintenance }
+        spec:
+          restartPolicy: Never
+          serviceAccountName: api
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile: { type: RuntimeDefault }
+          initContainers:
+            - name: cloud-sql-proxy
+              image: "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.25.4@sha256:88501f0a695a586988add1b8a206fdf3f29f9a1a3deeb9b45ef2b1481ea6be83"
+              restartPolicy: Always
+              args:
+                - --structured-logs
+                - --private-ip
+                - --auto-iam-authn
+                - --health-check
+                - --http-address=0.0.0.0
+                - --http-port=9090
+                - --port=5432
+                - "mokly-508518:us-central1:mkc-production"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              startupProbe:
+                httpGet: { path: /startup, port: 9090 }
+                failureThreshold: 60
+                periodSeconds: 2
+              resources:
+                limits:
+                  memory: 256Mi
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+          containers:
+            - name: maintenance
+              image: "us-central1-docker.pkg.dev/mokly-508518/mokly/fixture@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              args: [record-daily-counts]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: MKC_DATABASE_URL
+                  value: "postgres://mkc-production-api%40mokly-508518.iam@127.0.0.1:5432/mokly?sslmode=disable&connect_timeout=5"
+              resources:
+                limits:
+                  memory: 1Gi
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+
+---
 # Source: mokly-cloud/templates/ingress.yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress

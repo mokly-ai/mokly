@@ -7,6 +7,7 @@
 
 use utoipa::OpenApi;
 
+use crate::operator::overview_views::Overview;
 use crate::operator::user_views::{UserDetail, UserRow};
 use crate::operator::workspace_views::{WorkspaceDetail, WorkspaceRow};
 use crate::payload::Page;
@@ -17,12 +18,34 @@ use super::responses::ErrorResponse;
 
 #[derive(OpenApi)]
 #[openapi(paths(
+    get_operator_overview,
     list_operator_users,
     get_operator_user,
     list_operator_workspaces,
     get_operator_workspace
 ))]
 pub(super) struct Doc;
+
+#[utoipa::path(
+    get,
+    path = "/v1/operator/overview",
+    operation_id = "getOperatorOverview",
+    tag = "Operator",
+    summary = "Read the totals of every tenant and the daily history.",
+    description = "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read. The totals are counted at the read, and each window of 7, 30 or 90 days ends at the read. The history holds the newest 90 stored days, newest first. The overview takes no query.",
+    responses(
+        (status = 200, description = "Successful operation.", body = Overview, content_type = "application/json"),
+        (status = "4XX", response = ErrorResponse),
+        (status = "5XX", response = ErrorResponse),
+    ),
+    extensions(("x-reasons" = json!([
+        reasons::INTERNAL_ERROR,
+        reasons::NOT_FOUND,
+        reasons::PAYLOAD_TOO_LARGE,
+        reasons::VALIDATION_FAILED,
+    ])))
+)]
+fn get_operator_overview() {}
 
 #[utoipa::path(
     get,

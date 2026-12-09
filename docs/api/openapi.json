@@ -5561,6 +5561,40 @@
         "x-deferred": true
       }
     },
+    "/v1/operator/overview": {
+      "get": {
+        "tags": [
+          "Operator"
+        ],
+        "summary": "Read the totals of every tenant and the daily history.",
+        "description": "Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read. The totals are counted at the read, and each window of 7, 30 or 90 days ends at the read. The history holds the newest 90 stored days, newest first. The overview takes no query.",
+        "operationId": "getOperatorOverview",
+        "responses": {
+          "200": {
+            "description": "Successful operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorOverview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/operator/users": {
       "get": {
         "tags": [
@@ -7803,6 +7837,43 @@
           }
         }
       },
+      "OperatorBillingCounts": {
+        "type": "object",
+        "description": "Subscriptions, the seats they bill, and the stored publication bytes.",
+        "required": [
+          "subscriptions",
+          "editorSeats",
+          "collaboratorSeats",
+          "storedBytes"
+        ],
+        "properties": {
+          "subscriptions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Subscriptions of the workspaces on Team.",
+            "minimum": 0
+          },
+          "editorSeats": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The Editor seats that those subscriptions bill.",
+            "minimum": 0
+          },
+          "collaboratorSeats": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The Collaborator seats that those subscriptions bill.",
+            "minimum": 0
+          },
+          "storedBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The bytes of the stored publication files.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "OperatorBuild": {
         "type": "object",
         "description": "A build of the workspace: what it built and how it ended.",
@@ -7849,6 +7920,105 @@
             "type": "string",
             "format": "date-time",
             "description": "Server scheduling time."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorBuildCounts": {
+        "type": "object",
+        "description": "The builds that ended in the last 30 days, by terminal state.",
+        "required": [
+          "published",
+          "failed",
+          "timedOut",
+          "cancelled",
+          "superseded"
+        ],
+        "properties": {
+          "published": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "timedOut": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "superseded": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorDailyCounts": {
+        "type": "object",
+        "description": "The stored counts of one UTC day. Sign-ups and builds count that day. Every other\nvalue is the total at the end of that day.",
+        "required": [
+          "day",
+          "users",
+          "signUps",
+          "builds",
+          "active30Days",
+          "workspaces",
+          "projects",
+          "publications"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "users": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "signUps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "builds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Builds that ended that day.",
+            "minimum": 0
+          },
+          "active30Days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts whose last-active date falls in the 30 days that end with the day.",
+            "minimum": 0
+          },
+          "workspaces": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Workspaces on every plan.",
+            "minimum": 0
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "publications": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ready publications.",
+            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -7979,6 +8149,101 @@
               "member",
               "reviewer"
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorOverview": {
+        "type": "object",
+        "description": "The totals counted at the read, and the stored daily history.",
+        "required": [
+          "people",
+          "workspaces",
+          "builds",
+          "billing",
+          "history"
+        ],
+        "properties": {
+          "people": {
+            "$ref": "#/components/schemas/OperatorPeopleCounts"
+          },
+          "workspaces": {
+            "$ref": "#/components/schemas/OperatorWorkspaceCounts"
+          },
+          "builds": {
+            "$ref": "#/components/schemas/OperatorBuildCounts"
+          },
+          "billing": {
+            "$ref": "#/components/schemas/OperatorBillingCounts"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorDailyCounts"
+            },
+            "description": "The newest 90 stored days, newest first. A day with no stored counts is missing."
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorPeopleCounts": {
+        "type": "object",
+        "description": "Accounts, their sign-ups and their activity. Each window ends at the read.",
+        "required": [
+          "users",
+          "signUps7Days",
+          "signUps30Days",
+          "active30Days",
+          "active90Days"
+        ],
+        "properties": {
+          "users": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "signUps7Days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts created in the last 7 days.",
+            "minimum": 0
+          },
+          "signUps30Days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts created in the last 30 days.",
+            "minimum": 0
+          },
+          "active30Days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts whose last-active date falls in the last 30 days.",
+            "minimum": 0
+          },
+          "active90Days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Accounts whose last-active date falls in the last 90 days.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorPlanCount": {
+        "type": "object",
+        "description": "The workspaces on one plan.",
+        "required": [
+          "plan",
+          "workspaces"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "workspaces": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         },
         "additionalProperties": false
@@ -8244,6 +8509,36 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OperatorWorkspaceCounts": {
+        "type": "object",
+        "description": "Workspaces on each plan, projects and ready publications.",
+        "required": [
+          "plans",
+          "projects",
+          "publications"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorPlanCount"
+            },
+            "description": "Every plan of the catalogue, in catalogue order, with its workspaces."
+          },
+          "projects": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "publications": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ready publications.",
+            "minimum": 0
           }
         },
         "additionalProperties": false

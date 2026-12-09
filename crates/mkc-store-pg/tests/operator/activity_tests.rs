@@ -1,17 +1,13 @@
 //! The projects of a workspace and its newest builds and publications across them.
 
-use chrono::Duration;
-use mkc_domain::ids::{BuildId, ProjectId, PublicationId, RepositoryId};
+use mkc_domain::ids::{BuildId, PublicationId};
 use mkc_domain::values::Visibility;
-use mkc_store_interface::build::NewBuild;
-use mkc_store_interface::build_state::{BuildState, BuildTrigger};
+use mkc_store_interface::build_state::BuildState;
 use mkc_store_interface::operator::{WorkspaceBuild, WorkspaceProject, WorkspacePublication};
-use mkc_store_interface::publication::{
-    Publication, PublicationFailure, PublicationMetadata, PublicationState,
-};
-use mkc_store_interface::publication_changes::Changes;
+use mkc_store_interface::publication::PublicationState;
 use uuid::Uuid;
 
+use super::records::{build, publication};
 use super::support::{project, repository, run, time, workspace};
 
 #[test]
@@ -147,52 +143,4 @@ fn builds_are_the_newest_across_the_workspace_projects() {
         assert_eq!(rows[0].state, BuildState::Queued);
         Ok(())
     });
-}
-
-/// A publication of `project` admitted at `seconds`, with metadata naming pull request `id`.
-fn publication(project: ProjectId, id: u128, seconds: i64, state: PublicationState) -> Publication {
-    Publication {
-        id: PublicationId(Uuid::from_u128(id)),
-        project_id: project,
-        build_id: None,
-        build_failure_event_id: None,
-        metadata: Some(PublicationMetadata {
-            branch: "main".into(),
-            head_sha: format!("{id:040x}"),
-            base_ref: None,
-            base_sha: None,
-            pull_request: Some(id as i64),
-            config_path: "mokly.config.json".into(),
-            exported_at: time(seconds),
-        }),
-        state,
-        failure: (state == PublicationState::Failed).then_some(PublicationFailure::InvalidBundle),
-        changes: matches!(state, PublicationState::Ready | PublicationState::Expired)
-            .then_some(Changes::NoComparison),
-        created_at: time(seconds),
-        deadline: time(seconds) + Duration::minutes(15),
-        expired_at: (state == PublicationState::Expired).then(|| time(seconds + 1)),
-    }
-}
-
-/// A requested branch build of `project` scheduled at `seconds`.
-fn build(
-    project: ProjectId,
-    repository: RepositoryId,
-    id: u128,
-    branch: &str,
-    seconds: i64,
-) -> NewBuild {
-    NewBuild {
-        id: BuildId(Uuid::from_u128(id)),
-        project_id: project,
-        repository_id: repository,
-        trigger: BuildTrigger::Request,
-        branch: branch.into(),
-        head_sha: format!("{id:040x}"),
-        pull_request: None,
-        base_ref: None,
-        config_path: "mokly.config.json".into(),
-        created_at: time(seconds),
-    }
 }

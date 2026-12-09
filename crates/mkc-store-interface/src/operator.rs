@@ -3,7 +3,7 @@
 //! The rows hold records and counts only, never publication files, screens or
 //! build output. The caller admits the operator before it runs any of them.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use mkc_domain::ids::{BuildId, GrantId, OrganizationId, ProjectId, PublicationId, UserId};
 use mkc_domain::slug::WorkspaceSlug;
 use mkc_domain::values::{Plan, Role, Visibility};
@@ -37,6 +37,8 @@ pub struct OperatorUser {
     pub workspaces: i64,
     /// Stored creation time.
     pub created_at: DateTime<Utc>,
+    /// The UTC day of the account's last recorded session activity, if one is recorded.
+    pub last_active_on: Option<NaiveDate>,
 }
 
 impl OperatorUser {
@@ -181,6 +183,8 @@ pub trait OperatorReads {
         after: Option<&CreationKey>,
         limit: i64,
     ) -> Result<Vec<OperatorWorkspace>>;
+    /// The UTC day of an account's last recorded session activity, if one is recorded.
+    fn operator_last_active_on(&mut self, user: UserId) -> Result<Option<NaiveDate>>;
     /// The workspaces that an account is an active member of, oldest workspace first.
     fn operator_user_workspaces(&mut self, user: UserId) -> Result<Vec<UserWorkspace>>;
     /// The direct project grants of an account, oldest grant first.

@@ -1,4 +1,4 @@
-//! Scheduled cleanup commands run without GitHub or serving credentials.
+//! Scheduled cleanup and counting commands run without GitHub or serving credentials.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -36,6 +36,25 @@ fn cleanup_commands_run_without_github_or_serving_configuration() {
             "prune-github",
             "GitHub records pruned",
             vec!["oauth_flows", "deliveries"],
+        ),
+        (
+            "record-daily-counts",
+            "daily counts recorded",
+            vec![
+                "users",
+                "sign_ups",
+                "builds",
+                "active_30_days",
+                "active_90_days",
+                "free_workspaces",
+                "team_workspaces",
+                "projects",
+                "publications",
+                "stored_bytes",
+                "subscriptions",
+                "editor_seats",
+                "collaborator_seats",
+            ],
         ),
     ] {
         let mut process = Command::new("timeout");

@@ -92,13 +92,26 @@ principals cannot list the shared bucket. Preview cleanup deletes the
 namespace database and then every object under the `pr-N/` prefix; see
 [PR retention](../protocol/cloud/pr-preview-environments.md#gcs-identity-and-retention).
 
-A daily counts command will store one row of aggregate counts for the
-[operator history](../protocol/cloud/operator-section.md#daily-history) in
-production and main preview. It will use the database only and mount no
-secret, and its row holds no personal data. It is not built yet:
-[Counts and history](../../plans/operator-section.md#milestone-5-counts-and-history)
-adds the command, its CronJob and its manual-run steps here. PR previews run
-no daily counts, so their operator history stays empty.
+The daily `daily-counts` CronJob runs `record-daily-counts` at 00:07 UTC in
+production and main preview. It uses the API workload identity for Postgres
+and mounts no secret. The command stores one row of aggregate counts for the
+UTC day that ended, for the
+[operator history](../protocol/cloud/operator-section.md#daily-history). The
+row holds counts only and no personal data.
+
+```sh
+MKC_DATABASE_URL=postgres://USER@HOST/DATABASE mkc-api record-daily-counts
+kubectl -n "mkc-$ENVIRONMENT" create job --from=cronjob/daily-counts daily-counts-manual
+kubectl -n "mkc-$ENVIRONMENT" logs job/daily-counts-manual -c maintenance
+```
+
+A successful run exits zero and logs `daily counts recorded` with the day and
+its counts. A second run on the same day replaces the row of that day. A day
+with no successful run stays missing, because a later run counts only the day
+that ended before it. A database failure exits nonzero and stores no row.
+Inspect database reachability and migration state, then retry with a new Job
+name on the same day. PR previews have no `daily-counts` CronJob, so their
+operator history stays empty.
 
 All maintenance CronJobs use UTC, `concurrencyPolicy: Forbid`, a ten-minute
 deadline and no automatic Job retry. GCS lifecycle deletes only noncurrent

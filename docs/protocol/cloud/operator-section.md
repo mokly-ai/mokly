@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: Only the operator list, the session read's `operator` flag and the user and workspace reads are built. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the last-active date, the daily counts and the overview, [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds `/admin` and the **Operator** item, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
+Status: The `/admin` screens and the **Operator** item are not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them, and [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines the operator actions.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at
@@ -137,7 +137,8 @@ no user ID, no email and no other personal data. It holds users, sign-ups,
 builds, 30-day and 90-day active users, workspaces on each plan, projects,
 publications, stored bytes, subscriptions and seats.
 
-The history shows the stored rows, newest first, as a table with the columns
+The history shows the 90 newest stored rows, newest first, as a table with
+the columns
 day, users, sign-ups, builds, 30-day active, workspaces, projects and
 publications. A phone shows the first four. Sign-ups and builds count that
 day, and builds count the builds that ended that day. Every other column is

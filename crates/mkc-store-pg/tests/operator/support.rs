@@ -14,7 +14,7 @@ use mkc_store_interface::member::Member;
 use mkc_store_interface::operator::WorkspaceSummary;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
-use mkc_store_interface::store::{Decision, Queries, Transaction};
+use mkc_store_interface::store::{Decision, Queries, Store, Transaction};
 use mkc_store_interface::user::User;
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime;
@@ -37,16 +37,23 @@ impl Transaction for Scenario<'_> {
 
 /// Run one scenario in its own migrated schema, so the lists hold only its records.
 pub(super) fn run(scenario: &mut dyn FnMut(&mut dyn Queries) -> Result<()>) {
-    let Some(schema) = ScratchSchema::create("operator") else {
+    let Some((_schema, store)) = database() else {
         return;
     };
+    store.transaction(&mut Scenario(scenario)).unwrap();
+}
+
+/// A migrated scratch schema and a store over it. The schema is dropped with the
+/// returned value.
+pub(super) fn database() -> Option<(ScratchSchema, Arc<dyn Store>)> {
+    let schema = ScratchSchema::create("operator")?;
     DieselMigrations.migrate(schema.scoped_url()).unwrap();
     let store = PgStoreFactory {
         runtime: Arc::new(runtime::SystemRuntime),
     }
     .connect(schema.scoped_url())
     .unwrap();
-    store.transaction(&mut Scenario(scenario)).unwrap();
+    Some((schema, store))
 }
 
 /// Insert account `id` created at `seconds`.
@@ -66,9 +73,20 @@ pub(super) fn user(
     Ok(id)
 }
 
-/// Insert a workspace created at `seconds`.
+/// Insert a workspace on Free created at `seconds`.
 pub(super) fn workspace(
     queries: &mut dyn Queries,
+    name: &str,
+    slug: &str,
+    seconds: i64,
+) -> Result<Organization> {
+    workspace_on(queries, Plan::Free, name, slug, seconds)
+}
+
+/// Insert a workspace on `plan` created at `seconds`.
+pub(super) fn workspace_on(
+    queries: &mut dyn Queries,
+    plan: Plan,
     name: &str,
     slug: &str,
     seconds: i64,
@@ -79,7 +97,7 @@ pub(super) fn workspace(
         slug: slug.parse().unwrap(),
         version: 1,
         created_at: time(seconds),
-        plan: Plan::Free,
+        plan,
     };
     queries.insert_organization(&workspace)?;
     Ok(workspace)

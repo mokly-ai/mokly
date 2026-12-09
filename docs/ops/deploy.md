@@ -543,8 +543,8 @@ an empty database. Previews created after this release are unaffected.
 
 The Rust images use the repository Rust pin and Debian slim, with UID/GID
 65532 and SIGINT shutdown. API defaults to `serve`; `migrate`, `prune`,
-`prune-github`, `maintain-publications`, `publication-check-status` and
-recovery use the same image. Catalogue exposes
+`prune-github`, `maintain-publications`, `record-daily-counts`,
+`publication-check-status` and recovery use the same image. Catalogue exposes
 only `serve`, which also checks/applies migrations. App uses pinned Node and
 serves the Expo single-page build, synced Folio styles and hashed assets.
 Unknown extensionless routes fall back to `index.html`; missing assets are 404.

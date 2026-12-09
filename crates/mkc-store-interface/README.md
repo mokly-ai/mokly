@@ -48,14 +48,24 @@ traits (`MagicLinks`, `DesktopGrants`, `Sessions`, `RateLimits`) hold the one-us
 the sessions and the admission windows; `Sessions::touch` is the activity
 update that runs through `Store::autocommit`, and `Sessions::active_sessions`
 counts the sessions of an account before cutoffs that the caller supplies.
+Each session insert and each `touch` also sets the account's last-active UTC
+day in the same statement, through a trigger of the `mkc-db` schema.
 
 `OperatorReads` holds the cross-tenant reads of the operator section, one
 statement each. It pages every account and every workspace newest first by
 creation, after a `CreationKey`, with an optional case-insensitive substring
-search. It also reads the workspaces and the direct grants of one account, and
-the projects and the newest builds and publications of one workspace. Its rows
-hold records and counts only, never publication files, screens or build
-output. The caller admits the operator before it runs any of them.
+search. It also reads the last-active date, the workspaces and the direct
+grants of one account, and the projects and the newest builds and publications
+of one workspace. Its rows hold records and counts only, never publication
+files, screens or build output. The caller admits the operator before it runs
+any of them.
+
+`OperatorCounts` holds the aggregate counts of the operator overview and the
+daily history, one statement each: the totals of the records created before a
+time, the sign-ups and the build results of a half-open window, and the
+accounts active since a day. It reads the stored days newest first and stores
+the counts of one day, replacing every count of a row that an earlier run
+stored for that day. Its rows hold counts only and no personal data.
 
 The connect traits (`ConnectCodes`, `ConnectLinks`, `ConnectSockets`,
 `ConnectReplicas`) hold the one-use connect code digests, the links of branch
@@ -245,6 +255,7 @@ service.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`, and `active_sessions`, the count before the caller's absolute and idle cutoffs.
 - [operator.rs](./src/operator.rs) — `OperatorReads` with `CreationKey` and the `OperatorUser`, `OperatorWorkspace`, `UserWorkspace`, `UserGrant`, `WorkspaceProject`, `WorkspaceBuild` and `WorkspacePublication` rows of the operator section.
+- [operator_counts.rs](./src/operator_counts.rs) — `OperatorCounts` with `OperatorTotals`, `PlanCounts`, `BuildResults` and `DailyCounts`, the counts of the operator overview and the stored daily history.
 - [auth_prune.rs](./src/auth_prune.rs) — `PruneBatch`, the row limit and statement timeout that bound one authentication or connect delete; the store caps them at 1,000 rows and five seconds.
 - [connect_code.rs](./src/connect_code.rs) and [connect_link.rs](./src/connect_link.rs) — `ConnectCodes`, the insert, locking read and conditional consumption of one-use connect code digests, and `ConnectLinks`, the link insert, the replacement of the current link of a sandbox and the `LinkState` read with its typed `ServeState`.
 - [connect_socket.rs](./src/connect_socket.rs) and [connect_replica.rs](./src/connect_replica.rs) — `ConnectSockets`, the token lookup, the check read, the screen route read, the versioned claim and release and the status writes of the link listener, with the `TokenLink`, `LinkCheck` and `LinkRoute` records, and `ConnectReplicas`, the replica heartbeat with its internal address, the stale sweep and the end of the links of ended sandboxes.

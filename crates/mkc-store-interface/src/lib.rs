@@ -30,6 +30,7 @@ pub mod integration;
 pub mod magic_link;
 pub mod member;
 pub mod operator;
+pub mod operator_counts;
 pub mod organization;
 pub mod project;
 pub mod publication;

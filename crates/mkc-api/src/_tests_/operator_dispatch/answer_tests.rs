@@ -8,11 +8,13 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::contract::response_capture::checked;
 use crate::operator::service::{
-    OperatorUserMock, OperatorUsersMock, OperatorWorkspaceMock, OperatorWorkspacesMock,
+    OperatorOverviewMock, OperatorUserMock, OperatorUsersMock, OperatorWorkspaceMock,
+    OperatorWorkspacesMock,
 };
 
 use super::support::{
-    SUBJECT, WORKSPACE, get, router, user_detail, user_page, workspace_detail, workspace_page,
+    SUBJECT, WORKSPACE, get, overview, router, user_detail, user_page, workspace_detail,
+    workspace_page,
 };
 
 #[tokio::test]
@@ -32,6 +34,9 @@ async fn an_operator_reads_each_record_in_its_documented_shape() {
         OperatorWorkspaceMock
             .some_call(matching!((id) if *id == WORKSPACE))
             .answers(&|_, _| Ok(workspace_detail())),
+        OperatorOverviewMock
+            .some_call(matching!())
+            .answers(&|_| Ok(overview())),
     ));
     let router = router(reads);
     let mut bodies = Vec::new();
@@ -40,6 +45,7 @@ async fn an_operator_reads_each_record_in_its_documented_shape() {
         format!("/v1/operator/users/{SUBJECT}"),
         "/v1/operator/workspaces".to_owned(),
         format!("/v1/operator/workspaces/{WORKSPACE}"),
+        "/v1/operator/overview".to_owned(),
     ] {
         let response = checked(router.clone(), get(&path, Some("operator"))).await;
         assert_eq!(response.status(), 200, "{path}");
@@ -63,4 +69,9 @@ async fn an_operator_reads_each_record_in_its_documented_shape() {
     assert_eq!(bodies[1]["activeSessions"], 1);
     assert_eq!(bodies[2]["nextCursor"], Value::Null);
     assert_eq!(bodies[3]["slug"], "fieldnotes");
+    assert_eq!(
+        bodies[4]["workspaces"]["plans"],
+        json!([{"plan": "free", "workspaces": 1}])
+    );
+    assert_eq!(bodies[4]["history"][0]["day"], "2026-09-01");
 }

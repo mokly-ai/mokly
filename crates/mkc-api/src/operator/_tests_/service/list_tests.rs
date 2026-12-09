@@ -29,6 +29,7 @@ fn user(id: u128) -> OperatorUser {
         github_login: (id == 3).then(|| "octo-three".into()),
         workspaces: 2,
         created_at: day(id),
+        last_active_on: (id == 3).then(|| "2026-12-08".parse().unwrap()),
     }
 }
 
@@ -74,7 +75,7 @@ fn user_pages_point_past_their_last_row_until_the_last_page() {
                 "email": "user-3@example.com",
                 "githubLogin": "octo-three",
                 "createdAt": "2026-09-03T10:00:00Z",
-                "lastActiveOn": null,
+                "lastActiveOn": "2026-12-08",
                 "workspaceCount": 2,
             },
             {

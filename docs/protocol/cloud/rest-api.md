@@ -1,7 +1,5 @@
 # REST API
 
-Status: The operator overview is not built yet. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds it.
-
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.

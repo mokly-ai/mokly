@@ -192,6 +192,7 @@
         "githubPruneSchedule",
         "checkStatusSchedule",
         "publicationSchedule",
+        "dailyCountsSchedule",
         "linkRetentionSeconds",
         "sessionRetentionSeconds",
         "rateRetentionSeconds",
@@ -216,6 +217,11 @@
           "pattern": "^\\S+(\\s+\\S+){4}$"
         },
         "publicationSchedule": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S+(\\s+\\S+){4}$"
+        },
+        "dailyCountsSchedule": {
           "type": "string",
           "minLength": 1,
           "pattern": "^\\S+(\\s+\\S+){4}$"

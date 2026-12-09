@@ -13,6 +13,8 @@ use crate::payload::Page;
 use crate::viewer::cursor::{self, Key, Scope};
 
 use super::input::ListQuery;
+use super::overview;
+use super::overview_views::Overview;
 use super::projection::{self, UserRecord, WorkspaceRecord};
 use super::user_views::{UserDetail, UserRow};
 use super::workspace_views::{WorkspaceDetail, WorkspaceRow};
@@ -20,14 +22,22 @@ use super::workspace_views::{WorkspaceDetail, WorkspaceRow};
 /// The newest builds, and the newest publications, that a workspace detail lists.
 const RECENT_ACTIVITY: i64 = 10;
 
+/// A store read that returned without running the overview callback.
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-api/operator/service] the overview read returned no record")]
+struct MissingOverview;
+
 /// Cross-tenant reads for an operator; the dispatcher admits the operator first.
 #[unimock::unimock(api = [
+    OperatorOverviewMock,
     OperatorUsersMock,
     OperatorUserMock,
     OperatorWorkspacesMock,
     OperatorWorkspaceMock
 ])]
 pub(crate) trait OperatorApi: Send + Sync {
+    /// The totals counted now and the newest stored days of the history.
+    fn overview(&self) -> Result<Overview>;
     /// One newest-first page of accounts.
     fn users(&self, query: &ListQuery) -> Result<Page<UserRow>>;
     /// One account; an unknown or deleted account is `not-found`.
@@ -42,11 +52,25 @@ pub(crate) trait OperatorApi: Send + Sync {
 pub(crate) struct OperatorService {
     /// The records of every tenant.
     pub(crate) store: Arc<dyn Store>,
-    /// The clock that ends the active-session window.
+    /// The clock that ends the active-session window and the count windows.
     pub(crate) runtime: Arc<dyn Runtime>,
 }
 
 impl OperatorApi for OperatorService {
+    fn overview(&self) -> Result<Overview> {
+        let now = self.runtime.now();
+        let mut record = None;
+        self.store
+            .read(&mut Callback(&mut |queries| {
+                record = Some(overview::read(queries, now)?);
+                Ok(())
+            }))
+            .context("read operator overview")?;
+        record
+            .map(overview::project)
+            .ok_or_else(|| ApiError::internal(MissingOverview))
+    }
+
     fn users(&self, query: &ListQuery) -> Result<Page<UserRow>> {
         let mut rows = Vec::new();
         self.store
@@ -75,6 +99,7 @@ impl OperatorApi for OperatorService {
                 record = match queries.user(id)? {
                     Some(user) => Some(UserRecord {
                         github: queries.integration(IntegrationSubject::User(id))?,
+                        last_active_on: queries.operator_last_active_on(id)?,
                         active_sessions: queries.active_sessions(id, now, now - IDLE_LIFETIME)?,
                         workspaces: queries.operator_user_workspaces(id)?,
                         grants: queries.operator_user_grants(id)?,

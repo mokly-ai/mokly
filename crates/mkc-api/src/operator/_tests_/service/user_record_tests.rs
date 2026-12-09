@@ -31,7 +31,7 @@ fn summary() -> WorkspaceSummary {
 }
 
 #[test]
-fn a_user_detail_counts_sessions_inside_the_idle_window() {
+fn a_user_detail_counts_sessions_inside_the_idle_window_and_shows_the_last_active_day() {
     let queries = Unimock::new((
         UsersMock::user
             .some_call(matching!((id) if *id == SUBJECT))
@@ -46,6 +46,9 @@ fn a_user_detail_counts_sessions_inside_the_idle_window() {
             .returns(Ok(Some(Integration {
                 account: "samokafor".into(),
             }))),
+        OperatorReadsMock::operator_last_active_on
+            .some_call(matching!((id) if *id == SUBJECT))
+            .returns(Ok(Some("2026-12-09".parse().unwrap()))),
         SessionsMock::active_sessions
             .some_call(matching!((id, at, seen_after)
                 if *id == SUBJECT && *at == now() && *seen_after == now() - Duration::days(7)))
@@ -79,7 +82,7 @@ fn a_user_detail_counts_sessions_inside_the_idle_window() {
             "email": "sam@example.com",
             "githubLogin": "samokafor",
             "createdAt": "2026-09-02T10:00:00Z",
-            "lastActiveOn": null,
+            "lastActiveOn": "2026-12-09",
             "activeSessions": 2,
             "workspaces": [{"workspace": workspace, "role": "owner"}],
             "grants": [{

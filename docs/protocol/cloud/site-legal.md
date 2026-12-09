@@ -1,6 +1,6 @@
 # Site Legal Documents
 
-Status: The Privacy Policy states operator access, internal counts and the last active date before the service has them. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds the operator access, and [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the counts and the date.
+Status: The Privacy Policy states operator access before the service has it. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds the operator access.
 
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;

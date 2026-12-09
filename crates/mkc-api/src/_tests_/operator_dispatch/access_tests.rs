@@ -13,7 +13,8 @@ use crate::contract::response_capture::checked;
 use super::support::{get, router};
 
 /// Reads whose input is malformed: an operator gets `validation-failed` for each.
-const MALFORMED: [&str; 4] = [
+const MALFORMED: [&str; 5] = [
+    "/v1/operator/overview?days=7",
     "/v1/operator/users?cursor=zz",
     "/v1/operator/users/not-a-uuid",
     "/v1/operator/workspaces?limit=0",

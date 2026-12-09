@@ -151,7 +151,7 @@ exec "{sys.executable}" "$@"
             if reset:
                 for resource in (
                     "cronjob auth-prune publication-check-status billing-delivery-status "
-                    "github-prune publication-maintenance",
+                    "github-prune publication-maintenance daily-counts",
                     "job mokly-cloud-migrate mokly-cloud-reset-database "
                     "mokly-cloud-grant-database",
                     "horizontalpodautoscaler api app catalogue",

@@ -6,9 +6,9 @@
 //! a trigram index can serve the same predicates when they grow. Postgres text holds no
 //! NUL character, so a search that holds one matches no row and runs no statement.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Nullable, Text, Timestamptz};
+use diesel::sql_types::{BigInt, Date, Nullable, Text, Timestamptz};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::operator::{CreationKey, OperatorUser, OperatorWorkspace};
 use uuid::Uuid;
@@ -29,6 +29,8 @@ struct UserRow {
     workspaces: i64,
     #[diesel(sql_type = Timestamptz)]
     created_at: DateTime<Utc>,
+    #[diesel(sql_type = Nullable<Date>)]
+    last_active_on: Option<NaiveDate>,
 }
 
 #[derive(QueryableByName)]
@@ -44,7 +46,8 @@ struct WorkspaceRow {
 }
 
 impl PgQueries<'_> {
-    /// One page of accounts after the key, with their GitHub login and workspace count.
+    /// One page of accounts after the key, with their GitHub login, workspace count and
+    /// last-active date.
     pub(super) fn user_page(
         &mut self,
         search: Option<&str>,
@@ -69,6 +72,7 @@ impl PgQueries<'_> {
                 github_login: row.github_login,
                 workspaces: row.workspaces,
                 created_at: row.created_at,
+                last_active_on: row.last_active_on,
             })
             .collect())
     }

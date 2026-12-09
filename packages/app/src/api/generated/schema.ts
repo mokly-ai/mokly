@@ -1100,6 +1100,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/operator/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the totals of every tenant and the daily history.
+         * @description Only an operator of the environment reads it. Every other caller, a signed-out caller included, receives `not-found` before the query is read. The totals are counted at the read, and each window of 7, 30 or 90 days ends at the read. The history holds the newest 90 stored days, newest first. The overview takes no query.
+         */
+        get: operations["getOperatorOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/operator/users": {
         parameters: {
             query?: never;
@@ -1782,6 +1802,29 @@ export interface components {
              */
             sequence: number;
         };
+        /** @description Subscriptions, the seats they bill, and the stored publication bytes. */
+        OperatorBillingCounts: {
+            /**
+             * Format: int64
+             * @description Subscriptions of the workspaces on Team.
+             */
+            subscriptions: number;
+            /**
+             * Format: int64
+             * @description The Editor seats that those subscriptions bill.
+             */
+            editorSeats: number;
+            /**
+             * Format: int64
+             * @description The Collaborator seats that those subscriptions bill.
+             */
+            collaboratorSeats: number;
+            /**
+             * Format: int64
+             * @description The bytes of the stored publication files.
+             */
+            storedBytes: number;
+        };
         /** @description A build of the workspace: what it built and how it ended. */
         OperatorBuild: {
             /**
@@ -1807,6 +1850,53 @@ export interface components {
              * @description Server scheduling time.
              */
             createdAt: string;
+        };
+        /** @description The builds that ended in the last 30 days, by terminal state. */
+        OperatorBuildCounts: {
+            /** Format: int64 */
+            published: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            timedOut: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            superseded: number;
+        };
+        /**
+         * @description The stored counts of one UTC day. Sign-ups and builds count that day. Every other
+         *     value is the total at the end of that day.
+         */
+        OperatorDailyCounts: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            users: number;
+            /** Format: int64 */
+            signUps: number;
+            /**
+             * Format: int64
+             * @description Builds that ended that day.
+             */
+            builds: number;
+            /**
+             * Format: int64
+             * @description Accounts whose last-active date falls in the 30 days that end with the day.
+             */
+            active30Days: number;
+            /**
+             * Format: int64
+             * @description Workspaces on every plan.
+             */
+            workspaces: number;
+            /** Format: int64 */
+            projects: number;
+            /**
+             * Format: int64
+             * @description Ready publications.
+             */
+            publications: number;
         };
         /** @description A GitHub account connected to the workspace. */
         OperatorGitHubAccount: {
@@ -1867,6 +1957,46 @@ export interface components {
              * @enum {string}
              */
             role: "owner" | "admin" | "member" | "reviewer";
+        };
+        /** @description The totals counted at the read, and the stored daily history. */
+        OperatorOverview: {
+            people: components["schemas"]["OperatorPeopleCounts"];
+            workspaces: components["schemas"]["OperatorWorkspaceCounts"];
+            builds: components["schemas"]["OperatorBuildCounts"];
+            billing: components["schemas"]["OperatorBillingCounts"];
+            /** @description The newest 90 stored days, newest first. A day with no stored counts is missing. */
+            history: components["schemas"]["OperatorDailyCounts"][];
+        };
+        /** @description Accounts, their sign-ups and their activity. Each window ends at the read. */
+        OperatorPeopleCounts: {
+            /** Format: int64 */
+            users: number;
+            /**
+             * Format: int64
+             * @description Accounts created in the last 7 days.
+             */
+            signUps7Days: number;
+            /**
+             * Format: int64
+             * @description Accounts created in the last 30 days.
+             */
+            signUps30Days: number;
+            /**
+             * Format: int64
+             * @description Accounts whose last-active date falls in the last 30 days.
+             */
+            active30Days: number;
+            /**
+             * Format: int64
+             * @description Accounts whose last-active date falls in the last 90 days.
+             */
+            active90Days: number;
+        };
+        /** @description The workspaces on one plan. */
+        OperatorPlanCount: {
+            plan: components["schemas"]["Plan"];
+            /** Format: int64 */
+            workspaces: number;
         };
         /** @description A project of the workspace. */
         OperatorProject: {
@@ -1989,6 +2119,18 @@ export interface components {
             projectCount: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description Workspaces on each plan, projects and ready publications. */
+        OperatorWorkspaceCounts: {
+            /** @description Every plan of the catalogue, in catalogue order, with its workspaces. */
+            plans: components["schemas"]["OperatorPlanCount"][];
+            /** Format: int64 */
+            projects: number;
+            /**
+             * Format: int64
+             * @description Ready publications.
+             */
+            publications: number;
         };
         /** @description One workspace, as the operator workspace detail reads it. */
         OperatorWorkspaceDetail: {
@@ -5241,6 +5383,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEvent"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getOperatorOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOverview"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];

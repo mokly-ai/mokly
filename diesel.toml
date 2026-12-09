@@ -71,3 +71,8 @@ filter = { only_tables = ["^builds$", "^build_publish_launch_intents$"] }
 file = "crates/mkc-db/src/schema/build_output.rs"
 with_docs = true
 filter = { only_tables = ["^build_upload_grants$", "^build_log_chunks$", "^build_checks$"] }
+
+[print_schema.operator]
+file = "crates/mkc-db/src/schema/operator.rs"
+with_docs = true
+filter = { only_tables = ["^operator_daily_counts$"] }

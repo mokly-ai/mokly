@@ -90,9 +90,9 @@ counting. Unconfigured billing still shows “Billing opens soon”.
 
 Every session answer carries `operator`: `true` when the account's normalized
 email is on the `MKC_OPERATOR_EMAILS` list of `Settings.operators`. The flag
-grants nothing. Four reads under `/v1/operator/` list and open every account
-and every workspace for the
-[operator section](../../docs/protocol/cloud/operator-section.md). The
+grants nothing. Five reads under `/v1/operator/` serve the
+[operator section](../../docs/protocol/cloud/operator-section.md): the overview,
+and the lists and details of every account and every workspace. The
 dispatcher sends each one through `OperatorGate`, the operator check, before it
 reads the path ID or the query. The check admits a session credential only
 when its account is on the list. It answers `not-found` to a request without a
@@ -104,11 +104,13 @@ every route. Each admitted read then writes one log line through
 with no email and no search text. The two lists take `search`, `cursor` and
 `limit` and run newest first by creation. An empty or blank search means no
 search, any other search is used as given, and a cursor is valid only for its
-list and its search. The two detail reads take no query. Every account's
-`lastActiveOn` is `null`, because the API stores no last-active date yet. The
-workspace detail holds records only: its members, GitHub accounts and projects,
-and its 10 newest builds and 10 newest publications, with no publication
-content.
+list and its search. The two detail reads and the overview take no query. An
+account's `lastActiveOn` is its last-active UTC day, and `null` before the
+account records session activity. The workspace detail holds records only: its
+members, GitHub accounts and projects, and its 10 newest builds and 10 newest
+publications, with no publication content. The overview counts its totals at
+the read, ends each window of 7, 30 or 90 days at the read, and returns the
+newest 90 days that the daily counts command stored, newest first.
 
 `MKC_DESKTOP_CLIENT=true` admits `mokly-app://desktop` beside the public app
 origin for public authentication and authenticated mutations. Both origins
@@ -381,7 +383,7 @@ cargo xtask openapi
 cargo xtask openapi --check
 ```
 
-The binary has twelve commands. `serve` applies pending migrations and listens
+The binary has thirteen commands. `serve` applies pending migrations and listens
 on `MKC_BIND`. `migrate` applies them and exits. `openapi` prints the complete
 OpenAPI 3.1 document as pretty JSON with a trailing newline; it needs no
 serving configuration and writes no log lines. `prune` deletes retained
@@ -402,7 +404,9 @@ after expiry) and terminal webhook deliveries after
 logs both counts. `maintain-publications` recovers abandoned uploads, prunes
 old failed attempts, removes expired catalogue grants and collects
 unreferenced objects. It keeps every ready publication and logs abandoned,
-pruned, blob and orphan counts.
+pruned, blob and orphan counts. `record-daily-counts` stores the operator
+counts of the UTC day that ended before it runs, replaces a row that an earlier
+run stored for that day, and logs the day and its counts.
 `publication-check-status` counts the publication and build check dead
 letters and `billing-delivery-status` the failed billing deliveries.
 `requeue-publication-check --event <event-uuid>`,
@@ -553,8 +557,9 @@ setting or test detection that selects the fake runner. The
 
 ### Key Code
 
-- [main.rs](./src/main.rs) and [cli.rs](./src/cli.rs) — the executable and its twelve commands; `cli.rs` parses and dispatches them and runs `openapi`, `preview-seed` and `serve`. `openapi` prints the document, and the other commands load the `mkc-config` settings and construct their dependencies.
-- [cli_maintenance.rs](./src/cli_maintenance.rs) — `prune`, `prune-github`, `migrate` and `maintain-publications`, each loading only its database or database and file-store settings.
+- [main.rs](./src/main.rs) and [cli.rs](./src/cli.rs) — the executable and its thirteen commands; `cli.rs` parses and dispatches them and runs `openapi`, `preview-seed` and `serve`. `openapi` prints the document, and the other commands load the `mkc-config` settings and construct their dependencies.
+- [cli_maintenance.rs](./src/cli_maintenance.rs) — `prune`, `prune-github`, `migrate`, `maintain-publications` and `record-daily-counts`, each loading only its database or database and file-store settings.
+- [maintenance/daily_counts.rs](./src/maintenance/daily_counts.rs) — `DailyCounter` and `DailyCount`, the daily counts of the operator history: one clock reading selects the UTC day that ended, the counts read at READ COMMITTED, and one transaction stores the row of that day.
 - [cli_recovery.rs](./src/cli_recovery.rs) — `publication-check-status`, `billing-delivery-status` and the three requeue commands, using database settings only.
 - [maintenance/github.rs](./src/maintenance/github.rs) and [maintenance/factory.rs](./src/maintenance/factory.rs) — the bounded GitHub record retention service, and `PublicationMaintenanceFactory`, which composes Postgres and the shared publishing file store into the publication maintenance cycle.
 - [maintenance/connect.rs](./src/maintenance/connect.rs) — `ConnectPruner` and `ConnectPrune`, the connect step of `prune`, which takes one cutoff from one clock reading and deletes codes, links and replicas in turn, one bounded batch in each transaction, until each kind returns a short batch or the time budget ends; `PruneReport` holds the committed counts.
@@ -617,7 +622,8 @@ setting or test detection that selects the fake runner. The
 - [platform/initial_plan.rs](./src/platform/initial_plan.rs) — preview-account workspace defaults.
 - [operator_access.rs](./src/operator_access.rs) — `OperatorAccess` and `OperatorGate`, the operator check that answers `not-found` to every caller that is not an operator, and `Operator::log_read`, the log line of each operator read. [platform/service.rs](./src/platform/service.rs) sets the session's `operator` flag from the same list.
 - [operator_dispatch.rs](./src/operator_dispatch.rs) — `dispatch_operator`: the operator check, then the input in [operator/input.rs](./src/operator/input.rs), one log line and the read. Its router tests in [_tests_/operator_dispatch/](./src/_tests_/operator_dispatch/mod.rs) check the `not-found` answer before the input, the documented shapes and the one log line.
-- [operator/service.rs](./src/operator/service.rs) — `OperatorApi` and `OperatorService`, the four operator reads, each in one read-only store transaction. [operator/projection.rs](./src/operator/projection.rs) maps the store rows to the views of [operator/user_views.rs](./src/operator/user_views.rs) and [operator/workspace_views.rs](./src/operator/workspace_views.rs), and [contract/operator.rs](./src/contract/operator.rs) holds the four operation contracts.
+- [operator/service.rs](./src/operator/service.rs) — `OperatorApi` and `OperatorService`, the five operator reads, each in one read-only store transaction. [operator/projection.rs](./src/operator/projection.rs) maps the store rows to the views of [operator/user_views.rs](./src/operator/user_views.rs) and [operator/workspace_views.rs](./src/operator/workspace_views.rs), and [contract/operator.rs](./src/contract/operator.rs) holds the five operation contracts.
+- [operator/overview.rs](./src/operator/overview.rs) — the overview read and its projection to [operator/overview_views.rs](./src/operator/overview_views.rs), and `active_accounts`, the 30-day and 90-day activity windows that the overview and the daily counts share.
 - [platform/projection.rs](./src/platform/projection.rs) — the pure projections of store rows to the API views; the API and the product say workspace, while the store, the domain identifiers and the database keep the organization persistence name, so this module maps the store's `Organization` row to the `Workspace` view.
 - [platform/policy.rs](./src/platform/policy.rs) — the transactional role authorization shared by every platform command; `src/platform/_tests_/authorization_tests.rs` compares the executed matrix with the Roles table of `platform-model.md`.
 - [platform/members.rs](./src/platform/members.rs) — membership and invitations; `INVITATION_LIFETIME_DAYS` names the seven-day lifetime once for the stored invitation and the email copy, and the invite command records the mail as a transaction effect.

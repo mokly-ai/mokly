@@ -43,6 +43,7 @@ fn user_rows_carry_the_github_login_and_the_accepted_workspace_count() {
                     github_login: None,
                     workspaces: 0,
                     created_at: time(2),
+                    last_active_on: None,
                 },
                 OperatorUser {
                     id: person,
@@ -50,6 +51,7 @@ fn user_rows_carry_the_github_login_and_the_accepted_workspace_count() {
                     github_login: Some("octo-person".into()),
                     workspaces: 2,
                     created_at: time(1),
+                    last_active_on: None,
                 },
             ]
         );

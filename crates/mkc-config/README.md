@@ -165,7 +165,7 @@ check compares the documented and the rendered settings in both directions.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.
-- [maintenance.rs](./src/maintenance.rs) — `MaintenanceSettings` and `MaintenanceConfig`, the database-only settings of the `prune` and `migrate` commands; `GitHubRetentionSettings` and `GitHubRetentionConfig` for `prune-github`; and `PublicationMaintenanceSettings` and `PublicationMaintenanceConfig`, the database and file-store settings of `maintain-publications`.
+- [maintenance.rs](./src/maintenance.rs) — `MaintenanceSettings` and `MaintenanceConfig`, the database-only settings of the `prune`, `migrate` and `record-daily-counts` commands; `GitHubRetentionSettings` and `GitHubRetentionConfig` for `prune-github`; and `PublicationMaintenanceSettings` and `PublicationMaintenanceConfig`, the database and file-store settings of `maintain-publications`.
 
 ### Related Docs
 

@@ -1,5 +1,6 @@
 //! The `OperatorReads` boundary over the operator statements.
 
+use chrono::NaiveDate;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::operator::{
@@ -26,6 +27,10 @@ impl OperatorReads for PgQueries<'_> {
         limit: i64,
     ) -> Result<Vec<OperatorWorkspace>> {
         self.workspace_page(search, after, limit)
+    }
+
+    fn operator_last_active_on(&mut self, user: UserId) -> Result<Option<NaiveDate>> {
+        self.last_active_on(user)
     }
 
     fn operator_user_workspaces(&mut self, user: UserId) -> Result<Vec<UserWorkspace>> {

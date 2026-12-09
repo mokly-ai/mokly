@@ -45,6 +45,15 @@ sets 0, an update that changes a
 [link notice](../../docs/protocol/cloud/connected-machines.md#notices) value
 adds one, and a direct write has no effect.
 
+`mkc_session_last_active()` runs after each insert of a session and each update
+of `sessions.last_seen_at`. It sets `users.last_active_on` to the UTC day of the
+written activity when that day is later than the stored one, so the date never
+moves back. Every session issue and every activity touch therefore records the
+account's [last-active date](../../docs/protocol/cloud/operator-section.md#last-active-date)
+in its own statement. `operator_daily_counts` holds one row of aggregate counts
+for each UTC day of the operator history, keyed by the day, with no personal
+data.
+
 ## Quick Start
 
 ```rust
@@ -107,13 +116,14 @@ the existing rows are preserved.
 
 - [migrations/](./migrations/) — one `<YYYYMMDDHHMM>_<description>` directory per migration with `up.sql` and `down.sql`; [migration-lock.txt](./migration-lock.txt) records their hashes.
 - [migration.rs](./src/migration.rs) — `MigrationRunner`, which applies the embedded migrations under a Postgres advisory lock so concurrent starts serialize, and `MigrationStatus`, the readiness reader on its own one-connection pool.
-- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the fifteen table groups of the root `diesel.toml`, each file below the line cap.
+- [schema/mod.rs](./src/schema/mod.rs) — the generated Diesel schema and the column reference for every table; `scripts/cloud/db-schema.sh` regenerates it with `diesel print-schema` into the sixteen table groups of the root `diesel.toml`, each file below the line cap.
 - [desktop grant schema](./src/schema/desktop_grant.rs) — the independent `desktop_grants` group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
 - Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)
 - Adds `connect_links.notice_sequence`, the link notice triggers and their rollback. [Link notices migration](./migrations/202612041300_connect_link_notices/)
 - Adds the nullable `connect_replicas.address`, the address of the internal screen route of each replica, and its rollback. [Replica addresses migration](./migrations/202612041400_connect_replica_addresses/)
+- Adds the nullable `users.last_active_on`, the `sessions_last_active` trigger that records it, and the `operator_daily_counts` table of the operator history, with their rollback. Accounts from before the column keep a null date until their next session activity. [Operator counts migration](./migrations/202612091945_operator_counts/)
 - [connect schema](./src/schema/connect.rs) — the independent `connect_codes`, `connect_links` and `connect_replicas` group, generated with its separate `diesel print-schema` command above.
 - [migrations/202612041200_connect_links](./migrations/202612041200_connect_links/) — `connect_codes`, the SHA-256 digest of each one-use connect code with its opaque sandbox ID, project, branch, expiry and use time; `connect_links`, one row for each successful exchange with its token digest, machine description, replacement time and online state columns, and a partial unique index that keeps one current link for each sandbox; and `connect_replicas`, one heartbeat row for each API replica. Codes and links cascade with their project. `connect_codes_expiry_idx` and the partial `connect_links_retention_idx` serve the connect step of `mkc-api prune`. The link listener in `mkc-api` updates the online state, serve state, checkout branch, goodbye time and end time of links and upserts replica heartbeats. After the retention window, `mkc-api prune` deletes expired codes, replaced or ended links, and stale replica rows that no link references.
 - [build schema](./src/schema/build.rs) and [build output schema](./src/schema/build_output.rs) define `builds`, attempt-fenced publish launch intent, and the `build_upload_grants`, `build_log_chunks` and `build_checks` rows that cascade with their build.

@@ -193,6 +193,9 @@ pub(crate) enum Operation {
     OpenBillingPortal,
     #[serde(rename = "receiveBillingWebhook")]
     ReceiveBillingWebhook,
+    /// Read the totals and the daily history for an operator.
+    #[serde(rename = "getOperatorOverview")]
+    GetOperatorOverview,
     /// List every account for an operator.
     #[serde(rename = "listOperatorUsers")]
     ListOperatorUsers,

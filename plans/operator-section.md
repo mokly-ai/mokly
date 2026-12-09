@@ -139,6 +139,8 @@ Design calls of 2026-12-09 from the mockups, each mine:
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
 
+- The overview history holds the 90 newest stored days, stated in the protocol doc like the 10 newest builds. It keeps the response small. Added 2026-12-09 from Milestone 5.
+
 - A request with the wrong method on an operator path keeps the API's usual 400 `method-not-allowed`. The paths are already public in the OpenAPI document of this public repository, so `not-found` there would hide nothing. Added 2026-12-09 from Milestone 3.
   - The orchestrator's call of 2026-12-09, from item 2 of the Milestone 4 report: the router's body checks also stay before the operator check, for the same reason. A body over its limit gets 413 `payload-too-large`, and a body without the JSON content type gets 400 `validation-failed`. The operator section protocol doc states this order.
 
@@ -171,6 +173,18 @@ Design calls of 2026-12-09 from Milestone 4, each by its implementor:
 - `lastActiveOn` is a nullable date in both user reads, so the shape stays when Milestone 5 stores the date. Until then it is null.
 - No search index: a substring search cannot use a B-tree index, and the tables are small. A trigram index can serve the same `ILIKE` predicates when they grow.
 - The operator lists reuse the opaque cursor of the viewer and the build history, with their own scopes, so the API keeps one cursor format.
+
+Design calls of 2026-12-09 from Milestone 5, each by its implementor:
+
+- A trigger on `sessions` records the last-active date. After each insert of a session and each update of `last_seen_at`, it sets `users.last_active_on` to the UTC day of `last_seen_at` when that day is later than the stored one. So every session issue and every five-minute touch records the day, the touch stays one independently atomic statement, and no issue path can leave the date out. The day comes from the API's clock through `last_seen_at`. A separate store call from each issue path in `mkc-auth` and `mkc-api` was not chosen, because six paths could drift and the touch would need a second statement.
+- The migration does not fill the date from existing sessions, so an account from before the column shows "Not recorded" until its next session activity, as the design call of the mockups says.
+- A count window holds its start and stops before its end. "Totals at a time" count the records created before it: users, workspaces by their current plan, ready publications, and the bytes of the blobs stored before it. Projects store no creation time, so every project counts.
+- An account is active in the N days that end at a time when its last-active day is on or after the UTC day of that time minus N days. A day with any part in the window counts, and the daily row has no upper bound, so an account active after midnight but before the run still counts.
+- "Publications" counts ready publications. "Subscriptions" counts the subscriptions of the workspaces on Team, because the billing worker derives the plan from the status, so no status list is copied. "Seats" are the Editor and Collaborator quantities that those subscriptions bill, so the seat rule is not copied into SQL.
+- The daily command is `mkc-api record-daily-counts`. One clock reading selects the UTC day before the run's date. It counts at READ COMMITTED, so whole-table counts take no serializable read locks from the writes of the day, then stores the row in one transaction as an upsert on the day. The row also keeps `counted_at`, the time of the run.
+- The CronJob `daily-counts` runs at 00:07 UTC, from the chart value `maintenance.dailyCountsSchedule`, in production and main preview only, with the database URL only. `rollout.sh` stops it before a database reset, with the other maintenance CronJobs.
+- The overview is `GET /v1/operator/overview` and takes no query. The history is part of its response: the newest 90 stored days, newest first, with the eight columns of the screen. Its `workspaces` column is the sum of the plans. A cursor page of the history was not chosen, because the screen draws no **Next page** for it. The plan totals are a list of every plan in catalogue order, so the screen labels each plan without a copy of the catalogue.
+- The `down.sql` reversal is a one-time proof, saved under `.context/operator-section/m5/down-proof/`, not a test, because a merged migration is frozen.
 
 ## Milestone 1: Mockups
 
@@ -228,9 +242,11 @@ The design note, check logs, the deliberate-break runs of each new test and the 
 
 Depends on: 3
 
-- [ ] Add a migration with `users.last_active_on` and the daily counts table, with a `down.sql` that reverses it.
-- [ ] Record the last-active date where sessions record activity.
-- [ ] Add the daily counts maintenance command, its CronJob in `infra/helm` with golden tests, and the overview operation.
+- [x] Add a migration with `users.last_active_on` and the daily counts table, with a `down.sql` that reverses it.
+- [x] Record the last-active date where sessions record activity.
+- [x] Add the daily counts maintenance command, its CronJob in `infra/helm` with golden tests, and the overview operation.
+
+The design note, the `down.sql` proof, check logs, the deliberate-break runs of each new test and the 10-run record are in `.context/operator-section/m5/` and `.context/operator-section/m5-design.md`.
 
 ## Milestone 6: Operator section screens
 

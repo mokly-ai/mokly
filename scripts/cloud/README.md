@@ -47,8 +47,10 @@ format dependency.
   evidence and the index path limit.
 - `smoke_operators.py` starts the API with an operator list. It checks that
   the session read gives `operator: true` to the listed account only, that
-  only that account reads the operator users and workspaces, and that each
-  operator read writes one log line with IDs and no email or search text.
+  only that account reads the operator overview, users and workspaces, that
+  the overview counts the fresh schema exactly, that signing in records the
+  account's last-active day, and that each operator read writes one log line
+  with IDs and no email or search text.
 - `dev-api.sh` and `dev-catalogue.sh` start local services with shared storage.
   `dev-api.sh` also names the preview account as the operator list, unless
   `MKC_OPERATOR_EMAILS` is already set.

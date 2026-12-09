@@ -23,6 +23,9 @@ use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use crate::dispatch::ApiDispatcher;
+use crate::operator::overview_views::{
+    BillingCounts, BuildCounts, DailyRow, Overview, PeopleCounts, PlanCount, WorkspaceCounts,
+};
 use crate::operator::user_views::{UserDetail, UserRow, WorkspaceRef};
 use crate::operator::workspace_views::{WorkspaceDetail, WorkspaceRow};
 use crate::operator_access::OperatorGate;
@@ -126,6 +129,49 @@ pub(super) fn get(path: &str, credential: Option<&str>) -> Request<Body> {
         .extensions_mut()
         .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
     request
+}
+
+pub(super) fn overview() -> Overview {
+    Overview {
+        people: PeopleCounts {
+            users: 2,
+            sign_ups_7_days: 1,
+            sign_ups_30_days: 2,
+            active_30_days: 1,
+            active_90_days: 2,
+        },
+        workspaces: WorkspaceCounts {
+            plans: vec![PlanCount {
+                plan: Plan::Free,
+                workspaces: 1,
+            }],
+            projects: 0,
+            publications: 0,
+        },
+        builds: BuildCounts {
+            published: 0,
+            failed: 0,
+            timed_out: 0,
+            cancelled: 0,
+            superseded: 0,
+        },
+        billing: BillingCounts {
+            subscriptions: 0,
+            editor_seats: 0,
+            collaborator_seats: 0,
+            stored_bytes: 0,
+        },
+        history: vec![DailyRow {
+            day: "2026-09-01".parse().unwrap(),
+            users: 2,
+            sign_ups: 1,
+            builds: 0,
+            active_30_days: 1,
+            workspaces: 1,
+            projects: 0,
+            publications: 0,
+        }],
+    }
 }
 
 pub(super) fn user_page() -> Page<UserRow> {

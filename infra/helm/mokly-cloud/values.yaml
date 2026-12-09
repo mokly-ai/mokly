@@ -119,6 +119,7 @@ maintenance:
   githubPruneSchedule: "31 2 * * *"
   checkStatusSchedule: "*/5 * * * *"
   publicationSchedule: "47 2 * * *"
+  dailyCountsSchedule: "7 0 * * *"
   linkRetentionSeconds: 604800
   sessionRetentionSeconds: 86400
   rateRetentionSeconds: 86400

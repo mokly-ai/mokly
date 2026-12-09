@@ -34,6 +34,7 @@ use crate::integration::Integrations;
 use crate::magic_link::MagicLinks;
 use crate::member::Members;
 use crate::operator::OperatorReads;
+use crate::operator_counts::OperatorCounts;
 use crate::organization::Organizations;
 use crate::project::Projects;
 use crate::publication::Publications;
@@ -86,6 +87,7 @@ pub trait Queries:
     + ViewerReads
     + PublicationScreens
     + OperatorReads
+    + OperatorCounts
 {
 }
 

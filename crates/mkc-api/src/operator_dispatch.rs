@@ -15,6 +15,7 @@ impl ApiDispatcher {
         let read = Read::parse(request.operation, &request.params, &request.query)?;
         operator.log_read(request.operation, read.targets());
         let payload = match read {
+            Read::Overview => Payload::OperatorOverview(self.operator.overview()?),
             Read::Users(query) => Payload::OperatorUsers(self.operator.users(&query)?),
             Read::User(user) => Payload::OperatorUser(self.operator.user(user)?),
             Read::Workspaces(query) => {

@@ -1,15 +1,12 @@
 //! The workspaces and the direct grants of one account, and its active sessions.
 
-use chrono::{DateTime, Utc};
-use mkc_domain::ids::{GrantId, UserId};
+use mkc_domain::ids::GrantId;
 use mkc_domain::values::Role;
-use mkc_store_interface::error::Result;
 use mkc_store_interface::grant::Grant;
 use mkc_store_interface::operator::{UserGrant, UserWorkspace};
-use mkc_store_interface::session::Session;
-use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
+use super::records::session;
 use super::support::{invitation, member, project, run, summary, time, user, workspace};
 
 #[test]
@@ -85,21 +82,4 @@ fn active_sessions_need_a_later_deadline_and_activity_after_the_idle_cutoff() {
         assert_eq!(q.active_sessions(person, now, seen_after)?, 1);
         Ok(())
     });
-}
-
-fn session(
-    q: &mut dyn Queries,
-    token: u8,
-    user_id: UserId,
-    expires_at: DateTime<Utc>,
-    last_seen_at: DateTime<Utc>,
-) -> Result<()> {
-    q.insert_session(&Session {
-        token_hash: format!("{token:064x}"),
-        user_id,
-        csrf_token: "csrf".into(),
-        created_at: time(0),
-        expires_at,
-        last_seen_at,
-    })
 }

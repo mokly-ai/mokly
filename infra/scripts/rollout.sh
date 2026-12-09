@@ -48,7 +48,7 @@ restore_release() {
 }
 quiesce_release() {
   kubectl --namespace "$namespace" delete cronjob auth-prune publication-check-status \
-    billing-delivery-status github-prune publication-maintenance \
+    billing-delivery-status github-prune publication-maintenance daily-counts \
     --ignore-not-found --cascade=foreground --wait=true --timeout=10m || return 1
   kubectl --namespace "$namespace" delete job mokly-cloud-migrate mokly-cloud-reset-database \
     mokly-cloud-grant-database --ignore-not-found --cascade=foreground --wait=true \

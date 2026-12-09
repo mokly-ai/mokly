@@ -1,7 +1,6 @@
 //! Pure projections of the operator store rows to the operator views.
-//!
-//! No last-active date is stored, so every account reads as not recorded.
 
+use chrono::NaiveDate;
 use mkc_store_interface::billing_customer::BillingCustomer;
 use mkc_store_interface::billing_subscription::BillingSubscription;
 use mkc_store_interface::github_installation::{Installation, InstallationState};
@@ -26,6 +25,7 @@ use super::workspace_views::{
 pub(super) struct UserRecord {
     pub(super) user: User,
     pub(super) github: Option<Integration>,
+    pub(super) last_active_on: Option<NaiveDate>,
     pub(super) active_sessions: i64,
     pub(super) workspaces: Vec<UserWorkspace>,
     pub(super) grants: Vec<UserGrant>,
@@ -50,7 +50,7 @@ pub(super) fn user_row(row: OperatorUser) -> UserRow {
         email: row.email,
         github_login: row.github_login,
         created_at: row.created_at,
-        last_active_on: None,
+        last_active_on: row.last_active_on,
         workspace_count: row.workspaces,
     }
 }
@@ -61,7 +61,7 @@ pub(super) fn user_detail(record: UserRecord) -> UserDetail {
         email: record.user.email,
         github_login: record.github.map(|integration| integration.account),
         created_at: record.user.created_at,
-        last_active_on: None,
+        last_active_on: record.last_active_on,
         active_sessions: record.active_sessions,
         workspaces: record
             .workspaces

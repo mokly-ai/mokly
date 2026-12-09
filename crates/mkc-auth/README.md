@@ -36,6 +36,13 @@ revokes at once; `csrf` and `origin` bind browser requests to an admitted
 origin and compare tokens in constant time. `session_policy` shares session
 construction and the expiry boundaries with GitHub sign-in in `mkc-api`.
 
+Each session that this crate or GitHub sign-in issues, and each activity
+refresh, also records the account's
+[last-active date](../../docs/protocol/cloud/operator-section.md#last-active-date):
+the UTC day of the session's `last_seen_at`. A trigger of the `mkc-db` schema
+writes it in the same statement as the session row, so the five-minute touch
+stays one atomic statement and no issue path can leave it out.
+
 `AuthService::origins` takes the shared `AdmittedOrigins` policy. `origin` and
 `csrf` return the admitted `ClientOrigin`; all other origins fail with
 `CsrfFailed`. The caller passes that value to `issue`. Every admitted Origin

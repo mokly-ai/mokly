@@ -1,10 +1,12 @@
-//! The workspaces and the direct project grants of one account.
+//! The last-active date, the workspaces and the direct project grants of one account.
 //!
 //! Only accepted memberships name a user, so a pending invitation is not a workspace of
-//! the account. Both statements read through the user indexes of their first table.
+//! the account. The statements read through the user indexes of their first table.
 
+use chrono::NaiveDate;
 use diesel::prelude::*;
 use diesel::sql_types::Text;
+use mkc_db::schema::authentication::users;
 use mkc_domain::ids::UserId;
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::operator::{UserGrant, UserWorkspace};
@@ -37,6 +39,18 @@ struct GrantRow {
 }
 
 impl PgQueries<'_> {
+    /// The last-active date of an account, absent for an unknown account or an account
+    /// with no recorded activity.
+    pub(super) fn last_active_on(&mut self, user: UserId) -> Result<Option<NaiveDate>> {
+        Ok(users::table
+            .find(user.0)
+            .select(users::last_active_on)
+            .first::<Option<NaiveDate>>(self.connection)
+            .optional()
+            .context("read operator last-active date")?
+            .flatten())
+    }
+
     /// The accepted memberships of an account, with each workspace and role.
     pub(super) fn user_workspaces(&mut self, user: UserId) -> Result<Vec<UserWorkspace>> {
         let rows: Vec<MembershipRow> = diesel::sql_query(include_str!("user_workspaces.sql"))

@@ -52,6 +52,12 @@ secret's first version before you enable it, as
 [Secrets](../../../docs/ops/secrets.md#inventory) says. Namespace mode renders
 no CSI class, so a PR release ignores the value.
 
+Stable releases render the `publication-maintenance` and `daily-counts`
+CronJobs, and PR releases render neither. `daily-counts` runs
+`record-daily-counts` on `maintenance.dailyCountsSchedule`, by default
+`7 0 * * *` in UTC, with the database URL only, as
+[Maintenance](../../../docs/ops/maintenance.md) says.
+
 `builds` defaults to `enabled: false`. Stable app-config JSON can enable it
 with `template` and `deploymentId`, plus optional `perProcess` (1–16, default 4) and `deniedDestinations` (up to 32 IPs or CIDRs). An empty list renders no
 deny variable. Enabled builds require GitHub and `scaling.minReplicas >= 2`.

@@ -45,6 +45,8 @@ enum Command {
     Serve,
     /// Recover failed uploads and collect unreferenced objects.
     MaintainPublications,
+    /// Store the operator counts of the UTC day that ended, using database credentials only.
+    RecordDailyCounts,
     /// Apply pending database migrations and exit.
     Migrate,
     /// Make one undelivered dead-lettered publication check due for delivery.
@@ -127,6 +129,7 @@ impl CommandRunner for SystemCommandRunner {
             Command::PruneGithub => maintenance.prune_github(),
             Command::Migrate => maintenance.migrate(),
             Command::MaintainPublications => maintenance.maintain_publications(),
+            Command::RecordDailyCounts => maintenance.record_daily_counts(),
             Command::Serve => {
                 let settings = provider.load().context("load API configuration")?;
                 let factory: &dyn ApplicationFactory = &SystemApplicationFactory;

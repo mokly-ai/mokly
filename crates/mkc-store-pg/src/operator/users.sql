@@ -1,4 +1,4 @@
-SELECT u.id, u.email, u.created_at, i.account_name AS github_login,
+SELECT u.id, u.email, u.created_at, u.last_active_on, i.account_name AS github_login,
        (SELECT count(*) FROM memberships m WHERE m.user_id = u.id) AS workspaces
 FROM users u
 LEFT JOIN integrations i ON i.subject_kind = 'user' AND i.subject_id = u.id

@@ -195,7 +195,7 @@ def check(update=False):
             )
             assert "meta.helm.sh/release" not in rendered
             assert "app.kubernetes.io/managed-by: Helm" not in prerequisites
-            expected_maintenance_jobs = 3 if environment == "preview-pr" else 5
+            expected_maintenance_jobs = 3 if environment == "preview-pr" else 6
             if environment == "preview-pr":
                 check_namespace(rendered)
                 assert "postmark" not in rendered.lower()
@@ -316,6 +316,7 @@ def check(update=False):
                 (["--set", "github.enabled=true,github.clientId="], "minLength"),
                 (["--set", "maintenance.publicationSchedule="], "minLength"),
                 (["--set", "maintenance.publicationSchedule=* * *"], "pattern"),
+                (["--set", "maintenance.dailyCountsSchedule=* * *"], "pattern"),
                 (["--set", "maintenance.githubOauthRetentionSeconds=31536001"], "maximum"),
                 (["--set", "billing.editorPrice=price_x"], "additional properties"),
                 (["--set", "database.mode=invalid"], "must be one of"),

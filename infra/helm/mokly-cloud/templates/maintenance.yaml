@@ -4,6 +4,7 @@
 {{- end }}
 {{- if ne .Values.environment "preview-pr" }}
 {{- $jobs = append $jobs (dict "name" "publication-maintenance" "command" "maintain-publications" "schedule" .Values.maintenance.publicationSchedule) }}
+{{- $jobs = append $jobs (dict "name" "daily-counts" "command" "record-daily-counts" "schedule" .Values.maintenance.dailyCountsSchedule) }}
 {{- end }}
 {{- range $job := $jobs }}
 ---

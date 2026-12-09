@@ -1,4 +1,4 @@
-//! The validated input of an operator read: a path ID or a list query.
+//! The validated input of an operator read: a path ID, a list query or none.
 //!
 //! The dispatcher parses it only after the operator check admitted the caller, so a
 //! caller who is not an operator never learns which input is valid.
@@ -18,6 +18,8 @@ use crate::viewer::cursor::{self, Key, Scope};
 /// One operator read with its validated input.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Read {
+    /// The totals and the daily history.
+    Overview,
     /// A page of accounts.
     Users(ListQuery),
     /// One account.
@@ -48,6 +50,10 @@ impl Read {
         query: &str,
     ) -> Result<Self> {
         match operation {
+            Operation::GetOperatorOverview => {
+                no_query(query)?;
+                Ok(Self::Overview)
+            }
             Operation::ListOperatorUsers => {
                 Ok(Self::Users(ListQuery::parse(query, Scope::OperatorUsers)?))
             }
@@ -70,7 +76,7 @@ impl Read {
     /// The records that the read opens, for its log line.
     pub(crate) fn targets(&self) -> OperatorTargets {
         match self {
-            Self::Users(_) | Self::Workspaces(_) => OperatorTargets::default(),
+            Self::Overview | Self::Users(_) | Self::Workspaces(_) => OperatorTargets::default(),
             Self::User(user) => OperatorTargets {
                 user: Some(*user),
                 workspace: None,

@@ -1,4 +1,4 @@
-"""Scheduled cleanup uses only database and storage settings without GitHub."""
+"""Scheduled cleanup and counting use only database and storage settings without GitHub."""
 
 import json
 
@@ -25,6 +25,7 @@ def check_jobs(rendered, environment_name):
         expected["publication-maintenance"] = ("maintain-publications", {
             "MKC_DATABASE_URL", "MKC_ENV", "MKC_FILE_STORE", "MKC_GCS_BUCKET",
         })
+        expected["daily-counts"] = ("record-daily-counts", {"MKC_DATABASE_URL"})
     assert set(jobs) == set(expected), (set(jobs), set(expected))
     for name, (command, keys) in expected.items():
         spec = jobs[name]["spec"]

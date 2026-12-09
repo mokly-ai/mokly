@@ -7,10 +7,12 @@ use unimock::{MockFn, Unimock, matching};
 use crate::dispatch::{DispatchOutcome, Dispatcher, Request};
 use crate::log_capture::{Fields, capture};
 use crate::operation::Operation;
-use crate::operator::service::{OperatorUserMock, OperatorUsersMock, OperatorWorkspaceMock};
+use crate::operator::service::{
+    OperatorOverviewMock, OperatorUserMock, OperatorUsersMock, OperatorWorkspaceMock,
+};
 
 use super::support::{
-    OPERATOR, SUBJECT, WORKSPACE, dispatcher, user_detail, user_page, workspace_detail,
+    OPERATOR, SUBJECT, WORKSPACE, dispatcher, overview, user_detail, user_page, workspace_detail,
 };
 
 #[test]
@@ -25,6 +27,9 @@ fn each_read_logs_one_line_with_its_targets_and_no_email_or_search_text() {
         OperatorWorkspaceMock
             .some_call(matching!(_))
             .answers(&|_, _| Ok(workspace_detail())),
+        OperatorOverviewMock
+            .some_call(matching!())
+            .answers(&|_| Ok(overview())),
     )));
     let read = |operation, params: Vec<(&str, String)>, query: &str| {
         capture(|| {
@@ -32,6 +37,10 @@ fn each_read_logs_one_line_with_its_targets_and_no_email_or_search_text() {
             assert!(matches!(outcome, Ok(DispatchOutcome::Reply(_))));
         })
     };
+    assert_eq!(
+        read(Operation::GetOperatorOverview, Vec::new(), ""),
+        [line("GetOperatorOverview", None)]
+    );
     assert_eq!(
         read(
             Operation::ListOperatorUsers,

@@ -57,7 +57,8 @@ impl Operation {
     pub(crate) fn operator(self) -> bool {
         matches!(
             self,
-            Self::ListOperatorUsers
+            Self::GetOperatorOverview
+                | Self::ListOperatorUsers
                 | Self::GetOperatorUser
                 | Self::ListOperatorWorkspaces
                 | Self::GetOperatorWorkspace
