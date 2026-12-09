@@ -90,7 +90,8 @@ Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
 Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
 Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
-reverse. Milestone 33 asked decision 2200 on 2026-12-09.
+reverse. Milestone 33 asked decision 2200 on 2026-12-09. Cal answered
+decision 2141 of Milestone 9 on 2026-12-09.
 
 ### 1. How the agent runs in every place: G
 
@@ -2321,6 +2322,21 @@ the costs that several options share.
 - **Action:** ask the user, because a TODO of this branch waits for the
   answer, and each option changes output that `origin/main` ships or a
   decision of Cal.
+
+### 2141. The egress rule of branch sandboxes: A
+
+Decided 2026-12-09, Cal: **A**. `agent-sessions-sandbox.md`, "Network
+Reach", states the current rule: public egress, the sandbox provider's own
+hardening and deny rules, the E2B adapter's private, loopback, link-local
+and metadata denies, and the fixed deny list of three ranges, while the
+operator list `MKC_E2B_DENIED_DESTINATIONS` applies to build sandboxes only.
+Reason, from Cal's answer: the sandbox providers already have their own
+hardening and deny rules, so local rules would only add extra safety. Not
+chosen now: **B**, the operator list for branch sandboxes too. **C**, a list
+of their own. **D**, one owner of the list for every kind of sandbox. **E**,
+an allow list through an egress proxy. B and D stay in
+`plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md` as
+optional extra safety, with the outcome decide after merge.
 
 ### Answers of 2026-12-06 recorded in other places
 

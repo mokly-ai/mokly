@@ -36,6 +36,21 @@ GitHub token of a turn and the commit author.
   never updates itself. Reason: a template rebuild then changes every version
   at once, as the build template does.
 
+## Network Reach
+
+- A branch sandbox has public egress, because the clone, the install, the
+  link and the model gateway need the network.
+- It cannot reach what the sandbox provider's own hardening and deny rules
+  close, the private, loopback, link-local (with the cloud metadata address)
+  and multicast ranges that the E2B adapter denies, or the fixed ranges
+  `240.0.0.0/4`, `64:ff9b::/96` and `ff00::/8`.
+- The operator's deny list, `MKC_E2B_DENIED_DESTINATIONS` from the app config
+  value `builds.deniedDestinations`, applies to
+  [build sandboxes](./cloud-build-sandbox.md) only.
+- Decision: no operator list for branch sandboxes, because the sandbox
+  provider already hardens each sandbox and applies its own deny rules. An
+  operator list for branch sandboxes stays optional extra safety.
+
 ## The Runner
 
 Claude runs in `agent-runner` of the public repository
