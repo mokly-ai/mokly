@@ -20,6 +20,7 @@ use crate::github_runtime::{GitHubWorkerLoop, WorkerLoop};
 use crate::live::handler::{LiveHandler, LiveServer};
 use crate::model_gateway::renewal::LoginRenewalLoop;
 use crate::router::{RouterBuilder, RouterFactory};
+use crate::scoped_tokens::revoke_loop;
 use crate::session_titles::runtime::TitleWorkerLoop;
 
 impl Application for ApiApplication {
@@ -155,6 +156,14 @@ impl ApiApplication {
                 .map(|model_gateway| model_gateway.gateway.clone()),
         };
         let renewal: &dyn WorkerLoop = &renewal;
+        let scoped_tokens = revoke_loop::compose(
+            self.model_gateway
+                .as_ref()
+                .and_then(|model_gateway| model_gateway.scoped_token_revoker.clone()),
+            Arc::new(TokioCheckClock),
+            self.intervals.scoped_token_revoke,
+        );
+        let scoped_tokens: &dyn WorkerLoop = &scoped_tokens;
         let titles = TitleWorkerLoop {
             worker: self.titles.worker.clone(),
             wake: self.titles.wake.clone(),
@@ -173,6 +182,7 @@ impl ApiApplication {
                 () = overage_verifier.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
                 () = renewal.run() => Ok(()),
+                () = scoped_tokens.run() => Ok(()),
                 () = titles.run() => Ok(()),
                 () = self.link_listener.maintain() => Ok(()),
             };

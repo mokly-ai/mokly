@@ -87,7 +87,7 @@ async fn a_key_and_a_subscription_reach_the_provider_with_their_own_headers() {
     ];
     for (body, authorization, api_key) in cases {
         let upstream = Upstream::start(200);
-        let gateway = local_provider(&fixture, &upstream.origin);
+        let gateway = local_provider(&fixture, &upstream.origin, None);
         let login = connect(&fixture, &body).await;
         let (_, credential) = start_turn(&fixture, served(&fixture).issuer.as_ref(), login);
 

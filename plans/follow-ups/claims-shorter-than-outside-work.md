@@ -1,0 +1,37 @@
+# Claims can end during outside work
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix H of finding 1703.
+- **Location:** `skills/databases/SKILL.md` in the shared skills repository `Firna-AI/skills`, a new bullet beside its rules for queries, or a new section. At commit `31c74da` of that repository, the skill has the sections "Query separation", "Migrations" and "Postgres store crates", and none of them names claims or leases.
+- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+
+- **Terms:**
+  - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
+  - **Claim:** a database write that marks a row as taken by one worker until a given time, so that the workers of other replicas skip it. Some claims also write a lease ID that names the worker.
+  - **Outside work:** work that a worker does outside the database for a claimed row, such as a call to GitHub or Stripe.
+- **Background:**
+  - Every replica of the Mokly Cloud API runs the same background workers. They share work through claims in Postgres, and they make provider calls outside the database transaction.
+  - When a claim ends before its outside work ends, another replica can claim the same row and do the same work again. A write after the work can then overwrite the newer state, unless the write checks that its claim still holds the row.
+  - Most claim workers avoid this by their own design. The session title worker claims a session for 2 minutes, which outlasts its three tries and their waits, at `crates/mkc-api/src/session_titles/worker.rs:17-19`, the constant `CLAIM` at line 19. The build check claims one item for exactly 5 minutes just before its provider call, at `crates/mkc-store-interface/src/build_check.rs:41-43`. The GitHub delivery worker claims one delivery for 5 minutes, at `crates/mkc-api/src/github_worker/worker.rs:36`, and writes its outcome only while its lease still holds the delivery.
+  - The shared `databases` skill has rules for query separation, migrations and store crates. It has no rule for claims.
+- **Problem:** The revoke loop of the turns' scoped GitHub tokens claims up to 20 rows for 1 minute and revokes them one after another. One revoke can take about 2 minutes: a 30-second attempt, a rate-limit wait of up to 60 seconds, and a second attempt. Its delay write checks only the row ID. No rule told its author to size the claim to the work or to check the claim at the write. `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` records the fix of that loop.
+- **Impact if no action:** A later claim worker can repeat the mistake. Its replicas then repeat provider calls during a slowdown, and a late write can overwrite the outcome of a newer claim.
+- **Root question:** How does every worker that claims a row for outside work keep that row from a second worker until the work and its write end?
+- **Options:**
+  - **A.** Add a rule to the shared `databases` skill: a claim that holds a row during work outside the database lasts longer than the longest such work, or the worker stops before the claim ends. Each write after that work checks that its claim still holds the row. Cost: one bullet that every repository of the skills reads. Effort: Small.
+  - **B.** Change nothing. The other claim workers already follow the rule by their own designs. Only the revoke loop and the rotation lease of a GitHub grant break it. Each review finds the next case by hand. Effort: Small.
+  - **C.** Add a shared claim type in `mkc-store-interface`. Each claim returns a lease with its end and its identity. Each write after the work takes the lease, and the worker asks the lease how much time is left. Cost: it changes the eight other claim workers, which already work, and it covers this repository only. Effort: Large.
+- **Left out:**
+  - A lint that compares a claim length with the work. It is a new gate, which only the user can add, and no tool knows how long outside work can take.
+  - A rule in the repository `AGENTS.md` in place of the shared skill. The class is not specific to this repository, and the `agents-md` skill sends a general rule to the shared skills, so it waits for Cal like A.
+- **Wider fix:** A. It covers every later claim worker, in each repository that uses the skills. C is the structural form inside this repository, at Large effort.
+- **Previous examples:**
+  - The revoke loop of the scoped GitHub tokens, which `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` records.
+  - The rotation lease of a member's GitHub grant, which `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md` records. The lease ends 5 minutes after its take, as `LEASE_TERM` at `crates/mkc-api/src/model_gateway/token_lease.rs:37` says, and no code extends it. It can end while its holder still keeps an unsaved refresh in memory. Another replica then takes the lease and repeats the GitHub refresh with the spent refresh token, and GitHub refuses it.
+- **Related:**
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the one case of this class. Its recommended fix follows the rule of A. Neither item waits for the other.
+  - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: a case of this class, for the rotation lease of a member's GitHub grant. Its own fix stays separate. Neither item waits for the other.
+  - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`: another rule for the shared `databases` skill from the same review, for rows whose outside work must outlive their parent. One pull request to the skills repository can carry both rules.
+- **Recommendation:** A. One bullet states the rule that the other claim workers already follow, and it can go in the same skill change as the cascade rule.
+- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

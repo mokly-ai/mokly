@@ -21,6 +21,8 @@ pub struct NewAgentTurn {
     pub started_at: DateTime<Utc>,
     /// Time at which the token stops authorizing requests.
     pub expires_at: DateTime<Utc>,
+    /// The starter's GitHub grant, when the starter had a usable one.
+    pub github_grant_id: Option<Uuid>,
 }
 
 /// The workspace and the member that pay for the Mokly credits of a turn.

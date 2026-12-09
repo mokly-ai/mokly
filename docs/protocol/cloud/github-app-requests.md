@@ -40,35 +40,13 @@ Durable handlers schedule their own bounded retries.
 Claude commits and pushes an [agent branch](./agent-sessions.md#agent-branches)
 with `git` and `gh` in its branch sandbox.
 
-- In a turn, `git` and `gh` act with the GitHub App user token of the turn's
-  starter. The runner's Git credential helper asks the Git credential route
-  of the [model gateway](./model-gateway.md#github-logins) for it with the
-  turn token, as the agent-runner
-  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
-  say.
-- The route answers the starter's user token only while the turn runs. It
-  refuses an ended or an unknown turn.
-- The route answers with the token that Mokly kept for the starter when the
-  turn started.
-- When a new sign-in or connection of the starter replaces the kept token
-  during the turn, the turn's later Git requests get no token. The next turn
-  uses the new token.
-- A turn whose starter has no token that Mokly can use gets no GitHub token.
-  So `git` and `gh` get no GitHub access in that turn.
-- Outside a turn, `git` and `gh` get no GitHub access.
-- [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a
-  member's user token.
-- A user token reaches each repository where the App is installed and the
-  member has access. It can push only where both the App and the member can
-  write.
-- The agent-runner
-  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#accepted-risks)
-  apply: each process of the agent user in the sandbox can get the GitHub
-  token of a running turn, and a copy works until GitHub expires it.
-- Decision: Claude pushes with `git`, `gh` and the starter's own token,
-  rather than commits that the App makes through the GitHub API with no write
-  token in the sandbox, so that Claude uses its own Git tools and each push
-  names the member who asked for it.
+- In a turn, `git` and `gh` act with the GitHub token of that turn, as
+  [The GitHub Token Of A Turn](#the-github-token-of-a-turn) says. Outside a
+  turn, `git` and `gh` get no GitHub access.
+- Decision: Claude pushes with `git`, `gh` and a token that acts as the
+  turn's starter, rather than commits that the App makes through the GitHub
+  API with no write token in the sandbox, so that Claude uses its own Git
+  tools and each push names the member who asked for it.
 - The author and the committer of each commit of a turn is the turn's
   starter: the display name of the starter's GitHub account without its outer
   white space, and the account's GitHub no-reply address,
@@ -82,6 +60,82 @@ with `git` and `gh` in its branch sandbox.
 - Decision: the turn's starter as the author, rather than the App's bot,
   because the commits then name the same person as the push and the pull
   request.
+
+### The GitHub Token Of A Turn
+
+- Each turn gets a GitHub token of its own. GitHub makes it from the GitHub
+  App user token of the turn's starter, at Mokly's request with the client ID
+  and the client secret of the App.
+- The token covers only the repository of the agent branch. Its permissions
+  are Contents write, Pull requests write and Metadata read, and no others.
+- The token can push only where both the App and the member can write.
+- The member's user token never enters a sandbox.
+- The runner's Git credential helper asks Mokly's Git credential route for
+  the token with the turn token, as the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
+  say for the helper. The route is Mokly's own, not the Git route of the
+  [model gateway](./model-gateway.md#github-logins).
+- The route answers only while the turn runs. It takes the request and gives
+  the answer bodies in the forms of the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials).
+  Mokly's rules give the conditions of its answers:
+  - 200 with the token and `Cache-Control: no-store`.
+  - 204 when the turn's starter has no user token that Mokly can use. A new
+    sign-in or connection that replaced the kept user token also gives 204.
+  - 401 `turn_token_invalid` for an unknown, revoked, ended or expired turn.
+  - 401 `turn_token_invalid` also for a turn on Mokly credits whose credits
+    are spent, by the rule of
+    [Model gateway: Metering](./model-gateway.md#metering).
+  - 403 `login_unavailable` when Mokly makes no token or answers no token.
+- Mokly makes the token at the turn's first Git request, and it answers the
+  same token to the later requests of the turn.
+- A later request gets a new token when the kept token can stop working:
+  after a refresh of the starter's user token, or shortly before the kept
+  token's expiry. Mokly revokes the token that the new token replaces.
+- When Mokly can no longer open the turn's kept token, a later Git request
+  gets a new token. The old token then works until an API replica that holds
+  its key revokes it, or until its own expiry at GitHub.
+- Mokly makes each token of a turn from the user token that it kept for the
+  starter when the turn started, or from a refresh of that user token.
+- When a new sign-in or connection of the starter replaces the kept user
+  token during the turn, the turn's later Git requests get no token. The next
+  turn uses the new user token.
+- A turn whose starter has no user token that Mokly can use gets no GitHub
+  token. So `git` and `gh` get no GitHub access in that turn.
+- When the project fails the
+  [repository access rule](./github-app.md#repository-access), the turn's Git
+  request gets no token, and Mokly revokes the token that the turn kept. When
+  GitHub refuses to make the token, the request also gets no token. Mokly
+  never answers the user token instead.
+- Work outside the repository of the branch, such as a private Git
+  dependency from another repository, gets no access through the token of
+  the turn.
+- GitHub cannot scope a token to one branch. So during the turn, a copy of
+  the token can push to each branch of the repository that the member can
+  push to. Branch protection of the default branch is the guard against a
+  push to it.
+- When the turn ends, Mokly revokes each GitHub token of the turn. A turn
+  ends by the runner's revoke of its turn token, by the end of the turn, or
+  by the expiry of its turn token.
+- Mokly also revokes each GitHub token of a turn whose project or workspace
+  is deleted. The deletion does not wait for the revoke.
+- Mokly retries a failed revoke and logs each failure. A token whose revoke
+  keeps failing then works until its own expiry at GitHub.
+- [GitHub sign-in](./github-sign-in.md#web-flow) says which flows keep a
+  member's user token.
+- The agent-runner
+  [accepted risks](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#accepted-risks)
+  apply in this form: each process of the agent user in the sandbox can get
+  the GitHub token of a running turn. A copy works in the repository of the
+  branch until the turn ends, or until GitHub expires it after a failed
+  revoke. The sessions of a branch share its sandbox, as
+  [Branch sandboxes](./agent-sessions-sandbox.md#what-the-sandbox-runs) says.
+- Decision: a token for each turn, scoped to the repository of the branch,
+  rather than the member's user token with its 8-hour life, a refresh of the
+  user token at turn end, or a proxy that keeps every GitHub token out of the
+  sandbox. Reason: a copy then works
+  only in the repository of the branch and only until its turn ends, and the
+  member's other turns keep their own tokens.
 
 ### Open Pull Request
 

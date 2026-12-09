@@ -7,8 +7,8 @@ GitHub, build, viewer, agent session and agent login services defined here) to t
 (`mkc-store-pg`, `mkc-email-postmark`, `mkc-github`, `mkc-billing-stripe`,
 `mkc-build-sandbox`, `mkc-title-model` and the file stores), serves every `/v1` operation and the
 model gateway under `/gateway`, maps every outcome to HTTP, and runs the
-GitHub delivery, check delivery, build, billing delivery, seat, overage and
-session title workers in the same process. Use the binary for
+GitHub delivery, check delivery, build, billing delivery, seat, overage,
+session title and scoped token revoke workers in the same process. Use the binary for
 local development and deployments, or `ApplicationFactory` to embed the server
 in a test. It serves no app pages and no publication HTML;
 `mkc-catalogue-server` is the catalogue origin.
@@ -19,6 +19,8 @@ Serve authenticated accounts, preview sign-in, workspaces, invitations,
 projects, grants, billing, publishing tokens, GitHub App integration,
 publication uploads, viewer reads, cloud builds, agent branches, session records, agent logins and the connect links of branch sandboxes.
 Serve the model gateway of agent turns.
+Revoke the scoped GitHub tokens of the turns: each token that its turn no
+longer keeps, and each token of a turn that ended or that a deletion removed.
 Give each agent session its title once, from its first message.
 Deliver Changes checks and derive the OpenAPI document from the Rust boundary types.
 
@@ -123,15 +125,17 @@ that end, another replica can take the lease. Its refresh with the spent
 refresh token is refused, the grant is marked, and the member signs in again.
 The renewal list names each unmarked grant whose newest tokens are older than
 30 days. A refusal report for a GitHub login marks its grant. Open pull
-request takes a fresh token of a kept grant from the gateway with
-`Gateway::github_token`. The gateway first refreshes an expiring grant under
-the same lease, and Mokly keeps no refresh path of its own.
+request and the Git credential route take a fresh token of a kept grant from
+the gateway with `Gateway::github_token`, through one shared token source. The
+gateway first refreshes an expiring grant under the same lease, and Mokly
+keeps no refresh path of its own.
 
 The revocation store lets a token start a request only while its `agent_turns`
 row has the token's digest, no revocation and no end. A turn on Mokly credits
-also needs Mokly credits: the store refuses each request of the turn, its Git
-requests included, while the turn's workspace and starter have no Mokly
-credits. A revocation commits before the gateway answers. The API derives one
+also needs Mokly credits: the store refuses each request of the turn while the
+turn's workspace and starter have no Mokly credits. The API's Git credential
+route refuses a spent turn by the same rule. A revocation commits before the
+gateway answers. The API derives one
 Ed25519 key from each of the first two keys of `MKC_SECRET_KEYS` with
 HKDF-SHA256, with the key's ID as `kid`. The first key signs turn tokens, and
 the gateway checks the tokens of both.
@@ -142,15 +146,71 @@ personal or a workspace login names its login ID, and Mokly credits name
 `mokly-claude`. A turn on Mokly credits fails while the gateway holds no Mokly
 key, and `mokly_credits()` tells the caller whether it holds one. It writes
 the turn row with a digest of the token, and the turn credential names
-`{API origin}/gateway/v1/model/claude`. When the turn's starter has an
-unmarked grant, the token names it as the turn's GitHub login and the
-credential names the gateway's Git credential route
-`{API origin}/gateway/v1/git/credential`.
-The commit author of a member's turns is the trimmed GitHub display name, or
-the login when Git cannot use the name, with the account's no-reply email. No
-production path starts a turn yet. At shutdown, the API stops HTTP requests
-and the login renewal, waits for the live sockets, and then calls
-`Gateway::finish`.
+`{API origin}/gateway/v1/model/claude`. The token names no GitHub login. When
+the turn's starter has an unmarked grant, the turn's row names it, and the
+credential names the API's Git credential route
+`{API origin}/gateway/v1/git/credential` as `gitCredentialUrl`. The commit
+author of a member's turns is the trimmed GitHub display name, or the login
+when Git cannot use the name, with the account's no-reply email. No production
+path starts a turn yet. At shutdown, the API stops HTTP requests and the login
+renewal, waits for the live sockets, and then calls `Gateway::finish`.
+
+The API serves `POST {API origin}/gateway/v1/git/credential` itself, in
+front of the gateway, which keeps every other path under `/gateway`. The
+route finds the running turn by the unpadded base64url SHA-256 digest of the
+bearer token, the digest that the issuer keeps. With no such turn, it answers
+`401 turn_token_invalid`. A turn on Mokly credits whose credits are spent
+also gets `401 turn_token_invalid`, by the same rule as the revocation store,
+before any call to the gateway or to GitHub. A turn whose row names no grant
+gets `204`. Without the GitHub settings, the route answers
+`403 login_unavailable`. It then
+applies the repository access rule: a failure retires the turn's kept token
+and answers `403`. It takes the starter's fresh user token from the token
+source, and a failure answers `403`. It answers the kept token while that
+token comes from the same user token, has more than 1 minute left before
+GitHub's expiry, and opens with the key ring. A kept token that the key ring
+cannot open logs an error and is replaced like a stale one. Otherwise it asks
+GitHub for a new scoped token of the linked repository, with the
+installation's account as the target.
+
+One blocking task, which a closed request does not stop, makes, seals and
+keeps the new token, and retires the token that it replaces. When another
+request of the turn kept a token first, the new token is retired, and the
+route answers the earlier one. When the key ring cannot open that earlier
+token, the route answers `403`, and the new token stays retired for its
+revoke. When the turn ended during the call, the new
+token is retired, and the route answers `401`. A new token that gets no row
+is revoked at once. GitHub's refusal of the scoped call answers `403`, and
+the route never answers the user token. A token answers `200` with
+`{"token": ...}` and `Cache-Control: no-store`. The `401` and `403` bodies are
+the gateway's own.
+
+Each turn's scoped GitHub tokens, which GitHub makes from the starter's user
+token for the repository of the branch, are sealed with the key ring of
+`MKC_SECRET_KEYS`. The associated data binds each token to its row and its
+turn. A token row outlives its turn: a deletion of the turn's session,
+project or workspace leaves the row for the revoke loop. The scoped token
+revoke loop runs beside the other workers and pauses 5 seconds after each
+pass. A pass claims up to 20 due tokens for 1 minute: each retired token, and
+each token whose turn has a revocation, an end or a passed expiry, or no
+longer exists. A kept token of a running turn is not due, so it stays until
+its turn stops. The loop calls GitHub's revoke outside the transaction, and it
+deletes the token's row when it settles the token. GitHub's 204 or 404
+settles the token. Any other answer is retried after 5 seconds, then after
+twice the last delay, up to 5 minutes, with a warning. A due token that is
+past GitHub's expiry is settled with no call. The loop then logs an error
+with a fixed text only when an earlier revoke of the token failed. A due token
+with no expiry is settled 8 hours after its creation, always with an error
+with a fixed text. The loop delays each seal that it cannot open, for example
+when its key is missing from this replica's key ring, or when the row was
+copied to another row or turn. It logs the warning `scoped GitHub token could
+not be opened and waits for a retry`, adds 1 to the attempts, and uses the
+same backoff as a failed revoke. So a replica that holds the key can still
+revoke the token. Such a row is deleted at the token's expiry, with the error
+of an earlier failed try, or 8 hours after its creation when GitHub gave no
+expiry, always with its error. Without the GitHub settings or the key ring,
+the loop waits and does nothing. Its logs name the token and
+turn IDs and the class of the outcome, never a token.
 
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
 member. The API starts one hub with the Postgres relay when it begins serving.
@@ -719,8 +779,13 @@ setting or test detection that selects the fake runner. The
 - [publishing_storage.rs](./src/publishing_storage.rs) — shared local and GCS composition for immutable content and replaceable seed objects.
 - [application.rs](./src/application.rs) defines `ApplicationFactory`, `SystemApplicationFactory` and `ConfiguredApplicationFactory`. The configured factory accepts GitHub, billing and build provider factories, a live relay and clock, `WorkerIntervals`, and `title_models`, the factory of the session title model, for embedded use. A test puts a GitHub token source double in its `github_tokens` field. Production leaves the field empty and uses the gateway's source.
 - [application_composition.rs](./src/application_composition.rs) runs migrations, connects the store, selects the mailer, and composes the services and workers. It creates one connect link listener for each application, with a new replica ID, `HyperReplicaScreenClient` and the link cap of the settings. The login routes and the model gateway share one key ring.
-- [application_server.rs](./src/application_server.rs) binds the connect internal listener, then serves it beside the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway` and runs its login renewal. Shutdown closes the live sockets, runs the connect link listener's `shut_down` beside the build hand-off, and then stops the gateway.
-- [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway`, `MoklyCredits` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its usage sink, its router under `/gateway`, and its turn issuer, composed only when `MKC_SECRET_KEYS` holds a key; `assemble` composes it with a given login store.
+- [application_server.rs](./src/application_server.rs) binds the connect internal listener, then serves it beside the router and runs the workers and the connect link listener's `maintain` loop. `serve` binds the configured address. `serve_on` uses a listener that the caller bound, and `serve_on_until` accepts the caller's shutdown signal. It nests the model gateway under `/gateway`, runs its login renewal, and runs the revoke loop with the gateway's `scoped_token_revoker`. Shutdown closes the live sockets, runs the connect link listener's `shut_down` beside the build hand-off, and then stops the gateway.
+- [model_gateway/composition.rs](./src/model_gateway/composition.rs) — `ModelGateway`, `MoklyCredits` and `compose`: the `runner-sidecar` gateway with its Postgres stores, its usage sink, its turn issuer, the shared `GatewayTokenSource` and the Git credential route, composed only when `MKC_SECRET_KEYS` holds a key. `compose` takes the `UserTokens` provider, and `ModelGateway::router` nests the route and the gateway at `/gateway`; `assemble` composes it with a given login store and the route's `RouteParts`. `assemble` also builds the revoker of the route's scoped tokens from the same `RouteParts`, and keeps it as `ModelGateway.scoped_token_revoker`, so the route and its revoker cannot drift apart.
+- [model_gateway/git_credential/route.rs](./src/model_gateway/git_credential/route.rs) — `router`, which mounts `POST /v1/git/credential` and sends every other path to the gateway's router as its fallback service.
+- [model_gateway/git_credential/credentials.rs](./src/model_gateway/git_credential/credentials.rs) — `GitCredentials` and `DatabaseGitCredentials`, one Git credential request: the running turn of the token digest, the check of its Mokly credits with `DatabaseGitCredentials.entitlements`, the grant, the repository access rule, the starter's fresh user token, and the kept token or a new one.
+- [model_gateway/git_credential/mint.rs](./src/model_gateway/git_credential/mint.rs) — `Mint`, which makes, seals and keeps a new scoped token in one blocking task, and revokes at once each new token that gets no row.
+- [model_gateway/git_credential/answer.rs](./src/model_gateway/git_credential/answer.rs) — the `200` token answer with `Cache-Control: no-store`, the `204` of a turn with no grant, and the gateway's `401 turn_token_invalid` and `403 login_unavailable` bodies.
+- [model_gateway/token_digest.rs](./src/model_gateway/token_digest.rs) — `token_digest`, the unpadded base64url SHA-256 that the issuer and the route share.
 - [model_gateway/login_store.rs](./src/model_gateway/login_store.rs) — `PostgresLoginStore`, the gateway's `LoginStore`: it opens each stored login at each read, serves the Mokly key that `with_mokly_key` gives it, and marks the login of each refusal report; [model_logins.rs](./src/model_gateway/model_logins.rs) reads the model logins.
 - [model_gateway/mokly_keys.rs](./src/model_gateway/mokly_keys.rs) — `MOKLY_CLAUDE_LOGIN_ID`, the hidden login of the Mokly key, `served_key`, which turns the `MKC_ANTHROPIC_API_KEY` setting into the served key and its start log line, and the `mokly key refused` line of each refusal of the key and of an invalid setting.
 - [model_gateway/usage_sink.rs](./src/model_gateway/usage_sink.rs) — `MoklyUsageSink`, the gateway's `UsageSink`, which meters only the Mokly key and charges each answer to the turn's payer.
@@ -732,8 +797,14 @@ setting or test detection that selects the fake runner. The
 - [github/kept_grant.rs](./src/github/kept_grant.rs) — the grant that a sign-in or a connection keeps in its identity transaction.
 - [agent_sessions/start_branches.rs](./src/agent_sessions/start_branches.rs) — `listStartBranches`: the query, the page and the `StartBranch` view.
 - [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows, which also refuses each request of a turn on Mokly credits while its payer has no Mokly credits.
+- [model_gateway/turn_credits.rs](./src/model_gateway/turn_credits.rs) — `credits_allow_turn(queries, entitlements, turn, login_id, at)`, the one rule of a turn's Mokly credits, which both `PostgresRevocationStore::permits` and the Git credential route call.
 - [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
-- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token for a `TurnLogin`, with a life of 2 hours 10 minutes and the starter's usable grant as its GitHub login, and writes its turn row in the caller's transaction; `mokly_credits()` says whether the gateway holds a Mokly key.
+- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token for a `TurnLogin`, with a life of 2 hours 10 minutes and no GitHub login, and writes its turn row, which names the starter's usable grant, in the caller's transaction. The credential names `gitCredentialUrl` only when the starter has such a grant; `mokly_credits()` says whether the gateway holds a Mokly key.
+- [scoped_tokens/seal.rs](./src/scoped_tokens/seal.rs) — `TokenBinding`, `seal` and `open`: the seal of a turn's scoped GitHub token, bound to its row and its turn.
+- [scoped_tokens/revoker.rs](./src/scoped_tokens/revoker.rs) — `DatabaseScopedTokenRevoker`, the `WorkerPass` of the revoke loop: one pass claims the due tokens, revokes each with `UserTokens::revoke`, and deletes or delays its row. `DatabaseScopedTokenRevoker` and its fields are `pub(super)`. `compose` takes the key ring and returns the revoker as an `Option<Arc<dyn WorkerPass>>`, built only with the GitHub settings; `model_gateway/composition.rs` calls it.
+- [scoped_tokens/outcome.rs](./src/scoped_tokens/outcome.rs) — `outcome_class`, the class name of a failed GitHub call in the warnings of the route and the revoke loop.
+- [scoped_tokens/revoke_loop.rs](./src/scoped_tokens/revoke_loop.rs) — `compose(revoker, clock, pause)`, which returns the `PollingLoop` named `scoped GitHub token revoke`. `application_server.rs` passes it the gateway's `scoped_token_revoker`, `TokioCheckClock` and `intervals.scoped_token_revoke`.
+- [polling_loop.rs](./src/polling_loop.rs) — `WorkerPass`, one pass of a worker with `run_once` (mock `WorkerPassMock`), and `PollingLoop`, the shared polling loop with its `pass`, its injected `CheckClock` as `clock`, its `pause` and its `name`. The loop runs one pass on the blocking pool, logs `{name} task failed` when the pass fails or panics, pauses on the clock, and repeats. With no pass it waits forever.
 - [model_gateway/renewal.rs](./src/model_gateway/renewal.rs) — `LoginRenewalLoop`, which runs the gateway's login renewal beside the other workers, and waits forever when the API has no gateway.
 - [model_gateway/blocking.rs](./src/model_gateway/blocking.rs) — runs the synchronous store calls of both gateway stores on the blocking pool.
 - [agent_logins/credential.rs](./src/agent_logins/credential.rs) — the sealed JSON document of each stored login kind, which the login routes write and the gateway opens.
@@ -752,7 +823,7 @@ setting or test detection that selects the fake runner. The
 - Socket message delivery, keepalive, and close codes. [live/socket.rs](./src/live/socket.rs)
 - `src/contract/deferred/` — request and response types for comment and approval operations that return 503 until implemented.
 - [contract/_tests_/response_validation.rs](./src/contract/_tests_/response_validation.rs) — the shared schema validator for unit and integration HTTP responses.
-- [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop, the build claim loop and the session title loop. The default holds the production pauses: one second, five seconds, two seconds and 30 seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
+- [worker_intervals.rs](./src/worker_intervals.rs) — `WorkerIntervals`, the pause of each polling worker loop: the GitHub and billing webhook delivery loops, the check delivery loop, the build claim loop, the session title loop and the scoped token revoke loop. The default holds the production pauses: one second, five seconds, two seconds, 30 seconds and five seconds. The billing harness sets 20 ms for its delivery loop, and the GitHub harness sets 20 ms for its delivery, check delivery and build claim loops.
 - [views/](./src/views/) — response schema modules preserve component names and required nullable fields beside the serde wire types.
 - [router.rs](./src/router.rs) — `RouterFactory::build` registers document paths and methods by their `Operation` IDs from one in-memory `ApiDoc`, and grants credentialed CORS to exactly the admitted app and desktop origins.
 - [router_body.rs](./src/router_body.rs) — reads a JSON request body within its limit, answers `payload-too-large` past the limit and `validation-failed` for an unreadable body or a non-empty body that is not JSON.
@@ -819,7 +890,7 @@ setting or test detection that selects the fake runner. The
 - [billing/agent_pool.rs](./src/billing/agent_pool.rs) — the pool returned by the billing read and the owner-only overage-limit write.
 - [billing_services.rs](./src/billing_services.rs) — startup verification and composition of billing policy and workers.
 - [billing_providers.rs](./src/billing_providers.rs) — `BillingProviderFactory` and `SystemBillingProviderFactory`, the composition of the Stripe transport, the short-deadline verification transport and the signature verifier.
-- [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins.
+- [github_providers.rs](./src/github_providers.rs) — `GitHubProviderFactory` and `SystemGitHubProviderFactory`, the composition of the `mkc-github` adapters against GitHub's official origins. `GitHubProviders.user_tokens` holds the App's scoped-token and revoke calls, which [github_composition.rs](./src/github_composition.rs) passes on as `GitHubServices.user_tokens`.
 - [github/policy.rs](./src/github/policy.rs) — flow-bound session rechecks for connected and installation flows; it compares the CSRF token in constant time with `subtle::ConstantTimeEq`.
 - [github/reconciliation.rs](./src/github/reconciliation.rs) — `Snapshot`, the current installation state (`Available` or `Removed`) that lifecycle handlers fetch outside the delivery transaction and apply atomically; binding permits several accounts per workspace and rejects a different workspace's installation.
 - [github_worker/worker.rs](./src/github_worker/worker.rs) — `DeliveryWorker` and `GitHubWorker`, which claim one due delivery under a five-minute lease, apply its prepared effects and schedule the retry; [github_runtime.rs](./src/github_runtime.rs) and [billing_runtime.rs](./src/billing_runtime.rs) are the in-process polling loops of the GitHub delivery, billing delivery and seat workers.

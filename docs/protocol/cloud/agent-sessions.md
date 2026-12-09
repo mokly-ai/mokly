@@ -85,10 +85,16 @@ of any role. Public visibility alone never grants it.
   composer's place.
 - Decision: any member adds a session to another member's branch, because
   the branch is shared work. Only the starter sends, so that each turn's
-  login and GitHub token are its starter's.
-- A start needs a connected GitHub account, because Claude pushes with the
-  GitHub token of each turn's starter. A reader without one sees no + and no
-  Agent tab. A start from such a reader gets `permission-denied`, as a
+  login is its starter's, and each turn's GitHub token comes from its
+  starter's user token.
+- The sessions of all members of a branch share its sandbox. So while a turn
+  runs, code of another session can use that turn's tokens, as
+  [Branch sandboxes](./agent-sessions-sandbox.md#what-the-sandbox-runs) says.
+- A start needs a connected GitHub account, because Claude pushes with a
+  GitHub token that Mokly makes from the user token of each turn's starter,
+  as [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. A reader without a connected GitHub account sees no + and no Agent
+  tab. A start from such a reader gets `permission-denied`, as a
   reviewer's start does, because the panel never offers that start.
 - An owner, admin or member with a connected GitHub account sees the + and
   the Agent tab also when Mokly does not hold the account's token, or can no

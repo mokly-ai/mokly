@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a new problem that the finding check of review item 1600 found in round 1.
-- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:51-56` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:68-71` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at the pin `30e0f6b`; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
+- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:68-75` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:73-76` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at the pin `30e0f6b`; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
 - **Reason:** No production path starts a turn yet, so no turn token exists outside the tests, and nobody can send a model request to the gateway today.
 
 - **Terms:**
@@ -13,7 +13,7 @@
   - The gateway checks the turn token first. Then it reads the whole request body into memory, up to 100,000,000 bytes, and only then forwards the request to the provider (`server.rs` and `upload.rs` of agent-runner at `30e0f6b`).
   - Neither the gateway nor the API limits how many gateway requests run at once.
   - Each API pod has a memory limit of 1,536 MiB. `docs/ops/environment.md`, "API Upload Memory Sizing", gives about 100 MiB for the runtime and the process baseline, and about 1.4 GiB at the peak of the publication upload and index read.
-  - The API already bounds the memory of upload bodies: a process-wide budget of `MKC_UPLOAD_MEMORY_BYTES` (`uploadMemoryBytes: 536870912` at `infra/helm/mokly-cloud/values.yaml:71`, enforced in `crates/mkc-upload-memory`), which refuses at once and does not queue, and at most two plan requests at a time (`crates/mkc-api/src/publishing.rs:115`).
+  - The API already bounds the memory of upload bodies: a process-wide budget of `MKC_UPLOAD_MEMORY_BYTES` (`uploadMemoryBytes: 536870912` at `infra/helm/mokly-cloud/values.yaml:73`, enforced in `crates/mkc-upload-memory`), which refuses at once and does not queue, and at most two plan requests at a time (`crates/mkc-api/src/publishing.rs:115`).
   - Milestone 46 of `plans/agents-panel.md`, "Hold the cost of each request on Mokly credits", adds a request-start hook to agent-runner, and its fallback is a Mokly layer around the gateway router. Both read the body of a request before the gateway forwards it.
 - **Problem:** One turn token can send many requests of nearly 100 MB at once. 15 bodies take about 1,431 MiB, so about 16 pass the pod's limit on an idle pod, and two pass it at the publication peak. Kubernetes then kills the pod, and each request, socket and worker of that pod ends. A reading of the code found this. Nobody has run it.
 - **Impact if no action:** Once turns run, code in a member's sandbox, or a prompt injection that steers the agent, can stop API pods at will. A repeat can stop each replica in turn.

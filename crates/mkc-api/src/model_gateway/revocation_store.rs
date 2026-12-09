@@ -7,24 +7,23 @@
 //!
 //! A turn on Mokly credits also needs Mokly credits: its next request is
 //! refused once the credits of its starter in its workspace are spent. The
-//! store sees no route, so the Git route of such a turn is refused too.
+//! store sees no route, so the gateway's Git route of such a turn is refused
+//! too, and the API's Git credential route applies the same rule.
 
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
-use mkc_store_interface::error::ErrorResultExt;
 use mkc_store_interface::store::Store;
 use mkc_store_pg::store_error::log_and_convert;
 use runner_sidecar::revocation::{RevocationStore, RevocationStoreError, VerifiedToken};
 use uuid::Uuid;
 
 use super::blocking;
-use super::mokly_keys::MOKLY_CLAUDE_LOGIN_ID;
+use super::turn_credits::credits_allow_turn;
 
 const CHECK_TURN: &str = "check agent turn permit";
-const CHECK_CREDITS: &str = "check Mokly credits of the turn";
 const REVOKE_TURN: &str = "revoke agent turn";
 
 /// The revocation store that every API replica shares through Postgres.
@@ -57,20 +56,14 @@ impl RevocationStore for PostgresRevocationStore {
             return Ok(false);
         };
         let digest = token.digest().to_owned();
-        let on_mokly_credits = token.claims().login_id == MOKLY_CLAUDE_LOGIN_ID;
+        let login_id = token.claims().login_id.clone();
         let entitlements = self.entitlements.clone();
         let at = self.runtime.now();
         let permits = blocking::read(self.store.clone(), CHECK_TURN, move |queries| {
-            let running = queries.agent_turn_permits(id, &digest)?;
-            if !running || !on_mokly_credits {
-                return Ok(running);
-            }
-            let Some(payer) = queries.agent_turn_payer(id)? else {
+            if !queries.agent_turn_permits(id, &digest)? {
                 return Ok(false);
-            };
-            entitlements
-                .mokly_credits_available(queries, payer.workspace, payer.starter, at)
-                .context(CHECK_CREDITS)
+            }
+            credits_allow_turn(queries, entitlements.as_ref(), id, &login_id, at)
         })
         .await;
         log_and_convert(CHECK_TURN, permits, RevocationStoreError)

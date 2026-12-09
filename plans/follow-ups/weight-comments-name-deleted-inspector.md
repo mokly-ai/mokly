@@ -75,6 +75,10 @@
   - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same
     `compared-rail.css`. Its option D deletes the marker declarations of the
     rail, and A rewords a comment of the same sheet. They do not conflict.
+  - `plans/follow-ups/replaced-choices-stay-in-live-plan-text.md`: a weak
+    link, a close class. It asks for a search by subject and old choice after
+    a replaced decision, while these comments name a deleted container, which
+    the existing removed-name search covers. Neither item waits for the other.
 - **Recommendation:** A. It keeps the weight that host rules still need and
   gives each comment a true example.
 - **Action:** fix after merge, apply A, because the three comments are outside

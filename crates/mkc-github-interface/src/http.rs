@@ -14,6 +14,28 @@ pub enum Method {
     Post,
     /// Update a resource.
     Patch,
+    /// Remove a resource or revoke a credential.
+    Delete,
+}
+
+/// Basic credentials of a request, such as an App's client ID and client
+/// secret; deliberately not Debug.
+#[derive(Clone)]
+pub struct BasicAuth {
+    /// The user name.
+    pub username: String,
+    /// The password.
+    pub password: Secret,
+}
+
+/// The one credential of a request; deliberately not Debug.
+#[derive(Clone)]
+pub enum Credential {
+    /// A bearer token, such as an App JWT, an installation token or a
+    /// member's user token.
+    Bearer(Secret),
+    /// Basic credentials, such as the App's client ID and client secret.
+    Basic(BasicAuth),
 }
 
 /// Fixed provider origin plus an escaped relative API path.
@@ -32,8 +54,8 @@ pub struct Request {
     pub method: Method,
     /// Destination on a configured provider origin.
     pub endpoint: Endpoint,
-    /// Optional bearer credential.
-    pub bearer: Option<Secret>,
+    /// Optional credential; a request carries at most one.
+    pub credential: Option<Credential>,
     /// JSON encoded from a typed boundary DTO.
     pub body: Option<String>,
 }

@@ -32,7 +32,11 @@ every replica also runs the check delivery loop that creates and updates the
 replica also runs the build worker, which claims queued builds, runs each
 attempt in a sandbox, and reconciles the environment's sandboxes. Every
 replica also runs the session title worker, which claims each session with no
-title in the database and gives it its title once. Publication cleanup and
+title in the database and gives it its title once. With GitHub configured
+and the key list of stored secrets set, every replica also runs the revoke
+loop of the turns' GitHub tokens. The loop revokes each token that its turn
+no longer keeps, and each token of a turn that ended or that a deletion
+removed, and then deletes its record. Publication cleanup and
 blob collection are workers behind the same traits; the API binary runs them as
 a daily maintenance command in each stable environment, using only the database
 and the file store.

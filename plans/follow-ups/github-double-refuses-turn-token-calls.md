@@ -1,0 +1,52 @@
+# GitHub double refuses the turn token calls
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, a problem outside its scope.
+- **Location:**
+  - `crates/mkc-github-double/src/received.rs:51-60`, the header check that asks for a `Bearer` value in `Authorization` on every path except the OAuth token exchange.
+  - `crates/mkc-github-double/src/routes.rs:35-39`, the method check that allows only `GET`, and `POST` on the two token paths `/login/oauth/access_token` and `/app/installations/1/access_tokens`, and `:40-56`, the recorded route table. `:102` writes the expiry of an installation token relative to the current time.
+  - `crates/mkc-github-double/src/error.rs:46-47`, which answers 501 for an unrecorded request and 400 for a wrong header.
+  - `crates/mkc-github-double/src/mode.rs`, `Mode`, which holds the App's `client_id` and `client_secret` and the request counters.
+  - `crates/mkc-github-double/src/recording.rs`, `Recorded`, the compiled-in recordings, and `crates/mkc-github/fixtures/scoped-token.json`, the recorded 200 answer of the scoped-token call.
+  - `crates/mkc-github-double/src/_tests_/routes_tests.rs`, the tests of the route table.
+  - `crates/mkc-github-double/README.md:16-22`, which lists what the double serves, `:26-27`, which says that `Authorization` is checked outside the token exchange, and `:32`, which says that `client_id` and `client_secret` are for the token exchange.
+  - The sender: `crates/mkc-github/src/user_tokens.rs`, `scoped`, `revoke` and `app_send`. The caller of the scoped call: `Mint::run` in `crates/mkc-api/src/model_gateway/git_credential/mint.rs`, which returns `Credential::Unavailable` before it writes a token row when the call fails.
+- **Reason:** No route of the API starts a turn yet, so no test and no development stack sends these two calls to the double before the work that starts turns.
+
+- **Terms:**
+  - **GitHub double:** `crates/mkc-github-double`, the recorded GitHub that the API's GitHub test suite and the app's browser suite use in place of GitHub. `packages/app/src/_tests_/github-double.ts` starts it for the browser suite. A developer can also run it by hand, as its README says.
+  - **Scoped token:** a GitHub token that the API makes for one agent turn, from the turn starter's user token, for the repository of the branch only. The API revokes it when the turn ends.
+  - **Git credential route:** the API's route `/gateway/v1/git/credential`. In a turn, the runner's Git credential helper asks it for the turn's scoped token.
+- **Background:**
+  - Cal, the maintainer of Mokly, chose on 2026-12-08 that each turn gets a GitHub token of its own and that the API revokes it when the turn ends. The member's user token never enters a sandbox.
+  - The API makes the token with GitHub's `POST /applications/{client_id}/token/scoped` and revokes it with `DELETE /applications/{client_id}/token`. Both calls send the App's client ID and client secret as HTTP Basic credentials, `Credential::Basic` of the GitHub `Request`, and no bearer token.
+  - The Git credential route answers `403 login_unavailable` when the scoped-token call fails for any reason. A failed scoped call writes no token row.
+  - The revoke loop revokes only the tokens that have a row. It retries a failed revoke after a pause that doubles up to 5 minutes, with a warning each time.
+  - The double answers each request from a fixed route table, after a header check and a method check. The method check allows `POST` only on `/login/oauth/access_token` and `/app/installations/1/access_tokens`, and it refuses every `DELETE`. The route table has no entry for either path.
+  - The double already records repository-scoped installation tokens, and it counts them in `Mode::scoped_token_requests`. That counter is not for the App's scoped-token call.
+  - `crates/mkc-github/fixtures/scoped-token.json` already holds a sanitized 200 answer of the scoped-token call. Its `expires_at` is `2026-09-16T20:00:00Z`, which has passed.
+- **Problem:** The double refuses both calls. Its header check answers 400 first, because both calls carry Basic credentials and the check asks for a bearer token. With a bearer token, the method check would still refuse both the `POST` and the `DELETE`, so neither request would reach the route table, and the double would answer 501. So once a path starts turns, each turn Git request through the double gets `403 login_unavailable`. The revoke loop sends nothing to the double, because no token row exists. A revoke fails there only when the scoped call alone is fixed, or when a test seeds a token row.
+- **Impact if no action:** A browser spec or an API test of a turn that pushes, or a developer who runs the double by hand, cannot give a turn a GitHub token. A test of the revoke loop against the double cannot run either.
+- **Root question:** How do the API's GitHub test suite, the browser suite and a hand-run double serve the GitHub token of a turn without GitHub?
+- **Options:**
+  - **A.** Record the two calls in the double:
+    - Let the header check accept Basic credentials on the paths under `/applications/{client_id}/`, and compare them with the client ID and the client secret of `Mode`.
+    - Let `POST /applications/{client_id}/token/scoped` and `DELETE /applications/{client_id}/token` pass the method check, beside the two token paths that it allows today.
+    - Answer the scoped-token call with a new `Recorded` entry for `scoped-token.json`. Write its `expires_at` relative to the current time, as the double does for an installation token, because the recorded expiry has passed. A passed expiry makes the route mint a new token at each request, and the revoke loop then settles the token with no call.
+    - Answer the revoke with 204.
+    - Count both calls in `Mode`, apart from `scoped_token_requests`, and keep the revoked tokens, so that a scenario can assert the revoke.
+    - Add the route cases to `crates/mkc-github-double/src/_tests_/routes_tests.rs`.
+    - Update `crates/mkc-github-double/README.md`: the list of what the double serves at lines 16-22, the `Authorization` sentence at lines 26-27, and the `client_id` and `client_secret` sentence at line 32.
+    - Effort: Small.
+  - **B.** A, and modes for GitHub's refusals: 404 for a refused user token, 403, 422, a rate limit, and 404 for a revoke of a token that is gone. The specs can then show each answer of the Git credential route and each path of the revoke loop. Effort: Medium.
+- **Left out:**
+  - A double of the two calls inside each browser spec. Every spec would copy one recorded answer, and the API's own GitHub suite would still lack it.
+  - A development setting that gives the turn the user token in place of a scoped token. It breaks Cal's choice of 2026-12-08 that the user token never enters a sandbox.
+  - Change nothing. It fails the goal as soon as a path starts turns.
+  - Only two approaches remain, because the double either records the calls or it does not, and B only adds refusal modes to A.
+- **Wider fix:** None. Each new provider call adds its own recorded route, and a check that every call has one would be a new gate, which only the user can add.
+- **Previous examples:** `plans/follow-ups/github-double-cannot-open-a-pull-request.md` records the same gap for the pull request create call of Open pull request.
+- **Related:** `plans/follow-ups/github-double-cannot-open-a-pull-request.md`: the same code, the method check and the route table of the double, for another GitHub call of agent branches. One branch can add both recorded routes. Neither item waits for the other.
+- **Recommendation:** A. It lets the first test or spec of a turn that pushes run against the double, and B can follow with the refusal modes.
+- **Action:** fix after merge, apply A, because no route of the API starts a turn yet, so nothing sends these calls to the double before the work that starts turns.

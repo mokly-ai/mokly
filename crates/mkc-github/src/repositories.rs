@@ -1,7 +1,7 @@
 //! Installed repository and current branch reconciliation reads.
 
 use mkc_github_interface::error::{Error, Result};
-use mkc_github_interface::http::{Endpoint, Method, Request};
+use mkc_github_interface::http::{Credential, Endpoint, Method, Request};
 use mkc_github_interface::repositories::{Branch, Installation, Repositories, Repository};
 use serde::Deserialize;
 
@@ -21,7 +21,7 @@ impl Repositories for GitHub {
         response::decode(self.http.send(&Request {
             method: Method::Get,
             endpoint: Endpoint::Api(format!("/app/installations/{installation}")),
-            bearer: Some(self.jwt.issue()?),
+            credential: Some(Credential::Bearer(self.jwt.issue()?)),
             body: None,
         })?)
     }

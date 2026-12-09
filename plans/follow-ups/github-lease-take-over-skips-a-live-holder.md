@@ -52,4 +52,6 @@
 - **Related:**
   - `plans/follow-ups/github-lease-has-no-model-test.md`: a model test of the same lease. Option C changes the take that the model checks, so its model must follow C.
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
+  - `plans/follow-ups/claims-shorter-than-outside-work.md`: a shared wider fix. It asks Cal for a rule in the shared `databases` skill: a hold on a row lasts longer than the outside work under it, or its holder stops first, and each write after that work checks the hold. This lease is a case of that class. Neither item waits for the other.
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same class, the claim of the revoke loop of the scoped GitHub tokens, which can end during its pass. Its fix is separate. Neither item waits for the other.
 - **Action:** fix after merge, apply C, because the likelihood is Rare and no deployment runs agent logins yet.

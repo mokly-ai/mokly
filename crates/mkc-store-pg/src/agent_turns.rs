@@ -36,6 +36,7 @@ impl AgentTurns for PgQueries<'_> {
                 agent_turns::token_digest.eq(&turn.token_digest),
                 agent_turns::started_at.eq(turn.started_at),
                 agent_turns::expires_at.eq(turn.expires_at),
+                agent_turns::github_grant_id.eq(turn.github_grant_id),
             ))
             .execute(self.connection)
             .context("insert agent turn")?;

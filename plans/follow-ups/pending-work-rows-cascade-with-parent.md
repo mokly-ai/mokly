@@ -1,0 +1,40 @@
+# Rows with pending outside work cascade away
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix A of finding 1701, which also covers finding 551.
+- **Location:** `skills/databases/SKILL.md` in the shared skills repository `Firna-AI/skills`, a new bullet in its section "Migrations" or a new section beside it. At commit `31c74da` of that repository, the skill has the sections "Query separation", "Migrations" and "Postgres store crates", and none of them names foreign keys or cascades.
+- **Reason:** The fix is a new rule in the shared `databases` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+
+- **Terms:**
+  - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
+  - **Cascade:** the foreign key rule `ON DELETE CASCADE`, which makes Postgres delete the child rows when it deletes their parent row.
+  - **Outside work:** work that a worker does outside the database for a row, such as a call to GitHub or Stripe, or a delete in object storage.
+- **Background:**
+  - Mokly Cloud keeps its records in Postgres. A workspace deletion and a project deletion delete the parent row, and the cascades remove the records below it.
+  - Some rows record outside work that must still happen after their parent goes. A worker claims such a row, does the work, and then settles the row.
+  - When such a row cascades with its parent, the deletion removes the row before its worker acts. No code then knows that the work is still due.
+  - The blob rows already avoid this. `blobs.project_id` has no foreign key, at `crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql:21`. After a project deletion, the unreferenced blob rows wait for grace-period collection, as `docs/protocol/cloud/persistence-publication-storage.md` says in its paragraph on blob identity.
+  - The shared `databases` skill has rules for query separation, migrations and store crates. It has no rule for foreign keys or cascades.
+- **Problem:** Two tables of pending outside work used a cascade from their parent. Reviews found each case by hand, and no rule tells the author of a new table to avoid it.
+  - The turns' scoped GitHub tokens. Each row of `agent_turn_github_tokens` holds a sealed GitHub token that the revoke loop must revoke. Its `turn_id` cascaded from `agent_turns`, which cascades from sessions, agent branches, projects and workspaces. A project or workspace deletion during a turn deleted the open token rows, so no code could revoke those tokens. The review of the branch that added this item found it as a High security finding on 2026-12-08. The same branch fixed it before the merge. `turn_id` of `agent_turn_github_tokens` has no foreign key now, in `crates/mkc-db/migrations/202612082200_agent_turn_github_tokens/up.sql`. The claim of the revoke loop left-joins `agent_turns`, so a turn that is gone counts as ended. The loop deletes each row with `delete_scoped_token` when it settles the token, so no row of a deleted project stays.
+  - The unsent overage reports. The workspace deletion cascades `agent_overage_reports` and `agent_pool_periods`, at `crates/mkc-db/migrations/202612081200_agent_usage/up.sql:55` and `:80-81`. The deletion gives each due report one send, then drops the reports that are still unsent. `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md` records this case and its open decision.
+- **Impact if no action:** A later table of pending outside work can use a cascade again. Its outside work is then lost at a deletion: in these cases, a token that keeps push access, or overage that nobody bills.
+- **Root question:** How does each author of a table know that a row whose outside work must outlive its parent must not go with that parent?
+- **Options:**
+  - **A.** Add a rule to the shared `databases` skill: a row whose work outside the database must still happen after its parent goes has no cascading foreign key, and its worker deletes the row after that work. Name the blob rows as the pattern. Cost: one bullet in a skill that every repository of the skills reads. Effort: Small.
+  - **B.** Change nothing. Each review finds the next case by hand, as the review of the overage reports on 2026-12-04 and the review of the scoped token rows on 2026-12-08 did. Effort: Small.
+  - **C.** Add the rule of A with a second allowed form: a cascade stays, and each deletion first copies the pending work into a queue table with no foreign key, which the worker drains. Cost: two forms to learn. Each later deletion path or migration that skips the copy drops the work again, so the second form needs a test or a review on every new deletion path. Effort: Small.
+- **Left out:**
+  - A rule in the repository `AGENTS.md` in place of the shared skill. The `agents-md` skill sends a general rule that belongs in a shared skill to the user, so it waits for Cal like A.
+  - A lint over the migrations that flags a cascade on a table with a worker. It is a new gate, which only the user can add, and no tool can tell from the schema which table holds outside work.
+  - A rule that only covers rows that hold a credential to revoke. It misses the overage reports, which hold no credential.
+- **Wider fix:** A. It prevents the class for every later table, in each repository that uses the skills.
+- **Previous examples:**
+  - The scoped token rows of `agent_turn_github_tokens`, fixed on 2026-12-08 in the branch that added this item by the removal of the foreign key of `turn_id`.
+  - The unsent overage reports, found by a review on 2026-12-04 and recorded in `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`.
+- **Related:**
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: a case of this class. Its option D keeps the report rows after the workspace deletion until the period end, which follows the rule of A. Neither item waits for the other.
+  - `plans/follow-ups/claims-shorter-than-outside-work.md`: another rule for the shared `databases` skill from the same review, for claims that end during outside work. One pull request to the skills repository can carry both rules.
+- **Recommendation:** A. One bullet stops the next table from repeating a High-severity loss that two reviews had to find by hand.
+- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

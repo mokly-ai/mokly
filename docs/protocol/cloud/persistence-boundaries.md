@@ -78,6 +78,7 @@ name no user reads.
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
 | agent_hidden_tabs           | mkc-store-pg | agent session service in mkc-api                           |
 | agent_turns                 | mkc-store-pg | model gateway in mkc-api                                   |
+| agent_turn_github_tokens    | mkc-store-pg | Git credential route and revoke loop in mkc-api            |
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
@@ -102,7 +103,17 @@ digest of the token, never the token. It also keeps the times of the token's
 revocation and of the turn's end. The start of a turn writes its row, the
 model gateway writes the revocation, and the end of the turn writes the end.
 The gateway reads the row at each request, as
-[Model gateway](./model-gateway.md#turn-tokens) says.
+[Model gateway](./model-gateway.md#turn-tokens) says. The row also names the
+starter's GitHub grant when the starter has one. A replacement or a deletion
+of that grant clears the name.
+
+Each `agent_turn_github_tokens` row holds one GitHub token of a turn, as
+[GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+defines, sealed with the keys of agent logins. A retirement marks a token
+that its turn no longer keeps, so the revoke loop revokes it. A turn keeps at
+most one token that is not retired. A row stays until the revoke loop settles
+its token, and the loop then deletes the row. A row outlives its turn, also
+when a deletion of the turn's project or workspace removes the turn.
 
 Each member has at most one `github_user_tokens` row. The row holds the
 member's kept GitHub user token, its refresh token and its expiry, sealed with
@@ -163,7 +174,13 @@ deletion of a workspace. Deleting the workspace removes its ledger, pool
 periods and overage reports.
 
 Deleting a workspace or a project cascades to its subordinate records,
-including every current and retired slug claim. Slug claims follow
+including every current and retired slug claim. The GitHub token rows of its
+turns do not cascade, as the project-owned blob rows of
+[Publication storage](./persistence-publication-storage.md) do not. They stay
+until the revoke loop settles and deletes them. Decision: the token rows
+outlive their turn, rather than a cascade, a revoke at the deletion, or a
+refused deletion, because the revoke loop then revokes and retries each token,
+whatever deletes its turn. Slug claims follow
 [Platform model](./platform-model.md#slugs); their constraints serialize
 concurrent create, rename and suggestion races, and service policy maps a
 losing write to the typed slug outcome. A user email, a workspace member

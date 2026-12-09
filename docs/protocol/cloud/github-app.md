@@ -14,11 +14,11 @@ the token cache, and the GitHub access of agent branches.
 
 Register one App per deployment. Repository permissions are Checks **write**,
 Contents **write**, Metadata **read**, and Pull requests **write**. Contents
-write and Pull requests write let a member's user token push an
-[agent branch](./agent-sessions.md#agent-branches) and open its pull request.
-A user token can push only where both the App and the member can write. Organization
-Members **read** verifies that the connecting user administers the GitHub
-organization. Account Email addresses **read** supplies verified primary email
+write and Pull requests write let the GitHub token of a turn push an
+[agent branch](./agent-sessions.md#agent-branches), and the member's user
+token open its pull request. Each token can write only where both the App
+and the member can write. Organization Members **read** verifies that the
+connecting user administers the GitHub organization. Account Email addresses **read** supplies verified primary email
 for [sign-in](./github-sign-in.md). Subscribe to `installation`,
 `installation_repositories`, `repository`, `pull_request`, `push`, `check_suite`,
 `check_run`. Repository events use the existing Metadata read permission.
