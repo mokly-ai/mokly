@@ -23,5 +23,6 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md`: the same reader, in the viewer with no workspace. Its option A sends that reader to `/new`, which this item calls the defect.
+  - `plans/follow-ups/widened-billing-close-loses-focus.md`, the same `dialog-opening.ts`. A here makes the compact hand-over in `useDialogOpening`, at `:81-88`, keep the project, and that item's option D makes `openSettingsOver`, at `:27-33`, keep the opener. The fixes do not conflict.
 - **Recommendation:** A. It gives the guest the section that the protocol promises, on every screen size.
 - **Action:** fix after merge, apply A, because it is a separate defect on `origin/main` that needs its own branch.

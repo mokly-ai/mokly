@@ -37,5 +37,6 @@
 - **Related:**
   - `plans/follow-ups/settings-layer-retries-without-limit.md`, the same class, the same review check and the same wider fix: a failed read of a durable settings route gives the reader no working Try again. Both fixes change `SettingsRoute` in `layer-screen.tsx` and draw their failure in the dialog's wait, so one branch can apply C for both.
   - `plans/follow-ups/route-wait-rail-scope.md`, the same file. B and C give `SettingsRouteWait` a failure input, and that item changes the rail of the same wait. The two fixes do not conflict.
+  - `plans/follow-ups/widened-billing-wait-leaves-the-page.md`, the same `SettingsRoute` and the same wait. Its option B changes where the wait's Close and rail lead for a Billing visit that came from a page, and B and C here add a failure that the wait draws. The two fixes do not conflict.
 - **Recommendation:** C. It gives both widths one Try again that reads the session again, it also fixes the home read of the linked item, and a later read of the route reports its failure in the same way.
 - **Action:** fix after merge, apply C, because the code is outside the change that found it, and one branch can apply it for both linked items.
