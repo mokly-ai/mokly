@@ -1,14 +1,15 @@
 import type { Viewport } from "@mokly/mokly";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
-import { keptMessage } from "../../../fixtures/agent-session";
+import { keptMessage, sessions } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 
 import { FinishedPanel } from "./agent-branch-panel";
 import { AgentNote } from "./agent-log";
 import {
-  LimitNotice,
+  LimitRefusal,
   NoLoginBlock,
+  RunsLine,
   SignInBlock,
   SpentBlock,
 } from "./agent-notices";
@@ -23,7 +24,7 @@ import type { SpentPlan } from "./agent-notices";
 
 /**
  * Cal sent a message while the workspace's two running sandboxes both ran
- * turns: the refusal over the composer, which keeps his message for the
+ * turns: the refusal around the composer, which keeps his message for the
  * next send.
  */
 export function LimitPanel({
@@ -37,8 +38,7 @@ export function LimitPanel({
     <FinishedPanel
       viewport={viewport}
       screen={screen}
-      notice={<LimitNotice />}
-      composer={{ value: keptMessage }}
+      footer={<LimitRefusal message={keptMessage} />}
     />
   );
 }
@@ -86,23 +86,35 @@ export function NoLoginPanel({
 }
 
 /**
- * Mokly holds no GitHub token of Cal's that a turn can use: the notice in
- * the composer's place asks him to sign in with GitHub again, and the
- * branch line offers no Open pull request, which needs the same token.
+ * Mokly holds no GitHub token of Cal's that a turn can use: the notice asks
+ * him to sign in with GitHub again, and the branch line offers no Open pull
+ * request, which needs the same token. In his own session the notice takes
+ * the composer's place. In Alex's session, which only Alex runs, it stands
+ * over the line that names Alex, because Cal still adds sessions and opens
+ * the pull request with that token.
  */
 export function SignInPanel({
   viewport,
   screen,
+  starter = true,
 }: {
   viewport: Viewport;
   screen: string;
+  /** Whether Cal runs the shown session, or follows Alex's. */
+  starter?: boolean;
 }) {
   return (
     <FinishedPanel
       viewport={viewport}
       screen={screen}
       pullRequest="none"
-      footer={<SignInBlock />}
+      {...(starter
+        ? { footer: <SignInBlock /> }
+        : {
+            shown: "dark",
+            notice: <SignInBlock />,
+            footer: <RunsLine starter={sessions.dark.starter} />,
+          })}
     />
   );
 }

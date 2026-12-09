@@ -2,13 +2,17 @@ import type { ReactNode } from "react";
 
 import { ErrorDetails } from "../../../components/error-details";
 import { ContentList } from "../../../entries/design/content-list.mockup";
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { LoginScope } from "../../../fixtures/agent-logins";
 import { runningBranches } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
+import { failureReference } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
 import { Icon } from "../icons";
 import { Action } from "../page-parts";
+
+import { AgentComposer } from "./agent-composer";
 
 /**
  * The credit lines over the composer: Team's credits in use, low and past
@@ -104,14 +108,20 @@ export function AgentBlock({
 
 /**
  * The refusal of a message at the workspace's limit, while both of its
- * running branch sandboxes run turns: the fact, the way on, and one row for
- * each running branch that the reader can read, with its start branch and
- * the session whose turn runs. The composer under it keeps the message.
+ * running branch sandboxes run turns, by the Write failure rule: the
+ * composer's Send made the write, so the refusal stands around the
+ * composer, through the registered write-failure fragment, with the cause
+ * directly above the composer, announced as an alert, and Details with the
+ * request reference beneath it. One row for each running branch that the
+ * reader can read, with its start branch and the session whose turn runs,
+ * stands above the fragment, so that nothing parts the cause from the
+ * composer. The composer keeps the message, and its Send reads Try again,
+ * because the same send passes once a turn ends.
  */
-export function LimitNotice() {
+export function LimitRefusal({ message }: { message: string }) {
   const copy = agentCopy.limit;
   return (
-    <AgentBlock title={copy.title} detail={copy.detail}>
+    <div className="fo-agent-refusal">
       <ContentList
         moklyInstance="agent-running-branches"
         label={copy.rows}
@@ -123,7 +133,13 @@ export function LimitNotice() {
           status: "warning",
         }))}
       />
-    </AgentBlock>
+      <WriteFailure
+        moklyInstance="agent-limit-failure"
+        cause={copy.cause}
+        reference={failureReference}
+        control={<AgentComposer value={message} retry />}
+      />
+    </div>
   );
 }
 
@@ -223,7 +239,10 @@ export function SpentBlock({
 /**
  * The notice that takes the composer's place when Mokly holds no GitHub
  * token of the member's that a turn can use, or can no longer refresh it:
- * the member signs in with GitHub again.
+ * its title says that the sign-in ended, and its one action, Sign in with
+ * GitHub, is the way on. In another member's session it stands over the
+ * line that names the starter, because the reader still adds sessions and
+ * opens the pull request with that token.
  */
 export function SignInBlock() {
   return (
@@ -241,4 +260,12 @@ export function SignInBlock() {
       }
     />
   );
+}
+
+/**
+ * The line in the composer's place of a reader who does not run the shown
+ * session: only its starter sends its messages and stops its turns.
+ */
+export function RunsLine({ starter }: { starter: string }) {
+  return <p className="fo-agent-aside">{agentCopy.runs(starter)}</p>;
 }

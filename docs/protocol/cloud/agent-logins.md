@@ -174,7 +174,7 @@ cache headers and error envelopes. `{agent}` is `claude`.
   [product copy](./product-copy.md#minimum-necessary-copy) narrates no
   fallback.
 - When no login can run the next turn, a notice takes the place of the
-  panel's composer: "Connect Claude to send a message", with
+  panel's composer: "Keep going with your own Claude login", with
   **Connect Claude**, which opens the member's Agents pane. On Free, its line
   says "Your trial credit is used." when the member's trial credit is spent.
   While the workspace gets no new sandbox time, the spent notice of

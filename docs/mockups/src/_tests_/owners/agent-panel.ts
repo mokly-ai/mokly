@@ -21,6 +21,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/draft/spent": panel,
+  "product/viewer/standalone/agent/draft/sign-in": panel,
   "product/viewer/standalone/agent/history": panel,
   "product/viewer/standalone/agent/pull-request": panel,
   "product/viewer/standalone/agent/pull-request/sign-in": panel,
@@ -28,6 +29,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/pull-request/start-branch-missing": panel,
   "product/viewer/standalone/agent/pull-request/no-access": panel,
   "product/viewer/standalone/agent/pull-request/failed": panel,
+  "product/viewer/standalone/agent/pull-request/opening": panel,
   "product/viewer/standalone/agent/closed": panel,
   "product/viewer/standalone/agent/paused": panel,
   "product/viewer/standalone/agent/paused/limit": panel,
@@ -41,6 +43,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/reviewer/no-sessions": panel,
   "product/viewer/standalone/agent/no-login": panel,
   "product/viewer/standalone/agent/sign-in": panel,
+  "product/viewer/standalone/agent/sign-in/reader": panel,
+  "product/viewer/standalone/agent/sign-in/default-branch": panel,
   "product/viewer/standalone/agent/refused": panel,
   "product/viewer/standalone/agent/refused/workspace": panel,
   "product/viewer/standalone/agent/plan": panel,
@@ -59,6 +63,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/start-from": dialog,
   "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/new-branch/spent": dialog,
+  "product/viewer/standalone/agent/new-branch/sign-in": dialog,
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [

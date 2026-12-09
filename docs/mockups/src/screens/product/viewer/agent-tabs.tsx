@@ -177,15 +177,54 @@ export function SessionTabs({
 /**
  * What the branch line offers at its end: nothing before the branch is on
  * GitHub, to a reader who cannot add a session, or while Mokly cannot use
- * the reader's GitHub token; Open pull request; Open pull request reading
- * Try again after a refusal that the same press can pass; or the link to
- * the pull request once it is open.
+ * the reader's GitHub token; Open pull request; Open pull request with its
+ * working word and spinner while its request runs; Open pull request
+ * reading Try again after a refusal that the same press can pass; or the
+ * link to the pull request once it is open.
  */
-export type PullRequestOffer = "none" | "offered" | "retry" | "opened";
+export type PullRequestOffer =
+  "none" | "offered" | "opening" | "retry" | "opened";
+
+/**
+ * Open pull request: at rest, it leads to the drawing of its answer. While
+ * its request runs, it keeps its place with its working word and the busy
+ * spinner, refuses a second press, and a screen reader hears the operation,
+ * by the Write in progress rule. After a refusal that the same press can
+ * pass, it reads Try again.
+ */
+function OpenPullRequest({
+  offer,
+}: {
+  offer: Exclude<PullRequestOffer, "none" | "opened">;
+}) {
+  const opening = agentCopy.openingPullRequest;
+  return (
+    <Action
+      instance="agent-open-pull-request"
+      label={
+        offer === "opening"
+          ? opening.label
+          : offer === "retry"
+            ? agentCopy.openPullRequestAgain
+            : agentCopy.openPullRequest
+      }
+      tone="secondary"
+      size="sm"
+      singleLine
+      {...(offer === "opening"
+        ? { busy: opening.busy }
+        : { to: agentPath + "/pull-request" })}
+    />
+  );
+}
 
 /**
  * The branch line under the tab row: the start branch, then the commits of
- * the agent branch and what it offers of its pull request.
+ * the agent branch and what it offers of its pull request, on their own
+ * row under the name. The start branch's name is never shortened: where the
+ * line is too narrow, as on a phone, the name wraps, so every reader, also
+ * one who cannot hover, reads the whole name. The row of the commits keeps
+ * its place whatever its words say.
  */
 export function BranchLine({
   commits,
@@ -199,25 +238,13 @@ export function BranchLine({
       <span className="fo-agent-branch-from">
         <AgentGlyph name="branch" size={14} />
         <span className="fo-agent-branch-name">
-          {agentCopy.from}{" "}
-          <code title={agentBranch.from}>{agentBranch.from}</code>
+          {agentCopy.from} <code>{agentBranch.from}</code>
         </span>
       </span>
       <span className="fo-agent-branch-end">
         <span>{agentCopy.commits(commits)}</span>
-        {(pullRequest === "offered" || pullRequest === "retry") && (
-          <Action
-            instance="agent-open-pull-request"
-            label={
-              pullRequest === "retry"
-                ? agentCopy.openPullRequestAgain
-                : agentCopy.openPullRequest
-            }
-            tone="secondary"
-            size="sm"
-            singleLine
-            to={agentPath + "/pull-request"}
-          />
+        {pullRequest !== "none" && pullRequest !== "opened" && (
+          <OpenPullRequest offer={pullRequest} />
         )}
         {pullRequest === "opened" && (
           <ExternalLink

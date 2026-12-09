@@ -1,11 +1,15 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { publicProject } from "../../../fixtures/agent-session";
+import { defaultBranch, publicProject } from "../../../fixtures/agent-session";
 import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
+import { SignInBlock } from "./agent-notices";
 import { AgentPage } from "./agent-page";
+import { mainBranch } from "./agent-screens";
+import { DraftTabPanel } from "./agent-session-panels";
+import { BranchDraftPanel } from "./agent-start-panels";
 import { agentPath } from "./agent-tabs";
 import {
   LimitPanel,
@@ -100,6 +104,73 @@ export function AgentSignInScreen({ viewport }: { viewport: Viewport }) {
       screen={screen}
       panel={<SignInPanel viewport={viewport} screen={screen} />}
       edited
+    />
+  );
+}
+
+/**
+ * The same token in Alex's session, which Cal reads but does not run: the
+ * notice stands over the line that names Alex.
+ */
+export function AgentSignInReaderScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/sign-in/reader";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      panel={
+        <SignInPanel viewport={viewport} screen={screen} starter={false} />
+      }
+      edited
+    />
+  );
+}
+
+/**
+ * The same token in a draft tab from the row's +: the sign-in notice takes
+ * the composer's place, and the branch line offers no Open pull request.
+ */
+export function AgentDraftSignInScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/draft/sign-in";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      edited
+      panel={
+        <DraftTabPanel
+          viewport={viewport}
+          screen={screen}
+          next={{ footer: <SignInBlock /> }}
+          pullRequest="none"
+        />
+      }
+    />
+  );
+}
+
+/**
+ * The same token on the default branch, which Mokly did not make: the
+ * sign-in notice takes the place of the composer and of its line that the
+ * first message starts a new branch.
+ */
+export function AgentSignInDefaultBranchScreen({
+  viewport,
+}: {
+  viewport: Viewport;
+}) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={agentPath + "/sign-in/default-branch"}
+      branch={mainBranch}
+      panel={
+        <BranchDraftPanel
+          viewport={viewport}
+          branch={defaultBranch.name}
+          notice={<SignInBlock />}
+        />
+      }
     />
   );
 }

@@ -197,7 +197,8 @@ test("a ready viewer lists the Agent tab after Inspect and Changes", () => {
  * holds a session's composer. Cal can start a branch and runs his session,
  * whose composer stays after each refusal of Open pull request; a reviewer
  * and the readers of a private project on Free read the tab without the +;
- * another member's session has no composer for Cal; and a member with no
+ * another member's session has no composer for Cal, also while Mokly cannot
+ * use his GitHub token; and a member with no
  * connected GitHub account has neither the + nor the tab.
  */
 const readers = [
@@ -214,6 +215,7 @@ const readers = [
   ["product/viewer/standalone/agent/pull-request/no-access", true, true, true],
   ["product/viewer/standalone/agent/pull-request/failed", true, true, true],
   ["product/viewer/standalone/agent/reader", true, true, false],
+  ["product/viewer/standalone/agent/sign-in/reader", true, true, false],
   ["product/viewer/standalone/agent/reviewer", false, true, false],
   ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],
   ["product/viewer/standalone/agent/plan", false, true, false],
