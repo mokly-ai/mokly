@@ -1,0 +1,41 @@
+# A selector choice may drop keyboard focus
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Low. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/determining-mock-path-mfid`, round 2 review. The finding check of finding 9, "Small path buttons break the account body rule", found it outside the scope from a reading of the code. Nobody ran it.
+- **Location:** `packages/app/src/screens/account/repository-field.tsx:100-116` and `packages/app/src/screens/account/connect-screen.tsx:139-156`, which render the searchable `DropdownSelector`, and the installed `@firna/ui` 4.0.0 at `node_modules/@firna/ui/dist/dropdown/DropdownSelector.js:23-34`, `:52-55` and `:105`.
+- **Reason:** The selector is a package component that was on `origin/main` before the config path detection change, and nobody has reproduced the problem.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`DropdownSelector`:** the `@firna/ui` select control. The registered `design/selector` of the catalogue renders it, and `docs/protocol/cloud/folio-chrome-account.md:65-71` makes it the control for a value chosen from a list on the account pages.
+  - **Trigger:** the field-like button of the selector, which opens its list. On the repository step it is named "Repository", and on the connect step "Workspace".
+- **Background:**
+  - **Reproduction, the first step of the work:** open the **Choose a repository** step in the app with a keyboard. Tab to **Repository**, press Enter to open it, type part of a repository name, and press Enter on a row. Then check which element has focus, for example with `document.activeElement` or a Playwright `toBeFocused()` on the trigger. Repeat with Escape, with a press outside the list, and with a pointer choice. If focus returns to the trigger in each case, delete this item.
+  - The **Choose a repository** step draws a searchable `DropdownSelector` for Repository at `repository-field.tsx:100-116`. The connect step draws one for Workspace at `connect-screen.tsx:139-156`.
+  - When a searchable selector opens, its search field takes focus through `autoFocus: true`, at `DropdownSelector.js:105`. The search field sits in the list's layer, not in the trigger.
+  - A choice calls `onValueChange` and closes the list with `setOpen(false)`, at `DropdownSelector.js:52-55`. Escape closes it at `useDropdownSelectorNavigation.js:33-36`, and a press outside closes it at `useDropdownDismiss.js:37-42`. Closing removes the search field from the page.
+  - No code in `DropdownSelector.js`, `DropdownPortal.web.js` or `DropdownWebLayer.js` calls `focus()` on the trigger. In the dropdown folder of the package, only `ComboboxMultiSelect.js` calls `focus()`.
+  - `DropdownSelector.d.ts` gives the app `onValueChange` and a `triggerRef` prop, at `:65` and `:82`, but no close callback. Neither app use passes a `triggerRef`.
+  - Rules in force return focus to a trigger for other overlays: a dialog at `docs/protocol/cloud/web-app.md:146-148`, the settings overlay at `docs/protocol/cloud/settings-dialog.md:48-49`, and the viewer menus at `docs/protocol/cloud/viewer-chrome-account.md:93-95`. No rule covers a selector.
+  - The browser specs that drive these selectors are `packages/app/src/_tests_/connect.spec.ts` and the specs that call `pickRepository` at `packages/app/src/_tests_/project-setup.ts:38`, such as `packages/app/src/_tests_/config-paths.spec.ts`.
+  - The source of `@firna/ui` is the repository `futex-ai/ui`, whose `main` is at 5.3.0. The app pins 4.0.0, and `docs/protocol/cloud/shared-controls.md:10` records that one release as a decision in force.
+- **Problem:** A reading of the code suggests that after a keyboard choice, the focused search field leaves the page, and the browser moves focus to the page body. The confidence is Low, because the read could not see the whole focus path: the browser or React Native Web may still move focus when the field leaves.
+- **Impact if no action:** If the problem is real, a keyboard reader who picks a repository or a workspace must start again from the top of the page, before they can reach Config path or **Create project**.
+- **Root question:** Where does keyboard focus go after a reader chooses a row of a searchable selector, so that the reader keeps their place?
+- **Options:**
+  - **A.** Do the reproduction step first. Then pass a `triggerRef` to each app selector, and focus the trigger in `onValueChange`. The package gives no close callback, so Escape and a press outside stay uncovered. Add a sentence to the Accessibility section of `web-app.md`, and a `toBeFocused()` check to `connect.spec.ts` and to `config-paths.spec.ts`, which picks a repository through `chooseRepository` and `pickRepository`. Effort: Small.
+  - **B.** Do the reproduction step first. Then add one app wrapper around `DropdownSelector` that holds the `triggerRef` and focuses the trigger after a choice. Move both selectors to it. Add the same sentence and checks. Escape and a press outside stay uncovered, as in A. Effort: Medium.
+  - **C.** Do the reproduction step first. Then fix `DropdownSelector` in `futex-ai/ui`, so that it returns focus to its trigger whenever its list closes, and move the app to that release. It covers a choice, Escape and a press outside for every user of the package. The fix ships in a 5.x release, so the move changes the four `@firna/ui` pins and the decision in force at `shared-controls.md:10`. Effort: Large.
+  - **D.** Change nothing, when the reproduction shows that focus returns to the trigger. Delete this item. Effort: Small.
+- **Left out:** Keep the search field on the page after a choice. It leaves focus inside a closed list, which fails the goal.
+- **Wider fix:** C. A package fix covers every selector and every way the list closes. B is the wider fix inside this repository.
+- **Previous examples:** None found for a selector.
+- **Related:**
+  - `plans/follow-ups/offered-config-path-press-drops-focus.md`: the same step and the same class. A press on an offered path drops focus on the repository step too. If the user answers the row layout question with a selector, that problem takes the form of this one. Both items add a focus sentence to `web-app.md`, so give them one rule.
+  - `plans/follow-ups/offered-path-buttons-break-account-body-rule.md`: the same control. Its option E shows the found config paths in a registered `design/selector`, which renders `DropdownSelector`. The answer here decides where focus goes after that choice too.
+  - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: the same component. It changes the key handling of the same `DropdownSelector`, and its fix also needs a `@firna/ui` release. Option C here can go in the same release.
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same Workspace selector in `connect-screen.tsx`. Its recommended option needs a `@firna/ui` release and a pin move, which option C here can share.
+- **Recommendation:** B, after the reproduction step. One wrapper keeps the reader's place on both account steps and on each later selector, inside this repository. C best protects the codebase, but it needs another repository and a major pin move.
+- **Action:** ask the user, because options A, B and C add a focus rule for a selector, and the rules in force return focus to a trigger only for a dialog, the settings overlay and the viewer menus.
