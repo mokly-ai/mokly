@@ -1,6 +1,7 @@
 //! The mint task revokes each new token that gets no row, leaves the new
 //! token of a turn that ended during the call to the revoke loop, and answers
-//! the token that another request of the turn kept first.
+//! the token that another request of the turn kept first, or no token when
+//! that token does not open.
 
 #![allow(clippy::unwrap_used)]
 
@@ -79,6 +80,23 @@ fn keeping(outcome: impl Fn() -> Result<ScopedTokenKeep> + Send + Sync + 'static
     )
 }
 
+/// The token `ghs_earlier` that another request of the turn kept first,
+/// sealed for its row.
+fn earlier() -> KeptScopedToken {
+    let binding = TokenBinding {
+        id: EARLIER,
+        turn: TURN,
+    };
+    let sealed = seal::seal(&keys(), binding, &Secret::new("ghs_earlier".into())).unwrap();
+    KeptScopedToken {
+        id: EARLIER,
+        secret_key_id: sealed.key_id,
+        secret: sealed.bytes,
+        user_token_digest: "user-token-digest".into(),
+        expires_at: None,
+    }
+}
+
 /// GitHub's scoped call, which makes `ghs_new`; any other call fails the
 /// test.
 fn github_making_the_new_token() -> Unimock {
@@ -145,21 +163,22 @@ fn a_new_token_of_a_turn_that_ended_during_the_call_is_left_to_the_revoke_loop()
 
 #[test]
 fn a_token_that_another_request_kept_first_answers_the_request() {
-    let binding = TokenBinding {
-        id: EARLIER,
-        turn: TURN,
-    };
-    let sealed = seal::seal(&keys(), binding, &Secret::new("ghs_earlier".into())).unwrap();
-    let earlier = KeptScopedToken {
-        id: EARLIER,
-        secret_key_id: sealed.key_id,
-        secret: sealed.bytes,
-        user_token_digest: "user-token-digest".into(),
-        expires_at: None,
-    };
-    let store = keeping(move || Ok(ScopedTokenKeep::Preceded(earlier.clone())));
+    let store = keeping(|| Ok(ScopedTokenKeep::Preceded(earlier())));
 
     let answered = mint(store, github_making_the_new_token()).run();
 
     assert!(matches!(answered, Credential::Token(token) if token.expose() == "ghs_earlier"));
+}
+
+#[test]
+fn a_token_that_another_request_kept_first_but_that_does_not_open_answers_no_token() {
+    let unopenable = KeptScopedToken {
+        secret_key_id: "dropped-key".into(),
+        ..earlier()
+    };
+    let store = keeping(move || Ok(ScopedTokenKeep::Preceded(unopenable.clone())));
+
+    let answered = mint(store, github_making_the_new_token()).run();
+
+    assert!(matches!(answered, Credential::Unavailable));
 }

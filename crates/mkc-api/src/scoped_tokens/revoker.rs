@@ -6,7 +6,9 @@
 //! hours old, because GitHub's user tokens live 8 hours. Every other token is
 //! revoked at GitHub, and GitHub's revoke or its "not found" settles it. A
 //! failed revoke keeps the row and is tried again after a pause that starts
-//! at 5 seconds and doubles to at most 5 minutes. No log holds a token.
+//! at 5 seconds and doubles to at most 5 minutes. A token that the key ring
+//! cannot open waits in the same way, because another replica may hold its
+//! key. No log holds a token.
 
 use std::sync::Arc;
 
@@ -17,6 +19,7 @@ use mkc_store_interface::scoped_tokens::ClaimedScopedToken;
 use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::store_error::log_and_convert;
 
+use crate::polling_loop::WorkerPass;
 use crate::secret_sealing::KeyRing;
 
 use super::outcome::outcome_class;
@@ -37,14 +40,10 @@ const FIRST_DELAY: TimeDelta = TimeDelta::seconds(5);
 /// The longest pause between two revokes.
 const LONGEST_DELAY: TimeDelta = TimeDelta::minutes(5);
 
-/// One pass of the revoke loop.
-pub(crate) trait ScopedTokenRevoker: Send + Sync {
-    /// Claim the tokens that are due at the runtime's time, and delete or
-    /// delay the row of each one.
-    fn run_once(&self);
-}
-
 /// The revoker over the token rows in Postgres and GitHub's revoke call.
+///
+/// Each pass claims the tokens that are due at the runtime's time, and
+/// deletes or delays the row of each one.
 pub(super) struct DatabaseScopedTokenRevoker {
     /// The store of the token rows.
     pub(super) store: Arc<dyn Store>,
@@ -61,21 +60,28 @@ pub(super) struct DatabaseScopedTokenRevoker {
 enum Settlement {
     /// The token is settled, so its row and its sealed token go.
     Delete,
-    /// The revoke failed; it is tried again at `due_at`.
-    Delay {
-        attempts: i32,
-        due_at: DateTime<Utc>,
-    },
+    /// The token was not revoked in this pass, so it is tried again.
+    Delay(Retry),
+}
+
+/// The next try of a token whose revoke failed or could not run.
+#[derive(Clone, Copy)]
+struct Retry {
+    /// The failed tries so far, the last one included.
+    attempts: i32,
+    /// The time of the next try.
+    due_at: DateTime<Utc>,
 }
 
 /// The revoker of the tokens that `keys` sealed, with GitHub's revoke call of
-/// `github`, or `None` without the API's GitHub settings.
+/// `github`, as the pass of the revoke loop, or `None` without the API's
+/// GitHub settings.
 pub(crate) fn compose(
     github: Option<Arc<dyn UserTokens>>,
     keys: Arc<KeyRing>,
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
-) -> Option<Arc<dyn ScopedTokenRevoker>> {
+) -> Option<Arc<dyn WorkerPass>> {
     let github = github?;
     Some(Arc::new(DatabaseScopedTokenRevoker {
         store,
@@ -85,7 +91,7 @@ pub(crate) fn compose(
     }))
 }
 
-impl ScopedTokenRevoker for DatabaseScopedTokenRevoker {
+impl WorkerPass for DatabaseScopedTokenRevoker {
     fn run_once(&self) {
         let now = self.runtime.now();
         let until = now
@@ -137,31 +143,42 @@ impl DatabaseScopedTokenRevoker {
         };
         let Some(secret) = seal::open(&self.keys, binding, &token.secret_key_id, &token.secret)
         else {
-            tracing::error!(
+            let retry = self.retry(token);
+            tracing::warn!(
                 token_id = %token.id,
                 turn_id = %token.turn_id,
-                "scoped GitHub token could not be opened and was abandoned"
+                attempts = retry.attempts,
+                "scoped GitHub token could not be opened and waits for a retry"
             );
-            return Settlement::Delete;
+            return Settlement::Delay(retry);
         };
         match self.github.revoke(&secret) {
             Ok(Revocation::Revoked | Revocation::Gone) => Settlement::Delete,
             Err(error) => {
-                let attempts = token.revoke_attempts.saturating_add(1);
-                let due_at = self
-                    .runtime
-                    .now()
-                    .checked_add_signed(backoff(token.revoke_attempts))
-                    .unwrap_or(DateTime::<Utc>::MAX_UTC);
+                let retry = self.retry(token);
                 tracing::warn!(
                     token_id = %token.id,
                     turn_id = %token.turn_id,
                     outcome = outcome_class(&error),
-                    attempts,
+                    attempts = retry.attempts,
                     "scoped GitHub token revoke failed and waits for a retry"
                 );
-                Settlement::Delay { attempts, due_at }
+                Settlement::Delay(retry)
             }
+        }
+    }
+
+    /// The next try of `token` after one more failure, due after the backoff
+    /// of its earlier failures.
+    fn retry(&self, token: &ClaimedScopedToken) -> Retry {
+        let due_at = self
+            .runtime
+            .now()
+            .checked_add_signed(backoff(token.revoke_attempts))
+            .unwrap_or(DateTime::<Utc>::MAX_UTC);
+        Retry {
+            attempts: token.revoke_attempts.saturating_add(1),
+            due_at,
         }
     }
 
@@ -175,7 +192,7 @@ impl DatabaseScopedTokenRevoker {
                     queries.delete_scoped_token(token.id)
                 })),
             ),
-            Settlement::Delay { attempts, due_at } => (
+            Settlement::Delay(Retry { attempts, due_at }) => (
                 DELAY_TOKEN,
                 self.store.transaction(&mut Callback(&mut |queries| {
                     queries.delay_scoped_token(token.id, attempts, due_at)

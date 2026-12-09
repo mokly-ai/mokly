@@ -1,40 +1,29 @@
 //! The revoke loop of the turns' scoped GitHub tokens beside the API workers.
 
-use std::future::{self, Future};
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::github_runtime::WorkerLoop;
+use crate::check_runtime::CheckClock;
+use crate::polling_loop::{PollingLoop, WorkerPass};
 
-use super::revoker::ScopedTokenRevoker;
+/// The name of the revoke loop in its error log.
+const NAME: &str = "scoped GitHub token revoke";
 
-/// Revoke the scoped tokens that the turns no longer need, one pass after
-/// each pause.
+/// The loop that revokes the scoped tokens that the turns no longer need:
+/// a pass of `revoker` after each `pause` on `clock`, through the shared
+/// polling loop.
 ///
 /// Without a revoker the loop waits forever, so that it never stops the
 /// server.
-pub(crate) struct ScopedTokenRevokeLoop {
-    /// The revoker, or `None` without the GitHub settings or the key ring of
-    /// `MKC_SECRET_KEYS`.
-    pub(crate) revoker: Option<Arc<dyn ScopedTokenRevoker>>,
-    /// The pause after each pass.
-    pub(crate) interval: Duration,
-}
-
-impl WorkerLoop for ScopedTokenRevokeLoop {
-    fn run(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
-        Box::pin(async {
-            let Some(revoker) = &self.revoker else {
-                return future::pending().await;
-            };
-            loop {
-                let revoker = revoker.clone();
-                if let Err(error) = tokio::task::spawn_blocking(move || revoker.run_once()).await {
-                    tracing::error!(?error, "scoped GitHub token revoke task failed");
-                }
-                tokio::time::sleep(self.interval).await;
-            }
-        })
+pub(crate) fn compose(
+    revoker: Option<Arc<dyn WorkerPass>>,
+    clock: Arc<dyn CheckClock>,
+    pause: Duration,
+) -> PollingLoop {
+    PollingLoop {
+        pass: revoker,
+        clock,
+        pause,
+        name: NAME,
     }
 }

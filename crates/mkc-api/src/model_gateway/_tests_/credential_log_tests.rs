@@ -1,10 +1,13 @@
-//! The logs of the Git credential route name a refused user token with a
-//! fixed text and hold no credential, over Postgres and the API's router.
+//! The logs of the Git credential route name each failure with a fixed text
+//! and hold no credential, and a kept token that the key ring cannot open is
+//! replaced by a new one, over Postgres and the API's router.
 
 #![allow(clippy::unwrap_used)]
 
 use chrono::{TimeDelta, Utc};
 use diesel::connection::SimpleConnection;
+use diesel::prelude::*;
+use mkc_db::schema::agent_turn_github_tokens::agent_turn_github_tokens;
 use mkc_github_interface::user_tokens::{Error, Result, ScopedToken};
 use mokly_test_support::capture::Trace;
 use tracing::Level;
@@ -26,6 +29,8 @@ const UNUSED_UPSTREAM: &str = "http://127.0.0.1:1";
 const REFUSED: &str = "GitHub refused the user token of a kept grant";
 /// The error of a new token that got no row and was revoked.
 const NOT_KEPT: &str = "a new scoped GitHub token could not be kept and was revoked at once";
+/// The error of a kept token that the key ring cannot open.
+const UNOPENED: &str = "a turn's kept scoped GitHub token could not be opened";
 /// The value that stands for the ID that the API gave a new token's row.
 const ROW_ID: &str = "the new row's ID";
 
@@ -56,8 +61,22 @@ fn refuse_rows_of(fixture: &Fixture, turn: Uuid) {
         .unwrap();
 }
 
-/// The level and the fields of each captured event with `message`. The value
-/// of a `token_id` that holds a UUID becomes `ROW_ID`.
+/// Name a key that the key ring lacks in the one scoped token row of `turn`,
+/// as after a key left the ring too early, and give the row's ID.
+fn drop_key_of(fixture: &Fixture, turn: Uuid) -> Uuid {
+    let id = agent_turn_github_tokens::table
+        .filter(agent_turn_github_tokens::turn_id.eq(turn))
+        .select(agent_turn_github_tokens::id)
+        .first(&mut fixture.connection())
+        .unwrap();
+    diesel::update(agent_turn_github_tokens::table.find(id))
+        .set(agent_turn_github_tokens::secret_key_id.eq("dropped-key"))
+        .execute(&mut fixture.connection())
+        .unwrap();
+    id
+}
+
+/// The level and the fields of each captured event with `message`.
 fn events_with(trace: &Trace, message: &str) -> Vec<(Level, Vec<(String, String)>)> {
     trace
         .events()
@@ -68,22 +87,30 @@ fn events_with(trace: &Trace, message: &str) -> Vec<(Level, Vec<(String, String)
                 .iter()
                 .any(|(name, value)| name == "message" && value == message)
         })
-        .map(|event| {
-            let fields = event
-                .fields
+        .map(|event| (event.level, event.fields))
+        .collect()
+}
+
+/// The events of `events_with` for a row that the test cannot read: the
+/// value of a `token_id` that holds a UUID becomes `ROW_ID`.
+fn new_row_events_with(trace: &Trace, message: &str) -> Vec<(Level, Vec<(String, String)>)> {
+    events_with(trace, message)
+        .into_iter()
+        .map(|(level, fields)| {
+            let fields = fields
                 .into_iter()
                 .map(|(name, value)| match name.as_str() {
                     "token_id" if Uuid::parse_str(&value).is_ok() => (name, ROW_ID.to_owned()),
                     _ => (name, value),
                 })
                 .collect();
-            (event.level, fields)
+            (level, fields)
         })
         .collect()
 }
 
 #[test]
-fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
+fn the_route_replaces_an_unopenable_kept_token_and_logs_each_failure_without_a_credential() {
     let trace = Trace::default();
     let runtime = traced_runtime(&trace);
     let fake = FakeGitHub::new(refused_at_the_second_call);
@@ -101,18 +128,27 @@ fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
             start_turn(&fixture, issuer, login),
             start_turn(&fixture, issuer, login),
             start_turn(&fixture, issuer, login),
+            start_turn(&fixture, issuer, login),
         ]
     });
-    let [(_, made), (refused_turn, refused), (unkept_turn, unkept)] = turns;
+    let [
+        (_, made),
+        (refused_turn, refused),
+        (unkept_turn, unkept),
+        (dropped_turn, dropped),
+    ] = turns;
     refuse_rows_of(&fixture, unkept_turn);
 
-    let answers = trace.in_scope(|| {
+    let (answers, unopened, renewed) = trace.in_scope(|| {
         runtime.block_on(async {
-            [
+            let answers = [
                 ask(&fixture, &made).await,
                 ask(&fixture, &refused).await,
                 ask(&fixture, &unkept).await,
-            ]
+                ask(&fixture, &dropped).await,
+            ];
+            let unopened = drop_key_of(&fixture, dropped_turn);
+            (answers, unopened, ask(&fixture, &dropped).await)
         })
     });
 
@@ -121,8 +157,19 @@ fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
         [
             granted("ghs_scoped_1"),
             login_unavailable(),
-            login_unavailable()
+            login_unavailable(),
+            granted("ghs_scoped_4")
         ]
+    );
+    assert_eq!(
+        renewed,
+        granted("ghs_scoped_5"),
+        "a kept token that does not open"
+    );
+    assert_eq!(
+        rows(&fixture, dropped_turn),
+        [true, false],
+        "rows of the kept token that does not open and of its successor"
     );
     assert_eq!(
         fake.revoked(),
@@ -139,9 +186,12 @@ fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
         ("the refresh token", "ghr_member"),
         ("the kept scoped token", "ghs_scoped_1"),
         ("the revoked scoped token", "ghs_scoped_3"),
+        ("the kept scoped token that does not open", "ghs_scoped_4"),
+        ("the scoped token that replaces it", "ghs_scoped_5"),
         ("the first turn token", made.token.expose()),
         ("the second turn token", refused.token.expose()),
         ("the third turn token", unkept.token.expose()),
+        ("the fourth turn token", dropped.token.expose()),
     ];
     for (name, credential) in credentials {
         assert!(!logged(&trace, credential), "an event holds {name}");
@@ -161,13 +211,24 @@ fn the_route_logs_name_a_refused_user_token_and_hold_no_credential() {
     );
     let unkept_turn = unkept_turn.to_string();
     assert_eq!(
-        events_with(&trace, NOT_KEPT),
+        new_row_events_with(&trace, NOT_KEPT),
         [(
             Level::ERROR,
             fields(&[
                 ("message", NOT_KEPT),
                 ("token_id", ROW_ID),
                 ("turn_id", &unkept_turn),
+            ])
+        )]
+    );
+    assert_eq!(
+        events_with(&trace, UNOPENED),
+        [(
+            Level::ERROR,
+            fields(&[
+                ("message", UNOPENED),
+                ("token_id", &unopened.to_string()),
+                ("turn_id", &dropped_turn.to_string()),
             ])
         )]
     );

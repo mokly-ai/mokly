@@ -4,9 +4,10 @@
 //! a turn on Mokly credits whose credits are spent, by the same rule as the
 //! gateway's revocation store. It applies the repository access rule to the
 //! turn's project, and takes the starter's fresh user token from the
-//! gateway's token source. It answers the turn's kept scoped token while that
-//! token comes from the same user token and has more than 1 minute left
-//! before GitHub's expiry. Otherwise it makes a new one. No log holds a token.
+//! gateway's token source. It answers the turn's kept scoped token only while
+//! that token comes from the same user token, has more than 1 minute left
+//! before GitHub's expiry, and opens with the key ring. Otherwise it makes a
+//! new one. No log holds a token.
 
 use std::sync::Arc;
 
@@ -176,8 +177,9 @@ impl DatabaseGitCredentials {
         log_and_convert(RETIRE_TOKEN, retired, ()).unwrap_or_default();
     }
 
-    /// The kept token, while it comes from the user token of
-    /// `user_token_digest` and has more than `RENEWAL_MARGIN` left.
+    /// The kept token, only while it comes from the user token of
+    /// `user_token_digest`, has more than `RENEWAL_MARGIN` left, and opens
+    /// with the key ring. A kept token that does not open is logged.
     fn kept(
         &self,
         turn: &RunningTurn,

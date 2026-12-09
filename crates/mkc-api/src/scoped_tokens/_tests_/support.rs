@@ -32,6 +32,16 @@ pub(super) fn key_ring() -> Arc<KeyRing> {
     )
 }
 
+/// The key list of another replica, which seals with a newer key that
+/// `key_ring` lacks and still opens what `key_ring` sealed.
+pub(super) fn newer_key_ring() -> Arc<KeyRing> {
+    let keys = [
+        ("second".to_owned(), [2; 32]),
+        ("first".to_owned(), [1; 32]),
+    ];
+    Arc::new(KeyRing::new(keys).unwrap().unwrap())
+}
+
 /// The API over a scratch schema, with no key ring of its own.
 pub(super) fn fixture() -> Option<Fixture> {
     Fixture::with_agent_logins(Vec::new(), false)
@@ -121,15 +131,16 @@ pub(super) struct NewToken<'a> {
     pub(super) replaces: Option<Uuid>,
 }
 
-/// Keep `token` under a new row ID, sealed for the binding that `sealed_for`
-/// gives for that ID, and return the row ID.
+/// Keep `token` under a new row ID, sealed with `keys` for the binding that
+/// `sealed_for` gives for that ID, and return the row ID.
 pub(super) fn keep_sealed_for(
     fixture: &Fixture,
     token: &NewToken<'_>,
+    keys: &KeyRing,
     sealed_for: impl Fn(Uuid) -> TokenBinding,
 ) -> Uuid {
     let id = Uuid::now_v7();
-    let sealed = seal::seal(&key_ring(), sealed_for(id), &Secret::new(token.text.into())).unwrap();
+    let sealed = seal::seal(keys, sealed_for(id), &Secret::new(token.text.into())).unwrap();
     let write = ScopedTokenWrite {
         id,
         turn_id: token.turn,
@@ -158,12 +169,17 @@ pub(super) fn keep_sealed_for(
     id
 }
 
-/// Keep `token` sealed for its own row, and return the row ID.
-pub(super) fn keep(fixture: &Fixture, token: &NewToken<'_>) -> Uuid {
-    keep_sealed_for(fixture, token, |id| TokenBinding {
+/// Keep `token` sealed with `keys` for its own row, and return the row ID.
+pub(super) fn keep_with(fixture: &Fixture, token: &NewToken<'_>, keys: &KeyRing) -> Uuid {
+    keep_sealed_for(fixture, token, keys, |id| TokenBinding {
         id,
         turn: token.turn,
     })
+}
+
+/// Keep `token` sealed with `key_ring` for its own row, and return the row ID.
+pub(super) fn keep(fixture: &Fixture, token: &NewToken<'_>) -> Uuid {
+    keep_with(fixture, token, &key_ring())
 }
 
 /// Record `attempts` failed revokes of the token `id`, due again at `due_at`.

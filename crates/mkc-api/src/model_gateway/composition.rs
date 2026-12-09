@@ -17,7 +17,8 @@ use runner_sidecar::{Gateway, GatewaySettings};
 
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_token_source::GitHubTokenSource;
-use crate::scoped_tokens::revoker::{self, ScopedTokenRevoker};
+use crate::polling_loop::WorkerPass;
+use crate::scoped_tokens::revoker;
 use crate::secret_sealing::KeyRing;
 
 use super::git_credential::credentials::{DatabaseGitCredentials, GitCredentials};
@@ -55,9 +56,10 @@ pub(crate) struct ModelGateway {
     pub(crate) github_tokens: Arc<dyn GitHubTokenSource>,
     /// The credentials of the Git credential route.
     git_credentials: Arc<dyn GitCredentials>,
-    /// The revoker of the route's scoped tokens, built from the route's own
-    /// parts, or `None` when the route makes no token.
-    pub(crate) scoped_token_revoker: Option<Arc<dyn ScopedTokenRevoker>>,
+    /// The revoker of the route's scoped tokens, the pass of the revoke loop,
+    /// built from the route's own parts, or `None` when the route makes no
+    /// token.
+    pub(crate) scoped_token_revoker: Option<Arc<dyn WorkerPass>>,
 }
 
 impl ModelGateway {

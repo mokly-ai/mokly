@@ -15,6 +15,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::agent_sessions::tests::support::Fixture;
 use crate::scoped_tokens::revoker::DatabaseScopedTokenRevoker;
+use crate::secret_sealing::KeyRing;
 
 use super::support::key_ring;
 
@@ -49,18 +50,30 @@ impl UserTokens for RecordingTokens {
     }
 }
 
-/// A revoker over the fixture's store whose clock stays at `at`.
+/// A revoker over the fixture's store whose clock stays at `at`, with the
+/// key ring of the tests.
 pub(super) fn revoker(
     fixture: &Fixture,
     at: DateTime<Utc>,
     github: Arc<RecordingTokens>,
+) -> DatabaseScopedTokenRevoker {
+    revoker_with(fixture, at, github, key_ring())
+}
+
+/// A revoker over the fixture's store whose clock stays at `at`, with the
+/// key ring `keys`, as the revoker of another replica.
+pub(super) fn revoker_with(
+    fixture: &Fixture,
+    at: DateTime<Utc>,
+    github: Arc<RecordingTokens>,
+    keys: Arc<KeyRing>,
 ) -> DatabaseScopedTokenRevoker {
     DatabaseScopedTokenRevoker {
         store: fixture.store.clone(),
         runtime: Arc::new(Unimock::new(
             RuntimeMock::now.each_call(matching!()).returns(at),
         )),
-        keys: key_ring(),
+        keys,
         github,
     }
 }

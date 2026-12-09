@@ -8,13 +8,10 @@ use mokly_test_support::capture::Trace;
 use tracing::Level;
 use uuid::Uuid;
 
-use crate::scoped_tokens::revoker::ScopedTokenRevoker;
-use crate::scoped_tokens::seal::TokenBinding;
+use crate::polling_loop::WorkerPass;
 
 use super::recording::{RecordingTokens, events, revoker};
-use super::support::{
-    NewToken, Stored, delay, fixture, keep, keep_sealed_for, now, session, stop, stored, turn,
-};
+use super::support::{NewToken, Stored, delay, fixture, keep, now, session, stop, stored, turn};
 
 /// A token of `turn` made `age` before now, which GitHub lets live 7 more hours.
 fn token(turn: Uuid, text: &str, age: TimeDelta) -> NewToken<'_> {
@@ -97,13 +94,13 @@ async fn the_tokens_of_stopped_turns_and_retired_tokens_are_revoked_but_a_runnin
 }
 
 #[tokio::test]
-async fn expired_abandoned_and_unopenable_tokens_are_deleted_with_no_call() {
+async fn expired_and_abandoned_tokens_are_deleted_with_no_call() {
     let Some(fixture) = fixture() else {
         return;
     };
     let session = session(&fixture);
-    let turns = [(); 7].map(|()| turn(&fixture, session, now() + TimeDelta::hours(1)));
-    let [fresh, retried, abandoned, young, old, other_row, other_turn] = turns;
+    let turns = [(); 5].map(|()| turn(&fixture, session, now() + TimeDelta::hours(1)));
+    let [fresh, retried, abandoned, young, old] = turns;
     let expiring = |turn, text, expires_at| NewToken {
         expires_at: Some(expires_at),
         ..token(turn, text, TimeDelta::hours(2))
@@ -127,22 +124,6 @@ async fn expired_abandoned_and_unopenable_tokens_are_deleted_with_no_call() {
         &unexpiring(young, "ghu_young", eight_hours - TimeDelta::seconds(1)),
     );
     let old = keep(&fixture, &token(old, "ghu_old", TimeDelta::hours(9)));
-    let other_row_token = keep_sealed_for(
-        &fixture,
-        &token(other_row, "ghu_other_row", TimeDelta::hours(1)),
-        |_| TokenBinding {
-            id: Uuid::now_v7(),
-            turn: other_row,
-        },
-    );
-    let other_turn_token = keep_sealed_for(
-        &fixture,
-        &token(other_turn, "ghu_other_turn", TimeDelta::hours(1)),
-        |id| TokenBinding {
-            id,
-            turn: other_row,
-        },
-    );
     delay(&fixture, retried_token, 2, now() - TimeDelta::seconds(1));
     for turn in turns {
         stop(&fixture, turn, false);
@@ -161,15 +142,10 @@ async fn expired_abandoned_and_unopenable_tokens_are_deleted_with_no_call() {
         ("8 hours old with no expiry", abandoned),
         ("younger with no expiry", young),
         ("9 hours old with an expiry", old),
-        ("sealed for another row", other_row_token),
-        ("sealed for another turn", other_turn_token),
     ] {
         assert_eq!(stored(&fixture, id), None, "{case}");
     }
-    let opened = "scoped GitHub token could not be opened and was abandoned";
     let mut expected = [
-        (opened, other_row_token),
-        (opened, other_turn_token),
         (
             "scoped GitHub token lived to its expiry after failed revokes",
             retried_token,
