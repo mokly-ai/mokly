@@ -82,6 +82,21 @@ fn a_claim_takes_due_jobs_oldest_claim_first_and_skips_locked_records() {
 }
 
 #[test]
+fn a_release_gives_back_the_claim_and_the_attempt_that_it_counted() {
+    let db = database();
+    db.write(|queries| {
+        assert!(queries.insert_agent_branch_sandbox(&new_sandbox(1, branch(1), time(10)))?);
+        assert_eq!(claim(queries, 20, 80, 5)?, [(id(1001), Some(time(80)), 1)]);
+        assert!(queries.release_agent_sandbox_job(id(1001), id(3001))?);
+        assert_eq!(claim(queries, 21, 81, 5)?, [(id(1001), Some(time(81)), 1)]);
+        assert!(queries.release_agent_sandbox_job(id(1001), id(3001))?);
+        assert!(queries.release_agent_sandbox_job(id(1001), id(3001))?);
+        assert_eq!(claim(queries, 22, 82, 5)?, [(id(1001), Some(time(82)), 1)]);
+        Ok(())
+    });
+}
+
+#[test]
 fn job_writes_hold_only_while_the_job_is_the_records() {
     let db = database();
     let one = branch(1);

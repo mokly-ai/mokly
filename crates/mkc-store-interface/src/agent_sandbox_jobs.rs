@@ -49,7 +49,8 @@ pub trait AgentSandboxJobs {
         until: DateTime<Utc>,
     ) -> Result<bool>;
     /// Release the claim of a job while it is still the record's job, so that any worker can
-    /// claim it at once.
+    /// claim it at once. The release gives back the attempt that the claim counted, because a
+    /// worker that stops is not a failure of the job.
     fn release_agent_sandbox_job(&mut self, id: Uuid, job: Uuid) -> Result<bool>;
     /// Set the setup step while the job is still the record's job.
     fn set_agent_sandbox_setup(

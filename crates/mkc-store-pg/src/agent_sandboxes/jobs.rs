@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use diesel::dsl::{Eq, Filter, Find, sql};
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Bool, Text, Timestamptz};
+use diesel::sql_types::{BigInt, Bool, Integer, Text, Timestamptz};
 use mkc_db::schema::agent_sandboxes::agent_branch_sandboxes;
 use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_store_interface::agent_sandbox_jobs::{AgentSandboxJobs, SandboxCandidate, SandboxRenewal};
@@ -75,7 +75,11 @@ impl AgentSandboxJobs for PgQueries<'_> {
 
     fn release_agent_sandbox_job(&mut self, id: Uuid, job: Uuid) -> Result<bool> {
         let changed = diesel::update(of_job(id, job))
-            .set(agent_branch_sandboxes::job_claimed_until.eq(None::<DateTime<Utc>>))
+            .set((
+                agent_branch_sandboxes::job_claimed_until.eq(None::<DateTime<Utc>>),
+                agent_branch_sandboxes::job_attempts
+                    .eq(sql::<Integer>("GREATEST(job_attempts - 1, 0)")),
+            ))
             .execute(self.connection)
             .context("release a sandbox job claim")?;
         Ok(changed == 1)

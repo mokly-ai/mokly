@@ -29,7 +29,8 @@ A sandbox record holds at most one job: `create`, `resume`, `pause` or
 seconds, which the job renews every 20 seconds. Each write of a job is guarded
 by its job ID, and a job stops at once when a write finds another job. When
 the loop stops, it stops its jobs and releases their claims, so that another
-replica takes them at once. A claim counts as an attempt. A create or resume
+replica takes them at once. A claim counts as an attempt, and the release of a
+stopping loop gives that attempt back. A create or resume
 job that fails with a provider error is left to the next claim; after three
 attempts it ends the record with `start-failed` or `lost`. A pause or destroy
 job gives up after three attempts and clears itself; the provider's own
