@@ -199,6 +199,11 @@
   - [stale-detail-fixture-id.md](./stale-detail-fixture-id.md): a weak link,
     the same rule. It covers `detail_preimage`, whose bytes D here must
     keep. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md):
+    the same rule. Its option A recomputes `canonical::detail_id` of each
+    file of `docs/protocol/fixtures/entry-details.json`, a third check that
+    catches an id drift beside the two that the cost of D here names.
+    Neither item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

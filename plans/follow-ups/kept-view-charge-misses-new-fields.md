@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-compare/src/reuse_weight.rs:16-71`,
   `crates/mokly-compare/src/rule_weight.rs`,
   `crates/mokly-compare/src/owned_styles.rs:89-103`,
-  `crates/mokly-compare/src/owned_style_instances.rs:117`,
+  `crates/mokly-compare/src/owned_style_instances.rs:118`,
   `crates/mokly-compare/src/comparison_views.rs:91-100`, and
   `crates/mokly-compare/src/comparison_types.rs:31-48`.
 - **Reason:** Each option that closes the class adds a compile-time guard, a
@@ -35,7 +35,7 @@
     warnings. The owned-style changes add two more hand-written sums:
     `Changes::retained_bytes` (`crates/mokly-compare/src/owned_styles.rs:89-103`)
     and `Compact::retained_bytes`
-    (`crates/mokly-compare/src/owned_style_instances.rs:117`).
+    (`crates/mokly-compare/src/owned_style_instances.rs:118`).
   - The caller adds `size_of::<SavedView>() + 64` to that sum
     (`crates/mokly-compare/src/reuse_collection.rs:140`). The tests of the
     charge are in `crates/mokly-compare/src/_tests_/reuse/weight_tests.rs`.
@@ -83,7 +83,8 @@
     type, so that each field counts by construction. It needs a derive or a
     new dependency in `mokly-compare`, `mokly-model`, `mokly-css`, and
     `mokly-catalogue`, and opt-outs for the shared containment allocations
-    that `reuse_weight::shared` charges once. A later field whose type lacks
+    that `reuse_weight::shared`, at `crates/mokly-compare/src/reuse_weight.rs:73`,
+    charges once. A later field whose type lacks
     the trait then fails to compile, so D is a compile-time guard too and
     needs the user's approval. Effort: Large.
 - **Left out:** A Serve measurement, because the kept-bytes fields of
@@ -116,7 +117,9 @@
     the charge in `reuse_weight.rs` reads the rules through that type, and
     the options here that charge each field must charge inside it. One
     answer of the user can settle the guard question of both items.
+  - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md): a weak link, the same kind. Its hand-written charges of stylesheet buffers count the length and miss the heap block overhead, as the capture items above that option D could also derive. Neither item waits for the other.
   - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. B here applies that pattern to one site. Work that waits for the answer: the answer there settles whether such a pattern needs the user's approval, as B here says.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

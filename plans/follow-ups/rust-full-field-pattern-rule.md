@@ -1,0 +1,49 @@
+# No rule asks for full-field patterns
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`: a blocked wider fix.
+- **Location:** The `rust` skill of `Firna-AI/skills` at `dcd1662`: the section "Architecture" of `rust/SKILL.md`, at lines 32-57, and the section "Typing" of `rust/references/architecture.md`, at line 67. The sites that apply the pattern today: `crates/mokly-server/src/detail_publication.rs:123`, `crates/mokly-server/src/changes_detail.rs:138`, `crates/mokly-model/src/detail_encoding.rs:257-269`, `crates/mokly-graph/src/packed_instance.rs:26`, `crates/mokly-graph/src/document_metadata.rs:31`, `crates/mokly-graph/src/packed_records.rs:38`, `crates/mokly-graph/src/packed_view.rs:45`, `crates/mokly-render/src/input_stamp.rs:151`, and `crates/mokly-model/tests/detail_files/read_checks.rs:27-37`, `:103-126`, `:191` and `:208`.
+- **Reason:** The fix changes the shared skills that every repository uses, and no work of this repository waits for it.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Full-field pattern:** a Rust struct pattern that names each field of the struct and has no `..`. It binds each field that the code skips as `field: _`.
+  - **All-field function:** a function that compares, copies, hashes, or charges every field of a struct.
+  - **Shared skills:** the agent rules of `Firna-AI/skills`, which `AGENTS.md` names and every repository uses.
+- **Background:**
+  - In a full-field pattern, a new field of the struct fails to compile at the pattern until the code names it. A pattern with `..` compiles unchanged, so an all-field function then skips the new field with no failure.
+  - The repository applies the pattern site by site, with no rule. On 2026-12-09 the sites are:
+    - `equivalent_with` at `crates/mokly-server/src/detail_publication.rs:123`, with its `EntryDetail` pattern at lines 128-146.
+    - `same_source` at `crates/mokly-server/src/changes_detail.rs:138`, with its `EntryDetail` pattern at lines 139-157 and its `DetailView` pattern at lines 170-179.
+    - The `Workspace` pattern of the detail encoder at `crates/mokly-model/src/detail_encoding.rs:257-269`.
+    - The `ComponentInstanceRecord` pattern at `crates/mokly-graph/src/packed_instance.rs:26`.
+    - `Metadata::capture` at `crates/mokly-graph/src/document_metadata.rs:31`, with its `Artifact` pattern at lines 32-37.
+    - `warning_bytes` at `crates/mokly-graph/src/packed_records.rs:38`, itself a charge.
+    - `PackedView::pack` at `crates/mokly-graph/src/packed_view.rs:45`, with its `EncodedView` pattern at lines 46-57.
+    - `InputStamp::matches` at `crates/mokly-render/src/input_stamp.rs:151`, with its `Self` pattern at lines 152-163.
+    - The whole-file check `crates/mokly-model/tests/detail_files/read_checks.rs`. On 2026-12-09 the branch of the **Added** line gave it full-field patterns: `ComponentInstanceRecord` at lines 27-37, `EntryDetail` and `DetailEntry` at lines 103-126, `Workspace` at line 191 and `DetailView` at line 208.
+  - Three items propose the pattern again for one site each. Option B of `plans/follow-ups/kept-view-charge-misses-new-fields.md` destructures `ImmutableView`, `DocumentComparison` and `ViewEvidence` in `reuse_weight::owned`. Option D of `plans/follow-ups/config-keys-hash-written-values.md` destructures `Config`, `PartConfig`, `RootConfig` and `CompilerOptions` in one configuration identity. Option F of `plans/follow-ups/vite-replaced-settings-act-as-inputs.md` destructures `moduleResolution`.
+  - Two of these items disagree on one question: is a full-field pattern a new build error that needs the user? The always-on rules say: "Do not add a new build error, rejection, gate, lint, or stricter validation without asking the user." Option B of the kept-view item calls the pattern "a compile-time guard, so it needs the user's approval like a lint". Option D of the configuration item applies one with `fix after merge`, without the user.
+  - The answer to this item settles that question. Under B, the skill holds the pattern as a rule, so a site that applies it needs no approval of its own. Under A, each site that adds the pattern asks the user, as the kept-view item does.
+  - The test converter of `mokly-model`, which the branch of the **Added** line deleted, built full struct literals. So a new detail field failed to compile until the converter read it. The whole-file checks that replaced it named fields by hand. So a new field compiled, and no check compared it, until the full-field patterns of 2026-12-09.
+- **Problem:** No rule of the shared skills asks an all-field function for a full-field pattern. Each site gets one only when a review asks for it, and the whole-file checks went without one when they replaced the converter.
+- **Impact if no action:** A later all-field function or type can use `..` or name fields by hand. A new field then escapes its comparison, copy, hash or charge with no failure.
+- **Root question:** How does each all-field function learn of a new field of its struct?
+- **Options:**
+  - **A.** Change nothing. Reviews ask for the pattern site by site, as they did at the sites above. Cost: a site that a review misses skips each new field, as the whole-file checks did. Each such site also needs the user, as the kept-view item reads the always-on rules. Effort: Small.
+  - **B.** Add a rule to the section "Architecture" of `rust/SKILL.md` in the shared `rust` skill. An all-field function names each field in a pattern with no `..`. It binds each field that it skips as `field: _`. Give one example under "Typing" of `rust/references/architecture.md`. A new field then fails to compile at each such site, also at a site or a type that a later change adds. Cost: each such function gets longer, and `field: _` can still skip a field that needs handling, though a reader sees the choice. Effort: Small.
+  - **C.** Do B, and prefer a derive where the function treats every field the same way, such as `PartialEq`, `Hash`, or a heap-size derive. Cost: `equivalent_with` and `same_source` skip fields on purpose, so a derive does not fit them, and a heap-size derive needs a new dependency in each crate that uses it. Effort: Medium.
+- **Left out:**
+  - A lint that rejects `..` in patterns. No lint can tell an all-field function from a function that reads a few fields, where `..` is right. It is also a new gate, which needs the user.
+  - A rule in this repository only, in `AGENTS.md`. The class is not specific to this repository, and the shared skills hold the Rust rules.
+- **Wider fix:** B. It reaches each later all-field function and type in every repository. C adds derives only where every field takes the same treatment.
+- **Previous examples:** The sites of **Background**, and option F of `plans/follow-ups/vite-replaced-settings-act-as-inputs.md`.
+- **Related:**
+  - [kept-view-charge-misses-new-fields.md](./kept-view-charge-misses-new-fields.md): the same class, and work that waits for the answer. Its option B applies the full-field pattern to `reuse_weight::owned`, and it says that the pattern needs the user's approval. The answer here settles whether it does.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md): the same class, and work that waits for the answer. Its option D applies the pattern to the configuration types with `fix after merge`. If the user takes A here, D there needs the user's approval too.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): the same class, and work that waits for the answer. Its option F destructures `moduleResolution` with no `..`, so the answer here also says whether F needs the user's approval.
+  - [result-adapter-helper-functions.md](./result-adapter-helper-functions.md) and [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same skill. Each changes the shared `rust` skill, in `rust/references/errors.md` and in the test rules of `rust/SKILL.md`. One skills pull request can carry the changes. Neither item waits for the other.
+- **Recommendation:** B. It makes each later all-field function fail to compile on a new field, at the cost of a longer pattern.
+- **Action:** decide after merge, because B changes the shared `rust` skill, content that the user merged and that every repository uses.

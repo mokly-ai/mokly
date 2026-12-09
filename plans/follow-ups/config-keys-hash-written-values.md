@@ -22,10 +22,11 @@
     `crates/mokly-cli/src/serve_base_key.rs:28`, `comparison_fence` at
     `crates/mokly-cli/src/serve_changes_native.rs:134`,
     `bundle_inputs::cache_key` at
-    `crates/mokly-render/src/bundle_inputs.rs:132`, and
-    `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:44`,
-    which formats the projection at line 57.
-  - `crates/mokly-graph/src/planning.rs:149`, where each document key takes
+    `crates/mokly-render/src/bundle_inputs.rs:107`, and
+    `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:46`,
+    which formats the projection at lines 64-66, with
+    `render_key_settings()` at line 66.
+  - `crates/mokly-graph/src/planning.rs:154`, where each document key takes
     the configuration key.
   - `crates/mokly-catalogue/src/config_warnings.rs:104`,
     `collect_vite_replaced_settings`, which reads the authored fields.
@@ -34,8 +35,10 @@
     `selects_mokly`, which leaves out a field that selects Mokly's own
     compiler when serde serializes it. `CompilerOptions`, the object form of
     the field, is at `config_compiler.rs:44`.
-  - The line numbers of this item are those of the working tree of the
-    branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
+  - The line numbers of this item are those of commit `d18f307dc`, the
+    squash merge of #789 into `main` on 2026-12-08, except the pointers into
+    `bundle_inputs.rs`, `stylesheets.rs` and `planning.rs`, which hold on
+    2026-12-09.
 - **Reason:** The fix reaches every configuration field and all six key
   sites, beyond the Storybook link work of the branch that found it.
 
@@ -44,8 +47,9 @@
 - **Terms:**
   - **Key site:** A function that hashes the configuration into a key. Mokly
     reuses earlier work while the key stays equal.
-  - **Document key:** The hash of the inputs of one rendered document. The
-    catalogue index shows it as `documentKey`.
+  - **Document key:** The hash of the inputs of one rendered document. Each
+    detail file carries it as `documentKey` for each view, and the catalogue
+    index reader rejects that field.
   - **Part:** One product of a catalogue, with its own base folder, roots,
     renderer, PostCSS module, stylesheet rules, and Storybook folder. A flat
     configuration is one part. A configuration with several products lists
@@ -63,7 +67,7 @@
   - Six key sites hash the configuration:
     - `config_key::resolved` makes the configuration key from a `json!`
       object. Each document key takes it at
-      `crates/mokly-graph/src/planning.rs:149`. The stylesheet node keys of
+      `crates/mokly-graph/src/planning.rs:154`. The stylesheet node keys of
       the graph and the Serve live generation take it at lines 135 and 260
       of `crates/mokly-graph/src/graph.rs`.
     - `session_proof::policy` makes the policy identity of the content
@@ -106,7 +110,7 @@
     selects `"mokly"`, so no field, `"mokly"`, and `{ "name": "mokly" }` give
     the same JSON bytes at the five sites that serialize the projection.
     `stylesheets::attempt` formats the projection with `{:?}` instead, at
-    `stylesheets.rs:55-57`, and `Debug` ignores `skip_serializing_if`. So
+    `stylesheets.rs:64-66`, and `Debug` ignores `skip_serializing_if`. So
     those three forms give three different settings strings there. `"vite"`
     and `{ "name": "vite" }` both turn the Vite adapter on with no optional
     file, but they give different bytes at every site.
@@ -219,6 +223,25 @@
     weak link, the same `PartConfig` type. A new part field also reaches the
     identity of D. Neither item waits for the other.
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose line 57 the **Location** here names, and which has `validate` at line 82. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. D here applies that pattern to the configuration types. Work that waits for the answer: if the user rejects that rule, D here needs the user's approval as a new build error.
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    the same text. Its line 52 records that the term "Document key" here put
+    `documentKey` in the index, which the index reader now rejects. That term
+    now says that each detail file carries the key. Neither item waits for
+    the other.
+  - [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md):
+    the same function and the same symptom. The release version enters
+    `config_key::resolved` in `crates/mokly-graph/src/config_key.rs`, so each
+    release moves every document key, as each written form here does. The
+    version is a separate argument of that function, beside the
+    configuration part that D here changes. Neither item waits for the other.
+  - A weak link, the same function `stylesheets::attempt`, which D here
+    gives a key from the identity:
+    [postcss-records-keyed-by-text-prefix.md](./postcss-records-keyed-by-text-prefix.md),
+    [mixed-postcss-parts-compile-serially.md](./mixed-postcss-parts-compile-serially.md)
+    and [vite-config-request-kind.md](./vite-config-request-kind.md). The
+    branch that lands second updates the line numbers. Neither item waits for
+    the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
 - **Action:** fix after merge, apply D, because D reaches every
