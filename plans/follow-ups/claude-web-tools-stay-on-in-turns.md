@@ -10,7 +10,7 @@
   - **Turn on Mokly credits:** a turn whose model requests Mokly's own Anthropic key pays for, through the model gateway that the API serves.
   - **Start hook:** the call of the model gateway before it forwards a request. On Mokly credits it holds the request's largest cost, and it refuses a request that starts paid work at the provider, such as one with a tool that the provider runs (`docs/protocol/cloud/agent-credit-holds.md`, "Refusals").
   - **Turn command:** the runner protocol message that starts a turn. Its `AgentChoice` already carries the agent's model, effort and fast mode.
-  - **Sandbox template:** the E2B template of branch sandboxes, which installs `claude` and the runner of `mokly connect`. No code builds it yet.
+  - **Sandbox template:** the E2B template of branch sandboxes under `infra/e2b/branch`, which installs `claude` and the runner of `mokly connect`.
 - **Background:**
   - `docs/protocol/cloud/agent-sessions.md:69-70` says that Claude has no web tools in a session, because a source edit needs none.
   - agent-runner starts Claude with `--setting-sources project`, `--permission-mode bypassPermissions` and no option that removes a tool, in `configure_command`. So Claude keeps its default tools, WebSearch and WebFetch included.
@@ -29,7 +29,9 @@
   - A change of the rule so that sessions keep web tools, because it changes a requirement of `agent-sessions.md`, which Cal decides; the item builds the rule as it stands.
 - **Wider fix:** A. The runner then owns the tools of each agent program, so each backend states its tools in one place.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option A here moves the agent-runner pin, and that item's option C moves the pins and the doc links together.
+- **Related:**
+  - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: option A here moves the agent-runner pin, and that item's option C moves the pins and the doc links together.
+  - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: option A here moves the agent-runner pin, which then needs a matching `mokly` release and template release; option C edits the same template.
 - **Recommendation:** A. It keeps the rule in the turn command, where Mokly already sets the agent's model and effort, and no file in the sandbox can undo it.
 - **Action:** fix after merge, apply A, because no turn runs yet, and the change needs an agent-runner pull request and a pin move.
 - **Done when:** Claude starts in every turn with no web tools, and the status line of `docs/protocol/cloud/agent-sessions.md` no longer names this item.

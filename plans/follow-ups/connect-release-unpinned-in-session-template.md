@@ -11,7 +11,7 @@
   - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
   - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:43` and `:61`.
   - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.
-  - The session template is not in this repository yet. `infra/e2b/build` holds only the template of the cloud builds.
+  - The session template is `infra/e2b/branch`, which the session sandbox work added on 2026-12-09. Its `e2b.Dockerfile` pins `MOKLY_VERSION=0.27.0` and `CLAUDE_CODE_VERSION=2.1.318`. Its runbook is `docs/ops/branch-template.md`.
 - **Reason:** The npm release that holds `connect` exists only after the merge, when the Release Please pull request of the npm packages merges, and the session template and the session host are open work of the agents panel.
 
 - **Terms:**
@@ -49,6 +49,7 @@
   - `plans/follow-ups/connect-start-loads-work-tree-code.md`: the session template is the host of `connect` in v1. That item asks how the template starts `connect`, such as from a folder outside the work tree with only absolute `PATH` entries. Decide it before the template ships.
   - `plans/follow-ups/connect-agent-version-rule.md`: in v1 the template installs Claude Code at the exact pin, so the exact check of the runner holds.
   - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template later, at the pin of agent-runner.
+  - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: the Claude Code pin of the template must equal the pin of the runner inside the pinned `mokly` release. Its options can join this task.
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. It names the same host, the template that passes the code in `MOKLY_CONNECT_CODE`, and asks whether other processes of the user can read that code.
   - `plans/follow-ups/connect-link-unproven-through-connect-service.md` and `plans/follow-ups/connect-deploy-checks-never-ran-on-main-preview.md`: the two other post-merge tasks of the same plan. They prove the cloud side of the link on main-preview, before production relies on it.
 

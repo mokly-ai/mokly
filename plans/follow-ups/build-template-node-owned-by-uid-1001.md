@@ -1,0 +1,37 @@
+# Build template Node files keep UID 1001
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), a problem that the branch template work found outside its scope.
+- **Location:**
+  - `infra/e2b/build/e2b.Dockerfile:15`: the `tar --extract` of the Node archive into `/usr/local`, without `--no-same-owner`.
+  - `infra/e2b/build/e2b.toml`: the release name, `template_name = "mokly-build-v11"`, which a new release raises.
+  - `docs/ops/build-template.md`: the release steps.
+- **Reason:** The build template changes only with a new template release and its live proof, which the session sandbox work does not make.
+
+- **Source:** Implementation.
+- **Category:** Security.
+- **Terms:**
+  - **Build template:** the E2B template under `infra/e2b/build`, in which Mokly Cloud runs one build of a publication.
+- **Background:**
+  - The build template unpacks the official Node 24.21.0 archive into `/usr/local` as root. GNU tar run by root keeps the owner that the archive stores, and this archive stores `1001/1001`.
+  - A local run of that unpack step as root gave `/usr/local/bin`, `/usr/local/lib`, `node` and npm to UID 1001. The workload user of the template is UID 1000. Nobody checked a live E2B image.
+  - The contract `docs/protocol/cloud/cloud-build-template.md:97-111` says that root is no security boundary inside a build sandbox. A decision of 2026-11-30 there rejected an owner check in the template test for that reason.
+  - The release steps are the sections "Build And Publish A Candidate", "Verify The Streaming Boundary" and "Live Evidence" of `docs/ops/build-template.md`.
+- **Problem:** An unexpected UID owns the tool folders of the build template.
+- **Impact if no action:** Little today. No user of the template has UID 1001, and the contract treats root as no boundary in a build.
+- **Root question:** Should root own the tools of the build template?
+- **Options:**
+  - **A.** Change nothing. It costs nothing, and the tool folders keep an owner that no user has. Effort: Small.
+  - **B.** Add `--no-same-owner` to the unpack step in the next build template release, under a new `template_name`, with no new check. It needs that release and its live proof. Effort: Small.
+- **Left out:**
+  - A fix without a release, because the image changes only with a new release.
+  - An owner check in the build template test, because the decision of 2026-11-30 rejected such a check, and a new check is a stricter validation that the user chooses.
+- **Wider fix:** None. The contract makes root no boundary in a build, so the class needs no guard, and the branch template already unpacks with `--no-same-owner`.
+- **Previous examples:** Commit `03a4bd04a` of the session sandbox branch met the same archive owner in the branch template and used the flag (`infra/e2b/branch/e2b.Dockerfile:19` and `:26`).
+- **Related:**
+  - `plans/follow-ups/template-image-change-keeps-release-name.md`: B changes the Dockerfile, which must then raise `template_name`.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option B needs a new release too, so one release can carry both changes.
+  - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: a weak link. The same test and the same release record.
+- **Recommendation:** B. It costs one flag in the next release.
+- **Action:** fix after merge, apply B, because it needs a new template release and its live proof.

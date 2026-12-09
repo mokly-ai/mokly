@@ -1,0 +1,37 @@
+# Branch install order copies the build order
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), an item that the provider crate work raised.
+- **Location:**
+  - `crates/mkc-build-sandbox/src/install.rs:15-90`: the lockfile order of the cloud builds.
+  - `crates/mkc-build-sandbox/src/command.rs:38-42` and `:82-94`: the install environment and the helpers `directories`, `directory`, `args` and `relative`.
+  - `crates/mkc-branch-sandbox/src/install.rs:20-108`: the copy of the order, the helpers and the environment for the branch sandboxes.
+- **Reason:** The shared helper changes the build crate, which the session sandbox work does not otherwise change.
+
+- **Source:** Implementation.
+- **Category:** Code structure.
+- **Terms:**
+  - **Lockfile order:** the rule that picks the install command from the tracked lockfiles, from the folder of the configuration upward: pnpm, then Yarn, by its major version, then npm.
+- **Background:**
+  - `mkc-build-sandbox` installs the dependencies of a build with the lockfile order, in a private function that takes a build request and returns build outcomes. A folder whose only lockfile is Bun's fails the build with `UnsupportedLockfile`, as `docs/protocol/cloud/cloud-build-runner.md:117-129` says.
+  - `mkc-branch-sandbox` installs the dependencies of an agent branch sandbox with its own copy of the order, the helpers and the environment. A Bun lockfile installs nothing there, because a failed install does not fail a branch start, as the section "Start" of `docs/protocol/cloud/agent-sessions-sandbox.md` says.
+  - The Yarn command depends on a `corepack yarn --version` check that runs before the install.
+  - `mkc-branch-sandbox` does not depend on `mkc-build-interface` or `mkc-build-sandbox` today.
+  - Cal answered the item on crates that copy the rules of another crate on 2026-12-08 with A: no rule for such copies, so each copy is fixed where a review finds it.
+- **Problem:** The lockfile order, its helpers and its environment have two copies. A change of one, such as Bun support or a new Yarn rule, does not reach the other.
+- **Impact if no action:** A branch sandbox can install a project in another way than its build does, so the live screens and the published screens can differ.
+- **Root question:** How do the cloud builds and the branch sandboxes keep one install rule, with the one difference that the requirements give for Bun?
+- **Options:**
+  - **A.** Change nothing, and change both copies together. It costs a second edit for each change, and a review can miss one. Effort: Small.
+  - **B.** Move the choice of the install step into one shared pure function, for example in `mkc-build-interface` or a small shared crate, that both crates call with the tracked lockfiles. It takes the Yarn major version as an input or returns the version check as a step, gives Bun as its own answer so that each caller keeps its rule, and moves the helpers and the environment with it. It adds a dependency to `mkc-branch-sandbox`. Effort: Medium.
+  - **C.** A test that runs both choices over the same table of lockfile sets. It detects a drift and does not remove it. Effort: Small.
+- **Left out:** One install command for both, because the requirements give Bun a different outcome in each.
+- **Wider fix:** B.
+- **Previous examples:** `plans/follow-ups/build-template-pin-rule-has-two-copies.md`, two copies of the template pin rule, and `plans/follow-ups/cloud-contract-types-use-mokly-model.md`, the same kind of copy.
+- **Related:**
+  - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: the same class, a rule of the cloud builds with a second copy.
+  - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same kind of copy. It also records the answer of 2026-12-08.
+  - `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`: it changes the `.run(` calls of the build `install.rs`, which B rewrites, so the two changes can conflict.
+- **Recommendation:** B. One function removes the second copy and keeps the Bun difference visible.
+- **Action:** fix after merge, apply B, because the change reaches the build crate, which this branch does not change.
