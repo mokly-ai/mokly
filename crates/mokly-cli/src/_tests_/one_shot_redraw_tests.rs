@@ -1,6 +1,7 @@
 //! Plain redraw frames share stdout's open line with every stderr writer.
 
 use mokly_cli::build::BuildChanges;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::{Message, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
@@ -38,7 +39,7 @@ fn redraw_base_counts_wait_three_seconds_and_share_the_step_line() {
     report.lines.changes(&BuildChanges::Unavailable {
         base_ref: "origin/main".into(),
         base_commit: "base".into(),
-        reason: "base validation failed",
+        reason: fixed!("base validation failed"),
         diagnostics: vec![],
     });
     assert_eq!(
@@ -59,11 +60,11 @@ fn redraw_base_counts_wait_three_seconds_and_share_the_step_line() {
 fn redraw_closes_each_open_frame_before_stderr_and_leaves_errors_last() {
     let report = Report::new(ProgressMode::Redraw);
     report.lines.start(Phase::Configuration);
-    report.lines.terminal.stderr(&SafeText::from(""));
+    report.lines.terminal.stderr(&SafeText::from(fixed!("")));
     report
         .lines
         .terminal
-        .stderr(&SafeText::from("[mokly:timing] sample\n"));
+        .stderr(&SafeText::from(fixed!("[mokly:timing] sample\n")));
     report.time(10);
     report.lines.start(Phase::Rendering);
     report
@@ -72,14 +73,13 @@ fn redraw_closes_each_open_frame_before_stderr_and_leaves_errors_last() {
     report
         .lines
         .terminal
-        .stderr(&SafeText::from("second detail\n"));
+        .stderr(&SafeText::from(fixed!("second detail\n")));
     report.lines.render_count(RenderCount { done: 0, total: 2 });
     report.tick(3_010);
     report.lines.clear();
-    report
-        .lines
-        .terminal
-        .stderr(&SafeText::from("[mokly/build-invalid] build cancelled\n"));
+    report.lines.terminal.stderr(&SafeText::from(fixed!(
+        "[mokly/build-invalid] build cancelled\n"
+    )));
     report.tick(100_000);
     let events = report.events();
     let stream: Vec<_> = events

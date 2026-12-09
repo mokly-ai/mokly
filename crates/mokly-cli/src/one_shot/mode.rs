@@ -4,6 +4,7 @@ use std::env;
 use std::io::{self, IsTerminal};
 use std::sync::Arc;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::SafeText;
 
@@ -45,7 +46,11 @@ impl ProgressMode {
     /// End a progress line: a redrawn frame returns to its start, and every
     /// other line ends with a line feed.
     pub(super) fn line(self, mut text: SafeText) -> SafeText {
-        text.push_fixed(if self == Self::Redraw { "\r" } else { "\n" });
+        text.push_fixed(if self == Self::Redraw {
+            fixed!("\r")
+        } else {
+            fixed!("\n")
+        });
         text
     }
 

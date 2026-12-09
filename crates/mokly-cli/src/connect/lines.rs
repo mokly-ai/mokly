@@ -1,12 +1,12 @@
 //! Write Connect lines and errors with the current secret redactor.
 //!
-//! Each line is a [`Message`] of Mokly's fixed copy, the numbers that the
+//! Each line is a [`Message`] of Mokly's fixed copy, the values that the
 //! command computes, and input, such as the viewer URL or the error of the
 //! operating system. The redactor turns it into [`SafeText`] once, so a short
 //! code or link token hides only the input and never changes Mokly's words.
 //! Each warning of the command is a case of [`ConnectWarning`].
 
-use std::fmt::Display;
+use std::fmt::{self, Display};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,8 +17,9 @@ use runner_agents::CLAUDE_VERSION;
 use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
 
+use crate::fixed;
 use crate::output::{Style, warning_line};
-use crate::redaction::{Message, Redactor, SafeText};
+use crate::redaction::{Computed, Message, Redactor, SafeText};
 
 use super::exchange::ExchangeFailure;
 use super::own_warnings::ConnectWarning;
@@ -79,7 +80,7 @@ impl Reporter {
     /// Relay one stderr line of serve. The whole line is input.
     pub(super) fn serve_stderr(&self, line: &str) {
         let mut text = self.redactor.redact(&Message::new().input(line));
-        text.push_fixed("\n");
+        text.push_fixed(fixed!("\n"));
         self.output.stderr(&text);
     }
 }
@@ -144,43 +145,42 @@ impl Lines<'_> {
     }
 
     pub(super) fn branch_invalid(&self) {
-        self.status(Message::from(
-            "branch name not sent: it breaks the branch grammar",
-        ));
+        self.status(Message::from(fixed!(
+            "branch name not sent: it breaks the branch grammar"
+        )));
     }
 
     /// Name the CLI that serves. Its version is input.
     pub(super) fn serve(&self, source: ServeSource, version: &CliVersion) {
         let source = match source {
-            ServeSource::Checkout => "checkout",
-            ServeSource::Bundled => "bundled",
+            ServeSource::Checkout => fixed!("checkout"),
+            ServeSource::Bundled => fixed!("bundled"),
         };
         self.status(
             Message::new()
-                .fixed("serve: ")
+                .fixed(fixed!("serve: "))
                 .fixed(source)
-                .fixed(" ")
+                .fixed(fixed!(" "))
                 .input(version.as_str()),
         );
     }
 
     /// Give the viewer URL, which is input.
     pub(super) fn linked(&self, url: &str) {
-        self.status(Message::new().fixed("linked: ").input(url));
+        self.status(Message::new().fixed(fixed!("linked: ")).input(url));
     }
 
     /// Say whether the agent runner offers Claude. The offered version is
-    /// input. The version that Mokly needs, `CLAUDE_VERSION`, is compiled
-    /// into the binary, so it is fixed.
+    /// input. The version that Mokly needs is the computed [`ClaudeVersion`].
     pub(super) fn agent(&self, offered: Option<&str>) {
         self.status(match offered {
             Some(version) => Message::new()
-                .fixed("agent claude ")
+                .fixed(fixed!("agent claude "))
                 .input(version)
-                .fixed(": offered"),
+                .fixed(fixed!(": offered")),
             None => Message::new()
-                .fixed("agent claude: not offered, needs ")
-                .fixed(CLAUDE_VERSION),
+                .fixed(fixed!("agent claude: not offered, needs "))
+                .computed(ClaudeVersion),
         });
     }
 
@@ -189,9 +189,9 @@ impl Lines<'_> {
     pub(super) fn ended(&self, reason: EndReason<'_>) {
         let reason = match reason {
             EndReason::Host(reason) => Message::new().input(reason),
-            EndReason::TokenRejected => Message::from("token not accepted"),
+            EndReason::TokenRejected => Message::from(fixed!("token not accepted")),
         };
-        self.status(Message::from("ended by the host: ").append(reason));
+        self.status(Message::from(fixed!("ended by the host: ")).append(reason));
     }
 
     /// Give the wait in whole seconds, rounded up, as a computed number.
@@ -201,9 +201,9 @@ impl Lines<'_> {
             .saturating_add(u64::from(wait.subsec_nanos() > 0));
         self.status(
             Message::new()
-                .fixed("reconnecting in ")
+                .fixed(fixed!("reconnecting in "))
                 .computed(seconds)
-                .fixed(" s"),
+                .fixed(fixed!(" s")),
         );
     }
 
@@ -216,11 +216,27 @@ impl Lines<'_> {
     pub(super) fn status(&self, message: Message) {
         let mut line = self
             .redactor
-            .redact(&Message::from("Mokly connect ").append(message));
-        line.push_fixed("\n");
+            .redact(&Message::from(fixed!("Mokly connect ")).append(message));
+        line.push_fixed(fixed!("\n"));
         self.output.stdout(&line);
     }
 }
+
+/// The Claude version that the agent runner needs: `CLAUDE_VERSION` of the
+/// `runner-agents` crate, such as `2.1.318`.
+#[derive(Clone, Copy, Debug)]
+struct ClaudeVersion;
+
+impl fmt::Display for ClaudeVersion {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(CLAUDE_VERSION)
+    }
+}
+
+/// The text is `CLAUDE_VERSION`, a string literal of the `runner-agents`
+/// crate at the Git revision that the workspace manifest pins. It is
+/// compiled into the binary, so it holds no input.
+impl Computed for ClaudeVersion {}
 
 #[cfg(test)]
 #[path = "_tests_/lines_tests.rs"]

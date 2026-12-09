@@ -13,8 +13,9 @@ use std::io;
 
 use runner_core::Error;
 
+use crate::fixed;
 use crate::output::{Style, warning_line};
-use crate::redaction::{Message, Redactor, SafeText};
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
 
 use super::runner::mcp::McpFileError;
 
@@ -80,50 +81,63 @@ impl ConnectWarning<'_> {
             Self::ServeStartFailed {
                 reason,
                 retry_in_seconds,
-            } => retrying("Serve could not start: ", input(reason), *retry_in_seconds),
-            Self::ChildEndFailed(reason) => {
-                because("A child process could not be ended: ", input(reason))
-            }
-            Self::ServeOutputReadFailed(error) => {
-                because("Serve output could not be read: ", input(error))
-            }
-            Self::ServeLineTooLong => Message::from("A serve output line was too long to show."),
-            Self::ReportLineTooLong => Message::from("A serve report line was too long to read."),
-            Self::MachineIdUnusable => Message::from(
-                "Connect could not use the machine ID file. This run uses a temporary ID.",
+            } => retrying(
+                fixed!("Serve could not start: "),
+                input(reason),
+                *retry_in_seconds,
             ),
+            Self::ChildEndFailed(reason) => because(
+                fixed!("A child process could not be ended: "),
+                input(reason),
+            ),
+            Self::ServeOutputReadFailed(error) => {
+                because(fixed!("Serve output could not be read: "), input(error))
+            }
+            Self::ServeLineTooLong => {
+                Message::from(fixed!("A serve output line was too long to show."))
+            }
+            Self::ReportLineTooLong => {
+                Message::from(fixed!("A serve report line was too long to read."))
+            }
+            Self::MachineIdUnusable => Message::from(fixed!(
+                "Connect could not use the machine ID file. This run uses a temporary ID."
+            )),
             Self::RunnerStopped {
                 error,
                 retry_in_seconds,
             } => {
                 let reason = match error {
                     Some(error) => input(error),
-                    None => Message::from("it exited"),
+                    None => Message::from(fixed!("it exited")),
                 };
-                retrying("The agent runner stopped: ", reason, *retry_in_seconds)
+                retrying(
+                    fixed!("The agent runner stopped: "),
+                    reason,
+                    *retry_in_seconds,
+                )
             }
             Self::OriginStartFailed(error) => because(
-                "Connect could not start the local serve origin: ",
+                fixed!("Connect could not start the local serve origin: "),
                 input(error),
             ),
             Self::OriginAcceptFailed(error) => because(
-                "Connect could not accept a local serve request: ",
+                fixed!("Connect could not accept a local serve request: "),
                 input(error),
             ),
             Self::McpRegisterFailed(error) => because(
-                "Connect could not register the Mokly MCP server: ",
+                fixed!("Connect could not register the Mokly MCP server: "),
                 error.reason(),
             ),
             Self::RunnerFilesPrepareFailed(error) => because(
-                "Connect could not prepare the agent runner files: ",
+                fixed!("Connect could not prepare the agent runner files: "),
                 input(error),
             ),
             Self::RunnerFilterPrepareFailed(error) => because(
-                "Connect could not prepare the agent runner filter: ",
+                fixed!("Connect could not prepare the agent runner filter: "),
                 input(error),
             ),
             Self::RunnerFilesDeleteFailed(error) => because(
-                "Connect could not delete the agent runner files: ",
+                fixed!("Connect could not delete the agent runner files: "),
                 input(error),
             ),
         }
@@ -136,18 +150,21 @@ fn input(reason: impl Display) -> Message {
 }
 
 /// Give the fixed words, the reason, and the closing full stop.
-fn because(words: &'static str, reason: Message) -> Message {
-    Message::new().fixed(words).append(reason).fixed(".")
-}
-
-/// Give the fixed words, the reason, and the delay before the next start.
-fn retrying(words: &'static str, reason: Message, seconds: u64) -> Message {
+fn because(words: Fixed, reason: Message) -> Message {
     Message::new()
         .fixed(words)
         .append(reason)
-        .fixed(". Retrying in ")
+        .fixed(fixed!("."))
+}
+
+/// Give the fixed words, the reason, and the delay before the next start.
+fn retrying(words: Fixed, reason: Message, seconds: u64) -> Message {
+    Message::new()
+        .fixed(words)
+        .append(reason)
+        .fixed(fixed!(". Retrying in "))
         .computed(seconds)
-        .fixed(" s.")
+        .fixed(fixed!(" s."))
 }
 
 #[cfg(test)]

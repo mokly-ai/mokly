@@ -5,7 +5,8 @@ use std::borrow::Cow;
 use clap::Error;
 use thiserror::Error;
 
-use crate::redaction::Message;
+use crate::fixed;
+use crate::redaction::{Fixed, Message};
 
 /// Invalid command input.
 #[derive(Debug, Error)]
@@ -117,66 +118,104 @@ impl Failure {
 
     /// Return the fixed copy before the input, the input, and the fixed copy
     /// after it.
-    fn parts(&self) -> (&'static str, Option<Cow<'_, str>>, &'static str) {
+    fn parts(&self) -> (Fixed, Option<Cow<'_, str>>, Fixed) {
         match self {
-            Self::UnknownCommand { candidate } => ("unknown command: ", Some(candidate.into()), ""),
-            Self::UnknownOption { option } => ("unknown option: ", Some(option.into()), ""),
+            Self::UnknownCommand { candidate } => (
+                fixed!("unknown command: "),
+                Some(candidate.into()),
+                fixed!(""),
+            ),
+            Self::UnknownOption { option } => {
+                (fixed!("unknown option: "), Some(option.into()), fixed!(""))
+            }
             Self::ShortFlag { option } => (
-                "short flag cannot have trailing text: ",
+                fixed!("short flag cannot have trailing text: "),
                 Some(option.into()),
-                "",
+                fixed!(""),
             ),
             Self::BooleanAssignment { option } => (
-                "boolean option does not take a value: ",
+                fixed!("boolean option does not take a value: "),
                 Some(option.into()),
-                "",
+                fixed!(""),
             ),
-            Self::RepeatedOption { option } => {
-                ("option cannot be repeated: ", Some(option.into()), "")
-            }
+            Self::RepeatedOption { option } => (
+                fixed!("option cannot be repeated: "),
+                Some(option.into()),
+                fixed!(""),
+            ),
             Self::SeparateHyphen { option } => (
-                "",
+                fixed!(""),
                 Some(option.into()),
-                " needs a value; use its assigned form for a value starting with -",
+                fixed!(" needs a value; use its assigned form for a value starting with -"),
             ),
-            Self::Syntax { source } => ("", Some(syntax_detail(source).into()), ""),
-            Self::StrictOutsideBuild => ("--strict belongs to build or publish", None, ""),
-            Self::SidecarEnvironment => ("MOKLY_SIDECARS must be a positive integer", None, ""),
+            Self::Syntax { source } => (fixed!(""), Some(syntax_detail(source).into()), fixed!("")),
+            Self::StrictOutsideBuild => (
+                fixed!("--strict belongs to build or publish"),
+                None,
+                fixed!(""),
+            ),
+            Self::SidecarEnvironment => (
+                fixed!("MOKLY_SIDECARS must be a positive integer"),
+                None,
+                fixed!(""),
+            ),
             Self::SidecarTimeoutEnvironment => (
-                "Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615",
+                fixed!("Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615"),
                 None,
-                "",
+                fixed!(""),
             ),
-            Self::EndpointRequired => ("publish requires --endpoint or MOKLY_ENDPOINT", None, ""),
+            Self::EndpointRequired => (
+                fixed!("publish requires --endpoint or MOKLY_ENDPOINT"),
+                None,
+                fixed!(""),
+            ),
             Self::EndpointInvalid => (
-                "publish endpoint must be an HTTP(S) URL without credentials or a fragment",
+                fixed!("publish endpoint must be an HTTP(S) URL without credentials or a fragment"),
                 None,
-                "",
+                fixed!(""),
             ),
-            Self::TokenRequired => ("publish requires --token or MOKLY_TOKEN", None, ""),
-            Self::TokenInvalid => ("publish token must use the bearer-token grammar", None, ""),
-            Self::ConnectEndpointRequired => {
-                ("connect requires --endpoint or MOKLY_ENDPOINT", None, "")
-            }
+            Self::TokenRequired => (
+                fixed!("publish requires --token or MOKLY_TOKEN"),
+                None,
+                fixed!(""),
+            ),
+            Self::TokenInvalid => (
+                fixed!("publish token must use the bearer-token grammar"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectEndpointRequired => (
+                fixed!("connect requires --endpoint or MOKLY_ENDPOINT"),
+                None,
+                fixed!(""),
+            ),
             Self::ConnectEndpointInvalid => (
-                "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment",
+                fixed!(
+                    "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment"
+                ),
                 None,
-                "",
+                fixed!(""),
             ),
-            Self::ConnectCodeRequired => {
-                ("connect requires --code or MOKLY_CONNECT_CODE", None, "")
-            }
-            Self::ConnectCodeInvalid => (
-                "connect code must have 1 to 256 letters, digits, - or _",
+            Self::ConnectCodeRequired => (
+                fixed!("connect requires --code or MOKLY_CONNECT_CODE"),
                 None,
-                "",
+                fixed!(""),
+            ),
+            Self::ConnectCodeInvalid => (
+                fixed!("connect code must have 1 to 256 letters, digits, - or _"),
+                None,
+                fixed!(""),
             ),
             Self::ConnectNameInvalid => (
-                "--name must contain a character other than a control character",
+                fixed!("--name must contain a character other than a control character"),
                 None,
-                "",
+                fixed!(""),
             ),
-            Self::ConnectHostName => ("the host name could not be read; pass --name", None, ""),
+            Self::ConnectHostName => (
+                fixed!("the host name could not be read; pass --name"),
+                None,
+                fixed!(""),
+            ),
         }
     }
 }

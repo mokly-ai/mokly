@@ -10,6 +10,8 @@ use mokly_model::axes::EntryKind;
 use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
+use crate::computed_labels::SubjectKind;
+use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};
@@ -24,22 +26,21 @@ pub fn warnings(style: &Style, warnings: &[Warning], redactor: &Redactor) -> Saf
             let line = Message::new()
                 .fixed(style.mode.warning_prefix())
                 .append(subject(&warning.subject))
-                .fixed(": ")
+                .fixed(fixed!(": "))
                 .input(&warning.message);
             if style.mode == Mode::Plain {
-                return redactor.redact(&line.fixed("\n"));
+                return redactor.redact(&line.fixed(fixed!("\n")));
             }
-            redactor.redact(&line).bounded(style.columns) + &SafeText::from("\n")
+            redactor.redact(&line).bounded(style.columns) + &SafeText::from(fixed!("\n"))
         })
         .collect()
 }
 
 /// The subject that `Warning::printed_subject` prints, from the same parts:
-/// the kind word is fixed, and the printed path is input.
+/// the kind word is computed, and the printed path is input.
 fn subject(subject: &WarningSubject) -> Message {
-    subject
-        .printed_kind()
-        .map_or_else(Message::new, Message::from)
+    SubjectKind::of(subject)
+        .map_or_else(Message::new, |kind| Message::new().computed(kind))
         .input(subject.printed_path())
 }
 
@@ -49,27 +50,31 @@ pub fn catalogue_summary(style: &Style, summary: &BuildSummary) -> SafeText {
     if style.mode == Mode::Plain {
         return SafeText::default();
     }
-    let mut text = SafeText::from("  ");
-    text.push_fixed(if style.ascii { "+" } else { "✔" });
-    text.push_fixed(" Catalogue ready");
+    let mut text = SafeText::from(fixed!("  "));
+    text.push_fixed(if style.ascii {
+        fixed!("+")
+    } else {
+        fixed!("✔")
+    });
+    text.push_fixed(fixed!(" Catalogue ready"));
     for (kind, noun) in [
-        (EntryKind::Screen, "screen"),
-        (EntryKind::Page, "page"),
-        (EntryKind::Document, "document"),
-        (EntryKind::UseCase, "use case"),
-        (EntryKind::Component, "component"),
+        (EntryKind::Screen, fixed!("screen")),
+        (EntryKind::Page, fixed!("page")),
+        (EntryKind::Document, fixed!("document")),
+        (EntryKind::UseCase, fixed!("use case")),
+        (EntryKind::Component, fixed!("component")),
     ] {
         if let Some(count) = summary.counts.get(&kind).filter(|count| **count > 0) {
-            text.push_fixed(" · ");
+            text.push_fixed(fixed!(" · "));
             text.push_computed(*count);
-            text.push_fixed(" ");
+            text.push_fixed(fixed!(" "));
             text.push_fixed(noun);
             if *count != 1 {
-                text.push_fixed("s");
+                text.push_fixed(fixed!("s"));
             }
         }
     }
-    text.bounded(style.columns) + &SafeText::from("\n")
+    text.bounded(style.columns) + &SafeText::from(fixed!("\n"))
 }
 
 /// Report retained warnings first, then the command's typed failure.
@@ -115,15 +120,15 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
                 return style.error(Code::GitFailed, git_failed(base_ref), redactor);
             }
             let prefix = Message::new()
-                .fixed("comparison against base ref ")
+                .fixed(fixed!("comparison against base ref "))
                 .input(format!("{base_ref:?}"))
-                .fixed(" failed: ");
+                .fixed(fixed!(" failed: "));
             changes_diagnostics::failure(style, source, prefix, redactor)
         }
         BuildError::RestartRequired { setting } => {
             let message = Message::new()
-                .fixed(setting)
-                .fixed(" changed. Restart Serve to apply this setting.");
+                .fixed(*setting)
+                .fixed(fixed!(" changed. Restart Serve to apply this setting."));
             style.error(Code::BuildInvalid, message, redactor)
         }
         BuildError::Interrupted { .. }
@@ -152,7 +157,7 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
                 recovery_output::cause(primary)
             };
             let message = primary
-                .fixed("\nRender shutdown failed: ")
+                .fixed(fixed!("\nRender shutdown failed: "))
                 .append(recovery_output::cause(shutdown));
             style.error(code, message, redactor)
         }
@@ -160,13 +165,13 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             primary, cleanup, ..
         } => {
             let message = recovery_output::cause(primary)
-                .fixed("\nRecovery failed: ")
+                .fixed(fixed!("\nRecovery failed: "))
                 .append(static_errors::detail(cleanup, LineFeeds::Keep));
             style.error(Code::ExportInvalid, message, redactor)
         }
         BuildError::Viewer => style.error(
             Code::ViewerUnavailable,
-            "Build or reinstall the matching @mokly/viewer package and retry.",
+            fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
             redactor,
         ),
         BuildError::Static { source } => style.error(
@@ -179,9 +184,9 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
         BuildError::Strict { warnings: records } => {
             let count = strict_count(records);
             let message = Message::new().computed(count).fixed(if count == 1 {
-                " build warning with --strict"
+                fixed!(" build warning with --strict")
             } else {
-                " build warnings with --strict"
+                fixed!(" build warnings with --strict")
             });
             style.error(Code::BuildInvalid, message, redactor)
         }
@@ -214,7 +219,7 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             source: CatalogueError::ConfigMissing { searched },
         } => {
             let message = Message::new()
-                .fixed("no mokly.config.json found; searched: ")
+                .fixed(fixed!("no mokly.config.json found; searched: "))
                 .input(searched.join(", "));
             style.error(Code::ConfigMissing, message, redactor)
         }
@@ -227,9 +232,9 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
 /// The Git failure of a base ref, with the ref as input.
 fn git_failed(base: &str) -> Message {
     Message::new()
-        .fixed("Git information could not be read for ")
+        .fixed(fixed!("Git information could not be read for "))
         .input(base)
-        .fixed(". Check the repository and configured base.")
+        .fixed(fixed!(". Check the repository and configured base."))
 }
 
 /// Report borrowed graph failures without repeating per-request build warnings.

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mokly_cli::build::BuildChanges;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
@@ -134,7 +135,7 @@ fn rich_base_count_fits_eighty_columns_and_stays_off_the_completion_line() {
     report.lines.changes(&BuildChanges::Unavailable {
         base_ref: "origin/main".into(),
         base_commit: "base".into(),
-        reason: "base validation failed",
+        reason: fixed!("base validation failed"),
         diagnostics: vec![],
     });
     assert_eq!(

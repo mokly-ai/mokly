@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_git::command::CancellationMock;
@@ -228,7 +229,7 @@ async fn exercise(empty: bool) {
             assert_eq!(resets[1] + 1, lines.len());
             assert_eq!(
                 output.state.lock().unwrap().label,
-                Some(Message::from("Uploading catalogue"))
+                Some(Message::from(fixed!("Uploading catalogue")))
             );
         } else {
             assert!(lines[resets[1] + 1].contains("Uploading 2 of 4 files"));

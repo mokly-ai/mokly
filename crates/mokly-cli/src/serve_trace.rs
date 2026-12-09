@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use mokly_cli::fixed;
 use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
 use mokly_graph::cache::{CacheStats, RenderCache};
 use mokly_sidecar::process_clock::SystemClock;
@@ -81,9 +82,9 @@ impl Timings {
     }
     /// Write one record after the fixed `[mokly:timing]` tag.
     fn write(&self, record: Value) {
-        let mut line = SafeText::from("[mokly:timing] ");
+        let mut line = SafeText::from(fixed!("[mokly:timing] "));
         line.push_computed(TimingRecord(record));
-        line.push_fixed("\n");
+        line.push_fixed(fixed!("\n"));
         self.terminal.stderr(&line);
     }
     fn emit(&self, span: &SpanTiming, event: &str) {
@@ -168,7 +169,7 @@ where
         let mut fields = Fields::default();
         event.record(&mut fields);
         if let Some(line) = fields.sidecar_timing {
-            let line = Message::new().input(line).fixed("\n");
+            let line = Message::new().input(line).fixed(fixed!("\n"));
             self.terminal.stderr(&self.redactor.redact(&line));
             return;
         }

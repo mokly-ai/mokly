@@ -5,8 +5,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::{Message, Redactor, SafeText};
+use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
 use mokly_server::changes::{ChangeCancellation, ChangeCommit, ChangeRun};
 use tokio::sync::watch;
@@ -18,7 +19,7 @@ use crate::serve_diagnostics::ServeDiagnostics;
 use crate::terminal::Terminal;
 
 /// The sequence that erases the progress line.
-const ERASE: &str = "\r\x1b[2K";
+const ERASE: Fixed = fixed!("\r\x1b[2K");
 
 #[cfg_attr(test, unimock::unimock(api = ProgressMock))]
 #[async_trait]
@@ -179,8 +180,11 @@ impl Progress for ServeProgress {
         self.terminal.stdout(&if self.animate {
             frame(&self.style, label, 0, &self.redactor)
         } else {
-            let line = Message::new().fixed("  ").append(label).fixed("…");
-            self.redactor.redact(&line).bounded(self.style.columns) + &SafeText::from("\n")
+            let line = Message::new()
+                .fixed(fixed!("  "))
+                .append(label)
+                .fixed(fixed!("…"));
+            self.redactor.redact(&line).bounded(self.style.columns) + &SafeText::from(fixed!("\n"))
         });
         Box::new(Run {
             state: self.state.clone(),

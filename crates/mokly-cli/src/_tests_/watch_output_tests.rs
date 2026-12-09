@@ -7,6 +7,7 @@ use chrono::NaiveTime;
 use mokly_watch::event::{Action, Batch, Event, Kind};
 
 use crate::computed_values::ClockTime;
+use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Redactor, SafeText};
 use crate::watch_output::line;
@@ -96,8 +97,8 @@ fn failed_actions_print_warnings_before_indented_diagnostics() {
         &batch,
         Path::new("/repo"),
         time(12, 5, 31),
-        &SafeText::from("warning: unused prop\n"),
-        &SafeText::from("[mokly/build-invalid] missing import\n"),
+        &SafeText::from(fixed!("warning: unused prop\n")),
+        &SafeText::from(fixed!("[mokly/build-invalid] missing import\n")),
         &Redactor::default(),
     );
     assert_eq!(
@@ -114,8 +115,8 @@ fn failed_actions_print_warnings_before_indented_diagnostics() {
             &batch,
             Path::new("/repo"),
             time(12, 5, 31),
-            &SafeText::from("warning\n"),
-            &SafeText::from("failure\n"),
+            &SafeText::from(fixed!("warning\n")),
+            &SafeText::from(fixed!("failure\n")),
             &Redactor::default()
         ),
         "warning\nfailure\n"

@@ -141,7 +141,7 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
         Err(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Cancelled,
-                message: BUILD_CANCELLED.into(),
+                message: BUILD_CANCELLED.as_str().to_owned(),
             },
         })
     } else {

@@ -5,8 +5,9 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::{Redactor, SafeText};
+use mokly_cli::redaction::{Fixed, Redactor, SafeText};
 use mokly_compare::cache_types::Reporter;
 use mokly_server::changes::ChangeToken;
 use tokio::sync::Notify;
@@ -18,7 +19,7 @@ use crate::serve_progress::{Progress, ServeProgress};
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
 use crate::terminal::TerminalMock;
 
-const LISTENING: &str = "Mokly listening at http://127.0.0.1:4173\n";
+const LISTENING: Fixed = fixed!("Mokly listening at http://127.0.0.1:4173\n");
 
 fn style() -> Style {
     Style {
@@ -50,7 +51,7 @@ async fn startup_cache_notice_waits_for_listening_and_shares_one_command_reserva
     let terminal = Unimock::new(TerminalMock::stdout.each_call(matching!(_)).answers_arc(
         Arc::new(move |_, text| {
             captured.lock().unwrap().push(text.to_string());
-            if text == LISTENING {
+            if text == LISTENING.as_str() {
                 observed.notify_one();
                 released.lock().unwrap().recv().unwrap();
             }
@@ -99,12 +100,12 @@ async fn startup_cache_notice_waits_for_listening_and_shares_one_command_reserva
     );
     assert_eq!(
         during,
-        [LISTENING],
+        [LISTENING.as_str()],
         "the cache notice must wait for the complete readiness write"
     );
     assert_eq!(
         *lines.lock().unwrap(),
-        [LISTENING, "Mokly cache: /cache/project\n"]
+        [LISTENING.as_str(), "Mokly cache: /cache/project\n"]
     );
 }
 
@@ -120,7 +121,7 @@ fn failed_or_cancelled_startup_drops_the_shared_cache_notice() {
         false,
     )
     .ready(&SafeText::from(LISTENING));
-    assert_eq!(*lines.lock().unwrap(), [LISTENING]);
+    assert_eq!(*lines.lock().unwrap(), [LISTENING.as_str()]);
     lines.lock().unwrap().clear();
     for cancelled in [false, true] {
         {
@@ -193,6 +194,6 @@ fn a_cache_notice_first_opened_after_readiness_prints_immediately_once() {
     bundle.opened(Path::new("/cache/project"));
     assert_eq!(
         *lines.lock().unwrap(),
-        [LISTENING, "Mokly cache: /cache/project\n"]
+        [LISTENING.as_str(), "Mokly cache: /cache/project\n"]
     );
 }

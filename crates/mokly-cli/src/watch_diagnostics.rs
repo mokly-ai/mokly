@@ -5,6 +5,8 @@ use mokly_catalogue::error::CatalogueError;
 
 use crate::build::BuildError;
 use crate::build_output;
+use crate::computed_labels::CatalogueCode;
+use crate::fixed;
 use crate::output::Style;
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors;
@@ -16,7 +18,7 @@ pub fn diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> 
             source: CatalogueError::Invalid { issues, .. },
         } => issues
             .iter()
-            .map(|issue| redactor.redact(&issue_line(issue).fixed("\n")))
+            .map(|issue| redactor.redact(&issue_line(issue).fixed(fixed!("\n"))))
             .collect(),
         _ => build_output::failure_diagnostics(style, failure, redactor),
     }
@@ -32,18 +34,18 @@ fn issue_line(issue: &Issue) -> Message {
         });
         if let Some(entry) = &issue.entry_path {
             if !prefix.is_empty() {
-                prefix = prefix.fixed(" ");
+                prefix = prefix.fixed(fixed!(" "));
             }
-            prefix = prefix.fixed("(").input(entry).fixed(")");
+            prefix = prefix.fixed(fixed!("(")).input(entry).fixed(fixed!(")"));
         }
         if !prefix.is_empty() {
-            prefix = prefix.fixed(" ");
+            prefix = prefix.fixed(fixed!(" "));
         }
     }
     prefix
-        .fixed("[mokly/")
-        .fixed(issue.code.as_str())
-        .fixed("] ")
+        .fixed(fixed!("[mokly/"))
+        .computed(CatalogueCode(issue.code))
+        .fixed(fixed!("] "))
         .input(&issue.message)
 }
 

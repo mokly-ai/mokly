@@ -4,7 +4,8 @@
 
 use std::ops::Range;
 
-use crate::redaction::Message;
+use crate::fixed;
+use crate::redaction::{Fixed, Message};
 
 use super::Redactor;
 
@@ -14,10 +15,18 @@ const MAX_PARTS: usize = 3;
 /// The most letters of one message, over all its parts.
 const MAX_LETTERS: usize = 5;
 
+/// An array of one `fixed!` value for each string literal.
+macro_rules! fixed_texts {
+    ($($text:literal),* $(,)?) => {
+        [$(fixed!($text)),*]
+    };
+}
+
 /// Every text over the letters `a` and `b` of zero to five letters, shortest
-/// first. `Message::fixed` takes a `&'static str`, so each part takes its
-/// text from this table.
-const TEXTS: [&str; 63] = [
+/// first. `Message::fixed` takes a `Fixed`, which only `fixed!` builds from a
+/// string literal, so the table holds each text as a `fixed!` value. Input
+/// parts and secrets take the same texts with `Fixed::as_str`.
+const TEXTS: [Fixed; 63] = fixed_texts![
     "", "a", "b", "aa", "ab", "ba", "bb", "aaa", "aab", "aba", "abb", "baa", "bab", "bba", "bbb",
     "aaaa", "aaab", "aaba", "aabb", "abaa", "abab", "abba", "abbb", "baaa", "baab", "baba", "babb",
     "bbaa", "bbab", "bbba", "bbbb", "aaaaa", "aaaab", "aaaba", "aaabb", "aabaa", "aabab", "aabba",
@@ -31,7 +40,7 @@ const TEXTS: [&str; 63] = [
 #[derive(Clone, Copy, Debug)]
 enum CasePart {
     /// A part that `Message::fixed` adds.
-    Fixed(&'static str),
+    Fixed(Fixed),
     /// A part that `Message::input` adds.
     Input(&'static str),
 }
@@ -40,7 +49,8 @@ impl CasePart {
     /// Return the text of the part.
     fn text(self) -> &'static str {
         match self {
-            Self::Fixed(text) | Self::Input(text) => text,
+            Self::Fixed(text) => text.as_str(),
+            Self::Input(text) => text,
         }
     }
 }
@@ -97,9 +107,9 @@ fn messages_with_parts(count: usize) -> Vec<Vec<CasePart>> {
         let letters: usize = parts.iter().map(|part| part.text().len()).sum();
         for text in TEXTS
             .into_iter()
-            .filter(|text| letters + text.len() <= MAX_LETTERS)
+            .filter(|text| letters + text.as_str().len() <= MAX_LETTERS)
         {
-            for part in [CasePart::Fixed(text), CasePart::Input(text)] {
+            for part in [CasePart::Fixed(text), CasePart::Input(text.as_str())] {
                 messages.push([parts.as_slice(), &[part]].concat());
             }
         }
@@ -110,7 +120,8 @@ fn messages_with_parts(count: usize) -> Vec<Vec<CasePart>> {
 /// Every set of one or two secrets of one to three letters.
 fn small_secret_sets() -> Vec<Vec<&'static str>> {
     let secrets: Vec<&'static str> = TEXTS
-        .into_iter()
+        .iter()
+        .map(Fixed::as_str)
         .filter(|text| (1..=3).contains(&text.len()))
         .collect();
     let mut sets = Vec::new();

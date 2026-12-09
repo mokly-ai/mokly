@@ -2,6 +2,7 @@
 
 use crate::codes::Code;
 use crate::errors::Failure;
+use crate::fixed;
 use crate::output::{Mode, Reporter, Style, select};
 use crate::parsing::{ParseError, parse};
 use crate::redaction::{Message, Redactor};
@@ -83,7 +84,7 @@ fn failures_are_plain_or_rich_with_redaction_before_width_bounds() {
     };
     assert!(
         style
-            .error(Code::CliInvalid, "bad argument", &redactor)
+            .error(Code::CliInvalid, fixed!("bad argument"), &redactor)
             .starts_with("x ")
     );
 }
@@ -98,7 +99,11 @@ fn rich_error_hints_print_in_full_when_the_terminal_is_narrow() {
     };
     assert_eq!(
         style
-            .error(Code::CliInvalid, "bad argument", &Redactor::default())
+            .error(
+                Code::CliInvalid,
+                fixed!("bad argument"),
+                &Redactor::default()
+            )
             .lines()
             .last(),
         Some("  Run `mokly --help` to see commands.")
@@ -131,11 +136,19 @@ fn upload_cancellation_and_transport_have_distinct_recovery_copy() {
         columns: 80,
     };
     assert_eq!(
-        plain.error(Code::UploadCancelled, "ignored provider text", &redactor),
+        plain.error(
+            Code::UploadCancelled,
+            fixed!("ignored provider text"),
+            &redactor
+        ),
         "[mokly/upload-failed] Publication was cancelled. Run mokly publish again when you are ready.\n"
     );
     assert_eq!(
-        plain.error(Code::UploadTransport, "ignored provider text", &redactor),
+        plain.error(
+            Code::UploadTransport,
+            fixed!("ignored provider text"),
+            &redactor
+        ),
         "[mokly/upload-failed] The catalogue upload did not complete. Check the endpoint and connection, then retry.\n"
     );
     let rich = Style {
@@ -143,10 +156,18 @@ fn upload_cancellation_and_transport_have_distinct_recovery_copy() {
         columns: 100,
         ..plain
     };
-    let cancellation = rich.error(Code::UploadCancelled, "ignored provider text", &redactor);
+    let cancellation = rich.error(
+        Code::UploadCancelled,
+        fixed!("ignored provider text"),
+        &redactor,
+    );
     assert_eq!(cancellation.lines().count(), 2);
     assert!(!cancellation.contains("connection"));
-    let transport = rich.error(Code::UploadTransport, "ignored provider text", &redactor);
+    let transport = rich.error(
+        Code::UploadTransport,
+        fixed!("ignored provider text"),
+        &redactor,
+    );
     assert_eq!(transport.lines().count(), 2);
     assert!(!transport.contains("cancelled"));
 }

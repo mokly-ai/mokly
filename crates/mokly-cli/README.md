@@ -659,10 +659,12 @@ changed.
   an indented `!` in rich mode, with the space before the text, which the
   build, Serve, and cache warning writers share. Each terminal line is
   a `Message` of fixed, computed, and input parts. A fixed part is a
-  `&'static str` compiled into the binary, such as Mokly's copy or a constant
-  like `CLAUDE_VERSION`. A computed part is a value whose type implements
+  `Fixed`: a string literal compiled into the binary, which only the
+  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  become fixed. A computed part is a value whose type implements
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
-  comment proves that its text holds no input. An input part holds every
+  comment proves that its text holds no input, such as `MoklyVersion` for
+  `VERSION`. An input part holds every
   other text. `Redactor::redact` hides each secret occurrence that overlaps an
   input part, in one pass over the original text, escapes the control
   characters of input, and returns `SafeText`. `SafeText` is the only text
@@ -677,6 +679,9 @@ changed.
   newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
   which format elapsed times, clock times, and the Serve URL from values
   that Mokly measures or binds.
+  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
+  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
+  which print the code labels and the warning subject kinds of other crates.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents

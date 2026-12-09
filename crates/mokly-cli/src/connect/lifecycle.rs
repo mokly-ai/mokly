@@ -14,6 +14,7 @@ use std::time::Duration;
 use tokio::runtime::Builder;
 
 use crate::codes::Code;
+use crate::fixed;
 use crate::output::Style;
 use crate::redaction::Redactor;
 
@@ -60,7 +61,7 @@ impl Lifecycle for CommandLifecycle<'_> {
             Err(_) => {
                 output.stderr(&style.error(
                     Code::ServerFailed,
-                    "Connect could not handle terminal signals.",
+                    fixed!("Connect could not handle terminal signals."),
                     redactor,
                 ));
                 1
@@ -92,7 +93,7 @@ impl CommandLifecycle<'_> {
         else {
             output.stderr(&style.error(
                 Code::ServerFailed,
-                "The Connect runtime could not start.",
+                fixed!("The Connect runtime could not start."),
                 redactor,
             ));
             return 1;

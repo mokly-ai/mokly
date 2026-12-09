@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::publication::command::BuildReporter;
 use mokly_cli::redaction::{Message, Redactor, SafeText};
@@ -45,7 +46,7 @@ fn retained_publication_warning_clears_active_progress_before_printing() {
         redactor: Arc::new(Redactor::collect(&[], None)),
         terminal,
         state: Arc::new(Mutex::new(super::State {
-            label: Some("Uploading catalogue".into()),
+            label: Some(fixed!("Uploading catalogue").into()),
             ..Default::default()
         })),
         stop,
@@ -55,8 +56,8 @@ fn retained_publication_warning_clears_active_progress_before_printing() {
     output.retained_directory(Path::new("/private/site"));
     let recorded = events.lock().unwrap().clone();
     assert_eq!(recorded, vec![
-        ("stdout", "\r\x1b[2K".into()),
-        ("stderr", "  ! Publication completed. The local build remains. Remove it when you no longer need it.\n  Recovery path: /private/site\n".into()),
+        ("stdout", fixed!("\r\x1b[2K").into()),
+        ("stderr", fixed!("  ! Publication completed. The local build remains. Remove it when you no longer need it.\n  Recovery path: /private/site\n").into()),
     ]);
     assert!(output.state.lock().unwrap().label.is_none());
 }
@@ -71,7 +72,7 @@ fn every_frame_erases_the_previous_line_and_respects_width() {
     };
     let text = frame(
         &style,
-        Message::from("Writing static output with a very long label"),
+        Message::from(fixed!("Writing static output with a very long label")),
         2,
         &Redactor::default(),
     );
@@ -117,7 +118,7 @@ fn an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted() {
     output.round(1);
     assert_eq!(
         output.state.lock().unwrap().label,
-        Some(Message::from("Uploading catalogue"))
+        Some(Message::from(fixed!("Uploading catalogue")))
     );
     assert!(
         lines
@@ -199,7 +200,7 @@ fn an_animated_cache_note_erases_under_the_reporter_lock_and_keeps_the_phase() {
     let written = Arc::new(Mutex::new(Vec::new()));
     let capture = written.clone();
     let state = Arc::new(Mutex::new(super::State {
-        label: Some("Comparing with base".into()),
+        label: Some(fixed!("Comparing with base").into()),
         ..Default::default()
     }));
     let observed = state.clone();
@@ -231,13 +232,16 @@ fn an_animated_cache_note_erases_under_the_reporter_lock_and_keeps_the_phase() {
         timer: Mutex::new(None),
         mode: super::ProgressMode::Spinner,
     };
-    mokly_cli::static_build::Phases::note(&output, &SafeText::from("  cache /cache/repository\n"));
+    mokly_cli::static_build::Phases::note(
+        &output,
+        &SafeText::from(fixed!("  cache /cache/repository\n")),
+    );
     assert_eq!(
         written.lock().unwrap().join(""),
         "\r\x1b[2K  cache /cache/repository\n"
     );
     assert_eq!(
         state.lock().unwrap().label,
-        Some(Message::from("Comparing with base"))
+        Some(Message::from(fixed!("Comparing with base")))
     );
 }

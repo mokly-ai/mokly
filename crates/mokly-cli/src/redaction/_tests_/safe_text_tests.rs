@@ -1,16 +1,18 @@
 //! Width truncation keeps complete ANSI sequences and Unicode columns.
 
+use crate::fixed;
+
 use super::SafeText;
 
 #[test]
 fn truncation_preserves_complete_sequences_and_unicode_columns() {
-    assert_eq!(SafeText::from("abcdef").bounded(4), "abc…");
-    assert_eq!(SafeText::from("界界界").bounded(5), "界界…");
+    assert_eq!(SafeText::from(fixed!("abcdef")).bounded(4), "abc…");
+    assert_eq!(SafeText::from(fixed!("界界界")).bounded(5), "界界…");
     assert_eq!(
-        SafeText::from("\x1b[31mabcdef\x1b[0m").bounded(4),
+        SafeText::from(fixed!("\x1b[31mabcdef\x1b[0m")).bounded(4),
         "\x1b[31mabc…\x1b[0m"
     );
-    assert_eq!(SafeText::from("abc\x1b[31").bounded(80), "abc");
-    assert_eq!(SafeText::from("abcdef").bounded(1), "…");
-    assert_eq!(SafeText::from("abc").bounded(0), "abc");
+    assert_eq!(SafeText::from(fixed!("abc\x1b[31")).bounded(80), "abc");
+    assert_eq!(SafeText::from(fixed!("abcdef")).bounded(1), "…");
+    assert_eq!(SafeText::from(fixed!("abc")).bounded(0), "abc");
 }

@@ -5,6 +5,7 @@ use std::path::Path;
 use mokly_static::error::Error;
 
 use crate::build::{BUILD_CANCELLED, BuildError, VIEWER_UNAVAILABLE};
+use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::{detail, display_path, without_prefixes};
@@ -28,23 +29,24 @@ fn shown(path: &Path, cwd: &Path) -> Message {
 /// Keep a successful publication's retained snapshot path complete in either mode.
 pub fn retained_publication(style: &Style, path: &SafeText, redactor: &Redactor) -> SafeText {
     if style.mode == Mode::Plain {
-        let mut line =
-            SafeText::from("[mokly/warning] Publication completed. The local build remains at ");
+        let mut line = SafeText::from(fixed!(
+            "[mokly/warning] Publication completed. The local build remains at "
+        ));
         line.push(path);
-        line.push_fixed(". Remove it when you no longer need it.\n");
+        line.push_fixed(fixed!(". Remove it when you no longer need it.\n"));
         return line;
     }
     let mut warning = warning_line(
         style,
-        &Message::from(
-            "Publication completed. The local build remains. Remove it when you no longer need it.",
-        ),
+        &Message::from(fixed!(
+            "Publication completed. The local build remains. Remove it when you no longer need it."
+        )),
         redactor,
         false,
     );
-    warning.push_fixed("  Recovery path: ");
+    warning.push_fixed(fixed!("  Recovery path: "));
     warning.push(path);
-    warning.push_fixed("\n");
+    warning.push_fixed(fixed!("\n"));
     warning
 }
 
@@ -57,9 +59,9 @@ pub fn build(error: &BuildError, cwd: &Path, redactor: &Redactor) -> SafeText {
     for recovery in paths {
         if !seen.contains(&recovery) {
             output = output
-                .fixed("  Recovery path: ")
+                .fixed(fixed!("  Recovery path: "))
                 .append(shown(recovery, cwd))
-                .fixed("\n");
+                .fixed(fixed!("\n"));
             seen.push(recovery);
         }
     }
@@ -77,10 +79,10 @@ pub(crate) fn cause(error: &BuildError) -> Message {
         BuildError::Cleanup {
             primary, cleanup, ..
         } => cause(primary)
-            .fixed("\nRecovery failed: ")
+            .fixed(fixed!("\nRecovery failed: "))
             .append(detail(cleanup, LineFeeds::Keep)),
         BuildError::Shutdown { primary, shutdown } => cause(primary)
-            .fixed("\nRender shutdown failed: ")
+            .fixed(fixed!("\nRender shutdown failed: "))
             .append(cause(shutdown)),
         BuildError::Cancelled => Message::from(BUILD_CANCELLED),
         BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),

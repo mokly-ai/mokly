@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use mokly_cli::codes::Code;
+use mokly_cli::fixed;
 use mokly_cli::grammar;
 use mokly_cli::output::Style;
 use mokly_cli::publication::build::{SystemDirectories, configure_temporary_files};
@@ -88,7 +89,7 @@ pub(super) fn run(
             timing.exit();
             terminal.stderr(&style.error(
                 Code::GitFailed,
-                "The working directory could not be read.",
+                fixed!("The working directory could not be read."),
                 &redactor,
             ));
             return ExitCode::FAILURE;
@@ -122,7 +123,7 @@ pub(super) fn run(
         Ok(http) => http,
         Err(_) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::UploadTransport, "", &redactor));
+            terminal.stderr(&style.error(Code::UploadTransport, fixed!(""), &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -165,7 +166,7 @@ pub(super) fn run(
             timing.exit();
             terminal.stderr(&style.error(
                 Code::UploadFailed,
-                "The publication runtime could not start.",
+                fixed!("The publication runtime could not start."),
                 &redactor,
             ));
             return ExitCode::FAILURE;

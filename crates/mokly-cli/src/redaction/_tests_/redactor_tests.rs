@@ -2,6 +2,7 @@
 //! fixed and computed text. Large diagnostic chunks retain exact redaction,
 //! Unicode, and control escaping.
 
+use crate::fixed;
 use crate::redaction::Message;
 
 use super::Redactor;
@@ -65,9 +66,9 @@ fn connect_redacts_argument_environment_and_link_credentials() {
 #[test]
 fn one_letter_and_digit_secrets_leave_fixed_and_computed_text_unchanged() {
     let message = Message::new()
-        .fixed("The host refused the exchange with status ")
+        .fixed(fixed!("The host refused the exchange with status "))
         .computed(403_u16)
-        .fixed(".");
+        .fixed(fixed!("."));
     assert_eq!(
         redactor(&["e", "0"]).redact(&message),
         "The host refused the exchange with status 403."
@@ -77,7 +78,7 @@ fn one_letter_and_digit_secrets_leave_fixed_and_computed_text_unchanged() {
 #[test]
 fn secret_inside_input_is_redacted_while_fixed_words_stay() {
     let message = Message::new()
-        .fixed("linked: ")
+        .fixed(fixed!("linked: "))
         .input("https://example.dev");
     assert_eq!(
         redactor(&["e"]).redact(&message),
@@ -90,12 +91,12 @@ fn secret_across_a_part_edge_is_redacted_in_full() {
     let cases = [
         (
             "fixed into input",
-            Message::new().fixed("the tick").input("cat"),
+            Message::new().fixed(fixed!("the tick")).input("cat"),
             "the tic[redacted]at",
         ),
         (
             "input into fixed",
-            Message::new().input("tick").fixed("cat here"),
+            Message::new().input("tick").fixed(fixed!("cat here")),
             "tic[redacted]at here",
         ),
     ];
@@ -111,13 +112,19 @@ fn matches_that_reach_no_input_text_leave_the_fixed_text_unchanged() {
         (
             "a match over an empty input",
             &["kc"],
-            Message::new().fixed("the tick").input("").fixed("cat"),
+            Message::new()
+                .fixed(fixed!("the tick"))
+                .input("")
+                .fixed(fixed!("cat")),
             "the tickcat",
         ),
         (
             "matches that end where input starts and start where it ends",
             &["ck", "da"],
-            Message::new().fixed("pick").input("up").fixed("date"),
+            Message::new()
+                .fixed(fixed!("pick"))
+                .input("up")
+                .fixed(fixed!("date")),
             "pickupdate",
         ),
     ];
@@ -179,12 +186,15 @@ fn input_escapes_controls_and_fixed_text_keeps_line_feeds_and_ansi() {
         ),
         (
             "fixed",
-            Message::new().fixed("\u{1b}[31mred\u{1b}[0m\n"),
+            Message::new().fixed(fixed!("\u{1b}[31mred\u{1b}[0m\n")),
             "\u{1b}[31mred\u{1b}[0m\n",
         ),
         (
             "mixed",
-            Message::new().fixed("\u{1b}[1m").input("x\ny").fixed("\n"),
+            Message::new()
+                .fixed(fixed!("\u{1b}[1m"))
+                .input("x\ny")
+                .fixed(fixed!("\n")),
             "\u{1b}[1mx\\u000ay\n",
         ),
     ];
@@ -195,7 +205,7 @@ fn input_escapes_controls_and_fixed_text_keeps_line_feeds_and_ansi() {
 
 #[test]
 fn percent_encoded_secret_across_a_part_edge_is_redacted_in_full() {
-    let message = Message::new().fixed("the path a%2").input("Fb/c");
+    let message = Message::new().fixed(fixed!("the path a%2")).input("Fb/c");
     assert_eq!(
         redactor(&["a/b", "e"]).redact(&message),
         "the path [redacted]/c"

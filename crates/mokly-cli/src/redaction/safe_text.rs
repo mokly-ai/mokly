@@ -5,11 +5,13 @@ use std::ops::{Add, Deref};
 
 use unicode_width::UnicodeWidthChar;
 
+use super::fixed::Fixed;
 use super::message::Computed;
 
 /// Terminal text whose input parts the redactor made safe. Only the
-/// redactor, fixed text, and computed values make one, so a terminal writer
-/// that takes it cannot print input that skipped the redactor.
+/// redactor, fixed text from the [`fixed!`](crate::fixed) macro, and computed
+/// values make one, so a terminal writer that takes it cannot print input
+/// that skipped the redactor.
 ///
 /// Each operation only removes text or adds fixed text, computed text, or
 /// another safe text.
@@ -32,9 +34,10 @@ impl SafeText {
         self.0.push_str(&other.0);
     }
 
-    /// Add copy from Mokly's source code at the end.
-    pub fn push_fixed(&mut self, text: &'static str) {
-        self.0.push_str(text);
+    /// Add fixed text at the end: a string literal compiled into the binary,
+    /// which only the [`fixed!`](crate::fixed) macro builds.
+    pub fn push_fixed(&mut self, text: Fixed) {
+        self.0.push_str(text.as_str());
     }
 
     /// Add a value that Mokly computes at the end.
@@ -42,10 +45,11 @@ impl SafeText {
         self.0.push_str(&value.to_string());
     }
 
-    /// Add copy from Mokly's source code `count` times at the end, such as
-    /// the padding of a column or the border of a panel.
-    pub fn push_repeated(&mut self, text: &'static str, count: usize) {
-        self.0.push_str(&text.repeat(count));
+    /// Add fixed text `count` times at the end, such as the padding of a
+    /// column or the border of a panel. The text is a string literal that
+    /// only the [`fixed!`](crate::fixed) macro builds.
+    pub fn push_repeated(&mut self, text: Fixed, count: usize) {
+        self.0.push_str(&text.as_str().repeat(count));
     }
 
     /// Truncate the text to `columns` display columns, or to 80 when
@@ -95,10 +99,11 @@ impl SafeText {
     }
 }
 
-/// A safe text of copy from Mokly's source code.
-impl From<&'static str> for SafeText {
-    fn from(text: &'static str) -> Self {
-        Self(text.to_owned())
+/// A safe text of one fixed text, a string literal that only the
+/// [`fixed!`](crate::fixed) macro builds.
+impl From<Fixed> for SafeText {
+    fn from(text: Fixed) -> Self {
+        Self(text.as_str().to_owned())
     }
 }
 

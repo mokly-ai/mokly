@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use mokly_cli::fixed;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::{Computed, Message, Redactor};
 use mokly_compare::comparison_steps::Step;
@@ -67,14 +68,14 @@ impl Count {
     fn label(&self, phase: &Message, step: Option<Step>) -> Message {
         match self {
             Self::Render(count) => stepped(phase, step)
-                .fixed(" · ")
+                .fixed(fixed!(" · "))
                 .computed(count.done)
-                .fixed(" of ")
+                .fixed(fixed!(" of "))
                 .computed(count.total)
                 .fixed(if count.total == 1 {
-                    " document"
+                    fixed!(" document")
                 } else {
-                    " documents"
+                    fixed!(" documents")
                 }),
             Self::Upload(progress) => Message::new().computed(UploadLabel(progress)),
         }

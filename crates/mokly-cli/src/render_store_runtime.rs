@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Weak};
 
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
@@ -135,9 +136,11 @@ impl StoreObserver for Reported {
     fn warning(&self, warning: StoreWarning) {
         let prefix = self.mode.warning_prefix();
         let message = match warning {
-            StoreWarning::Entry(_) => "A cached document could not be reused. Rendering it again.",
+            StoreWarning::Entry(_) => {
+                fixed!("A cached document could not be reused. Rendering it again.")
+            }
             StoreWarning::Directory => {
-                "The rendered document cache is unavailable. Rendering without it."
+                fixed!("The rendered document cache is unavailable. Rendering without it.")
             }
         };
         self.diagnostics

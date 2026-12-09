@@ -11,7 +11,7 @@
   - **Message parts:** each terminal line of the CLI is a `Message` of `crates/mokly-cli/src/redaction/message.rs`. A fixed part prints unchanged. An input part holds every other text, and the redactor hides each secret that overlaps it.
 - **Background:**
   - `Failure` derives `thiserror::Error`. Each of its 20 variants has an `#[error]` string, such as `#[error("[mokly/cli-invalid] unknown option: {option}")]`.
-  - `Failure::parts` returns the fixed copy before the input, the input, and the fixed copy after it, for each variant. `Failure::message` builds a `Message` from these parts.
+  - `Failure::parts` returns the fixed copy before the input, as a `Fixed` literal of the `fixed!` macro, the input, and the fixed copy after it, for each variant. `Failure::message` builds a `Message` from these parts.
   - `Style::failure` prints `Failure::message` through the redactor. The binary reaches it from `crates/mokly-cli/src/entry.rs:86-87` and `:107-108`, and `mokly connect` reaches it from `crates/mokly-cli/src/entry_connect.rs:98-99` for a failure of its settings.
   - The branch deleted `Failure::detail`, which joined the parts as one `String`, because only tests called it.
 - **Problem:** Each `#[error]` string repeats the fixed copy of its variant in `Failure::parts`, with the prefix `[mokly/cli-invalid] `. No code reads that `Display` text, and no test ties it to the parts, so the two copies can drift.
@@ -26,6 +26,5 @@
 - **Related:**
   - `plans/follow-ups/rust-unused-public-items-check.md`: a weak link, the same type. It lists the deleted `Failure::detail` as an example, and A brings its body back as a private text method.
   - `plans/follow-ups/viewer-hint-has-three-copies.md`: the same class, a CLI text kept in two places.
-  - `plans/follow-ups/fixed-parts-accept-any-static-str.md`: a weak link. Its option B changes the type of each fixed part, so the `&'static str` copy that `Failure::parts` returns becomes `Fixed` values, and A here joins those values.
 - **Recommendation:** A. It keeps `Failure` an error type and gives each text one source with little code.
 - **Action:** fix after merge, apply A, because the strings are outside the lines that the branch changed, and the fix costs the same after the merge.

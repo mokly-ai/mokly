@@ -4,6 +4,7 @@ use std::fmt;
 use std::time::Duration;
 
 use mokly_cli::computed_values::PhaseDuration;
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
 use mokly_publish::accounting::Receipt;
@@ -19,17 +20,22 @@ pub(super) fn built(
     elapsed: Duration,
     redactor: &Redactor,
 ) -> SafeText {
-    let message = Message::new().fixed("Built Mokly to ").input(directory);
+    let message = Message::new()
+        .fixed(fixed!("Built Mokly to "))
+        .input(directory);
     if style.mode == Mode::Plain {
-        let line = message.fixed(" (").computed(files).fixed(" files).\n");
+        let line = message
+            .fixed(fixed!(" ("))
+            .computed(files)
+            .fixed(fixed!(" files).\n"));
         return redactor.redact(&line);
     }
     let line = message
-        .fixed(" · ")
+        .fixed(fixed!(" · "))
         .computed(files)
-        .fixed(" files (")
+        .fixed(fixed!(" files ("))
         .computed(PhaseDuration(elapsed))
-        .fixed(")");
+        .fixed(fixed!(")"));
     success(style, line, redactor)
 }
 
@@ -43,28 +49,28 @@ pub(super) fn published(
     if style.mode == Mode::Plain {
         let mut line = SafeText::default();
         line.push_computed(PublishSummary::new(receipt));
-        line.push_fixed("\n");
+        line.push_fixed(fixed!("\n"));
         return line;
     }
     let message = if receipt.completion.outcome == Outcome::AlreadyPublished {
-        Message::from("Mokly catalogue already published for this commit")
+        Message::from(fixed!("Mokly catalogue already published for this commit"))
     } else {
         Message::new()
-            .fixed("Published Mokly catalogue · ")
+            .fixed(fixed!("Published Mokly catalogue · "))
             .computed(receipt.uploaded)
             .fixed(if receipt.uploaded == 1 {
-                " file"
+                fixed!(" file")
             } else {
-                " files"
+                fixed!(" files")
             })
-            .fixed(" uploaded, ")
+            .fixed(fixed!(" uploaded, "))
             .computed(receipt.unchanged)
-            .fixed(" unchanged")
+            .fixed(fixed!(" unchanged"))
     };
     let line = message
-        .fixed(" (")
+        .fixed(fixed!(" ("))
         .computed(PhaseDuration(elapsed))
-        .fixed(")");
+        .fixed(fixed!(")"));
     success(style, line, redactor)
 }
 

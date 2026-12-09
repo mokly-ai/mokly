@@ -7,7 +7,8 @@
 use crate::codes::Code;
 use crate::command_suggestion::closest_command;
 use crate::errors::Failure;
-use crate::redaction::{Message, Redactor, SafeText};
+use crate::fixed;
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
 
 /// Text presentation used by a terminal reporter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -21,10 +22,10 @@ pub enum Mode {
 impl Mode {
     /// The prefix of a warning line, with the space before its text:
     /// `[mokly/warning] ` in plain mode and `  ! ` in rich mode.
-    pub fn warning_prefix(self) -> &'static str {
+    pub fn warning_prefix(self) -> Fixed {
         match self {
-            Self::Plain => "[mokly/warning] ",
-            Self::Rich => "  ! ",
+            Self::Plain => fixed!("[mokly/warning] "),
+            Self::Rich => fixed!("  ! "),
         }
     }
 }
@@ -95,15 +96,15 @@ impl Style {
         match failure {
             Failure::UnknownCommand { candidate } => {
                 let headline = Message::new()
-                    .fixed("Unknown command \"")
+                    .fixed(fixed!("Unknown command \""))
                     .input(candidate)
-                    .fixed("\".");
+                    .fixed(fixed!("\"."));
                 let hint = closest_command(candidate).map_or_else(
                     || SafeText::from(hint),
                     |command| {
-                        let mut hint = SafeText::from("Run `mokly ");
+                        let mut hint = SafeText::from(fixed!("Run `mokly "));
                         hint.push_fixed(command);
-                        hint.push_fixed("`.");
+                        hint.push_fixed(fixed!("`."));
                         hint
                     },
                 );
@@ -111,9 +112,9 @@ impl Style {
             }
             Failure::UnknownOption { option } => {
                 let headline = Message::new()
-                    .fixed("Unknown option \"")
+                    .fixed(fixed!("Unknown option \""))
                     .input(option)
-                    .fixed("\".");
+                    .fixed(fixed!("\"."));
                 self.rich(code, &redactor.redact(&headline), &hint.into(), None)
             }
             _ => self.rich(
@@ -132,7 +133,10 @@ impl Style {
         let fixed_upload = matches!(code, Code::UploadCancelled | Code::UploadTransport);
         let (code, headline, hint) = code.presentation();
         let message = if fixed_upload {
-            Message::new().fixed(headline).fixed(" ").fixed(hint)
+            Message::new()
+                .fixed(headline)
+                .fixed(fixed!(" "))
+                .fixed(hint)
         } else {
             message.into()
         };
@@ -140,8 +144,11 @@ impl Style {
             return plain_line(code, message, redactor);
         }
         let message = redactor.redact(&message);
-        let detail = message.strip_prefix(headline).unwrap_or(message).trim();
-        let detail = detail.strip_suffix(hint).unwrap_or(detail).trim();
+        let detail = message
+            .strip_prefix(headline.as_str())
+            .unwrap_or(message)
+            .trim();
+        let detail = detail.strip_suffix(hint.as_str()).unwrap_or(detail).trim();
         let detail = (!fixed_upload && !detail.is_empty()).then_some(detail);
         self.rich(code, &headline.into(), &hint.into(), detail.as_ref())
     }
@@ -156,7 +163,7 @@ impl Style {
     ) -> SafeText {
         let (code, headline, _) = code.presentation();
         if self.mode == Mode::Plain {
-            let message = message.into().fixed(" ").append(recovery.into());
+            let message = message.into().fixed(fixed!(" ")).append(recovery.into());
             return plain_line(code, message, redactor);
         }
         let message = redactor.redact(&message.into());
@@ -166,49 +173,57 @@ impl Style {
 
     fn rich(
         &self,
-        code: &'static str,
+        code: Fixed,
         headline: &SafeText,
         hint: &SafeText,
         detail: Option<&SafeText>,
     ) -> SafeText {
-        let mut first = SafeText::from(if self.ascii { "x " } else { "✖ " });
+        let mut first = SafeText::from(if self.ascii {
+            fixed!("x ")
+        } else {
+            fixed!("✖ ")
+        });
         first.push(headline);
         first.push_fixed(if self.color {
-            "  \x1b[2m[mokly/"
+            fixed!("  \x1b[2m[mokly/")
         } else {
-            "  [mokly/"
+            fixed!("  [mokly/")
         });
         first.push_fixed(code);
-        first.push_fixed(if self.color { "]\x1b[0m" } else { "]" });
+        first.push_fixed(if self.color {
+            fixed!("]\x1b[0m")
+        } else {
+            fixed!("]")
+        });
         let mut lines = vec![first];
         if let Some(detail) = detail {
             lines.extend(
                 detail
                     .split_line_feeds()
                     .iter()
-                    .map(|line| SafeText::from("  ") + line),
+                    .map(|line| SafeText::from(fixed!("  ")) + line),
             );
         }
         let mut output: SafeText = lines
             .iter()
-            .map(|line| line.bounded(self.columns) + &SafeText::from("\n"))
+            .map(|line| line.bounded(self.columns) + &SafeText::from(fixed!("\n")))
             .collect();
-        output.push_fixed("  ");
+        output.push_fixed(fixed!("  "));
         output.push(hint);
-        output.push_fixed("\n");
+        output.push_fixed(fixed!("\n"));
         output
     }
 }
 
 /// The plain line of an error: the code prefix, the message, and a line feed.
 /// The redactor sees the prefix too, so a secret that starts in it is hidden.
-fn plain_line(code: &'static str, message: Message, redactor: &Redactor) -> SafeText {
+fn plain_line(code: Fixed, message: Message, redactor: &Redactor) -> SafeText {
     let line = Message::new()
-        .fixed("[mokly/")
+        .fixed(fixed!("[mokly/"))
         .fixed(code)
-        .fixed("] ")
+        .fixed(fixed!("] "))
         .append(message)
-        .fixed("\n");
+        .fixed(fixed!("\n"));
     redactor.redact(&line)
 }
 
@@ -222,30 +237,37 @@ pub fn warning_line(
 ) -> SafeText {
     if style.mode == Mode::Plain {
         let line = Message::new()
-            .fixed("! ")
+            .fixed(fixed!("! "))
             .append(message.clone())
-            .fixed("\n");
+            .fixed(fixed!("\n"));
         return redactor.redact(&line);
     }
-    let glyph = if style.color { "\x1b[33m!\x1b[0m" } else { "!" };
+    let glyph = if style.color {
+        fixed!("\x1b[33m!\x1b[0m")
+    } else {
+        fixed!("!")
+    };
     let mut line = if color_before_limit {
-        let line = Message::new().fixed("  ").fixed(glyph).fixed(" ");
+        let line = Message::new()
+            .fixed(fixed!("  "))
+            .fixed(glyph)
+            .fixed(fixed!(" "));
         redactor
             .redact(&line.append(message.clone()))
             .bounded(style.columns)
     } else {
-        let line = Message::new().fixed("  ! ").append(message.clone());
+        let line = Message::new().fixed(fixed!("  ! ")).append(message.clone());
         let line = redactor.redact(&line).bounded(style.columns);
         match line.strip_prefix("  !") {
             Some(rest) => {
-                let mut colored = SafeText::from("  ");
+                let mut colored = SafeText::from(fixed!("  "));
                 colored.push_fixed(glyph);
                 colored + &rest
             }
             None => line,
         }
     };
-    line.push_fixed("\n");
+    line.push_fixed(fixed!("\n"));
     line
 }
 

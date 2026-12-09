@@ -7,19 +7,20 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::build::BuildSummary;
 use crate::computed_values::{ServeDuration, ServeUrl};
+use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::{Message, Redactor, SafeText};
-use crate::version::VERSION;
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::version::MoklyVersion;
 use crate::{build_output, changes_output};
 
 /// The shortcut actions of rich watched Serve, one line each.
-const SHORTCUTS: [&str; 6] = [
-    "  o  Open the catalogue",
-    "  r  Rebuild the catalogue",
-    "  c  Clear the terminal",
-    "  h  Show shortcuts",
-    "  q  Close Serve",
-    "  Ctrl+C  Close Serve",
+const SHORTCUTS: [Fixed; 6] = [
+    fixed!("  o  Open the catalogue"),
+    fixed!("  r  Rebuild the catalogue"),
+    fixed!("  c  Clear the terminal"),
+    fixed!("  h  Show shortcuts"),
+    fixed!("  q  Close Serve"),
+    fixed!("  Ctrl+C  Close Serve"),
 ];
 
 /// Render only the stable ready address and its requested watch mode.
@@ -32,8 +33,10 @@ pub fn ready(
     interactive: bool,
     redactor: &Redactor,
 ) -> SafeText {
+    let mut version = SafeText::default();
+    version.push_computed(MoklyVersion);
     ReadyPanel {
-        version: VERSION,
+        version,
         url,
         config,
         base,
@@ -45,8 +48,9 @@ pub fn ready(
 
 /// The ready output's inputs; tests render it with a fixed version.
 pub(crate) struct ReadyPanel<'a> {
-    /// Version in the rich header, the embedded release outside tests.
-    pub(crate) version: &'static str,
+    /// Version in the rich header: the computed [`MoklyVersion`] outside
+    /// tests.
+    pub(crate) version: SafeText,
     /// Listening address.
     pub(crate) url: ServeUrl,
     /// Configuration path under the header.
@@ -63,7 +67,7 @@ impl ReadyPanel<'_> {
     /// Render the plain listening line or the bounded rich panel.
     pub(crate) fn render(&self, style: &Style, redactor: &Redactor) -> SafeText {
         let Self {
-            version,
+            ref version,
             url,
             config,
             base,
@@ -71,9 +75,13 @@ impl ReadyPanel<'_> {
             interactive,
         } = *self;
         if style.mode == Mode::Plain {
-            let mut line = SafeText::from("Mokly listening at ");
+            let mut line = SafeText::from(fixed!("Mokly listening at "));
             line.push_computed(url);
-            line.push_fixed(if watching { " (watching)\n" } else { "\n" });
+            line.push_fixed(if watching {
+                fixed!(" (watching)\n")
+            } else {
+                fixed!("\n")
+            });
             return line;
         }
         let width = style.columns.saturating_sub(8).clamp(1, 120);
@@ -83,41 +91,57 @@ impl ReadyPanel<'_> {
         let count = UnicodeWidthStr::width(address.as_str());
         let (top_left, top_right, bottom_left, bottom_right, horizontal, vertical) = if style.ascii
         {
-            ("+", "+", "+", "+", "-", "|")
+            (
+                fixed!("+"),
+                fixed!("+"),
+                fixed!("+"),
+                fixed!("+"),
+                fixed!("-"),
+                fixed!("|"),
+            )
         } else {
-            ("┌", "┐", "└", "┘", "─", "│")
+            (
+                fixed!("┌"),
+                fixed!("┐"),
+                fixed!("└"),
+                fixed!("┘"),
+                fixed!("─"),
+                fixed!("│"),
+            )
         };
-        let mut header = SafeText::from("  mokly ");
-        header.push_fixed(version);
-        let comparing = Message::new().fixed("comparing against ").input(base);
-        let mut top = SafeText::from("  ");
+        let mut header = SafeText::from(fixed!("  mokly "));
+        header.push(version);
+        let comparing = Message::new()
+            .fixed(fixed!("comparing against "))
+            .input(base);
+        let mut top = SafeText::from(fixed!("  "));
         top.push_fixed(top_left);
         top.push_repeated(horizontal, count + 4);
         top.push_fixed(top_right);
-        let mut middle = SafeText::from("  ");
+        let mut middle = SafeText::from(fixed!("  "));
         middle.push_fixed(vertical);
-        middle.push_fixed("  ");
+        middle.push_fixed(fixed!("  "));
         middle.push(&address);
-        middle.push_fixed("  ");
+        middle.push_fixed(fixed!("  "));
         middle.push_fixed(vertical);
-        let mut bottom = SafeText::from("  ");
+        let mut bottom = SafeText::from(fixed!("  "));
         bottom.push_fixed(bottom_left);
         bottom.push_repeated(horizontal, count + 4);
         bottom.push_fixed(bottom_right);
-        let mut mode = SafeText::from("  ");
+        let mut mode = SafeText::from(fixed!("  "));
         mode.push_fixed(if watching {
-            "watching sources and styles"
+            fixed!("watching sources and styles")
         } else {
-            "snapshot"
+            fixed!("snapshot")
         });
         mode.push_fixed(if interactive {
-            " · press h for shortcuts"
+            fixed!(" · press h for shortcuts")
         } else {
-            ""
+            fixed!("")
         });
         let lines = [
             columns(&header, &redactor.redact(&comparing), style.columns),
-            redactor.redact(&Message::new().fixed("  ").input(config)),
+            redactor.redact(&Message::new().fixed(fixed!("  ")).input(config)),
             SafeText::default(),
             top,
             middle,
@@ -130,17 +154,17 @@ impl ReadyPanel<'_> {
             .map(|(index, line)| {
                 let line = line.bounded(style.columns);
                 let color = match index {
-                    4 => "\x1b[1;36m",
-                    3 | 5 => "\x1b[36m",
-                    6 => "\x1b[2m",
-                    _ => "",
+                    4 => fixed!("\x1b[1;36m"),
+                    3 | 5 => fixed!("\x1b[36m"),
+                    6 => fixed!("\x1b[2m"),
+                    _ => fixed!(""),
                 };
-                if !style.color || color.is_empty() {
-                    return line + &SafeText::from("\n");
+                if !style.color || color.as_str().is_empty() {
+                    return line + &SafeText::from(fixed!("\n"));
                 }
                 let mut colored = SafeText::from(color);
                 colored.push(&line);
-                colored.push_fixed("\x1b[0m\n");
+                colored.push_fixed(fixed!("\x1b[0m\n"));
                 colored
             })
             .collect()
@@ -151,7 +175,7 @@ impl ReadyPanel<'_> {
 pub fn shortcuts(style: &Style) -> SafeText {
     SHORTCUTS
         .iter()
-        .map(|line| SafeText::from(*line).bounded(style.columns) + &SafeText::from("\n"))
+        .map(|line| SafeText::from(*line).bounded(style.columns) + &SafeText::from(fixed!("\n")))
         .collect()
 }
 
@@ -169,7 +193,7 @@ pub fn catalogue(style: &Style, summary: &BuildSummary, elapsed: Duration) -> Sa
         &duration(elapsed),
         style.columns,
     );
-    success_glyph(style, line) + &SafeText::from("\n")
+    success_glyph(style, line) + &SafeText::from(fixed!("\n"))
 }
 
 /// Report accepted Changes counts with a separate elapsed-time column.
@@ -197,7 +221,7 @@ pub fn changes_ready(
         },
     );
     let line = columns(&summary.trim_end(), &duration(elapsed), style.columns);
-    success_glyph(style, line) + &SafeText::from("\n")
+    success_glyph(style, line) + &SafeText::from(fixed!("\n"))
 }
 
 /// Report a concrete unavailable reason using the selected rich style.
@@ -206,7 +230,7 @@ pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor)
         return SafeText::default();
     }
     let message = Message::new()
-        .fixed("Changes unavailable · ")
+        .fixed(fixed!("Changes unavailable · "))
         .append(reason.clone());
     warning_line(style, &message, redactor, false)
 }
@@ -214,15 +238,15 @@ pub fn changes_unavailable(style: &Style, reason: &Message, redactor: &Redactor)
 /// Report one listener backoff period through either terminal mode.
 pub fn accept_failure(style: &Style, reason: &str, redactor: &Redactor) -> SafeText {
     let message = Message::new()
-        .fixed("Serve cannot accept connections: ")
+        .fixed(fixed!("Serve cannot accept connections: "))
         .input(reason)
-        .fixed(". Retrying.");
+        .fixed(fixed!(". Retrying."));
     warning_line(style, &message, redactor, false)
 }
 
 /// Report recovery once a listener accepts a connection again.
 pub fn accept_recovery(style: &Style, redactor: &Redactor) -> SafeText {
-    let message = Message::from("Serve can accept connections again.");
+    let message = Message::from(fixed!("Serve can accept connections again."));
     warning_line(style, &message, redactor, false)
 }
 
@@ -231,13 +255,13 @@ pub(crate) fn columns(left: &SafeText, right: &SafeText, width: usize) -> SafeTe
     let right_width = UnicodeWidthStr::width(right.as_str());
     if width <= right_width + 3 {
         let mut line = left.clone();
-        line.push_fixed(" ");
+        line.push_fixed(fixed!(" "));
         line.push(right);
         return line.bounded(width);
     }
     let mut line = left.bounded(width - right_width - 1);
     let gap = width.saturating_sub(UnicodeWidthStr::width(line.as_str()) + right_width);
-    line.push_repeated(" ", gap);
+    line.push_repeated(fixed!(" "), gap);
     line.push(right);
     line
 }
@@ -253,13 +277,13 @@ pub(crate) fn duration(value: Duration) -> SafeText {
 /// so the colour codes never count as columns.
 fn success_glyph(style: &Style, line: SafeText) -> SafeText {
     let (prefix, colored) = if style.ascii {
-        ("  +", "\x1b[32m+\x1b[0m")
+        ("  +", fixed!("\x1b[32m+\x1b[0m"))
     } else {
-        ("  ✔", "\x1b[32m✔\x1b[0m")
+        ("  ✔", fixed!("\x1b[32m✔\x1b[0m"))
     };
     match line.strip_prefix(prefix) {
         Some(rest) if style.color => {
-            let mut text = SafeText::from("  ");
+            let mut text = SafeText::from(fixed!("  "));
             text.push_fixed(colored);
             text + &rest
         }

@@ -234,7 +234,7 @@ fn source_limits_are_unavailable_and_name_the_limit_and_requested_path() {
         else {
             panic!("limit must be unavailable")
         };
-        assert_eq!(reason, "comparison limit reached");
+        assert_eq!(reason.as_str(), "comparison limit reached");
         assert!(text(&diagnostics[0].message).starts_with("specs/large.html: "));
         assert!(
             text(&diagnostics[0].message).contains("3")

@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
@@ -58,7 +59,7 @@ fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
 fn rendering_holds_the_cache_note_until_comparing_starts_even_in_plain_mode() {
     let (output, written) = lines(Mode::Plain);
     output.start(Phase::Rendering);
-    output.note(&SafeText::from("Mokly cache: /cache/repository\n"));
+    output.note(&SafeText::from(fixed!("Mokly cache: /cache/repository\n")));
     assert_eq!(*written.lock().unwrap(), ["Rendering catalogue…\n"]);
     output.start(Phase::Comparing("base".into()));
     output.warnings(&[]);
@@ -78,7 +79,7 @@ fn empty_warnings_release_the_cache_note_once_without_settling_the_active_phase(
     let (output, written) = lines(Mode::Rich);
     output.start(Phase::Rendering);
     written.lock().unwrap().clear();
-    output.note(&SafeText::from("  cache /cache/repository\n"));
+    output.note(&SafeText::from(fixed!("  cache /cache/repository\n")));
     assert!(written.lock().unwrap().is_empty());
     output.warnings(&[]);
     output.warnings(&[]);
@@ -88,7 +89,7 @@ fn empty_warnings_release_the_cache_note_once_without_settling_the_active_phase(
     );
     assert_eq!(
         output.state.lock().unwrap().label,
-        Some(Message::from("Rendering catalogue"))
+        Some(Message::from(fixed!("Rendering catalogue")))
     );
 }
 
@@ -97,7 +98,7 @@ fn dropping_during_rendering_discards_the_held_cache_note() {
     let (output, written) = lines(Mode::Rich);
     output.start(Phase::Rendering);
     written.lock().unwrap().clear();
-    output.note(&SafeText::from("  cache /cache/repository\n"));
+    output.note(&SafeText::from(fixed!("  cache /cache/repository\n")));
     drop(output);
     assert_eq!(written.lock().unwrap().join(""), "\r\x1b[2K");
 }
@@ -129,7 +130,7 @@ fn render_counts_keep_the_latest_value_until_the_phase_or_step_changes() {
     output.render_count(RenderCount { done: 2, total: 2 });
     output.clear();
     assert_eq!(output.state.lock().unwrap().count, None);
-    output.note(&SafeText::from("Mokly cache: /cache/repository\n"));
+    output.note(&SafeText::from(fixed!("Mokly cache: /cache/repository\n")));
     assert_eq!(
         *written.lock().unwrap(),
         [

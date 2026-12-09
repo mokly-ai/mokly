@@ -7,6 +7,7 @@ use std::task::Poll;
 use std::time::Duration;
 
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
@@ -56,7 +57,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
         true,
     ));
     let first = progress.begin(
-        Message::from("Comparing with base"),
+        Message::from(fixed!("Comparing with base")),
         Arc::new(ChangeToken::default()),
     );
     assert_eq!(
@@ -65,7 +66,7 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
             "out",
             frame(
                 &style,
-                Message::from("Comparing with base"),
+                Message::from(fixed!("Comparing with base")),
                 0,
                 &Redactor::default()
             )
@@ -86,24 +87,24 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
             "out",
             frame(
                 &style,
-                Message::from("Comparing with base"),
+                Message::from(fixed!("Comparing with base")),
                 1,
                 &Redactor::default()
             )
             .to_string()
         )
     );
-    progress.stderr(&SafeText::from("diagnostic\n"));
+    progress.stderr(&SafeText::from(fixed!("diagnostic\n")));
     assert_eq!(lines.recv().await.unwrap(), ("out", "\r\x1b[2K".into()));
     assert_eq!(lines.recv().await.unwrap(), ("err", "diagnostic\n".into()));
     let cancel: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-    let second = progress.begin(Message::from("Comparing with next"), cancel.clone());
+    let second = progress.begin(Message::from(fixed!("Comparing with next")), cancel.clone());
     assert_eq!(lines.recv().await.unwrap().1, "\r\x1b[2K");
     assert_eq!(
         lines.recv().await.unwrap().1,
         frame(
             &style,
-            Message::from("Comparing with next"),
+            Message::from(fixed!("Comparing with next")),
             0,
             &Redactor::default()
         )
@@ -139,20 +140,20 @@ async fn pipes_keep_start_lines_plain_mode_is_silent_and_cancellation_suppresses
             false,
         );
         let token: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-        let phase = progress.begin(Message::from("Comparing with base"), token.clone());
+        let phase = progress.begin(Message::from(fixed!("Comparing with base")), token.clone());
         if mode == Mode::Rich {
             assert_eq!(lines.recv().await.unwrap().1, "  Comparing with base…\n");
         }
         progress.step(&token, Step::Installing);
         assert!(lines.try_recv().is_err());
-        progress.stdout(&SafeText::from("ready\n"));
-        progress.stderr(&SafeText::from("warning\n"));
+        progress.stdout(&SafeText::from(fixed!("ready\n")));
+        progress.stderr(&SafeText::from(fixed!("warning\n")));
         assert_eq!(lines.recv().await.unwrap(), ("out", "ready\n".into()));
         assert_eq!(lines.recv().await.unwrap(), ("err", "warning\n".into()));
         phase.finish();
         cancellation.interrupt();
         let _cancelled = progress.begin(
-            Message::from("Must stay silent"),
+            Message::from(fixed!("Must stay silent")),
             Arc::new(ChangeToken::default()),
         );
         assert!(lines.try_recv().is_err());
@@ -183,7 +184,7 @@ async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
     ));
     let first: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
     let other: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-    let _first = progress.begin(Message::from("Comparing with base"), first.clone());
+    let _first = progress.begin(Message::from(fixed!("Comparing with base")), first.clone());
     assert_eq!(
         lines.recv().await.unwrap(),
         "\r\x1b[2K  | Comparing with base"
@@ -204,7 +205,7 @@ async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
         lines.recv().await.unwrap(),
         "\r\x1b[2K  / Comparing with base · installing base dependencies"
     );
-    let _next = progress.begin(Message::from("Comparing with next"), other.clone());
+    let _next = progress.begin(Message::from(fixed!("Comparing with next")), other.clone());
     assert_eq!(lines.recv().await.unwrap(), "\r\x1b[2K");
     assert_eq!(
         lines.recv().await.unwrap(),

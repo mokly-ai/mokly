@@ -26,6 +26,5 @@
 - **Related:**
   - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: the same class, a CLI text kept in two places.
   - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same expression at `crates/mokly-cli/src/static_errors.rs:38-39`, which adds the text of a `mokly-static` module error as input before the fixed hint. Its option A changes the input part of that expression, and A here changes its fixed part.
-  - `plans/follow-ups/fixed-parts-accept-any-static-str.md`: a weak link. Its option B admits only literals as fixed parts, so the hint that A here reads from the presentation table, or the constant of B, must reach `Message::fixed` as a `Fixed` value.
 - **Recommendation:** A. The hint of the category is the natural owner, and the presentation table already holds it.
 - **Action:** fix after merge, apply A, because the copies are older than the branch that found them and the fix stays the same later.

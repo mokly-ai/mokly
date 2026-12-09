@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_sidecar::workers::Diagnostics;
@@ -34,7 +35,7 @@ impl DiagnosticLines for ServeDiagnostics {
         } else {
             safe
         };
-        text.push_fixed("\n");
+        text.push_fixed(fixed!("\n"));
         self.terminal.stderr(&text);
     }
 }

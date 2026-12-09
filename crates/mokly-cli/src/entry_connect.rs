@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::{env, path::Path, time::Duration};
 
 use mokly_cli::codes::Code;
+use mokly_cli::fixed;
 use mokly_cli::grammar::Connect;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
@@ -103,7 +104,7 @@ pub(super) fn run(
     let Ok(exchange) = HttpExchange::new(Duration::from_secs(30)) else {
         output.stderr(&style.error(
             Code::ServerFailed,
-            "The Connect HTTP client could not start.",
+            fixed!("The Connect HTTP client could not start."),
             redactor,
         ));
         return ExitCode::FAILURE;
@@ -198,7 +199,7 @@ fn prepare(
     let (Ok(executable), Ok(version)) = (env::current_exe(), CliVersion::new(VERSION)) else {
         output.stderr(&style.error(
             Code::ServerFailed,
-            "Connect could not locate the bundled CLI and its version.",
+            fixed!("Connect could not locate the bundled CLI and its version."),
             redactor,
         ));
         return None;
@@ -233,7 +234,7 @@ fn prepare(
 fn unsupported(style: &Style, redactor: &Redactor, terminal: &dyn Terminal) -> ExitCode {
     terminal.stderr(&style.error(
         Code::ConnectUnsupportedPlatform,
-        "mokly connect runs on Linux and macOS only.",
+        fixed!("mokly connect runs on Linux and macOS only."),
         redactor,
     ));
     ExitCode::FAILURE

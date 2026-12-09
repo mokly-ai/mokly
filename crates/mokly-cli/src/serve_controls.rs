@@ -10,6 +10,7 @@ use std::time::Duration;
 use crossterm::event::{self, Event};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::terminal;
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve_output;
@@ -58,12 +59,12 @@ pub(super) fn open(url: &str, style: &Style, redactor: &Redactor, terminal: &dyn
 fn browser_warning(style: &Style, error: &io::Error, redactor: &Redactor) -> SafeText {
     let line = Message::new()
         .fixed(style.mode.warning_prefix())
-        .fixed("The browser could not open: ")
+        .fixed(fixed!("The browser could not open: "))
         .input(error);
     if style.mode == Mode::Plain {
-        return redactor.redact(&line.fixed("\n"));
+        return redactor.redact(&line.fixed(fixed!("\n")));
     }
-    redactor.redact(&line).bounded(style.columns) + &SafeText::from("\n")
+    redactor.redact(&line).bounded(style.columns) + &SafeText::from(fixed!("\n"))
 }
 
 pub(super) struct Controls {
@@ -131,7 +132,7 @@ impl Controls {
                 }
                 Some(Shortcut::Clear) => self
                     .terminal
-                    .stdout(&(SafeText::from("\x1b[2J\x1b[H") + &self.layout)),
+                    .stdout(&(SafeText::from(fixed!("\x1b[2J\x1b[H")) + &self.layout)),
                 Some(Shortcut::Open) => open(
                     &self.url,
                     &self.style,
