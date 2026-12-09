@@ -26,7 +26,8 @@ export interface StoredStory {
   id: string;
   name: string;
   componentHandle: string;
-  folder: string;
+  /** The Storybook folder of the story's part, whose preview setup it runs. */
+  folder: string | undefined;
   compose: (
     cleanups: Csf.CleanupCallback[],
     captureContext: CaptureContext,
@@ -50,7 +51,7 @@ interface ReadStory {
 
 interface ReadStories {
   component: unknown;
-  folder: string;
+  folder: string | undefined;
   title: string;
   description: string;
   beforeAll: StoredStory["beforeAll"];
@@ -76,7 +77,9 @@ export function readStories(
   const meta = enumerableStoryMeta(rawMeta);
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
-    previews && Object.hasOwn(previews, folder) ? previews[folder] : undefined,
+    folder !== undefined && previews && Object.hasOwn(previews, folder)
+      ? previews[folder]
+      : undefined,
   );
   const previewConfig = factoryPreview ?? previewModule?.default;
   const annotations = csf.isPreview(previewConfig)

@@ -101,8 +101,8 @@
   - **F.** Stop the cut of every rich error, warning, and diagnostic line. A
     long line then wraps at the terminal edge without its indent. The user
     sees the full failure text. About ten `bounded` calls in eight files
-    under `crates/mokly-cli/src` change. Examples are `output.rs:173`,
-    `:187`, and `:189`, `build_output.rs:32`, `one_shot/phases.rs:87`,
+    under `crates/mokly-cli/src` change. Examples are `output.rs:207`,
+    `:222`, and `:224`, `build_output.rs:32`, `one_shot/phases.rs:87`,
     `changes_output.rs:85`, `publish_errors.rs:185`, and
     `serve_progress.rs:242`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:52` to line 60,
@@ -113,7 +113,9 @@
 - **Shared assumptions:** Every option except D shares five assumptions.
   - Each base diagnostic heading names the full base commit and its code.
     Location lists continue on following indented lines. Sources:
-    `docs/protocol/mokly-base-preparation.md:91` to line 92, and
+    `docs/protocol/mokly-base-preparation.md:109` to line 110
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Base diagnostics are detail lines that name ..."), and
     `docs/protocol/mokly-terminal-errors.md:54` to line 56. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
@@ -134,7 +136,9 @@
     `docs/protocol/mokly-terminal-errors.md:157` to line 160, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
-    breaks `docs/protocol/mokly-base-preparation.md:91` to line 92, because
+    breaks `docs/protocol/mokly-base-preparation.md:109` to line 110
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Base diagnostics are detail lines that name ..."), because
     each diagnostic heading must name the full base commit.
   - Change nothing. The contract and the output keep disagreeing. So it
     fails the goal.

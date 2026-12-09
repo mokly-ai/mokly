@@ -30,6 +30,8 @@
   - Write a `Deserialize` that accepts only a map for each request struct. It repeats one rule in every struct, so B is better on every point.
 - **Wider fix:** B. One decoder for every JSON body refuses an array in one place, so a new endpoint cannot skip the rule.
 - **Previous examples:** The leading `{` check of the preview exchange, added on 2026-11-25, and the catalogue grant's map body with its test.
-- **Related:** `plans/follow-ups/optional-request-fields-accept-null.md`, a shared wider fix: option C here, runtime validation against the schema, also refuses an explicit null in an optional field.
+- **Related:**
+  - `plans/follow-ups/optional-request-fields-accept-null.md`, a shared wider fix: option C here, runtime validation against the schema, also refuses an explicit null in an optional field.
+  - `plans/follow-ups/items-quote-moved-crate-versions.md`: the same lock update. Line 14 names `serde_json` 1.0.154, and commit `45632e917` of #751 moved the workspace lock to 1.0.157. That item rewrites lines 14 and 15 as facts about named releases. A check of 2026-12-08 found `deserialize_struct` the same in both releases.
 - **Recommendation:** B. It refuses arrays for every JSON body in one place and replaces the preview exchange's own check.
 - **Action:** ask the user, because option B refuses request bodies that the API accepts today, a new rejection that the always-on rules leave to the user.

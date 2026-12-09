@@ -35,12 +35,8 @@ async function linkedRevision(url: string, signal: AbortSignal, after: number) {
 test("Serve adds story links when a watched main file appears", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
-      roots: [
-        {
-          dir: "specs",
-          storybook: { config: ".storybook", url: "https://example.com/" },
-        },
-      ],
+      roots: [{ dir: "specs" }],
+      storybook: { config: ".storybook", url: "https://example.com/" },
     }),
     ".storybook/preview.ts": "export default {};",
     "specs/button.stories.tsx": await untitled(),
@@ -77,12 +73,8 @@ test("Serve adds story links when a watched main file appears", async (context) 
 test("Serve restores a Storybook link when data read by a failed main is repaired", async (context) => {
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
-      roots: [
-        {
-          dir: "specs",
-          storybook: { config: ".storybook", url: "https://example.com/" },
-        },
-      ],
+      roots: [{ dir: "specs" }],
+      storybook: { config: ".storybook", url: "https://example.com/" },
     }),
     ".storybook/main.mjs": `import { promises as fs } from "node:fs";
       const prefix = await fs.readFile(new URL("../.context/prefix.txt", import.meta.url), "utf8");

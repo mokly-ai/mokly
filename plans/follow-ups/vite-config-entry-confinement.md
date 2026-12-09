@@ -7,12 +7,13 @@
   Its finding check lowered the severity from High to Low, changed the
   recommendation from B to D, and found the default config case at
   `vite-config.ts:95` outside the scope of that review.
-- **Location:** Lines at commit `3d4b495db`:
+- **Location:** Lines of the working tree of the branch
+  `calummoore/mokly-config-parts-jx9q` on 2026-12-08:
   - `packages/mokly/src/sidecar/vite-config-bundle.ts:21`, `bundleViteConfig`,
     and line 98, where its esbuild resolve hook returns early for the entry
     point.
-  - `packages/mokly/src/sidecar/vite-config.ts:35`, where `loadViteConfig`
-    takes the named file or the default file, `:40`,
+  - `packages/mokly/src/sidecar/vite-config.ts:23`, where `loadViteConfig`
+    takes the named file or the default file at lines 30-33, `:40`,
     `loadOptionalViteConfig`, `:51`, `loadConfig`, which both call, `:63`,
     the source root check of the optional file, `:66`, the call of
     `bundleViteConfig`, and `:95`, `configFile`, the lookup of the default
@@ -20,19 +21,20 @@
   - `packages/mokly/src/sidecar/storybook-vite-postcss.ts:53`, where the
     PostCSS repair calls `bundleViteConfig`, and `:117`, its root check of
     each candidate.
-  - `packages/mokly/src/sidecar/storybook-vite.ts:94-104`, where the
+  - `packages/mokly/src/sidecar/storybook-vite.ts:111-121`, where the
     `viteConfigPath` builder option reaches `loadViteConfig`.
-  - `packages/mokly/src/sidecar/vite-setup.ts:83`, where `setupSnapshot` runs
+  - `packages/mokly/src/sidecar/vite-setup.ts:84`, where `setupSnapshot` runs
     after the setup loads.
   - `packages/mokly/src/sidecar/vite-setup-snapshot.ts:130`, `confinedInputs`,
     and `packages/mokly/src/sidecar/resolution-inputs.ts:115`, `metadataPath`.
-  - `packages/mokly/src/sidecar/module-paths.ts:120`, `ModulePaths.name`,
-    which throws at lines 129 to 131, and `:153`, `ModulePaths.location`, the
+  - `packages/mokly/src/sidecar/module-paths.ts:122`, `ModulePaths.name`,
+    which throws at lines 131 to 133, and `:155`, `ModulePaths.location`, the
     repository mapping.
   - `packages/mokly/src/sidecar/paths.ts:147`, the error of `confinedFile`.
-  - `crates/mokly-catalogue/src/config_inputs.rs:197-198`, the core's check of
-    the `vite.config` field, and `tests/sidecar_vite_storybook_cli.test.ts:91`,
-    its escape tests.
+  - `crates/mokly-catalogue/src/config_inputs.rs:101-113`, the core's check of
+    the `compiler.config` field, with its message at line 231 in
+    `confined_at`, `{setting}: {value} is outside repoRoot`, and
+    `tests/sidecar_vite_storybook_cli.test.ts:90-107`, its escape tests.
 - **Reason:** The early run changes no output, and the build still fails with
   the confinement error, so this Rare product bug has the severity Low and
   waits until after the merge.
@@ -42,10 +44,16 @@
 - **Terms:**
   - **Vite adapter:** The optional compile path that compiles a catalogue's
     JavaScript through the project's own Vite setup.
-  - **Optional file:** The file that the `vite.config` field of the Mokly
-    configuration names. Its default export chooses the Vite setup of each
-    Storybook folder. The section "The Optional File" of
-    `docs/protocol/mokly-vite-adapter.md` defines it.
+  - **Optional file:** The file that the `compiler.config` field of the
+    Mokly configuration names, as in
+    `{ "compiler": { "name": "vite", "config": "mokly.vite.config.ts" } }`.
+    The user chose the `compiler` field on 2026-12-06. It replaced the
+    `vite` field and its `vite.config` option. The default export of the
+    optional file chooses the Vite setup of each Storybook folder and each
+    app setup of the parts. Each call gets the `setupFolder` field, the
+    parent of the Storybook folder or the base folder of the app setup,
+    since 2026-12-08. The section "The Optional File" of
+    `docs/protocol/mokly-vite-adapter-storybook.md` defines it.
   - **Config entry:** A Vite config file that Mokly bundles in memory and then
     runs to load a setup. The default `vite.config.*`, the file of the
     `viteConfigPath` builder option, and the optional file are config
@@ -77,17 +85,18 @@
     entry point, at line 98. So esbuild resolves the entry file itself, with
     no location check, and the bundle then runs.
   - The optional file gets two checks before it runs. The core checks the
-    `vite.config` field before the sidecar starts, at
-    `crates/mokly-catalogue/src/config_inputs.rs:197-198`. Its message is
-    `vite.config: {value} is outside repoRoot`.
-  - The tests at `tests/sidecar_vite_storybook_cli.test.ts:91` cover that
+    `compiler.config` field before the sidecar starts, at
+    `crates/mokly-catalogue/src/config_inputs.rs:101-113`. Its message is
+    `compiler.config: {value} is outside repoRoot`.
+  - The tests at `tests/sidecar_vite_storybook_cli.test.ts:90-107` cover that
     core check, with a lexical escape and a symbolic link escape.
   - In the sidecar, `confinedFile(lookup.paths.sourceRoot, file)` at
     `vite-config.ts:63` checks the optional file again. It throws
     `source is outside sourceRoot: {file}`, at `paths.ts:147`.
   - The default `vite.config.*`, which `configFile` finds at
     `vite-config.ts:95`, goes to the bundler with no check. So does the file
-    of `viteConfigPath`, which `storybook-vite.ts:103` makes absolute.
+    of `viteConfigPath`, which `loadViteConfig` makes absolute at
+    `vite-config.ts:33`.
   - The PostCSS repair skips each candidate outside the source root and the
     selected dependency roots, at `storybook-vite-postcss.ts:117`, before it
     bundles one. So a check in the bundler adds no rejection there.
@@ -156,7 +165,7 @@
   an input, and Vite does not load it. The section "Inputs And Serve" of
   `docs/protocol/mokly-vite-adapter-inputs.md` states that rule. The core's
   check of the optional file at
-  `crates/mokly-catalogue/src/config_inputs.rs:197-198` also runs before the
+  `crates/mokly-catalogue/src/config_inputs.rs:101-113` also runs before the
   file runs.
 - **Related:**
   - `plans/follow-ups/vite-config-modules-own-url.md`: the same code. Its
@@ -184,6 +193,10 @@
     here names as a new rejection, and its option C uses the absolute input
     name that "Left out" here rejects. Whichever fix lands second keeps the
     rule of the first.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    the same class, a read outside `repoRoot`. When the base folder of a part
+    lies outside `repoRoot`, its app setup runs the default `vite.config.*`
+    of that folder with no location check. Neither item waits for the other.
 - **Recommendation:** D. Every config entry goes through the bundler, so no
   caller can skip the check, and the check reuses the rule and the mapping
   of the setup snapshot.

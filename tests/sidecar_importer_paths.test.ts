@@ -46,7 +46,7 @@ for (const alias of [false, true]) {
       bundleParams({
         sourceRoot: base,
         repositoryRoots: [head],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
         entryFiles: ["page.ts"],
         moduleResolution: {
@@ -81,7 +81,7 @@ test("a newly installed nearer package invalidates the retained base recipe", as
   const params = bundleParams({
     sourceRoot: base,
     repositoryRoots: [head],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
     entryFiles: ["packages/ui/page.ts"],
     moduleResolution: {
@@ -147,7 +147,7 @@ test("base package scopes preserve import conditions and pnpm links", async (con
     bundleParams({
       sourceRoot: base,
       repositoryRoots: [head],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
       entryFiles: ["packages/ui/page.ts"],
       moduleResolution: {
@@ -192,7 +192,7 @@ test("base CSS text keeps the compiled JavaScript recipe", async (context) => {
   const params = bundleParams({
     sourceRoot: base,
     repositoryRoots: [head],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
     entryFiles: ["entry.ts"],
     moduleResolution: {

@@ -30,7 +30,7 @@ test("marked recipes keep settings, roots, source, metadata, and directory reuse
   assert.equal(
     await reuse(
       [edit.generation],
-      { ...params, renderer: "other.ts" },
+      { ...params, parts: [{ renderer: "other.ts" }] },
       "serveEdit",
     ),
     undefined,

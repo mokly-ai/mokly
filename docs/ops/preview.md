@@ -231,6 +231,12 @@ itself with its own tools, as
 Browser tests run in CI against a
 local stack on every PR; the preview workflow runs none.
 
+The deployment smoke checks include two connect requests. A PR preview runs the
+chart of `main`, so a chart change of the PR first runs on main-preview after
+the merge. The main-preview release also probes the internal connect route
+before production. The smoke of a PR whose API image has no connect routes
+fails until its branch merges `main`. See [Connect checks](./connect-checks.md).
+
 Open artifact `preview-evidence-pr-N` in the run. For 14 days it holds
 `deployment-smoke.json`, the DNS/TLS, revision, health and isolation results,
 `seed-status.json`, and `seed-proof.json` only after the seeded project,

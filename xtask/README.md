@@ -12,7 +12,7 @@ internal task runner and is not published to npm or crates.io.
   on new issues or audit errors. Strict mode serves release and dependency
   update checks.
 - Build the `mokly` binary for the host target and write the TypeScript types
-  that the model and sidecar crates generate. Compare their exact bytes with
+  that the catalogue, model, and sidecar crates generate. Compare their exact bytes with
   `check-generated-types`, also required by Repository and CI.
 - Enforce the 300-line limit on every Rust file under `xtask/` and `crates/`.
 - Enforce the limits on changed TypeScript and JavaScript files (300 lines)
@@ -37,7 +37,7 @@ internal task runner and is not published to npm or crates.io.
 | `cargo xtask executor`                                | Prints the executor that `check` selects, without warming boxes or running suites.                                                                                                                                                                                                                     |
 | `cargo xtask build-native`                            | Builds the `mokly` binary for the host target.                                                                                                                                                                                                                                                         |
 | `cargo xtask rust-test-shard --partition INDEX/TOTAL` | Runs the Rust test units of one weighted test shard with nextest. `--no-fail-fast` reports every failure. `--native` leaves out the platform-neutral tests of the [native test scope](../docs/protocol/ci-verification-repository.md#native-test-scope). The repository and native test shards run it. |
-| `cargo xtask generate-types`                          | Writes the TypeScript types that the model and sidecar crates generate.                                                                                                                                                                                                                                |
+| `cargo xtask generate-types`                          | Writes the TypeScript types that the catalogue, model, and sidecar crates generate.                                                                                                                                                                                                                    |
 | `cargo xtask mokly-fixtures [--check]`                | Builds workspace Mokly and regenerates the cloud contract fixtures, or rejects fixture drift.                                                                                                                                                                                                          |
 | `cargo xtask openapi [--check]`                       | Generates the Rust-owned OpenAPI document and app client, or rejects drift.                                                                                                                                                                                                                            |
 | `cargo xtask email-templates [--check]`               | Generates email templates, or checks drift and runs mutation tests.                                                                                                                                                                                                                                    |

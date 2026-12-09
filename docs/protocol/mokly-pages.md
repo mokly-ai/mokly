@@ -105,9 +105,9 @@ The core applies these rules to every page, whichever form produced it:
   `colorSchemes`. It has no viewport, colour-scheme, or variant views. Components
   used by the page receive the canonical desktop light render context;
   this context adds no page view axis.
-- The configured renderer does not wrap it, and the configured stylesheets are
-  not linked into it. The page links its own CSS and owns its styles,
-  responsive markup, and render context.
+- No renderer wraps it, and no configured stylesheet is linked into it. The
+  page links its own CSS and owns its styles, responsive markup, and render
+  context.
 - A `definePage` callback is synchronous and deterministic and returns the
   document as one string. A throw, a promise, or a non-string value fails as
   `render-failed`, presented as `build-invalid` naming the page. The callback

@@ -43,7 +43,10 @@
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
     stylesheet address names the repository path of the stylesheet, not its
-    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
+    bytes, under `docs/protocol/mokly-imported-styles.md:33-41`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "The routes are relative to the `static/mokly-generated/` ..."). So the
+    setup
     below also changes the markup of one screen.
   - A stylesheet change counts only on the views whose elements the changed
     rule matches, under `docs/guides/catalogue/changes.md:25-33`.
@@ -57,7 +60,9 @@
   - The Mokly Cloud app hosts the workspace `@mokly/viewer`. Each push to
     `main` deploys main-preview. Production deploys only when the repository
     variable `MKC_PRODUCTION_ENABLED` is exactly `true`, under
-    `docs/protocol/cloud/deployment-smoke-checks.md:41-43`.
+    `docs/protocol/cloud/deployment-smoke-checks.md:41-44`, the paragraph
+    "Every configured stable release deploys" of
+    [Stable Promotion](../../docs/protocol/cloud/deployment-smoke-checks.md#stable-promotion).
   - On main-preview, the app is `https://br-main.preview.D` and the API is
     `https://br-main.preview.api.D`. `D` is the app and API domain, under
     `docs/ops/environment.md:13-15` and `:49-53`.
@@ -87,7 +92,9 @@
     and 0.26.0 write index 10. Main-preview with the index 11 receiver
     refuses all three. Use the
     workspace CLI for this proof until an index 11 release ships. The
-    Publish Proof section of `docs/ops/deploy.md` uses `@mokly/mokly@latest`.
+    Publish Proof section of `docs/ops/deploy.md` installs
+    `@mokly/mokly@latest`, at line 764, the command "npm install --prefix" of
+    [Publish Proof](../../docs/ops/deploy.md#publish-proof).
   - The automatic tests run the viewer against local hosts, not against the
     deployed cloud.
 - **Task:**

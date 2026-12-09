@@ -1,0 +1,57 @@
+# Connect never ran live under WSL or macOS
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the runs under WSL and on a Mac of the former item `connect-wsl-refusal-and-mac-proof.md`, which a fresh check of the new follow-up items split in two.
+- **Location:** `create_code` at `crates/mkc-api/src/connect/service.rs:39-43`. The trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`, the runner handler `None` of the running API at `crates/mkc-api/src/application_composition.rs:173-184`, and the start of the runner channel at `crates/mkc-api/src/connect/link/task.rs:144-149`. The project and branch checks of the exchange at `crates/mkc-api/src/connect/exchange.rs:54-67`. The state folder in the section "Checkout" of `docs/protocol/mokly-connect.md`. The connect tests of `crates/mokly-cli/tests/connect_tests.rs`: the native dependency tests at `crates/mokly-cli/tests/connect/native_dependency_tests.rs`, and the process test `connect_process_uses_bundled_serve_and_cleans_up_on_sigterm` at `crates/mokly-cli/tests/connect/process_tests.rs:34`, with `check_serve_child` at `:141-192`. The tests that the native suite of CI leaves out: `xtask/src/check/native_scope.rs`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes, which run Linux, and the live proof of v1 runs on Linux only.
+
+- **Terms:**
+  - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host, starts `mokly serve`, and runs the agent runner.
+  - **WSL:** the Windows Subsystem for Linux, which runs Linux programs on Windows.
+  - **Live proof:** a run of `mokly connect` against a running API that shows the link online and a screen request answered, and the runner `hello` when the API has a runner handler.
+  - **Preview environment:** the Mokly Cloud environment that a labelled pull request gets, with its own namespace, data and hosts, as `docs/protocol/cloud/pr-preview-environments.md` defines.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - Decision 1 G, 2026-11-26: one runner in every place, `Firna-AI/agent-runner`. It runs on Linux and macOS, not on Windows.
+  - Under WSL, the Linux binary of the package runs. Nobody has run `connect` under WSL.
+  - The design of 2026-12-04 says that v1 tests `connect` on Linux only. The live proof of v1 runs `mokly connect` from the workspace build against the cloud dev stack of `npm run dev:cloud`.
+  - It also runs from an E2B sandbox against a preview environment. At commit `b653d205a`, the live proof of v1 has not run yet.
+  - That proof creates a code and sees the link online. It reads a screen through the internal route of the API, and sees the runner `hello` at a test handler.
+  - A running API opens no runner channel. `ConfiguredApplicationFactory::compose` passes `None` as the runner handler of `ConnectLinkListener::from_store`, and the link task starts a runner channel only with a handler.
+  - So against the cloud dev stack or a preview environment, the runner of `connect` waits for its channel and sends no `hello`, and `connect` prints no `agent` line.
+  - The agents panel work adds the first runner handler of the API. Until then, the only one is the test handler `RunnerProbe` at `crates/mkc-api/tests/connect/listener/traffic.rs:196-222`, which runs inside its test.
+  - No route creates a code yet, and no production code calls `create_code`.
+  - The exchange answers 403 `permission-denied` unless the `repository` and `configPath` of the checkout name the project of the code. The project must hold the `origin` remote and the configuration path of the checkout.
+  - In v1 each code also binds a branch, so the code must name the branch of the checkout.
+  - The native suite of CI runs the Mokly Rust tests on `macos-26`, except the tests that the lists under `xtask/src/check/native_scope/` leave out. Those lists leave out no connect test.
+  - A CI run of 2026-12-07 passed the connect tests on `macos-26`. They include `connect_process_uses_bundled_serve_and_cleans_up_on_sigterm`, which starts the real binary and its bundled serve against a test host and reads the runner `hello`.
+  - The test host of these tests uses an `http:` loopback endpoint, so they cover no TLS. Against a preview environment, the exchange and the socket use TLS. The machine then trusts the Mozilla roots bundled with Mokly and the certificate store of the operating system, as the upload exchange does.
+  - On macOS, `connect` keeps its machine ID in `~/Library/Application Support/Mokly`, and the exchange sends the platform `macos`. Nobody has run `connect` on macOS against a running API.
+  - Before any thread starts, `connect` keeps only the absolute entries of the seven `DYLD_` variables and of the other search variables of the section "Secrets" of `docs/protocol/mokly-connect.md`. `check_serve_child` of the process test reads the environment of the serve child on Linux only. So nobody has checked that filter on macOS.
+  - Nobody has run the macOS binary with the `DYLD_` variables that `plans/follow-ups/connect-start-loads-work-tree-code.md` describes. That item asks whether dyld loads a library of the work tree through a relative `DYLD_` entry when an unprotected program starts `mokly` directly.
+  - The tests `libgit2_build_uses_the_vendored_library` and `mokly_binary_has_no_dynamic_zlib_or_libgit2_dependency` have a macOS form, with `otool -L`. They came with the branch that added this item, and before its push they ran on Linux only. The native suite runs them on `macos-26` in each CI run.
+  - One question of this task fails the decision test, so it is a design call of 2026-12-07, made when a fresh check of the new follow-up items found it:
+    - The live proof from a Mac shows the link online and a screen answered. It shows the runner `hello` only against an API with a runner handler. Until then, the process test that the native suite runs on `macos-26` gives the `hello` on macOS. Reason: no running API opens a runner channel before the agents panel adds a handler, and that test runs the real macOS binary and its embedded runner against a test host that reads the `hello`.
+- **Task:**
+  - Run `connect` once under WSL, with a code from the API.
+  - Run the live proof from a Mac, against a preview environment or the cloud dev stack. Prefer a preview environment, because only it also covers TLS. Show the runner `hello` too when the API has a runner handler, by the design call of 2026-12-07.
+  - For each run, give the code a project whose `repository` and `configPath` match the `origin` remote and the configuration path of the checkout, and give it the branch of the checkout.
+  - On the Mac, start `connect` with relative entries in the `DYLD_` variables, and check that the serve child gets only their absolute entries.
+  - On the Mac, start the macOS binary directly, not through `/usr/bin/env` or `/bin/sh`, in a folder that holds a test library that prints a line when it loads. Give it a relative entry in `DYLD_LIBRARY_PATH` or in `DYLD_INSERT_LIBRARIES` that names that folder or that library.
+  - Record whether dyld loaded the test library, with the macOS version, the command and its output, in `plans/follow-ups/connect-start-loads-work-tree-code.md` while that item is open. Its Background says that nobody ran this case.
+  - Check that a CI run passed the two native dependency tests on `macos-26`.
+  - Save the evidence of each run under `.context/`.
+- **Impact if no action:** A defect of `connect` under WSL, or of its TLS and its link to the API on macOS, can reach members unseen.
+- **Needs:** A Mac and a Windows computer with WSL. A code from the API, such as a member's code of `plans/follow-ups/connect-a-machine.md`, or a code that a test creates with `create_code` for a matching project and branch.
+- **Done when:** A dated run under WSL opens a link. A dated live proof from a Mac shows the link online and a screen answered. A dated run on a Mac shows that the serve child gets only the absolute `DYLD_` entries, and `plans/follow-ups/connect-start-loads-work-tree-code.md` records whether dyld loaded the test library. A CI run passed the two native dependency tests on `macos-26`.
+- **Related:**
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: the other half of the former item. Its hint sends members on Windows to the path that the run under WSL proves.
+  - `plans/follow-ups/connect-a-machine.md`: its member's code can start the runs under WSL and from a Mac.
+  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: nobody ran the macOS binary with the `DYLD_` variables of that item. The run from a Mac checks that case and records the result there.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: nobody ran its check of the code of a running `connect` under Yama scope 0, on a kernel without Yama, or on macOS. The runs here can check whether another process of the user reads that code under WSL and on macOS.
+  - `plans/follow-ups/release-allows-any-shared-library.md`: a weak link. Its two native dependency tests have a macOS form, and the native suite of CI runs them on `macos-26`.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide names the platforms that these runs prove.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [decision 1 G](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L64-L65) and [the platforms of v1](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1128-L1130).

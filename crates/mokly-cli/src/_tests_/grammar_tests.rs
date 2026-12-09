@@ -12,7 +12,19 @@ use crate::version::VERSION;
 #[test]
 fn clap_grammar_is_consistent_and_help_is_plain() {
     Cli::command().debug_assert();
-    insta::assert_snapshot!(Cli::command().render_long_help().to_string());
+    let Err(ParseError::Help(help)) = try_parse(["mokly", "--help"]) else {
+        panic!("expected command-less help");
+    };
+    let Err(ParseError::Help(serve_help)) = try_parse(["mokly", "serve", "--help"]) else {
+        panic!("expected Serve help");
+    };
+    assert!(matches!(try_parse(["mokly", "-h"]), Err(ParseError::Help(short)) if short == help));
+    assert!(matches!(
+        try_parse(["mokly", "serve", "-h"]),
+        Err(ParseError::Help(short)) if short == serve_help
+    ));
+    insta::assert_snapshot!(help);
+    insta::assert_snapshot!("serve_help", serve_help);
     assert!(matches!(
         try_parse(["mokly", "--version"]),
         Err(ParseError::Version)

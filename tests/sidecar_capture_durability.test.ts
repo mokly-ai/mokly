@@ -219,7 +219,7 @@ test("the adaptive barrier waits once before observations and never waits for co
     sourceRoot: file,
     entryFiles: ["entry.ts"],
     storiesFiles: ["story.ts"],
-    renderer: "renderer.ts",
+    parts: [{ renderer: "renderer.ts" }],
     configurationDirectory: "config",
   });
   for (const [name, stamp, expected] of [

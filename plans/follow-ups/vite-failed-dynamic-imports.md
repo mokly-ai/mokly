@@ -29,9 +29,14 @@
 - **Terms:**
   - **Vite adapter:** The optional compile path that compiles a catalogue's
     JavaScript through the project's own Vite setup.
-  - **Folder graph:** The setup and the module graph of one Storybook folder.
-    When the roots name several Storybook folders, each folder has its own
-    folder graph.
+  - **Part:** One product of a catalogue, with its own base folder, roots,
+    renderer, and Storybook folder. A flat configuration is one part. The
+    user chose parts on 2026-12-03, option E, "parts as the unit of setup".
+    Under the Vite adapter, each part has one setup: the merged setup of its
+    Storybook folder, or else the app setup of its base folder.
+  - **Folder graph:** The module graph that one Vite setup compiles. When the
+    parts have several setups, such as several Storybook folders, each setup
+    has its own folder graph. Parts with one setup share its graph.
   - **Compiled recipe:** The record of a Vite compile: each module fetch and
     its result. Another sidecar process replays it with no transform.
   - **Walk:** The step of a Vite compile that fetches every module of a graph
@@ -40,8 +45,9 @@
     `{"event":"diagnostic","params":{"message":"…"}}`. The core passes its
     message to the diagnostic output of the command.
 - **Background:**
-  - The catalogue renderer is the configured module that wraps React screens
-    and components with the project's providers.
+  - The renderer of a part is the configured module that wraps the React
+    screens and components of the part with the project's providers. Each
+    part names its own renderer.
   - The walk, `walkVite`, records every fetch before any module runs. It
     also records the fetch of a dynamic import that no code calls, because
     the imports of a module include its dynamic imports. The walk keeps the
@@ -79,14 +85,30 @@
     Otherwise the graph records a failed renderer state with its message.
     Evaluation throws that message only when the evaluated exports of the
     graph need the renderer.
+  - The parts change narrows that fix for the renderers. The renderer of
+    each part runs in the graph of the part's setup. On 2026-12-06 the user
+    chose answer B of the decision on the renderer stylesheet of a story
+    document: each story document links the renderer stylesheet of its own
+    part. The user also chose answer E of the decision on an HTML-only part
+    under Vite: a graph bundles a copy of a part's renderer stylesheet
+    exactly when a document links that copy. So a graph needs the renderer
+    of a part to render a screen or a component of the part, and for its CSS
+    when a document links the copy of that graph, also when the graph
+    renders only the stories or the HTML entries of the part. A graph fails
+    with `bundle-failed` only when it needs a renderer that fails to
+    compile. The section "The Graph Of Each File" of
+    `docs/protocol/mokly-vite-adapter-folder-graphs.md` states the rule,
+    and its status line says which part of it is not built yet.
   - An authored dynamic import has the same shape. A shared module can
     import a module dynamically that compiles in one folder graph and fails
     in another, while no render of the second graph calls the import.
   - The user chose answer B of decision 18e of the Storybook work on
     2026-11-27: one folder graph for each Storybook folder. Under it, the
     catalogue renderer runs in each graph that renders a React screen or
-    component. The sections "Folder Graphs" and "The Graph Of Each File" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md` state it.
+    component. The parts change of 2026-12-03 gives each setup of the parts
+    its own folder graph, and the renderer of each part runs in the graph of
+    the part's setup. The sections "Folder Graphs" and "The Graph Of Each
+    File" of `docs/protocol/mokly-vite-adapter-folder-graphs.md` state it.
 - **Problem:** A failed fetch that only a dynamic import reaches fails the
   whole `bundle`, also when no render of that graph calls the import. The
   direct fix covers only the renderer, which Mokly adds itself.
@@ -123,9 +145,10 @@
     not count it. Cost: new terminal text that no requirement states.
     Effort: Medium.
 - **Left out:**
-  - Give the first folder's renderer setup to every graph. Answer B of
-    decision 18e rejected one renderer in one graph, because the screens of
-    the other graphs then lose their providers.
+  - Compile every renderer in the graph of the first folder only. Answer B
+    of decision 18e rejected one renderer in one graph, because the screens
+    of the other graphs then lose their providers. The parts change also
+    runs the renderer of each part in the graph of its own part's setup.
   - Check the definition kinds at compile time. The compile cannot see a
     screen that an externalized package defines, because Node loads such a
     package only at evaluation.
@@ -133,8 +156,9 @@
     `--strict`, so a strict build still fails on an import that no render
     calls.
 - **Wider fix:** B. Each module that only a dynamic import reaches then fails
-  only when a render needs it, so neither the renderer nor an authored
-  import can block a graph that does not use it.
+  only when a render needs it, so neither an unused renderer nor an authored
+  import can block a graph that does not use it. A renderer that a graph
+  needs for its CSS still fails the build, under answer E of 2026-12-06.
 - **Previous examples:** None found. The renderer case above is the first
   case of this class.
 - **Related:**

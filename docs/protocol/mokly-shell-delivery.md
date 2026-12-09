@@ -49,7 +49,7 @@ display text and the document keys travel in the detail files, because only
 the routed entry reads them. Compression alone was rejected, because every
 page load and every Serve refresh still parses the whole index. A publication
 delta was rejected, because compression keeps every canonical byte and every
-read of the viewer. Serve sends no
+read of the viewer. Without a [host origin](./mokly-serve-host.md), Serve sends no
 `Access-Control-Allow-Origin` header on any route; a host that serves the
 static output to another origin applies the
 [cross-origin rule](./mokly-export-delivery.md#headers-caching-and-revalidation)

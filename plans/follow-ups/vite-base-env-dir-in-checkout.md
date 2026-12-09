@@ -26,7 +26,7 @@
     checks pass.
 - **Background:**
   - The base side applies precedence rules to each env candidate, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:128` to line 134, in the
+    `docs/protocol/mokly-vite-adapter-inputs.md:136` to line 142, in the
     section
     [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
     A file that

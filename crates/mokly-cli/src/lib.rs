@@ -9,6 +9,9 @@ pub mod cancelled_work;
 pub mod capture_workers;
 pub mod changes_output;
 pub mod codes;
+mod command_suggestion;
+#[cfg(unix)]
+pub mod connect;
 pub mod errors;
 pub mod grammar;
 pub mod options;

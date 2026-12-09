@@ -53,5 +53,6 @@
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same files. Its option B adds a rule directory to `sgconfig.yml` and widens the ast-grep scan in `xtask/src/check/commands.rs`.
   - `plans/follow-ups/contract-view-pairs-type.md`: the same class and the same file, receiver memory from one crafted upload in `crates/mkc-mokly-contract/src/index_document.rs`. Commit `4c94c4d61` fixed the version probe here and the repeated view pairs there. Its option B gives the views of a screen a type without repeats. Option C here checks decode shapes, so the fixes do not overlap.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, because a new buffered decode can use up the memory that option G of that item reads.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
 - **Action:** ask the user, because option C adds a new lint, which the always-on rules leave to the user.

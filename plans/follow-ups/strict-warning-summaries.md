@@ -127,6 +127,15 @@
     protocol line pointers of this item into section links with the opening
     words of each rule, so an edit above a rule no longer moves them. That
     item waits for the user. This item does not wait for it.
+  - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: the same
+    paragraph of `docs/protocol/mokly-package.md`, and the same kind of
+    problem, a short summary that disagrees with the rule that it sums up.
+    That item corrects the count "`serve` and `build` are the two verbs." at
+    line 91, the sentence before the summary at line 92. Neither item waits
+    for the other.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
+    and its task change the options table of
+    `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

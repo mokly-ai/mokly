@@ -16,7 +16,7 @@ import { command } from "./helpers/static_publication.js";
 
 const story =
   "export default { render: () => null }; export const Primary = {};";
-const config = '{"roots":[{"storybook":".storybook"}]}';
+const config = '{"roots":[{}],"storybook":".storybook"}';
 
 for (const [api, importLine, call] of [
   ["readFileSync", 'import { readFileSync } from "node:fs";', "readFileSync"],
@@ -73,7 +73,7 @@ for (const [api, importLine, call] of [
     await write(
       root,
       "mokly.config.json",
-      '{"roots":[{"storybook":".storybook"},{"dir":"specs"}]}',
+      '{"roots":[{},{"dir":"specs"}],"storybook":".storybook"}',
     );
     await write(
       root,

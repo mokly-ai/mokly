@@ -25,7 +25,7 @@ async function fixture(context: TestContext) {
     sourceRoot: head,
     entryFiles: ["first.ts"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });
   const secondParams = { ...firstParams, entryFiles: ["second.ts"] };

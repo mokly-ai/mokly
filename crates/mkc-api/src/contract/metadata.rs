@@ -36,6 +36,17 @@ impl Modify for Metadata {
                     .build(),
             ),
         );
+        components.add_security_scheme(
+            "connectLinkToken",
+            SecurityScheme::Http(
+                HttpBuilder::new()
+                    .scheme(HttpAuthScheme::Bearer)
+                    .description(Some(
+                        "Link token from the connect exchange. Accepted only by the link upgrade.",
+                    ))
+                    .build(),
+            ),
+        );
     }
 }
 

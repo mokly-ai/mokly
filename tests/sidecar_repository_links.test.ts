@@ -72,7 +72,7 @@ for (const layout of ["npm", "pnpm"])
       repositoryRoots: [head, base],
       entryFiles: ["entry.mjs"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       moduleResolution: {
         ...bundleParams().moduleResolution,
         packageRoots: [modules],

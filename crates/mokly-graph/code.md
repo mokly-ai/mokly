@@ -87,7 +87,8 @@ The [crate README](./README.md) describes the public entry points and usage.
   memo lookup.
 - [`src/render_inputs.rs`](./src/render_inputs.rs) defines `RenderInputs` and
   `RenderKeys`, the render input key of each entry module over its module
-  closure, resolution files, bindings, and bundle environment.
+  closure, the closure of the renderer of its part, resolution files, bindings,
+  and bundle environment.
   `RenderKeys::build_with_workers` calculates the same keys as
   `RenderKeys::build` on injected `RenderWorkers`.
   `RenderKeys::build_unseeded_with_workers` also adds an empty fact cell for a

@@ -39,8 +39,9 @@ with no JavaScript fallback.
   names another JSON file.
 - Point `$schema` at the shipped `config.schema.json` for editor checks.
 - Write filesystem paths, such as root directories and the renderer, relative
-  to the configuration file. Write root `files` globs relative to their root,
-  and `watch.rules` paths relative to the repository root.
+  to the configuration file, or to the part's base folder in a configuration
+  with `parts`. Write root `files` globs relative to their root, and
+  `watch.rules` paths relative to the repository root.
 - Replace the `componentStylesheets` export with the `$componentStylesheets`
   token in the `stylesheets` list.
 - Replace extglob stylesheet matches such as `@(a|b)` with brace alternatives
@@ -49,6 +50,20 @@ with no JavaScript fallback.
   `product/**/index.html`.
 - Remove `.css: "text"` loader overrides. Import CSS normally, so that Mokly
   delivers the stylesheet and the assets that it references.
+- Move the `storybook` field of each root to its part. A root `storybook`
+  field fails with `unknown configuration field: storybook`. In a flat
+  configuration, set `storybook` once at the top level. If roots named
+  different Storybook folders, list one part for each folder under `parts`,
+  each with its own `dir`, its roots, and its `storybook`. See
+  [Parts](/docs/authoring/config/#parts).
+- Check the default Storybook folder. A part without `storybook` uses
+  `.storybook` in its base folder, not in the repository root. When
+  `mokly.config.json` is not in the repository root, name the folder in
+  `storybook`.
+- Replace `vite` with `compiler`. Replace `"vite": true` and `"vite": {}` with
+  `"compiler": "vite"`. Replace `"vite": { "config": "{file}" }` with
+  `"compiler": { "name": "vite", "config": "{file}" }`. Remove
+  `"vite": false`.
 
 ## Stop committing generated output
 

@@ -17,7 +17,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "bbcf0d5a316b6ea836b5e7712ec73683db7ddcdcc0f3c888e4e0bab9ac3140c9",
+      "detailId": "fdf2c2ac966ed7dc7a34a216f5ae0e37be5847829ff5181553d1a140906179d9",
       "details": {
         "sourcePath": "specs/components/button.component.html"
       },
@@ -129,7 +129,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "detailId": "8b0d6dfc2e5699c75461e8cb4a716e6a1f927b07b9139378d47e1803e776816c",
+      "detailId": "362da3d99e0d3b355427b3358df866fa242baa8a9c4f970a3e032f28a41f9d25",
       "details": {
         "sourcePath": "specs/components/card.component.html"
       },
@@ -184,7 +184,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "096d777d9c7eff519fd39a93d58b844337a04b6058b3d8bf8cd4f921d5af33d5",
+      "detailId": "f180df9a6f7e896280e8b7376810240cfbe1251d09e1693fb9ba21dfee2c9cfe",
       "details": {
         "sourcePath": "specs/guide.md"
       },
@@ -199,14 +199,14 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
     "title": "Mokly"
   },
   "live": {
-    "generation": "cd33bfbe91ead0354ca4a493e6ebd8cdf099dffbd409c8591c2f091783c015fd"
+    "generation": "9507ae09f471a91635edbc0622635e81d2865c84717efbc326f842b90cb4a4ce"
   },
   "pages": [
     {
       "changes": {
         "status": "pending"
       },
-      "detailId": "5288c1ea5c65e32cd65c5b79d42763d3eb3e31ebc791e9e363041648cc695259",
+      "detailId": "546a29a1d0279b8bedb5fea565c8d6481c2bd9ee0b8826e761d3ccaaa440eda1",
       "details": {
         "sourcePath": "specs/page.page.html"
       },
@@ -228,7 +228,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "64db271c98532e1b87219a6899c71a1176a70023044cd42e696f3982194974ec",
+      "detailId": "523aa97a5287ce835a44731a79fb7f710c8131a50d17fd95a9334f0ede65e041",
       "details": {
         "sourcePath": "specs/home.screen.html"
       },

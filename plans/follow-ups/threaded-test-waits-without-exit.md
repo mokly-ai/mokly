@@ -119,6 +119,11 @@
   - `plans/follow-ups/gate-test-release-order-proof.md`: it also asks the user
     for a rule in the shared `testing` skill, for tests of gates that a signal
     opens. Change the skill once for both answers.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: a weak link. It also
+    asks the user for a change to the shared `testing` skill, a new break in
+    the section "Prove that each test can fail" of `skills/testing/SKILL.md`.
+    It shares no file and no cause with this item. One skills branch can carry
+    both answers.
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves the
     projection overlap test, a recorded case here, to a new shared helper. The
     moved test must keep the start sender that its held thread owns and the

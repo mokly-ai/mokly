@@ -104,6 +104,12 @@
 {{- fail "Billing is not enabled in PR environments" -}}
 {{- end -}}
 {{- end -}}
+{{- if eq (int .Values.api.connectPort) (int .Values.api.port) -}}
+{{- fail "api.connectPort must differ from api.port" -}}
+{{- end -}}
+{{- if and (eq .Values.database.mode "cloudsql") (eq (int .Values.api.connectPort) (int (include "mkc.sqlProxyHealthPort" .))) -}}
+{{- fail (printf "api.connectPort must differ from the Cloud SQL proxy port %s" (include "mkc.sqlProxyHealthPort" .)) -}}
+{{- end -}}
 {{- include "mkc.validateBuilds" . -}}
 {{- range $name := list "api" "app" "catalogue" -}}
 {{- $workload := index $.Values $name -}}

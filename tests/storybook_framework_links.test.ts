@@ -15,7 +15,8 @@ for (const dir of [path.posix.dirname(file), undefined]) {
     const { root, folder } = await frameworkProject(context);
     const config = (url?: string) =>
       JSON.stringify({
-        roots: [{ dir, storybook: { config: folder, url } }],
+        roots: [{ dir }],
+        storybook: { config: folder, url },
       });
     await write(root, `${folder}/title.json`, '{"prefix":"Public Library"}');
     await write(

@@ -129,6 +129,11 @@
     `plans/follow-ups/git-scratch-inside-checkout.md`: their options A and E
     refuse a setup with this hint, so a change of the hint here also changes
     that refusal.
+  - `plans/follow-ups/connect-refusal-names-no-wsl.md`: a weak link. It
+    changes the hint of `connect-unsupported-platform` in the same table of
+    `crates/mokly-cli/src/codes.rs` and
+    `docs/protocol/mokly-terminal-errors.md`, and it ends that plain line with
+    the hint, as the plain line here ends with its recovery.
 - **Recommendation:** D. Each user reads only the settings of the platform,
   the Unix hint gets shorter, and the Windows hint names `SystemTemp` without
   an order to set it.
