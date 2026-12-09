@@ -11,17 +11,25 @@ together.
 Canonical definitions live under `docs/mockups/src/entries`; shared TSX
 components live under `docs/mockups/src/components`.
 The root npm workspace supplies one shared React runtime. The configuration is the data-only
-`mokly.config.json` at the repository root, with the values in this table.
+`mokly.config.json` at the repository root. It has the
+[parts shape](../mokly-configuration-parts.md#shapes): the cloud catalogue is
+the part whose base folder is `docs/mockups`, and each other part is another
+product of the same catalogue. The catalogue-wide fields and the cloud part
+have the values in these tables.
 
-| Field                           | Value                                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| `repoRoot`                      | `.`                                                                          |
-| `roots`                         | `[{ "dir": "docs/mockups/src/entries", "files": ["**/*.mockup.{ts,tsx}"] }]` |
-| `renderer`                      | `docs/mockups/src/render.tsx`                                                |
-| `colorSchemes`                  | `["light", "dark"]`                                                          |
-| `moduleResolution.packageRoots` | `["."]`                                                                      |
-| `stylesheets`                   | The four entry-route rules below                                             |
-| `review.base`                   | `origin/main`                                                                |
+| Catalogue-wide field            | Value               |
+| ------------------------------- | ------------------- |
+| `repoRoot`                      | `.`                 |
+| `colorSchemes`                  | `["light", "dark"]` |
+| `moduleResolution.packageRoots` | `["."]`             |
+| `review.base`                   | `origin/main`       |
+
+| Cloud part field | Value                                                           |
+| ---------------- | --------------------------------------------------------------- |
+| `dir`            | `docs/mockups`                                                  |
+| `roots`          | `[{ "dir": "src/entries", "files": ["**/*.mockup.{ts,tsx}"] }]` |
+| `renderer`       | `src/render.tsx`                                                |
+| `stylesheets`    | The four entry-route rules below                                |
 
 The configuration names no output directory, rebuild recipe or shared-impact
 list, because Mokly has none of these fields.
@@ -38,8 +46,9 @@ uses inline styles per [Email](./email.md).
 First match wins; an unmatched path receives Design styles. These rules
 apply across viewports and schemes.
 Configured links precede the renderer's bundled CSS, then the entry's bundled
-CSS. Every path in the configuration, stylesheet files included, is relative
-to the configuration file.
+CSS. Every path of the cloud part, stylesheet files included, is relative to
+its base folder, `docs/mockups`. The rules apply only to the entries of the
+cloud part.
 
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.

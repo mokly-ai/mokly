@@ -19,6 +19,7 @@ import type {
   EntryDetailV4,
 } from "@mokly/viewer";
 
+import { cloudPart, otherPartPaths } from "./catalogue-part";
 import { entryDetailPath, indexPath, outputRoot } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
 
@@ -31,6 +32,7 @@ export interface ViewUsage {
   ranges: readonly ComponentRangeRecord[];
 }
 
+let built: CatalogueReadModel | undefined;
 let index: CatalogueReadModel | undefined;
 const details = new Map<string, EntryDetailV4>();
 
@@ -48,13 +50,25 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
+/** The catalogue index of the build output, with every part, read once. */
+function builtIndex(): CatalogueReadModel {
+  built ??= deepFreeze(readCatalogueIndex(readOutput(indexPath)));
+  return built;
+}
+
 /**
- * The catalogue index of the build output, read once per process. The value
- * is frozen; copy it with `structuredClone` before a test changes it.
+ * The catalogue index of the build output, limited to the cloud part and
+ * read once per process. The value is frozen; copy it with `structuredClone`
+ * before a test changes it.
  */
 export function catalogueIndex(): CatalogueReadModel {
-  index ??= deepFreeze(readCatalogueIndex(readOutput(indexPath)));
+  index ??= deepFreeze(cloudPart(builtIndex()));
   return index;
+}
+
+/** The paths of the built entries that belong to the other parts. */
+export function otherPartEntryPaths(): string[] {
+  return otherPartPaths(builtIndex());
 }
 
 /** The frozen detail of one current entry, read once per process. */

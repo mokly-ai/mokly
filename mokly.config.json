@@ -1,15 +1,15 @@
 {
   "$schema": "./node_modules/@mokly/mokly/config.schema.json",
   "repoRoot": ".",
-  "roots": [
-    { "dir": "docs/mockups/src/entries", "files": ["**/*.mockup.{ts,tsx}"] }
-  ],
-  "renderer": "docs/mockups/src/render.tsx",
   "colorSchemes": ["light", "dark"],
   "moduleResolution": {
-    "aliases": { "react-native": "react-native-web" },
+    "aliases": {
+      "react-native": "react-native-web"
+    },
     "conditions": ["react-native", "import", "module", "default"],
-    "loaders": { ".js": "jsx" },
+    "loaders": {
+      ".js": "jsx"
+    },
     "mainFields": ["react-native", "module", "main"],
     "packageRoots": ["."],
     "resolveExtensions": [
@@ -23,42 +23,53 @@
       ".json"
     ]
   },
-  "stylesheets": [
+  "parts": [
     {
-      "match": "design/site/**/index.html",
+      "dir": "docs/mockups",
+      "roots": [
+        {
+          "dir": "src/entries",
+          "files": ["**/*.mockup.{ts,tsx}"]
+        }
+      ],
+      "renderer": "src/render.tsx",
       "stylesheets": [
-        "docs/mockups/styles/fonts/geist.css",
-        "docs/mockups/styles/site/fonts/instrument-serif.css"
-      ]
-    },
-    {
-      "match": "design/email/**/index.html",
-      "stylesheets": [
-        "docs/mockups/styles/base.css",
-        "docs/mockups/styles/email/frame.css"
-      ]
-    },
-    {
-      "match": "product/{account,recovery,settings,viewer}/**/index.html",
-      "stylesheets": [
-        "docs/mockups/styles/base.css",
-        "docs/mockups/styles/components.css",
-        "docs/mockups/styles/controls.css",
-        "docs/mockups/styles/product/shared.css",
-        "docs/mockups/styles/product/chrome.css",
-        "docs/mockups/styles/product/folio.css",
-        "docs/mockups/styles/product/inventory.css"
-      ]
-    },
-    {
-      "match": "**/*.html",
-      "stylesheets": [
-        "docs/mockups/styles/base.css",
-        "docs/mockups/styles/components.css",
-        "docs/mockups/styles/illustrations/illustration.css",
-        "docs/mockups/styles/controls.css"
+        {
+          "match": "design/site/**/index.html",
+          "stylesheets": [
+            "styles/fonts/geist.css",
+            "styles/site/fonts/instrument-serif.css"
+          ]
+        },
+        {
+          "match": "design/email/**/index.html",
+          "stylesheets": ["styles/base.css", "styles/email/frame.css"]
+        },
+        {
+          "match": "product/{account,recovery,settings,viewer}/**/index.html",
+          "stylesheets": [
+            "styles/base.css",
+            "styles/components.css",
+            "styles/controls.css",
+            "styles/product/shared.css",
+            "styles/product/chrome.css",
+            "styles/product/folio.css",
+            "styles/product/inventory.css"
+          ]
+        },
+        {
+          "match": "**/*.html",
+          "stylesheets": [
+            "styles/base.css",
+            "styles/components.css",
+            "styles/illustrations/illustration.css",
+            "styles/controls.css"
+          ]
+        }
       ]
     }
   ],
-  "review": { "base": "origin/main" }
+  "review": {
+    "base": "origin/main"
+  }
 }
