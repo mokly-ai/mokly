@@ -1,7 +1,7 @@
 # Library messages reach the terminal as flat text
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge. Cal answered on 2026-12-09 with option A.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, a design call of that branch, which built option F of the deleted item `short-secrets-garble-fixed-terminal-words.md`.
 - **Location:**
   - The input parts of the CLI that hold the text of another Mokly crate:
@@ -18,7 +18,7 @@
   - The producers: `Issue` and `Warning` of `crates/mokly-catalogue`, for example the `html-unused-props` warning at `crates/mokly-catalogue/src/templates.rs:107`, the `Display` text of the error types of the other Mokly crates, and Mokly's own fixed sentences that the host side of `mokly-sidecar` passes to `Diagnostics::emit`, such as the memory warning at `crates/mokly-sidecar/src/process_worker.rs:67`.
   - The landed case: `WarningSubject::printed_kind` at `crates/mokly-catalogue/src/diagnostic.rs:201` and `printed_path` at `:213`, which `subject` at `crates/mokly-cli/src/build_output.rs:39-44` maps to a fixed part and an input part.
   - The rule: the section "Token Exposure" of `docs/protocol/mokly-upload.md:111-153`, with its definitions, rule and decision at `:111-128`.
-- **Reason:** The recommended fix changes the definition of input in a protocol doc, which waits for a user decision, and it changes the message types of several producing crates outside the branch that built the terminal message type.
+- **Reason:** Cal chose option A on 2026-12-09, and asked for a separate workspace with its own pull request into `main` after the pull request of the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, because A is Large and changes the message types of several producing crates.
 
 - **Terms:**
   - **Message:** the type `Message` in `crates/mokly-cli/src/redaction/message.rs`. It holds the parts of one terminal line: fixed parts (each a `&'static str` compiled into the binary, such as the CLI's copy or a constant like `CLAUDE_VERSION`), computed parts (numbers and other values that Mokly formats), and input parts (every other text). `Message::fixed` takes only a `&'static str`.
@@ -59,4 +59,4 @@
   - `plans/follow-ups/connect-bundled-serve-line-redacts-own-version.md`: a weak link. A here rewrites the definition of input in the section "Token Exposure", which that item reads to make the version of the running binary fixed copy.
   - `plans/follow-ups/base-read-cause-unknown.md`: a weak link. Its option C changes `CatalogueError`, which A also changes. Plan the two changes together.
 - **Recommendation:** A. It gives every terminal line the protection that option F gives the CLI's own lines, with one copy of each text, and each new message makes it more costly later.
-- **Action:** ask the user, because option A changes the definition of input in the section "Token Exposure" of `docs/protocol/mokly-upload.md`, a requirement in force, and it changes shipped terminal output beyond the CLI call sites that Cal's answer of 2026-12-08 covers, and no recorded user decision covers that change.
+- **Action:** fix after merge, apply A, because Cal chose A on 2026-12-09, including its change of the definition of input in the section "Token Exposure" of `docs/protocol/mokly-upload.md`, and a separate workspace builds it after the terminal message type merges.
