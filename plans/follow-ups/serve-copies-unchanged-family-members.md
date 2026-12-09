@@ -12,11 +12,11 @@
     of `EncodedDetails::encode`.
   - `crates/mokly-server/src/evidence.rs:120-176` and `:179-193`:
     `publish_family` and `write_usage` of usage completion.
-  - `crates/mokly-server/src/replacement.rs:80-103`: `encode_details` of the
+  - `crates/mokly-server/src/replacement.rs:71-107`: `encode_details` of the
     rebuild.
   - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-208`: the
     share check of the Changes publication, and `rebuilt`.
-  - `crates/mokly-model/src/detail_encoding.rs:181-191`: the encoder check of
+  - `crates/mokly-model/src/detail_encoding.rs:184-193`: the encoder check of
     one revision for each family.
 - **Reason:** The fix changes how Serve stores the family identity across its
   publication paths and the tests that read typed details, while every
@@ -52,7 +52,7 @@
     parent. `Snapshot::detail` at `crates/mokly-server/src/snapshot.rs:69-76`
     already gives each typed detail the revision of the snapshot. Only tests
     call it, at `crates/mokly-server/tests/http/support.rs:280` and
-    `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:161-162`.
+    `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:151-152`.
   - Three production lines read a stored `detail_id`:
     - `detail_family::install` copies the parent's id into the index, at
       `crates/mokly-server/src/detail_family.rs:72`.
@@ -68,7 +68,7 @@
     depend on it, because the detail identity preimage sets `revision` to
     `0`.
   - The shared encoder requires the parent's `revision` on every member, at
-    `crates/mokly-model/src/detail_encoding.rs:181-191`. Usage completion and
+    `crates/mokly-model/src/detail_encoding.rs:184-193`. Usage completion and
     the rebuild build and replace each family whole, so their members always
     share one stored revision.
   - Serve keeps one in-memory `EntryDetail` for each member, which its
@@ -84,7 +84,8 @@
     `DetailFileRead` for each file, at
     `crates/mokly-model/src/detail_read.rs`. It keeps the head and the record
     table once, and a caller reads the records of a view through
-    `ViewRead::usage`. Serve does not use it.
+    `ViewRead::usage`, at `crates/mokly-model/src/detail_entry_read.rs:193`.
+    Serve does not use it.
   - The copy paths:
     - Usage completion: `write_usage` changes the usage of one view, at
       `crates/mokly-server/src/evidence.rs:191`. That copies the changed
@@ -254,6 +255,16 @@
   - [detail-view-match-copies.md](./detail-view-match-copies.md): the same
     function, `write_usage` at `crates/mokly-server/src/evidence.rs:179-193`,
     a weak link. Its fix of the detail view match is independent of the copy
+    here. Neither item waits for the other.
+  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md):
+    the same function, the encoder `family` of
+    `crates/mokly-model/src/detail_encoding.rs`, a weak link. Its fix changes
+    how a component variant holds the family's control fields, and D here keeps the head, with the schema, the controls and the control
+    order, once on a family value. The change that lands second adapts.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Its
+    entry of 2026-12-08 also plans fixes of the **Problem** and of option C
     here. Neither item waits for the other.
 - **Recommendation:** C. It shares every unchanged entry on the usage,
   rebuild and Changes paths. It changes no stored type, and it adds no second

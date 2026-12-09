@@ -15,8 +15,8 @@
     `RevisionFile::new`.
   - `crates/mokly-model/src/detail_slot.rs:21-40`: the parse that finds the
     `detailId` and `revision` slots of a family file.
-  - `crates/mokly-model/src/detail_encoding.rs:129-147`: `encode`, with the
-    slot parse at line 132 and the revision splice at lines 135-141.
+  - `crates/mokly-model/src/detail_encoding.rs:131-149`: `encode`, with the
+    slot parse at line 134 and the revision splice at lines 137-143.
   - `crates/mokly-model/src/canonical.rs:43-58`: the canonical writer. Its
     key order is in `compare_utf16` at `:16-19` and in `Sorted` at `:60-86`.
     Lines 2-4 say that serde_json spells each number.
@@ -45,7 +45,7 @@
     `crates/mokly-model/src/detail_slot.rs:21-40`.
   - On 2026-12-02 commit `412ab3ff5` applied the direct fix of a review
     finding. The encoder returns the final revision range with the bytes, at
-    `crates/mokly-model/src/detail_encoding.rs:40-41` and `:142-146`.
+    `crates/mokly-model/src/detail_encoding.rs:42-43` and `:144-148`.
     `EncodedDetails::encode` builds the `RevisionFile` from that range with
     `RevisionFile::with_revision_range`, at
     `crates/mokly-server/src/detail_encoding.rs:47-53`. So Serve no longer
@@ -65,11 +65,11 @@
     `crates/mokly-server/src/revision_file.rs:21-22`, with the message "Serve
     indexes and current details always encode a numeric revision".
   - The encoder also splices the encode-time revision into the bytes, at
-    `crates/mokly-model/src/detail_encoding.rs:135-141`.
+    `crates/mokly-model/src/detail_encoding.rs:137-143`.
     `RevisionFile::with_revision_range` cuts those digits out again, at
     `crates/mokly-server/src/revision_file.rs:26-31`. Static output uses
-    revision `0`, at `crates/mokly-static/src/assembly.rs:76` and
-    `crates/mokly-model/src/projection_details.rs:78`, and the splice skips
+    revision `0`, at `crates/mokly-static/src/assembly.rs:154` and
+    `crates/mokly-model/src/projection_details.rs:98`, and the splice skips
     `0`. So in production only Serve runs the splice, for digits that Serve
     never sends. The Serve encoder before commit `b513abd6d`, which writes one
     detail file for each family, wrote only the id.
@@ -187,6 +187,9 @@
     D here moves to the new writer. That item measured the index encoding as
     one of the two timed parts of `project`: 10.162 ms on 2026-11-21. Its
     option E aims at it. The change that lands second adapts.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

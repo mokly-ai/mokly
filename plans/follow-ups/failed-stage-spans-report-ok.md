@@ -217,6 +217,12 @@
     `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
     span at line 106, onto a shared stream helper. Neither item waits for the
     other.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+    the same code. Its option A moves the warning flag that `Encodings::run`
+    sets inside the `detail.build` span, at
+    `crates/mokly-static/src/detail_files.rs:110-114`, beside the result. The
+    change that lands second keeps the other's span or flag. Neither item
+    waits for the other.
 - **Recommendation:** D. Its default makes each stage span that does not
   record `ok` end with `error`, so no new span can bring this defect back. C
   is not the applied option, because a new closure span that skips its

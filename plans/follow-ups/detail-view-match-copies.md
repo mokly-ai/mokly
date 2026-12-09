@@ -10,10 +10,10 @@
   replaced the seventh copy with a match by route, so six copies remain.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:179-181`,
   `crates/mokly-compare/src/projection_removed.rs:124-126` (`details_with`),
-  `crates/mokly-compare/src/projection_detail.rs` (`Evidence::entry`),
+  `crates/mokly-compare/src/projection_detail.rs:58-60` (`Evidence::entry`),
   `crates/mokly-compare/src/projection_inputs.rs:38-40` (`append`),
-  `crates/mokly-server/src/evidence.rs` (`write_usage`),
-  `crates/mokly-server/src/replacement.rs` (`reuse_usage`).
+  `crates/mokly-server/src/evidence.rs:183-184` (`write_usage`),
+  `crates/mokly-server/src/replacement.rs:51` (`reuse_usage`).
 - **Reason:** The fix reaches `mokly-compare`, `mokly-server`, and
   `mokly-model`, and the branch that found it only moved the assembly copy.
 
@@ -34,12 +34,12 @@
     only reads the usage (`projection_inputs.rs:38-40`). The plan, the
     document key, and `RenderRoute` hold `Option<Viewport>`. A two-axis key
     already exists as `ViewKey` in
-    `crates/mokly-compare/src/comparison_types.rs:22`, and `mokly-model` has
-    another `ViewKey` at `crates/mokly-model/src/projection.rs:23`. The same
+    `crates/mokly-compare/src/comparison_types.rs:24`, and `mokly-model` has
+    another `ViewKey` at `crates/mokly-model/src/projection.rs:20`. The same
     axis match also runs on other view types:
-    `crates/mokly-compare/src/projection_index.rs:89-90`,
+    `crates/mokly-compare/src/projection_index.rs:94-95`,
     `crates/mokly-compare/src/projection_context.rs:122-123`, and
-    `crates/mokly-server/src/render_request.rs:123`.
+    `crates/mokly-server/src/render_request.rs:127`.
   - `same_document`, in `crates/mokly-static/src/comparison_files.rs`, sets
     the `sameDocument` marker on a view and lets the writer, `BeforeFiles` in
     `crates/mokly-static/src/comparison_pass_files.rs`, skip the before

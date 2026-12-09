@@ -18,6 +18,7 @@
     set.
   - The readers of the base: `crates/mkc-mokly-contract/fixtures/index-corpus.mjs`,
     `crates/mkc-mokly-contract/fixtures/check-index-corpus.mjs:61`,
+    `crates/mkc-mokly-contract/tests/compatibility/corpus_tests.rs:42`,
     `crates/mkc-mokly-contract/tests/compatibility/corpus/render.rs`,
     `crates/mkc-mokly-contract/tests/compatibility/corpus/model.rs` and
     `xtask/tests/cli/fixture_tests.rs:273`.
@@ -65,7 +66,7 @@
     calls it an authored corpus beside the contract fixtures. The generator
     lists `index-cases.json` in its `authored` set at
     `xtask/scripts/mokly-fixtures.mjs:153-161`, and never writes it.
-  - On 2026-12-09 the fix round made the base equal to the example index as
+  - On 2026-12-09 a test fix made the base equal to the example index as
     a JSON value. It rebuilt the three raw documents from the new canonical
     base with their one edit each: a BOM prefix, a repeated `schemaVersion`
     member, and a repeated `title` member of `product/browse/home`. It
@@ -78,7 +79,9 @@
     record with a `detailId`.
 - **Problem:** The corpus keeps its own hand copy of the example index in
   its base and in its three raw documents. Nothing ties that copy to the
-  example. The copy drifted twice, as Previous examples says.
+  example. The copy drifted twice: before 2026-12-09, each of the ten ids
+  that the base shared with the example differed from the example, and two
+  of them belonged to current variants, which carry no id in index 11.
 - **Impact if no action:** The next edit of the example index can leave the
   corpus base and its raw documents with an older shape or older ids, and
   no check fails. A reader that refuses such a record, if it joins the
@@ -89,7 +92,7 @@
 - **Options:**
   - **A.** Change nothing more. A person copies each change of the example
     into the base and the three raw documents, and recomputes each changed
-    `documentSha256`, as the fix round did on 2026-12-09. Cost: the copy
+    `documentSha256`, as the test fix of 2026-12-09 did. Cost: the copy
     drifted twice under this rule, and no check shows the drift. Effort:
     Small.
   - **B.** Keep the hand copy. Add a test in `mkc-mokly-contract` that
@@ -110,6 +113,15 @@
       harnesses read.
     - Check mode then covers the written corpus, as it covers the copy of
       `catalogue.json`.
+    - The `corpusSha256` of the generator, at
+      `xtask/scripts/mokly-fixtures.mjs:133-136`, hashes `index-cases.json`
+      of the fixture directory. Under C it hashes the written corpus.
+    - The xtask tests `fixture_check_refuses_counts_the_public_reader_disagrees_with`
+      and `fixture_check_refuses_cloud_acceptance_of_viewer_invalid_input`,
+      at `xtask/tests/cli/fixture_tests.rs:243-283`, edit `index-cases.json`
+      in place, and `xtask/tests/cli/fixture_support.rs:59` copies that file
+      into each test fixture. Under C they edit the authored cases file, or
+      the written corpus, which the generator then checks.
     - Change the authored-corpus rule at
       `docs/protocol/cloud/mokly-fixture-regeneration.md:132-148` and
       `docs/protocol/cloud/publication-review.md:98`, the authored-inputs
@@ -129,11 +141,17 @@
     - Replace the three raw documents with text operations on the canonical
       base, such as a BOM prefix and a repeated member, in `index-corpus.mjs`
       and `crates/mkc-mokly-contract/tests/compatibility/corpus/render.rs`.
-    - Raise the corpus schema number. Update the fixtures README,
+    - Raise the corpus schema number, which
+      `crates/mkc-mokly-contract/tests/compatibility/corpus_tests.rs:24` and
+      `crates/mkc-mokly-contract/fixtures/check-index-corpus.mjs:14` check.
+      Update the fixtures README,
       `docs/protocol/cloud/mokly-fixture-regeneration.md:132-148`,
-      `docs/protocol/cloud/publication-review.md:98-110`,
-      `check-index-corpus.mjs:61` and the fixture test at
-      `xtask/tests/cli/fixture_tests.rs:273`, which read `baseDocument`.
+      `docs/protocol/cloud/publication-review.md:98-110`, and the readers of
+      `baseDocument`: `check-index-corpus.mjs:61`, the Rust harness at
+      `corpus_tests.rs:42`, the field `base_document` of the `Corpus` type at
+      `crates/mkc-mokly-contract/tests/compatibility/corpus/model.rs:10`,
+      which `deny_unknown_fields` guards, and the fixture test at
+      `xtask/tests/cli/fixture_tests.rs:273`.
     - Cost: it changes the authored-corpus rule of two cloud protocol pages,
       so it waits for the user. Each later edit of the example fails every
       case digest until someone records the digests again. The raw
@@ -156,16 +174,19 @@
   documents, so the corpus follows each example edit. D is the other
   structural fix, and the same reason makes it wait for the user. B is a
   detection fix.
-- **Previous examples:** The copy drifted twice before the fix round of
+- **Previous examples:** The copy drifted twice before the test fix of
   2026-12-09.
   - Older ids. At `origin/main` commit `41d89192c`, all ten example ids of
     index 10 and entry detail 4 differed from the preimage hashes of their
     details. They had differed since fixture commit `f93afceaa`. The
     `components/action` id began with `7734ac0c`, but the hash began with
     `010c7613` before #667 and `e98b3eda` after its marker edit. #667 added
-    the marker to the action example without changing its id. The entry
-    detail 5 merge recalculated the example ids, but the corpus base kept
-    older ids for all eight records that it shares with the example.
+    the marker `sameDocument: true`, which says that a view's before and
+    head documents have equal bytes, to the action example without changing
+    its id. The entry detail 5 merge recalculated the example ids, but the
+    corpus base kept the ids of all ten records that it shares with the
+    example. The eight file owners kept older ids, and the two current
+    variants kept ids that the example no longer has.
   - Variant ids. On 2026-12-01, the change that writes one detail file for
     each family removed the `detailId` of each current variant from the
     index. The corpus base still gave `detailId` to the current variants
@@ -196,10 +217,42 @@
     adds one generated file, the corpus that both harnesses read, which its
     option C must write with the other outputs. Neither item waits for the
     other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same page and the same reader. Its step 7 rewrites the section
+    "Reader Conformance And Cloud Checks" of
+    `docs/protocol/cloud/publication-review.md`, which holds the corpus
+    sentences at lines 98-110 that C and D here change. Its step 2 runs
+    `readers::index_lenient` on each upload, the refusing reader that the
+    **Impact** here names. The branch that lands second keeps the words of
+    the first. Neither item waits for the other.
+  - [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md):
+    the same paragraph. Its option A changes the sentence "A release alone
+    changes no fixture." at
+    `docs/protocol/cloud/mokly-fixture-regeneration.md:143-144`, inside the
+    lines 132-148 that C and D here rewrite. The change that lands second
+    keeps the words of the first. Neither item waits for the other.
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
+    a weak link, the same remedy. Its option D builds the tree records of
+    the viewer tests from the example index, as C here builds the corpus
+    base from it, for another copy of the example. Neither item waits for
+    the other.
+  - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
+    a weak link, the same reader. It changes which fields
+    `readers::index_lenient` refuses, the reader of the **Impact** here.
+    Neither item waits for the other.
+  - A weak link, the same files at other lines:
+    [fixture-doc-json-copies-claim.md](./fixture-doc-json-copies-claim.md)
+    (`docs/protocol/cloud/mokly-fixture-regeneration.md`),
+    [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md)
+    (the contract fixtures of `crates/mkc-mokly-contract/fixtures/` and
+    their generator) and
+    [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md)
+    (the fixture runtime of `cargo xtask mokly-fixtures`). Neither item waits
+    for the other.
 - **Recommendation:** C. It removes the copy at its source, keeps the corpus
   schema, and keeps the exact raw documents. D removes more, but it must
   raise the corpus schema and add raw text operations to both harnesses.
-- **Action:** ask the user, because C and D each change the authored-corpus
+- **Action:** decide after merge, because C and D each change the authored-corpus
   rule of `docs/protocol/cloud/mokly-fixture-regeneration.md` and
   `docs/protocol/cloud/publication-review.md`, which no user decision
   covers, and each puts the corpus base under the check mode of the

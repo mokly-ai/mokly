@@ -3,7 +3,7 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 7. The closed PR #39 approved the rule as part of its finding D2.
-- **Location:** `docs/protocol/cloud/README.md:1-16` and the review focus of `AGENTS.md`, lines 208-231, which hold no such rule.
+- **Location:** `docs/protocol/cloud/README.md:1-16` and the review focus of `AGENTS.md`, lines 227-251, which hold no such rule.
 - **Reason:** The user's answer of 2026-10-26 re-landed only the code fixes of PR #39, and an `AGENTS.md` change needs the user's approval.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The decision is still open. Neither `docs/protocol/README.md`, `docs/protocol/cloud/README.md`, `docs/implementation-review-prompt.md` nor the review focus of the merged `AGENTS.md` holds a split audit.
 - **Category:** Process.
@@ -43,5 +43,6 @@
   - `plans/follow-ups/active-plans-pass-300-lines.md`: its option B moves the longest section of two plans into linked pages, which is such a move.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same kind of change. Its options split `crates/mokly-model/README.md` by moving text word for word into sibling pages, a move between documents that must keep every rule. Neither item waits for the other.
   - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md): the same class in merges of `main`. Its recommended option makes the merge audit script of the shared `git-merge` skill print the prose and doc comment lines of `main` that a merge removed or undid. It is a report that a person judges, so it keeps the reason of the Left out here. One answer can cover both, if the user wants one audit for merges and document moves. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. C best protects the codebase, because every repository then gets the rule.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and each option that adds the rule changes agent rules.

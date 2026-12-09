@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 5 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`, with the root question and option E of its check.
-- **Location:** `xtask/scripts/mokly-fixtures.mjs:181-184` (each run reads the frozen viewer client once), `:228-243` (the final write step), `xtask/tests/cli/fixture_tests.rs` and `xtask/tests/cli/fixture_support.rs` (the fixture tests and their helpers), and `crates/mkc-mokly-contract/fixtures/README.md:63-92` (the "Frozen Viewer Client" section with the refresh procedure).
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:181-184` (each run reads the frozen viewer client once), `:226-241` (the final write step), `xtask/tests/cli/fixture_tests.rs` and `xtask/tests/cli/fixture_support.rs` (the fixture tests and their helpers), and `crates/mkc-mokly-contract/fixtures/README.md:65-95` (the "Frozen Viewer Client" section with the refresh procedure).
 - **Reason:** The fix rule gives a rare Medium product bug the outcome fix after merge, and the recommended option needs a new readiness hook in the generator for its test.
 
 - **Source:** Review.
@@ -43,5 +43,6 @@
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same write step. Its option C rebuilds that step, and the comparison of E fits just before it.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same authored inputs. With E, a run that writes into its own inputs generates again instead of failing, so E can hide the defect that the test of that item wants to catch. Land that test first, or make E report each changed input.
   - `plans/follow-ups/stale-detail-fixture-id.md`: the same inputs. Its option C lets the generator write the corpus base from the example index and the authored cases, so option E here must compare both inputs. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** E. It covers every compared input, whatever changed it, and it adds no lock that a stopped run can leave behind.
 - **Action:** fix after merge, apply E, because the fix rule gives a rare Medium product bug fix after merge, and E is Medium effort.

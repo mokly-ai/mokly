@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from the review of the branch `calummoore/freeze-viewer-client-in-contract-uonq`: a problem outside the scope that the check of review finding 1 named, and the wider fix that the branch split off review finding 4.
-- **Location:** `xtask/scripts/mokly-fixtures.mjs:228-243` (the final write step of write mode: the golden-file loop at `:234-235`, then the client copy at `:236-241`), `xtask/tests/cli/fixture_tests.rs:189-241` (the test whose failed-refresh cases show the problem), and `crates/mkc-mokly-contract/fixtures/README.md:63-92` (the "Frozen Viewer Client" section, whose refresh paragraph is at `:87-92`).
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:226-241` (the final write step of write mode: the golden-file loop at `:232-233`, then the client copy at `:234-239`), `xtask/tests/cli/fixture_tests.rs:189-241` (the test whose failed-refresh cases show the problem), and `crates/mkc-mokly-contract/fixtures/README.md:65-95` (the "Frozen Viewer Client" section, whose refresh paragraph is at `:89-94`).
 - **Reason:** The fix rebuilds the whole write step, and its Medium effort is more than a review fix of the branch that found it.
 
 - **Source:** Review.
@@ -40,5 +40,6 @@
   - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same write step and overlapping runs. Its option E compares the inputs just before this step. The cleanup of a stale staging directory in C must not remove the live staging directory of an overlapping run.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same test and the same `authored` set. Both items extend the failed-refresh cases.
   - `plans/follow-ups/stale-detail-fixture-id.md`: the same final write step. Its option C adds one generated file, the corpus that both harnesses read, which C here must then write with the other outputs. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix that answers the root question for every failure before the renames, and the fix rule ranks it before the README note of A.
 - **Action:** fix after merge, apply C, because it rebuilds the whole write step, which is more than a review fix of the branch that found it.

@@ -1,6 +1,6 @@
 # Static failures convert into BuildError by hand
 
-- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
 - **Location:**
@@ -42,7 +42,8 @@
     - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:35` declares as a private module.
     - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:99-100`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.
   - `mokly-cli` has `publish = false` in its `Cargo.toml`, and no other crate of the workspace depends on it.
-  - On `origin/main`, `static_result` is a private function of `static_build.rs`, at line 271. On the branch, a merge of `main` moved it into the new `static_build_stage.rs`.
+  - On `origin/main`, `static_result` is a private function of `static_build.rs`, at line 271. On the branch, a merge of `main` copied it into the new `static_build_stage.rs` and kept the copy in `static_build.rs`. The fix round deleted the copy in `static_build.rs`.
+  - The error rules of the `rust` skill also say that error-contract modules "with an internal fallback normally derive `internal_error::ErrorContract`", and that "result adapters are a fallback only when the shared derive cannot be used cleanly". `static_result` is such a result adapter. The derive does not apply here: `BuildError` has no `Internal(#[from] InternalError)` fallback variant, and no `mokly-*` crate depends on the external `internal-error` crate, which only the `mkc-*` crates of Mokly Cloud use.
 - **Problem:** Two production calls make `BuildError::Static` with `map_err`, which the `rust` skill forbids. Four more arms write the same conversion by hand. The one helper `static_result` lives in a static build stage module, not beside `BuildError`, so a new caller in another module does not find it.
 - **Impact if no action:** Each later change of the static error mapping must find seven places that make the same conversion. A new module copies a `map_err` call or a plain arm again.
 - **Root question:** How does `mokly-cli` turn each static output failure into `BuildError::Static` in one place, by the error rules of the `rust` skill?
@@ -55,6 +56,7 @@
 - **Left out:**
   - `#[from]` on the `source` of `BuildError::Static`, so that `?` converts each static error and `static_result` goes. It breaks a rule that stays: the `rust` skill allows `#[from]` only on `Internal(#[from] InternalError)`, and forbids it on a public wrapper variant and for translation across crates. `BuildError` is public, and its `source` comes from `mokly-static`. An implicit conversion also lets a later `?` turn a static error into `Static` where the code must keep it as another cause, such as the `cleanup` of `BuildError::Cleanup`.
   - A hand-written `impl From<mokly_static::error::Error> for BuildError`. It breaks the same rule, because it is the same translation across crates, and it has the same risk of an implicit `?`.
+  - Derive `internal_error::ErrorContract` on `BuildError`, as the `rust` skill prefers for error-contract modules. It needs an `Internal(#[from] InternalError)` variant that `BuildError` does not have, and a new dependency of `mokly-cli` on the external `internal-error` crate, for one conversion that captures no caller location. D is better on every point for this goal.
   - A `#[track_caller]` helper method on `BuildError`. `BuildError` captures no caller location, so the attribute adds nothing over `static_result`, which D already makes the one helper.
   - Move `static_result` back into `static_build.rs`, as on `origin/main`. The file has 253 lines, and the cap is 300. `static_build_stage.rs` then imports from `static_build.rs`, which imports from it, and the binary still needs a public path. `build.rs`, which defines the variant, is the better owner, so C is better on every point.
   - Import the `pub(crate)` helper in all call sites. It fails the goal, because the binary modules `static_runtime.rs` and `static_setup.rs` cannot see a `pub(crate)` item of the library.
@@ -66,5 +68,8 @@
   - [output-reservation-before-storybook-roots.md](./output-reservation-before-storybook-roots.md): the same code. Its option B removes `Transaction::protect_roots`, so the `map_err` call at `static_runtime.rs:234` goes with it. If that fix lands first, D here has one call site less. Neither item waits for the other.
   - [static-evidence-callback-boundary.md](./static-evidence-callback-boundary.md): the same code, a weak link. Its option B maps a failed backstop check to the changed-input exit of `settle_changes` at `build_changes.rs:121`, beside the plain arm at `:128` that D here sends through `static_result`. The options do not conflict. Neither item waits for the other.
   - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md): the same cause for the previous example. That item records the merge of `main` that left two copies of `static_result`. It asks how a merge author sees lost text of `main`, and this item asks who owns the conversion. Neither item waits for the other.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): a weak link, the same error variant. That item asks which code each static error gets after the conversion into `BuildError::Static`, and this item asks who makes the conversion. No code is shared, and neither item waits for the other.
+  - [head-only-builds-view-pass.md](./head-only-builds-view-pass.md): the same code. Its step 4 moves the output protection, `ProtectedStage::protect` at `crates/mokly-cli/src/static_build_stage.rs:22-31`, which calls `static_result` at line 30. C and D here move `static_result` to `build.rs`. The change that lands second adapts the import. Neither item waits for the other.
+  - [scripts-off-flag-record.md](./scripts-off-flag-record.md): a weak link, the same rule. Its `StaticBase::admit` at `crates/mokly-cli/src/changes_static.rs:19-32` holds the `map_err` call at line 25, one of the five other calls that the Background lists and that the options here leave. Neither item waits for the other.
 - **Recommendation:** D. It gives the conversion one owner beside `BuildError`, reachable from the library and the binary, and it removes both `map_err` calls at Small effort with no change of behaviour.
 - **Action:** fix after merge, apply D, because the conversions are on `origin/main`, and D reaches six files that the fix round did not change.

@@ -48,9 +48,9 @@
     lists are misplaced or incomplete". A current component variant must not
     carry either list, and each other detail with a workspace must carry
     both. The
-    rule is checked at `crates/mokly-model/src/detail_validation.rs:55`,
-    `crates/mokly-model/src/detail_decode.rs:79` and
-    `crates/mokly-model/src/detail_context.rs:116` and `:119`. Option C
+    rule is checked at `crates/mokly-model/src/detail_validation.rs:54`,
+    `crates/mokly-model/src/detail_decode.rs:107` and
+    `crates/mokly-model/src/detail_context.rs:137` and `:140`. Option C
     covers this rule.
   - `FamilyValidation::validate_family` at
     `crates/mokly-model/src/family_validation.rs:50` checks one read detail
@@ -62,7 +62,7 @@
     `crates/mokly-model/src/usage_references.rs`. The in-memory validators
     share `validate_fence`, `validate_member_record` and the reference rules.
     They are `detail_context::validate` and `validate_with` at
-    `crates/mokly-model/src/detail_context.rs:35` and `:49`, and
+    `crates/mokly-model/src/detail_context.rs:36` and `:70`, and
     `usage_context::validate` and `validate_with` at
     `crates/mokly-model/src/usage_context.rs:21` and `:31`.
   - A later case, from round 1 of the review of pull request #768 on
@@ -75,8 +75,9 @@
     of `UsageCycle`, one of `UsageProps`, two of `DetailFence`, and one of
     `DetailReasonsPresence`. A later fix added a 13th case to the same test:
     a component variant whose props break the schema of its parent, which
-    expects `PropsSchema`.
-  - Six of those seven variants already had a test in another file under
+    expects `PropsSchema`. So the test now covers eight variants.
+  - Six of the seven variants of the first 12 cases already had a test in
+    another file under
     `crates/mokly-model/src/_tests_/` or `crates/mokly-model/tests/`.
     `UsageOrder` had none. So a table with one rejected document for each
     variant, as A and D build, would have found only the `UsageOrder` part
@@ -173,7 +174,8 @@
   through the compiler, and each of them adds a new rejection.
 - **Wider fix:** E. It finds a check with no rejecting test, and it needs
   no list of rules. D only makes each variant need one rejected document,
-  which six of the seven variants of the family check case had already.
+  which six of the seven variants of the first 12 cases of the family check
+  case had already.
 - **Previous examples:** None before PR #223, as its review recorded. Later:
   the design review of 2026-11-30, fixed in `bca9cf676`,
   the family check of 2026-12-08, and the record position checks of
@@ -211,8 +213,10 @@
   - [upload-misses-family-files.md](./upload-misses-family-files.md): the same file. Both items name `crates/mokly-model/src/family_validation.rs`. Its options add an upload rejection, and under A or D here that rule gets its own rejected document. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same rules. Its task runs the checks of `detail_context.rs` and `family_validation.rs` on each upload, the checks that this item tests. A check with no rejecting test can let a receiver accept a payload that the contract rejects. Neither item waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. That item changes the slot name check, which rejects with `UsageReference`, and A or D here needs a rejected document for that rule. Neither item waits for the other.
-  - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a gap that A or D here does not close. The family check is the only check of a component variant's own props in a read file, at `crates/mokly-model/src/detail_context.rs:140-145`. `UsageProps` and `PropsSchema` each already have a rejected document, so the table of A or D still passes when that variant branch goes. That item makes the structural readers the one check of member props. Neither item waits for the other.
+  - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a gap that A or D here does not close. The family check is the only check of a component variant's own props in a read file, at `crates/mokly-model/src/detail_context.rs:161-166`. `UsageProps` and `PropsSchema` each already have a rejected document, so the table of A or D still passes when that variant branch goes. That item makes the structural readers the one check of member props. Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same rules. That item adds a core check of a historical file against its removed index record, which refuses with `ContractViolation::DetailFence`. A table here then needs a historical case of that violation. Neither item waits for the other.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` and the key walk of `crates/mokly-model/src/detail_records.rs`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** F, changed from A. F finds the call-site gaps that A
   misses, such as the record position checks of `RecordTable` and the
   `check_table` and `check_view` part of the family check, without slowing

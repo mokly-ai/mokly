@@ -111,7 +111,7 @@
   - Two other hops carry the dispatch with their own code. The base
     preparation thread of Serve does it at
     `crates/mokly-cli/src/serve_eager_task.rs:107-111`. The stylesheet class
-    map workers do it at `crates/mokly-render/src/stylesheet_class_maps.rs:62-79`.
+    map workers do it at `crates/mokly-render/src/stylesheet_class_maps.rs:88-105`.
   - A code read shows that the Changes classification runs after two hops
     that lose a scoped subscriber:
     - `ChangesPass::execute` opens the `changes.classify` span at
@@ -195,7 +195,7 @@
 - **Wider fix:** D. One helper then carries the span and the dispatch at
   every thread boundary of the render pool and of Serve. A new hop in either
   crate uses the same rule, and the local copies of
-  `serve_eager_task.rs:107-111` and `stylesheet_class_maps.rs:62-79` can use
+  `serve_eager_task.rs:107-111` and `stylesheet_class_maps.rs:88-105` can use
   it too.
 - **Previous examples:** The `ThreadWorkers` methods in
   `crates/mokly-graph/src/workers.rs` used the same span-only pattern. On
@@ -218,6 +218,9 @@
     into a blocking task, as `crates/mokly-graph/src/worker_context.rs` does.
     The helper that D here exports from `mokly-graph` can serve it, because
     the cloud may depend on the Mokly crates. Neither waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** D. One shared helper keeps the span and the subscriber
   together at every thread hop. It changes no product behaviour.
 - **Action:** fix after merge, apply D, because the hops are outside the

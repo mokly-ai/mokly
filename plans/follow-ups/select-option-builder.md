@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: the second options check of the plan for the viewer's leftover layers, decision 3, option E.
-- **Location:** `crates/mokly-catalogue/src/provided_entries.rs:72-85` and `crates/mokly-model/src/controls.rs:74-147`.
+- **Location:** `crates/mokly-catalogue/src/provided_entries.rs:72-85` and `crates/mokly-model/src/controls.rs:102-146`.
 - **Reason:** On 2026-11-02 the user chose option E and asked for it in a later branch, after the branch that applied option D merges.
 
 - **Source:** Review.
@@ -14,7 +14,7 @@
   - The core makes a select control from a prop's `enum` values, its `oneOf` constants, or Storybook `argTypes.options`.
   - "Scope And User Behaviour" in `docs/protocol/mokly-component-controls.md` requires select options that are non-empty and unique, with values that the schema accepts.
   - The viewer trusts catalogue controls. Live prop edits check the selected value against the schema and control bounds.
-  - The controls live in the head of each screen or component detail file. The Rust detail readers check each control's kind and the control order, but no control options. A receiver's read-model check does not repair them.
+  - The controls live in the head of each screen or component detail file. A component variant whose controls differ from its parent's holds its own controls in its entry. The Rust detail readers check the control order at `crates/mokly-model/src/detail_validation.rs:77-88`. They check each control's kind at `crates/mokly-model/src/public_decode/controls.rs:10-44`: a select must have `options`, and another kind must not have them. They check no option value, no repeat and no empty list. A receiver's read-model check does not repair them.
   - On 2026-11-01 the core started to derive each `enum` or `oneOf` value once, to compare numbers by value, and to derive no control when no option is left. That was option D.
   - On 2026-11-02 the user chose option E, to apply in a later branch.
 - **Problem:**
@@ -25,13 +25,15 @@
 - **Root question:** Which select controls does the core write so Props offers valid choices?
 - **Options:** The letters follow the options of decision 3.
   - **D.** Keep the change of 2026-11-01 only. Effort: Small.
-  - **E.** One option builder in `crates/mokly-model` makes every select, also from Storybook. It keeps each value once and only values that the property schema accepts. A schema with no value left gets no control, and the Storybook path keeps its derived control. It edits `docs/protocol/mokly-storybook.md:155-156`, section "Controls", where an argType's `options` give the choices of the derived select. Effort: Medium.
+  - **E.** One option builder in `crates/mokly-model` makes every select, also from Storybook. It keeps each value once and only values that the property schema accepts. A schema with no value left gets no control, and the Storybook path keeps its derived control. It edits `docs/protocol/mokly-storybook.md:158-159`, section "Controls", where an argType's `options` give the choices of the derived select. Effort: Medium.
   - **F.** A receiver checks each select in the Rust read-model reader. This adds stricter upload validation. Effort: Medium.
 - **Left out:** The viewer drops a bad control: it fails the goal, because the core still writes it.
 - **Wider fix:** E, because one builder then makes every select.
 - **Previous examples:** `plans/follow-ups/reserved-navigation-names-in-authored-html.md` holds another check that differs between two places.
 - **Related:**
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items. That task adds the Mokly Cloud check of each upload with the Rust read-model readers, so option F here would run on each upload. It treats select options as a producer rule. Neither item waits for the other.
-  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): the same code at `crates/mokly-catalogue/src/provided_entries.rs:72-85`. That item asks whether a Storybook story variant keeps the control hints of its own story. Under its options B, D, F or G, the builder of E here also makes the select of each story variant. Neither item waits for the other.
+  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): the same code at `crates/mokly-catalogue/src/provided_entries.rs:72-85`. Since 2026-12-09, a story variant whose controls differ from its parent's holds its own controls in the family file, so the builder of E here also makes the select of each story variant. That item asks how the catalogue model holds a family's control fields. Under its option D, the builder writes the select into the override of a story variant. Neither item waits for the other.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md): the same rule. It cites the section "Controls" of `docs/protocol/mokly-storybook.md`, which E here edits, and `with_bounds` in `crates/mokly-model/src/controls.rs`, beside the select builder. Its guide text names the options of `argTypes`, so the branch that lands second checks that text against the builder. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** E. It covers every source of options with no new build error.
 - **Action:** fix after merge, apply E, because the user chose E on 2026-11-02 and asked for it in a later branch.

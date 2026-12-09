@@ -461,7 +461,7 @@
     - Memory on mokly-cloud, one cold session of 10 edits for each arm with a
       counting allocator in the core. The counting allocator was a temporary
       wrapper of the mimalloc global allocator of the core, at
-      `crates/mokly-cli/src/main.rs:103`, that reports the live bytes. It is
+      `crates/mokly-cli/src/main.rs:104-105`, that reports the live bytes. It is
       not in the repository: the ready records held 8.9 MiB of
       typed details and 9.6 MiB of encoded bytes, 18.5 MiB, from the first
       ready Changes until the first edit. At the first edit the rebuild
@@ -511,8 +511,9 @@
       its parent, at `crates/mokly-server/src/detail_publication.rs:18-20`.
       It has `retain_paths`, `publish` and `matching`. On 2026-12-09
       `matching`, which compares a family with one slot member by member,
-      replaced `record`, which returned the slot. Commit `b513abd6d` removed
-      `keep`, which `origin/main` still has. I adds a fifth slot for the
+      replaced `record`, which returned the slot. The change of 2026-12-01
+      that writes one detail file for each family removed `keep`, which
+      `origin/main` still has. I adds a fifth slot for the
       ready rebuild record, a lookup like the `find` and `holds` of H, which
       `11f8e4ac4` removed, a new record form and its use in `publish`, and
       tests for a share, a failed check, and the id.
@@ -606,6 +607,9 @@
     same code. Its option C and option G here both add sub-stages to the
     allow list in `crates/mokly-cli/src/serve_trace_stages.rs`. One change
     can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** A. The figures of this item count one detail for each
   entry, and I waits for an allocator change that
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) has not

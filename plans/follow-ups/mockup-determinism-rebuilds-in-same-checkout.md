@@ -10,7 +10,7 @@
 - **Terms:**
   - **Determinism check:** `test:determinism`, the first step of `mockups:test`. It builds the catalogue a second time and compares every file of both builds by exact bytes.
   - **Moved checkout:** a copy of the repository at another absolute path below `.context/mockups-determinism/<run>/`: a shared clone of `HEAD` with every tracked and unignored file of the working tree copied in.
-  - **Document key:** the `documentKey` of each view, page or document in the entry detail files under `mokly-viewer/entries/`, Mokly's hash of the inputs of one rendered document. Each detail file's `detailId` hashes its content, the keys included, and the index records each `detailId`. The index's `deploymentId` hashes the output files, the keys included.
+  - **Document key:** the `documentKey` of each view or page, or a value of the `documentKeys` of a document, one for each color scheme, in the entry detail files under `mokly-viewer/entries/`, Mokly's hash of the inputs of one rendered document. Each detail file's `detailId` hashes its content, the keys included, and the index records each `detailId`. The index's `deploymentId` hashes the output files, the keys included.
 - **Background:**
   - Path-dependent output means rendered bytes that change with the checkout's absolute path, such as a render that prints `process.cwd()`.
   - Mokly 0.18.0 renders the base side of a comparison from an extraction in its cache, at another path. Path-dependent output therefore shows as false Changes.
@@ -18,7 +18,7 @@
   - `docs/protocol/cloud/mockup-verification.md` requires an exact comparison of every file, the index included, and forbids normalizing JSON or hashes.
 - **Problem:**
   - In a moved checkout, Mokly 0.18.0 changes every document key, and so the `deploymentId`, `mokly-viewer/deployment.json` and the ownership marker `.mokly-export-artifact`. This happens also when every document is byte-identical.
-  - `docs/protocol/mokly-watch.md:74-76` says that the key moves with "the selected dependency installation, or the resolved path of a package that the sidecar loads at render time, such as React", and that these "move every key". A moved checkout that links the same installation as one directory also moves every key.
+  - `docs/protocol/mokly-watch.md:90-92` says that the key moves with "the selected dependency installation, or the resolved path of a package that the sidecar loads at render time, such as React", and that these "move every key". A moved checkout that links the same installation as one directory also moves every key.
   - So a moved second build fails the exact comparison on every run, and the decided moved checkout cannot run under the rule in force.
   - Commit `3378cb3`, released in Mokly 0.19.0, keys each render environment by paths relative to the working repository root, so document keys and the `deploymentId` no longer depend on the checkout folder. One case remains: a document that uses the whole-bundle fallback key, which `plans/follow-ups/fallback-keys-checkout-folder.md` holds. The facts above come from 0.18.0. Measure a moved second build again with the workspace Mokly before the choice.
 - **Impact if no action:** The second build stays in the same checkout, so the check cannot catch path-dependent output. Such output shows as false Changes on every affected screen in previews and pull request checks.
@@ -42,6 +42,7 @@
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md` marks its edit of `docs/protocol/cloud/mockup-verification.md` as done.
   - `plans/follow-ups/vite-output-two-checkouts.md`, the same class for Mokly's own tests. Its option D builds a Vite Storybook fixture in two folders and compares every generated file, and its option E does the same for `examples/basic`. C here is the same kind of check for the cloud mockup catalogue, so one helper that builds in two folders and compares every file can serve both.
   - `plans/follow-ups/serve-head-reads-base-renders.md`, a weak link: the same condition, a build in another folder. There, a base render in Serve keeps the document key of the head view, and its output can depend on its folder. Here, a moved checkout moves every document key. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It is the only option that applies the 2026-10-12 decision and keeps the rule that the check normalizes nothing, for one more build per test run. D best protects the codebase.
 - **Action:** ask the user, because the options trade test time and a protocol rule against the coverage that the 2026-10-12 decision asked for, and A and B change a decision or a requirement in force.
 

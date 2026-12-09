@@ -151,7 +151,12 @@
 - **Related:** `plans/follow-ups/static-evidence-callback-boundary.md`
   studies where the static evidence check of the admission policy runs. A
   fix of either item touches `BaseRenderAdmission::admit` and the error path
-  of `NativeBase`.
+  of `NativeBase`. A weak link:
+  `plans/follow-ups/build-error-static-converted-by-hand.md` lists the
+  `map_err` call of `StaticBase::admit` at
+  `crates/mokly-cli/src/changes_static.rs:25` among the calls that break the
+  error rules of the `rust` skill, and leaves it. Neither item waits for the
+  other.
 - **Recommendation:** D. One record of the flag removes the copies that the
   tests of E now guard one by one.
 - **Action:** fix after merge, apply D, because no condition of the

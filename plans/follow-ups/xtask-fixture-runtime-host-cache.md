@@ -27,6 +27,6 @@
 - **Left out:** Changing the developer's or the CI job's `HOME` changes unrelated tools and goes beyond child-only isolation.
 - **Wider fix:** A. It follows the child-only cache-home rule that the Rust process fixtures already use.
 - **Previous examples:** `crates/mokly-cli/tests/process_support/cache.rs` gives Serve fixtures an owned home. `plans/follow-ups/non-serve-process-cache-homes.md` covers two Rust launchers with the same gap.
-- **Related:** [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same child environment. Both items decide which `HOME` and which Git settings a child of a test or a fixture run reads. [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md): its option C changes the same fixture runtime file.
+- **Related:** [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same child environment. Both items decide which `HOME` and which Git settings a child of a test or a fixture run reads. [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md): its option C changes the same fixture runtime file. [stale-detail-fixture-id.md](./stale-detail-fixture-id.md): a weak link, the same `cargo xtask mokly-fixtures` run. Its options C and D change which cloud index corpus files that run generates or checks. Neither item waits for the other.
 - **Recommendation:** A. It isolates the cache with no product change.
 - **Action:** fix after merge, apply A. The script was outside the change that found the gap.

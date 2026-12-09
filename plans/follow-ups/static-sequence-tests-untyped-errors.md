@@ -115,14 +115,23 @@
     the same class in the same static build tests. There a static error
     takes its printed code from a catch-all arm, so a wrong error, and so a
     wrong code, passes the tests. A here pins the typed error of each
-    failing step, and that item pins the code of each static error. Neither
-    item waits for the other.
+    failing step, and the options B and D of that item pin the code of each
+    static error. Neither item waits for the other.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md):
     the same code, `static_result`. Its options C and D move the one
     definition to `crates/mokly-cli/src/build.rs`. The fix that lands
     second updates the pointer in the Background here. Neither item waits
     for the other.
   - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
+  - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md):
+    a weak link, the same files. It cites the head-only check of the static
+    build mocks in `crates/mokly-cli/src/_tests_/static_build/mocks.rs` and
+    the two copies of `static_result` that a merge left, the same mocks and
+    the same function that the Background here names. Neither item waits for
+    the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** A. It gives each case its typed error at the lowest
   cost. B best protects the codebase, but it adds a gate.
 - **Action:** fix after merge, apply A, because the test is on `origin/main`,

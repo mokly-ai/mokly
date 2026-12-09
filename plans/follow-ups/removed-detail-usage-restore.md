@@ -59,8 +59,8 @@
     `crates/mokly-server/src/changes_execution.rs:153`, and `prepare` calls
     `projection_removed::details` at
     `crates/mokly-server/src/comparison_metadata.rs:31`.
-  - Since commit `b513abd6d` of 2026-12-01, the ready publication reuses the
-    prepared detail ids. The ready Changes publication passes the
+  - Since the change of 2026-12-01 that writes one detail file for each
+    family, the ready publication reuses the prepared detail ids. The ready Changes publication passes the
     classification and its ids as one ready value, `MetadataInstallation`,
     at `changes_execution.rs:210-219` and
     `crates/mokly-server/src/changes_install.rs:33-46`. `changes::project`
@@ -197,6 +197,9 @@
     without its own body silently gets the default of a `RenderGeneration`
     method. Option C here adds such a method, which `BaseReader` must forward.
     Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text
+    problems of this item that a later branch fixes. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/release-changes-contract-fixture-bytes.md`: the same envelope rule. Its option C builds the fixture binary with the placeholder version, so the generator would stop replacing `moklyVersion`. The exception that option A names then shrinks to the client time.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix 4 edits the authored-inputs sentence of the same doc, at lines 137-140. The two edits touch different paragraphs and do not conflict.
+  - `plans/follow-ups/stale-detail-fixture-id.md`: a weak link, the same doc at other lines. Its options C and D rewrite the corpus sentences of `docs/protocol/cloud/mokly-fixture-regeneration.md`, at lines 132-148. Neither item waits for the other.
 - **Recommendation:** A. It aligns both sentences with the rule that the same doc already requires, keeps the byte rule that the Prettier exclusion needs, and deletes no protocol text.
 - **Action:** fix after merge, apply A, because both sentences are outside the diff of the branch whose review found them.

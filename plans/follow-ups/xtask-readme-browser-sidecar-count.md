@@ -12,5 +12,7 @@
 - **Options:**
   - **A.** Correct the README to the count that the helper uses. Effort: Small.
   - **B.** Replace the number in the README with a link to the helper. Effort: Small.
+- **Related:**
+  - [site-readme-guide-count.md](./site-readme-guide-count.md): the same class. `apps/site/README.md` copies the guide count of the site test by hand, and the copy went wrong. Neither item waits for the other.
 - **Recommendation:** A. The README states a current fact, and the fix is one line.
 - **Action:** fix after merge, apply A.

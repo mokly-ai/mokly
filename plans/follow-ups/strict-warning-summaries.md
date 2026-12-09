@@ -127,6 +127,10 @@
     protocol line pointers of this item into section links with the opening
     words of each rule, so an edit above a rule no longer moves them. That
     item waits for the user. This item does not wait for it.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md):
+    a weak link, the same page. Its option A relies on the rule of
+    `docs/guides/cli/options-and-exit-status.md:51-52` that `--strict` fails
+    on warnings. Neither item waits for the other.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

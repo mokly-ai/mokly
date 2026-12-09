@@ -11,18 +11,18 @@
   - `packages/viewer/src/shell/workspace_entry.ts:33-45`, `workspaceKey` and
     its comment. A component mounts its workspace under its own path, and
     each of its variants with an eligible parent under the same path.
-  - `packages/viewer/src/shell/views.tsx:144`, where `ShellMain` keys the
+  - `packages/viewer/src/shell/views.tsx:159`, where `ShellMain` keys the
     workspace with `workspaceKey`.
   - `packages/viewer/src/shell/workspace.tsx:96-97`, which decides for each
     routed entry whether the Changes tab holds the evidence.
-  - `packages/viewer/src/shell/workspace_panel.tsx:157` and `:184-185`, the
+  - `packages/viewer/src/shell/workspace_panel.tsx:156` and `:184-185`, the
     evidence in the Changes tab and in Inspect.
-  - `packages/viewer/src/shell/public_workspace.ts:131` and
+  - `packages/viewer/src/shell/public_workspace.ts:129` and
     `packages/viewer/src/shell/workspace_evidence.tsx:123-124`, where each
     entry's file list comes from its own views.
-  - `packages/viewer/src/catalogue/shell_model.ts:110-118`, where a view takes
+  - `packages/viewer/src/catalogue/shell_model.ts:177-199`, where a view takes
     its resource evidence from the loaded detail only, and
-    `packages/viewer/src/shell/data_store.ts:108-111`, the effect that
+    `packages/viewer/src/shell/data_store.ts:105-108`, the effect that
     requests the details after the route changes.
   - `packages/viewer/src/shell/data_requests.ts:73`, where the route of a
     current page of the set requests the detail of each current variant. At
@@ -207,6 +207,9 @@
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same evidence
     hosts. C here changes each host, and C of that item changes the host
     sheets. They do not conflict.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** A. The workspace keeps its other state on a move inside
   a variant set, so the reader's choice holding there matches the rest of the
   workspace.

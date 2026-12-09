@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:127-130`.
-- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
+- **Location:** `crates/mokly-cli/src/static_runtime.rs:86-92`, where the build opens the output admission, `:121-154`, where `prepare` runs the setup and then `expand`, `:207-237`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:35` and `:174`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:127-130`, section "Output Transaction".
 - **Reason:** Only an output path inside a source directory that Storybook's `main.*` selects meets the bug, and the build still refuses to install there.
 
 - **Source:** Review.
@@ -37,13 +37,15 @@
     `dir`. So only that Node run gives the directories of such a root.
   - `Boundary::catalogue` keeps such a root out of the boundary roots, at
     `location.rs:43-48`, because its directories are not known yet.
-  - The admission opens the output transaction at `static_runtime.rs:91`.
+  - The admission opens at `static_runtime.rs:92`, and it opens the output
+    transaction at `crates/mokly-cli/src/static_admission.rs:61`.
     `reservation::acquire` creates the missing parent directories, the
     namespace with `.owner`, and `locks/`, at `reservation.rs:35-49`.
   - The setup then pins the base through Git, at `static_setup.rs:34`, and
     starts the sidecar. Only after that, `expand` reads `main.*` and adds its
-    roots to the boundary with `protect_roots`, at `static_runtime.rs:209-239`.
-  - On a refusal, `reservation::cleanup` removes only the lock directory.
+    roots to the boundary with `protect_roots`, at `static_runtime.rs:207-237`.
+  - On a refusal, `reservation::cleanup`, at `reservation.rs:88-102`, removes
+    only the lock directory.
     The namespace and the parent directories stay.
 - **Problem:**
   - `build` creates the reservation and its parent directories before it
@@ -106,6 +108,9 @@
     the same file. They cite lines of `static_runtime.rs` that move when B
     splits it. The branch that applies B updates those lines.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md): the same code. Its option D sends the `map_err` call after `protect_roots` at `crates/mokly-cli/src/static_runtime.rs:234` through one helper, `static_result`. B here removes `Transaction::protect_roots`, so that call goes. The change that lands second adapts. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** B. It keeps the source protection rule and the
   existing output lock, and it makes the sentence of `mokly-export.md` true.
 - **Action:** fix after merge, apply B, because it is a Medium and Rare

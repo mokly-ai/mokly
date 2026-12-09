@@ -16,9 +16,9 @@
     the Changes publication and of usage completion.
   - `crates/mokly-cli/src/serve_warnings.rs:75-88`: `begin`, which clears the
     seen set after a successful attempt.
-  - `crates/mokly-server/src/backend.rs:52-53`: the doc comment of
-    `Documents::report`.
-  - `docs/protocol/mokly-build-warnings.md:78-79` and
+  - `crates/mokly-server/src/backend.rs:53`: the doc comment of
+    `Documents::report`, which starts at line 54.
+  - `docs/protocol/mokly-build-warnings.md:82-83` and
     `crates/mokly-server/README.md:95-96`: the text that names the encoder as
     the Serve producer.
 - **Reason:** The defect needs a family file above 32 MiB, which is rare, and
@@ -39,16 +39,16 @@
     after the top-level `revision`, and each response inserts the current
     revision.
 - **Background:**
-  - `docs/protocol/mokly-catalogue-serialization.md:105-106` says that
+  - `docs/protocol/mokly-catalogue-serialization.md:115-116` says that
     `build`, `publish` and Serve warn when a family file passes half of the
-    ceiling. Line 109 says that Serve warns and still delivers the file.
-  - `docs/protocol/mokly-build-warnings.md:144-146` says that a successful
+    ceiling. Line 119 says that Serve warns and still delivers the file.
+  - `docs/protocol/mokly-build-warnings.md:148-150` says that a successful
     attempt prints its collected warnings once, sorted and deduplicated,
-    immediately before its `Catalogue ready` line. Lines 160-161 say that the
+    immediately before its `Catalogue ready` line. Lines 164-165 say that the
     next attempt after a successful repair starts with an empty seen set.
-    `docs/protocol/mokly-terminal-output.md:119-121` also says that Serve
+    `docs/protocol/mokly-terminal-output.md:122-124` also says that Serve
     reports each state's build warnings immediately before `Catalogue ready`.
-  - `docs/protocol/mokly-shell-delivery.md:160-161` requires that a family
+  - `docs/protocol/mokly-shell-delivery.md:146-147` requires that a family
     whose content does not change keeps the `detailId` and the bytes of its
     file. The Serve README says at `crates/mokly-server/README.md:57-67` that
     Serve decides this before it encodes a file.
@@ -62,7 +62,7 @@
       `crates/mokly-server/src/evidence.rs:135-154`.
   - The warning comes only from the callback of one encode call. The shared
     encoder calls the callback when the encoded bytes pass `FILE_LIMIT / 2`,
-    at `crates/mokly-model/src/detail_encoding.rs:104-106`.
+    at `crates/mokly-model/src/detail_encoding.rs:106-108`.
     `EncodedDetails::encode` turns it into a warning record and passes it to
     `Documents::report`, at `crates/mokly-server/src/detail_encoding.rs:32-41`.
   - `ServeWarnings::begin` clears the seen set at
@@ -70,18 +70,20 @@
     attempt failed. `take_new` removes a repeat within one attempt, at
     `:171-176`.
   - The doc comment of `Documents::report` at
-    `crates/mokly-server/src/backend.rs:52` says "Deliver a background
+    `crates/mokly-server/src/backend.rs:53` says "Deliver a background
     render's warnings to the attempt that owns this backend." The family
     encoder also sends the `detail-size` warning through it. The Serve README
     says so at `crates/mokly-server/README.md:95-96`.
-  - The `build` producer is `Writes::file`, at
-    `crates/mokly-static/src/detail_files.rs:186-192`, which
-    `identity::finalize` reaches through `detail_files::write`, at
-    `crates/mokly-static/src/identity.rs:36`. It encodes every family in
-    each build, so `build` has no reuse gap.
+  - The `build` producer is `Writes::file`, which sends the warning at
+    `crates/mokly-static/src/detail_files.rs:186-192`. `identity::finalize`
+    reaches it through `detail_files::write`, at
+    `crates/mokly-static/src/identity.rs:36`. `Writes::file` does not encode.
+    `Encodings::run`, at `crates/mokly-static/src/detail_files.rs:97-116`,
+    encodes every family in each build and records whether the encoder called
+    the warning callback. So `build` has no reuse gap.
   - The record has the code `detail-size`, the subject `entry "{parent path}"`
     and the message `FAMILY_SIZE_WARNING` of
-    `crates/mokly-model/src/detail_encoding.rs:29-31`. The subject and the
+    `crates/mokly-model/src/detail_encoding.rs:31-33`. The subject and the
     message wait for the user in
     [size-warning-subject-and-message.md](./size-warning-subject-and-message.md).
   - The test `reports_a_detail_size_warning_when_encoding_a_large_screen`, at
@@ -102,7 +104,7 @@
     and report it through the new attempt. Cost: it covers only the rebuild
     branch. The Changes evidence file of a family adds reasons, `before`
     values and view states to the same members, at
-    `crates/mokly-server/src/changes_detail.rs:187-206`. So it can pass
+    `crates/mokly-server/src/changes_detail.rs:188-208`. So it can pass
     32 MiB while the rebuild file does not, and a later attempt reuses that
     record with no report. Effort: Small.
   - **B.** Store the size diagnostic with each reusable record, and replay it
@@ -129,7 +131,7 @@
       Changes pass them as `next.generation.documents`.
     - The new report replaces the callback of `EncodedDetails::encode`.
     - Update the producer sentence at
-      `docs/protocol/mokly-build-warnings.md:78-79`, the Serve README at
+      `docs/protocol/mokly-build-warnings.md:82-83`, the Serve README at
       `crates/mokly-server/README.md:95-96`, and the doc comment of
       `Documents::report`. Each then names the producers that it has.
     - Move the test of the Serve record to the new report. Add a reuse case:
@@ -191,7 +193,7 @@
     store of kept warnings.
   - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
     the same class, another producer. Both items keep the `detail-size`
-    warning that `docs/protocol/mokly-catalogue-serialization.md:105-106`
+    warning that `docs/protocol/mokly-catalogue-serialization.md:115-116`
     requires. There the static writer of `build` and `publish` drops the
     warning of a family above the 64 MiB ceiling. No code is shared, and
     neither item waits for the other.
@@ -200,6 +202,9 @@
     `RecentDetails::publish`, a new path that installs a family file with no
     encode. A and B here must then cover that path too. C here reads the
     installed files, so it needs no change.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** C. It covers all three reuse places without knowing
   them, while A covers only the rebuild branch and B must replay at each
   place.

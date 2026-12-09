@@ -8,10 +8,10 @@
   early-render start. The options check named a check at the callback
   boundary as the wider fix.
 - **Location:** `crates/mokly-cli/src/base_render_admission.rs:15` to line
-  38, `crates/mokly-cli/src/changes_static.rs:18-32`,
+  39, `crates/mokly-cli/src/changes_static.rs:18-32`,
   `crates/mokly-cli/src/changes_base.rs:53-58` and `:212-221`,
   `crates/mokly-cli/src/changes_base_sources.rs:24-46`,
-  `crates/mokly-graph/src/types.rs:125`,
+  `crates/mokly-graph/src/types.rs:127`,
   `crates/mokly-graph/src/document_composition.rs:18`,
   `crates/mokly-graph/src/session_lookup.rs:73`,
   `crates/mokly-graph/src/temporary.rs:135`,
@@ -74,7 +74,7 @@
   - The first base callback of a build then runs after the base preparation
     returns. Move pairing, which matches the moved entries of the two sides,
     can render a base candidate first
-    (`docs/protocol/mokly-build-pass.md:61-62`). The other base views are
+    (`docs/protocol/mokly-build-pass.md:50` and `:90-91`). The other base views are
     read in the per-view pass of that page, which reads the head and then the
     base of each view.
   - Today the provided `admit`, which Serve uses, is the only production
@@ -83,7 +83,7 @@
     the static check.
   - The guard sits at the admission, not at the callback.
     `prefetch_comparison` is a public method of `RenderGeneration` at
-    `crates/mokly-graph/src/types.rs:125`. `admit` is a provided method, so a
+    `crates/mokly-graph/src/types.rs:127`. `admit` is a provided method, so a
     new policy can override it and skip `check`. `StaticBase` overrides it
     and calls `check` itself.
   - Every static base callback passes the composition function. The saved
@@ -98,7 +98,7 @@
     `[mokly/export-invalid] Inputs changed during the build`. After any other
     comparison failure it calls `verify` again, at line 126. The build also
     verifies once more before installation, at
-    `crates/mokly-cli/src/static_build.rs:229`.
+    `crates/mokly-cli/src/static_build.rs:246`.
   - A fix must keep these requirements:
     - The output bytes and the terminal error of `build` and `publish` stay
       equal.
@@ -126,7 +126,7 @@
   - **B.** Keep the admission check, and add a backstop at the composition
     function. Both call one check object, which runs `verify` once and keeps
     the result. The static runtime gives that object to the base session
-    through `Runtime::for_base`. Serve gives none. Today the admission
+    through `Runtime::for_base`, at `crates/mokly-render/src/runtime_base.rs:45`. Serve gives none. Today the admission
     always runs first, so the backstop never runs `verify`. The check point,
     the thread, the errors, and their order then stay equal. A future start
     that skips the admission gets the check before its first callback. Cost:
@@ -159,8 +159,8 @@
     answers whether static commands start early renders. Since 2026-12-03,
     static commands start none, and the check stays in the admission. A later
     static start would raise this item again.
-  - A static `RenderGeneration` wrapper. Early renders call `Session::raw` on
-    the inner session, so a wrapper never sees them.
+  - A static `RenderGeneration` wrapper. Early renders call `Session::raw`, at
+    `crates/mokly-graph/src/session_render.rs:47`, on the inner session, so a wrapper never sees them.
   - A check at the end of graph preparation, through the graph factory or
     `Runtime::for_base`. It runs at the same point and on the same thread as
     the current check, so it is not a distinct approach.
@@ -178,7 +178,7 @@
   bypass it. C is the same structural fix with the check moved, at the cost
   of the error timing.
 - **Previous examples:** The checking-wrapper notes on `RenderGeneration` at
-  `crates/mokly-graph/src/types.rs:138-150` and `:175-176` record forwarded calls
+  `crates/mokly-graph/src/types.rs:140-152` and `:177-178` record forwarded calls
   that bypass the checks of a wrapper. The static PostCSS evidence test found
   the first early-render case on 2026-11-19.
 - **Related:**
@@ -214,6 +214,7 @@
     Its fix no longer edits this item, because this item already gives the
     pointers, the links, and the split of option D that it listed.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md): the same code, a weak link. Its option D sends the plain arm at `crates/mokly-cli/src/build_changes.rs:128`, an exit of `settle_changes`, through one helper, `static_result`. B here maps a failed backstop check to the changed-input exit at line 121. The options do not conflict. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

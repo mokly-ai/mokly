@@ -87,6 +87,13 @@
     the same file and the same kind of fix, a sentence of
     `docs/guides/start/upgrade.md` that needs a correction. One guide change
     can carry both. Neither fix waits for the other.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md):
+    the same rule in another guide. That item corrects the Storybook guide,
+    which says that `argTypes` do not change validation. Line 72 of the
+    upgrade guide says "`argTypes` gives control hints only", and A here
+    keeps a sentence that leaves out the effect of the hints on live edits
+    and `--strict` builds. One pass can give both guides the same words.
+    Neither item waits for the other.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

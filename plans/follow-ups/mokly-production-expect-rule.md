@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-server/src/revision_file.rs:21-22`
   (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:245-247`
   (`encode`), the two calls that the review found.
-  `crates/mokly-model/src/readers.rs:175` and
+  `crates/mokly-model/src/readers.rs:176` and
   `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and `:81`,
   six calls that a later review named. `Cargo.toml:71-80`, the
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
@@ -58,7 +58,7 @@
     details no longer reach `RevisionFile::new`.
   - `mokly-server` has five more production `expect` calls of the same
     kind: `response.rs:65-66`, `preview.rs:135-136`, and
-    `render_request.rs:194-195`, `:200-201`, and `:212-213`.
+    `render_request.rs:203-204`, `:209-210`, and `:221-222`.
   - At commit `cf50a84bd`, the Mokly crates other than `mokly-test-support`
     have 103 production `expect` lines in 59 files of 11 crates. The count
     leaves out the `_tests_` files and the `#[cfg(test)]` items.
@@ -73,7 +73,7 @@
     `calummoore/smaller-json-milestone-8-records-by-qmnl`, on 2026-12-08.
     The review named six production `expect` calls of `mokly-model` of the
     same kind. It found no input that makes them fail:
-    - `crates/mokly-model/src/readers.rs:175`: "the four public reader types
+    - `crates/mokly-model/src/readers.rs:176`: "the four public reader types
       contain only JSON data and string map keys".
     - `crates/mokly-model/src/material.rs:42`, `:53`, `:60`, `:74` and
       `:81`: the encoding of the tagged props and of the instance, slot,
@@ -159,6 +159,7 @@
   lint, so one answer can settle both. B denies only the three Clippy lints,
   so it does not turn on `missing_docs`.
   - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
 - **Action:** ask the user, because the user said on 2026-11-03 that the user

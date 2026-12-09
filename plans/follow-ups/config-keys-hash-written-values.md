@@ -20,13 +20,13 @@
     `crates/mokly-cli/src/serve_base_key.rs:28`, `comparison_fence` at
     `crates/mokly-cli/src/serve_changes_native.rs:134`, and
     `bundle_inputs::cache_key` at
-    `crates/mokly-render/src/bundle_inputs.rs:86`.
+    `crates/mokly-render/src/bundle_inputs.rs:107`.
   - A sixth key site that does not read it: `stylesheets::attempt` at
     `crates/mokly-render/src/stylesheets.rs:43`, which formats
     `config.input` at line 52.
-  - `crates/mokly-graph/src/planning.rs:128`, where each document key takes
+  - `crates/mokly-graph/src/planning.rs:147`, where each document key takes
     the configuration key.
-  - `crates/mokly-catalogue/src/config_warnings.rs:35`,
+  - `crates/mokly-catalogue/src/config_warnings.rs:97`,
     `collect_vite_replaced_settings`, which reads the authored fields.
 - **Reason:** The fix reaches every configuration field and all six key
   sites, beyond the Storybook link work of the branch that found it.
@@ -48,8 +48,8 @@
   - Six key sites hash the configuration:
     - `config_key::resolved` makes the configuration key from a `json!`
       object. Each document key takes it at
-      `crates/mokly-graph/src/planning.rs:128`. The stylesheet node keys of
-      the graph and the Serve live generation take it at lines 138 and 260
+      `crates/mokly-graph/src/planning.rs:147`. The stylesheet node keys of
+      the graph and the Serve live generation take it at lines 134 and 257
       of `crates/mokly-graph/src/graph.rs`.
     - `session_proof::policy` makes the policy identity of the content
       proofs of a comparison.
@@ -168,6 +168,7 @@
     configuration. D keeps `review.baseInstallScripts` in the identity,
     because it can change the base install.
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose lines 26 and 40 the **Location** here names. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
 - **Action:** fix after merge, apply D, because D reaches every

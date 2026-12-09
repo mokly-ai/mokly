@@ -6,8 +6,8 @@
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 1.
 - **Location:**
-  - `packages/viewer/src/shell/views.tsx:147`, where `ShellMain` renders
-    `TargetView` without a key, and `:106`, where `TargetView` renders
+  - `packages/viewer/src/shell/views.tsx:162`, where `ShellMain` renders
+    `TargetView` without a key, and `:108`, where `TargetView` renders
     `TargetPanel`.
   - `packages/viewer/src/shell/target_panel.tsx:107`, the page evidence in
     the Changes tab, and `:138`, the page evidence in Inspect.
@@ -19,7 +19,7 @@
     renders `<details open={open}>`.
   - `packages/ui/README.md:207-211`, the sentences on the open state of a
     card.
-  - `packages/viewer/tests/page_evidence_fixture.tsx:137`, `published`, the
+  - `packages/viewer/tests/page_evidence_fixture.tsx:135`, `published`, the
     shell model of a published index with its loaded details, for the
     regression case.
   - `docs/protocol/fixtures/catalogue.json` and
@@ -57,7 +57,7 @@
   - `FileCard` renders `<details open={open}>`. React writes the `open`
     attribute only when the prop changes. A reader's toggle changes the
     element, not the prop.
-  - `ShellMain` keys a screen or a component workspace at `views.tsx:144`, by
+  - `ShellMain` keys a screen or a component workspace at `views.tsx:159`, by
     `workspaceKey` at `packages/viewer/src/shell/workspace_entry.ts:38-45`.
     The key is the entry's own path, or the parent's path for a variant with
     an eligible parent. `ShellMain` renders `TargetView` for each other
@@ -76,9 +76,9 @@
     - The next page's detail is loaded, as the next bullets say.
   - A page gets its files only from its loaded detail, through
     `resourceEvidence` of `ShellCataloguePage` at
-    `packages/viewer/src/catalogue/scoped_types.ts:52`. The detail loads in
+    `packages/viewer/src/catalogue/scoped_types.ts:90`. The detail loads in
     an effect after the route changes, at
-    `packages/viewer/src/shell/data_store.ts:110`. So on a first visit, the
+    `packages/viewer/src/shell/data_store.ts:105-108`. So on a first visit, the
     page has no files while its detail loads, and the file list mounts again
     with the open rule.
   - The bug shows when the next page's detail is already loaded, as on a
@@ -89,13 +89,13 @@
   - The case needs a mounted render, because a toggle lives in the mounted
     `details` element. The page evidence tests in
     `packages/viewer/tests/page_evidence.test.tsx` read static markup through
-    `renderPage` at `packages/viewer/tests/page_evidence_fixture.tsx:153`, so
+    `renderPage` at `packages/viewer/tests/page_evidence_fixture.tsx:146`, so
     they cannot hold a toggle.
   - One way that loads both details: render `ShellMain` with a catalogue that
     already holds both details, as `published` does at
-    `page_evidence_fixture.tsx:137`. Open a card, then `rerender` with the
+    `page_evidence_fixture.tsx:135`. Open a card, then `rerender` with the
     second page as the target. `TargetView` reads the page evidence from its
-    `catalogue` prop, at `views.tsx:59-62`.
+    `catalogue` prop, at `views.tsx:61-64`.
   - Another way: `renderPublicationShell` at
     `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details and
     renders the whole shell. It moves by `history.pushState` and a `popstate`
@@ -112,7 +112,7 @@
     `page_evidence_fixture.tsx` replaces the evidence of `guide`.
   - Seven evidence hosts render `ComparisonEvidence`:
     - The viewer containers `packages/viewer/src/shell/page_evidence.tsx:28`,
-      `packages/viewer/src/shell/target_evidence.tsx:44`, and
+      `packages/viewer/src/shell/target_evidence.tsx:43`, and
       `packages/viewer/src/shell/workspace_evidence.tsx:58` and `:73`.
     - The Canvas mockup parts
       `examples/basic/specs/design/canvas/parts/changes.tsx:123`,
@@ -160,7 +160,7 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:122-126`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx:113` and `:126-130`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a

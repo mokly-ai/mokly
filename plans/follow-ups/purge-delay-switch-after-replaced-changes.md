@@ -9,9 +9,9 @@
   the completion after the publication in
   `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of
   `crates/mokly-cli/README.md:43-44` that names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:379-386`, the module and
-  trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
-  `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
+  `src/allocator.rs` in `crates/mokly-cli/README.md:378-385`, the module and
+  trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, and the
+  definition in `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
   Rare product bug, because it is not High and gets no harder later.
 
@@ -41,9 +41,9 @@
     then reached clients, but `Source::finished` does not run for it. The delay
     stays at 1,000 ms until the next ready Changes that Serve completes.
   - The other completion effects of Serve also skip a replaced comparison on
-    purpose, such as `resume` in `crates/mokly-graph/src/document_store.rs:99`.
+    purpose, such as `resume` in `crates/mokly-graph/src/document_store.rs:100`.
     The protocol says "Superseded generations stay silent"
-    (`docs/protocol/mokly-moves.md:161`).
+    (`docs/protocol/mokly-moves.md:162-163`).
   - The README of `mokly-cli` and the docs of `allocator.rs` say that the
     switch comes after Serve publishes its first ready Changes. In this race,
     they do not match the code.
@@ -88,7 +88,7 @@
     first ready Changes", the module and trait docs of `allocator.rs`, and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:379-386`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:378-385`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.
@@ -121,6 +121,9 @@
     not conflict.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) uses
     the same switch, because its option F adds a forced purge right after it.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md)
+    records text problems of this item that a later branch fixes. Neither item
+    waits for the other.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.

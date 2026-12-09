@@ -17,12 +17,12 @@
 - **Root question:** How does the site README say which guides the site expects, and stay true when a guide is added or removed?
 - **Options:**
   - **A.** Change "34" to "35". The next change of the guide list must edit the README again. Effort: Small.
-  - **B.** Remove the count. Say that the site expects the guides of the workspace `@mokly/mokly` package in the reading order of `EXPECTED` in `apps/site/tests/docs_package.test.ts`, and link the test file. A change of the guide list then needs no README edit. Effort: Small.
+  - **B.** Remove the count. Say that the site expects the guides of the workspace `@mokly/mokly` package in the reading order of `EXPECTED` in `apps/site/tests/docs_package.test.ts`, and link the test file. A change of the guide list then needs no README edit. Cost: the README reader must open the test file to count the guides. Effort: Small.
 - **Left out:**
   - A test that compares the README count with the length of `EXPECTED`. The `testing` skill says that doc prose never gets a test.
   - Change nothing. It fails the goal, because the README then states a wrong count.
   - Fewer than three approaches are real, because the README either copies the count or does not.
-- **Wider fix:** B. It removes the copy, so a change of the guide list cannot leave the README wrong.
+- **Wider fix:** None. The class is docs drift, and its wider fix is already in force: the `documentation` skill asks each change to keep every README true to the code. B is the direct fix that removes this copy.
 - **Previous examples:**
   - `plans/follow-ups/xtask-readme-browser-sidecar-count.md`: `xtask/README.md` gives a sidecar count that differs from the test helper.
   - `plans/follow-ups/docs-copy-ci-shard-totals.md`: docs copy the CI shard totals by hand, and one copy stayed wrong through two changes.
