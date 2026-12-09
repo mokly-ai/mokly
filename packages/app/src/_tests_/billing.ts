@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import { apiOrigin, stripeBind } from "./origins";
@@ -69,12 +69,16 @@ export interface Subscribed {
 }
 
 /**
- * Press the Billing pane's Upgrade to Team and follow the tab to Stripe's
- * Checkout, which the suite answers with a page of its own. The tab leaves
- * the application as it does for Stripe's real page, so the test then opens
- * the landing that Stripe would send it back to.
+ * Press the control that starts Checkout, the Billing pane's Upgrade to Team
+ * unless the test names another, such as a setup form's Upgrade, and follow
+ * the tab to Stripe's Checkout, which the suite answers with a page of its
+ * own. The tab leaves the application as it does for Stripe's real page, so
+ * the test then opens the landing that Stripe would send it back to.
  */
-export async function leaveForCheckout(page: Page): Promise<void> {
+export async function leaveForCheckout(
+  page: Page,
+  control: Locator = page.getByTestId("upgrade-to-team"),
+): Promise<void> {
   await page.route(`${checkoutOrigin}/**`, (route) =>
     route.fulfill({
       status: 200,
@@ -82,7 +86,8 @@ export async function leaveForCheckout(page: Page): Promise<void> {
       body: "<p>pay</p>",
     }),
   );
-  await page.getByTestId("upgrade-to-team").click();
+  await expect(control).toBeEnabled();
+  await control.click();
   await page.waitForURL((url) => url.origin === checkoutOrigin);
 }
 

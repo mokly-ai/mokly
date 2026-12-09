@@ -17,7 +17,7 @@ import { makePrivate } from "./visibility";
 /**
  * On a phone, a viewer card's Open billing replaces the viewer page with the
  * full-screen Billing route, whose bar goes back to that page, named by the
- * project's name.
+ * project's name, by undoing the entry that Open billing pushed.
  */
 
 /** The name of one project, read from the real API. */
@@ -60,4 +60,10 @@ test("the compact Billing route goes back to the viewer page whose card opened i
   await back.click();
   await expect(page).toHaveURL((url) => url.pathname + url.search === viewer);
   await expect(card).toBeVisible();
+
+  // The way back undid the entry that Open billing pushed, so Forward is the
+  // route again, which still goes back to the viewer page.
+  await page.goForward();
+  await expect(page).toHaveURL((url) => url.pathname === billing);
+  await expect(back).toHaveAttribute("href", viewer);
 });

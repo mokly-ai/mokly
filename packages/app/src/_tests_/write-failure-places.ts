@@ -167,6 +167,22 @@ export const places: Place[] = [
     controls: { "open-mokly": "Try again", "use-another-account": "Try again" },
   },
   {
+    // Private on the free plan, read by an owner, as both setup forms draw it.
+    name: "Setup form, Private on Free: Upgrade (checkout)",
+    screen: async () => {
+      const { VisibilityChoice } =
+        await import("../screens/account/visibility-choice");
+      return createElement(VisibilityChoice, {
+        value: "private",
+        onChange: () => undefined,
+        workspace,
+        disabled: false,
+        formTitle: "Choose a repository",
+      });
+    },
+    controls: { "setup-upgrade": "Try again" },
+  },
+  {
     // The first render has no repository yet, so the control also refuses a
     // press; the fragment around it does not depend on that.
     name: "CLI form screen: Create project",

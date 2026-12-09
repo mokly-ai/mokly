@@ -5,13 +5,18 @@ import { leaveForCheckout, subscribe } from "./billing";
 import { installedRepository } from "./database-fixture";
 import { expect, open, readyScreen, test } from "./harness";
 import { chooseRepository, repositoryField } from "./project-setup";
-import { visibilityOption, walkToRepositoryStep } from "./setup-walks";
+import {
+  setupUpgrade,
+  visibilityOption,
+  walkToRepositoryStep,
+} from "./setup-walks";
 
 /**
  * On a phone, each Checkout returns through its own record, made as it
- * starts, which holds the page that this visit of the Billing route came
- * from, or no page. Its landing keeps the record until the return ends, so
- * the page survives a reload, a delayed confirmation and a change of width.
+ * starts, which holds the setup form whose Upgrade started it, the page that
+ * this visit of the Billing route came from, or no page. Its landing keeps
+ * the record until the return ends, so the page survives a reload, a delayed
+ * confirmation and a change of width.
  */
 
 /** How often a Checkout return asks for the plan again while it waits. */
@@ -26,11 +31,11 @@ function backToStep(page: Page) {
 }
 
 /**
- * Walk a new owner to the repository step, choose Private, open Billing from
- * the step's plan line and leave for Checkout from there, so the Checkout
- * keeps the step. A workspace with a project hands a landing that has no page
- * to return to over to that project on a wide surface, so `withProject`
- * creates one first, from the CLI form.
+ * Walk a new owner to the repository step, choose Private and leave for
+ * Checkout with the step's Upgrade, so the Checkout keeps the step. A
+ * workspace with a project hands a landing that has no page to return to
+ * over to that project on a wide surface, so `withProject` creates one
+ * first, from the CLI form.
  */
 async function checkoutFromStep(
   page: Page,
@@ -51,9 +56,7 @@ async function checkoutFromStep(
   const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
   await chooseRepository(page);
   await visibilityOption(page, "Private").click();
-  await page.getByRole("button", { name: "Open billing" }).click();
-  await page.waitForURL((url) => url.pathname === billing);
-  await leaveForCheckout(page);
+  await leaveForCheckout(page, setupUpgrade(page));
   return { workspaceId, step, billing };
 }
 
@@ -136,15 +139,13 @@ test("a change of width during the compact confirmation keeps the step", async (
 test("Billing from the settings index goes back to Settings, and its Checkout returns to no older page", async ({
   page,
 }) => {
-  const { workspaceId, step } = await walkToRepositoryStep(page, "index-back");
+  const { workspaceId } = await walkToRepositoryStep(page, "index-back");
   const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
   await chooseRepository(page);
   await visibilityOption(page, "Private").click();
-  // Billing from the step records the step, and goes back to it. Its Checkout
-  // keeps the step, and the reader leaves Stripe without a landing.
-  await page.getByRole("button", { name: "Open billing" }).click();
-  await expect(backToStep(page)).toHaveAttribute("href", step);
-  await leaveForCheckout(page);
+  // The step's Upgrade starts an older Checkout, which keeps the step, and
+  // the reader leaves Stripe without a landing.
+  await leaveForCheckout(page, setupUpgrade(page));
 
   // The settings index opens Billing as a visit of its own.
   await open(page, "/settings");

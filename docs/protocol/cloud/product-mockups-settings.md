@@ -12,8 +12,9 @@ full-screen settings layer on mobile. The stage keeps its slots blank under the
 dialog: it names nothing, draws no control and carries no landmark, because the
 dialog is the subject of those entries. The two exceptions are
 `product/settings/billing/repository-step` and
-`product/settings/billing/cli-form`, whose desktop dialogs open over the setup
-form that opened them. Screen modules live under
+`product/settings/billing/cli-form`, the Checkout landings whose desktop
+dialogs open over the setup form whose **Upgrade** started Checkout. Screen
+modules live under
 `src/screens/product/settings/`; a pane's entry is
 `src/entries/product/settings/<pane>.mockup.tsx`, or sits in a `<pane>/`
 directory beside the screens of its folder. The
@@ -112,8 +113,8 @@ five drawings:
 | `product/settings/billing/unpriced`              | `product/settings/billing`            | Screen   | Team without amounts when a configured price is unverified, with the Pricing link                 |
 | `product/settings/billing/checkout-opening`      | `product/settings/billing`            | Screen   | Upgrade to Team busy with Opening… until the page leaves for Checkout                             |
 | `product/settings/billing/portal-opening`        | `product/settings/billing`            | Screen   | Manage billing busy with Opening… until the page leaves for the Customer Portal                   |
-| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The free plan's pane over the repository step; on mobile, its route, whose way back is the step   |
-| `product/settings/billing/cli-form`              | `product/settings/billing`            | Screen   | The free plan's pane over the CLI form; on mobile, its route, whose way back is the form          |
+| `product/settings/billing/repository-step`       | `product/settings/billing`            | Screen   | The step's Checkout landing, confirming over the step; on mobile, its way back is the step        |
+| `product/settings/billing/cli-form`              | `product/settings/billing`            | Screen   | The CLI form's Checkout landing, confirming over the form; on mobile, its way back is the form    |
 | `product/settings/billing/viewer`                | `product/settings/billing`            | Screen   | The free plan's pane that a branch's Team card opens; on mobile, its way back names the project   |
 | `product/settings/billing/viewer/pull-request`   | `product/settings/billing/viewer`     | Variant  | The same pane from a pull request's Team card; Close and the way back return to the pull request  |
 | `product/settings/billing/viewer/build`          | `product/settings/billing/viewer`     | Variant  | The same pane from a plan-refused build's card; Close and the way back return to the build's page |
@@ -146,9 +147,10 @@ grants without pricing a write it cannot make.
 `product/account/choose-repository` requires a project slug suggested from the
 repository and config path and previews the resulting address. Its Visibility
 choice starts at Public on the free plan and at Private on Team. On the free
-plan, Private draws the plan consequence, whose Open billing for an owner opens
-`product/settings/billing/repository-step`. The CLI form's Open billing opens
-`product/settings/billing/cli-form`. On mobile, each of these Billing routes
+plan, Private draws the plan consequence, whose Upgrade for an owner starts
+Checkout and leads to `product/settings/billing/repository-step`, the Checkout
+landing over the step. The CLI form's Upgrade leads to
+`product/settings/billing/cli-form`. On mobile, each landing's Billing route
 goes back to its form and names the form's title. The Workspace pane's own
 empty state says that projects are public on the free plan. The
 created-project screen carries the project's resulting visibility fact once.

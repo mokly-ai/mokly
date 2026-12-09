@@ -10,9 +10,9 @@ renders the same pane component inside the registered `settings-layer` frame.
 The placeholder has blank slots, no controls and no landmark. The dialog is
 the subject of these entries. The two exceptions,
 `product/settings/billing/repository-step` and
-`product/settings/billing/cli-form`, draw the Billing pane over the setup form
-that opened it, in place of the placeholder. Each pane's
-screen entry draws its canonical state, with its empty,
+`product/settings/billing/cli-form`, draw the Checkout landing over the setup
+form whose **Upgrade** started Checkout, in place of the placeholder. Each
+pane's screen entry draws its canonical state, with its empty,
 loading and error states as variants. The screen root keeps the
 document's single `main` landmark and `h1`, and the page beneath is
 `aria-hidden` with no landmark of its own. Pane paths are `product/settings/<pane>`, and the index is

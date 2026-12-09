@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { workspaceAddress } from "./addresses";
+import { leaveForCheckout } from "./billing";
 import { installedRepository, upgradeToTeam } from "./database-fixture";
 import {
   currentWorkspaceId,
@@ -19,6 +20,7 @@ import {
 } from "./project-setup";
 import {
   createWorkspace,
+  setupUpgrade,
   visibilityOption,
   walkToRepositoryStep,
 } from "./setup-walks";
@@ -26,8 +28,8 @@ import {
 /**
  * Both setup forms choose who can open the new project's publications. The
  * choice starts at the plan's default, and Private on the free plan waits for
- * Team: an owner opens Billing over the form, and everyone else is asked to
- * find an owner. Every project is created against the real API.
+ * Team: an owner's Upgrade leaves for Checkout in one press, and everyone else
+ * is asked to find an owner. Every project is created against the real API.
  */
 
 /** The line under Private, in the visibility modal's words. */
@@ -46,10 +48,13 @@ function projectCreated(page: Page, workspaceId: string) {
   );
 }
 
-test("a free owner who chooses Private opens Billing over the step", async ({
+test("a free owner who chooses Private leaves for Checkout with one press of Upgrade", async ({
   page,
 }) => {
-  const { step } = await walkToRepositoryStep(page, "private-owner");
+  const { workspaceId, step } = await walkToRepositoryStep(
+    page,
+    "private-owner",
+  );
   await chooseRepository(page);
   await expect(page.getByTestId("create-project")).toBeEnabled();
 
@@ -60,17 +65,20 @@ test("a free owner who chooses Private opens Billing over the step", async ({
   await expect(page.getByText(askAnOwner)).toHaveCount(0);
   await expect(page.getByTestId("create-project")).toBeDisabled();
 
-  await page.getByRole("button", { name: "Open billing" }).click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === step && url.searchParams.get("settings") === "billing",
+  // Upgrade starts Checkout for this workspace, and the tab leaves for the
+  // page that Stripe hosts, with no Billing pane in between.
+  const started = page.waitForResponse(
+    (answer) =>
+      answer.request().method() === "POST" &&
+      new URL(answer.url()).pathname ===
+        `/v1/workspaces/${workspaceId}/billing/checkout`,
   );
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { level: 1 })).toHaveText("Billing");
-  await expect(dialog.getByTestId("upgrade-to-team")).toBeVisible();
-  // The dialog is drawn over the step, which Close returns to as it was.
-  await page.getByTestId("close-settings").click();
-  await expect(dialog).toHaveCount(0);
+  await leaveForCheckout(page, setupUpgrade(page));
+  expect((await started).status()).toBe(201);
+
+  // The step keeps its answers in the tab, so Back returns to it as the
+  // owner left it.
+  await page.goBack();
   await expect(page).toHaveURL(
     (url) => url.pathname === step && url.search === "",
   );
@@ -99,6 +107,7 @@ test("a free member who chooses Private is asked to find an owner", async ({
   await visibilityOption(page, "Private").click();
   await expect(page.getByText(privateOnTeam)).toBeVisible();
   await expect(page.getByText(askAnOwner)).toBeVisible();
+  await expect(setupUpgrade(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open billing" })).toHaveCount(
     0,
   );
@@ -145,11 +154,7 @@ test("the CLI form chooses who opens the project as the repository step does", a
   await visibilityOption(page, "Private").click();
   await expect(page.getByText(privateOnTeam)).toBeVisible();
   await expect(page.getByTestId("create-cli-project")).toBeDisabled();
-  await page.getByRole("button", { name: "Open billing" }).click();
-  await expect(
-    page.getByRole("dialog").getByRole("heading", { level: 1 }),
-  ).toHaveText("Billing");
-  await expect(page).toHaveURL((url) => url.pathname === form);
+  await leaveForCheckout(page, setupUpgrade(page));
 
   // The form opens again with the answers the reader left in the tab, the
   // edited slug among them, and Private still waits for Team.

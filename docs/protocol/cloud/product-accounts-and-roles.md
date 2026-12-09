@@ -116,11 +116,25 @@ project members will be able to open this project’s publications.” for
 Private.
 
 On Free, choosing Private adds “Private projects are on Team” under that line.
-An owner gets **Open billing**, which opens the `billing` settings pane over
-the form, and everyone else gets “Ask an owner to upgrade to Team.” **Create
-project** stays disabled while Private is chosen on Free. Once the workspace
-reads Team, the form removes the plan line, and **Create project** creates the
-project private.
+An owner gets **Upgrade**, and everyone else gets “Ask an owner to upgrade to
+Team.” **Upgrade** starts Stripe Checkout in one press, as the Billing pane's
+**Upgrade to Team** does, and the tab leaves for Checkout. A refused start
+shows its cause above **Upgrade**, which reads **Try again** where the same
+start can succeed. Where billing is not configured, the start is refused with
+`operation-unavailable`. The form then shows “Billing opens soon.” in place of
+a cause, with no retry, and **Upgrade** stays disabled. In the desktop app's
+window, **Upgrade** carries the external glyph and opens Checkout in the
+system browser. The form then reads the plan again when the window gets focus,
+with the bounded wait of
+[Checkout and Portal](./billing-subscriptions.md#checkout-and-portal) after
+Checkout. **Create project** stays disabled while Private is chosen on Free.
+Once the workspace reads Team, the form removes the plan line, and **Create
+project** creates the project private.
+
+Decision: the owner's **Upgrade** starts Checkout from the form in one press.
+**Open billing**, which opens the Billing pane over the form first, was
+rejected, because the owner must then press **Upgrade to Team** as a second
+step before Checkout.
 
 Decision: the form names the plan when the reader chooses Private, because it
 already knows the plan, and it creates nothing until the reader presses
@@ -130,11 +144,11 @@ because each surprises the reader.
 
 Each form keeps the reader's answers for its workspace in the browser tab: the
 repository, the config path, a slug the reader edited, and the visibility.
-When the form opens again in that tab, for example after a reload, the
-full-screen Billing route or Checkout, it restores those answers. Creating the
-project forgets them. A Checkout landing returns to the form that opened the
-Billing pane, as
-[Billing subscriptions](./billing-subscriptions.md#return-to-the-page) defines.
+When the form opens again in that tab, for example after a reload or
+Checkout, it restores those answers. Creating the project forgets them. A
+Checkout landing returns to the form whose **Upgrade** started that Checkout,
+as [Billing subscriptions](./billing-subscriptions.md#return-to-the-page)
+defines.
 
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.

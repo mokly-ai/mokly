@@ -29,12 +29,13 @@ modal through the write-failure composition, immediately above the **Make
 private** confirmation. An owner gets **Open billing**, which leaves the modal
 for the Billing pane; everyone else gets “Ask an owner to upgrade to Team.”
 On Free, choosing Private on the repository step or the CLI form shows the
-“Private visibility on free” copy of [Billing](./billing.md#copy) under the
-choice, with the same role rule, before any write. Each form keeps **Create
-project** disabled while the plan that it read is Free and Private is chosen.
-The API still refuses a private create on Free with `plan-required`, also one
-that a form sends after the plan changed while the form was open. An owner's
-**Open billing** opens the Billing pane over the form, as
+“Private at setup on free” copy of [Billing](./billing.md#copy) under the
+choice, before any write. An owner gets **Upgrade**, and everyone else gets
+“Ask an owner to upgrade to Team.” Each form keeps **Create project** disabled
+while the plan that it read is Free and Private is chosen. The API still
+refuses a private create on Free with `plan-required`, also one that a form
+sends after the plan changed while the form was open. An owner's **Upgrade**
+starts Checkout from the form in one press, as
 [Product accounts and roles](./product-accounts-and-roles.md#accounts-and-onboarding)
 defines.
 Invitations, grants and project counts are not limited on either plan.

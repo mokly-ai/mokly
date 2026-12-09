@@ -2,8 +2,8 @@ import type { Owner } from "../app-regions";
 
 /**
  * A form with Private chosen on the free plan, read by an owner: the form's
- * own module, the Visibility choice, and the plan consequence, which writes
- * the owner's Upgrade in each of its states.
+ * own module, the Visibility choice, and the owner's Upgrade, which the plan
+ * consequence draws and which writes each of its states.
  */
 function upgradeOwner(form: "repository" | "cli") {
   return {
@@ -13,7 +13,7 @@ function upgradeOwner(form: "repository" | "cli") {
         ? "screens/account/choose-repository-screen.tsx"
         : "screens/account/cli-form-screen.tsx",
       "screens/account/visibility-choice.tsx",
-      "components/plan-consequence.tsx",
+      "components/checkout-upgrade.tsx",
     ],
   } as const satisfies Owner;
 }
@@ -56,9 +56,9 @@ export const repositoryStepOwners = {
     ],
   },
   // Private chosen on the free plan and the form on Team: each form's own
-  // drawings. The owner's Upgrade, with its working word, its operation and
-  // its way back, is the plan consequence's, which every surface draws
-  // through its one shared part.
+  // drawings. The owner's Upgrade, with its working word, its operation, its
+  // way back and the notice that billing opens soon, comes from its own
+  // module, which the plan consequence draws.
   "product/account/choose-repository/private": upgradeOwner("repository"),
   "product/account/choose-repository/private/opening":
     upgradeOwner("repository"),

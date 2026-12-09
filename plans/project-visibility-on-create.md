@@ -740,11 +740,12 @@ Depends on: none
 
 Depends on: 10
 
-- [ ] Update the "Private visibility on free" row of `billing.md`, and the
+- [x] Update the "Private visibility on free" row of `billing.md`, and the
       pages that say **Open billing** opens the Billing pane from the forms:
       `billing-plan-gates.md`, `product-accounts-and-roles.md`,
       `product-mockups-account.md`, `settings-dialog.md` and the app's
       `account-entry.md`.
+- [x] Name the setup form's **Upgrade** in the desktop docs.
 
 ## Milestone 12: App of the Upgrade button
 
@@ -752,11 +753,13 @@ Tags: ui
 
 Depends on: 10, 11
 
-- [ ] Give the plan consequence an **Upgrade** action that starts Checkout,
+- [x] Give the plan consequence an **Upgrade** action that starts Checkout,
       and use it on the setup forms and on each place that decision 5 names.
-- [ ] Add browser tests: an owner on Free presses **Upgrade** and leaves for
+- [x] Add browser tests: an owner on Free presses **Upgrade** and leaves for
       Checkout, the landing returns to the filled form, and a refused start
       shows its cause.
+- Milestone 12 built the setup forms only. The other four buttons wait for
+  decision 5, and the wide landing waits for decision 6.
 
 ## Milestone 13: Verification, review and pull request
 

@@ -111,13 +111,15 @@ in the [Stripe billing catalogue](./billing-catalogue.md#runtime-resolution).
 
 ### Return To The Page
 
-Each time the Billing pane sends the reader to Checkout, the tab makes one
-Checkout record for the pane's workspace. The record holds the page that this
-visit of the pane was opened over, in the same form as the
+Each time the Billing pane or a setup form's **Upgrade** sends the reader to
+Checkout, the tab makes one Checkout record for that workspace. A record that
+the pane makes holds the page that this visit of the pane was opened over, in
+the same form as the
 [opening record](./settings-dialog.md#history-and-entry-points). On a compact
 surface, that is the page that the full-screen Billing route replaced. The
 record holds no page when this visit was not opened over a page, such as a
-visit from the compact settings index.
+visit from the compact settings index. A record that **Upgrade** makes holds
+the setup form, with the form's title.
 
 A later Checkout record replaces an earlier one. A landing never makes a
 Checkout record. A record lapses one hour after the tab makes it, which is

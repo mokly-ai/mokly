@@ -48,14 +48,18 @@ and the pane's are [GitHub accounts](../../docs/protocol/cloud/settings-dialog-g
 
 The repository step and the CLI form both offer **Public** or **Private**,
 and the choice starts at the plan's default. On Free, choosing Private shows
-the plan's consequence. An owner gets **Open billing**, which opens the Billing
-pane over the form, and everyone else reads “Ask an owner to upgrade to Team.”
-**Create project** stays disabled while Private is chosen on Free. Each form
-keeps its answers in the tab until it creates the project. On a compact
-screen, the full-screen Billing route goes back to the form, and its way back
-shows the form's title. When the owner starts Checkout from that Billing pane,
-the tab records the form, and the Checkout landing returns there, so an owner
-who upgrades comes back to the filled form. The form rules are in
+the plan's consequence. An owner gets **Upgrade**, which starts Stripe
+Checkout in one press, and everyone else reads “Ask an owner to upgrade to
+Team.” **Create project** stays disabled while Private is chosen on Free. Each
+form keeps its answers in the tab until it creates the project. When the tab
+leaves for Checkout, it records the form, and the Checkout landing returns
+there, so an owner who upgrades comes back to the filled form. On a wide
+screen the Billing pane confirms the plan over the form. On a compact screen
+the full-screen Billing route confirms it, and its way back shows the form's
+title. A refused start shows its cause above **Upgrade**, and where billing is
+not configured the form says “Billing opens soon.” with no retry. In the
+desktop app's window, **Upgrade** opens Checkout in the browser, and the form
+reads the plan again when the window gets focus. The form rules are in
 [Product accounts and roles](../../docs/protocol/cloud/product-accounts-and-roles.md#accounts-and-onboarding),
 the way back's are in
 [Settings dialog](../../docs/protocol/cloud/settings-dialog.md#history-and-entry-points)

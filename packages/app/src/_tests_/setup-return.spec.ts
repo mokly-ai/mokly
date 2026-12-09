@@ -27,16 +27,18 @@ import {
 } from "./project-setup";
 import {
   createWorkspace,
+  setupUpgrade,
   visibilityOption,
   walkToRepositoryStep,
 } from "./setup-walks";
 
 /**
  * The repository step keeps the reader's answers in the tab, and each
- * Checkout that the Billing pane starts keeps the page beneath the pane, so
- * an owner who leaves the step for Checkout comes back to it, filled, with
- * the plan confirmed over it. The record keeps the dialog's project too, so
- * the plan confirmed is that of the workspace whose Checkout ended.
+ * Checkout keeps the page it started from: the step whose Upgrade started it,
+ * or the page beneath the Billing pane. So an owner who leaves the step for
+ * Checkout comes back to it, filled, with the plan confirmed over it. The
+ * record keeps the dialog's project too, so the plan confirmed is that of the
+ * workspace whose Checkout ended.
  */
 
 /** How often a Checkout return asks for the plan again while it waits. */
@@ -112,7 +114,7 @@ test("a reload keeps the Private the step showed on Team after the plan falls ba
   await expect(page.getByTestId("create-project")).toBeDisabled();
 });
 
-test("a Checkout landing returns to the step that opened Billing, with the plan confirmed over it", async ({
+test("a Checkout landing returns to the step whose Upgrade started it, with the plan confirmed over it", async ({
   page,
 }) => {
   const { workspaceId, step } = await walkToRepositoryStep(
@@ -131,15 +133,9 @@ test("a Checkout landing returns to the step that opened Billing, with the plan 
   await open(page, step);
   await chooseRepository(page);
   await visibilityOption(page, "Private").click();
-  await page.getByRole("button", { name: "Open billing" }).click();
-  await expect(
-    page.getByRole("dialog").getByRole("heading", { level: 1 }),
-  ).toHaveText("Billing");
-  // The dialog names its pane while it reads its scope. Upgrade to Team draws
-  // once that read has answered, and pressing it records the step for this
-  // Checkout as the tab leaves for Stripe.
+  // Upgrade records the step for this Checkout as the tab leaves for Stripe.
   const billing = await workspaceSettingsPathFor(page, workspaceId, "billing");
-  await leaveForCheckout(page);
+  await leaveForCheckout(page, setupUpgrade(page));
 
   // Stripe's page is not served here, so the tab goes where Stripe would send
   // it after a payment: the return address the API builds names only the pane.

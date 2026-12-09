@@ -3,8 +3,6 @@ import { visibilityLines } from "../../api/labels";
 import type { Plan, Visibility, Workspace } from "../../api/types";
 import { Choice } from "../../components/controls";
 import { PlanConsequence } from "../../components/plan-consequence";
-import { useAddressPathname, useAddressSearch } from "../../navigation/address";
-import { openSettingsOver } from "../../settings/dialog-opening";
 
 /** The visibilities, in the order the choice offers them. */
 const options = [
@@ -32,7 +30,7 @@ type VisibilityChoiceProps =
       disabled: boolean;
       /**
        * The title of the form that draws the choice, which names the form in
-       * the way back from the Billing pane that Open billing opens over it.
+       * the way back from the Checkout landing that its Upgrade starts.
        */
       formTitle: string;
       waiting?: false;
@@ -68,7 +66,7 @@ export function VisibilityChoice(props: VisibilityChoiceProps) {
       />
       {!props.waiting && planGates(props.workspace.plan, props.value) && (
         <PrivateOnTeam
-          canUpgrade={props.workspace.role === "owner"}
+          workspace={props.workspace}
           formTitle={props.formTitle}
         />
       )}
@@ -77,29 +75,25 @@ export function VisibilityChoice(props: VisibilityChoiceProps) {
 }
 
 /**
- * The plan consequence of Private on the free plan. An owner's Open billing
- * opens the Billing pane of the settings dialog over this form, which keeps
- * the reader's answers beneath it, as the repository field's manage link
- * opens the GitHub accounts pane, and names the form by its title for the
- * pane's way back; everyone else is asked to find an owner.
+ * The plan consequence of Private on the free plan. An owner's Upgrade starts
+ * Stripe's Checkout from this form in one press. The tab keeps the form, named
+ * by its title, as the page that Checkout returns to, and the reader's answers
+ * in its draft, so the landing gives the owner the filled form back. Everyone
+ * else is asked to find an owner.
  */
 function PrivateOnTeam({
-  canUpgrade,
+  workspace,
   formTitle,
 }: {
-  canUpgrade: boolean;
+  workspace: Workspace;
   formTitle: string;
 }) {
-  const pathname = useAddressPathname();
-  const search = useAddressSearch();
   return (
     <PlanConsequence
       sentence={privateProjectsOnTeam}
-      canUpgrade={canUpgrade}
-      onOpenBilling={() =>
-        openSettingsOver("billing", { pathname, search, title: formTitle })
-      }
-      testID="open-billing"
+      canUpgrade={workspace.role === "owner"}
+      checkout={{ workspace, title: formTitle }}
+      testID="setup-upgrade"
     />
   );
 }

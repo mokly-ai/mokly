@@ -175,21 +175,26 @@ writes. The empty page draws the select disabled over "No repositories yet",
 with the same sentence. A list that fails says "Repositories couldn’t load"
 and offers **Try again**. Screens beside the step draw its other situations:
 
-| Path                                            | What it draws                                                                                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `product/account/choose-repository/open`        | The select open: the registered `design/options-list` under the field, with the search field and one titled section for each account |
-| `product/account/choose-repository/one-account` | A workspace with one account: a flat select, and a sentence whose link opens that installation's page on GitHub in a new tab         |
-| `product/account/choose-repository/slug-taken`  | The taken-address refusal, and as its Empty variant an address suggestion that could not load                                        |
-| `product/account/choose-repository/creating`    | The step while its write runs: the form, with **Create project** busy with "Creating…"                                               |
-| `product/account/choose-repository/cli`         | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
-| `product/account/choose-repository/private`     | An owner who chose Private on the free plan: "Private projects are on Team", **Open billing** and **Create project** disabled        |
-| `product/account/choose-repository/cli/private` | The CLI form with Private chosen on the free plan, and the same `member` and `team` variants as the `private` screen                 |
+| Path                                                   | What it draws                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `product/account/choose-repository/open`               | The select open: the registered `design/options-list` under the field, with the search field and one titled section for each account |
+| `product/account/choose-repository/one-account`        | A workspace with one account: a flat select, and a sentence whose link opens that installation's page on GitHub in a new tab         |
+| `product/account/choose-repository/slug-taken`         | The taken-address refusal, and as its Empty variant an address suggestion that could not load                                        |
+| `product/account/choose-repository/creating`           | The step while its write runs: the form, with **Create project** busy with "Creating…"                                               |
+| `product/account/choose-repository/cli`                | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
+| `product/account/choose-repository/private`            | An owner who chose Private on the free plan: "Private projects are on Team", **Upgrade** and **Create project** disabled             |
+| `product/account/choose-repository/private/opens-soon` | **Upgrade** refused where billing is not configured: "Billing opens soon." above it, with no retry                                   |
+| `product/account/choose-repository/private/desktop`    | The `private` screen in the desktop app's window, where **Upgrade** carries the external glyph                                       |
+| `product/account/choose-repository/cli/private`        | The CLI form with Private chosen on the free plan, and the same variants as the `private` screen                                     |
 
-On the `private` screen, **Open billing** opens
-`product/settings/billing/repository-step`. Its `member` variant asks an owner
-in place of **Open billing**. Its `team` variant starts at Private with no plan
-line, and **Create project** leads to `product/account/project-created/private`.
-`cli/private` draws the same for the CLI form. Its **Open billing** opens
+On the `private` screen, **Upgrade** leads to
+`product/settings/billing/repository-step`, the Checkout landing over the
+step. Its `opening` variant draws **Upgrade** busy with "Opening…" until the
+page leaves for Checkout, and its `refused` variant draws the refusal above
+**Try again**. Its `member` variant asks an owner in place of **Upgrade**. Its
+`team` variant starts at Private with no plan line, and **Create project**
+leads to `product/account/project-created/private`. `cli/private` draws the
+same for the CLI form. Its **Upgrade** leads to
 `product/settings/billing/cli-form`, and its `team` variant's **Create
 project** leads to `product/account/project-created/private-cli`.
 

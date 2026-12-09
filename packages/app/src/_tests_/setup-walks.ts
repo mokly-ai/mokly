@@ -80,6 +80,11 @@ export function visibilityOption(page: Page, option: "Public" | "Private") {
   return page.getByRole("radio", { name: option });
 }
 
+/** An owner's Upgrade on a setup form, with Private chosen on the free plan. */
+export function setupUpgrade(page: Page) {
+  return page.getByRole("button", { name: "Upgrade", exact: true });
+}
+
 /** Wait for the setup strip and the steps the reader is credited with. */
 export async function expectCompletedSteps(
   page: Page,
