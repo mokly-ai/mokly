@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Likelihood:** Rare. **Effort:** Large (estimate). **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 13J and 13P of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/app/src/viewer/panels/switcher.tsx:30`, `:96-138` and `:230-254`, `packages/app/src/data/publications.ts:44-52`, `:86-96` and `:98-133`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
+- **Location:** `readRefs` with its comment on `referencePageLimit` at `packages/app/src/viewer/panels/ref-rows.ts:18-51`, `matching` with its comment at `:104-112`, `capped` and `MoreReferences` at `packages/app/src/viewer/panels/switcher.tsx:21-58`, the no-match card and the capped notice at `:202-223`, `packages/app/src/data/publications.ts:44-52`, `:86-96` and `:98-133`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
 - **Reason:** The fix changes the API and the app together, which is Large, and no recorded user decision approves it.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The switcher still filters only the rows of at most 20 pages, and the list operations still take no search term.
 - **Category:** Product bug.
@@ -29,10 +29,13 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` draws the capped notice. Draw it before B lands. Close it only after B lands and removes the capped state.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, same class. It holds the other app list reads that stop at their first page.
-  - `plans/follow-ups/comments-name-plan-milestones.md`, same class: it rewords the other comments that name plan milestones, and leaves the Milestone 13J comment of `switcher.tsx:116` to this item.
+  - `plans/follow-ups/comments-name-plan-milestones.md`, same class: it rewords the other comments that name plan milestones, and leaves the Milestone 13J comment of `switcher.tsx:31` to this item.
+  - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md` announces the no-match message. The loading and empty states that B adds change when that message shows, so they change what that item announces, and when.
+  - `plans/follow-ups/branchless-project-search-gives-false-hint.md` changes the same no-row branch, `switcher.tsx:202-223`. Its option A decides the no-branches state from the project, so B must keep a fact about the project, that it has no reference, which does not depend on the query.
+  - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same two reads. A row that moves across the cursor repeats in the joined list, and its D keeps one row for each key in `followPages`. A search through the API still pages, so that rule still applies after B.
 - **Recommendation:** B. A server search reaches every reference.
 - **Action:** ask the user, because condition 3 holds: B is Large.
 
-`packages/app/src/viewer/panels/switcher.tsx:116` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
+`packages/app/src/viewer/panels/switcher.tsx:31` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
 
 Source: [Milestone 13J](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L607-L632) and [Milestone 13P](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L633-L659) of the deleted plan.

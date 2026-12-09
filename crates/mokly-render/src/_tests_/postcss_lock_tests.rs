@@ -8,7 +8,6 @@ use std::thread;
 use std::time::Instant;
 
 use mokly_css::types::CssProcessor;
-use mokly_model::material::digest;
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::pool::{PoolMock, SidecarPool};
 use mokly_sidecar::postcss_evidence::Evidence;
@@ -17,7 +16,7 @@ use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::postcss::PostCss;
-use crate::postcss_cache::CssRecord;
+use crate::postcss_cache::{CssRecord, result_key};
 
 use super::postcss_support::{DEADLINE, css, processor};
 
@@ -84,7 +83,11 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
         timed_out: AtomicBool::new(false),
     });
     let processor = Arc::new(postcss(calls.clone(), gate.clone()));
-    let root = processor.for_root(processor.tree.clone(), Arc::new(Unimock::new(())));
+    let root = processor.for_root(
+        "postcss.mjs",
+        processor.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let background = root.clone();
     let waiting = thread::spawn(move || {
         background
@@ -94,12 +97,9 @@ fn overlap(first: &'static str, second: &'static str) -> (usize, bool, Vec<Strin
     });
     wait.recv_timeout(DEADLINE).unwrap();
     let beside = if first == second {
-        let key = format!("context:{second}:{}", digest(b".a {}"));
-        let result = processor
-            .request(&key, second, ".a {}")
-            .unwrap()
-            .result
-            .text;
+        let request = processor.process_request("postcss.mjs", second, ".a {}");
+        let key = result_key(&request).unwrap();
+        let result = processor.request(&key, request).unwrap().result.text;
         gate.release.send(()).unwrap();
         result
     } else {
@@ -154,7 +154,11 @@ fn a_cached_result_returns_while_another_input_waits_for_the_sidecar() {
             .returns(()),
     )));
     let shared = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let processor = shared.for_root(shared.tree.clone(), Arc::new(Unimock::new(())));
+    let processor = shared.for_root(
+        "postcss.mjs",
+        shared.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let process = |processor: &dyn CssProcessor, path: &str| {
         processor
             .process(path, ".a {}", &BTreeSet::new())
@@ -175,7 +179,11 @@ fn a_cached_result_returns_while_another_input_waits_for_the_sidecar() {
 fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile() {
     let pool: Arc<dyn SidecarPool> = Arc::new(Unimock::new(()));
     let processor = Arc::new(processor(pool, Arc::new(Unimock::new(()))));
-    let root = processor.for_root(processor.tree.clone(), Arc::new(Unimock::new(())));
+    let root = processor.for_root(
+        "postcss.mjs",
+        processor.tree.clone(),
+        Arc::new(Unimock::new(())),
+    );
     let arrived = |text: &str| CssRecord {
         result: Css {
             read_evidence: Evidence::default(),
@@ -204,8 +212,8 @@ fn a_request_that_waited_for_its_turn_reuses_the_result_that_arrived_meanwhile()
             {
                 let mut cache = processor.cache.lock().unwrap();
                 if !cache.records.contains_key("released:marker") {
-                    let key = format!("context:a.css:{}", digest(b".a {}"));
-                    cache.insert(key, arrived("arrived{}"));
+                    let request = processor.process_request("postcss.mjs", "a.css", ".a {}");
+                    cache.insert(result_key(&request).unwrap(), arrived("arrived{}"));
                     break;
                 }
             }
@@ -230,8 +238,9 @@ fn the_check_under_the_request_lock_reuses_a_result_stored_after_the_lock_was_ta
         let mut cache = processor.cache.lock().unwrap();
         let background = processor.clone();
         let requested = thread::spawn(move || {
+            let request = background.process_request("postcss.mjs", "a.css", ".a {}");
             background
-                .request("context:a.css:key", "a.css", ".a {}")
+                .request("context:a.css:key", request)
                 .unwrap()
                 .result
                 .text

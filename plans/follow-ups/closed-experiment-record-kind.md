@@ -61,6 +61,9 @@
   placeholders of `skills/plans/templates/follow-up.md`, where option A here
   adds a kind. One pull request to the skills repository can carry both
   changes. Neither item waits for the other.
+  [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+  the same template, whose option D changes its **Location** slot, so the
+  same pull request to the skills repository can carry it too.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

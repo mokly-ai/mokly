@@ -11,6 +11,7 @@ pub mod billing;
 pub mod billing_commands;
 pub mod build;
 pub mod build_output;
+pub mod connect;
 pub mod desktop_grant;
 pub mod github_delivery;
 pub mod github_identity;

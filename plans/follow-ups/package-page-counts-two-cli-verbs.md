@@ -1,0 +1,32 @@
+# The package page counts two CLI verbs
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from branch `calummoore/mokly-connect-m14-serve-host-origin-5ban`, review round 2, a problem outside the review scope.
+- **Location:** `docs/protocol/mokly-package.md:91` (the sentence "`serve` and `build` are the two verbs."), `docs/protocol/mokly-package.md:75-84` (the command list of the same page, which names `publish`), `docs/protocol/mokly-package.md:88-89` and `:103` (the links of the same section to the help contract), and `docs/protocol/mokly-terminal-help.md:24-27` (the `Commands:` list of the help contract).
+- **Reason:** The sentence is base text that the branch that found it did not change, so it is outside the review scope of that branch.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Help contract:** `docs/protocol/mokly-terminal-help.md`, which gives the exact help bytes of each command, its `Commands:` list included.
+- **Background:**
+  - The section "CLI" of the package contract, `docs/protocol/mokly-package.md`, lists the public commands: `mokly`, `mokly serve`, `mokly build`, `mokly publish`, `mokly --help`, and `mokly --version`.
+  - The next paragraph starts with "`serve` and `build` are the two verbs." The same paragraph then describes `publish`, which runs the same build into its own directory and uploads the result.
+  - The section `mokly` of the help contract lists three commands under `Commands:`: `serve`, `build`, and `publish`.
+  - The section "CLI" already links the help contract at `:88-89`, for the exact help and version bytes, and at `:103`, for the options of each command.
+  - The sentence and the `publish` text beside it both come from the commit `d935e6a66`, which rebuilt the Mokly backend as a Rust core.
+- **Problem:** The page says that `serve` and `build` are the two verbs, but it also lists a third command, `publish`, as the help contract does.
+- **Impact if no action:** A reader can take `publish` for a command that is not public. The page contradicts itself, so a reviewer cannot tell which statement holds.
+- **Root question:** How does the package page name the CLI commands without a count that goes stale?
+- **Options:**
+  - **A.** Name the three commands, for example "`serve`, `build`, and `publish` are the three verbs." The count goes stale again when a command is added. Effort: Small.
+  - **B.** Replace the count with a link to the section `mokly` of the help contract, which lists the commands, and keep the rest of the paragraph. The section already links the help contract at `:88-89` and `:103`, so B adds a third link. The command list at `:75-84` stays a second home of the commands. Effort: Small.
+  - **C.** Delete the sentence, and add no link. The command list of the same section, at `docs/protocol/mokly-package.md:75-84`, already names every public command. Effort: Small.
+- **Left out:** Removing `publish` from the page, because `publish` is a public command of the help contract and of the CLI.
+- **Wider fix:** None. The `documentation` skill already says that each fact lives in one place and that other docs link to it.
+- **Previous examples:** The option paragraph of the same page listed the options of each command by hand. It missed `--host-origin`, `--base-install-scripts`, and `--no-base-install-scripts` until 2026-12-05, when a link to the help contract replaced the lists.
+- **Related:**
+  - `plans/follow-ups/strict-warning-summaries.md`: the same paragraph and the same kind of problem, a short summary that disagrees with the rule that it sums up. That item corrects the summary of strict mode in the next sentence, at `docs/protocol/mokly-package.md:92`. Neither item waits for the other.
+  - `plans/follow-ups/connect-members-guide.md`: the same text. When the top-level help lists `connect`, that item adds `connect` to the command list at `docs/protocol/mokly-package.md:75-84`. A count such as "three verbs" of option A then goes stale again, and C keeps no count.
+- **Recommendation:** C. The page already names every public command at `:75-84` and links the help contract at `:88-89` and `:103`, so the count needs no replacement.
+- **Action:** fix after merge, apply C, because the sentence is base text outside the review scope of the branch that found it, and its fix is a one-sentence doc change that no other work needs.

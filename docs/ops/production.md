@@ -118,8 +118,9 @@ The ingress map preserves main-preview's `8.232.187.218` and adds production's
 production deployment without a second environment review. The workflow
 publishes and applies the exact saved infrastructure plan before starting the
 release with its matching Helm values. A release must pass main-preview apply,
-rollout and smoke before production planning begins; production also requires
-its own successful apply and smoke. See [Deployment](./deploy.md).
+rollout, smoke and [connect probe](./connect-checks.md) before production
+planning begins; production also requires its own successful apply and smoke.
+See [Deployment](./deploy.md).
 
 The first-install smoke budget is 15 minutes for a new GCE load balancer;
 subsequent releases use 60 seconds. All checks remain required, and an upgrade

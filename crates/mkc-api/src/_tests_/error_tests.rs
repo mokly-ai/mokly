@@ -3,14 +3,25 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::collections::BTreeMap;
+use std::fmt;
+use std::sync::{Arc, Mutex};
 
+use axum::http::{Method, StatusCode};
 use mkc_domain::values::{self, Plan};
 use mkc_publications::error::Error as PublicationError;
 use rpc_error::{RpcError, validate_unique_reasons};
+use tracing::{
+    Event, Subscriber,
+    field::{Field, Visit},
+};
+use tracing_subscriber::layer::{Context, Layer};
+use tracing_subscriber::prelude::*;
 
+use crate::connect_error::ConnectError;
 use crate::error::ApiError;
 use crate::error_data::PlanRequired;
 use crate::platform::error::Error;
+use crate::response::{failure, reason_status};
 
 #[test]
 fn every_reason_is_unique_and_matches_the_rest_catalogue() {
@@ -38,12 +49,7 @@ fn every_reason_is_unique_and_matches_the_rest_catalogue() {
                 entry.reason,
                 (
                     entry.code.as_str(),
-                    match entry.reason {
-                        "upload-unsupported-version" => 426,
-                        "upload-timeout" => 408,
-                        "upload-expired" => 410,
-                        _ => entry.code.status_code_u16(),
-                    },
+                    reason_status(entry.reason, entry.code).as_u16(),
                 ),
             )
         })
@@ -83,4 +89,53 @@ fn upload_capacity_failures_keep_their_public_status() {
     let unavailable = RpcError::from(ApiError::publication(PublicationError::Unavailable));
     assert_eq!(unavailable.status_code_u16(), 503);
     assert_eq!(unavailable.reason(), "upload-unavailable");
+}
+
+#[test]
+fn failure_logs_the_reason_status() {
+    let logged = LoggedStatus::default();
+    let subscriber = tracing_subscriber::registry().with(logged.clone());
+    let response = tracing::subscriber::with_default(subscriber, || {
+        let response = failure(ApiError::Connect(ConnectError::UnsupportedVersion));
+        rpc_error::axum::log_response(&Method::POST, "/v1/connect/exchange", &response);
+        response
+    });
+
+    assert_eq!(
+        (response.status(), *logged.status.lock().unwrap()),
+        (StatusCode::UPGRADE_REQUIRED, Some(426)),
+    );
+}
+
+#[derive(Clone, Default)]
+struct LoggedStatus {
+    status: Arc<Mutex<Option<u64>>>,
+}
+
+impl<S> Layer<S> for LoggedStatus
+where
+    S: Subscriber,
+{
+    fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
+        let mut visitor = StatusVisitor::default();
+        event.record(&mut visitor);
+        if visitor.status.is_some() {
+            *self.status.lock().unwrap() = visitor.status;
+        }
+    }
+}
+
+#[derive(Default)]
+struct StatusVisitor {
+    status: Option<u64>,
+}
+
+impl Visit for StatusVisitor {
+    fn record_u64(&mut self, field: &Field, value: u64) {
+        if field.name() == "status" {
+            self.status = Some(value);
+        }
+    }
+
+    fn record_debug(&mut self, _field: &Field, _value: &dyn fmt::Debug) {}
 }

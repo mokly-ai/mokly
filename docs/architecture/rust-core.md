@@ -54,14 +54,19 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | `mokly-graph`            | The content-addressed render graph, the render cache, the render store boundary, and the referenced asset closure.    | `model`, `catalogue`, `source-interface`, `html`, `css`                                                                                                     |
 | `mokly-render`           | JavaScript rendering through the sidecar: definitions, fragments, consumer PostCSS, and CSS Modules.                  | `catalogue`, `model`, `html`, `css`, `graph`, `sidecar`, `source-interface`, `compare`                                                                      |
 | `mokly-compare`          | Changes: base-side rendering, dependency tiers, tree comparison, materiality, moves, and affected consumers.          | `source-interface`, `model`, `catalogue`, `html`, `css`, `graph`, `git`, `platform`, `sidecar`                                                              |
-| `mokly-server`           | Serve over HTTP: the shell routes, documents and assets, live updates, on-demand comparison, and shutdown.            | `model`, `catalogue`, `graph`, `source-interface`, `compare`, `css`                                                                                         |
+| `mokly-server`           | Serve over HTTP: the shell routes, documents and assets, live updates, on-demand comparison, and shutdown.            | `model`, `catalogue`, `graph`, `source-interface`, `compare`, `css`, `static`                                                                               |
 | `mokly-watch`            | Watch rules, invalidation, and rebuild requests.                                                                      | `catalogue`, `css`, `source-interface`                                                                                                                      |
 | `mokly-static`           | The static output of `build` and its output transaction.                                                              | `model`, `compare`, `platform`, `catalogue`, `graph`, `html`, `source-interface`                                                                            |
 | `mokly-publish`          | The upload exchange with a catalogue service.                                                                         | `git`, `model`                                                                                                                                              |
+| `mokly-link`             | The connect link: exchange and status wire types, the WebSocket byte stream, and the machine and host HTTP/2 roles.   | `model`                                                                                                                                                     |
 | `mokly-cli`              | The `mokly` binary: the command grammar, terminal output, and the composition of the other crates for each command.   | `compare`, `watch`, `render`, `sidecar`, `server`, `html`, `css`, `graph`, `catalogue`, `source-interface`, `model`, `publish`, `git`, `platform`, `static` |
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
-and never depend on each other. The CLI composes the crates for each command
+and never depend on each other. `mokly-cli` parses Serve's `--host-origin`
+value, and `mokly-link` parses the `hostOrigin` of the exchange answer. Both
+use the host origin rule of `mokly-model`, so Serve and the link admit the
+same host origins. `mokly-server` takes only the parsed value. The CLI
+composes the crates for each command
 and turns a finished static output into one upload. Each crate's README names
 its entry points.
 
@@ -111,11 +116,11 @@ composed documents, one per view, kept in the render cache
         `---- Changes: comparison over the base commit's sources
 ```
 
-1. The [configuration](../protocol/mokly-configuration.md) names the roots,
-   the renderer module, the stylesheets, the module resolution settings, and
-   the comparison base. Its filesystem paths are relative to the
-   configuration file, and the configuration contract gives the base of each
-   glob.
+1. The [configuration](../protocol/mokly-configuration.md) names the parts of
+   the catalogue, each with its roots, renderer module, PostCSS module, and
+   stylesheets, and the module resolution settings and the comparison base.
+   The paths of a part are relative to its base folder, and the configuration
+   contract gives the base of each other path and glob.
 2. Discovery walks each root once. A file's suffix gives its kind, and its
    place in the root gives its [path](../protocol/mokly-paths.md). The core
    parses HTML, YAML, and Markdown. The sidecar bundles the JavaScript inputs
@@ -144,10 +149,11 @@ and renders again only the definitions whose render input key moved. A
 component rendered with the same props on many screens renders once.
 
 The render input key belongs to one entry module. It covers the modules that
-the entry module imports, directly or through other modules, the renderer or
-Storybook preview modules, their class maps, the paths and titles of the
-definitions that they export or declare, their resolution files, and the
-bundle settings and dependency installation. It contains no source root. The
+the entry module imports, directly or through other modules, the renderer of
+its part or the Storybook preview modules, their class maps, the paths and
+titles of the definitions that they export or declare, their resolution files,
+and the bundle settings and dependency installation. It contains no source
+root. The
 [watch contract](../protocol/mokly-watch.md#invalidation-through-the-render-graph)
 lists the inputs and the render inputs that are unsupported. Both sides of
 Changes share the render cache, and an unchanged base view reuses the head's

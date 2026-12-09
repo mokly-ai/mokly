@@ -73,6 +73,8 @@
 - **Previous examples:** PR #244 fixed the same class for unchanged documents
   on 2026-10-29. Before that, PR #222 narrowed its startup replay window on
   2026-10-28, which removed the extra rebuild that exposed the 404.
+- **Related:**
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same kind of extra rebuild at the start of Serve. That item records one that still happens on 2026-12-07, inside the 100 ms window of `docs/protocol/mokly-watch.md`.
 - **Recommendation:** B. It closes the 404 window of a changed
   document with the existing closure records and keeps the policy check. D
   best protects the codebase, but it changes every authored URL.

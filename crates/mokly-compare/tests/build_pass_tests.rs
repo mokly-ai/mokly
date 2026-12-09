@@ -1,11 +1,15 @@
 //! Prepared sessions drive ordered output and recover from a historical view failure.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mokly_compare::comparison_steps::Step;
+use mokly_css::paths;
 use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGeneration;
 use mokly_html::composition::{ComposeRequest, Composed, Composer};
+use mokly_model::evidence::{EvidenceOwner, RuleEvidence, RuleStatus};
+use mokly_model::namespace;
 use mokly_model::review_affected::ReviewSide;
 use mokly_test_support::capture::Trace;
 
@@ -198,4 +202,79 @@ fn the_pass_reports_all_head_failures_when_the_base_also_fails() {
         )
     );
     assert!(sink.routes.borrow().is_empty());
+}
+
+#[test]
+fn a_build_pass_keeps_rule_records_only_in_the_classification() {
+    let fixture = Fixture::new(&[
+        (
+            "mokly.config.json",
+            "{\"stylesheets\":[{\"match\":\"**\",\"stylesheets\":[\"style.css\"]}]}",
+        ),
+        ("style.css", ".special{color:red}"),
+        (
+            "specs/icon.component.html",
+            "---\ntitle: Icon\nelement: ui-icon\npropSchema: {type: object, additionalProperties: false, required: [on], properties: {on: {type: boolean}}}\nprops: {on: false}\nvariants: [{slug: on, title: On, props: {on: true}}]\n---\n<span>Icon</span><p mokly-if=\"$on\" class=\"special\">On</p>",
+        ),
+    ]);
+    fixture.edit("style.css", ".special{color:blue}");
+    let pass = run(&fixture, &Writes::default(), &Progress::default()).unwrap();
+    let result = pass.comparison.unwrap();
+
+    let stylesheet = namespace::generated(&paths::route("styles", "style.css"));
+    let excluded = [RuleEvidence {
+        stylesheet: stylesheet.clone(),
+        selector: String::new(),
+        status: RuleStatus::Excluded,
+        owner: EvidenceOwner::Entry,
+    }];
+    let matched = [RuleEvidence {
+        stylesheet,
+        selector: ".special".into(),
+        status: RuleStatus::Matched,
+        owner: EvidenceOwner::Component {
+            path: "icon".into(),
+        },
+    }];
+    let classified: BTreeMap<_, Vec<_>> = result
+        .entries
+        .iter()
+        .map(|entry| {
+            let documents = entry.documents.iter();
+            let records = documents.map(|document| document.evidence.rules.as_slice());
+            (entry.path.as_str(), records.collect())
+        })
+        .collect();
+    assert_eq!(
+        classified,
+        BTreeMap::from([
+            ("icon", vec![&excluded[..]; 2]),
+            ("icon/on", vec![&matched[..]; 2]),
+        ])
+    );
+
+    let reviewed: Vec<_> = result
+        .review
+        .entries
+        .iter()
+        .flat_map(|entry| {
+            let variants = entry.variants.iter().flatten();
+            let parent = Some(entry.path.as_str());
+            std::iter::once((None, entry)).chain(variants.map(move |variant| (parent, variant)))
+        })
+        .flat_map(|(parent, entry)| {
+            let views = entry.views.iter();
+            views.map(move |view| (parent, entry.path.as_str(), view.rules.as_slice()))
+        })
+        .collect();
+    let none: &[RuleEvidence] = &[];
+    assert_eq!(
+        reviewed,
+        [
+            (None, "icon", none),
+            (None, "icon", none),
+            (Some("icon"), "icon/on", none),
+            (Some("icon"), "icon/on", none),
+        ]
+    );
 }

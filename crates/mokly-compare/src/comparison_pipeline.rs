@@ -108,6 +108,7 @@ impl ViewStream<'_> {
             paths: original.paths,
             transparent: original.transparent,
             memo,
+            identities: original.identities,
         });
         let consumer: &dyn ViewConsumer = recording.as_ref().map_or(original, |consumer| consumer);
         let result = &mut self.results[route.pair];

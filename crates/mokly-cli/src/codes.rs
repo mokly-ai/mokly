@@ -9,6 +9,12 @@ pub enum Code {
     CliInvalid,
     /// Invalid configuration.
     ConfigInvalid,
+    /// The host did not grant a Connect link.
+    ConnectRefused,
+    /// The host does not accept this link version.
+    ConnectUnsupportedVersion,
+    /// The command cannot run on the current platform.
+    ConnectUnsupportedPlatform,
     /// No configuration found.
     ConfigMissing,
     /// Static output failure.
@@ -59,6 +65,21 @@ impl Code {
                 "config-invalid",
                 "The Mokly configuration is invalid.",
                 "Fix the reported configuration value and retry.",
+            ),
+            Self::ConnectRefused => (
+                "connect-refused",
+                "The host refused the connection.",
+                "Get a new connect code for this checkout and retry.",
+            ),
+            Self::ConnectUnsupportedVersion => (
+                "connect-unsupported-version",
+                "The host does not support this Mokly version.",
+                "Run `npm install @mokly/mokly@latest`, then retry.",
+            ),
+            Self::ConnectUnsupportedPlatform => (
+                "connect-unsupported-platform",
+                "Mokly connect does not run on this platform.",
+                "Run mokly connect on Linux or macOS.",
             ),
             Self::ConfigMissing => (
                 "config-missing",

@@ -23,7 +23,7 @@ of a configured root or the directory of a
 [root from `main.*`](./mokly-root-discovery.md#roots-from-main). It must
 not contain any resolved entry module or document,
 or the directory holding one. It must not contain [inventoried](./mokly-source-protection.md#complete-source-inventory) authoring inputs, the
-config, renderer module, or a consumer package's `package.json`. Reject
+config, a renderer module, or a consumer package's `package.json`. Reject
 repository root, Git metadata, dependency directories, and package runtime
 directories as targets. These checks also apply when the requested directory
 does not yet exist.

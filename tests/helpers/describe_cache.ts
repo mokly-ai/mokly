@@ -41,7 +41,7 @@ export const Alpha={args:{label:"Alpha"}};`,
       sourceRoot: root,
       entryFiles: ["a.mockup.ts", "b.mockup.tsx"],
       storiesFiles: ["button.stories.tsx"],
-      renderer: null,
+      parts: [{}],
     }),
     async revision(stage: number) {
       const alpha =

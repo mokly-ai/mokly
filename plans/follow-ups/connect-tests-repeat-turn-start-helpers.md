@@ -1,0 +1,59 @@
+# Connect tests repeat the turn-start helpers
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from branch `calummoore/mokly-connect-runner-pin-c853e2f-and-aoch`, review round 1, a problem outside the scope.
+- **Location:**
+  - `crates/mokly-cli/tests/connect/runner_restart_shutdown_tests.rs:154-182`: the helpers `start_turn`, at `:154-175`, and `agent`, at `:177-182`.
+  - `crates/mokly-cli/tests/connect/runner_shutdown_tests.rs:42-60`: the same steps written out in `connect_force_stop_waits_for_each_active_agent_before_returning`, with the wait loop at `:50-57`.
+  - `crates/mokly-cli/tests/connect/runner_shutdown_tests.rs:92-111`: the same steps without the monitor socket in `connect_delivers_the_active_turns_stopped_end_before_closing`, with the wait loop at `:104-110`.
+  - `crates/mokly-cli/tests/connect/process_shutdown_tests.rs:48-66`: the same steps written out in `connect_sighup_then_sigint_kills_the_active_agent_and_removes_the_run_folder`, with the wait loop at `:60-63`.
+  - `crates/mokly-cli/tests/connect/runner_backend.rs`: the shared runner test helpers, such as `open`, `hello`, `welcome`, `ready`, `turn` and `numbered`. The file has 194 lines.
+  - What the helpers use: `UNUSED_GATEWAY` at `crates/mokly-cli/tests/connect/runner_fixture.rs:16`, `claude::record` at `crates/mokly-cli/tests/connect/claude.rs:54-56`, and the guard `GUARD` and `guarded` at `crates/mokly-cli/tests/connect/http.rs:20-26`.
+  - For option C only: `runner_fixture::Fixture` at `crates/mokly-cli/tests/connect/runner_fixture.rs:18-80`, and the setup at `crates/mokly-cli/tests/connect/runner_tests.rs:158-164`.
+- **Reason:** The three tests that write the steps out are not part of the change that added the helpers, and the review scope of that branch was its diff.
+
+- **Terms:**
+  - **Runner channel:** the channel of the link that carries the runner protocol between the test host and the runner that `mokly connect` embeds.
+  - **Claude stub:** the fake `claude` program of `crates/mokly-cli/tests/connect/fixtures/claude.py`. It writes its process ID to `.claude-launch.json` in the checkout. In its `Hold` mode it holds the turn open until the runner stops it. In its `HoldAfterEof` mode it also ignores `SIGTERM`, connects to a monitor socket of the test, and holds the turn open.
+  - **Turn-start steps:** open a runner channel, answer `hello` with `welcome`, wait for `ready`, send one Claude turn, and wait for the start of that turn. With the `HoldAfterEof` stub, the steps then accept the monitor socket of the stub and read its process ID.
+- **Background:**
+  - The connect tests under `crates/mokly-cli/tests/connect/` build one test binary, `crates/mokly-cli/tests/connect_tests.rs`. Some of them run the real agent runner with the Claude stub, and drive the runner from the test host.
+  - `runner_restart_shutdown_tests.rs` wraps the turn-start steps in two helpers. `start_turn` returns the first `TurnStarted` or `TurnFailed` event of the turn that it sent. `agent` accepts the monitor socket and reads the process ID.
+  - The test then asserts that the event is `TurnStarted`, so a refused agent start fails on an assertion that prints the event.
+  - Each test of this item runs inside `guarded`, which fails the test with `expected test event` after `GUARD`, 15 seconds. Most connect tests do the same. The 8 tests in `checkout_tests.rs`, `claude_lookup_tests.rs` and `native_dependency_tests.rs` do not use `guarded`.
+- **Problem:**
+  - Three tests write the turn-start steps out again: two tests in `runner_shutdown_tests.rs` and one in `process_shutdown_tests.rs`. The test at `runner_shutdown_tests.rs:92-111` uses the `Hold` stub, so it has no monitor socket.
+  - Their wait loops look only for `TurnStarted`. A refused agent start ends the turn with `TurnFailed`. For example, after a force stop, the `AgentProcesses` handle of agent-runner refuses each later agent start. See `crates/runner-agents/src/agent_processes.rs:42-44` and `crates/runner-agents/src/driver.rs:82-84` in `Firna-AI/agent-runner` at commit `c853e2ff31a5f3b3f6eef832f907520a4fa49809`.
+  - So a refused start in these three tests hangs until `GUARD` ends, and the test fails with `expected test event`. That text does not name the refusal.
+- **Impact if no action:** A change of the turn-start steps needs four edits. A refused agent start in the three tests shows as a guard timeout, which hides its cause. Each new test that copies the inline steps adds one more place to change.
+- **Root question:** How do the connect tests start an agent turn with one set of steps that reports a refused start?
+- **Options:**
+  - **A.** Move `start_turn` and `agent` into `runner_backend.rs`, and use them in the three tests. Effort: Small.
+    - `start_turn` sends the turn with `UNUSED_GATEWAY`. `runner_backend.rs` then imports it from `runner_fixture.rs`, or `start_turn` takes the gateway as a parameter.
+    - `agent` reads the process ID with `claude::record`. `runner_backend.rs` then imports the `claude` module, `std::path::Path`, `Pid` of `rustix`, and `TcpListener` and `TcpStream` of `tokio`. It already imports `Count`, `Transport`, `BuiltinEvent` and `Event`, which `start_turn` uses.
+    - The two helpers add about 30 lines, so `runner_backend.rs` passes the 200-line target and stays below the 300-line cap. To keep it near 200 lines, `agent` can go into `claude.rs`, next to `record`.
+    - Each test asserts `TurnStarted` on the event that `start_turn` returns, with a message that prints the event. The `Hold` test takes the turn context from that event for its later assertion. It does not call `agent`.
+    - Each test keeps its own other assertions.
+    - `runner_restart_shutdown_tests.rs` then no longer uses the imports `Count`, at line 12, and `Transport`, at line 14. A fix removes these two lines.
+  - **B.** Change only the three wait loops, so that each also stops at `TurnFailed` and asserts `TurnStarted`. The repeated steps stay. Effort: Small.
+  - **C.** Do A. Also add a shared setup helper to `runner_fixture::Fixture`. Effort: Small.
+    - Four files build `Fixture`. `runner_shutdown_tests.rs` uses `Fixture::start` in 2 tests, and `runner_restart_shutdown_tests.rs` uses `Fixture::with_runner` in 1 test. `runner_tests.rs` uses `Fixture::start` in 5 tests. `runner_config_tests.rs` uses `Fixture::start` and `Fixture::with_executable`, 1 test each.
+    - Four tests repeat the full setup: start the test host, build the fixture, wait for the start of serve and for the link, open the status channel, and assert `ServeState::Starting`. These are the three tests of the two shutdown files and `connect_runner_uses_the_same_mcp_origin_before_ready_and_after_restart` at `runner_tests.rs:158-164`.
+    - The six other tests of `runner_tests.rs` and `runner_config_tests.rs` repeat the same setup without the status channel.
+    - The helper returns the serve start, the link and the status channel. It leaves the run and the fields `checkout`, `state_file` and `executable` readable.
+    - The tests need each of these values. `runner_shutdown_tests.rs` uses the serve start at `:86`, `:122` and `:124`. The restart test reads `checkout` and `state_file` at `runner_restart_shutdown_tests.rs:100-101`. `runner_tests.rs:179-181` reads `checkout` and `executable`.
+    - `process_shutdown_tests.rs` starts the real binary with `process_fixture::start`, so it keeps its own setup and uses only the helpers of A.
+- **Left out:**
+  - One shared fixture for all five files: `process_shutdown_tests.rs` starts the real `mokly` binary with `process_fixture::start`, in a checkout with a stub viewer, with its own `PATH` programs. That setup does not fit the in-process `Fixture` of the other four files. C covers the four files that build `Fixture`.
+  - Seven other places repeat open, hello, welcome, ready and send. They are outside this item, because they wait for the end of the turn, and that wait already reports `TurnFailed`. `turn_end` and `completed` of `runner_backend.rs` panic with `turn failed`. `turn_outcome` returns the `TurnFailed` event to the test.
+    - 3 tests in `runner_tests.rs`, at `:57`, `:101` and `:156`. The test at `:101` reads the first event itself in place of `ready`, and its loop uses `completed`.
+    - 2 tests in `runner_config_tests.rs`, at `:27` and `:61`.
+    - `crates/mokly-cli/tests/connect/process_state_tests.rs:69-77` and `crates/mokly-cli/tests/connect/process_runner.rs:52-72`.
+- **Wider fix:** A. One helper holds the turn-start steps for each later test.
+- **Previous examples:** At commit `d2474e2fc^`, three inline copies of the steps existed: the two tests of `runner_shutdown_tests.rs` and the test of `process_shutdown_tests.rs`. Commit `d2474e2fc` added a fourth inline copy to `runner_restart_shutdown_tests.rs`, with the same loop that waits only for `TurnStarted`. Commit `68fe9c723` replaced that copy with `start_turn` and `agent`.
+- **Related:**
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`: the same files. `crates/mokly-cli/tests/README.md` repeats the steps of `runner_shutdown_tests.rs` and `process_shutdown_tests.rs` in prose, at `:114-117` and `:135-141`. While that prose stays, a fix of this item must check those paragraphs.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: the same test file. It cites `runner_restart_shutdown_tests.rs:67-75`, `:87-152`, `:128` and `:184-195`. Option A removes the import lines 12 and 14, so each of these cites moves up. It also moves the helpers at `:154-182`, so the helper `state_released` at `:184-195` moves up further. A fix of this item must update those line numbers in that item.
+- **Recommendation:** A. It removes the repeated turn-start steps and gives the three tests an assertion that names a refused start. C also removes a setup that ten tests repeat in full or in part, but that setup hides no failure cause, so it is a separate cleanup that can wait.
+- **Action:** fix after merge, apply A, because the three tests are outside the scope of the branch that found the problem and they pass today.

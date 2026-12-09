@@ -182,12 +182,17 @@
   - The tests in `validation_cache_tests.rs`, `prefetch_eviction_tests.rs`,
     and `props_empty_states.test.tsx` are still on `origin/main`. This item
     covers the shared rule. The examples stay as evidence of the gap.
-- **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to
-  `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
-  `Firna-AI/skills`, so one skills branch can carry both rules.
-  `plans/follow-ups/break-checks-miss-constant-pass-through.md` edits
-  `skills/testing/SKILL.md` of the same repository, so that branch can carry
-  it too.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule
+    to `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
+    `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md` edits
+    `skills/testing/SKILL.md` of the same repository, so that branch can carry
+    it too.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: the same fix site. Its
+    option B adds a break for an order of steps to the section "Prove that
+    each test can fail" of `skills/testing/SKILL.md`, so one skills branch
+    can carry both rules.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review. The one text must also answer whether a stand-in that keeps no

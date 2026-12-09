@@ -20,7 +20,7 @@ testViteVersions(
     const sidecar = startSidecar(context, fixture.root);
     await sidecar.call("hello");
     const result = await sidecar.call<ViteCssResult>("transformViteCss", {
-      setup: { ...fixture.params, entryFiles: [], renderer: null },
+      setup: { ...fixture.params, entryFiles: [], parts: [{}] },
       stylesheet,
       file: path.join(fixture.root, stylesheet),
     });
@@ -182,7 +182,7 @@ testViteVersions(
       ...fixture.params,
       sourceRoot: base,
       entryFiles: [],
-      renderer: null,
+      parts: [{}],
       repositoryRoots: [base, fixture.root],
       moduleResolution: {
         ...fixture.params.moduleResolution,
@@ -223,7 +223,7 @@ test("Vite reports a late local import dropped by its default transformer", asyn
   await sidecar.call("hello");
   await assert.rejects(
     sidecar.call("transformViteCss", {
-      setup: { ...fixture.params, entryFiles: [], renderer: null },
+      setup: { ...fixture.params, entryFiles: [], parts: [{}] },
       stylesheet,
       file: path.join(fixture.root, stylesheet),
     }),
@@ -244,7 +244,7 @@ test("Vite reports the authored position of a Sass syntax error in a partial", a
   await sidecar.call("hello");
   await assert.rejects(
     sidecar.call("transformViteCss", {
-      setup: { ...fixture.params, entryFiles: [], renderer: null },
+      setup: { ...fixture.params, entryFiles: [], parts: [{}] },
       stylesheet,
       file: path.join(fixture.root, stylesheet),
     }),

@@ -44,7 +44,7 @@ for (const [name, vite, components] of [
       root,
       "mokly.config.json",
       JSON.stringify({
-        vite,
+        compiler: vite ? "vite" : "mokly",
         roots: [{ dir: "usage" }],
         review: { base: "fixture-base" },
       }),

@@ -1,18 +1,15 @@
 //! Document-driven Axum routing with bounded bodies and typed rejections.
 
 use std::collections::HashMap;
-use std::error::Error;
 use std::net::SocketAddr;
 use std::result;
 use std::sync::Arc;
 
-use axum::body::{Body, to_bytes};
 use axum::extract::{ConnectInfo, Path, Request};
 use axum::http::{HeaderValue, Method, header};
 use axum::middleware::Next;
 use axum::routing::on;
 use axum::{Router, middleware};
-use http_body_util::LengthLimitError;
 use mkc_config::proxy::TrustedProxies;
 use mkc_domain::client_origins::AdmittedOrigins;
 use tower_http::cors::CorsLayer;
@@ -20,6 +17,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::set_header::SetResponseHeaderLayer;
 use utoipa::{OpenApi, openapi};
 
+use crate::connect::link::{self, LinkListener};
 use crate::contract::document::ApiDoc;
 use crate::dispatch::{self, Dispatcher, WebhookHeaders};
 use crate::error::{ApiError, ApiErrorResultExt, Result};
@@ -29,6 +27,7 @@ use crate::payload::Reply;
 use crate::request_headers;
 use crate::response;
 use crate::route_contract::routes;
+use crate::router_body::json_body;
 use crate::upload::UploadHandler;
 
 pub(crate) struct RouterFactory {
@@ -36,6 +35,8 @@ pub(crate) struct RouterFactory {
     pub(crate) dispatcher: Arc<dyn Dispatcher>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: Arc<dyn LiveHandler>,
+    /// Listener used by the public connect link upgrade.
+    pub(crate) link: Arc<dyn LinkListener>,
     pub(crate) origins: AdmittedOrigins,
     pub(crate) billing_configured: bool,
 }
@@ -57,6 +58,7 @@ impl RouterFactory {
             let dispatcher = self.dispatcher.clone();
             let upload = self.upload.clone();
             let live = self.live.clone();
+            let link = self.link.clone();
             let proxies = self.trusted_proxies.clone();
             let billing_configured = self.billing_configured;
             router = router.route(
@@ -72,6 +74,7 @@ impl RouterFactory {
                         let dispatcher = dispatcher.clone();
                         let upload = upload.clone();
                         let live = live.clone();
+                        let link = link.clone();
                         let proxies = proxies.clone();
                         async move {
                             let params = match params {
@@ -83,6 +86,9 @@ impl RouterFactory {
                             }
                             if route.operation_id.live() {
                                 return live.handle(params, request).await;
+                            }
+                            if route.operation_id.connect_link() {
+                                return link::open(link.as_ref(), request).await;
                             }
                             let (parts, body) = request.into_parts();
                             let forwarded =
@@ -233,35 +239,6 @@ async fn dispatch_request(
         .await
         .context("dispatch API request")??;
     outcome.finish().await
-}
-
-fn body_error(error: axum::Error) -> ApiError {
-    if error
-        .source()
-        .is_some_and(|source| source.is::<LengthLimitError>())
-    {
-        ApiError::PayloadTooLarge
-    } else {
-        ApiError::ValidationFailed
-    }
-}
-
-async fn json_body(body: Body, limit: usize, content_type: Option<String>) -> Result<Vec<u8>> {
-    let bytes = match to_bytes(body, limit).await {
-        Ok(bytes) => bytes,
-        Err(error) => return Err(body_error(error)),
-    };
-    if !bytes.is_empty()
-        && !content_type.is_some_and(|value| {
-            value
-                .split(';')
-                .next()
-                .is_some_and(|value| value.trim() == "application/json")
-        })
-    {
-        return Err(ApiError::ValidationFailed);
-    }
-    Ok(bytes.to_vec())
 }
 
 #[cfg(test)]

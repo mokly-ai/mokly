@@ -1,5 +1,9 @@
 //! Serializable transaction boundary; callbacks may be retried.
 
+use std::result;
+
+use internal_error::ErrorContract;
+
 use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
 use crate::agent_sessions::AgentSessions;
@@ -16,6 +20,11 @@ use crate::build_check::BuildChecks;
 use crate::build_grant::BuildUploadGrants;
 use crate::build_history::BuildReads;
 use crate::build_log::BuildLogs;
+use crate::connect_code::ConnectCodes;
+use crate::connect_link::ConnectLinks;
+use crate::connect_replica::ConnectReplicas;
+use crate::connect_retention::ConnectRetention;
+use crate::connect_socket::ConnectSockets;
 use crate::desktop_grant::DesktopGrants;
 use crate::error::Result;
 use crate::github_check::GitHubChecks;
@@ -60,6 +69,11 @@ pub trait Queries:
     + Tokens
     + MagicLinks
     + DesktopGrants
+    + ConnectCodes
+    + ConnectLinks
+    + ConnectReplicas
+    + ConnectRetention
+    + ConnectSockets
     + Sessions
     + RateLimits
     + Integrations
@@ -117,6 +131,61 @@ impl Transaction for Callback<'_> {
     }
 }
 
+/// Service errors that distinguish policy refusals from store failures.
+pub trait TransactionError: ErrorContract {
+    /// Return a policy refusal as `Ok` or forward a store failure as `Err`.
+    fn into_refusal(self) -> Result<Self>;
+}
+
+/// Run query work and return the value from the attempt that commits.
+///
+/// A policy refusal rolls back and returns its service error. The store handles
+/// retries of store failures. The context describes a terminal store failure.
+/// A store that returns success without an outcome produces an internal error.
+#[track_caller]
+pub fn run_transaction<T, E: TransactionError>(
+    store: &dyn Store,
+    context: &str,
+    operation: &mut dyn FnMut(&mut dyn Queries) -> result::Result<T, E>,
+) -> result::Result<T, E> {
+    let mut work = PolicyCallback {
+        operation,
+        outcome: None,
+    };
+    if let Err(error) = store.transaction(&mut work) {
+        return Err(E::internal_with(error, context));
+    }
+    match work.outcome {
+        Some(outcome) => outcome,
+        None => Err(E::internal(MissingOutcome)),
+    }
+}
+
+struct PolicyCallback<'a, T, E> {
+    operation: &'a mut dyn FnMut(&mut dyn Queries) -> result::Result<T, E>,
+    outcome: Option<result::Result<T, E>>,
+}
+
+impl<T, E: TransactionError> Transaction for PolicyCallback<'_, T, E> {
+    fn run(&mut self, queries: &mut dyn Queries) -> Result<Decision> {
+        self.outcome = None;
+        match (self.operation)(queries) {
+            Ok(value) => {
+                self.outcome = Some(Ok(value));
+                Ok(Decision::Commit)
+            }
+            Err(error) => {
+                self.outcome = Some(Err(error.into_refusal()?));
+                Ok(Decision::Rollback)
+            }
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-store-interface/store] store returned without a transaction outcome")]
+struct MissingOutcome;
+
 /// A transactional store. Callbacks must perform database work only.
 #[unimock::unimock(api = StoreMock)]
 pub trait Store: Send + Sync {
@@ -128,3 +197,7 @@ pub trait Store: Send + Sync {
     /// Callbacks must use one atomic statement and return `Decision::Commit`.
     fn autocommit(&self, work: &mut dyn Transaction) -> Result<()>;
 }
+
+#[cfg(test)]
+#[path = "_tests_/store_tests.rs"]
+mod tests;

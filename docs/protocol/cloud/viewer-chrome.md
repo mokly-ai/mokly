@@ -40,13 +40,11 @@ chooses the layout: the narrowest bar that keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
-its placeholder; the switch leaves the bar later. As the full bar narrows, it
-drops the pill's short SHA, then History's label, then the pill's state
-phrase, whose dot stays. History keeps its glyph, accessible name and tooltip.
-When the bar's own width is too narrow for all five, as on mobile, the
-publication pill and its + stay in `topBarCenter`, right after the mark,
-`topBarStart` stays empty, and `topBarEnd` holds a Firna **More** menu, which
-carries the project, history and share, then
+its placeholder; the switch leaves the bar later. When
+the bar's own width is too narrow for all five, as on mobile, the publication
+pill and its + stay in `topBarCenter`, right after the mark, `topBarStart`
+stays empty, and `topBarEnd` holds a Firna **More** menu, which carries the
+project, history and share, then
 the [account rows](./viewer-chrome-account.md#more). This keeps the package's
 48px top bar intact instead of adding a second row. The choice between the two
 layouts follows the bar's own width rather than the window width or a higher
@@ -105,8 +103,7 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded, and More's rows open the same dialogs as the desktop triggers.
-One cloud overlay is open at a time. While an overlay is open the whole chrome
+as expanded. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the
 reader hears is the dialog's own name. The cloud stage's stable `div` gives up
@@ -189,27 +186,21 @@ member access, switcher rows and history also carry
 Failed, and history reads `listHistory`, which joins the reference's builds to
 its publications.
 
-The package's catalogue is not cloud navigation. The switchers, history, share
-and the account sit in the package's three top-bar slots around its own mark and
-search above its stage, which takes the full remaining width. The switcher,
-history and share overlays open from that bar as the shared modal's centered
-frame on desktop and a bottom sheet on mobile. Back or Close dismisses an
-overlay without changing the publication. The live app makes the screen behind
-an overlay inert, traps focus and returns it to the trigger. Static mockups use
-the registered overlay layout described in [Shared
-controls](./shared-controls.md), because the package modal requires a browser
-portal. The exact geometry is the viewer top bar and panel compositions in
-[Viewer compositions](./folio-viewer.md).
+The package's catalogue is not cloud navigation. Its stage takes the full
+remaining width below the bar. Back or Close dismisses an overlay without
+changing the publication. The live app makes the screen behind an overlay inert,
+traps focus and returns it to the trigger. The exact geometry is the viewer top
+bar and panel compositions in [Viewer compositions](./folio-viewer.md).
+
+The switcher's search, its rows and its keys are in [Viewer chrome: switcher
+search](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 
 The ready canvas is a static depiction composed of the workspace `@mokly/ui`
 parts that the viewer renders its shell from, drawn with `interactive={false}`:
 the cloud controls sit in the embedded layout's host slots, and a sample screen
-fills each frame on the canvas. A desktop drawing shows the current screen's
-frames with the zoom pill and the right panel, and a phone drawing the compact
-layout's one frame with the entry bar and the dock. The package top bar draws
-no theme toggle, and its search field ends with the `⌘K` hint. Non-ready cloud states stay
+fills each frame on the canvas. Non-ready cloud states stay
 cloud-owned. The six entries adopt `product/viewer/standalone`,
 `product/viewer/pull-request`, `product/viewer/projects`,
 `product/viewer/switcher`, `product/viewer/history` and `product/viewer/share`.

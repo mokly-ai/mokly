@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use mokly_catalogue::render_sources::JavaScriptGeneration;
+use mokly_catalogue::render_sources::{FolderRenderer, JavaScriptGeneration};
 
 use crate::key::NodeKey;
 use crate::render_closure::{Parts, closure};
@@ -84,7 +84,7 @@ fn build_graph(
             reuse: matches!(mode, Mode::Deferred).then(|| Box::new(OnceLock::new())),
         });
     };
-    let facts = Facts::new(&prepared, &common.renderer, &common.previews)?;
+    let facts = Facts::new(&prepared, &common.renderers, &common.previews)?;
     let reuse = previous
         .and_then(|keys| Some((keys, keys.completed_facts()?)))
         .filter(|(_, before)| facts.same_shared(before));
@@ -149,9 +149,15 @@ fn build_folders(
             folder_graphs: [].into(),
             package_imports: BTreeSet::new(),
         };
+        let renderers: BTreeMap<_, _> = inputs
+            .renderers
+            .iter()
+            .filter(|(_, renderer)| graph.renderers.get(*renderer) == Some(&FolderRenderer::Ready))
+            .map(|(module, renderer)| (module.clone(), renderer.clone()))
+            .collect();
         let scoped = RenderInputs {
             generation: &generation,
-            renderer: inputs.renderer.filter(|_| graph.renderer),
+            renderers: &renderers,
             bindings: inputs.bindings,
             entries: inputs.entries,
             storybook_folders: inputs.storybook_folders,
@@ -174,11 +180,11 @@ fn build_folders(
 pub(crate) fn facts(inputs: &RenderInputs<'_>) -> serde_json::Result<Facts> {
     let prepared = Prepared::new(inputs, "")?;
     let common = CommonParts::new(&prepared, &inputs.generation.modules);
-    Facts::new(&prepared, &common.renderer, &common.previews)
+    Facts::new(&prepared, &common.renderers, &common.previews)
 }
 
 struct CommonParts<'a> {
-    renderer: Parts<'a>,
+    renderers: BTreeMap<&'a str, Parts<'a>>,
     previews: BTreeMap<&'a str, Parts<'a>>,
     empty: Parts<'a>,
 }
@@ -187,7 +193,10 @@ impl<'a> CommonParts<'a> {
     fn new(prepared: &'a Prepared<'_>, graph: &BTreeMap<String, Vec<String>>) -> Self {
         let parts = |root: &str| prepared.records.parts(closure(graph, [root.to_owned()]));
         Self {
-            renderer: prepared.renderer.map_or_else(Parts::empty, parts),
+            renderers: prepared
+                .named_renderers()
+                .map(|root| (root, parts(root)))
+                .collect(),
             previews: prepared
                 .named_previews()
                 .map(|root| (root, parts(root)))
@@ -198,9 +207,9 @@ impl<'a> CommonParts<'a> {
 
     fn get(&self, common: Common<'_>) -> &Parts<'a> {
         match common {
-            Common::Renderer => &self.renderer,
+            Common::Renderer(Some(root)) => &self.renderers[root],
             Common::Preview(Some(root)) => &self.previews[root],
-            Common::Preview(None) => &self.empty,
+            Common::Renderer(None) | Common::Preview(None) => &self.empty,
         }
     }
 }

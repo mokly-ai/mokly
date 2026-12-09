@@ -133,7 +133,7 @@ fn observe(row: &Row) -> Observed {
         )
         .no_verify_in_drop(),
     );
-    let outcome = Outcome::of(pool.request(Call::Bundle(bundle_request(true))));
+    let outcome = Outcome::of(pool.request(Call::Bundle(bundle_request(&["postcss.config.mjs"]))));
     let state = pool.lock();
     Observed {
         row: row.name,

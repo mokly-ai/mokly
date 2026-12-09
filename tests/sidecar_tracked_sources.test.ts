@@ -48,7 +48,7 @@ for (const directory of ["", "src"]) {
         configurationDirectory: "apps/web",
         entryFiles: ["src/page.ts"],
         storiesFiles: [],
-        renderer: null,
+        parts: [{}],
         moduleResolution: {
           ...bundleParams().moduleResolution,
           dependencyRoot: head,

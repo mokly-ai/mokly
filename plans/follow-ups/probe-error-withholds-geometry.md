@@ -25,5 +25,6 @@
   - `plans/follow-ups/probe-highlight-double-measurement.md`: it changes the same `try` block.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also needs probe bytes under the same cap.
+  - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md): a weak link. Its option C also needs probe bytes under the same cap.
 - **Recommendation:** A. It keeps the error before `geometry`, as hosts see it today, and still sends `geometry`, where B reorders the events.
 - **Action:** fix after merge, apply A, because #634, the change that found it, did not change the `catch`.

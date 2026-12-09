@@ -89,21 +89,24 @@ cargo clippy -p mokly-watch --all-targets -- -D warnings
 Tests use pure plans and captured events. Integration tests use an isolated
 directory and assert file changes without elapsed-time assertions.
 
-The [manifest](./Cargo.toml) pins `notify = "=9.0.0-rc.7"`, a release
-candidate. `notify` 8.2 did not report two kinds of event loss. On macOS, it
-dropped a "must scan subdirectories" event whose path was neither a watched
-directory nor its child. FSEvents can report that event at an ancestor of
-the watched directories. On Windows, it ignored an overflowed read, which
-reports zero bytes. On `ERROR_NOTIFY_ENUM_DIR`, it unwatched the directory
-and only logged the error. The release candidate reports both losses as
-events with the rescan flag. The observer turns each such event into a
-repository-root change. The pin is exact, because SemVer gives no
-compatibility promise between release candidates.
+The [manifest](./Cargo.toml) requires `notify` 9.0.0 or a later 9.x release.
+The observer must know about each event that the operating system drops.
+Otherwise, Serve misses the change of that event. `notify` 8.2 did not report
+two kinds of event loss. On macOS, it dropped a "must scan subdirectories"
+event whose path was neither a watched directory nor its child. FSEvents can
+report that event at an ancestor of the watched directories. On Windows, it
+ignored an overflowed read, which reports zero bytes. On
+`ERROR_NOTIFY_ENUM_DIR`, it unwatched the directory and only logged the
+error. `notify` 9.0.0 reports both losses as events with the rescan flag. The
+observer turns each such event into a repository-root change.
 
-Exit: when `notify` 9.0.0 is released, move the pin to 9.0.0. Then check
-again that the macOS and Windows backends of 9.0.0 report both losses as
-events with the rescan flag. This check proves the behaviour of a
-third-party watcher, so it runs once, outside the test suite.
+The rescan events are the behaviour of a third-party watcher, so Mokly's
+tests do not check them. A read of the source and the tests of `notify` 9.0.0
+checked them once. On macOS, its test
+`callback_impl_delivers_rescan_for_ancestor_recovery_paths` covers the first
+loss. On Windows, its test `lost_change_details_produce_a_pathless_rescan_event`
+covers the second. Read these tests again when `Cargo.lock` moves `notify` to
+a later release.
 
 ### Key Code
 

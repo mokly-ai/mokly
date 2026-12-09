@@ -15,7 +15,7 @@ export function recipeEncodingFixture(larger = "restore"): {
   const edge = '"\\\b\t\n\f\r\u0000\u001f é中😀\ud800x\udfff';
   const params = bundleParams({
     sourceRoot: "/source",
-    renderer: larger === "restore" ? "renderer".repeat(1024) : null,
+    parts: [larger === "restore" ? { renderer: "renderer".repeat(1024) } : {}],
   });
   const reads = { code: 0, path: 0 };
   const result: BundleResult = {

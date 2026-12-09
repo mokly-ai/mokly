@@ -18,6 +18,7 @@
 - **Left out:** None. A and B are the two outcomes.
 - **Wider fix:** None found.
 - **Previous examples:** The blob test beside it already inserts 200 rows.
+- **Related:** `plans/follow-ups/prune-deletes-lack-planner-checks.md`: the same test file, whose option A adds planner checks of the same kind for each bounded prune delete.
 - **Recommendation:** A. The review recommended it.
 - **Action:** fix after merge, apply A, because the user accepted the finding as follow-up work.
 

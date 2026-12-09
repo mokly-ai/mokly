@@ -38,8 +38,8 @@
     resolution settings of a side select.
 - **Background:**
   - Mokly loads every config file that Vite's default config loader accepts,
-    in ES module or CommonJS form. See the section "The Setup" of
-    `docs/protocol/mokly-vite-adapter.md`.
+    in ES module or CommonJS form. See the section "The App Setup" of
+    `docs/protocol/mokly-vite-adapter-setups.md`.
   - Vite 8.3.8's default config loader keeps `import.meta.resolve` in ES
     module configs, with the source file URL as the parent of the resolver.
     It throws for `import.meta.resolve` in a CommonJS config, at
@@ -47,7 +47,7 @@
     an optional second argument, at `node.js:38102`, and uses a parent
     namespace, at `node.js:408`.
   - Mokly's use of Vite writes no file. An orchestrator design call of
-    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:95-96` state it.
+    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:75-76` state it.
   - On the base side, the location of a config module is in the base
     extraction, which has no `node_modules`, as
     `tests/vite_changes.test.ts:41-44` shows. So that location alone cannot

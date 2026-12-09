@@ -51,11 +51,11 @@ fn invalid_postcss_configuration_never_starts_node() {
         ),
         (
             serde_json::json!("../outside.mjs"),
-            "postcss must name a config-relative module inside repoRoot: ../outside.mjs; choose an existing .ts, .mts, .js, .mjs or .cjs file",
+            "postcss must name a base-folder-relative module inside repoRoot: ../outside.mjs; choose an existing .ts, .mts, .js, .mjs or .cjs file",
         ),
         (
             serde_json::json!(false),
-            "postcss must name a config-relative module inside repoRoot: false; choose an existing .ts, .mts, .js, .mjs or .cjs file",
+            "postcss must name a base-folder-relative module inside repoRoot: false; choose an existing .ts, .mts, .js, .mjs or .cjs file",
         ),
     ] {
         write(root.path(), "mokly.config.json", &serde_json::json!({"postcss":value,"stylesheets":[{"match":"**","stylesheets":["style.css"]}]}).to_string());

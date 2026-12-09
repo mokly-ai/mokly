@@ -208,6 +208,18 @@ def check_ingress(documents):
         "path": "/gateway/", "pathType": "Prefix",
         "backend": {"service": {"name": "api-gateway", "port": {"name": "http"}}},
     }]}}]
+    connect = resource(documents, "Ingress", "mokly-cloud-connect")
+    assert connect["metadata"]["annotations"] == {
+        "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+        "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
+    }
+    assert connect["spec"] == {
+        "ingressClassName": "mkc-preview",
+        "rules": [{"host": hosts[0], "http": {"paths": [{
+            "path": "/v1/connect/", "pathType": "Prefix",
+            "backend": {"service": {"name": "api", "port": {"name": "http"}}},
+        }]}}],
+    }
     certificate = resource(documents, "Certificate", "catalogue-tls")
     assert certificate["metadata"]["annotations"] == {"helm.sh/resource-policy": "keep"}
     assert certificate["spec"] == {

@@ -31,6 +31,8 @@
 - **Shared assumptions:** The bounds stay, results stay exact, and names stay an optional layer. Source: the user's fixed bounds and the call of 2026-11-19.
 - **Wider fix:** B. One operation in the plan type covers each bound, also a bound that a later change adds.
 - **Previous examples:** The pair-bound fallback of 2026-11-19 in `bundleRecipe`, which removes the names and their added rows before it drops the plan.
-- **Related:** `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the same function `checkRecipeSize` in `recipe-size.ts`. That item removes repeated module code from each Vite recipe. A Vite result carries no plan, so that item does not change when this check drops a plan.
+- **Related:**
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the same function `checkRecipeSize` in `recipe-size.ts`. That item removes repeated module code from each Vite recipe. A Vite result carries no plan, so that item does not change when this check drops a plan.
+  - `plans/follow-ups/plan-record-key-omits-vite.md`: the same code. `Records::insert` counts the resolution settings of each kept record against the 8 MiB bound, at `crates/mokly-render/src/edit_plans.rs:74`, so a larger key from that item leaves less room for plans. Neither item waits for the other.
 - **Recommendation:** B. It puts the rule in the plan type, so each bound keeps the plan without names with one call.
 - **Action:** ask the user, because B changes the frame-limit rule and the kept-record rule of `docs/protocol/mokly-sidecar-plans.md`, and no recorded user decision covers that change.

@@ -1,13 +1,15 @@
-//! Consumer PostCSS runs in an explicit side-specific context, before scoping.
+//! Consumer PostCSS runs in an explicit side-specific context, before scoping. Each
+//! stylesheet root names the module of its owner part, and the modules of all parts
+//! share the context.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::resolver::ImportResolver;
 use mokly_css::types::{CssProcessor, ProcessedCss};
-use mokly_model::material::digest;
+use mokly_sidecar::error::Error;
 use mokly_sidecar::methods::{Call, ProcessCss};
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::results::{Css, DependencyKind};
@@ -16,7 +18,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::dependency_usage::DependencyUsage;
 use crate::error::{RenderError, Result};
 use crate::leases::ContextLease;
-use crate::postcss_cache::{CssCache, CssRecord};
+use crate::postcss_cache::{CssCache, CssRecord, result_key};
 use crate::postcss_read_inventory::ModuleDigests;
 use crate::postcss_turns::Turns;
 use crate::side::SideInputs;
@@ -30,7 +32,8 @@ pub(crate) struct PostCss {
     pub(crate) inventory_tree: Arc<dyn SourceTree>,
     pub(crate) root: PathBuf,
     pub(crate) side: SideInputs,
-    pub(crate) module: String,
+    /// Each PostCSS module of the parts, with the name of its `postcss` setting in messages.
+    pub(crate) modules: BTreeMap<String, String>,
     pub(crate) cache: Arc<Mutex<CssCache>>,
     /// One sidecar request of this context at a time, held outside the shared cache lock.
     pub(crate) turns: Turns,
@@ -39,6 +42,8 @@ pub(crate) struct PostCss {
 
 struct RootPostCss {
     shared: Arc<PostCss>,
+    /// The PostCSS module of the owner part of the root.
+    module: String,
     tree: Arc<dyn SourceTree>,
     resolver: Arc<dyn ImportResolver>,
 }
@@ -51,6 +56,7 @@ impl CssProcessor for RootPostCss {
         excluded: &BTreeSet<String>,
     ) -> mokly_css::error::Result<ProcessedCss> {
         self.shared.process_with(
+            &self.module,
             path,
             source,
             excluded,
@@ -62,13 +68,16 @@ impl CssProcessor for RootPostCss {
 
 impl PostCss {
     /// Root-local validation shares the attempt's context, turns, failures, and module memo.
+    /// `module` is the PostCSS module of the owner part of the root.
     pub(crate) fn for_root(
         self: &Arc<Self>,
+        module: &str,
         tree: Arc<dyn SourceTree>,
         resolver: Arc<dyn ImportResolver>,
     ) -> Arc<dyn CssProcessor> {
         Arc::new(RootPostCss {
             shared: self.clone(),
+            module: module.into(),
             tree,
             resolver,
         })
@@ -76,13 +85,14 @@ impl PostCss {
 
     fn process_with(
         &self,
+        module: &str,
         path: &str,
         source: &str,
         excluded: &BTreeSet<String>,
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> mokly_css::error::Result<ProcessedCss> {
-        match self.process_input(path, source, excluded, tree, resolver) {
+        match self.process_input(module, path, source, excluded, tree, resolver) {
             Ok(processed) => Ok(processed),
             Err(source) => match source.diagnostic() {
                 Some(source) => Err(CssError::Runtime { source }),
@@ -92,18 +102,22 @@ impl PostCss {
             },
         }
     }
+    /// The effective input is the whole sidecar request, so the same file under another
+    /// module is a distinct input of the context.
     fn process_input(
         &self,
+        module: &str,
         path: &str,
         source: &str,
         excluded: &BTreeSet<String>,
         tree: &dyn SourceTree,
         resolver: &dyn ImportResolver,
     ) -> Result<ProcessedCss> {
-        let key = format!("{}:{path}:{}", self.side.context, digest(source.as_bytes()));
+        let request = self.process_request(module, path, source);
+        let key = result_key(&request)?;
         let mut record = match self.cached(&key) {
             Some(record) => record,
-            None => self.request(&key, path, source)?,
+            None => self.request(&key, request)?,
         };
         postcss_nested::validate(&postcss_nested::Input {
             tree,
@@ -162,7 +176,7 @@ impl PostCss {
     }
 
     /// Wait for this context's turn, then reuse a result or a failure that arrived meanwhile.
-    fn request(&self, key: &str, path: &str, source: &str) -> Result<CssRecord> {
+    fn request(&self, key: &str, request: ProcessCss) -> Result<CssRecord> {
         let mut turn = self.turns.take();
         if let Some(record) = self.cached(key) {
             return Ok(record);
@@ -172,7 +186,7 @@ impl PostCss {
                 source: CssError::Runtime { source },
             });
         }
-        let result = match self.process_css(path, source) {
+        let result = match self.process_css(request) {
             Ok(result) => result,
             Err(error) => {
                 if let Some(diagnostic) = error.diagnostic() {
@@ -193,10 +207,10 @@ impl PostCss {
         Ok(record)
     }
 
-    #[tracing::instrument(name = "css.postcss", skip_all, err)]
-    fn process_css(&self, path: &str, source: &str) -> Result<Css> {
-        self.lease.begin_use();
-        let call = Call::ProcessCss(ProcessCss {
+    /// The sidecar request that transforms `source` at `path` with the PostCSS module
+    /// `module` in the context of this side.
+    fn process_request(&self, module: &str, path: &str, source: &str) -> ProcessCss {
+        ProcessCss {
             repository_roots: self
                 .side
                 .repository_roots
@@ -206,12 +220,29 @@ impl PostCss {
             context: self.side.context.clone(),
             source_root: self.side.source_root.to_string_lossy().into_owned(),
             module_resolution: self.side.module_resolution.clone(),
-            postcss: self.module.clone(),
+            postcss: module.into(),
             source_path: path.into(),
             text: source.into(),
-        });
-        let result = match self.pool.request(call) {
+        }
+    }
+
+    /// A load failure of the module names the `postcss` setting of its part.
+    #[tracing::instrument(name = "css.postcss", skip_all, err)]
+    fn process_css(&self, request: ProcessCss) -> Result<Css> {
+        self.lease.begin_use();
+        let setting = self
+            .modules
+            .get(&request.postcss)
+            .map_or("postcss", String::as_str);
+        let result = match self.pool.request(Call::ProcessCss(request)) {
             Ok(result) => result.into_css(),
+            Err(Error::Postcss { source }) => {
+                return Err(RenderError::Css {
+                    source: CssError::Runtime {
+                        source: source.diagnostic_for(setting),
+                    },
+                });
+            }
             Err(source) => return Err(RenderError::Sidecar { source }),
         };
         for directory in result.unmapped_dependency_directories.iter().flatten() {
@@ -243,3 +274,7 @@ mod postcss_lock_tests;
 #[cfg(test)]
 #[path = "_tests_/postcss_failure_tests.rs"]
 mod postcss_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/postcss_key_tests.rs"]
+mod postcss_key_tests;

@@ -18,7 +18,7 @@ test("CSS module maps expose Unicode and namespace-shaped names without CJS inte
     "bundle",
     bundleParams({
       entryFiles: ["module-exports.mockup.tsx"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );
@@ -55,7 +55,7 @@ test("CSS module namespaces expose only valid names and preserve the default map
     "bundle",
     bundleParams({
       entryFiles: ["module-namespace.mockup.ts"],
-      renderer: null,
+      parts: [{}],
       storiesFiles: [],
     }),
   );

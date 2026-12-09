@@ -4,28 +4,23 @@
 
 use std::sync::Arc;
 
-use chrono::{DateTime, Duration, Utc};
 use mkc_auth::error::Error;
-use mkc_auth::runtime::hash;
-use mkc_auth::service::{Authenticator, AuthenticatorMock, Identity};
+use mkc_auth::service::AuthenticatorMock;
 use mkc_domain::client_origins::ClientOrigin;
-use mkc_domain::ids::UserId;
-use mkc_store_interface::session::Session;
-use mkc_store_interface::user::User;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
-use uuid::Uuid;
 
 use crate::contract::route_fixture::routes;
-use crate::dispatch::{ApiDispatcher, Dispatcher};
+use crate::dispatch::Dispatcher;
 use crate::error::ApiError;
 use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
+use crate::sign_in_error::SignInError;
 
-#[path = "dispatch_request_support.rs"]
-mod support;
+#[path = "dispatch_fixture.rs"]
+mod fixture;
 
-use self::support::request;
+use fixture::{dispatcher, identity, request, valid_body};
 
 const APP_ORIGIN: &str = "https://app.example.com";
 
@@ -129,7 +124,7 @@ async fn configured_preview_passes_password_at_the_utf8_limit_unchanged() {
         .finish()
         .await;
     assert!(
-        matches!(result, Err(ApiError::MagicLinkInvalid)),
+        matches!(result, Err(ApiError::SignIn(SignInError::MagicLinkInvalid))),
         "{:?}",
         result.err()
     );
@@ -215,72 +210,10 @@ fn configured_webhook_still_requires_its_headers() {
     ));
 }
 
-fn dispatcher(
-    auth: Arc<dyn Authenticator>,
-    github: Option<Arc<dyn GitHubIntegration>>,
-) -> ApiDispatcher {
-    ApiDispatcher {
-        builds: Arc::new(Unimock::new(())),
-        agent_sessions: Arc::new(Unimock::new(())),
-        pull_requests: None,
-        agent_logins: None,
-        health: Arc::new(Unimock::new(())),
-        viewer: Arc::new(Unimock::new(())),
-        auth,
-        platform: Arc::new(Unimock::new(())),
-        github,
-        billing: None,
-        access: Arc::new(Unimock::new(())),
-        preview_hash_slots: Default::default(),
-    }
-}
-
 fn optional_operations() -> Vec<Operation> {
     routes()
         .into_iter()
         .map(|route| route.operation_id)
         .filter(|operation| operation.optional_configuration().is_some())
         .collect()
-}
-
-fn identity() -> Identity {
-    let now: DateTime<Utc> = "2026-09-27T09:00:00Z".parse().unwrap();
-    let user_id = UserId(Uuid::from_u128(7));
-    Identity {
-        session: Session {
-            token_hash: hash("session"),
-            user_id,
-            csrf_token: "csrf".to_owned(),
-            created_at: now,
-            expires_at: now + Duration::days(30),
-            last_seen_at: now,
-        },
-        user: User {
-            id: user_id,
-            email: "person@example.com".to_owned(),
-            name: "Person".to_owned(),
-            created_at: now,
-        },
-    }
-}
-
-fn valid_body(operation: Operation) -> Vec<u8> {
-    match operation {
-        Operation::VerifyPreviewSignIn => br#"{"password":"preview password"}"#.to_vec(),
-        Operation::ConnectGitHub | Operation::StartGitHubSignIn => b"{}".to_vec(),
-        Operation::VerifyGitHubSignIn => {
-            br#"{"code":"code","state":"state","codeVerifier":"verifier"}"#.to_vec()
-        }
-        Operation::InstallGitHubApp => {
-            br#"{"workspaceId":"00000000-0000-0000-0000-000000000007"}"#.to_vec()
-        }
-        Operation::CompleteGitHubInstallation => {
-            br#"{"installationId":7,"state":"state","codeVerifier":"verifier"}"#.to_vec()
-        }
-        Operation::SetAccountAgentLogin | Operation::SetWorkspaceAgentLogin => {
-            br#"{"kind":"api-key","apiKey":"test-key"}"#.to_vec()
-        }
-        Operation::SetAgentOverageLimit => br#"{"limitUsd":0}"#.to_vec(),
-        _ => Vec::new(),
-    }
 }

@@ -7,7 +7,7 @@
 - **Reason:** The five links came with earlier changes. This branch edits `agent-usage.md`, but not its link, and the scope freeze of the plan (decision 181 C, Cal, 2026-12-05) sends a problem that a branch did not cause to its own branch.
 
 - **Terms:**
-  - **Pin:** the agent-runner commit that `Cargo.toml:40-42` names for the three crates `runner-receiver`, `runner-sidecar` and `runner-protocol`.
+  - **Pin:** the agent-runner commit that `Cargo.toml:41-43` names for the three crates `runner-receiver`, `runner-sidecar` and `runner-protocol`.
 - **Background:**
   - Mokly's protocol pages link the agent-runner pages that own the runner protocol, the gateway and the usage records, each at one commit.
   - `Cargo.toml` pins agent-runner at `30e0f6be998e4d3e049f0318bc14d904916dfee2`, and `docs/protocol/cloud/model-gateway.md` links its agent-runner pages at that commit.

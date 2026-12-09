@@ -16,17 +16,18 @@ Mokly uses the project's installation.
 npm install --save-dev vite@^8
 ```
 
-Add `vite` to `mokly.config.json`:
+Set `compiler` to `"vite"` in `mokly.config.json`:
 
 ```json
 {
-  "vite": true
+  "compiler": "vite"
 }
 ```
 
-`"vite": {}` also enables the adapter. Use `vite.config` to name an
-[optional setup file](/docs/authoring/vite/#choose-a-setup-file).
-Set `"vite": false` or omit the field to use Mokly's default compiler.
+To name an [optional setup file](/docs/authoring/vite/#choose-a-setup-file),
+use the object form `{ "name": "vite", "config": "mokly.vite.config.ts" }`.
+Omit `compiler`, or set it to `"mokly"`, to use Mokly's default compiler.
+One compiler serves every part of the catalogue.
 
 Start the catalogue:
 
@@ -36,37 +37,43 @@ npx --no-install mokly serve
 
 ## Use the project setup
 
-Without a Storybook folder, the default setup comes from the first
-`vite.config.*` file that Vite finds beside `mokly.config.json`.
-Vite's defaults apply if there is no Vite config file.
+Each [part](/docs/authoring/config/#parts) of the catalogue has one Vite
+setup. It compiles the part's mockups, stories, and renderer, and their
+imports.
 
-With one Storybook folder, the default is Storybook's merged Vite setup.
-It compiles every JavaScript entry, including mockups. The default
-`.storybook` folder counts.
-See [Use the Storybook Vite setup](/docs/authoring/storybook/#use-the-storybook-vite-setup).
+- A part with a Storybook folder uses Storybook's merged Vite setup of that
+  folder. The default `.storybook` folder counts. See
+  [Use the Storybook Vite setup](/docs/authoring/storybook/#use-the-storybook-vite-setup).
+- A part without a Storybook folder uses the app setup of its base folder: the
+  first `vite.config.*` file that Vite finds in that folder. Vite's defaults
+  apply if there is no Vite config file. In a flat configuration, the base
+  folder is the directory of `mokly.config.json`.
 
-With several Storybook folders, each root uses its folder's setup to compile
-its JavaScript entries and their imports. A root without a folder uses the
-setup and preview mocks of the first root with a folder, in `roots` order.
+Parts with the same Storybook folder share its setup. Parts without a
+Storybook folder that have the same base folder share its app setup. With
+several setups, each setup compiles the entries of its parts and their
+imports with its own aliases, plugins, and environment values.
+
 Files in a workspace package keep the path aliases of the package's own
-Storybook folder, such as `@/`, also when another folder's setup compiles
-them. That setup still resolves each import that names a package, such as
-`lodash`.
+Storybook folder, such as `@/`, also when another setup compiles them. That
+setup still resolves each import that names a package, such as `lodash`. An
+app setup gives its aliases to no other package.
 
 The setup uses command `serve` and mode `development` for every Mokly
 command, including Serve and `build`.
 
 Aliases, plugins, and `import.meta.env` values from `.env` files apply to
-mockups, components, the renderer, and stories.
+mockups, components, renderers, and stories.
 Queries such as `?raw` work as in `vite dev`.
 An asset import with `?inline` gives a `data:` URL.
 That URL fails the build in a rendered `src` or `href`.
 SVGR's `?react` imports use the project's SVGR plugin.
 
 Mokly uses one `react` and one `react-dom` installation across the catalogue.
-With several folders, the setup of the first root with a Storybook folder
-selects both installations. To select a different installation, add a
-`react` or `react-dom` alias to `resolve.alias` in the selected setup.
+With several setups, the setup of the first part in the configuration whose
+files Mokly compiles selects both installations. To select a different
+installation, add a `react` or `react-dom` alias to `resolve.alias` in the
+selected setup.
 Without a matching alias, Mokly uses the project's installation.
 
 Under Storybook's merged setup, the file that Vite resolves for the server
@@ -80,23 +87,30 @@ values.
 
 ## Choose a setup file
 
-Set `vite.config` to a file path relative to `mokly.config.json`.
+Set `compiler.config` to a file path relative to `mokly.config.json`.
 
 ```json
 {
-  "vite": { "config": "mokly.vite.config.ts" }
+  "compiler": { "name": "vite", "config": "mokly.vite.config.ts" }
 }
 ```
 
 In that file, pass a setup function to `defineMoklyVite` from
 `@mokly/mokly/vite`. Export the result as the default export.
-Mokly calls the function once for each setup.
-The `storybookFolder` value is the folder's absolute path when a folder
-exists and `undefined` otherwise.
+Mokly calls the function once for each setup of the parts: once for each
+Storybook folder, and once for each app setup. Parts that share a setup share
+one call. The function receives these values:
 
-Return `app()` to use the app's Vite config. Mokly looks in the Storybook
-folder's parent directory when there is a folder. Otherwise, Mokly looks
-beside `mokly.config.json`.
+- `storybookFolder` is the absolute path of the setup's Storybook folder, or
+  `undefined` for an app setup.
+- `setupFolder` is the absolute path of the folder where the setup starts:
+  the parent of the Storybook folder, or the part's base folder for an app
+  setup.
+- `app()` loads the Vite config of `setupFolder`.
+- `storybook()` loads the merged setup of the Storybook folder. For an app
+  setup, it fails the build.
+
+Return `app()` to use the app's Vite config for every setup.
 
 ```ts
 import { defineMoklyVite } from "@mokly/mokly/vite";
@@ -104,8 +118,23 @@ import { defineMoklyVite } from "@mokly/mokly/vite";
 export default defineMoklyVite(({ app }) => app());
 ```
 
-Use `storybook()` to load the merged setup when there is a Storybook folder.
-For example, remove a top-level Vite plugin named `browser-only-plugin`.
+Use `setupFolder` to treat one setup differently. This example uses the app
+setup for the Storybook folder of a package named `legacy`, and the default
+setup everywhere else.
+
+```ts
+import { basename } from "node:path";
+import { defineMoklyVite } from "@mokly/mokly/vite";
+
+export default defineMoklyVite(
+  ({ setupFolder, storybookFolder, app, storybook }) =>
+    storybookFolder && basename(setupFolder) !== "legacy" ? storybook() : app(),
+);
+```
+
+Use `storybook()` to change the merged setup of a Storybook folder. For
+example, remove a top-level Vite plugin named `browser-only-plugin`. If the
+catalogue also has an app setup, check `storybookFolder` first.
 
 ```ts
 import { defineMoklyVite } from "@mokly/mokly/vite";
@@ -122,7 +151,7 @@ export default defineMoklyVite(async ({ storybook }) => {
 });
 ```
 
-Each side of Changes reads `vite.config` and the setup file from its own
+Each side of Changes reads `compiler.config` and the setup file from its own
 source tree.
 
 ## Module settings
@@ -155,8 +184,16 @@ See [configuration](/docs/authoring/config/).
 ## Imported styles
 
 The project's Vite setup transforms local stylesheets. Mokly reports a
-`vite-replaced-setting` warning if you set `postcss` in `mokly.config.json`.
-Remove the field or move your PostCSS settings to the Vite setup.
+`vite-replaced-setting` warning for each part that sets `postcss`. In a
+configuration with `parts`, the warning names the part, such as
+`parts[1].postcss`. Remove the field or move your PostCSS settings to the Vite
+setup.
+
+A stylesheet that the part's JavaScript imports compiles with the setup that
+compiles its importer. A configured or declared stylesheet, which no
+JavaScript imports, compiles once with the setup of one part that links it.
+The [consumer PostCSS](/docs/authoring/styles/#consumer-postcss) section
+says how Mokly picks that part.
 
 Vite applies its `css` options and the stylesheet's preprocessor. The default
 CSS transformer also uses the PostCSS config that Vite loads. Vite runs
@@ -168,11 +205,11 @@ as in your project's own Vite build:
 and `.sss`. Install the preprocessor in your project as you do for `vite dev`.
 For example, install `sass` to use `.scss` files.
 
-For stylesheets that JavaScript imports, a preview or entry bundle leaves out
-files that the renderer already delivers. With several Storybook folders, only
-screen and component bundles do this, with the renderer stylesheet of their
-own folder's setup. A stories file's bundle also skips
-JavaScript imports of files that its preview already delivers. Vite inlines
+For stylesheets that JavaScript imports, an entry bundle leaves out files that
+the renderer of its part already delivers in the setup of that part. A preview
+bundle leaves out files that the renderers of the parts with its folder
+deliver. A stories file's bundle also skips JavaScript imports of files that
+its preview already delivers. Vite inlines
 local `@import` rules, so those rules can include the same CSS in a later bundle.
 
 An earlier stylesheet can `@import` a CSS Module, and Vite then inlines it as

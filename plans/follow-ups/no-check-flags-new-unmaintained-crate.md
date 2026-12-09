@@ -1,0 +1,36 @@
+# No check flags a new unmaintained crate
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, item 536, raised from the blocked wider fix E of finding 534.
+- **Location:**
+  - The Rust audit: `scripts/verification/rust-audit.mjs`, which `scripts/verification/audit-rust.mjs` starts for `npm run dependencies:check:rust`, and its tests in `tests/rust_audit.test.ts`.
+  - The reviewed exceptions: `.cargo/audit.toml`.
+  - The policy: the sections "Rust Advisory Audit" and "Update Policy" of `docs/protocol/dependency-security.md`, and the reviewed list `docs/protocol/dependency-maintenance-choices.md`.
+  - The reviewed npm exceptions, a model for a machine-readable list: `scripts/verification/dependency-audit-exceptions.json`.
+- **Reason:** Each option that closes the class adds a gate or changes the dependency policy, and a new gate or a policy change waits for the user.
+
+- **Terms:**
+  - **Informational advisory:** a RustSec entry that marks a crate unmaintained, unsound, or with a notice. The Rust audit prints it as a warning and passes.
+  - **Rust audit:** the `cargo audit` run of the repository suite, the daily dependency audit and the release verification, through `npm run dependencies:check:rust`.
+- **Background:**
+  - The Rust audit checks `Cargo.lock` against the RustSec database. A vulnerability fails the audit unless `.cargo/audit.toml` names it with a review date. Today it names only RUSTSEC-2026-0235.
+  - An informational advisory only prints a warning, inside the one JSON line of the audit report in the gate log. `dependency-security.md` says that informational warnings remain visible.
+  - On 2026-12-08 the audit printed three unmaintained crates: `paste` 1.0.15, RUSTSEC-2024-0436, and `chrono` 0.4.45, RUSTSEC-2026-0543, both on `origin/main`, and `unsafe-libyaml` 0.2.11, RUSTSEC-2024-0449. The agent-runner pin of the Mokly connect plan adds `unsafe-libyaml` through `serde_yaml_ng`.
+- **Problem:** A change can add a crate that nobody maintains, and no check stops it or asks for a record. The warning is easy to miss in the gate log.
+- **Impact if no action:** More unmaintained crates can enter the shipped binaries, and their bugs get no upstream fix.
+- **Root question:** How does a change that adds an unmaintained crate get a reviewed decision before it merges?
+- **Options:**
+  - **A.** Change nothing. The audit keeps printing the warnings. Effort: Small.
+  - **B.** A rule in the section "Update Policy" of `docs/protocol/dependency-security.md`: a change that adds a crate with an informational advisory records it in a reviewed list, with a reason and a review date. `docs/protocol/dependency-maintenance-choices.md` can hold the list, with `unsafe-libyaml`, `paste` and `chrono` as its first entries. Cost: it changes a requirement, and nothing enforces it. Effort: Small.
+  - **C.** B, and a check in the repository suite that fails when the change adds to `Cargo.lock` a crate with an informational advisory that the reviewed list does not name. The check reads the list from a reviewed JSON file, like the npm exceptions in `scripts/verification/dependency-audit-exceptions.json`, not from the protocol page, because no test may read the words of a protocol page. The policy then names the JSON file as the home of the list. It compares with the base, so a new advisory against a crate that is already locked does not fail every branch on its publication day. Cost: it adds a gate, and the check needs the advisories of the base lock and of the branch lock. Effort: Medium.
+- **Left out:** A check of every locked crate. A new advisory against `paste` or `chrono` would then fail every branch and each release on the day that it appears.
+- **Wider fix:** C. It catches the class without the name of a crate.
+- **Previous examples:** `paste` and `chrono` on `origin/main`, with no follow-up item. The exception for RUSTSEC-2026-0235 in `.cargo/audit.toml` shows the reviewed-list mechanism for a vulnerability.
+- **Related:**
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the case that raised this item. Its option G removes `unsafe-libyaml`, and its option H is B here.
+  - `plans/follow-ups/rust-audit-warnings-hidden-in-json.md`: the same output. B relies on authors who see the warnings, and that item makes them readable in the gate log.
+  - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: the same audit. A yanked release is another warning kind of the audit, and C can count it too if the user wants.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same crates of the binary. Each crate that this item lets in also needs its notice there.
+- **Recommendation:** C. It asks for a decision only when a change adds such a crate, and B alone relies on each author to read the policy.
+- **Action:** ask the user, because B changes the dependency policy and C adds a gate, and both choices wait for the user.

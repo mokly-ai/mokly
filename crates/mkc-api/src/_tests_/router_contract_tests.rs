@@ -159,6 +159,7 @@ pub(super) fn factory() -> RouterFactory {
         dispatcher: Arc::new(Unimock::new(())),
         upload: Arc::new(Unimock::new(())),
         live: Arc::new(Unimock::new(())),
+        link: Arc::new(Unimock::new(())),
         origins: AdmittedOrigins::new("https://app.example.com".into(), false),
         billing_configured: true,
     }
