@@ -129,7 +129,7 @@
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
-    (`crates/mokly-cli/src/static_build.rs:140-143`,
+    (`crates/mokly-cli/src/static_build.rs:142-145`,
     `crates/mokly-cli/src/pre_installation.rs:19-25`). So B also needs the
     checkpoint change that C gives `Writes::file`.
     Cost: covers only the stream, does not reach the view pass, and changes
@@ -169,7 +169,7 @@
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
     `Session` with no view pass, its stream forwards to its workers at
     `crates/mokly-graph/src/session.rs:212`, and
-    `crates/mokly-cli/src/render_runtime.rs:213` wraps those workers in
+    `crates/mokly-cli/src/render_runtime.rs:210` wraps those workers in
     `CancellableWorkers`. In a build without Changes, the head capture
     forwards the stream at `crates/mokly-compare/src/capture_generation.rs:139`.
     A skipped index then leaves its slot `Waiting`, and `Writes::file` would

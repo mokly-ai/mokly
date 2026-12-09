@@ -59,6 +59,8 @@ fixture writes and the complete native-process shutdown.
 
 [`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
 JSON state lines, program exit status, and plain diagnostics on stderr.
+[`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
+checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 
 [`serve_process/lifeline_tests.rs`](./serve_process/lifeline_tests.rs) runs
 JSON Serve with `MOKLY_LIFELINE=stdin`. Like the other tests of the

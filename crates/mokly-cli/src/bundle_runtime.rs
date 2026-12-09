@@ -5,7 +5,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
+use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
 use mokly_compare::bundle_store::CachedBundles;
 use mokly_compare::cache::DiskCache;
@@ -19,7 +21,8 @@ use mokly_sidecar::bundle_outcomes::{Effects, EntryFault};
 use mokly_sidecar::bundle_store::{BundleStore, ReadMiss, ReadOutcome, RecordToken, WriteOutcome};
 use mokly_sidecar::durable_recipe::DurableRecipe;
 use mokly_sidecar::methods::Bundle;
-use mokly_sidecar::workers::Diagnostics;
+
+use crate::diagnostic_lines::DiagnosticLines;
 
 /// Shared command directory reporter and the selected output mode.
 pub(super) struct Reporting {
@@ -32,7 +35,7 @@ pub(super) fn store(
     repository: &Path,
     cancellation: Arc<dyn Cancellation>,
     reporting: Reporting,
-    diagnostics: Arc<dyn Diagnostics>,
+    diagnostics: Arc<dyn DiagnosticLines>,
 ) -> Arc<dyn BundleStore> {
     let directory = reporting.directory.clone();
     let inner: Arc<dyn BundleStore> = match SystemLocations.repository(repository) {
@@ -101,29 +104,27 @@ impl BundleStore for Unavailable {
 pub(super) struct Reported {
     pub(super) directory: Arc<dyn Reporter>,
     pub(super) inner: Arc<dyn BundleStore>,
-    pub(super) diagnostics: Arc<dyn Diagnostics>,
+    pub(super) diagnostics: Arc<dyn DiagnosticLines>,
     pub(super) mode: Mode,
 }
 impl Reported {
+    /// Report each optional cache fault as Mokly's own warning, through the
+    /// delivery of the source root.
     fn report(&self, root: &Path, effects: Effects) {
         let diagnostics = self
             .diagnostics
-            .for_source_root(root)
+            .lines_for_source_root(root)
             .unwrap_or_else(|| self.diagnostics.clone());
-        let prefix = if self.mode == Mode::Plain {
-            "[mokly/warning]"
-        } else {
-            "  !"
-        };
+        let prefix = self.mode.warning_prefix();
         if effects.warnings.entry {
-            diagnostics.emit(&format!(
-                "{prefix} A cached JavaScript bundle could not be reused. Bundling it again."
-            ));
+            diagnostics.line(&Message::new().fixed(prefix).fixed(fixed!(
+                "A cached JavaScript bundle could not be reused. Bundling it again."
+            )));
         }
         if effects.warnings.directory {
-            diagnostics.emit(&format!(
-                "{prefix} The JavaScript bundle cache is unavailable. Bundling without it."
-            ));
+            diagnostics.line(&Message::new().fixed(prefix).fixed(fixed!(
+                "The JavaScript bundle cache is unavailable. Bundling without it."
+            )));
         }
     }
 }
@@ -155,4 +156,4 @@ impl BundleStore for Reported {
 
 #[cfg(test)]
 #[path = "_tests_/bundle_output_tests.rs"]
-mod bundle_output_tests;
+pub(crate) mod bundle_output_tests;

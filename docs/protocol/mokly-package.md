@@ -231,8 +231,8 @@ root and `MOKLY_NODE_EXECUTABLE` as its `process.execPath`. The binary starts
 `dist/sidecar.js` from that package with the resolved repository as its working
 directory. A catalogue that starts no sidecar under the
 [sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) needs neither Node
-nor a sidecar entry. Direct binary execution uses `node` from
-`PATH` when `MOKLY_NODE_EXECUTABLE` is absent. It first checks the adjacent installed package, then
+nor a sidecar entry. Direct binary execution finds Node by the
+[program lookup rule](./mokly-program-lookup.md). Its sidecar entry search first checks the adjacent installed package, then
 walks invocation-directory and executable ancestors for
 `node_modules/@mokly/mokly/dist/sidecar.js` or `packages/mokly/dist/sidecar.js`.
 These inputs do not select a consumer React runtime; consumer resolution

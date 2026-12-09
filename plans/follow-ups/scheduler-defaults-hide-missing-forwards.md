@@ -52,7 +52,7 @@
     `crates/mokly-cli`, down to `ThreadWorkers`.
   - `build` and `publish` always add `CountedWorkers`
     (`crates/mokly-cli/src/capture_workers.rs:98-155`), because they report
-    progress (`crates/mokly-cli/src/render_runtime.rs:155-169`).
+    progress (`crates/mokly-cli/src/render_runtime.rs:152-166`).
   - Most scheduler methods have a default body that runs the work on the
     calling thread. Two defaults call other methods instead: `prefetch_tasks`
     calls `capture_window` with the limit of `capture_parallelism`

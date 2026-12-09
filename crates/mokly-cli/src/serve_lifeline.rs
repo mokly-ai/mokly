@@ -10,8 +10,9 @@ use std::io;
 #[cfg(unix)]
 use std::thread;
 
-use mokly_cli::output::{Mode, Style, bounded};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::fixed;
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::SafeText;
 #[cfg(unix)]
 use rustix::fs::{FileType, fstat};
 #[cfg(unix)]
@@ -64,22 +65,27 @@ pub(super) enum Warning {
 
 impl Warning {
     /// Format the warning as Serve's other warnings: a `[mokly/warning]` line in plain text
-    /// and in the JSON reporter mode, and a bounded `!` line in rich text.
-    pub(super) fn line(self, style: &Style, redactor: &Redactor) -> String {
-        let message = redactor.safe(match self {
-            Self::UnknownValue => "MOKLY_LIFELINE must be stdin. Serve runs without a lifeline.",
-            Self::NoPipe => {
-                "MOKLY_LIFELINE=stdin needs a pipe as standard input. Serve runs without a lifeline."
+    /// and in the JSON reporter mode, and a bounded `!` line in rich text. Its words are fixed
+    /// text, so no secret can change them.
+    pub(super) fn line(self, style: &Style) -> SafeText {
+        let mut text = SafeText::from(style.mode.warning_prefix());
+        text.push_fixed(match self {
+            Self::UnknownValue => {
+                fixed!("MOKLY_LIFELINE must be stdin. Serve runs without a lifeline.")
             }
+            Self::NoPipe => fixed!(
+                "MOKLY_LIFELINE=stdin needs a pipe as standard input. Serve runs without a lifeline."
+            ),
             Self::Unsupported => {
-                "MOKLY_LIFELINE does not work on Windows. Serve runs without a lifeline."
+                fixed!("MOKLY_LIFELINE does not work on Windows. Serve runs without a lifeline.")
             }
         });
-        if style.mode == Mode::Plain {
-            format!("[mokly/warning] {message}\n")
+        let line = if style.mode == Mode::Plain {
+            text
         } else {
-            format!("{}\n", bounded(&format!("  ! {message}"), style.columns))
-        }
+            text.bounded(style.columns)
+        };
+        line + &SafeText::from(fixed!("\n"))
     }
 }
 

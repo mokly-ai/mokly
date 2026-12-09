@@ -119,12 +119,19 @@
   - `plans/follow-ups/git-helpers-outlive-commands.md`: helpers that start
     their own session, after a normal finish, in both modes.
   - [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md):
-    the same code. Its option B gives `SystemRunner` default environment
-    entries for tests, which reach `git_command` as option D here does.
-  - [program-lookups-search-relative-entries.md](./program-lookups-search-relative-entries.md):
-    a weak link, the same function `git_command`. Its option G starts `git`
-    through an absolute-only lookup, and option D here adds an argument.
-    The two changes do not conflict.
+    the same function `git_command`. Its option B gives it default
+    environment entries for tests, and option D here adds an argument. The
+    two changes do not conflict, and one change of `git_command` can do
+    both.
+  - [publish-status-takes-optional-locks.md](./publish-status-takes-optional-locks.md):
+    the same function `git_command`. Its option C adds the variable
+    `GIT_OPTIONAL_LOCKS=0` for every Git process, and option D here adds an
+    argument for each plain request. The two changes do not conflict, and
+    one change of `git_command` can do both.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same function `git_command`, which
+    now finds `git` itself and returns `io::Result<Command>`. Option D here
+    adds an argument to the command that it returns. The two changes do not
+    conflict.
 - **Recommendation:** D. It covers `check-attr` and `rev-parse` and every
   later plain call, keeps Git's attribute results and the speed gain, and
   costs one re-extraction of each cached base.

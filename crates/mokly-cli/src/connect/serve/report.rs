@@ -7,6 +7,7 @@ use serde_json::Value;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt};
 
 use crate::connect::lines::Reporter;
+use crate::connect::own_warnings::ConnectWarning;
 
 /// Maximum Serve report line length in bytes, including the line ending.
 const REPORT_BYTES: usize = 1024;
@@ -46,8 +47,7 @@ impl JsonReport {
             stdout.consume(count);
             if newline.is_some() {
                 if too_long {
-                    self.reporter
-                        .warning("A serve report line was too long to read.");
+                    self.reporter.warning(ConnectWarning::ReportLineTooLong);
                 } else if let Some(address) = self.ready(&line) {
                     return Some(address);
                 }

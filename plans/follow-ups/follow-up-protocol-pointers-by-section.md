@@ -363,7 +363,7 @@
     `packages/desktop/README.md`, take the form of D here. Its fix stays
     separate.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same cause and fix. It corrects stale facts and pointers of sixteen
+    the same cause and fix. It corrects stale facts and pointers of seventeen
     items in one pass, and one of its pointers is among the 12 above.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     an earlier case of the class in one item. Its own fix stays separate.

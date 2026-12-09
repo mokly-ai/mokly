@@ -4,8 +4,9 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_git::command::CancellationMock;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
@@ -104,7 +105,7 @@ fn reporter(lines: Arc<Mutex<Vec<String>>>) -> Arc<Lines> {
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                lines.lock().unwrap().push(text.into())
+                lines.lock().unwrap().push(text.to_string())
             })),
     ));
     let (stop, _) = mpsc::channel();
@@ -227,8 +228,8 @@ async fn exercise(empty: bool) {
         if empty {
             assert_eq!(resets[1] + 1, lines.len());
             assert_eq!(
-                output.state.lock().unwrap().label.as_deref(),
-                Some("Uploading catalogue")
+                output.state.lock().unwrap().label,
+                Some(Message::from(fixed!("Uploading catalogue")))
             );
         } else {
             assert!(lines[resets[1] + 1].contains("Uploading 2 of 4 files"));
