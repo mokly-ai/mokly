@@ -439,10 +439,10 @@ Depends on: every other milestone
       `calummoore/mokly-connect-544-f-terminal-message-npqp` (its final head
       `2b749f412`, the tree of the squash commit `3a7df65c5` on `main`).
 - [x] Merge `origin/main` after PR #786 landed (merge `d24412877`).
-- [ ] Merge `origin/main` again before the pull request when it moved.
-- [ ] Run the targeted tests and `cargo xtask check --suite repository`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the diff against `origin/main` with the
+- [x] Merge `origin/main` again before the pull request when it moved.
+- [x] Run the targeted tests and `cargo xtask check --suite repository`.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once only after
