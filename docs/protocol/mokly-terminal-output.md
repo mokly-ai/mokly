@@ -245,6 +245,6 @@ piped or spawned process cannot be kept alive by shortcuts.
 
 `serve --open` invokes the same browser opener once, after the URL is ready.
 It works with `--no-watch`; the flag is rejected for other commands. macOS
-uses `open`, Linux uses `xdg-open`, and Windows uses
-`cmd.exe /d /s /c start "" <url>`, detached with ignored stdio. A launch
-failure is a warning and does not stop Serve.
+uses `open`, Linux uses `xdg-open`, and Windows uses `cmd.exe /d /s /c start "" <url>`,
+detached with ignored stdio. The [program lookup rule](./mokly-program-lookup.md) finds
+each opener program. A launch failure is a warning and does not stop Serve.

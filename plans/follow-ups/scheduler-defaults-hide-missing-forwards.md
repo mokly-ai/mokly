@@ -41,7 +41,7 @@
   `CountedWorkers`),
   `crates/mokly-compare/src/capture_generation.rs:134` and `:141` (the stream
   and task forwards of `CapturedGeneration`),
-  `crates/mokly-cli/src/render_runtime.rs:136-169` and `:213-216` (the
+  `crates/mokly-cli/src/render_runtime.rs:133-166` and `:210-213` (the
   composition of the build worker chain),
   `crates/mokly-graph/src/types.rs:252-255` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
@@ -118,7 +118,7 @@
       session without slot reads forwards to its workers at `view_pass.rs:65`,
       and no build stream uses such a session. Another session forwards at
       `session.rs:212`.
-    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:178-183`),
+    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:179-184`),
       `CountedWorkers` (`crates/mokly-cli/src/capture_workers.rs:127-132`), and
       `CaptureWorkers` (`capture_workers.rs:68-73`) forward both to their inner
       workers.
@@ -130,8 +130,8 @@
   - `build` and `publish` always add `CountedWorkers`
     (`crates/mokly-cli/src/capture_workers.rs:98-155`), which wraps
     `CaptureWorkers` below `CancellableWorkers`, because they report progress:
-    `crates/mokly-cli/src/one_shot_runtime.rs:41` always gives them phases,
-    and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:155-169`
+    `crates/mokly-cli/src/one_shot_runtime.rs:42` always gives them phases,
+    and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:152-166`
     adds the wrapper when phases are set.
   - The comparison and, since 2026-12-01 (#639, `d2155653a`), the static page
     writes read their views through the stream. Since 2026-12-03, a build
@@ -161,7 +161,7 @@
     (`crates/mokly-compare/src/comparison_capture.rs:117-119`). So a dropped
     stream forward of either one, or of `CancellableWorkers`, `CountedWorkers`,
     or `CaptureWorkers` (`capture_workers.rs:71-73`, on the build chain at
-    `crates/mokly-cli/src/render_runtime.rs:139-143`), also makes that
+    `crates/mokly-cli/src/render_runtime.rs:136-140`), also makes that
     encoding serial. One timed run each of
     `mokly build --base 9d94cdcc --debug-timings` for Conductive pull request
     #709 at `fa86dd8b1`, on a 4 vCPU machine on 2026-12-06, spent 5.64 s on
@@ -360,7 +360,7 @@
         `DeferredWorkers` (`crates/mokly-cli/src/serve_eager_workers.rs:47`),
         `CaptureWorkers` and `CountedWorkers`
         (`crates/mokly-cli/src/capture_workers.rs:49` and `:106`),
-        `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:155`),
+        `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:156`),
         and `SerialStylesheets` (`crates/mokly-cli/src/serial_stylesheets.rs:25`).
       - `RenderGeneration`: `Session` (`crates/mokly-graph/src/session.rs:100`),
         `FrozenResources` (`crates/mokly-server/src/comparison_graph.rs:92`),
@@ -392,9 +392,9 @@
     form of C requires the attribute on it. Cost: a new lint, and more bodies
     to keep in step with each trait. Effort: Medium.
   - **E.** Move the composition of the build worker chain into one function:
-    today `crates/mokly-cli/src/render_runtime.rs:136-145` wraps
-    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:155-169`
-    adds `CountedWorkers`, and `runtime` at `:213-216` adds
+    today `crates/mokly-cli/src/render_runtime.rs:133-142` wraps
+    `ThreadWorkers` in `CaptureWorkers`, `capture_reporting` at `:152-166`
+    adds `CountedWorkers`, and `runtime` at `:210-213` adds
     `CancellableWorkers`. Test that a stream task and an indexed task through
     the composed chain run off the calling thread, as
     `indexed_comparison_tasks_keep_parent_timing_through_cli_worker_wrappers`
@@ -588,7 +588,7 @@
     returns the worker count by default, so the sidecar capacity, which that
     item sizes, would no longer bound the slot read limits. B here makes
     those forwards required. E here moves the worker chain at
-    `crates/mokly-cli/src/render_runtime.rs:136-145`, where that item reads
+    `crates/mokly-cli/src/render_runtime.rs:133-142`, where that item reads
     the worker count. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D

@@ -105,7 +105,8 @@
     - `vite-static-build-input-evidence.md`: `vite-compiler.ts:82` →
       `vite-graph-compile.ts:75-76`, `vite-compiler.ts:95-96`, and the
       stylesheet check at `:155-156`.
-      `crates/mokly-cli/src/static_build.rs:207` → `:204`.
+      `crates/mokly-cli/src/static_build.rs:207` → `:235`, the final input
+      check before installation.
       `vite-context.ts:112` → `:172`. `vite-setup-snapshot.ts:154` → `:172`,
       `verifySetup`. `crates/mokly-static/src/fingerprint.rs:198` →
       `:205-206`. `crates/mokly-static/src/fingerprint_evidence.rs:76` →
@@ -243,9 +244,9 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-8` ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint): "`build` fingerprints every inventoried source, the configuration ...")
-      and `:40-41`
-      ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:9-12` ([Fingerprinted Inputs](../../docs/protocol/mokly-export-fingerprint.md#fingerprinted-inputs): "`build` fingerprints every inventoried source, the configuration ...")
+      and `:46-47`
+      ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
       "Before walking the roots, `build` checks every ..."), which bears on G.
       The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded

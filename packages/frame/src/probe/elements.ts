@@ -1,9 +1,15 @@
+import {
+  extendTagChecksum,
+  FNV1A_OFFSET_BASIS,
+  MAX_ELEMENT_COUNT,
+  tagDigest,
+} from "@mokly/model";
+
 import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
 
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
-import { MAX_ELEMENT_COUNT } from "./values.js";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -35,21 +41,17 @@ function indexElements(doc: Document) {
 }
 
 function checksum(elements: readonly Element[]): number {
-  const encoder = new TextEncoder();
   const digests = new Map<string, number>();
-  let hash = 2166136261;
+  let hash = FNV1A_OFFSET_BASIS;
   for (const { localName } of elements) {
     let digest = digests.get(localName);
     if (digest === undefined) {
-      digest = 2166136261;
-      for (const byte of encoder.encode(localName))
-        digest = Math.imul(digest ^ byte, 16777619);
+      digest = tagDigest(localName);
       digests.set(localName, digest);
     }
-    for (let shift = 0; shift < 32; shift += 8)
-      hash = Math.imul(hash ^ ((digest >>> shift) & 0xff), 16777619);
+    hash = extendTagChecksum(hash, digest);
   }
-  return hash >>> 0;
+  return hash;
 }
 
 export function elementInspection(doc: Document) {

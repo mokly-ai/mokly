@@ -11,6 +11,10 @@ defines version selection and publication requirements.
 - `targets.mjs` lists the release packages in packing and publication order.
 - `package_set.mjs` packs or rechecks the complete release archive set.
 - `inspect-native.mjs` checks packed native manifests and TLS dependencies.
+  Its native inspection, which `build-native.mjs` also runs, warns about each
+  shared library outside the platform set of the
+  [native runtime floors](../../docs/protocol/npm-release.md#native-runtime-floors).
+  `native_libraries.mjs` holds the platform sets.
 - `build-native.mjs` builds, or takes, one target's binary and packs its
   native package archive with a report.
 - `bootstrap.mjs` packs one registration archive from a reviewed commit:

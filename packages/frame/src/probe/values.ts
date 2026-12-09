@@ -1,4 +1,4 @@
-import { isEntryPath } from "@mokly/model";
+import { isEntryPath, MAX_ELEMENT_COUNT } from "@mokly/model";
 
 import type {
   Box,
@@ -14,7 +14,6 @@ import type {
  * measures every incoming string in UTF-8 bytes.
  */
 export const BYTE_LIMIT = 262144;
-export const MAX_ELEMENT_COUNT = 1_000_000;
 const KEY = /^[a-f\d]{64}$/;
 const RANGE = /^r-\d+$/;
 export const DEFAULT_EVENTS = [

@@ -109,8 +109,11 @@ trait mocks to downstream tests.
 - [`src/accounting.rs`](./src/accounting.rs) defines `Receipt` and
   `Progress`, the digest-based upload accounting.
 - [`src/redaction.rs`](./src/redaction.rs) defines `Secret`, which holds a
-  credential with redacted `Debug` output, and `SecretMatcher`, which matches
-  literal and percent-encoded credentials in text and URLs.
+  credential with redacted `Debug` output, and `SecretMatcher`, which finds
+  every literal and percent-encoded occurrence of a credential in text and
+  URLs. `SecretMatcher::occurrences` returns the byte range of each
+  occurrence, overlapping ones included, so that the CLI redactor can hide
+  them in one pass.
 - [`../mokly-cli/src/publication/mod.rs`](../mokly-cli/src/publication/mod.rs)
   holds the CLI orchestration that calls this crate.
 

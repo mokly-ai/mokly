@@ -1,3 +1,5 @@
+import { MAX_ELEMENT_COUNT } from "@mokly/model";
+
 import type {
   FrameEvent,
   FrameNavigation,
@@ -13,7 +15,6 @@ import {
   boundedInteger,
   elementNumber,
   key,
-  MAX_ELEMENT_COUNT,
   object,
   requestId,
   shape,

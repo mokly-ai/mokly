@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch `calummoore/mokly-desktop-preview-error-13rm`, plan item 1 "Desktop 0.4.1 cannot talk to the current probe".
-- **Location:** `packages/frame/src/probe/index.ts:46-47`, `packages/frame/src/probe/schema.ts:118-121`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Location:** `packages/frame/src/probe/index.ts:46-47`, `packages/frame/src/probe/schema.ts:119-122`, the section "Session Version" of `docs/protocol/mokly-frame-probe-wire-earlier.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
 - **Reason:** On 2026-12-02 the user accepted the outage for now, because the product has no users and is not live, and chose this fix for later.
 
 - **Terms:**
@@ -26,9 +26,10 @@
   - A wire version in the frame address fails, because pages load the probe from a fixed path.
   - An update message in the frame and a minimum desktop version keep no previews.
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
-- **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
+- **Previous examples:** The version 4 fallback of the adapter, in the section "Session Version" of `docs/protocol/mokly-frame-probe-wire-earlier.md`.
 - **Related:**
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): the same cause, an installed adapter that does not speak the wire version of the cloud's probe. That task proves the screen frames of an installed shell. It needs a desktop release with a version 6 adapter, because the cloud's probe speaks only version 6. C here would let desktop 0.5.0 show cloud frames again, and that proof would then need no new desktop release.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same probe budget.
+  - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`: the same break. The move of the element messages to frame wire version 6 is one of the breaks that the footer list of the element inspection branch left out. That item records each break where its commit makes it. Neither answer depends on the other.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

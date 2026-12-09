@@ -1,5 +1,7 @@
 //! Stable source-attributed catalogue diagnostics.
 
+use std::borrow::Cow;
+
 use mokly_model::catalogue::SourceLocation;
 use serde_json::Value;
 
@@ -213,6 +215,33 @@ pub enum WarningSubject {
     Configuration(String),
 }
 
+impl WarningSubject {
+    /// The kind word that starts the printed subject, with the space that
+    /// separates it from the path, such as `entry `. A route has no kind
+    /// word: its printed subject is its path alone.
+    pub fn printed_kind(&self) -> Option<&'static str> {
+        match self {
+            Self::Route(_) => None,
+            Self::Entry(_) => Some("entry "),
+            Self::Component(_) => Some("component "),
+            Self::Folder(_) => Some("folder "),
+            Self::Configuration(_) => Some("configuration "),
+        }
+    }
+
+    /// The path of the printed subject: a route as it is, and each other
+    /// path as a JSON string.
+    pub fn printed_path(&self) -> Cow<'_, str> {
+        match self {
+            Self::Route(path) => Cow::Borrowed(path.as_str()),
+            Self::Entry(path)
+            | Self::Component(path)
+            | Self::Folder(path)
+            | Self::Configuration(path) => Cow::Owned(Value::String(path.clone()).to_string()),
+        }
+    }
+}
+
 /// One normalized, non-fatal build warning.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub struct Warning {
@@ -225,17 +254,11 @@ pub struct Warning {
 }
 
 impl Warning {
-    /// Protocol subject presentation.
+    /// Protocol subject presentation: the kind word of the subject, when it
+    /// has one, and its printed path.
     pub fn printed_subject(&self) -> String {
-        match &self.subject {
-            WarningSubject::Route(path) => path.clone(),
-            WarningSubject::Entry(path) => format!("entry {}", Value::String(path.clone())),
-            WarningSubject::Component(path) => format!("component {}", Value::String(path.clone())),
-            WarningSubject::Folder(path) => format!("folder {}", Value::String(path.clone())),
-            WarningSubject::Configuration(path) => {
-                format!("configuration {}", Value::String(path.clone()))
-            }
-        }
+        let kind = self.subject.printed_kind().unwrap_or_default();
+        format!("{kind}{}", self.subject.printed_path())
     }
 }
 

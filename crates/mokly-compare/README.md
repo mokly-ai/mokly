@@ -84,8 +84,8 @@ without a Windows verbatim drive or network prefix. The
 [base cache contract](../../docs/protocol/mokly-base-cache.md) owns the
 location, the byte bounds, the receipts, the leases, and eviction. The CLI
 shares one cache announcement across the namespaces that it opens. `build`
-and `publish` share it through one `OnceReporter`. The CLI uses `plain_line`
-for the exact cache announcement.
+and `publish` share it through one `OnceReporter`. The CLI writes the words
+of the cache announcement itself.
 
 `CachedBundles` implements the `BundleStore` of `mokly-sidecar` over a
 `dyn BundleCache`. `CachedBundles::new` takes that cache and the running Mokly
@@ -173,9 +173,11 @@ owns the supported managers, registry access, lifecycle scripts, cache keys,
 and fallback reasons. The
 [base install processes contract](../../docs/protocol/mokly-base-install-processes.md)
 owns the install environment, the manager executables, the bounds, and the
-stops. `NodeExecutable` resolves the shim-supplied Node or searches absolute
-`PATH` entries. The CLI uses the same resolver for rendering and for the
-scripts-on runtime probe.
+stops. `node_executable::selected` gives the `MOKLY_NODE_EXECUTABLE` value, or
+else `node`. `NodeExecutable` resolves that value, and the install commands
+find each other program, by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). The CLI
+uses the same selection for rendering and for the scripts-on runtime probe.
 
 `SystemSpawner` gives each manager to a `ProcessTree` of `mokly-platform`. The
 tree reaps the manager only after its last tree signal. Both output readers
@@ -752,6 +754,12 @@ dependencies, and no test uses the internet.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.
+- [`src/node_executable.rs`](./src/node_executable.rs) defines `selected`,
+  the Node value of the command, and `NodeExecutable` with its host type
+  `SystemNodeExecutable`, which resolves that value through
+  `mokly_platform::programs::resolve`.
+  [`src/programs.rs`](./src/programs.rs) defines `command`, which finds the
+  program of a probe or install request and builds its process command.
 - [`src/lookup.rs`](./src/lookup.rs) and [`src/moves.rs`](./src/moves.rs)
   define `Lookup` and the move `Detector`.
 - [`src/projection_index.rs`](./src/projection_index.rs),
@@ -777,6 +785,7 @@ dependencies, and no test uses the internet.
   [Serve edit plans](../../docs/protocol/mokly-sidecar-plans.md),
   [dependency installation](../../docs/protocol/mokly-base-dependencies.md),
   and [install processes](../../docs/protocol/mokly-base-install-processes.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Package selection](../../docs/protocol/mokly-comparison-packages.md).
 - [CSS change attribution](../../docs/protocol/mokly-css-attribution.md).
 - [Moves](../../docs/protocol/mokly-moves.md) and

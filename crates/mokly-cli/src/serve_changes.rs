@@ -8,8 +8,9 @@ use std::time::Duration;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::serve::PreparedServe;
 use mokly_cli::{build_output, serve_errors, serve_output};
 use mokly_compare::base_render::selected_base;
@@ -24,9 +25,9 @@ use mokly_server::changes::{
 use mokly_server::changes_background::PendingChanges;
 use mokly_server::comparison_graph::FrozenResources;
 use mokly_server::error::{Result, ServerError};
-use mokly_sidecar::workers::Diagnostics;
 
 use crate::allocator::PurgeDelay;
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_base::BaseSlot;
 use crate::serve_capture_cancel::{CaptureCancellation, CaptureScopes};
 use crate::serve_eager::{EagerStarts, PendingBase};
@@ -51,7 +52,7 @@ pub(super) struct ServeChanges {
     /// Allocator policy shared by all Changes sources in this Serve command.
     pub(super) purge_delay: Arc<dyn PurgeDelay + Send + Sync>,
     pub(super) eager: Option<Arc<dyn EagerStarts>>,
-    pub(super) diagnostics: Arc<dyn Diagnostics>,
+    pub(super) diagnostics: Arc<dyn DiagnosticLines>,
     pub(super) routing: Option<Arc<dyn DiagnosticRouting>>,
     pub(super) reuse: Arc<dyn ComparisonReuse>,
     /// All source generations share one optional captured base.
@@ -126,11 +127,10 @@ impl ChangeSource for Source {
         let phase = RefCell::new(None);
         cancel.commit(&TerminalEvent(&|| {
             self.warnings.event(&|| {
-                let label = self.services.redactor.safe(&format!(
-                    "Comparing with {}",
-                    selected_base(&self.config, self.services.base.as_deref())
-                ));
-                *phase.borrow_mut() = Some(self.services.progress.begin(&label, cancel.clone()));
+                let label = Message::new()
+                    .fixed(fixed!("Comparing with "))
+                    .input(selected_base(&self.config, self.services.base.as_deref()));
+                *phase.borrow_mut() = Some(self.services.progress.begin(label, cancel.clone()));
             })
         }));
         phase.into_inner()

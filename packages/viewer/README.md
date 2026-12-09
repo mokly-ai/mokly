@@ -202,7 +202,8 @@ their shared event core, and the frame probe script that runs inside published
 pages. The viewer re-exports the public adapters and frame types.
 `@mokly/model` owns the path and link
 grammar, the current document paths, the route and the id grammar of temporary
-renders, the directory names, and the generated types of the Rust model crate.
+renders, the directory names, the element map rules that the frame probe also
+checks, and the generated types of the Rust model crate.
 The viewer imports them from that package, and `@mokly/viewer/data` re-exports
 the ones that it lists. The viewer's containers read the shell state and
 render the package components with props and callbacks, so the viewer renders

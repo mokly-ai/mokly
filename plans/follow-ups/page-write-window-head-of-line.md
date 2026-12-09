@@ -39,7 +39,7 @@
     gives. For the page writes, `ThreadWorkers::comparison_stream` gives
     twice the worker count (`crates/mokly-graph/src/workers.rs:207-210`).
     The worker count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:136-138`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:133-135`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any
@@ -74,7 +74,7 @@
     (`crates/mokly-graph/src/view_pass.rs:27-31` and `:39-45`).
   - A base failure during the view pass keeps the head pages that the view
     pass wrote, so that build runs no page-write stream
-    (`crates/mokly-cli/src/static_build.rs:221-223`).
+    (`crates/mokly-cli/src/static_build.rs:223-225`).
   - In the view pass, each read holds a permit of its side, under the slot
     read limits of `docs/protocol/mokly-build-pass.md#slot-read-limits`
     (`crates/mokly-compare/src/pass_read_state.rs`). With four sidecars on 4
@@ -184,7 +184,7 @@
     head-only builds into the view pass, which replaces the page-write window
     at `assembly_views.rs:45` for those builds. It describes the same second
     renders at `assembly_views.rs:88`, and its work removes them. Only the two
-    `assemble` calls at `crates/mokly-cli/src/static_build.rs:226` and `:229`
+    `assemble` calls at `crates/mokly-cli/src/static_build.rs:228` and `:231`
     reach that window, through `crates/mokly-static/src/assembly.rs:172`, and
     a build with Changes already skips it. So after that work no `build` or
     `publish` reaches the page-write window, and the page-write loss ends.

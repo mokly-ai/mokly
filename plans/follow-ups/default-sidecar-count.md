@@ -63,7 +63,7 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:132-135` (`Services::with_profile`).
+    `crates/mokly-cli/src/render_runtime.rs:129-132` (`Services::with_profile`).
   - A build without Changes first renders its head views into the head
     capture, an in-memory store of at most 256 MiB. Its assembly, in
     `crates/mokly-static/src/assembly.rs`, then writes the output files to
@@ -72,7 +72,7 @@
     window of twice the worker count, under
     the section "Window" of `docs/protocol/mokly-build-pass.md`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:136-138` (`Services::with_profile`). A
+    `crates/mokly-cli/src/render_runtime.rs:133-135` (`Services::with_profile`). A
     lower default limit does not change it.
   - In that assembly, a view that neither the head capture nor the render
     cache holds renders again. The render cache is the separate in-memory
@@ -264,7 +264,7 @@
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: a weak link. A lower default limit gives a build a lower read capacity, and at a read capacity of one the comparison resource reads of that item can change the root of the only sidecar.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same builds. It moves the `--no-changes` builds that option B here measures into the view pass, so a benchmark after that work measures the pass, not the head capture. Cal chose that work on 2026-12-05. Until it lands, the two items share a cost, the second renders of the JavaScript views that neither the head capture nor the render cache holds. Since #639, the sidecar capacity limits how many of them render at once. The default limit bounds that capacity. Memory admission can hold it below that limit.
   - `plans/follow-ups/compare-readme-copies-lead-read-rules.md`: a weak link, the same class. This item and that README copy rules of the Lead Reads section of `docs/protocol/mokly-build-pass.md`. Neither item waits for the other.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak link, the same code. The read capacity of the Background here reaches `CaptureWorkers::capture_parallelism`, at `crates/mokly-cli/src/capture_workers.rs:53-58`, through the `capture_parallelism` forwards of `Session`, `CancellableWorkers`, and `CountedWorkers`. A dropped forward falls back to a default that returns the worker count. Then neither the sidecar capacity nor a lower default limit would bound the slot read limits. Option B of that item makes those forwards required. Its option E moves the worker chain at `crates/mokly-cli/src/render_runtime.rs:136-145`, where the Background here reads the worker count. Neither item waits for the other.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak link, the same code. The read capacity of the Background here reaches `CaptureWorkers::capture_parallelism`, at `crates/mokly-cli/src/capture_workers.rs:53-58`, through the `capture_parallelism` forwards of `Session`, `CancellableWorkers`, and `CountedWorkers`. A dropped forward falls back to a default that returns the worker count. Then neither the sidecar capacity nor a lower default limit would bound the slot read limits. Option B of that item makes those forwards required. Its option E moves the worker chain at `crates/mokly-cli/src/render_runtime.rs:133-142`, where the Background here reads the worker count. Neither item waits for the other.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

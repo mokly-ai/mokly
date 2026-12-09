@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-03, from branch `calummoore/element-inspection-core-answers-m13-3bea`, a problem that the check of review finding 60 found outside the scope.
-- **Location:** `packages/frame/src/probe/elements.ts:20-29` (`indexElements`), `tests/browser/same_origin_elements.spec.ts:15-43` (the fixture body), `tests/browser/same_origin_element_map.ts` (`builtMap`), `crates/mokly-html/src/_tests_/element_map_tests.rs:22-29` (`body_numbers_preserve_foreign_names_and_skip_only_html_inert_content`), `packages/frame/tests/probe_runtime_fixture.ts:3` (the happy-dom window of the frame tests), `crates/mokly-graph/tests/element_map_tests.rs` (the inline screen of `core_maps_match_shared_reader_corpus`), `crates/mokly-graph/tests/fixtures/catalogue` (the fixture catalogue), `packages/viewer/tests/fixtures/element-maps/core/` (the core maps).
+- **Location:** `packages/frame/src/probe/elements.ts:26-35` (`indexElements`), `tests/browser/same_origin_elements.spec.ts:15-43` (the fixture body), `tests/browser/same_origin_element_map.ts` (`builtMap`), `crates/mokly-html/src/_tests_/element_map_tests.rs:22-29` (`body_numbers_preserve_foreign_names_and_skip_only_html_inert_content`), `packages/frame/tests/probe_runtime_fixture.ts:3` (the happy-dom window of the frame tests), `crates/mokly-graph/tests/element_map_tests.rs` (the inline screen of `core_maps_match_shared_reader_corpus`), `crates/mokly-graph/tests/fixtures/catalogue` (the fixture catalogue), `packages/viewer/tests/fixtures/element-maps/core/` (the core maps).
 - **Reason:** The missing test is outside the diff of the branch that found it, and the frame and the core number foreign content alike today.
 
 - **Source:** Review.
@@ -14,7 +14,7 @@
 - **Background:**
   - Section "Element Numbers" of `docs/protocol/mokly-element-map.md` says: "An HTML `noscript` element counts, but its content does not." The numbering skips HTML `template` elements and their content. The content of a foreign `noscript` or `template` counts.
   - The core follows the rule. `crates/mokly-html/src/_tests_/element_map_tests.rs:22-29` numbers the child of an SVG `noscript` and of an SVG `template`.
-  - The frame probe follows it too. `indexElements` skips an HTML `template`, and it does not descend into an HTML `noscript` (`packages/frame/src/probe/elements.ts:20-29`).
+  - The frame probe follows it too. `indexElements` skips an HTML `template`, and it does not descend into an HTML `noscript` (`packages/frame/src/probe/elements.ts:26-35`).
   - `tests/browser/same_origin_elements.spec.ts` checks the frame against a built map. Its fixture body has an HTML `template`, an HTML `noscript` with a child, an SVG element, and a MathML element. It has no foreign `noscript` or `template`. No unit test under `packages/frame/tests/` numbers a `noscript` or a body `template`.
   - The spec has 220 lines. The gate caps a changed TypeScript file at 300 lines.
   - The frame tests under `packages/frame/tests/` run in happy-dom, not in a browser (`packages/frame/tests/probe_runtime_fixture.ts:3`).

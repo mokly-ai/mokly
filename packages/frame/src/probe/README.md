@@ -9,9 +9,12 @@ built script against the script budget of the
 
 The build uses esbuild, then [`scripts/probe-pool.mjs`](../../scripts/probe-pool.mjs) shares repeated strings
 and native references before Terser minification. The output is ordinary
-JavaScript with no runtime imports, decoder or evaluator. Only explicitly named
-private members are mangled. The pool rejects native-name shadowing and generated
-name collisions; semantic regression tests cover its transformations.
+JavaScript with no runtime imports, decoder or evaluator. Terser mangles each
+private member whose name is `__` and a camelCase word, such as
+`__checkElements`. Every other property name, also a `__` name with a digit or
+an inner underscore, keeps its full length. The pool rejects native-name
+shadowing and generated name collisions; semantic regression tests cover its
+transformations.
 
 ## Validation
 
@@ -110,8 +113,9 @@ commands and the path of the built script.
   all nested ranges, and a grid over the viewport finds the elements that
   can cover a box.
 - [`elements.ts`](./elements.ts) indexes the numbered elements and checks
-  their count and tag checksum. Explicit requests use the index to find the
-  elements to measure or scroll to.
+  their count and tag checksum with the element limit and the tag digest of
+  `@mokly/model`, which the viewer's map reader also uses. Explicit requests
+  use the index to find the elements to measure or scroll to.
 - [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
   model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and
