@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-18, from the branch `calummoore/mokly-stamp-early-exit`: the blocked wider fix of the first finding of its first review, and a problem that the check of that finding found outside the scope.
 - **Location:** `crates/mokly-cli/src/serve_return.rs:28`, `:70`, and `:111`; `crates/mokly-compare/src/owned_style_instances.rs:212`; `crates/mokly-compare/src/owned_styles.rs:158`; `crates/mokly-css/src/containment.rs:21`; `crates/mokly-graph/src/requests.rs:14`, `:17`, `:62`, and `:94`; `crates/mokly-model/src/usage_schemas.rs:22`, `:62`, and `:90`; `crates/mokly-sidecar/src/pool_recipes.rs:155` (`Recipes::len`); `crates/mokly-sidecar/src/pool_releases.rs:3`, `:15`, `:35`, and `:52`. On the branches `calummoore/json-optimisation-plan-4bg8` and `calummoore/smaller-json-milestone-8-records-by-qmnl`: `crates/mokly-model/src/detail_records.rs:130-131`, `:196-205`; `crates/mokly-model/src/detail_keys.rs:98-99`, `:129-138`; `crates/mokly-model/src/usage_schemas.rs:73-74`, `:102-111`; `crates/mokly-model/src/detail_validation.rs:129-130`, `:140-148`.
-- **Reason:** The fix that prevents new cases is a lint, and only the user can approve a new gate.
+- **Reason:** No branch waits for the fix and its severity is Low, and the fix that prevents new cases is a lint, which only the user can approve.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -13,7 +13,7 @@
   - **Test-only item:** an item under `#[cfg(test)]` that is not the declaration of an external test module, such as a helper method, a counter field, an enum variant, a statement, or an inline `mod tests { … }`.
 - **Background:**
   - The Rust testing rules of the shared skills say that test implementations live outside production source files. The only test code that a product file may hold is the declaration of an external test module, such as `#[cfg(test)] #[path = "_tests_/name_tests.rs"] mod name_tests;`.
-  - The rule lives in the shared `rust` skill of `Firna-AI/skills` at `dcd1662`: in `SKILL.md` at lines 80-82, "Keep tests out of production files", and in `references/testing.md` at lines 3-6. Option C changes these lines.
+  - The rule lives in the shared `rust` skill of `Firna-AI/skills` at `dcd1662`: in `SKILL.md` at lines 76-78, "Keep tests out of production files" in the section "Tests", and in `references/testing.md` at lines 3-6. Option C changes these lines.
   - The repository suite of `cargo xtask check` lists its checks in `repository_checks` at `xtask/src/check/commands.rs:119`. The lint of option B is added there.
   - On `main` at commit `4614c4a90`, eight product files hold test-only items. These are the files of the **Location** line, which gives their lines on 2026-12-08:
     - `serve_return.rs`: a `Barrier` notice variant, its match arm, and an `impl Wake` block.
@@ -62,6 +62,8 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): that item holds open fixes of this item, for its lines 13, 32 and 41 at `986281b08`. Neither item waits for the other.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): a weak link, the same file. Its option D changes `RevisionFile` in `crates/mokly-server/src/revision_file.rs`, whose test-only `bytes_at` at line 42 option A here moves. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): a weak link, the same file at other lines. It cites `crates/mokly-model/src/detail_records.rs:76-92` and `:190-194`, the file whose test-only counter the **Location** here names. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same skill. That item adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md` in the shared `rust` skill, and option C here changes the test rules of the same file. One skills pull request can carry both. Neither item waits for the other.
   - `plans/follow-ups/hot-cache-logs-each-eviction.md`: a weak link, the same `crates/mkc-catalogue-server/src/cache.rs`. That item changes the counter lines of the hot cache, beside the test-only accessors that this item names.
+  - [corpus-fixture-unit-test-reads.md](./corpus-fixture-unit-test-reads.md): the same rule. Its option A gives the reference parser of `mokly-html` a test entry behind the `mock` feature or a new test-support feature, and the lint of B here must accept or reject such an entry. Neither item waits for the other.
 - **Recommendation:** B. It removes the present cases and stops new ones.
-- **Action:** ask the user, because the lint adds a new gate, and only the user can approve a new gate.
+- **Action:** decide after merge, because the lint of B adds a new gate, and only the user can approve a new gate.

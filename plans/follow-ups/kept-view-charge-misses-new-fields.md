@@ -11,9 +11,7 @@
   `crates/mokly-compare/src/owned_style_instances.rs:118`,
   `crates/mokly-compare/src/comparison_views.rs:91-100`, and
   `crates/mokly-compare/src/comparison_types.rs:31-48`.
-- **Reason:** Each option that closes the class adds a compile-time guard, a
-  test for the class, or a derive that fails the build for an uncharged
-  type, so it needs the user's approval.
+- **Reason:** No branch waits for the fix and its severity is Low, and each option that closes the class adds a compile-time guard, a test for the class, or a derive that fails the build for an uncharged type, which needs the user's approval.
 
 - **Source:** Review.
 - **Category:** Code structure.
@@ -123,5 +121,5 @@
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.
-- **Action:** ask the user, because B, C, and D each add a compile-time guard
+- **Action:** decide after merge, because B, C, and D each add a compile-time guard
   or a test for the class, which only the user can approve.

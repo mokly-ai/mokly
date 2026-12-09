@@ -330,6 +330,7 @@
     items need such a fix by hand. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, for other items, and neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here fixes its sidecar pointers and its **Screenshot**. On 2026-12-09 the branch of pull request #798 corrected those pointers, to `vite-context.ts:48-49`, `vite-plugin.ts:197` and `vite-compiler.ts:118`, so only the **Screenshot** fix stays. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

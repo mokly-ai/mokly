@@ -10,8 +10,7 @@
   `skills/plans/references/follow-up-items.md:10-17` and `:110-116`,
   `skills/plans/scripts/follow-ups.sh:42-49` and `:59-63`,
   `skills/plans/SKILL.md:164-171`, and `tests/follow_ups_test.sh:24-28`.
-- **Reason:** The fix changes the shared skill workflow outside Mokly. On
-  2026-11-03 the user took this work for a separate workspace.
+- **Reason:** The user took this work for a separate workspace on 2026-11-03, and the fix changes the shared skill workflow outside Mokly, so it waits until after the merge for the user.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -145,10 +144,11 @@
     `skills/plans/templates/follow-up.md`, and C and D here change the Kind
     field. One pull request to the skills repository can carry both. Neither
     item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its option J prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and
   its new field repeats the Action outcome.
-- **Action:** ask the user, because the user does this work in a separate
+- **Action:** decide after merge, because the user does this work in a separate
   workspace, as the user said on 2026-11-03. No agent starts it. Delete this
   item after the change to `futex-ai/skills` lands.

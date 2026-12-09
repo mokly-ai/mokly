@@ -26,5 +26,6 @@
 - **Wider fix:** B. Each agent reads the rules before it adds a trait method or a clause.
 - **Previous examples:** The first implementation of that branch, described in the background.
 - **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option B here changes `rust/references/architecture.md`. One skills pull request can carry both. Neither item waits for the other.
 - **Recommendation:** B. A few lines in the shared rules prevent both mistakes in every repository.
 - **Action:** fix after merge, apply B, because the rules live in the shared skills repository, outside this repository.
