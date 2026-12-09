@@ -30,6 +30,7 @@
 - **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the owner.
 - **Previous examples:** `crates/mokly-graph/code.md` and `crates/mokly-server/code.md` hold the Key Code overflow of their crates. The branch of the Added line moved the API section of `docs/architecture/cloud.md` into `docs/architecture/cloud-api.md`.
 - **Related:**
+  - `plans/follow-ups/store-save-holds-pool-rules.md`: it changes the README line of `billing_subscription.rs`, which the split moves. Neither item waits for the other.
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README, with the same code page fix.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/shell-readme-length.md` and `plans/follow-ups/sidecar-readme-split.md`: the same class. The mockups item asks whether Key Code holds mechanics, and the shell item moves mechanics into module comments, as B does here.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/site-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: the same class for other docs.

@@ -36,6 +36,7 @@
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same code, billing mode. Under C here, a new subscription in classic mode keeps the old meter after a meter switch until its renewal, with no overage room. That item covers the reports that wait across the same switch. Neither item waits for the other.
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same code, `Period::resolve`. Its option B names each cause of no overage room. It names none for the renewed period that the pool projects after a Portal cancellation here. Neither item waits for the other.
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. After a Portal cancellation in flexible billing mode, Mokly projects a renewed period and sends its reports, and no invoice bills them.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`, a weak link: its option D cancels the subscription at the period end, which may meet the same `cancel_at` field.
   - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. A report stays sent although no invoice bills its cents, and Stripe sends no error for it.
 - **Recommendation:** B. One stored end time gives the pane the right date, and the pool readers the right time, whatever field Stripe sets.
 - **Action:** fix after merge, apply B, because the flag comes from the base branch, outside the purpose of the branch that found it.

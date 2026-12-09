@@ -38,6 +38,7 @@
 - **Related:**
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. Its option C compares final invoices with the sent cents, so it also finds these cents.
   - `plans/follow-ups/portal-ending-date-ignores-cancel-at.md`: the same class. After a Portal cancellation in flexible billing mode, Mokly projects a renewed period and sends its reports, and no invoice bills them. Stripe takes those events without an error, so this fix does not find them.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same class and the same kind of fix, a new permission on the API's restricted Stripe key. Its option G needs Invoices Write. Neither item waits for the other.
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same class and the same code. Stripe sends no error for an event on the new meter after a meter switch, because such an event is valid. So this fix does not cover that item. Its option A also adds an `OverageDeliveryFailure` value, and the requeue command leaves that value stopped too.
 - **Recommendation:** B. It marks each report that Stripe refused, from events that Stripe keeps for 30 days, with no new public route. C best protects the codebase.
 - **Action:** ask the user, because B needs the Events Read permission on the API's restricted Stripe key, and a credential change needs the user.

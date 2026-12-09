@@ -33,7 +33,9 @@
 - **Previous examples:**
   - The scoped token rows of `agent_turn_github_tokens`, fixed on 2026-12-08 in the branch that added this item by the removal of the foreign key of `turn_id`.
   - The unsent overage reports, found by a review on 2026-12-04 and recorded in `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`.
+  - The credit holds of `agent_credit_holds`, found by a review on 2026-12-09 and fixed in Milestone 49 of the agents panel plan by the removal of the foreign key of `organization_id` (`crates/mkc-db/migrations/202612090500_agent_held_credits/up.sql`), so that the answer of a request that runs at a workspace delete still charges its payer's trial credit.
 - **Related:**
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md` and `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`, weak links: their options D and C keep a record with no foreign key to the workspace, which follows rule A here.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: a case of this class. Its option D keeps the report rows after the workspace deletion until the period end, which follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/claims-shorter-than-outside-work.md`: another rule for the shared `databases` skill from the same review, for claims that end during outside work. One pull request to the skills repository can carry both rules.
 - **Recommendation:** A. One bullet stops the next table from repeating a High-severity loss that two reviews had to find by hand.

@@ -99,6 +99,16 @@ impl BillingSubscriptions for PgQueries<'_> {
             .set(agent_pool_periods::period_end.eq(end))
             .execute(self.connection)
             .context("confirm Stripe pool period end")?;
+            diesel::update(
+                agent_pool_periods::table
+                    .filter(agent_pool_periods::organization_id.eq(value.organization_id.0))
+                    .filter(agent_pool_periods::stripe_period)
+                    .filter(agent_pool_periods::period_start.lt(start))
+                    .filter(agent_pool_periods::period_end.gt(start)),
+            )
+            .set(agent_pool_periods::period_end.eq(start))
+            .execute(self.connection)
+            .context("end earlier Stripe pool periods")?;
         }
         Ok(())
     }

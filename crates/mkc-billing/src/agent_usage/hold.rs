@@ -5,12 +5,14 @@
 //! request starts only while the payer's other holds leave a credit. An end
 //! or a charge never raises the sum of the holds, so in any order of starts,
 //! ends and charges the requests that run at once for one payer pass the
-//! payer's credits by less than one request's largest cost.
+//! payer's credits by less than one request's largest cost. The hold records
+//! the credits that it takes, and its answer charges them, so a change of the
+//! credits while the request runs keeps the bound.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::Plan;
-use mkc_store_interface::agent_credit_holds::AgentCreditHold;
+use mkc_store_interface::agent_credit_holds::{AgentCreditHold, HeldCredits};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -89,7 +91,11 @@ impl DatabaseEntitlements {
         }
         let nanocents = request.largest_cost_nanocents.max(1);
         queries
-            .prune_agent_credit_holds(request.organization, request.at - EXPIRED_HOLD_KEPT)
+            .prune_agent_credit_holds(
+                request.organization,
+                request.payer,
+                request.at - EXPIRED_HOLD_KEPT,
+            )
             .context("prune expired holds")?;
         queries
             .insert_agent_credit_hold(&AgentCreditHold {
@@ -97,7 +103,11 @@ impl DatabaseEntitlements {
                 organization: request.organization,
                 payer: request.payer,
                 turn_id: request.turn_id,
-                trial,
+                credits: if trial {
+                    HeldCredits::Trial
+                } else {
+                    HeldCredits::Pool(snapshot.held_pool())
+                },
                 nanocents,
                 created_at: request.at,
                 expires_at: request.at + HOLD_LIFETIME,

@@ -3806,6 +3806,10 @@ the design notes are in `.context/m46/`.
   serialization conflicts. A hold keeps no foreign key to the turn, so a
   project delete keeps it. Reason: the record of a late answer must still
   find its payer.
+- Replaced on 2026-12-09 by Milestone 49 (1907 D and 1911 A): each hold also
+  records the credits that it takes, and it keeps no foreign key to the
+  workspace either, so a workspace delete keeps it. The calls from the
+  credits under running holds give the reasons.
 - A hold keeps the whole largest cost of its request, and a request starts
   only while the payer's other holds leave a credit. Reason: review 1900
   found that a hold of only the credits that are left gives room back when
@@ -3871,13 +3875,96 @@ the design notes are in `.context/m46/`.
   the workspace prunes the older rows. Reason: 2 hours covers the longest
   answer, and an API pod that is killed with answers in flight loses their
   records (`plans/follow-ups/api-pod-stop-cuts-model-answers.md`).
+- Replaced on 2026-12-09 by Milestone 49 (1911 A): each new hold prunes the
+  expired rows of its workspace and of its payer, so that the rows of a
+  deleted workspace go too.
 - Each usage record charges the payer of its request's hold and deletes the
   hold in the same transaction. A record with no hold charges the turn's
   payer, as before. The end hook deletes the hold only when no usage record
   follows. Each replica keeps the IDs of its held requests in memory, so the
   end of a request with no hold makes no database call.
+- Replaced on 2026-12-09 by Milestone 49 (1907 D): each usage record charges
+  the credits that its request's hold took, at the time of the request's
+  start, and deletes the hold in the same transaction.
 - The gateway gets the hooks only when it holds a Mokly key. Reason: no
   other turn takes a hold, and each hook call is a task of the gateway.
+
+**Calls from the credits under running holds (Milestone 49)**
+
+The orchestrator settled review findings 1907 and 1911 of Milestone 46 on
+2026-12-09 under rule 185: 1907 D, each held answer charges the credits and
+the period that its hold took, with the request's start as the time of its
+entry, and the overage room that a hold counted stays its own; 1911 A, the
+holds outlive a workspace delete, a trial hold's answer then spends the
+payer's trial credit, and a pool hold's answer is absorbed. My calls of
+2026-12-09 build them, under the same rule. Cal can reverse each one.
+
+- A pool hold records its Team period (the start, the end, and whether
+  Stripe or the calendar gives it), the pool's credits for the Editor seats of
+  that moment, and the overage limit that it counted, which is zero when the
+  workspace had no overage room. A trial hold records none of them, and a
+  check of the table keeps the two kinds apart. Reason: after a return to
+  Free, neither the plan nor the subscription names the period any more, and
+  neither the Editor count nor the limit keeps a history. Left out: finding
+  the period again from the saved Stripe periods at the request's start,
+  because a Team period from the calendar has no Stripe row, and both a
+  Free and a Team period can cover one moment.
+- The charge of a held answer reads the saved row of its period, whose end
+  Stripe can move, and the Editor seats of now, as each charge does. The
+  pool's credits and the overage limit that the hold counted are floors: the
+  answer takes the larger of the counted limit and the limit of now, the
+  limit of now only while Stripe can bill the period's overage at the
+  request's start. Reason: an answer then never charges less than its hold
+  counted, and credits that grew since also pay. Cost: when an owner raises
+  the limit and lowers it again while requests run, the answers whose holds
+  counted the higher limit can spend the overage room first, and Mokly
+  absorbs the answers whose holds counted only the lower limit. The owner
+  pays more overage than Mokly then absorbs.
+- Replaced on 2026-12-09 (review 1920, option D of its check, and the
+  problem of the same cause that its check found): a new billing period ends
+  each earlier saved Stripe pool of the workspace that runs past its start,
+  at that start, where `save_billing_subscription` writes Stripe's dates. The
+  held charge then reads a saved row that ends where the next period starts,
+  and the limit of now counts only while the hold's period is still the
+  subscription's current period. Reason: after Stripe deleted a subscription
+  and the owner subscribed again while a request ran, the saved row of the old
+  period kept its stale end, so the held answer counted the new period's use,
+  and its report sent cents that the new period had already reported; the
+  limit of the new subscription would also reach a period that the old one
+  paid. Ending the row where the dates are written gives each reader of the
+  row the right end, also after a second restart during one hold. Cost: an
+  unsent report of the ended period meets its invoice cutoff at the new start
+  plus the grace, not at the stale end, and a Team period from the calendar
+  keeps its row, so a later period's use there moves only part of a held
+  answer's cost from the pool to Mokly.
+- The overage stop of a workspace delete still stops the overage of a held
+  answer. Reason: the delete cancels the subscription at once, so no invoice
+  would bill that overage.
+- The entry of a held answer takes the request's start as its time, also for
+  a trial hold. Reason: one rule for both kinds, and the time of a trial
+  entry changes no pool.
+- The pool holds of a workspace keep counting against its pool after a
+  renewal, until they end or expire. Reason: a sum by period could miss a hold
+  of the running period when Stripe moves the start or the end of the
+  period. Cost: after a renewal, a request can wait until the answers of the
+  ended period end, at most 2 hours.
+- The new migration deletes each pool hold that records no period, so the
+  record of its answer charges the turn's payer, as a record with no hold
+  does. Reason: Mokly credits are off in both stable overlays, so only a
+  local database can hold such a hold, and a hold lives 2 hours.
+- `Entitlements::charge_held_model_usage` charges a held answer beside
+  `charge_model_usage`, which a record with no hold still uses. It returns
+  the split only, because a deleted workspace has no pool to show.
+- After a workspace delete, Mokly absorbs a pool hold's answer and logs the
+  warning `absorbed a held answer of a deleted workspace` with the
+  workspace ID and the amount. Reason: Mokly pays that amount, and the
+  monthly comparison of the usage records with the provider's reports must
+  find it. A trial hold's answer logs nothing, because it charges its payer.
+- The hold table drops its foreign key to the workspace. Each new hold prunes
+  the expired rows of its workspace and of its payer in any workspace, and
+  an index of every hold by payer replaces the partial index of trial holds.
+  Cost: the expired row of a lost answer of a deleted workspace stays when
+  its payer makes no later hold.
 
 **Calls from the session sandbox (Milestone 9)**
 
@@ -5533,6 +5620,59 @@ are `agent-refusals-missing-from-refusal-spec.md`,
 `write-failure-cause-next-to-control.md` (2307). The screenshots and the
 check logs are in `.context/agents-panel/m48/`.
 
+## Milestone 49: Credits that change under a running hold
+
+Depends on: 46
+
+Review findings 1907 and 1911 of Milestone 46, two High security items. A
+hold counts the credits of the plan when its request starts, but the answer
+charges the plan, the period, the pool and the overage room of the moment
+when it ends. So a plan change, a period end, a lower overage limit or a
+removed Editor seat while requests run lets their answers pass the credits
+that their holds counted, and Mokly absorbs the rest (1907). A workspace
+delete removes the holds of its running requests, so their answers charge
+nobody, and the payer's trial credit is free again at once (1911). The
+orchestrator settled both on 2026-12-09 under rule 185, which Cal can
+reverse: 1907 D and 1911 A. Mokly credits must not be turned on before this
+milestone is complete. Both stable overlays keep `moklyCredits.enabled`
+false, and "First Key" of the Mokly keys runbook says so before the step that
+turns them on.
+
+- [x] Record in this plan, in `first-key-names-no-blocking-items.md` and in
+      the Mokly keys runbook that Mokly credits must not be turned on before
+      this milestone is complete.
+- [x] Record on each hold the credits that it takes: the payer's trial
+      credit, or the Team period with the pool's credits and the overage
+      limit that the hold counts. A new migration adds the columns, because
+      the migration of Milestone 46 is merged.
+- [x] Charge each held answer to the credits and the period that its hold
+      took, at the time of its request's start (1907 D). A trial hold's
+      answer spends the trial credit. A pool hold's answer takes the pool and
+      the overage room of its Team period, also after a return to Free, with
+      at least the pool's credits and the overage limit that its hold
+      counted.
+- [x] Keep each hold through a delete of its workspace (1911 A). The answer
+      of a trial hold spends its payer's trial credit, with no ledger entry,
+      and Mokly absorbs the answer of a pool hold. Each new hold also prunes
+      the payer's expired holds.
+- [x] Tests: an upgrade, a return to Free by time and by Stripe's event of
+      the deleted subscription, a lower overage limit, a removed Editor seat,
+      an answer across a renewal, and an answer after the delete of its
+      workspace, for a trial hold and for a pool hold.
+- [x] State the new behaviour in "Pools" and "The Meter" of `agent-usage.md`,
+      in "Holds" and "The End Of A Hold" of `agent-credit-holds.md` and in
+      the holds of `persistence-boundaries.md`, delete the items
+      `running-holds-leave-their-credits.md` and
+      `workspace-delete-drops-running-holds.md`, and remove their names from
+      the status line of `agent-credit-holds.md` and from the other items.
+- [x] Review the branch with the `implementation-review` skill, one round,
+      and apply its fix rule. Number its findings from 1920. Round 1 found
+      1920 to 1922, and its High fix of 1920 allowed a second round, which
+      found 1923 to 1927.
+
+The test runs, the mutation results and the check reports are in
+`.context/m49/`.
+
 ## Milestone 22: Verification, commit, review, and pull request
 
 Depends on: every other milestone
@@ -5646,13 +5786,17 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   the merge: `api-worker-loops-keep-their-own-cycle.md` (the rest of the
   split fix of 1759) and `secret-key-loss-effects-not-in-runbook.md` (the
   wider fix of 1780).
-- From the review of Milestone 46: `running-holds-leave-their-credits.md`
-  (1907) and `workspace-delete-drops-running-holds.md` (1911), two security
-  items that wait for Cal and must land before Mokly credits are turned on;
-  `charge-keeps-its-own-credit-sources.md`, the split wider fix C of 1909;
-  and two problems outside its scope, `claude-web-tools-stay-on-in-turns.md`
-  and `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays
-  in `agent-runner-doc-links-at-older-pin.md`.
+- From the review of Milestone 46: `charge-keeps-its-own-credit-sources.md`,
+  the split wider fix C of 1909, and two problems outside its scope,
+  `claude-web-tools-stay-on-in-turns.md` and
+  `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays in
+  `agent-runner-doc-links-at-older-pin.md`. Milestone 49 builds its two
+  security items, 1907 and 1911.
+- From the review of Milestone 49: `absorbed-warning-logs-inside-a-retried-charge.md`
+  (1926) and `store-save-holds-pool-rules.md` (1927), after the merge;
+  `late-charge-clips-a-held-calendar-pool.md`, a new problem of the check of
+  1923; and `monthly-usage-comparison-has-no-runbook.md`, three problems
+  outside its scope from the check of 1926.
 
 ## Post-merge follow-up (non-blocking)
 

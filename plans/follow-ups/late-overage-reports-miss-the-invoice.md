@@ -38,6 +38,7 @@
 - **Wider fix:** C. It finds and bills unbilled cents of any cause, such as an early invoice close, a meter switch, or a Stripe processing error. A finds the same cents, but it leaves each one to an operator.
 - **Previous examples:** Commit `028fae9e9` of 2026-12-05 added the `missed-invoice` stop, at `overage_worker.rs:163-164`, for a report that the worker cannot send before its invoice closes. Before that commit, such a report also looked sent while no invoice billed it.
 - **Related:**
+  - `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`: the same kind of operator step, a monthly comparison in `docs/ops`, and the same cause, a deletion that removes the records that the comparison needs. One runbook section can hold both.
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same class, a report that Stripe accepts and no invoice bills. Its option D relies on the comparison of this item.
   - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. Stripe can refuse an accepted event later, and that item reads the error events of Stripe. A comparison under A, C or D here also finds those cents, but only after the invoice is final.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: the same class. A deletion pauses the earlier draft and open invoices of the subscription, so their overage can stay unpaid. A comparison here cannot find those cents, because the deletion removes the reports and the pool periods of the workspace. Option D of that item keeps them until the period end.

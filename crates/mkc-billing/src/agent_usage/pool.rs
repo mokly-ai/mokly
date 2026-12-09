@@ -54,8 +54,11 @@ pub(crate) struct PoolSnapshot {
     pub(super) period: AgentPoolPeriod,
     pub(super) totals: AgentUsageTotals,
     pub(crate) plan: Plan,
-    limit_cents: i64,
-    accepts_overage: bool,
+    pub(super) limit_cents: i64,
+    pub(super) accepts_overage: bool,
+    /// The pool's credits that a hold counted, which its answer keeps after
+    /// a removed Editor seat; zero outside the charge of a held answer.
+    pub(super) held_included_nanocents: i64,
 }
 
 impl PoolSnapshot {
@@ -119,6 +122,7 @@ impl PoolSnapshot {
                 && overage
                     .zip(subscription.as_ref())
                     .is_some_and(|(price, binding)| price.can_bill(binding, at)),
+            held_included_nanocents: 0,
         })
     }
 
@@ -134,7 +138,11 @@ impl PoolSnapshot {
     }
 
     pub(super) fn credits_left(&self) -> i64 {
-        (self.period.included_nanocents - self.totals.pool_nanocents).max(0)
+        let included = self
+            .period
+            .included_nanocents
+            .max(self.held_included_nanocents);
+        (included - self.totals.pool_nanocents).max(0)
     }
 
     pub(super) fn overage_room(&self) -> i64 {
@@ -224,15 +232,7 @@ fn pool_period(
     let (included_seconds, included_nanocents, reported_cents) = match window.plan {
         Plan::Free => (i64::from(CATALOGUE.agent_pools.free_minutes) * 60, 0, 0),
         Plan::Team => {
-            let counts = queries
-                .seat_counts(organization)
-                .context("count agent pool editors")?;
-            let seconds = counts
-                .editors
-                .saturating_mul(i64::from(CATALOGUE.agent_pools.team_minutes_per_editor) * 60);
-            let credits = counts.editors.saturating_mul(
-                i64::from(CATALOGUE.agent_pools.team_credits_per_editor_cents) * NANOCENTS_PER_CENT,
-            );
+            let (seconds, credits) = team_included(queries, organization)?;
             (
                 seconds,
                 credits,
@@ -264,4 +264,22 @@ fn pool_period(
             .context("save agent pool period")?;
     }
     Ok(period)
+}
+
+/// The sandbox seconds and the model credits in nanocents that a Team pool
+/// includes for the workspace's Editor seats of now.
+pub(super) fn team_included(
+    queries: &mut dyn Queries,
+    organization: OrganizationId,
+) -> Result<(i64, i64)> {
+    let counts = queries
+        .seat_counts(organization)
+        .context("count agent pool editors")?;
+    let seconds = counts
+        .editors
+        .saturating_mul(i64::from(CATALOGUE.agent_pools.team_minutes_per_editor) * 60);
+    let credits = counts.editors.saturating_mul(
+        i64::from(CATALOGUE.agent_pools.team_credits_per_editor_cents) * NANOCENTS_PER_CENT,
+    );
+    Ok((seconds, credits))
 }

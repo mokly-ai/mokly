@@ -104,18 +104,9 @@ pub(super) fn record_charge(
         _ => None,
     };
     allocate(&mut entry, &snapshot, trial.map(|(_, spent)| spent));
-    if !queries
-        .insert_agent_usage(&entry)
-        .context("record agent usage charge")?
-    {
-        return Err(Error::internal(ChargeIdentityConflict));
-    }
-    if let Some((user, spent)) = trial
-        && entry.split.trial_nanocents > 0
-    {
-        queries
-            .set_trial_credit_spent(user, spent + entry.split.trial_nanocents)
-            .context("spend agent trial credit")?;
+    insert_entry(queries, &entry)?;
+    if let Some((user, spent)) = trial {
+        spend_trial(queries, user, spent, entry.split.trial_nanocents)?;
     }
     snapshot.record(queries, &entry)?;
     Ok(AgentCharge {
@@ -124,26 +115,62 @@ pub(super) fn record_charge(
     })
 }
 
+/// Insert the ledger entry of a charge.
+pub(super) fn insert_entry(queries: &mut dyn Queries, entry: &AgentUsageEntry<'_>) -> Result<()> {
+    if queries
+        .insert_agent_usage(entry)
+        .context("record agent usage charge")?
+    {
+        Ok(())
+    } else {
+        Err(Error::internal(ChargeIdentityConflict))
+    }
+}
+
+/// Raise by `nanocents` the trial spend of `payer`, which the caller locked
+/// at `spent`.
+pub(super) fn spend_trial(
+    queries: &mut dyn Queries,
+    payer: UserId,
+    spent: i64,
+    nanocents: i64,
+) -> Result<()> {
+    if nanocents > 0 {
+        queries
+            .set_trial_credit_spent(payer, spent + nanocents)
+            .context("spend agent trial credit")?;
+    }
+    Ok(())
+}
+
+/// Split a model entry over the payer's trial credit, of which `spent` is
+/// spent. A trial credit has no overage room, so Mokly absorbs the rest.
+pub(super) fn split_on_trial(entry: &mut AgentUsageEntry<'_>, spent: i64) {
+    entry.split.trial_nanocents = entry.cost_nanocents.min(trial_left(spent));
+    entry.split.absorbed_nanocents = entry.cost_nanocents - entry.split.trial_nanocents;
+}
+
 fn count(count: u64) -> i64 {
     i64::try_from(count).unwrap_or(i64::MAX)
 }
 
 fn allocate(entry: &mut AgentUsageEntry<'_>, snapshot: &PoolSnapshot, trial_spent: Option<i64>) {
+    if let (AgentUsageSource::Model(_), Some(spent)) = (&entry.source, trial_spent) {
+        split_on_trial(entry, spent);
+        return;
+    }
     let split = &mut entry.split;
-    match (&entry.source, trial_spent) {
-        (AgentUsageSource::Sandbox { seconds, .. }, _) => {
+    match &entry.source {
+        AgentUsageSource::Sandbox { seconds, .. } => {
             split.pool_seconds = (*seconds).min(snapshot.seconds_left());
             entry.cost_nanocents =
                 (seconds - split.pool_seconds).saturating_mul(NANOCENTS_PER_SANDBOX_SECOND);
         }
-        (AgentUsageSource::Model(_), Some(spent)) => {
-            split.trial_nanocents = entry.cost_nanocents.min(trial_left(spent));
-        }
-        (AgentUsageSource::Model(_), None) => {
+        AgentUsageSource::Model(_) => {
             split.pool_nanocents = entry.cost_nanocents.min(snapshot.credits_left());
         }
     }
-    let remainder = entry.cost_nanocents - split.pool_nanocents - split.trial_nanocents;
+    let remainder = entry.cost_nanocents - split.pool_nanocents;
     split.overage_nanocents = remainder.min(snapshot.overage_room());
     split.absorbed_nanocents = remainder - split.overage_nanocents;
 }

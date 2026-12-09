@@ -3,6 +3,8 @@
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_domain::values::{Plan, Visibility};
+use mkc_store_interface::agent_credit_holds::AgentCreditHold;
+use mkc_store_interface::agent_usage::AgentChargeSplit;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -11,7 +13,7 @@ use crate::agent_usage::{
     PoolSnapshot, model_entry, trial_left,
 };
 use crate::error::{Error, ErrorResultExt, Feature, Result};
-use crate::overage_price::{OverageVerification, VerifiedOveragePrice};
+pub use crate::database_entitlements::DatabaseEntitlements;
 
 /// Plan behavior evaluated within the caller's transaction.
 #[unimock::unimock(api = EntitlementsMock)]
@@ -97,44 +99,21 @@ pub trait Entitlements: Send + Sync {
         start: DateTime<Utc>,
         end: DateTime<Utc>,
     ) -> Result<AgentCharge>;
-}
-
-/// Database-backed entitlement policy with startup price verification.
-pub struct DatabaseEntitlements {
-    overage: Option<VerifiedOveragePrice>,
-    shared_overage: Option<OverageVerification>,
-}
-
-impl DatabaseEntitlements {
-    /// Construct entitlement policy from the startup verification outcome.
-    pub const fn new(overage: Option<VerifiedOveragePrice>) -> Self {
-        Self {
-            overage,
-            shared_overage: None,
-        }
-    }
-
-    /// Construct entitlement policy backed by shared verification state.
-    pub fn with_overage_verification(overage: OverageVerification) -> Self {
-        Self {
-            overage: None,
-            shared_overage: Some(overage),
-        }
-    }
-
-    /// The verified overage price of the shared state, else the startup one.
-    pub(crate) fn current_overage(&self) -> Option<VerifiedOveragePrice> {
-        self.shared_overage
-            .as_ref()
-            .and_then(OverageVerification::current)
-            .or_else(|| self.overage.clone())
-    }
-}
-
-impl Default for DatabaseEntitlements {
-    fn default() -> Self {
-        Self::with_overage_verification(OverageVerification::disabled())
-    }
+    /// Charge the answer of a held request to the credits and the period
+    /// that its hold took, at the time of the request's start, in the
+    /// caller's serializable transaction. The caller ends the hold in the
+    /// same transaction, so that each held answer charges once.
+    ///
+    /// After a delete of the hold's workspace, a trial hold's answer still
+    /// spends its payer's trial credit, with no ledger entry, and Mokly
+    /// absorbs a pool hold's answer.
+    fn charge_held_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        hold: &AgentCreditHold,
+        usage: &ModelUsage,
+    ) -> Result<AgentChargeSplit>;
 }
 
 impl Entitlements for DatabaseEntitlements {
@@ -272,5 +251,15 @@ impl Entitlements for DatabaseEntitlements {
             start,
             end,
         )
+    }
+
+    fn charge_held_model_usage(
+        &self,
+        queries: &mut dyn Queries,
+        entry_id: Uuid,
+        hold: &AgentCreditHold,
+        usage: &ModelUsage,
+    ) -> Result<AgentChargeSplit> {
+        self.charge_held(queries, entry_id, hold, usage)
     }
 }

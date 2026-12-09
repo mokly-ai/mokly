@@ -1,7 +1,8 @@
 //! Holds of Mokly credits through the gateway over Postgres: a request that
 //! waits while its payer's other requests hold each credit that is left, a
 //! failed answer that ends its hold, an answer that is charged after its
-//! project was deleted, and a request whose body does not bound its cost.
+//! project or its workspace was deleted, and a request whose body does not
+//! bound its cost.
 
 #![allow(clippy::unwrap_used)]
 
@@ -121,6 +122,35 @@ async fn an_answer_that_ends_after_its_project_was_deleted_is_charged_to_its_pay
             ANSWER_COST,
         )]
     );
+    assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
+    assert_eq!(holds(&fixture), 0);
+}
+
+#[tokio::test]
+async fn an_answer_that_ends_after_its_workspace_was_deleted_spends_its_payers_trial_credit() {
+    let Some(fixture) = gateway_fixture() else {
+        return;
+    };
+    let upstream = Upstream::answering(200, ANSWER);
+    let gateway = local_provider(&fixture, &upstream.origin, None);
+    let issuer = gateway.issuer.as_ref();
+    let (_, credits) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
+
+    let answer = gateway.router().oneshot(model_request(&credits)).await;
+    let answer = answer.unwrap();
+    assert_eq!(answer.status(), StatusCode::OK);
+    fixture
+        .store
+        .transaction(&mut Callback(&mut |queries| {
+            queries.delete_organization(WORKSPACE)
+        }))
+        .unwrap();
+    to_bytes(answer.into_body(), 1024).await.unwrap();
+    gateway.gateway.finish().await;
+
+    // The delete removed the turn and the ledger of the workspace, but the
+    // hold names the payer, so the answer still spends the trial credit.
+    assert_eq!(charges(&fixture), []);
     assert_eq!(trial_spent(&fixture, Reader::Owner), ANSWER_COST);
     assert_eq!(holds(&fixture), 0);
 }
