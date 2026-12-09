@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_catalogue::definition_provider::ProvidedDefinition;
-use mokly_catalogue::input::EntryInput;
+use mokly_catalogue::input::{EntryInput, RemovedRationale};
 use mokly_catalogue::render_sources::{
     EntryReference, ExcludedProp, IgnoredStoryParameter, ProvidedRendering, RenderMethod,
     RenderSource, StoryControlHint,
@@ -74,7 +74,11 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
         );
     }
     let mut variants = Vec::new();
-    for variant in &definition.variants {
+    let mut removed_rationale = RemovedRationale {
+        entry: definition.removed_rationale == Some(true),
+        ..RemovedRationale::default()
+    };
+    for (index, variant) in definition.variants.iter().enumerate() {
         let mut source = parent.clone();
         source.slots = variant.slots.clone();
         if story {
@@ -108,9 +112,13 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
             .expect("the sidecar variant struct serializes as a JSON object");
         object.remove("excludedProps");
         object.remove("ignoredParameters");
+        object.remove("removedRationale");
         object.remove("useCasePaths");
         if kind != EntryKind::Component {
             object.remove("slots");
+        }
+        if variant.removed_rationale == Some(true) && kind == EntryKind::Screen {
+            removed_rationale.variants.insert(index);
         }
         variants.push(value);
     }
@@ -126,7 +134,6 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
         slug: metadata.slug.clone(),
         path: metadata.path.clone(),
         moved_from: metadata.moved_from.clone(),
-        rationale: metadata.rationale.clone(),
         related_docs: metadata.related_docs.clone(),
         color_schemes: definition
             .color_schemes
@@ -151,6 +158,7 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
         controls: definition.controls.as_ref().map(transport_values::controls),
         infer_component_schema: story,
         control_order: definition.control_order.clone(),
+        removed_rationale,
     };
     ProvidedDefinition {
         exporting_file: exporting_file.into(),

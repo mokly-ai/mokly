@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { componentWrapper } from "./components.js";
 import { linkHelpers } from "./links.js";
 import { markerHelpers } from "./markers.js";
-import { brand, defaultRuntime, definitions } from "./runtime.js";
+import {
+  brand,
+  defaultRuntime,
+  definitions,
+  removedRationaleField,
+} from "./runtime.js";
 import type { AuthoringRuntime, DefinitionData } from "./runtime.js";
 import type {
   ComponentDefinition,
@@ -73,7 +78,7 @@ function makeDefinition(
   if (source !== undefined) data.source = source;
   if (definingModule !== undefined) data.definingModule = definingModule;
   const definition = {
-    ...input,
+    ...definitionFields(input, kind),
     kind,
     [brand]: true,
     ...(source !== undefined ? { sourcePath: source } : {}),
@@ -87,6 +92,22 @@ function makeDefinition(
     });
   }
   return Object.freeze(definition);
+}
+
+function definitionFields(input: object, kind: string): object {
+  if (kind === "folder" || !Object.hasOwn(input, removedRationaleField))
+    return input;
+  return Object.fromEntries(
+    Reflect.ownKeys(input).flatMap((key) => {
+      if (
+        key === removedRationaleField ||
+        !Object.prototype.propertyIsEnumerable.call(input, key)
+      )
+        return [];
+      const value: unknown = Reflect.get(input, key);
+      return [[key, value] as const];
+    }),
+  );
 }
 
 /** Bind helpers to the importing source module and the generation's runtime. */

@@ -1,7 +1,5 @@
 # Build Warnings
 
-Status: No producer reports `removed-field` yet. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) adds it.
-
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is

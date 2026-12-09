@@ -21,10 +21,6 @@ description: string,
  */
 tags: Array<string>,
 /**
- * Optional design rationale.
- */
-rationale?: string,
-/**
  * Authored repository document labels.
  */
 relatedDocs: Array<string>,

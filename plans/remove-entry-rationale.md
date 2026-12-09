@@ -36,6 +36,9 @@ Design calls:
 - 2026-12-09, my call: the TypeScript authoring types drop `rationale`.
   A typed author then sees the removal in the editor, and the warning
   covers untyped modules and HTML.
+- 2026-12-09, my call. The JavaScript sidecar sends a presence flag for each
+  declaration of the removed field. Rust uses the same warning producer for
+  both authoring forms and names the final entry or variant path.
 - 2026-12-09, my call: a reason moves into the description only when it
   explains a choice that the screen does not show and the description
   does not already say. Dates, decision numbers, option letters, and
@@ -100,14 +103,16 @@ Depends on: 1
 
 Depends on: 3
 
-- [ ] Remove `rationale` from the Rust model, catalogue, compare, render,
+- [x] Remove `rationale` from the Rust model, catalogue, compare, render,
       and sidecar crates, and regenerate the TypeScript types.
-- [ ] Remove `rationale` from the JavaScript authoring types and the
+- [x] Remove `rationale` from the JavaScript authoring types and the
       sidecar field lists.
-- [ ] Report the `removed-field` warning for a leftover `rationale` in
+- [x] Report the `removed-field` warning for a leftover `rationale` in
       each authoring path, with tests.
-- [ ] Test that a snapshot with `rationale` still reads.
-- [ ] Regenerate the contract fixtures with `cargo xtask mokly-fixtures`.
+- [x] Test that a snapshot with `rationale` still reads.
+- [x] Regenerate the contract fixtures with `cargo xtask mokly-fixtures`.
+
+`.context/remove-entry-rationale/milestone-4/` holds the verification logs.
 
 ## Milestone 5: Verification, commit, review, and pull request
 

@@ -86,7 +86,6 @@ fn entry(path: &str, source: &str, content: EntryContent) -> ModelEntry {
             title: path.into(),
             description: String::new(),
             tags: vec![],
-            rationale: None,
             related_docs: vec![],
             moved_from: None,
             moved_from_source: None,

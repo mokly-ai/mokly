@@ -11,7 +11,7 @@ use mokly_model::validation::PropValidator;
 use serde_json::Value;
 
 use crate::config_types::ResolvedRoot;
-use crate::diagnostic::{Code, Issue, Warning};
+use crate::diagnostic::{Code, Issue, Warning, WarningSubject};
 use crate::discovery::{SourceFile, SourceKind};
 use crate::identity::{derive, segment};
 use crate::input::{EntryInput, ParsedEntry};
@@ -38,12 +38,15 @@ pub(crate) fn prepare(
     let story = file.kind == SourceKind::Stories;
     let path_source = parsed.document.positions.get("/path").unwrap_or(&source);
     let (path, is_index) = derive(input, file, root, path_source)?;
+    let mut warnings = Vec::new();
+    if input.removed_rationale.entry {
+        warnings.push(removed_rationale_warning(kind, path.clone()));
+    }
     let metadata = EntryMetadata {
         path: path.clone(),
         title: input.title.clone(),
         description: input.description.clone(),
         tags: input.tags.clone(),
-        rationale: input.rationale.clone(),
         related_docs: input.related_docs.clone(),
         moved_from: input.moved_from.clone(),
         moved_from_source: parsed.document.positions.get("/movedFrom").cloned(),
@@ -67,7 +70,7 @@ pub(crate) fn prepare(
             validator: None,
             entries: vec![ModelEntry { metadata, content }],
             issues: parsed.issues.clone(),
-            warnings: Vec::new(),
+            warnings,
             failed: !parsed.issues.is_empty(),
         });
     }
@@ -99,9 +102,9 @@ pub(crate) fn prepare(
         story,
     );
     let parent = ModelEntry { metadata, content };
-    let warnings = input.controls.as_ref().map_or_else(Vec::new, |controls| {
-        numeric_warnings::for_controls(controls, &parent)
-    });
+    if let Some(controls) = &input.controls {
+        warnings.extend(numeric_warnings::for_controls(controls, &parent));
+    }
     let mut entries = vec![parent.clone()];
     let mut issues = prepared_parent.issues;
     for (index, candidate) in candidates.into_iter().enumerate() {
@@ -121,6 +124,10 @@ pub(crate) fn prepare(
         if let Err(issue) = segment(&variant.slug, "slug", &variant_source) {
             issues.push(issue);
             continue;
+        }
+        let variant_path = format!("{path}/{}", variant.slug);
+        if input.removed_rationale.variants.contains(&index) {
+            warnings.push(removed_rationale_warning(kind, variant_path.clone()));
         }
         let complete = variant.props;
         if let Some(validator) = &validator
@@ -143,7 +150,7 @@ pub(crate) fn prepare(
             continue;
         }
         let mut entry = parent.clone();
-        entry.metadata.path = format!("{path}/{}", variant.slug);
+        entry.metadata.path = variant_path;
         entry.metadata.variant_of = Some(path.clone());
         entry.metadata.is_index = false;
         entry.metadata.source = variant_source;
@@ -157,7 +164,6 @@ pub(crate) fn prepare(
             .related_docs
             .clone()
             .unwrap_or_else(|| input.related_docs.clone());
-        entry.metadata.rationale = variant.rationale.clone();
         entry.metadata.moved_from = variant.moved_from.clone();
         entry.metadata.moved_from_source = parsed
             .document
@@ -227,6 +233,19 @@ pub(crate) fn prepare(
         warnings,
         failed,
     })
+}
+
+fn removed_rationale_warning(kind: EntryKind, path: String) -> Warning {
+    let subject = if kind == EntryKind::Component {
+        WarningSubject::Component(path)
+    } else {
+        WarningSubject::Entry(path)
+    };
+    Warning {
+        code: "removed-field",
+        subject,
+        message: "rationale was removed. Move its text into the description.".into(),
+    }
 }
 
 fn visual_content(

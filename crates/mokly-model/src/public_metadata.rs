@@ -90,10 +90,6 @@ pub enum ComparisonSelection {
 pub struct CatalogueDetails {
     /// Description text.
     pub description: String,
-    /// Optional rationale.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub rationale: Option<String>,
     /// Validated document references or display labels.
     pub related_docs: Vec<String>,
     /// Repository-relative source metadata.

@@ -1,7 +1,5 @@
 # Variants
 
-Status: A screen variant still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
-
 ## Purpose And Boundary
 
 A variant records one entry with one deliberate shift: the same kind, the same

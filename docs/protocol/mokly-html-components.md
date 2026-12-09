@@ -1,7 +1,5 @@
 # HTML Components
 
-Status: A component file still accepts the [removed field](./mokly-authoring.md#removed-fields) as a key without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
-
 ## Purpose And Boundary
 
 An HTML component is one `.component.html` file: front matter that declares

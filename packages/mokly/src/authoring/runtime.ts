@@ -12,6 +12,7 @@ import type { SourcePaths } from "./usage.js";
 
 export const brand = Symbol.for("mokly.definition");
 export const wrapperBrand = Symbol.for("mokly.component");
+export const removedRationaleField = "rationale";
 
 export interface DefinitionData {
   kind: string;

@@ -36,10 +36,6 @@ pub struct EntryMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub description: Option<String>,
-    /// Design rationale.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub rationale: Option<String>,
     /// Ordered related document paths.
     #[serde(default)]
     pub related_docs: Vec<String>,

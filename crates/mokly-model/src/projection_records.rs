@@ -31,7 +31,6 @@ pub(crate) fn metadata(
         tags: metadata.tags.clone(),
         details: CatalogueDetails {
             description: metadata.description.clone(),
-            rationale: metadata.rationale.clone(),
             related_docs,
             source_path: metadata.source.path.clone(),
         },

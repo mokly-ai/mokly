@@ -1,7 +1,5 @@
 # HTML Screens, Pages, And Use Cases
 
-Status: The front matter and the screen variants still accept the [removed field](./mokly-authoring.md#removed-fields) without a warning. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores it with the `removed-field` warning.
-
 ## File Kinds Without JavaScript
 
 | Kind      | File suffix       | Body                                              |

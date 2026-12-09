@@ -1,7 +1,5 @@
 # Mokly Public Authoring Contract
 
-Status: Mokly still reads each removed field and reports no `removed-field` warning yet. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) builds the [removed field rule](#removed-fields).
-
 ## Public Authoring API
 
 Mokly has two authoring forms. HTML screens, HTML components, HTML pages, and

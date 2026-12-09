@@ -54,10 +54,6 @@ fn html_fixture_renders_all_variants_axes_assets_and_front_matter() {
         .unwrap();
     assert_eq!(home.metadata.description, "no");
     assert_eq!(home.metadata.tags, ["html", "sweep"]);
-    assert_eq!(
-        home.metadata.rationale.as_deref(),
-        Some("A native rendering fixture.")
-    );
     let EntryContent::Screen {
         address,
         use_case_paths,

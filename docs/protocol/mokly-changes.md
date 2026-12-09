@@ -1,7 +1,5 @@
 # Changes and screen comparisons
 
-Status: Changes still compares the [removed field](./mokly-authoring.md#removed-fields) as reviewable metadata. [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) stops it.
-
 The [catalogue change metadata contract](./mokly-catalogue-changes.md) states
 what Changes shows when the base commit has no configuration file, when a base
 read fails, and when a comparison budget is exceeded. Runtime failure outcomes

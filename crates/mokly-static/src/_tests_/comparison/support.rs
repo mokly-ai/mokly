@@ -148,7 +148,6 @@ pub(super) fn comparison(
                         path: "old".into(),
                         title: "old".into(),
                         description: String::new(),
-                        rationale: None,
                         moved_from: None,
                         related_docs: vec![],
                         source_path: "specs/page.page.html".into(),

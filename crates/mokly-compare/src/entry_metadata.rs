@@ -18,7 +18,6 @@ struct Metadata<'a> {
     path: String,
     title: &'a str,
     description: &'a str,
-    rationale: &'a Option<String>,
     tags: &'a [String],
     related_docs: Vec<String>,
     variant_of: Option<String>,
@@ -111,7 +110,6 @@ pub(crate) fn projection(
         },
         title: &metadata.title,
         description: &metadata.description,
-        rationale: &metadata.rationale,
         tags: &metadata.tags,
         related_docs: projection::related_docs(catalogue, &metadata.related_docs, |path| {
             mapped(path, paths)

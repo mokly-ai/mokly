@@ -20,10 +20,6 @@ pub struct RecordMetadata {
     pub title: String,
     /// Historical description.
     pub description: String,
-    /// Historical rationale.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub rationale: Option<String>,
     /// Authored earlier path, not an inferred move.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

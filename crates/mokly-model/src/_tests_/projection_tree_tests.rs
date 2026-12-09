@@ -23,7 +23,6 @@ fn entry(path: &str, title: &str) -> ModelEntry {
             title: title.into(),
             description: String::new(),
             tags: vec![],
-            rationale: None,
             related_docs: vec![],
             moved_from: None,
             moved_from_source: None,

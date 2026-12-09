@@ -1,7 +1,5 @@
 # Pages In The Catalogue
 
-Status: A page still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning, which [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores with the `removed-field` warning.
-
 ## Purpose And Boundary
 
 A page is one complete authored HTML document that belongs to the same
