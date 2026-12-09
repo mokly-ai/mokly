@@ -6,7 +6,7 @@
 - **Location:**
   - `tests/browser/design_portable_cases.ts:32`, which registers `registerCanvasCases` of `tests/browser/design_canvas_cases.ts` for every delivery.
   - `tests/browser/design_portable_cases.ts:123-146`, the check "desktop: a focused portable link draws the dark focus glow".
-  - `tests/browser/README.md:109-113`, section "Delivery spec inventory", the rule.
+  - `tests/browser/README.md:110-114`, section "Delivery spec inventory", the rule.
 - **Reason:** #488 of 2026-11-24 added these checks, #576 of 2026-11-26 kept the glow check there, and a move of seven checks on `main` out of the static jobs, six Canvas checks and the glow check, needs a saved proof for each under the removal rule of the `testing` skill.
 
 - **Source:** Review.
