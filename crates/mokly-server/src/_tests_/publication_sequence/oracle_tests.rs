@@ -17,7 +17,9 @@ use crate::publication::{Publications, SharedPublication};
 use crate::publication_support::ready;
 use crate::snapshot::{Snapshot, SnapshotFactory};
 
-use super::support::{accepted, generation_with_changed_documents, input, projector};
+use super::support::{
+    accepted, generation_with_changed_documents, input, projector, ready_changes,
+};
 
 async fn record(output: &mut String, label: &str, snapshot: &Snapshot) {
     writeln!(
@@ -51,24 +53,20 @@ async fn record(output: &mut String, label: &str, snapshot: &Snapshot) {
 
 fn status(current: Arc<Snapshot>, status: ChangesStatus, edit: usize) -> Arc<Snapshot> {
     let shared = SharedPublication::new(current.clone());
-    assert!(
-        shared
-            .changes(
-                &current,
-                status,
-                (status == ChangesStatus::Ready).then(|| accepted(
-                    current.details.len(),
-                    edit,
-                    current
-                        .details
-                        .values()
-                        .all(|detail| detail.workspace.is_some())
-                )),
-                &ChangeToken::default(),
-                None,
-            )
-            .unwrap()
-    );
+    let published = if status == ChangesStatus::Ready {
+        let settled = current
+            .details
+            .values()
+            .all(|detail| detail.workspace.is_some());
+        ready_changes(
+            &shared,
+            &current,
+            &accepted(current.details.len(), edit, settled),
+        )
+    } else {
+        shared.changes(&current, status, None, &ChangeToken::default())
+    };
+    assert!(published.unwrap());
     shared.current()
 }
 

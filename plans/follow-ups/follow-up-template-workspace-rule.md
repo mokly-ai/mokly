@@ -89,6 +89,16 @@
     here changes the body and **Reason** placeholders. One pull request to
     the skills repository can carry both changes. Neither item waits for the
     other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same placeholder. Its option B limits the **Reason** of the template
+    to one sentence of 25 words or fewer, and B here also changes the
+    **Reason** placeholder. One pull request to the skills repository can
+    carry both changes. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
+    a weak link, the same template. Its option A adds a kind to
+    `skills/plans/templates/follow-up.md`, and B here changes the body
+    placeholder. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

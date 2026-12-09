@@ -186,6 +186,10 @@
   render, and F would make them open documents that show the sheet. So F
   replaces D. If F lands first, its branch also closes that item. If D lands
   first, the branch of F restores the desktop links that D removes.
+  [design-views-draw-unregistered-links.md](design-views-draw-unregistered-links.md)
+  is a weak link, the same file. It records that the adoption table
+  `tests/fixtures/design/adoption.json` lists pages by hand, and D here adds
+  a family to that table. Neither item waits for the other.
 - **Recommendation:** E. Each artboard then states its phone sheet in the
   code, so a dropped panel shows in the typecheck and in review. F best
   serves a reader of a narrow desktop document, but it needs the user's

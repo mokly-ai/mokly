@@ -1,10 +1,12 @@
 //! Check a decoded detail file once and keep it as one read.
 
+use serde::Deserialize;
 use serde_json::Value;
 
+use crate::axes::EntryKind;
 use crate::detail_fields::{HeadFields, MemberFields};
 use crate::detail_member::validate_member;
-use crate::detail_placement::{family_paths_valid, visual};
+use crate::detail_placement::{family_paths_valid, holds_own_controls, visual};
 use crate::detail_read::DetailFileRead;
 use crate::detail_records::RecordTable;
 use crate::detail_validation::{invalid, validate_head};
@@ -33,6 +35,32 @@ pub(crate) fn check_placement(value: &Value) -> Result<(), ReadError> {
 fn reject_usage_lists(value: &Value) -> Result<(), ReadError> {
     if value.get("usedBy").is_some() || value.get("affected").is_some() {
         return Err(invalid(ContractViolation::UnknownField));
+    }
+    Ok(())
+}
+
+/// Keep an entry's own controls only on a variant of a component family file. Elsewhere the
+/// strict reader refuses them as an unknown field, and the lenient reader drops them before
+/// decoding, as it drops every additive field.
+pub(crate) fn place_own_controls(value: &mut Value, lenient: bool) -> Result<(), ReadError> {
+    let kind = value
+        .get("kind")
+        .and_then(|kind| EntryKind::deserialize(kind).ok());
+    let Some(entries) = value.get_mut("entries").and_then(Value::as_array_mut) else {
+        return Ok(());
+    };
+    for (position, entry) in entries.iter_mut().enumerate() {
+        if kind.is_some_and(|kind| holds_own_controls(kind, position)) {
+            continue;
+        }
+        if let Some(entry) = entry.as_object_mut()
+            && entry.contains_key("controls")
+        {
+            if !lenient {
+                return Err(invalid(ContractViolation::UnknownField));
+            }
+            entry.remove("controls");
+        }
     }
     Ok(())
 }
@@ -89,6 +117,13 @@ pub(crate) fn read(value: EntryDetailV5) -> Result<DetailFileRead, ReadError> {
     }
     let read = DetailFileRead::new(file, revision, snapshot_id, table);
     for entry in read.entries() {
+        if entry.own_controls().is_some()
+            && !entry
+                .member_controls()
+                .is_some_and(|member| member.match_order())
+        {
+            return Err(invalid(ContractViolation::ControlOrder));
+        }
         let member = MemberFields::of_entry(read.detail_id(), revision.is_some(), &entry);
         validate_member(
             &member,

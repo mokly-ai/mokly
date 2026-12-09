@@ -56,14 +56,17 @@
     went through `crates/mokly-server/src/comparison_metadata.rs`.
   - Serve runs this projection once for each accepted classification. The
     accept path calls `comparison_metadata::prepare` at
-    `crates/mokly-server/src/changes_execution.rs:154`, and `prepare` calls
+    `crates/mokly-server/src/changes_execution.rs:153`, and `prepare` calls
     `projection_removed::details` at
     `crates/mokly-server/src/comparison_metadata.rs:31`.
-  - Since commit `b513abd6d` of 2026-12-01, the ready publication reuses the
-    prepared detail ids. It passes them through `MetadataInstallation`, at
-    `changes_execution.rs:211-221` and
-    `crates/mokly-server/src/changes_install.rs:33-35`. So `changes::project`
-    skips a second projection, at `crates/mokly-server/src/changes.rs:186-191`.
+  - Since the change of 2026-12-01 that writes one detail file for each
+    family, the ready publication reuses the prepared detail ids. The ready Changes publication passes the
+    classification and its ids as one ready value, `MetadataInstallation`,
+    at `changes_execution.rs:210-219` and
+    `crates/mokly-server/src/changes_install.rs:33-46`. `changes::project`
+    reads the ids from that value, at
+    `crates/mokly-server/src/changes.rs:186-191`. It has no second
+    preparation of the historical files.
   - Since #734, commit `ddb4bd310` of 2026-12-06, a build with Changes captures no side. It runs
     `projection_removed::details_from_usage` instead, at
     `crates/mokly-static/src/comparison_output.rs:44-48`, in `Output::append`. That function copies
@@ -194,6 +197,9 @@
     without its own body silently gets the default of a `RenderGeneration`
     method. Option C here adds such a method, which `BaseReader` must forward.
     Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text
+    problems of this item that a later branch fixes. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

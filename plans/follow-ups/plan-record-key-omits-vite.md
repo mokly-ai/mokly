@@ -170,6 +170,11 @@
     replaces the candidate filter of a plan record with per-import evidence.
     A record of that form still needs the key settings that this item
     chooses. Neither item waits for the other.
+  - `plans/follow-ups/config-keys-hash-written-values.md`: the same field and
+    the same pattern. It names the `vite` field at
+    `crates/mokly-sidecar/src/bundle_params.rs:19`, and its option D builds
+    one configuration identity with an exhaustive destructuring, the pattern
+    of D here. Neither item waits for the other.
 - **Recommendation:** D. The code shows that none of the three settings can
   change a planned import target today, and the destructuring keeps the page
   and the key aligned when a later change adds a bundle setting, as the

@@ -1,6 +1,6 @@
 # mokly-static
 
-Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps.
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error.
 
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used

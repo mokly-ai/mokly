@@ -292,6 +292,10 @@
     `DeferredDocuments`, whose byte hold option E here removes. Under E, that
     option stores the fact with the route alone. Neither item waits for the
     other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the
+    same function, `install` at `crates/mokly-static/src/transaction.rs:189-252`.
+    That item changes the status of its `output.capture` span. The change
+    that lands second adapts. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix, and it reverses no
   decision. D changes three rules and keeps named files. B covers other
   writers too, but only the user can choose it, because it adds a build

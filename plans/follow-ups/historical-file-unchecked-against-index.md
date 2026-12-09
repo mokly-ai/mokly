@@ -1,0 +1,60 @@
+# No core check binds a historical file to its index
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:**
+  - The core fence: `crates/mokly-model/src/detail_context.rs:103-117`, the function `validate_fence`, which `FamilyValidation::validate_family` calls at `crates/mokly-model/src/family_validation.rs:62-67`.
+  - The viewer's fence of a historical file: `packages/viewer/src/catalogue/detail_fences.ts:68-83`, in `fenceDetail`.
+  - The rules: `docs/protocol/mokly-shell-fences.md:55-58`, and `docs/protocol/mokly-upload-validation.md:103-112`, section Catalogue Content.
+  - The receiver work: step 4 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Reason:** The merge base with `main`, `4eb670d7f`, has the same gap, and no receiver runs the core readers yet, so the fix can wait.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Historical file:** the detail file of a removed entry, a family of one, at `{comparisonUrl}entries/{path}.json` in the comparison generation that the index names.
+  - **Removed record:** the index record of a removed entry, in `removedEntries` of the catalogue index, with its `snapshotId` and the `detailId` of its historical file.
+  - **Fence:** the check that binds one detail file to the installed index, so that a file of another catalogue or build does not show.
+  - **Receiver:** a catalogue service that accepts the uploads of `mokly publish`, such as Mokly Cloud.
+- **Background:**
+  - A historical file holds a `snapshotId` and no `revision`.
+  - In Rust, a removed record is `RemovedEntry` at `crates/mokly-model/src/public_index.rs:93-110`, in the field `removed_entries` at `:158`. Its `entry` is a `RemovedCatalogueRecord`, at `crates/mokly-model/src/public_removed.rs:43`. A removed screen or component holds its `detail_id` at `public_removed.rs:18` and `:33`.
+  - `docs/protocol/mokly-shell-fences.md:55-58` says: "A historical file is accepted only when its `identity` equals the index, its `path` selects the index's removed record, and its `kind`, `snapshotId` and `detailId` equal that record; it has no `revision`." The viewer applies this rule in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:68-83`. A refused file shows the entry's unavailable state with Try again.
+  - `docs/protocol/mokly-upload-validation.md:103-112` says that a receiver checks the index and every entry detail of the upload, current and removed, with the core's readers. Its decision: the receiver runs these readers, not a second copy of their rules, "because two copies drift, and a viewer then cannot read a catalogue that the receiver accepted", at lines 110-112. An upload whose removed entry the viewer cannot open breaks this decision. For the index corpus of the cloud, `docs/protocol/cloud/publication-review.md:102-103` also says that each case that the cloud accepts must pass `readCatalogueIndex`, the viewer's index reader.
+  - `validate_fence` at `crates/mokly-model/src/detail_context.rs:103-117` requires the identity and the revision of the index and no snapshot id. So it refuses every historical file. `FamilyValidation::validate_family` and `detail_context::validate_with` call it, so the core checks only current family files against the index.
+  - The structural read `detail_decode::read` at `crates/mokly-model/src/detail_decode.rs:69-134` checks a historical file alone: its path rule, its head, its record table, and its entries in the member loop at lines 119-132. It does not read the index. `crates/mokly-model/src/removed_validation.rs` checks the removed records of the index, not their files.
+  - Step 4 of the receiver task reads each historical file with `readers::detail_lenient`, and it says: "Add no rule that the readers do not apply."
+  - `crates/mokly-model/README.md` says that historical callers supply the component schemas of the base catalogue. An upload carries no base catalogue.
+- **Problem:** No core function checks a historical file against its removed index record. So the planned receiver accepts a historical file whose identity, path, kind, snapshot id or detail id differs from its removed record, or that holds a `revision`. The viewer's fence refuses that file.
+- **Impact if no action:** A receiver can publish an upload whose removed entry the viewer cannot open. The viewer shows the unavailable state, and Try again cannot fix it.
+- **Root question:** How does a receiver refuse a historical file that the viewer's fence refuses?
+- **Options:**
+  - **A.** Add one core function to `crates/mokly-model/src/detail_context.rs` that checks a read historical file against the index. Effort: Small.
+    - It finds the removed record in `removed_entries` by the file's path and snapshot id. It requires the index identity, no revision, and the record's kind and detail id, as the viewer's fence does. It refuses with `ContractViolation::DetailFence`.
+    - Step 4 of the receiver task calls it. The paragraph of `crates/mokly-model/README.md` that starts at line 140 with `detail_context::read` names it beside the check of a current family file.
+    - Add one rejecting test for each field, in `crates/mokly-model/src/_tests_/detail_context_tests.rs`.
+    - Cost: a receiver that calls it refuses uploads that it accepts today, a new rejection. A valid build writes no such file, because the historical encoder writes the fields of the removed record.
+  - **B.** Do A. Also check the historical member against its removed record, as `validate_member_record` at `detail_context.rs:121` does for a current member: the reasons, `before`, the exact views, the view evidence and the schema owner. Leave out each check that needs the component schemas of the base catalogue, because an upload carries none. Cost: the viewer applies only the fence, so B refuses more than the viewer refuses. Effort: Medium.
+  - **C.** Put the check of A into the one core check of a whole upload that option B of `plans/follow-ups/upload-misses-family-files.md` proposes. As that option proposes it, the check reads the historical file of each removed record at its path. No code does that yet. One call then checks that each file is present, at its path, and bound to its record. Cost: it waits for the answer of that item. Effort: Medium.
+- **Left out:**
+  - Change nothing. It fails the goal, because a receiver then accepts an upload that the viewer refuses.
+  - A copy of the fence in the cloud crate `mkc-mokly-contract`. It breaks the decision of the section Catalogue Content, which stays: the receiver runs the core readers, not a second copy of their rules.
+  - Let the viewer's fence accept such a file. It fails the goal. The section Snapshot Identity of `docs/protocol/mokly-catalogue-serialization.md:60-68` requires a stale or cross-catalogue selection to fail closed rather than retarget content.
+- **Wider fix:** C. One core call checks a whole upload, so a receiver cannot leave out one of its checks. A and B add the missing check but leave each receiver to call it.
+- **Previous examples:**
+  - `plans/follow-ups/rust-readers-accept-position-cycles.md`: the viewer refuses a cycle of record positions that the Rust structural read accepts in a historical file.
+  - `plans/follow-ups/upload-misses-family-files.md`: no receiver rule requires the family file of each family or the historical file of each removed record.
+- **Related:**
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that waits for the answer. Its step 4 reads each historical file with `readers::detail_lenient` only. Under A or B, step 4 also calls the new function. Under C, steps 2 to 5 become the one core call.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file kind, another check. Its left-out approaches name a context check of a historical file against its removed record, and point here. Neither item waits for the other.
+  - [upload-misses-family-files.md](./upload-misses-family-files.md): the same code and a shared wider fix. C here extends its option B, the one core check of a whole upload, so C waits for its answer. Under its option A, step 4 of the receiver task gets its rule, beside the call of A here. The options do not conflict.
+  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same fence. That item cites `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:50-84`, which holds the historical rule at lines 68-83 that A here copies into the core. Its option D makes `withIndex` call `fenceDetail`. The options do not conflict, and neither item waits for the other.
+  - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): the same code. B here reuses `validate_member_record` at `crates/mokly-model/src/detail_context.rs:121`, and option C of that item moves the variant branch out of that function. The branch that lands second adapts. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): the same rules. It asks for one rejected document for each `ContractViolation`. A here adds a historical case of `ContractViolation::DetailFence`. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): a weak link, the same function. Its options change the structural read `detail_decode::read`, beside which A here adds a check of a historical file. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): the same function, `validate_member_record` at `crates/mokly-model/src/detail_context.rs:121`. B here reuses it for a historical member, and option C of that item changes its family check at line 158. The change that lands second adapts. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. Slots of this item that the branch `calummoore/smaller-json-final-review-fixes-3eob` wrote passed the limits of the template. On 2026-12-09 the same branch moved the extra sentences to the slots of their kind. It dropped the second sentence of the **Reason**, whose fact the **Action** keeps. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. Its options A, B and C move the paragraph of `crates/mokly-model/README.md` that starts at line 140, which this item cites, into a sibling page. The branch that lands second updates the citation. Neither item waits for the other.
+- **Recommendation:** A. It refuses exactly what the viewer's fence refuses, at Small effort, and it does not wait for another answer. C best protects the codebase, because one call then holds every check of an upload.
+- **Action:** decide after merge, because A adds a rejection when a receiver checks an upload, and a new rejection needs the user.

@@ -21,10 +21,11 @@
   - **Ownership marker:** the `.mokly-export-artifact` file with the paths,
     sizes, and digests that the receiver uses to validate an upload.
 - **Background:**
-  - On 2026-12-02 the #667 review found duplicate descriptions of the
+  - On 2026-12-02 the review of pull request #667 found duplicate descriptions of the
     receiver's envelope 3, marker 3 and index 10 gates. Two copies omitted
     marker 3: the build runner page and the unsupported-version message item.
-  - The index 11 merge corrects the two copies and uses links from ingestion,
+  - The index 11 merge, the merge of `main` with pull request #667 into the
+    branch `calummoore/json-optimisation-plan-4bg8` on 2026-12-02, corrects the two copies and uses links from ingestion,
     the exchange and the TypeScript guide. The compatibility page and upload
     page still each list envelope 3, marker 3 and index 11 and the HTTP 426
     outcome. The compatibility page separately owns object-root checking and
@@ -35,7 +36,9 @@
     The receiver refuses the index 10 from 0.25.0 even when that CLI meets
     the runner floor.
 - **Problem:** Two protocol pages still repeat the same receiver version
-  gates.
+  gates: envelope 3, marker 3, index 11 and HTTP 426, at
+  `docs/protocol/cloud/publication-upload.md:53-59` and
+  `docs/protocol/cloud/mokly-artifact-compatibility.md:110-112`.
 - **Impact if no action:** A later format change must update both copies.
 - **Root question:** Where does the receiver state its version gates?
 
@@ -75,6 +78,11 @@
     the version gate statement of its section Version Boundary. The branch
     that lands second keeps the change of the other. Neither item waits for
     the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class. It records four crate READMEs that copy the receiver's
+    version numbers in five places, and their fix links the page that states the version
+    gates, which B here chooses. It also records text problems of this item
+    that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. One list keeps every page true when a gate changes,
   at the cost of A.
 - **Action:** fix after merge, apply B, because the remaining duplicate is

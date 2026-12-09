@@ -55,6 +55,7 @@
     - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its option C adds a field for each kind of condition to the placeholders.
     - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): its option B changes the **Location**, **Terms** and **Done when** slots.
     - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): its options C and D change the Kind field.
+    - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): its option B changes the **Location** slot.
   - Weak links, cases of this item. Each item gave its options falling efforts on 2026-12-08, and its branch corrected them before its merge, as **Background** says. No option here changes them. Neither side waits for the other:
     - [embedded-entry-links-open-missing-page.md](./embedded-entry-links-open-missing-page.md)
     - [hot-cache-logs-each-eviction.md](./hot-cache-logs-each-eviction.md)

@@ -205,7 +205,8 @@ empty `suppliedSlots`. The parent and each variant of a stories file carry
 `story`, the story that the page renders, under the
 [Storybook link rules](./mokly-storybook-links.md#the-story-field). The
 [family file](./mokly-entry-details.md) carries the prop schema and controls
-once, and each entry's props in wire form, per-view usage and resource
+where the [family schema rule](./mokly-catalogue-serialization.md#family-schema)
+places them, and each entry's props in wire form, per-view usage and resource
 evidence. It also carries the usage lists.
 Mokly adds no timestamp, absolute checkout path, function body, or transient
 control value to comparison metadata or props. Only data props are serialized

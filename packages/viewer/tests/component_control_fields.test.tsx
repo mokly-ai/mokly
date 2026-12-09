@@ -23,6 +23,7 @@ const target: ControlTarget = {
   } as unknown as PropSchema,
   props: encodeProps({ label: "Go" }),
   controls: { label: { kind: "text", maxLength: 3 } },
+  controlOrder: ["label"],
   suppliedSlots: [],
   removed: false,
 };
@@ -92,6 +93,7 @@ test("a number field's help names its bounds and step; an error replaces it", ()
       } as unknown as PropSchema,
       props: encodeProps({ count: 4 }),
       controls: { count: { kind: "number", ...control } },
+      controlOrder: ["count"],
     });
   const help = (html: string) =>
     /<small class="mbk-reset"( hidden="")? id="[^"]*-help">([^<]*)<\/small>/.exec(
@@ -110,6 +112,7 @@ test("a number field's help names its bounds and step; an error replaces it", ()
     {
       ...target,
       controls: { label: { kind: "text", maxLength: 3 } },
+      controlOrder: ["label"],
     },
     { label: "Enter up to 3 characters." },
   );
@@ -133,6 +136,7 @@ test("a field names only its visible help or error as its description", () => {
       radius: { kind: "number", minimum: 0, maximum: 24 },
       label: { kind: "text" },
     },
+    controlOrder: ["radius", "label"],
   };
   const described = (html: string, name: string) =>
     new RegExp(
@@ -156,6 +160,7 @@ test("an optional toggle names its value check box; a required one keeps its lab
     } as unknown as PropSchema,
     props: encodeProps(value === undefined ? {} : { muted: value }),
     controls: { muted: { kind: "boolean" } },
+    controlOrder: ["muted"],
   });
   const set = fields(toggle(false, true));
   assert.match(
@@ -188,6 +193,7 @@ test("help reads negative bounds with words and uses effective control bounds", 
         } as unknown as PropSchema,
         props: encodeProps({ count: 4 }),
         controls: { count: { kind: "number", ...control } },
+        controlOrder: ["count"],
       }),
     )?.[2];
   assert.equal(

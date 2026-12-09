@@ -31,8 +31,8 @@
     `grep -l '^- \*\*Kind:\*\* Closed experiment record' plans/follow-ups/*.md`
     lists them. On 2026-11-22 it listed the five records under **Location**.
   - `scripts/follow-ups.sh` of the `plans` skill lists these records as open
-    items, with priority scores from 3 to 5 out of 10. On 2026-11-22 it
-    counted 481 open items, these four included.
+    items, with priority scores from 2 to 5 out of 10 on 2026-12-09. On
+    2026-11-22 it counted 481 open items, these records included.
   - Their measurements and rejected options are useful history for a later
     speed change.
 - **Problem:** The records use a kind that the template does not define, and
@@ -74,10 +74,14 @@
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same template, whose option D changes its **Location** slot, so the
     same pull request to the skills repository can carry it too.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md), [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md) and [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): weak links, the same template. Each of their B options changes other slots or placeholders of `skills/plans/templates/follow-up.md`, where option A here adds a kind. One pull request to the skills repository can carry them all. Neither side waits for the other.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
     the same template, whose **Location** slot its option B changes, so the
     same pull request to the skills repository can carry it too.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same template and script. Its option J adds a **Waits for** slot to `templates/follow-up.md` and `scripts/follow-ups.sh`, where A here adds a kind. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field and the same script. Its options C and D change or replace the **Kind** field of the template, and its listing helper `scripts/follow-ups.sh` prints the kind. Option A here adds a value of that field and changes the open count of that script. The change that lands second keeps the value of the other. Neither item waits for the other.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md) and [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): weak links, the same template. Their B options change other placeholders of `skills/plans/templates/follow-up.md`, where option A here adds a kind. One pull request to the skills repository can carry them all. Neither side waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a weak link, the same script. Its option C adds a report mode to `scripts/follow-ups.sh`, whose open count option A here changes. Neither item waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** decide after merge, because option A changes the shared `plans`

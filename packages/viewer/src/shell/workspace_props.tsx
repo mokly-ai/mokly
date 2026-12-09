@@ -100,7 +100,7 @@ export function WorkspacePropsSection({
   /** The editable props, whose heading ends the recovery of `focus`. */
   controls: ReactNode;
   data: WorkspaceData;
-  /** The route's details. The routed entry's own detail carries the fields' order. */
+  /** The route's details. They hold the edited entry's props, schema, controls and order. */
   delivery: DetailDelivery;
   /** The focus of Try again, which moves to the loading status first. */
   focus: RetryFocus;

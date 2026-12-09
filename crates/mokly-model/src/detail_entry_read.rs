@@ -8,6 +8,7 @@ use crate::detail_read::DetailFileRead;
 use crate::detail_records::RecordTable;
 use crate::detail_usage_read::{self, UsageRead};
 use crate::evidence::ViewEvidence;
+use crate::member_controls::MemberControls;
 use crate::prop_schema::PropSchema;
 use crate::public_detail::{DetailMetadata, DocumentKey, UsageRow};
 use crate::public_detail_file::{
@@ -17,6 +18,7 @@ use crate::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use crate::wire_props::ComponentWireProps;
 
 /// One entry of a file, with the head fields that it owns under the placement rule.
+/// `member_controls` gives the schema, the controls and the control order that it uses.
 #[derive(Clone, Copy, Debug)]
 pub struct EntryRead<'a> {
     file: &'a DetailFileRead,
@@ -105,6 +107,23 @@ impl<'a> EntryRead<'a> {
     /// The head control order, when this entry owns it.
     pub fn control_order(&self) -> Option<&'a [String]> {
         self.file.control_order().filter(|_| self.owns_head_fields)
+    }
+
+    /// A current component variant's own controls, present only when they differ from the
+    /// head's.
+    pub fn own_controls(&self) -> Option<&'a BTreeMap<String, ComponentControl>> {
+        self.entry.controls.as_ref()
+    }
+
+    /// The prop schema, controls and control order that this member uses, in a screen or
+    /// component file.
+    pub fn member_controls(&self) -> Option<MemberControls<'a>> {
+        MemberControls::resolve(
+            self.file.prop_schema(),
+            self.file.controls(),
+            self.file.control_order(),
+            self.own_controls(),
+        )
     }
 
     /// The head's current consumer rows, when this entry owns them.

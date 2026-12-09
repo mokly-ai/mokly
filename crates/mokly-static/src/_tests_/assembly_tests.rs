@@ -8,6 +8,7 @@ use std::sync::Arc;
 use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::canonical;
+use mokly_model::detail_encoding::EncodeError;
 use mokly_model::namespace;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::{MARKER, digest};
@@ -121,6 +122,23 @@ fn rejects_a_current_index_above_the_output_file_limit() {
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
     ));
+}
+
+#[test]
+fn rejects_a_current_family_above_the_output_file_limit_with_its_path() {
+    let mut catalogue = prepared();
+    catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
+    let graph = graph_with_catalogue(catalogue);
+    let result = assembler().assemble(request(&config(), &graph), writer(active()).0, None);
+    assert!(
+        matches!(
+            &result,
+            Err(Error::FamilyTooLarge {
+                source: EncodeError::TooLarge { path }
+            }) if path == "home"
+        ),
+        "{result:?}"
+    );
 }
 
 #[test]

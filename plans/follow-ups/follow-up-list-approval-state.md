@@ -145,6 +145,7 @@
     field. One pull request to the skills repository can carry both. Neither
     item waits for the other.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its option J prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same field and the same script. Its option A adds a value of the **Kind** field and changes the open count of `scripts/follow-ups.sh`, and options C and D here change or replace that field. The change that lands second keeps the value of the other. Neither item waits for the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

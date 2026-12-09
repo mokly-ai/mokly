@@ -133,7 +133,7 @@ fn build_mocks(
             }));
         let head_assemble = assemble.clone();
         let head = AssemblerMock::assemble
-            .some_call(matching!(_, _, _))
+            .some_call(matching!(_, _, None))
             .answers_arc(Arc::new(move |_, input, _, _| head_assemble(input, false)));
         if case.ready {
             Unimock::new(pass)

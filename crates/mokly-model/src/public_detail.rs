@@ -211,7 +211,8 @@ pub struct EntryDetail {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub prop_schema: Option<PropSchema>,
-    /// Editable controls of the entry that carries the schema.
+    /// Editable controls of the entry that carries the schema, or a current component
+    /// variant's own controls when they differ from its parent's.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub controls: Option<BTreeMap<String, ComponentControl>>,

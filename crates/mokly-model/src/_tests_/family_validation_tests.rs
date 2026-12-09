@@ -86,7 +86,7 @@ fn slots_by_key(family: &Value) -> Vec<usize> {
     positions
 }
 
-/// Each case adds one defect to the valid family: its file passes when the named check goes.
+/// Each case adds one defect to a valid family: its file passes when the named check goes.
 #[test]
 fn a_family_check_rejects_each_usage_fence_and_member_defect() {
     let index = index_with_slot();
@@ -183,6 +183,15 @@ fn a_family_check_rejects_each_usage_fence_and_member_defect() {
                 family["entries"][1]["reasons"] = reasons;
             }),
             ContractViolation::DetailReasonsPresence,
+        ),
+        (
+            "a component variant's props that break its parent's schema",
+            {
+                let mut family = details()["current"]["components/action"].clone();
+                family["entries"][1]["props"] = json!({"label":["boolean",true]});
+                family
+            },
+            ContractViolation::PropsSchema,
         ),
     ];
     let outcomes: Vec<_> = cases

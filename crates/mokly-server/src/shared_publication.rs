@@ -78,9 +78,8 @@ impl Publications for SharedPublication {
         &self,
         origin: &Snapshot,
         status: ChangesStatus,
-        accepted: Option<Arc<Accepted>>,
+        ready: Option<&dyn ChangeInstallation>,
         cancel: &dyn ChangeCancellation,
-        installation: Option<&dyn ChangeInstallation>,
     ) -> Result<bool> {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
         loop {
@@ -94,22 +93,15 @@ impl Publications for SharedPublication {
                 }
                 state.delivery.snapshot.clone()
             };
-            if current.index.changes_status == status && accepted.is_none() {
+            if current.index.changes_status == status && ready.is_none() {
                 return Ok(true);
             }
-            let detail_ids = installation.and_then(ChangeInstallation::detail_ids);
-            let next = changes::project(
-                &current,
-                status,
-                accepted.clone(),
-                self.encoder.as_ref(),
-                detail_ids,
-            )?;
+            let next = changes::project(&current, status, ready, self.encoder.as_ref())?;
             if cancel.cancelled() {
                 return Ok(false);
             }
-            if let Some(installation) = installation {
-                installation.install()?;
+            if let Some(ready) = ready {
+                ready.install()?;
             }
             let replaced = Cell::new(false);
             let installed = cancel.commit(&Commit(&|| {

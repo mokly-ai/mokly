@@ -13,7 +13,7 @@ use crate::publication::{Publications, SharedPublication};
 use crate::publication_support::ready;
 use crate::snapshot::SnapshotFactory;
 
-use super::support::{accepted, graph, input, projector};
+use super::support::{accepted, graph, input, projector, ready_changes};
 
 #[test]
 fn repeated_edit_phases_do_not_build_equal_details_again_at_either_catalogue_size() {
@@ -62,17 +62,7 @@ fn repeated_edit_phases_do_not_build_equal_details_again_at_either_catalogue_siz
                 );
                 let before = builds();
                 let shared = SharedPublication::new(current.clone());
-                assert!(
-                    shared
-                        .changes(
-                            &current,
-                            ChangesStatus::Ready,
-                            Some(accepted(count, edit, true)),
-                            &ChangeToken::default(),
-                            None
-                        )
-                        .unwrap()
-                );
+                assert!(ready_changes(&shared, &current, &accepted(count, edit, true)).unwrap());
                 current = shared.current();
                 assert_eq!(
                     builds() - before,
@@ -88,7 +78,7 @@ fn repeated_edit_phases_do_not_build_equal_details_again_at_either_catalogue_siz
                 ] {
                     assert!(
                         shared
-                            .changes(&current, status, None, &ChangeToken::default(), None)
+                            .changes(&current, status, None, &ChangeToken::default())
                             .unwrap()
                     );
                     current = shared.current();

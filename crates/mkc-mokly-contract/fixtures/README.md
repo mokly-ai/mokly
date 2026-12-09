@@ -122,6 +122,12 @@ and its two Node modules are authored inputs.
 Consumers read the fixture producer version from `checksums.json`.
 The recorded placeholder is independent of the workspace package version.
 
+The capture and smoke tools read the envelope, marker and index versions that
+the receiver accepts from `plan.tar.gz`, through
+[`publication_artifact_versions.py`](../../../scripts/cloud/publication_artifact_versions.py).
+The dogfood test validates that Plan with the receiver, so a regeneration
+updates these versions with no other step.
+
 ## Index Changes-Count Corpus
 
 `index-cases.json` is an authored, language-neutral schema-1 corpus. It has

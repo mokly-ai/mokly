@@ -95,8 +95,9 @@ pub fn detail_lenient(text: &str) -> Result<DetailFileRead, ReadError> {
 
 fn detail_wire(text: &str, mode: Mode) -> Result<EntryDetailV5, ReadError> {
     let boundary = "entry detail";
-    let value = payload(text, boundary, versions::ENTRY_DETAIL, mode)?;
+    let mut value = payload(text, boundary, versions::ENTRY_DETAIL, mode)?;
     detail_decode::check_placement(&value)?;
+    detail_decode::place_own_controls(&mut value, mode == Mode::Lenient)?;
     shape(value, boundary, mode)
 }
 
@@ -246,6 +247,10 @@ mod reader_lenient_tests;
 #[cfg(test)]
 #[path = "_tests_/detail_head_tests.rs"]
 mod detail_head_tests;
+
+#[cfg(test)]
+#[path = "_tests_/detail_own_controls_tests.rs"]
+mod detail_own_controls_tests;
 
 #[cfg(test)]
 #[path = "_tests_/reader_union_tests.rs"]

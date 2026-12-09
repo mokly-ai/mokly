@@ -10,7 +10,7 @@ import { platformPackage } from "../packages/mokly/src/platform.mjs";
 import { systemRuntime } from "../packages/mokly/src/runtime.mjs";
 import { prepareFixture } from "../scripts/large/setup.js";
 
-import { detailJson } from "./helpers/detail_files.js";
+import { currentDetail } from "./helpers/detail_files.js";
 import { repositoryRoot } from "./helpers/fixture.js";
 
 const run = promisify(execFile);
@@ -102,10 +102,7 @@ test(
       assert.equal(index.components.length, 8);
       assert.equal(index.documents.length, 1);
       assert.equal(index.documents[0].path, "area-1/handbook");
-      const handbook = await detailJson(
-        output,
-        "mokly-viewer/entries/area-1/handbook.json",
-      );
+      const handbook = await currentDetail(output, "area-1/handbook");
       assert.deepEqual(
         handbook.documentKeys?.map(({ colorScheme }) => colorScheme),
         ["light", "dark"],
@@ -122,10 +119,7 @@ test(
         assert.match(html, /data-mokly-link/);
       }
       const prefix = "area-1/screens/activity-group-1";
-      const detail = await detailJson(
-        output,
-        `mokly-viewer/entries/${prefix}/screen-1.json`,
-      );
+      const detail = await currentDetail(output, `${prefix}/screen-1`);
       assert.equal(detail.views.length, 4);
       for (const view of detail.views) {
         assert.equal(view.usage.status, "ready");

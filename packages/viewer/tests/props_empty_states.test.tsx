@@ -114,6 +114,7 @@ test("a screen whose props have no controls shows them as its saved props", () =
     } as unknown as PropSchema,
     props: encodeProps({ badge: { text: "Ready" } }),
     controls: {},
+    controlOrder: [],
     suppliedSlots: [],
     removed: false,
   };
@@ -161,6 +162,7 @@ test("own props wait for the routed detail, which alone carries their order", ()
     propSchema: { type: "object", properties: {} } as unknown as PropSchema,
     props: encodeProps({ label: "Continue" }),
     controls: {},
+    controlOrder: [],
     suppliedSlots: [],
     removed: false,
   } satisfies ControlTarget;

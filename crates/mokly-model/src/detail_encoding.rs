@@ -1,11 +1,13 @@
 //! Shared canonical detail encoder for static output and Serve.
 
+use std::collections::BTreeMap;
 use std::ops::Range;
 
 use thiserror::Error;
 
 use crate::canonical;
-use crate::detail_placement::{family_paths_valid, owns_head_fields, visual};
+use crate::controls::ComponentControl;
+use crate::detail_placement::{family_paths_valid, owns_head_fields, schema_fields_placed, visual};
 use crate::detail_slot;
 use crate::detail_table::TableWriter;
 use crate::error::ModelError;
@@ -189,20 +191,17 @@ fn project(
                 "member identity, kind or revision differs from its family",
             ));
         }
-        let owns_fields = owns_head_fields(kind, position);
-        if detail.prop_schema.as_ref() != parent.prop_schema.as_ref().filter(|_| owns_fields)
-            || detail.controls.as_ref() != parent.controls.as_ref().filter(|_| owns_fields)
-            || detail.control_order.as_ref()
-                != parent.control_order.as_ref().filter(|_| owns_fields)
-            || owns_fields != detail.prop_schema.is_some()
-            || owns_fields != detail.controls.is_some()
-            || owns_fields != detail.control_order.is_some()
-        {
+        if !schema_fields_placed(parent, detail, kind, position) {
             return Err(placement(
                 path,
                 "member schema or controls are misplaced or differ from its family",
             ));
         }
+        let owns_fields = owns_head_fields(kind, position);
+        let own_controls = detail
+            .controls
+            .as_ref()
+            .filter(|controls| !owns_fields && Some(*controls) != parent.controls.as_ref());
         let workspace = detail.workspace.as_ref();
         let member_used_by = workspace.and_then(|workspace| workspace.used_by.as_ref());
         let member_affected = workspace.and_then(|workspace| workspace.affected.as_ref());
@@ -215,7 +214,7 @@ fn project(
                 "member usage lists are misplaced or differ from its family",
             ));
         }
-        entries.push(entry(detail, &mut table));
+        entries.push(entry(detail, own_controls, &mut table));
     }
     let Some(records) = table.into_records() else {
         return Err(placement(
@@ -239,7 +238,11 @@ fn project(
     })
 }
 
-fn entry<'a>(detail: &'a EntryDetail, table: &mut TableWriter<'a>) -> DetailFileEntry {
+fn entry<'a>(
+    detail: &'a EntryDetail,
+    own_controls: Option<&BTreeMap<String, ComponentControl>>,
+    table: &mut TableWriter<'a>,
+) -> DetailFileEntry {
     DetailFileEntry {
         path: detail.entry.path.clone(),
         details: detail.details.clone(),
@@ -251,6 +254,7 @@ fn entry<'a>(detail: &'a EntryDetail, table: &mut TableWriter<'a>) -> DetailFile
             .map(|view| file_view(view, table))
             .collect(),
         props: detail.props.clone(),
+        controls: own_controls.cloned(),
         document_key: detail.document_key.clone(),
         document_keys: detail.document_keys.clone(),
         resource_evidence: detail.resource_evidence.clone(),

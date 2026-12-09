@@ -244,6 +244,12 @@
     changes. Until this item lands, that walk reads only lowercase `.html`
     and `.htm` files as HTML and decodes UTF-16 HTML as UTF-8, so C keeps
     the scan for those files. Neither item waits for the other.
+  - [dot-route-loses-extension.md](./dot-route-loses-extension.md): the same
+    code and the same class. It names the same suffix checks in
+    `resource_edges.rs`, `resource_memo.rs` and `comparison_resources.rs`,
+    and the content type at `reserve.rs:213`. In both items a name rule
+    decides how Mokly reads or types a file. Neither item waits for the
+    other.
 - **Recommendation:** E. It makes the walk and the rule diff follow the table
   by which Serve and Mokly Cloud deliver each file, and read each file as a
   browser does, so every file that they serve as HTML or CSS gets the checks

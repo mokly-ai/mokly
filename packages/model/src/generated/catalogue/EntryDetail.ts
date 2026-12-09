@@ -60,7 +60,8 @@ props?: { [key in string]: ComponentWireValue },
  */
 propSchema?: PropSchema,
 /**
- * Editable controls of the entry that carries the schema.
+ * Editable controls of the entry that carries the schema, or a current component
+ * variant's own controls when they differ from its parent's.
  */
 controls?: { [key in string]: ComponentControl },
 /**

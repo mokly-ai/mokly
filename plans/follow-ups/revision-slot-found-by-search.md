@@ -11,12 +11,12 @@
     `RevisionFile::new`, its `expect`, and the `revision_range` scan.
   - `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
-    `crates/mokly-server/src/changes.rs:214`: the three index sites that call
+    `crates/mokly-server/src/changes.rs:208`: the three index sites that call
     `RevisionFile::new`.
   - `crates/mokly-model/src/detail_slot.rs:21-40`: the parse that finds the
     `detailId` and `revision` slots of a family file.
-  - `crates/mokly-model/src/detail_encoding.rs:129-147`: `encode`, with the
-    slot parse at line 132 and the revision splice at lines 135-141.
+  - `crates/mokly-model/src/detail_encoding.rs:131-149`: `encode`, with the
+    slot parse at line 134 and the revision splice at lines 137-143.
   - `crates/mokly-model/src/canonical.rs:43-58`: the canonical writer. Its
     key order is in `compare_utf16` at `:16-19` and in `Sorted` at `:60-86`.
     Lines 2-4 say that serde_json spells each number.
@@ -34,6 +34,11 @@
     writer fills after it writes the text, such as `detailId` or `revision`.
   - **Canonical JSON:** the compact JSON with sorted keys that
     `crates/mokly-model/src/canonical.rs` writes for every published file.
+  - **Family file:** the detail file of a current family, a parent entry and
+    its variants, at `mokly-viewer/entries/{parent path}.json`.
+  - **Family encoder:** `detail_encoding::family` at
+    `crates/mokly-model/src/detail_encoding.rs:83`, which writes the canonical
+    bytes of one family file through `encode` at line 131.
 - **Background:**
   - Serve serves the index and each current family file with the revision of
     the current publication. It stores each one as a `RevisionFile`, so one
@@ -45,7 +50,7 @@
     `crates/mokly-model/src/detail_slot.rs:21-40`.
   - On 2026-12-02 commit `412ab3ff5` applied the direct fix of a review
     finding. The encoder returns the final revision range with the bytes, at
-    `crates/mokly-model/src/detail_encoding.rs:40-41` and `:142-146`.
+    `crates/mokly-model/src/detail_encoding.rs:42-43` and `:144-148`.
     `EncodedDetails::encode` builds the `RevisionFile` from that range with
     `RevisionFile::with_revision_range`, at
     `crates/mokly-server/src/detail_encoding.rs:47-53`. So Serve no longer
@@ -65,11 +70,11 @@
     `crates/mokly-server/src/revision_file.rs:21-22`, with the message "Serve
     indexes and current details always encode a numeric revision".
   - The encoder also splices the encode-time revision into the bytes, at
-    `crates/mokly-model/src/detail_encoding.rs:135-141`.
+    `crates/mokly-model/src/detail_encoding.rs:137-143`.
     `RevisionFile::with_revision_range` cuts those digits out again, at
     `crates/mokly-server/src/revision_file.rs:26-31`. Static output uses
     revision `0`, at `crates/mokly-static/src/assembly.rs:154` and
-    `crates/mokly-model/src/projection_details.rs:79` on 2026-12-09, and the splice skips
+    `crates/mokly-model/src/projection_details.rs:98`, and the splice skips
     `0`. So in production only Serve runs the splice, for digits that Serve
     never sends. The Serve encoder before commit `b513abd6d`, which writes one
     detail file for each family, wrote only the id.
@@ -108,7 +113,7 @@
     `crates/mokly-model/tests/detail_files/round_trip_tests.rs:31` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
     `build` and a file without its revision in Serve. The 32 MiB check of
-    Serve, at `crates/mokly-model/src/detail_encoding.rs:104-106`, must add the digits of the revision to stay exact. C removes no
+    Serve, at `crates/mokly-model/src/detail_encoding.rs:106-108`, must add the digits of the revision to stay exact. C removes no
     search. Effort: Small.
   - **D.** Record the slots while writing. Give `canonical` a writer that
     emits the top-level object field by field, in the same UTF-16 key order.
@@ -183,10 +188,14 @@
     adapts.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same code, the index encode of `changes::project` at
-    `crates/mokly-server/src/changes.rs:212-215`, one of the three sites that
+    `crates/mokly-server/src/changes.rs:206-209`, one of the three sites that
     D here moves to the new writer. That item measured the index encoding as
     one of the two timed parts of `project`: 10.162 ms on 2026-11-21. Its
     option E aims at it. The change that lands second adapts.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same function, `detail` in `crates/mokly-model/src/projection_details.rs`. This item cites the revision that `detail` sets at line 98, and options C and D of that item change the fields that it writes at lines 124-133. Neither item waits for the other.
   - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the
     same file. Its line 33 names the test-only `bytes_at` at
     `crates/mokly-server/src/revision_file.rs:42`, and D here changes
@@ -196,14 +205,32 @@
     `crates/mokly-model/src/detail_encoding.rs:113-127` and `:164-178`, and
     D here changes the family encoder of that file. Neither item waits for
     the other.
-  - [stale-detail-fixture-id.md](./stale-detail-fixture-id.md): a weak link,
-    the same rule. It covers `detail_preimage`, whose bytes D here must
-    keep. Neither item waits for the other.
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md):
+    a weak link, the same rule. Its corpus base copies the `detailId` values
+    of the example index, which `detail_preimage` sets, and D here must keep
+    those bytes. Neither item waits for the other.
   - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md):
     the same rule. Its option A recomputes `canonical::detail_id` of each
     file of `docs/protocol/fixtures/entry-details.json`, a third check that
     catches an id drift beside the two that the cost of D here names.
     Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
+    the same code. It cites the 32 MiB warning and the 64 MiB ceiling check
+    of `family` at `crates/mokly-model/src/detail_encoding.rs:106-111`, and
+    its recommended option C reorders them. Option C here must add the
+    digits of the revision to the same 32 MiB check. The change that lands
+    second adapts. Neither item waits for the other.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+    a weak link, the same file at other lines. It cites the
+    `EncodeError::TooLarge` return at
+    `crates/mokly-model/src/detail_encoding.rs:109-111`, and D here changes
+    the family encoder of that file. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a
+    weak link, the same file at other lines. It cites the `Workspace`
+    pattern of the detail encoder, at
+    `crates/mokly-model/src/detail_encoding.rs:262-268` on 2026-12-09, and D
+    here changes the family encoder of that file. Neither item waits for the
+    other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

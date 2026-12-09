@@ -81,6 +81,10 @@
     236-254 that option A there moves. A keeps the rule. B here can
     change the rule, because `unregisterDom` then becomes private to the
     fixture. Neither waits for the other.
+  - [dark-view-helper-copies.md](./dark-view-helper-copies.md): a weak link,
+    the same files at other lines. Its option B moves the dark-view copies
+    of `canvas_frame_fixture.tsx` and `appearance_fixture.ts`, whose
+    teardown this item changes. Neither waits for the other.
 - **Recommendation:** B. It removes the second call. C is a cheap guard if
   the user approves a new lint.
 - **Action:** fix after merge, apply B, because it changes the window setup

@@ -1,6 +1,5 @@
 //! Generation-fenced Changes computation and atomic public projection.
 
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -15,6 +14,7 @@ use mokly_model::routes;
 
 use crate::changes_background::PendingChanges;
 use crate::changes_detail;
+use crate::changes_install::ChangeInstallation;
 use crate::changes_signal::{ChangeSignal, Signals};
 use crate::comparison_metadata;
 use crate::detail_encoding::DetailEncoder;
@@ -153,13 +153,13 @@ pub struct Accepted {
     pub result: ComparisonResult,
 }
 
-/// Project ready or non-ready Changes as one complete publication.
+/// Project ready or non-ready Changes as one complete publication. A ready publication takes
+/// the classification of `ready` and the content ids of its prepared historical files.
 pub(crate) fn project(
     current: &Snapshot,
     status: ChangesStatus,
-    accepted: Option<Arc<Accepted>>,
+    ready: Option<&dyn ChangeInstallation>,
     encoder: &dyn DetailEncoder,
-    detail_ids: Option<&BTreeMap<String, String>>,
 ) -> Result<Arc<Snapshot>> {
     let mut index = projection::index(
         &current.model,
@@ -178,18 +178,12 @@ pub(crate) fn project(
         },
     );
     index.identity = current.index.identity.clone();
-    if let Some(accepted) = &accepted {
+    if let Some(ready) = ready {
+        let accepted = ready.accepted();
         projection_index::apply(&mut index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);
         index.removed_entries = projection_removed::records(&accepted.result, historical);
-        let prepared;
-        let ids = match detail_ids {
-            Some(ids) => ids,
-            None => {
-                prepared = comparison_metadata::prepare(accepted, current)?;
-                &prepared.detail_ids
-            }
-        };
+        let ids = ready.detail_ids();
         for record in &mut index.removed_entries {
             if let Some(id) = ids.get(record.entry.path()) {
                 record.entry.set_detail_id(id);
@@ -198,7 +192,7 @@ pub(crate) fn project(
         index.comparison_url = Nullable(Some(routes::comparison_generation(&accepted.id)));
     }
     let mut next = Snapshot {
-        changes: accepted,
+        changes: ready.map(|ready| ready.accepted().clone()),
         document_keys: current.document_keys.clone(),
         generation: current.generation.clone(),
         details: current.details.clone(),

@@ -7,19 +7,20 @@
   `calummoore/mokly-parallel-view-comparison-n4kr`. The check listed this
   outside the scope.
 - **Location:**
-  - `crates/mokly-server/src/application_evidence.rs:43` and `:153-158`.
-  - `crates/mokly-server/src/background.rs:158-162`.
+  - `crates/mokly-server/src/application_evidence.rs:43`, `:103` and `:153-158`.
+  - `crates/mokly-server/src/asset_response.rs:65` and `clients.rs:73`.
+  - `crates/mokly-server/src/background.rs:158-162` and `:179`.
   - `crates/mokly-server/src/changes_background.rs:99-107` and `:199-206`.
-  - `crates/mokly-server/src/changes_execution.rs:41-45`, `:88-90` and
-    `:208-210`.
+  - `crates/mokly-server/src/changes_execution.rs:41-45`, `:51`, `:88-90` and
+    `:207-209`.
   - `crates/mokly-server/src/changes_seed.rs:26-33`.
   - `crates/mokly-server/src/comparison_requests.rs:70-84` and `:123-128`.
   - `crates/mokly-server/src/json_delivery.rs:195-205`.
   - `crates/mokly-server/src/work.rs:237-248`.
   - `crates/mokly-server/src/work_background.rs:104-117` and `:167-168`.
   - `crates/mokly-server/src/work_delivery.rs:28-31`, `:64-72` and `:96-104`.
-  - `crates/mokly-cli/src/entry_serve.rs:267-269`,
-    `crates/mokly-cli/src/serve_preparation.rs:33-35` and
+  - `crates/mokly-cli/src/entry_serve.rs:269-271`,
+    `crates/mokly-cli/src/serve_preparation.rs:48-50` and
     `crates/mokly-cli/src/serve_rebuild.rs:130-147`.
   - `crates/mokly-graph/src/worker_context.rs`, the helper of the render pool.
 - **Reason:** The hops lie outside the parallel comparison change, and the
@@ -38,10 +39,10 @@
   - **Thread hop:** a call that moves work to another thread: `tokio::spawn`,
     `tokio::task::spawn_blocking`, or a new `std` thread.
 - **Background:**
-  - Production installs one global subscriber. `crates/mokly-cli/src/serve_timing.rs:32-33`
+  - Production installs one global subscriber. `crates/mokly-cli/src/serve_timing.rs:33-34`
     calls `serve_trace::install` when `--debug-timings` is set. That function
     calls `tracing::subscriber::set_global_default` at
-    `crates/mokly-cli/src/serve_trace.rs:46`. A global default is the default
+    `crates/mokly-cli/src/serve_trace.rs:48`. A global default is the default
     dispatch of every thread.
   - Tests can use scoped subscribers instead. For example,
     `crates/mokly-cli/src/_tests_/serve_trace_tests.rs:111` captures records
@@ -65,7 +66,7 @@
       - `application_evidence.rs:153-158` and `background.rs:158-162`, for
         `completed_many`.
       - `changes_background.rs:199-206`, for `source.references`.
-      - `changes_execution.rs:41-45`, `:88-90` and `:208-210`, and
+      - `changes_execution.rs:41-45`, `:88-90` and `:207-209`, and
         `changes_seed.rs:26-33`.
       - `comparison_requests.rs:123-128`, for the selected capture.
       - `json_delivery.rs:195-205`, for the gzip encoding.
@@ -77,7 +78,7 @@
       - `ResumeJob` at `work_background.rs:167-168` enters it at line 73.
     - Two call `tokio::spawn` with `.instrument(tracing::Span::current())`:
       `changes_background.rs:99-107` and `comparison_requests.rs:70-84`.
-  - The eighteenth is in `crates/mokly-cli/src/serve_preparation.rs:33-35`.
+  - The eighteenth is in `crates/mokly-cli/src/serve_preparation.rs:48-50`.
     It runs the first Serve preparation with `parent.in_scope(...)`.
   - One more hop opens a new span after it.
     `crates/mokly-cli/src/serve_rebuild.rs:130-147` opens the `watch.action`
@@ -86,7 +87,7 @@
   - Seven more hops carry no tracing context. Six are in `mokly-server`:
     `application_evidence.rs:43` and `:103`, `asset_response.rs:65`,
     `background.rs:179`, `changes_execution.rs:51`, and `clients.rs:73`. The
-    seventh is `crates/mokly-cli/src/entry_serve.rs:267-269`.
+    seventh is `crates/mokly-cli/src/entry_serve.rs:269-271`.
   - That hop of `entry_serve.rs` starts the Serve background with
     `tokio::spawn`, with no span and no dispatch. The task runs
     `UsagePass::run` at `crates/mokly-server/src/background.rs:44-86`. It
@@ -111,25 +112,25 @@
   - Two other hops carry the dispatch with their own code. The base
     preparation thread of Serve does it at
     `crates/mokly-cli/src/serve_eager_task.rs:107-111`. The stylesheet class
-    map workers do it at `crates/mokly-render/src/stylesheet_class_maps.rs:62-79`.
+    map workers do it at `crates/mokly-render/src/stylesheet_class_maps.rs:88-105`.
   - A code read shows that the Changes classification runs after two hops
     that lose a scoped subscriber:
     - `ChangesPass::execute` opens the `changes.classify` span at
       `changes_execution.rs:21-22`.
     - Its hop at `:41-45` runs `prepare`, which calls `source.classify` at
-      `:139`.
+      `:138`.
     - In the CLI, `Source::classify` at
       `crates/mokly-cli/src/serve_changes.rs:165-172` calls `classify_native`.
       It prepares and captures the base, or reuses the base that Serve kept
       from an earlier classification, and it compares the views.
     - `execute` itself runs inside the `tokio::spawn` hop at
       `changes_background.rs:99-107`.
-    - That hop runs inside the Serve background task that `entry_serve.rs:267`
+    - That hop runs inside the Serve background task that `entry_serve.rs:269`
       starts with no context. So on a runtime with more than one thread, a
       scoped subscriber loses the classification at that first hop, before
       any of the 18 hops.
     - The error path records `status` on `tracing::Span::current()` inside
-      the blocking hop of `changes_execution.rs:88-90`, at line 99.
+      the blocking hop of `changes_execution.rs:88-90`, at line 98.
   - No test or run has checked which spans, events, and status records a
     scoped subscriber loses at these hops. This effect follows from the
     `tracing` rules above. Nobody reproduced it.
@@ -142,6 +143,10 @@
     blocking thread when the thread starts. So that test sees the work after
     the hops, and it cannot show this loss.
   - No production symptom was observed.
+  - On 2026-12-09, `crates/mokly-cli/src/entry_serve.rs` has 299 lines.
+    `cargo xtask rust-file-length-lint` caps each Rust file at 300 lines,
+    with no override. Options A, B and D edit its line 269, so a change that
+    adds lines there must first move code out of the file.
 - **Problem:** Eighteen Serve thread hops carry the caller's span but not the
   caller's subscriber: 17 in `mokly-server` and 1 in `mokly-cli`. Seven more
   hops carry neither, and the Serve background starts at one of them. Under a
@@ -158,11 +163,13 @@
     each blocking closure in `tracing::dispatcher::with_default`, and each
     spawned future in
     `tracing::instrument::WithSubscriber::with_current_subscriber`. Also wrap
-    the two task starts in which some of these hops run,
-    `application_evidence.rs:43` and `entry_serve.rs:267`, so that those hops
-    capture the caller's dispatch. Cost: 20 local edits and a test with a
-    scoped subscriber that first shows the loss. A leaves out the hop of
-    `serve_rebuild.rs:130-147` and the five other hops with no context. A new
+    the three task starts in which some of these hops run,
+    `application_evidence.rs:43`, `entry_serve.rs:269` and the connection
+    tasks of `clients.rs:73`, so that those hops capture the caller's
+    dispatch. The request-path hops, such as `json_delivery.rs:195-205`, run
+    in those connection tasks. Cost: 21 local edits and a test with a scoped
+    subscriber that first shows the loss. A leaves out the hop of
+    `serve_rebuild.rs:130-147` and the four other hops with no context. A new
     hop can forget the rule, as the hop of `serve_rebuild.rs` shows. Effort:
     Medium.
   - **B.** Add one `mokly-server` helper that carries the span and the
@@ -179,7 +186,7 @@
   - **D.** Export the tracing part of `WorkerContext` from `mokly-graph`,
     which `mokly-server` and `mokly-cli` already depend on. Use it at every
     Serve hop: the 18 hops, the hop of `serve_rebuild.rs`, and the seven hops
-    with no tracing context, `entry_serve.rs:267` and
+    with no tracing context, `entry_serve.rs:269` and
     `application_evidence.rs:43` included. Cost: one more public item in
     `mokly-graph`, and the same scoped test as B. The export must split the
     span and the dispatch from the render scheduling class, or each Serve hop
@@ -195,7 +202,7 @@
 - **Wider fix:** D. One helper then carries the span and the dispatch at
   every thread boundary of the render pool and of Serve. A new hop in either
   crate uses the same rule, and the local copies of
-  `serve_eager_task.rs:107-111` and `stylesheet_class_maps.rs:62-79` can use
+  `serve_eager_task.rs:107-111` and `stylesheet_class_maps.rs:88-105` can use
   it too.
 - **Previous examples:** The `ThreadWorkers` methods in
   `crates/mokly-graph/src/workers.rs` used the same span-only pattern. On
@@ -218,6 +225,26 @@
     into a blocking task, as `crates/mokly-graph/src/worker_context.rs` does.
     The helper that D here exports from `mokly-graph` can serve it, because
     the cloud may depend on the Mokly crates. Neither waits for the other.
+  - [same-route-waits-hold-workers.md](./same-route-waits-hold-workers.md):
+    the same code. Its options C and D move the file jobs of
+    `crates/mokly-server/src/work_delivery.rs`, whose hops at `:28-31`,
+    `:64-72` and `:96-104` the options here wrap. The change that lands second
+    adapts. Neither item waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    a weak link, the same function. The hop at `changes_execution.rs:207-209`
+    runs inside `install_ready`, which that item measures and changes. Neither
+    item waits for the other.
+  - [json-gzip-route-test-gaps.md](./json-gzip-route-test-gaps.md): a weak
+    link, the same function. The hop at `json_delivery.rs:195-205` runs inside
+    `Gzip::get`, which that item tests. Neither item waits for the other.
+  - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
+    a weak link, the same code. Its options change the base preparation task
+    at `crates/mokly-cli/src/serve_eager_task.rs:108-140`, which carries the
+    dispatch with its own code. The helper of D here can replace that code.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** D. One shared helper keeps the span and the subscriber
   together at every thread hop. It changes no product behaviour.
 - **Action:** fix after merge, apply D, because the hops are outside the

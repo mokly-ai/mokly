@@ -46,9 +46,8 @@
 - **Terms:**
   - **Key site:** A function that hashes the configuration into a key. Mokly
     reuses earlier work while the key stays equal.
-  - **Document key:** The hash of the inputs of one rendered document. Each
-    detail file carries it as `documentKey` for each view, and the catalogue
-    index reader rejects that field.
+  - **Document key:** The hash of the inputs of one rendered document, which
+    each entry detail file carries as `documentKey` for each view.
   - **Part:** One product of a catalogue, with its own base folder, roots,
     renderer, PostCSS module, stylesheet rules, and Storybook folder. A flat
     configuration is one part. A configuration with several products lists
@@ -63,6 +62,7 @@
     struct without `..`. A new field then fails to compile until the code
     handles it.
 - **Background:**
+  - The catalogue index reader rejects the field `documentKey`.
   - Six key sites hash the configuration:
     - `config_key::resolved` makes the configuration key from a `json!`
       object. Each document key takes it at
@@ -236,6 +236,11 @@
     weak link, the same `PartConfig` type. A new part field also reaches the
     identity of D. Neither item waits for the other.
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose line 57 the **Location** here names, and which has `validate` at line 82. Neither item waits for the other.
+  - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md) and [storybook-link-id-url-check.md](./storybook-link-id-url-check.md): weak links, the same file `crates/mokly-catalogue/src/storybook_links.rs`. The first changes `validate` at lines 82-99, and option C of the second checks the link where that file builds it, in `attach` from line 100 and `url` at line 129. Neither item waits for the other.
+  - [plan-record-key-omits-vite.md](./plan-record-key-omits-vite.md): the same field and the same pattern. It names the `vite` field at `crates/mokly-sidecar/src/bundle_params.rs:19`, which the **Background** here names. Its option D builds the plan record key with an exhaustive destructuring of `Bundle`, the pattern of D here. Neither item waits for the other.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md): a weak link, the same function. It cites `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:50-63`, and its stylesheet record key holds the settings of the attempt, the string that D here gives a new key. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records that four items, which name this item, lack a link back from it: `mixed-postcss-parts-compile-serially.md`, `postcss-records-keyed-by-text-prefix.md`, `vite-config-request-kind.md` and `release-changes-contract-fixture-bytes.md`. This item now links all four. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 the term "Document key", which the branch `calummoore/smaller-json-final-review-fixes-3eob` wrote here, passed the limits of the template, and the same branch cut it by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. D here applies that pattern to the configuration types. Work that waits for the answer: under its option A, D here needs the user's approval as a new build error. Under its options B, C and D, D here needs no approval of its own. F here adds no pattern, so F does not wait.
   - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
     the same text. Its line 52 records that the term "Document key" here put

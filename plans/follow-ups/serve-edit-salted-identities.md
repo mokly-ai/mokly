@@ -10,11 +10,11 @@
   - `packages/mokly/src/sidecar/bundle-recipe.ts:176` to line 185 and line 262
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
-  - The render input key in `crates/mokly-render/src/graph.rs:190` to line 206
-    and `crates/mokly-graph/src/graph.rs:260` to line 270
+  - The render input key in `crates/mokly-render/src/graph.rs:190-203` and
+    the generation key in `crates/mokly-graph/src/graph.rs:260-270`
     (`Graph::prepare_generation`).
-  - `crates/mokly-server/src/changes_execution.rs:143` to line 151: the
-    classification id in `ChangesPass::prepare`, which starts at line 127.
+  - `crates/mokly-server/src/changes_execution.rs:142` to line 150: the
+    classification id in `ChangesPass::prepare`, which starts at line 126.
   - `crates/mokly-render/src/persistent_identity.rs:6`.
   - The section "Reuse And Identity" of
     `docs/protocol/mokly-sidecar-recipes.md`.
@@ -50,17 +50,17 @@
     identity, and unchanged inputs, directory membership, and private lookup
     files. Source:
     [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
-  - The identity chain at commit `cf50a84bd`:
-    - `packages/mokly/src/sidecar/bundle.ts:189` makes a new runtime key for
-      each compile attempt. `bundle-recipe.ts:205` to line 206 hashes it into
+  - The identity chain on 2026-12-09:
+    - `packages/mokly/src/sidecar/bundle.ts:176` makes a new runtime key for
+      each compile attempt. `bundle-recipe.ts:175` to line 176 hashes it into
       the compilation identity when the reuse evidence is not complete.
-    - Lines 283 to 291 do the same when the frame limit drops the evidence. A
+    - Lines 262 to 270 do the same when the frame limit drops the evidence. A
       Serve edit compile records no capture evidence, so it always gets the
       salt.
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
     - `generationId` at `packages/mokly/src/sidecar/compiled.ts:38` hashes the
-      identity. `crates/mokly-render/src/graph.rs:192` to line 202 hashes the
+      identity. `crates/mokly-render/src/graph.rs:190` to line 203 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
@@ -105,12 +105,12 @@
       `packages/mokly/src/sidecar/workspace-lookups.ts:223`
       (`WorkspaceLookups.marked`). So the removal of the salt alone would not
       make a warm root and a fresh root equal.
-  - `crates/mokly-graph/src/render_inputs.rs:147` to line 171 gives the
+  - `crates/mokly-graph/src/render_inputs.rs:148` to line 172 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
-    - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
+    - Document keys read it at `crates/mokly-graph/src/planning.rs:170`, and
       fragment keys at `crates/mokly-graph/src/fragments.rs:66`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
@@ -163,7 +163,7 @@
       `crates/mokly-server/src/comparison_requests.rs:206` (`retain`). So its
       files never match across a restart, with or without the salt.
     - Each process has its own `deploymentId`, from
-      `crates/mokly-cli/src/serve_delivery.rs:101` (`states`). So an open
+      `crates/mokly-cli/src/serve_delivery.rs:104` (`states`). So an open
       shell reloads the whole page after a restart. A reload keeps the browser
       cache. So the reload does not prevent that reuse.
     - The sidecar inputs of a render store key hash the toolchain and the
@@ -368,6 +368,9 @@
     item leaves those words open. Serve names the root before it
     captures the files, also under option C here, so neither item waits for
     the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

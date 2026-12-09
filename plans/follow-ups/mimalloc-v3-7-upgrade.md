@@ -118,7 +118,7 @@
     measures the core RSS that freed pages keep. Lost purges can be part of
     that gap.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
-    a weak link, the allocator. Its recommended option I comes back only
+    a weak link, the allocator. Its option I comes back only
     after an allocator change removes the retained core RSS, and this
     upgrade is one possible allocator change.
   - The closed [transparent huge pages item](https://github.com/mokly-ai/mokly/blob/e7631becff6bceedc0b64a2a218b4523b9e402fc/plans/follow-ups/build-publish-transparent-huge-pages.md) measured the same allocator in `build` and `publish`. #687 closed the item on 2026-12-03. An allocator upgrade changes the basis of those measurements.

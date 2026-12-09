@@ -180,9 +180,3 @@ failing decoder.
 - [Artifact compatibility](../../docs/protocol/cloud/mokly-artifact-compatibility.md) and [fixture regeneration](../../docs/protocol/cloud/mokly-fixture-regeneration.md)
 - [Upload memory interface](../mkc-upload-memory-interface/README.md)
 - [Architecture](../../docs/architecture/cloud.md) — the components, their boundaries, and the data flows this crate takes part in.
-
-Regenerate the artifact version record after a receiver version change.
-
-```sh
-cargo run --quiet -p mkc-mokly-contract --example artifact_versions > crates/mkc-mokly-contract/artifact-versions.json
-```

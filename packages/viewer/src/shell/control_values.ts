@@ -1,10 +1,11 @@
 /** Pure draft and validation rules of the Props controls. */
 
-import type { ComponentControl, EntryDetail, PropSchema } from "@mokly/model";
+import type { ComponentControl } from "@mokly/model";
 
 import type {
   ShellCatalogueComponent,
   ShellCatalogueRoutedEntry,
+  VisualProps,
 } from "../catalogue/scoped_types.js";
 import { decodeProps } from "../components/codec.js";
 import { validateControlledValues } from "../components/controls.js";
@@ -12,10 +13,7 @@ import {
   isMultipleOf,
   validateProfileValue,
 } from "../components/profile_value.js";
-import type {
-  ComponentWireProps,
-  PropPrimitive,
-} from "../components/prop_types.js";
+import type { PropPrimitive } from "../components/prop_types.js";
 import { propertySchema, validatePropValues } from "../components/props.js";
 import type { ComponentOverride } from "../components/render_types.js";
 
@@ -23,15 +21,11 @@ import { CONTROLS_COPY } from "./component_controls_copy.js";
 import { numberInputBounds } from "./control_numbers.js";
 
 /** The shown entry whose props the controls edit: an entry's own or merged props. */
-export interface ControlTarget {
+export interface ControlTarget extends VisualProps {
   path: string;
   /** The shown entry's own title, which the panel and its Reset name. */
   title: string;
   kind: "screen" | "component";
-  propSchema: PropSchema;
-  props: ComponentWireProps;
-  controls: Readonly<Record<string, ComponentControl>>;
-  controlOrder?: Readonly<NonNullable<EntryDetail["controlOrder"]>>;
   suppliedSlots: readonly string[];
   removed: boolean;
 }
@@ -58,7 +52,7 @@ export interface ValidatedControlDraft {
 export function controlEntries(
   target: Pick<ControlTarget, "controls" | "controlOrder">,
 ): (readonly [string, ComponentControl])[] {
-  return (target.controlOrder ?? Object.keys(target.controls)).map(
+  return target.controlOrder.map(
     (key) => [key, target.controls[key]!] as const,
   );
 }

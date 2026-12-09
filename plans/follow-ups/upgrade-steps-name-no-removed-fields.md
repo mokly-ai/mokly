@@ -49,8 +49,18 @@
 - **Wider fix:** B. It catches each removed field before the merge. A is the rule-only fix and catches no case. C also writes the names, but its guarantee still rests on its drift check, and it adds a generator and a release step.
 - **Previous examples:**
   - The index 11 case at `docs/guides/start/upgrade.md:373-375`, fixed in the branch of the **Added** line. The class has no other case.
-  - One text still puts `documentKey` in the index: the doc comment at `crates/mokly-graph/src/types.rs:41`, "Document node input hash, exposed as documentKey in the index." The review of the branch `calummoore/json-optimisation-plan-4bg8` of 2026-12-08 listed it with the term "Document key" of `plans/follow-ups/config-keys-hash-written-values.md`, which then said the same. That term, now at `plans/follow-ups/config-keys-hash-written-values.md:49-51`, says that each detail file carries the key and that the catalogue index reader rejects that field. The doc comment is a stale fact, another class.
+  - On 2026-12-08 the review of the branch `calummoore/json-optimisation-plan-4bg8` listed two texts that put `documentKey` in the index: the doc comment at `crates/mokly-graph/src/types.rs:41`, and the term "Document key" of `plans/follow-ups/config-keys-hash-written-values.md`. Since a change of the same day, both name the entry detail files: the doc comment at that line, and the term of the item at its lines 49-50. The **Background** of the item says at its line 65 that the catalogue index reader rejects that field. They were stale facts, another class.
 - **Related:**
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md):
+    a weak link, the same remedy. Its option C checks test inputs with field
+    lists that follow the generated index types, as B here compares the
+    fields of the generated types. Neither item waits for the other.
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
+    a weak link, the same generated types. Its option C adds an
+    always-absent marker field to each member of the unions that B here
+    expands. A marker such as `detailId?: never` keeps the name of a removed
+    field, so B must not count a marker as a field. Neither item waits for
+    the other.
   - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. B here reads only `docs/guides/start/upgrade.md`, as the export ratchet does, and option B there keeps the format upgrade sections on that page. Options D and E there retire or move sections, and C here writes a list into the section of each release. The branch that lands second moves the lists with their sections. Neither item waits for the other.
   - [model-frame-public-export-baselines.md](./model-frame-public-export-baselines.md): the same code. That item asks whether the export ratchet audits the exports of `@mokly/model`, and B here reads the generated types that `@mokly/model` exports at the same release tags. The branch that lands second keeps one list of audited packages for both checks. Neither item waits for the other.
   - [public-export-ratchet-history.md](./public-export-ratchet-history.md): the same cause. B here compares with the newest release tag, so a clone without the newest tags gets false findings, as that item records for the export ratchet. Its answer applies to B too. Neither item waits for the other.
@@ -59,5 +69,6 @@
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same section of the upgrade guide. That item cites `docs/guides/start/upgrade.md:379-380`, in the index 11 section, and C here writes a list of removed fields into that section, which moves those lines. The branch that lands second updates them. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link, the same file. Its entry from the review of #785 records another sentence of the upgrade guide that needs a correction, at `docs/guides/start/upgrade.md:340`. Neither item waits for the other.
   - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md): the same text. **Previous examples** here cites its term "Document key", which once put `documentKey` in the index and now says that each detail file carries the key. That item names this one in its **Related** slot. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same section of the upgrade guide. Its option C changes the sentence at `docs/guides/start/upgrade.md:414-415`, in the index 11 section, and C here writes a list of removed fields into that section. Neither item waits for the other.
 - **Recommendation:** B. It is the cheapest option that catches each removed field before the merge, because A catches no case and C adds a generator and a release step for the same guarantee.
 - **Action:** decide after merge, because each option is blocked: A and C add a requirement to a protocol page, and B adds a new gate.
