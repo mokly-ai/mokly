@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::detail_expansion::expand;
+use crate::detail_records::TableInstance;
 use crate::detail_usage_read::{UsageRead, ViewInstance};
+use crate::fixture_entry_details;
 use crate::public_detail::EntryDetail;
 use crate::read_contract::ContractViolation;
 use crate::readers::{self, ReadError};
-use crate::usage::CatalogueUsage;
 
 const RECORDS_FAMILY: &str =
     include_str!("../../../../docs/protocol/fixtures/detail-records/family.json");
@@ -36,12 +36,10 @@ fn published_details() -> Value {
     .unwrap()
 }
 
+/// The current members of the published fixture, by path.
 pub(crate) fn current_details() -> BTreeMap<String, EntryDetail> {
-    published_details()["current"]
-        .as_object()
-        .unwrap()
-        .values()
-        .flat_map(|value| expand(&readers::detail(&value.to_string()).unwrap()))
+    fixture_entry_details::current()
+        .into_iter()
         .map(|detail| (detail.entry.path.clone(), detail))
         .collect()
 }
@@ -131,22 +129,39 @@ pub(super) fn extend(value: &mut Value) {
     }
 }
 
-/// The in-memory records of a read view, as JSON.
+/// A read view's usage as JSON, in the decoded shape of the shared fixture.
 fn decoded_usage(usage: UsageRead<'_>) -> Value {
-    let usage = match usage {
-        UsageRead::Pending => CatalogueUsage::Pending,
-        UsageRead::Unavailable => CatalogueUsage::Unavailable,
+    match usage {
+        UsageRead::Pending => json!({"status": "pending"}),
+        UsageRead::Unavailable => json!({"status": "unavailable"}),
         UsageRead::Ready {
             instances,
             slots,
             ranges,
-        } => CatalogueUsage::Ready {
-            instances: instances.iter().map(ViewInstance::to_record).collect(),
-            slots: slots.into_iter().cloned().collect(),
-            ranges: ranges.into_iter().cloned().collect(),
-        },
-    };
-    serde_json::to_value(usage).unwrap()
+        } => {
+            let instances: Vec<_> = instances.iter().map(decoded_instance).collect();
+            json!({"status": "ready", "instances": instances, "slots": slots, "ranges": ranges})
+        }
+    }
+}
+
+/// One instance of a read view: every field of its table record, and the order of the view.
+fn decoded_instance(instance: &ViewInstance<'_>) -> Value {
+    let TableInstance {
+        key,
+        id,
+        component_id,
+        owner,
+        slot_key,
+        props,
+        props_key,
+    } = instance.record;
+    let mut value = json!({"key": key, "id": id, "componentId": component_id, "owner": owner,
+        "order": instance.order, "props": props, "propsKey": props_key});
+    if let Some(slot_key) = slot_key {
+        value["slotKey"] = json!(slot_key);
+    }
+    value
 }
 
 #[test]

@@ -6,7 +6,6 @@ use axum::body::to_bytes;
 use mokly_model::canonical;
 use mokly_model::data::Props;
 use mokly_model::detail_encoding::EncodeError;
-use mokly_model::detail_expansion::expand;
 use mokly_model::readers;
 use mokly_model::review::ReviewEntryAddress;
 use mokly_model::wire_props;
@@ -18,7 +17,11 @@ use crate::detail_publication::PublicationKind;
 use crate::error::{InternalError, ServerError};
 use crate::snapshot::SnapshotFactory;
 
+use self::read_checks::assert_reads_as;
 use super::support::{generation, input, projector};
+
+#[path = "read_checks.rs"]
+mod read_checks;
 
 #[tokio::test]
 async fn a_miss_fills_only_the_top_level_id_and_preserves_nested_identity_text() {
@@ -51,9 +54,9 @@ async fn a_miss_fills_only_the_top_level_id_and_preserves_nested_identity_text()
     );
     let wire: serde_json::Value = serde_json::from_slice(&file.bytes_at(0)).unwrap();
     assert_eq!(detail.detail_id, canonical::detail_id(&wire).unwrap());
-    assert_eq!(
-        expand(&readers::detail(std::str::from_utf8(&file.bytes_at(7)).unwrap()).unwrap()),
-        [detail.as_ref().clone()]
+    assert_reads_as(
+        &readers::detail(std::str::from_utf8(&file.bytes_at(7)).unwrap()).unwrap(),
+        detail,
     );
     for revision in [0, 10, u64::MAX] {
         let body = to_bytes(file.response(revision).into_body(), usize::MAX)
