@@ -113,15 +113,17 @@ apart from the screens. The title in each step's label opens that step's
 screen.
 
 A page or a Markdown document opens as one reading frame. A Markdown document
-follows the interface appearance, and one without a dark rendering keeps its
-light document, labelled Light only. A page keeps its one light document.
+follows the interface appearance. A link that names a scheme, such as
+`?scheme=light`, shows that scheme instead, and later pages keep it until you
+change the appearance. A document without a dark rendering keeps its light
+document, labelled Light only. A page keeps its one light document.
 
 ## On a narrow screen
 
 Below 900px wide, the canvas shows one frame at a time. The bar at the top
 names the entry, and its Frame picker chooses the frame. A screen opens on its
 Mobile frame in the appearance's scheme, such as Mobile · Dark in a Dark
-appearance, and a pinch zooms. The dock at the bottom holds Catalogue, the
+appearance, or in the scheme that a link named, and a pinch zooms. The dock at the bottom holds Catalogue, the
 right panel's current tab, Browse, Inspect or Changes, and Fit. Its Browse
 button shows an open eye. Catalogue and the tab each open their panel as a
 sheet from the bottom of the screen, and the sheet's grabber expands it. The

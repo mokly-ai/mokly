@@ -1,10 +1,10 @@
 # The light-only preview rule has three copies
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-09, from branch `calummoore/reliable-mode-selection-8jpl`, review item 3.
 - **Location:** `packages/viewer/src/shell/store_initial.ts:38-43`, `packages/viewer/src/shell/store_filters.ts:42-45`, `packages/viewer/src/shell/store_actions.ts:150-154`.
-- **Reason:** The helper waits for the answer to `plans/follow-ups/standalone-linked-scheme-carries-over.md`, whose option B rewrites the same code.
+- **Reason:** The branch already tests both new copies, so one shared helper is a refactor that the fix does not need.
 
 - **Terms:**
   - **Light-only catalogue:** a catalogue with no dark views, where `catalogue.hasDarkFragments` is false.
@@ -20,7 +20,5 @@
 - **Left out:** Normalize at each reader of the selection: it touches every reader, embedded roots included, and B removes the same case with one helper.
 - **Wider fix:** C. One helper that every writer calls removes a writer that skips the rule.
 - **Previous examples:** `selectColorScheme` held the rule on `origin/main`. The branch added the second and the third copy.
-- **Related:**
-  - `plans/follow-ups/standalone-linked-scheme-carries-over.md`, the same code. Under its option B, put the rule inside its one derivation.
 - **Recommendation:** C. It leaves one copy of the rule, and its tests go through the writers.
-- **Action:** decide after merge, because the place of the helper depends on the answer to the linked item.
+- **Action:** fix after merge, apply C, because the branch already tests both new copies.

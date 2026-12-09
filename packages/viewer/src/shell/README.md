@@ -1130,8 +1130,8 @@ A light-only catalogue keeps Light previews under a Dark interface.
 Embedded roots receive `theme` from their host and keep independent preview
 controls. Their entry graph imports no standalone appearance code.
 Standalone route installation (`store_filters.ts`) sets the preview scheme
-from a route's `scheme`, including a Changes landing's first changed view. No
-route reaches the appearance owner, so the interface appearance depends only
+from a route's `scheme`, including a Changes landing's first changed view. A
+route without a scheme keeps the current preview scheme. No route reaches the appearance owner, so the interface appearance depends only
 on the reader's choice and the system.
 Each preview wrapper records its actual
 file's scheme for iframe media queries, native controls, preview surfaces and

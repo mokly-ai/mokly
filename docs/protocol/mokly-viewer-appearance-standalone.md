@@ -28,7 +28,12 @@ Only the reader's choice and, under Auto, the system set the interface
 appearance. No address, navigation, Back, Forward or Changes landing changes
 it. A `scheme` of `light` or `dark` in an address, and the first changed view
 that a Changes landing opens, set the preview scheme alone; a destination
-without one keeps the current preview scheme. Decision: an address names the
+without one keeps the current preview scheme, until a choice or a system
+change sets it to the effective appearance. Decision: a destination without a
+scheme keeps the current preview scheme, as another entry keeps the canvas
+zoom (rejected: return to the effective appearance on each navigation),
+because a scheme that a link shows stays in view as the reader moves on.
+Decision: an address names the
 preview scheme, not the whole appearance (rejected: a `scheme` pin that also
 switched the interface), because the interface must depend only on the
 reader's choice, as the cloud Theme does. A standalone appearance change swaps
