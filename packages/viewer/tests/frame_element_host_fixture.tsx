@@ -202,10 +202,22 @@ export async function elementHost(
 
 export const visibleBox: Box = { x: 20, y: 30, width: 40, height: 20 };
 
+/**
+ * Lay out every element 320 by 240 pixels, and each highlight label 19px
+ * high, as the package's stylesheet draws a label, because the label rule
+ * places a label by its drawn height.
+ */
 function fakeLayout(t: TestContext): void {
   const rect = new DOMRect(0, 0, 320, 240);
+  const label = new DOMRect(0, 0, 320, 19);
   document.documentElement.style.visibility = "visible";
-  t.mock.method(HTMLElement.prototype, "getBoundingClientRect", () => rect);
+  t.mock.method(
+    HTMLElement.prototype,
+    "getBoundingClientRect",
+    function (this: HTMLElement) {
+      return this.classList.contains("mbk-highlight-label") ? label : rect;
+    },
+  );
   t.mock.getter(HTMLElement.prototype, "clientWidth", () => 320);
   t.mock.getter(HTMLElement.prototype, "clientHeight", () => 240);
   t.mock.method(

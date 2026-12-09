@@ -111,7 +111,7 @@ export function useWorkspaceHighlightOverlay({
       ? (selected.copy ?? firstCopy(readyFrameRanges(session), selected.key))
       : undefined;
   const labels = workspaceHighlightLabels(data, measured, {
-    width: measures.width,
+    size: measures.size,
     nameTag: measures.nameTag,
     selected:
       selected?.kind === "instance" && session && copy !== undefined

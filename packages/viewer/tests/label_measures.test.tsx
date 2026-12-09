@@ -10,7 +10,7 @@ import {
 } from "@mokly/ui/canvas-selection";
 import { HighlightLabel, LabelLayer } from "@mokly/ui/highlight-label";
 
-import type { Area } from "../src/shell/highlight_label_places.js";
+import type { Area, LabelSize } from "../src/shell/highlight_label_places.js";
 import {
   nameTagArea,
   useLabelMeasures,
@@ -28,7 +28,8 @@ const NAME_TAG: Area = { left: 89, top: 154, right: 159, bottom: 174 };
  * Lay out the parts: the label layer's corner at x 10, y 20; the selected
  * box at x 100, y 200; its name tag 26px to 6px above it, with its glyph;
  * its handles on its edges; its size tag below it; the hover outline's name
- * tag higher up; and each label 96px wide.
+ * tag higher up; and each label 96px wide and 24px high, taller than the
+ * package's stylesheet draws it.
  */
 function layout(t: TestContext): void {
   t.mock.method(
@@ -45,7 +46,7 @@ function layout(t: TestContext): void {
       if (is("mbk-canvas-selection-handle")) return new DOMRect(96, 196, 8, 8);
       if (is("mbk-canvas-selection-size")) return new DOMRect(130, 234, 60, 20);
       if (is("mbk-canvas-hover-name")) return new DOMRect(99, 150, 60, 20);
-      if (is("mbk-highlight-label")) return new DOMRect(0, 0, 96, 19);
+      if (is("mbk-highlight-label")) return new DOMRect(0, 0, 96, 24);
       return new DOMRect();
     },
   );
@@ -72,17 +73,17 @@ test("the selection's name tag stands in the layer's pixels, and the hover outli
   assert.deepEqual(nameTagArea(selection.current, layer.current), NAME_TAG);
 });
 
-test("a label's drawn width and a name tag drawn in the same commit reach the labels in one more render before the page paints", (t) => {
+test("a label's drawn size and a name tag drawn in the same commit reach the labels in one more render before the page paints", (t) => {
   registerDom(t);
   layout(t);
-  const seen: { nameTag: Area | undefined; width: number }[] = [];
+  const seen: { nameTag: Area | undefined; size: LabelSize }[] = [];
   function Probe() {
     const layer = useRef<HTMLDivElement>(null);
     const selection = useRef<HTMLDivElement>(null);
     const measures = useLabelMeasures({ layer, selection });
     seen.push({
       nameTag: measures.nameTag,
-      width: measures.width("Action · primary"),
+      size: measures.size("Action · primary"),
     });
     measures.record([{ id: "a", text: "Action · primary" }]);
     return (
@@ -109,11 +110,11 @@ test("a label's drawn width and a name tag drawn in the same commit reach the la
   const view = render(<Probe />);
   view.rerender(<Probe />);
   assert.deepEqual(seen, [
-    // The first render guesses the narrowest label and sees no name tag yet.
-    { nameTag: undefined, width: 14 },
+    // The first render guesses the size of a label and sees no name tag yet.
+    { nameTag: undefined, size: { width: 14, height: 19 } },
     // Its commit drew both, so one more render reads them.
-    { nameTag: NAME_TAG, width: 96 },
+    { nameTag: NAME_TAG, size: { width: 96, height: 24 } },
     // A later render reads the drawn page as it is, and asks for no more.
-    { nameTag: NAME_TAG, width: 96 },
+    { nameTag: NAME_TAG, size: { width: 96, height: 24 } },
   ]);
 });

@@ -998,11 +998,11 @@ the window's left edge and draws no label for a box outside the frame's
 shown part. A host's element labels take the label step of its instance
 labels in `../viewer/inspection_labels.ts`, among no other labels, so they
 never move below their boxes. `use_label_measures.ts` reads the drawn width
-of each label, and the drawn selection's name tag and the areas of its
-marks, after each commit, and a change asks for one more render before the
-page paints. A
-host's layers also read the selection after each change of the shell's
-page, because the canvas selection does not render them.
+and height of each label, which place it, and the drawn selection's name
+tag and the areas of its marks, after each commit, and a change asks for
+one more render before the page paints. A host's layers also read the
+selection after each change of the shell's page, because the canvas
+selection does not render them.
 The registry's `frame_element_controller.ts` owns element details for each
 frame. It starts reads for shown frames when `right_panel.tsx` shows Inspect
 or while a host listens to instance hover or click. Idle marks a frame that
@@ -1359,7 +1359,7 @@ frame adapter.
   selection focuses.
 - [`highlight_label_places.ts`](./highlight_label_places.ts) gives the place
   of each highlight label, which both label layers share, and
-  [`use_label_measures.ts`](./use_label_measures.ts) the drawn widths of the
+  [`use_label_measures.ts`](./use_label_measures.ts) the drawn sizes of the
   labels, the place of the selection's name tag, and the areas of its marks.
 - [`frame_highlight_modes.ts`](./frame_highlight_modes.ts) gives the frames
   of the highlight that shows the frame mode of the shown tab.

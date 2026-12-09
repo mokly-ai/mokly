@@ -23,12 +23,13 @@ import {
   frameDrawing,
   highlightedInstances,
   labelArea,
-  LABEL_MIN_WIDTH,
+  LABEL_GUESS,
   overlaps,
   placeLabel,
   type Area,
   type HighlightedInstance,
   type LabelPlace,
+  type LabelSize,
 } from "../shell/highlight_label_places.js";
 
 /** The component records whose titles label inspected instances. */
@@ -47,10 +48,10 @@ export interface InspectionLabel {
   top: number;
 }
 
-/** The drawn widths of the labels, and the name tag that they give way to. */
+/** The drawn sizes of the labels, and the name tag that they give way to. */
 export interface InspectionLabelRules {
-  /** The drawn width of a label with the text. */
-  width?: ((text: string) => number) | undefined;
+  /** The drawn size of a label with the text. */
+  size?: ((text: string) => LabelSize) | undefined;
   /** The drawn area of the selection's name tag in the layer. */
   nameTag?: Area | undefined;
 }
@@ -66,10 +67,10 @@ function hostLabelPlace(
   text: string,
   rules: InspectionLabelRules,
 ): LabelPlace | undefined {
-  const width = rules.width?.(text) ?? LABEL_MIN_WIDTH;
-  const place = placeLabel(entry, frame, width);
+  const size = rules.size?.(text) ?? LABEL_GUESS;
+  const place = placeLabel(entry, frame, size);
   if (!place) return undefined;
-  if (rules.nameTag && overlaps(rules.nameTag, labelArea(place, width)))
+  if (rules.nameTag && overlaps(rules.nameTag, labelArea(place, size)))
     return undefined;
   return place;
 }

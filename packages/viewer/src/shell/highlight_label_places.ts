@@ -1,9 +1,9 @@
 /**
  * The label rule of a highlight, which Highlight components and a host's
- * instance highlight share, in the drawn pixels of the label layer. A
- * label is 19px high and as wide as it draws. Its place is 22px above the
- * top edge of the first box of its copy, at that box's left edge, so the
- * place ends 3px above the box. An instance has one label, at the copy
+ * highlights share, in the drawn pixels of the label layer. A label is as
+ * high and as wide as it draws. Its place ends 3px above the top edge of the
+ * first box of its copy, at that box's left edge, so a label that draws 19px
+ * high stands 22px above the box. An instance has one label, at the copy
  * whose box places it: the first range of its key that has a box, which
  * can be a later copy. Where the place above overlaps a box of another
  * highlighted instance of the same frame, the label moves 3px below the
@@ -19,22 +19,24 @@
 
 import type { Box, InstanceBoundary } from "@mokly/frame";
 
-/** A label stands this far above the top edge of its copy's first box. */
-export const LABEL_OFFSET = 22;
-
-/** A label's height: its 13px line, with 3px above and below. */
-const LABEL_HEIGHT = 19;
-
 /** The gap between a label and its copy, above it or moved below it. */
-const LABEL_GAP = LABEL_OFFSET - LABEL_HEIGHT;
+const LABEL_GAP = 3;
+
+/** The drawn size of a label, in CSS pixels. */
+export interface LabelSize {
+  width: number;
+  height: number;
+}
 
 /**
- * A label's 7px padding on each side: the narrowest that a label draws.
- * A label that has not drawn yet takes this width. A test that finds an
- * overlap at this width also finds it at the drawn width, which then
- * replaces it, so the guess never keeps a label from a place it needs.
+ * The size of a label that has not drawn yet. Its height is the height at
+ * which the package's stylesheet draws a label: a 13px line with 3px above
+ * and below. Its width is the 7px padding on each side, the narrowest that a
+ * label draws. A test that finds an overlap at this width also finds it at
+ * the drawn width, which then replaces it, so the guessed width never keeps
+ * a label from a place it needs.
  */
-export const LABEL_MIN_WIDTH = 14;
+export const LABEL_GUESS: LabelSize = { width: 14, height: 19 };
 
 /**
  * A rectangle in drawn CSS pixels, from the top-left corner of a label layer
@@ -147,20 +149,20 @@ export interface LabelPlace {
 
 /**
  * The place of an instance's label among the highlighted instances of its
- * frame, for a label of the width; none while no copy of the instance shows
+ * frame, for a label of the size; none while no copy of the instance shows
  * a box.
  */
 export function placeLabel(
   instance: HighlightedInstance,
   frame: readonly HighlightedInstance[],
-  width: number,
+  size: LabelSize,
 ): LabelPlace | undefined {
   const copy = instance.ranges.find((range) => range.areas.length > 0);
   const [first, ...rest] = copy?.areas ?? [];
   if (!copy || !first) return undefined;
   const above = labelArea(
-    { left: first.left, top: first.top - LABEL_OFFSET },
-    width,
+    { left: first.left, top: first.top - LABEL_GAP - size.height },
+    size,
   );
   const covered = frame.some(
     (other) =>
@@ -175,15 +177,15 @@ export function placeLabel(
   return { copy: copy.id, first, left: all.left, top: all.bottom + LABEL_GAP };
 }
 
-/** The drawn area of a label of the width at its place. */
+/** The drawn area of a label of the size at its place. */
 export function labelArea(
   place: { left: number; top: number },
-  width: number,
+  size: LabelSize,
 ): Area {
   return {
     left: place.left,
     top: place.top,
-    right: place.left + width,
-    bottom: place.top + LABEL_HEIGHT,
+    right: place.left + size.width,
+    bottom: place.top + size.height,
   };
 }

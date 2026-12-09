@@ -1,11 +1,11 @@
 /**
- * The drawn sizes that a highlight reads and no frame reports: the width of
- * each highlight label, the place of the canvas selection's name tag, and the
- * areas of the selection's marks, which every highlight's scrim leaves
- * clear. A label's width is the width at which it last drew, else the
- * narrowest that a label draws. The drawn selection is read at each render,
+ * The drawn sizes that a highlight reads and no frame reports: the width and
+ * the height of each highlight label, the place of the canvas selection's
+ * name tag, and the areas of the selection's marks, which every highlight's
+ * scrim leaves clear. A label's size is the size at which it last drew, else
+ * the guess of the label rule. The drawn selection is read at each render,
  * so it follows each pan and zoom with the highlight. After each commit the
- * drawn labels give their widths and the drawn selection its marks; a width
+ * drawn labels give their sizes and the drawn selection its marks; a size
  * or a mark that differs from the render's asks for one more render, which
  * comes before the page paints. A layer that does not render with the canvas
  * selection, such as a host's highlight, also reads the selection again
@@ -21,7 +21,11 @@ import {
 } from "@mokly/ui/canvas-selection";
 import { labelLayerBoxes } from "@mokly/ui/highlight-label";
 
-import { LABEL_MIN_WIDTH, type Area } from "./highlight_label_places.js";
+import {
+  LABEL_GUESS,
+  type Area,
+  type LabelSize,
+} from "./highlight_label_places.js";
 import { useShellRoot } from "./root_context.js";
 
 /** Lengths that differ by less than this are the same length. */
@@ -50,6 +54,13 @@ function sameArea(a: Area | undefined, b: Area | undefined): boolean {
     Math.abs(a.top - b.top) < TOLERANCE &&
     Math.abs(a.right - b.right) < TOLERANCE &&
     Math.abs(a.bottom - b.bottom) < TOLERANCE
+  );
+}
+
+function sameSize(a: LabelSize, b: LabelSize): boolean {
+  return (
+    Math.abs(a.width - b.width) < TOLERANCE &&
+    Math.abs(a.height - b.height) < TOLERANCE
   );
 }
 
@@ -141,8 +152,8 @@ export function useDrawnSelection({
 }
 
 export interface LabelMeasures extends DrawnSelection {
-  /** The drawn width of a label with the text. */
-  width(text: string): number;
+  /** The drawn size of a label with the text. */
+  size(text: string): LabelSize;
   /** Record the labels that the render draws, each by its label key. */
   record(labels: readonly { id: string; text: string }[]): void;
 }
@@ -159,22 +170,19 @@ export function useLabelMeasures({
   /** Whether each change of the shell's page measures again. */
   watch?: boolean;
 }): LabelMeasures {
-  const widths = useRef(new Map<string, number>());
+  const sizes = useRef(new Map<string, LabelSize>());
   const drawn = useRef(new Map<string, string>());
-  // Keep the width of each drawn label, and tell whether one changed.
+  // Keep the size of each drawn label, and tell whether one changed.
   const measured = (): boolean => {
     let differs = false;
     const element = layer.current;
     for (const { box, labelKey } of element ? labelLayerBoxes(element) : []) {
       const text =
         labelKey === undefined ? undefined : drawn.current.get(labelKey);
-      const known = text === undefined ? undefined : widths.current.get(text);
-      if (
-        text === undefined ||
-        (known !== undefined && Math.abs(known - box.width) < TOLERANCE)
-      )
+      const known = text === undefined ? undefined : sizes.current.get(text);
+      if (text === undefined || (known !== undefined && sameSize(known, box)))
         continue;
-      widths.current.set(text, box.width);
+      sizes.current.set(text, { width: box.width, height: box.height });
       differs = true;
     }
     return differs;
@@ -187,7 +195,7 @@ export function useLabelMeasures({
   });
   return {
     ...selected,
-    width: (text) => widths.current.get(text) ?? LABEL_MIN_WIDTH,
+    size: (text) => sizes.current.get(text) ?? LABEL_GUESS,
     record: (labels) => {
       drawn.current = new Map(labels.map(({ id, text }) => [id, text]));
     },

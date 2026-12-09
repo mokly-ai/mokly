@@ -53,7 +53,7 @@ function hostLabels(t: TestContext, nameTag?: Area) {
     layer,
     [{ keys: [PRIMARY, SECONDARY], session }],
     registry,
-    { nameTag, width: () => 90 },
+    { nameTag, size: () => ({ width: 90, height: 19 }) },
   ).map(({ key, left, text, top }) => ({ key, left, text, top }));
 }
 

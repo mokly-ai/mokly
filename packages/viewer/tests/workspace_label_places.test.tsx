@@ -53,7 +53,7 @@ function phone(
   return frameSession(drawnFrame(t, place));
 }
 
-test("a label stands 22px above its box, and moves 3px below it where a stacked neighbour covers that place at the canvas's zoom", (t) => {
+test("a label's place ends 3px above its box at the label's drawn height, and the label moves 3px below its box where a stacked neighbour covers that place at the canvas's zoom", (t) => {
   registerDom(t);
   // At 100% the Actions stand 6px apart, closer than a label's 19px, so the
   // second Action's label moves below the second Action.
@@ -68,13 +68,22 @@ test("a label stands 22px above its box, and moves 3px below it where a stacked 
   );
   // At 400% they stand 24px apart, and the label keeps its 19px, so both
   // labels stand above their boxes: y 120 to 224, and y 248 to 352.
+  const zoomed = [
+    { keys: NESTED, session: phone(t, { left: -50, scale: 4, top: -600 }) },
+  ];
+  assert.deepEqual(places(zoomed), [
+    { key: PRIMARY, left: 78, top: 98 },
+    { key: SECONDARY, left: 78, top: 226 },
+  ]);
+  // A label that draws 24px high, as under a host rule with more padding,
+  // stands 27px above its box. The second Action's place, y 221 to 245, then
+  // covers the first Action's box, which ends at y 224, so that label moves
+  // below the second Action.
   assert.deepEqual(
-    places([
-      { keys: NESTED, session: phone(t, { left: -50, scale: 4, top: -600 }) },
-    ]),
+    places(zoomed, { size: () => ({ width: 90, height: 24 }) }),
     [
-      { key: PRIMARY, left: 78, top: 98 },
-      { key: SECONDARY, left: 78, top: 226 },
+      { key: PRIMARY, left: 78, top: 93 },
+      { key: SECONDARY, left: 78, top: 355 },
     ],
   );
 });
@@ -203,13 +212,13 @@ test("a label draws no chip where the name tag of a selection covers it at its o
   const frames = [
     { keys: NESTED, session: phone(t, { left: 100, scale: 1, top: 0 }) },
   ];
-  const width = () => 90;
+  const size = () => ({ width: 90, height: 19 });
   // The name tag of an element selected at the first Action's top-left
   // corner covers that Action's label, which stands at y 158 to 177.
   assert.deepEqual(
     places(frames, {
       nameTag: { left: 131, top: 154, right: 214, bottom: 174 },
-      width,
+      size,
     }),
     [{ key: SECONDARY, left: 132, top: 241 }],
   );
@@ -217,7 +226,7 @@ test("a label draws no chip where the name tag of a selection covers it at its o
   assert.deepEqual(
     places(frames, {
       nameTag: { left: 131, top: 138, right: 214, bottom: 158 },
-      width,
+      size,
     }),
     [
       { key: PRIMARY, left: 132, top: 158 },
@@ -228,8 +237,18 @@ test("a label draws no chip where the name tag of a selection covers it at its o
   assert.deepEqual(
     places(frames, {
       nameTag: { left: 200, top: 236, right: 280, bottom: 256 },
-      width,
+      size,
     }),
     [{ key: PRIMARY, left: 132, top: 158 }],
+  );
+  // A label that draws 24px high stands at y 153 to 177 above the first
+  // Action, and at y 241 to 265 below the second, where a name tag at y 262
+  // to 282 covers only the part below a 19px label.
+  assert.deepEqual(
+    places(frames, {
+      nameTag: { left: 200, top: 262, right: 280, bottom: 282 },
+      size: () => ({ width: 90, height: 24 }),
+    }),
+    [{ key: PRIMARY, left: 132, top: 153 }],
   );
 });

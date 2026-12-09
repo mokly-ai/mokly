@@ -14,10 +14,11 @@ import {
   frameDrawing,
   highlightedInstances,
   labelArea,
-  LABEL_MIN_WIDTH,
+  LABEL_GUESS,
   overlaps,
   placeLabel,
   type Area,
+  type LabelSize,
 } from "./highlight_label_places.js";
 import type { WorkspaceData } from "./workspace_data.js";
 
@@ -40,10 +41,10 @@ export interface MeasuredHighlightFrame {
   session: ShellFrameSession;
 }
 
-/** The drawn widths of the labels, and what makes a label give way. */
+/** The drawn sizes of the labels, and what makes a label give way. */
 export interface WorkspaceLabelRules {
-  /** The drawn width of a label with the text. */
-  width?: ((text: string) => number) | undefined;
+  /** The drawn size of a label with the text. */
+  size?: ((text: string) => LabelSize) | undefined;
   /**
    * The instance that Inspect draws selected, on its frame, with its chosen
    * copy: the label of that copy draws no chip, above its box or below it.
@@ -83,8 +84,8 @@ export function workspaceHighlightLabels(
         (item) => item.path === instance.componentId,
       );
       const text = `${component?.title ?? "Component"} · ${instance.id}`;
-      const width = rules.width?.(text) ?? LABEL_MIN_WIDTH;
-      const place = placeLabel(highlighted, instances, width);
+      const size = rules.size?.(text) ?? LABEL_GUESS;
+      const place = placeLabel(highlighted, instances, size);
       if (!place) return [];
       const { first } = place;
       if (
@@ -101,7 +102,7 @@ export function workspaceHighlightLabels(
           selected.key === key &&
           selected.copy === place.copy) ||
         (rules.nameTag &&
-          overlaps(rules.nameTag, labelArea({ left, top: place.top }, width)))
+          overlaps(rules.nameTag, labelArea({ left, top: place.top }, size)))
       )
         return [];
       const id = JSON.stringify([session.generation, key]);
@@ -115,7 +116,7 @@ export function workspaceHighlightLabels(
 /**
  * Keep label buttons declarative while their positions come from frame
  * geometry. Without `onSelect`, each label only draws, and the pointer passes
- * through it to the page. Each label carries its id, so its drawn width can
+ * through it to the page. Each label carries its id, so its drawn size can
  * be measured. The layer carries the mark of the selection whose depth its
  * labels show, which the sheet pan reads. Each mask leaves the canvas
  * selection's marks clear of its scrim.
