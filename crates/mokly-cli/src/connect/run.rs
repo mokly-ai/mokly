@@ -139,7 +139,7 @@ impl Services<'_> {
         };
         let Some(forwarding) = stop
             .requested
-            .run_until_cancelled(Forwarding::start(self.origin, lines))
+            .run_until_cancelled(Forwarding::start(self.origin, lines, self.warnings.clone()))
             .await
         else {
             return 0;

@@ -20,7 +20,7 @@
   - `packages/mokly/src/sidecar/errors.ts:14`, `detail`, which returns the
     message of an error.
   - `crates/mokly-render/src/storybook_roots.rs:49`, which turns `mainError`
-    into a `config-invalid` issue, and `crates/mokly-cli/src/build_output.rs:188`,
+    into a `config-invalid` issue, and `crates/mokly-cli/src/build_output.rs:216`,
     which prints that issue.
   - The section "Failures" of `docs/protocol/mokly-storybook-main.md`, which
     holds the rule.

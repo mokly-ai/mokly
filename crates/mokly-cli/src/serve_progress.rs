@@ -5,23 +5,30 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::output::{Mode, Style, bounded};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::fixed;
+use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
 use mokly_server::changes::{ChangeCancellation, ChangeCommit, ChangeRun};
-use mokly_sidecar::workers::Diagnostics;
 use tokio::sync::watch;
 use tokio::time;
 
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::phase_format::{frame, stepped};
+use crate::serve_diagnostics::ServeDiagnostics;
 use crate::terminal::Terminal;
+
+/// The sequence that erases the progress line.
+const ERASE: Fixed = fixed!("\r\x1b[2K");
 
 #[cfg_attr(test, unimock::unimock(api = ProgressMock))]
 #[async_trait]
 pub(super) trait Progress: Send + Sync {
     /// Write readiness before releasing the one shared startup cache notice.
-    fn ready(&self, layout: &str);
-    fn begin(&self, label: &str, cancel: Arc<dyn ChangeCancellation>) -> Box<dyn ChangeRun>;
+    fn ready(&self, layout: &SafeText);
+    /// Show `label` while its comparison runs. Each line that shows the label
+    /// is one message, redacted once.
+    fn begin(&self, label: Message, cancel: Arc<dyn ChangeCancellation>) -> Box<dyn ChangeRun>;
     /// Show `step` beside the label that `cancel` began, while that label owns the line.
     fn step(&self, cancel: &Arc<dyn ChangeCancellation>, step: Step);
     async fn animate(&self, stop: watch::Receiver<bool>);
@@ -29,7 +36,7 @@ pub(super) trait Progress: Send + Sync {
 
 struct Label {
     id: u64,
-    text: String,
+    text: Message,
     step: Option<Step>,
     frame: usize,
     cancel: Arc<dyn ChangeCancellation>,
@@ -40,7 +47,7 @@ struct State {
     label: Option<Label>,
     closed: bool,
     ready: bool,
-    cache_notice: Option<String>,
+    cache_notice: Option<SafeText>,
 }
 
 pub(super) struct ServeProgress {
@@ -48,6 +55,7 @@ pub(super) struct ServeProgress {
     terminal: Arc<dyn Terminal>,
     cancellation: Arc<dyn Cancellation>,
     style: Style,
+    redactor: Arc<Redactor>,
     animate: bool,
 }
 impl ServeProgress {
@@ -55,6 +63,7 @@ impl ServeProgress {
         style: Style,
         terminal: Arc<dyn Terminal>,
         cancellation: Arc<dyn Cancellation>,
+        redactor: Arc<Redactor>,
         tty: bool,
     ) -> Self {
         let animate = style.mode == Mode::Rich && tty;
@@ -63,26 +72,27 @@ impl ServeProgress {
             terminal,
             cancellation,
             style,
+            redactor,
             animate,
         }
     }
-    pub(super) fn diagnostics(self: Arc<Self>, redactor: Arc<Redactor>) -> Arc<dyn Diagnostics> {
+    pub(super) fn diagnostics(self: Arc<Self>) -> Arc<dyn DiagnosticLines> {
         Arc::new(ServeDiagnostics {
             style: self.style.clone(),
-            redactor,
+            redactor: self.redactor.clone(),
             terminal: self,
         })
     }
-    fn write(&self, text: &str, error: bool) {
+    fn write(&self, text: &SafeText, error: bool) {
         let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         self.output(&state, text, error);
     }
-    fn output(&self, state: &State, text: &str, error: bool) {
+    fn output(&self, state: &State, text: &SafeText, error: bool) {
         if text.is_empty() {
             return;
         }
         if self.animate && state.label.is_some() {
-            self.terminal.stdout("\r\x1b[2K");
+            self.terminal.stdout(&SafeText::from(ERASE));
         }
         if error {
             self.terminal.stderr(text);
@@ -96,33 +106,34 @@ impl ServeProgress {
             return;
         };
         if label.cancel.cancelled() || self.cancellation.requested() {
-            self.terminal.stdout("\r\x1b[2K");
+            self.terminal.stdout(&SafeText::from(ERASE));
             state.label = None;
             return;
         }
         label.frame = label.frame.wrapping_add(1);
         self.terminal.stdout(&frame(
             &self.style,
-            &stepped(&label.text, label.step),
+            stepped(&label.text, label.step),
             label.frame,
+            &self.redactor,
         ));
     }
 }
 impl Terminal for ServeProgress {
-    fn stdout(&self, text: &str) {
+    fn stdout(&self, text: &SafeText) {
         self.write(text, false);
     }
-    fn cache_notice(&self, text: &str) {
+    fn cache_notice(&self, text: &SafeText) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if state.closed || self.cancellation.requested() {
             state.cache_notice = None;
         } else if state.ready {
             self.output(&state, text, false);
         } else {
-            state.cache_notice.get_or_insert_with(|| text.into());
+            state.cache_notice.get_or_insert_with(|| text.clone());
         }
     }
-    fn stderr(&self, text: &str) {
+    fn stderr(&self, text: &SafeText) {
         self.write(text, true);
     }
     fn raw_mode(&self, enabled: bool) {
@@ -133,7 +144,7 @@ impl Terminal for ServeProgress {
 
 #[async_trait]
 impl Progress for ServeProgress {
-    fn ready(&self, layout: &str) {
+    fn ready(&self, layout: &SafeText) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if state.closed || self.cancellation.requested() {
             state.cache_notice = None;
@@ -145,7 +156,7 @@ impl Progress for ServeProgress {
             self.output(&state, &notice, false);
         }
     }
-    fn begin(&self, label: &str, cancel: Arc<dyn ChangeCancellation>) -> Box<dyn ChangeRun> {
+    fn begin(&self, label: Message, cancel: Arc<dyn ChangeCancellation>) -> Box<dyn ChangeRun> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if self.style.mode == Mode::Plain
             || state.closed
@@ -155,21 +166,25 @@ impl Progress for ServeProgress {
             return Box::new(EmptyRun);
         }
         if self.animate && state.label.is_some() {
-            self.terminal.stdout("\r\x1b[2K");
+            self.terminal.stdout(&SafeText::from(ERASE));
         }
         state.next = state.next.wrapping_add(1);
         let id = state.next;
         state.label = Some(Label {
             id,
-            text: label.into(),
+            text: label.clone(),
             step: None,
             frame: 0,
             cancel,
         });
         self.terminal.stdout(&if self.animate {
-            frame(&self.style, label, 0)
+            frame(&self.style, label, 0, &self.redactor)
         } else {
-            format!("{}\n", bounded(&format!("  {label}…"), self.style.columns))
+            let line = Message::new()
+                .fixed(fixed!("  "))
+                .append(label)
+                .fixed(fixed!("…"));
+            self.redactor.redact(&line).bounded(self.style.columns) + &SafeText::from(fixed!("\n"))
         });
         Box::new(Run {
             state: self.state.clone(),
@@ -193,8 +208,9 @@ impl Progress for ServeProgress {
         if self.animate {
             self.terminal.stdout(&frame(
                 &self.style,
-                &stepped(&label.text, label.step),
+                stepped(&label.text, label.step),
                 label.frame,
+                &self.redactor,
             ));
         }
     }
@@ -215,7 +231,7 @@ impl Progress for ServeProgress {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         state.closed = true;
         if state.label.take().is_some() {
-            self.terminal.stdout("\r\x1b[2K");
+            self.terminal.stdout(&SafeText::from(ERASE));
         }
     }
 }
@@ -235,7 +251,7 @@ impl ChangeRun for Run {
             .is_some_and(|label| label.id == self.id)
         {
             if self.animate {
-                self.terminal.stdout("\r\x1b[2K");
+                self.terminal.stdout(&SafeText::from(ERASE));
             }
             state.label = None;
         }
@@ -256,23 +272,6 @@ impl ChangeCommit for TerminalEvent<'_> {
     fn apply(&self) -> bool {
         (self.0)();
         true
-    }
-}
-
-struct ServeDiagnostics {
-    pub(super) terminal: Arc<dyn Terminal>,
-    pub(super) redactor: Arc<Redactor>,
-    pub(super) style: Style,
-}
-impl Diagnostics for ServeDiagnostics {
-    fn emit(&self, message: &str) {
-        let safe = self.redactor.safe(message);
-        let text = if self.style.mode == Mode::Rich {
-            bounded(&safe, self.style.columns)
-        } else {
-            safe
-        };
-        self.terminal.stderr(&format!("{text}\n"));
     }
 }
 

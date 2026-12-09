@@ -30,10 +30,10 @@ use mokly_sidecar::pool_options::{Launch, PoolOptions, Recycling};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
 use mokly_sidecar::process_memory::SystemMemory;
-use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_runtime::{self, Reporting};
+use crate::diagnostic_lines::DiagnosticLines;
 
 /// Shared capacity for full artifacts and compact documents.
 const RENDER_CACHE_BYTES: usize = 256 * 1024 * 1024;
@@ -76,7 +76,7 @@ impl Services {
         cwd: &Path,
         repository: &Path,
         common: &Common,
-        diagnostics: Arc<dyn Diagnostics>,
+        diagnostics: Arc<dyn DiagnosticLines>,
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         reporting: Reporting,

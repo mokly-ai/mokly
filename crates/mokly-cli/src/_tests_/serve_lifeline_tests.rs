@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
 #[cfg(unix)]
 use rustix::fs::FileType;
 #[cfg(unix)]
@@ -94,7 +93,7 @@ fn each_warning_uses_the_serve_warning_form() {
         ),
     ] {
         assert_eq!(
-            warning.line(&style(mode), &Redactor::default()),
+            warning.line(&style(mode)),
             expected,
             "{warning:?} in {mode:?} mode"
         );
