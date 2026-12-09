@@ -136,5 +136,6 @@ test("a standalone shell keeps Inspect's chosen split for its origin until a dou
   embedded.store.setInspectShare(0.3);
   embedded.store.persistInspectShare(0.3);
   assert.equal(embedded.state().inspectShare, 0.3);
-  assert.equal(saved.has("mokly:inspect-split:v1"), false);
+  // The standalone part above left the origin store empty.
+  assert.deepEqual([...saved.entries()], []);
 });
