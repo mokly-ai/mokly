@@ -34,8 +34,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   dispatches each sidecar request to its method. It passes the params of a
   `prepareContext` request to `PostcssWorkers.prepare` and answers without
   waiting for the child. It removes the request-only
-  `capture`, `plan`, and `preparation` values of a `bundle` request before the
-  reuse check, the compile, the identity, and the restore see the settings. A
+  `capture`, `plan`, `preparation`, and `endService` values of a `bundle`
+  request before the reuse check, the compile, the identity, and the restore
+  see the settings. A
   `bundle` request starts no PostCSS child. When the bundle fails, the session disposes
   the context of its `preparation` before it returns the error. It gives a
   `CaptureDurability` only to a `full` esbuild request. It ignores a
@@ -53,7 +54,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   that set.
   It keeps one `KeptContext` for the guarded compiles of its `serveEdit`
   requests, emits an `esbuild` operation for each of its rebuilds, and
-  disposes of it at `shutdown`.
+  disposes of it at `shutdown`. After each `bundle` request with
+  `endService` on Mokly's own compiler, also a failed one, it calls
+  `KeptContext.endIdleService`. A `vite` bundle request never ends the
+  service.
   It sends `vite` bundles and `transformViteCss` requests to `ViteCompiler`,
   and awaits `evaluateVite` before describing or rendering a Vite generation.
   It runs each Vite request inside `withViteRequestEnvironment`: a `bundle`
@@ -404,6 +408,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   of the context hold only those hook shapes and forward each call to the
   hooks of the current request, which the compile clears after its rebuild. A
   request's `onDispose` hooks run after its rebuild, as after a fresh build.
+  `endIdleService` ends the esbuild service of the sidecar thread with
+  esbuild's `stop` when the process keeps no context, and the next esbuild
+  call starts a new service. Its doc comment names the reasons why no esbuild
+  call is in flight then. Tests inject its `stop` function, as they inject its
+  `context` function.
 - [`src/sidecar/bundle-recipe.ts`](./bundle-recipe.ts) holds
   `bundleRecipe`, which turns one compile into its compiled recipe: the module
   graph with `importedAsset` flags, the input digests, the reuse evidence, the

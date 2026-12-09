@@ -22,6 +22,11 @@ plan?: ResolutionPlan,
  */
 preparation?: PostcssPreparation,
 /**
+ * After this request, the sidecar ends its esbuild service when its process keeps no build
+ * context. One-shot commands set it. Omission keeps the service.
+ */
+endService?: boolean,
+/**
  * Opt-in project Vite compilation; omission preserves esbuild settings bytes.
  */
 vite?: boolean,

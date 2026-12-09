@@ -265,8 +265,15 @@
     item. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same cause and fix, because it records stale line pointers of items,
-    the pointer at line 54 here among them, and its option D keeps doc
+    the pointer at line 56 here among them, and its option D keeps doc
     pointers as section links.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same pointer. Its **Location** holds the pointer `entry.rs:77` at
+    line 56 here, which B here also corrects. One branch can fix both.
+    Neither item waits for the other.
+  - [sidecar-bundle-row-fields.md](./sidecar-bundle-row-fields.md): the same
+    fact. On 2026-12-09 that item got the line count of `main` for
+    `docs/protocol/mokly-sidecar.md`, so B here needs no fix of it.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

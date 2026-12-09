@@ -6,83 +6,11 @@ use mokly_catalogue::config_parts::PartConfig;
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
 use mokly_catalogue::definition_provider::DefinitionProvider;
 use mokly_sidecar::methods::Call;
-use mokly_sidecar::pool::PoolMock;
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
-use mokly_sidecar::results::Module;
-use mokly_sidecar::wire::MethodResult;
-use mokly_source_interface::tree::SourceTreeMock;
-use unimock::{MockFn, Unimock, matching};
 
 use crate::runtime::Runtime;
 
-use super::bundle_plan_support::{evidence, result};
-use super::bundle_preparation_support::{base_side, config, definitions};
-
-/// A head runtime that reads no source and records each pool request. Its pool answers one plain
-/// bundle whose renderer imports no stylesheet. A side may skip the dependency tree, and an
-/// attempt may release no context, so the mocks skip their call-count check.
-fn head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
-    let pool = Unimock::new((
-        PoolMock::request
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, call| {
-                calls.lock().unwrap().push(call.clone());
-                Ok(match call {
-                    Call::Bundle(_) => {
-                        let mut reply = result(None, evidence());
-                        reply.modules = vec![Module {
-                            package_import: None,
-                            path: "renderer.ts".into(),
-                            imports: vec![],
-                            digest: None,
-                            imported_asset: None,
-                        }]
-                        .into();
-                        MethodResult::Bundle(Box::new(reply))
-                    }
-                    Call::Describe(_) => MethodResult::Definitions(definitions()),
-                    Call::CssModules(_) => MethodResult::Empty,
-                    _ => panic!("unexpected call"),
-                })
-            })),
-        PoolMock::release_generation
-            .each_call(matching!(_, _))
-            .returns(()),
-        PoolMock::release_context
-            .each_call(matching!(_))
-            .returns(()),
-    ))
-    .no_verify_in_drop();
-    let dependencies = Unimock::new(
-        SourceTreeMock::project
-            .each_call(matching!(_))
-            .answers(&|_, _| Ok(None)),
-    )
-    .no_verify_in_drop();
-    Runtime::new(
-        Arc::new(Unimock::new(())),
-        Arc::new(dependencies),
-        Arc::new(Unimock::new(())),
-        Arc::new(pool),
-        Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
-        "test".into(),
-        None,
-    )
-}
-
-/// A head runtime as Serve builds it: plan records, the render store, and stylesheet watching.
-fn serve_head(calls: Arc<Mutex<Vec<Call>>>) -> Runtime {
-    head(calls)
-        .with_serve_edit_plans()
-        .with_document_store(Arc::new(Unimock::new(())))
-        .with_stylesheet_watching()
-}
-
-/// The base runtime that `parent` makes over a leased base side.
-fn base(parent: &Runtime) -> Runtime {
-    parent.for_base(Arc::new(Unimock::new(())), "test".into(), Some(base_side()))
-}
+use super::bundle_preparation_support::{base, base_side, config, head, serve_head};
 
 /// The preparation of each `bundle` request that one description of `config` sends.
 fn preparations(

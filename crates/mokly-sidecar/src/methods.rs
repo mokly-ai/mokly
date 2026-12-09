@@ -92,6 +92,7 @@ pub enum BundleCapture {
 
 /// Compile settings and a request-only capture policy.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct BundleRequest {
     /// Persisted compilation settings, with no capture control.
     #[serde(flatten)]
@@ -108,6 +109,11 @@ pub struct BundleRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub preparation: Option<PostcssPreparation>,
+    /// After this request, the sidecar ends its esbuild service when its process keeps no build
+    /// context. One-shot commands set it. Omission keeps the service.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub end_service: bool,
 }
 
 /// Preview colour scheme.

@@ -35,6 +35,7 @@ pub(crate) fn request(
         plan: edit_plan(runtime, params),
         params: params.clone(),
         capture: Some(runtime.bundle_capture),
+        end_service: runtime.end_service,
     })) {
         Ok(result) => result.into_bundle(),
         Err(source) => return Err(RenderError::Sidecar { source }),
@@ -242,3 +243,7 @@ mod bundle_preparation_tests;
 #[cfg(test)]
 #[path = "_tests_/base_preparation_tests.rs"]
 mod base_preparation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_end_service_tests.rs"]
+mod bundle_end_service_tests;

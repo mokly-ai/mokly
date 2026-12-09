@@ -41,6 +41,7 @@ fn bundle(pool: &Pool, params: &Bundle) -> results::Bundle {
             plan: None,
             params: params.clone(),
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {

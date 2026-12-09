@@ -82,12 +82,17 @@ window by the current admission bound of the sidecar pool, under the
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
-sidecar uses a fixed V8 heap growth factor when its Node supports it.
+sidecar uses a fixed V8 heap growth factor when its Node supports it. Their
+runtime marks each `bundle` request with `end_service`, so a sidecar ends
+its esbuild service after the request when it keeps no build context.
 Serve uses `CommandProfile::Serve`. Its
 pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
-heap growth, and its early renders run on the capture pool. The
+heap growth, its early renders run on the capture pool, and its `bundle`
+requests never end the esbuild service. The
 [sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
-owns the recycle and heap growth rules.
+owns the recycle and heap growth rules, and the
+[kept build context rules](../../docs/protocol/mokly-sidecar-kept-context.md)
+own the end of the esbuild service.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
@@ -531,8 +536,8 @@ changed.
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
-  the pool's `Recycling` and the heap growth request of `NodeFactory`.
-  Serve passes `CommandProfile::Serve`.
+  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
+  `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
@@ -540,8 +545,9 @@ changed.
   `static_setup` enables one-way render cache sharing from head to base. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
-  of each composed pool, the heap request that a launched sidecar receives,
-  and the capture pool used for early renders in Serve.
+  of each composed pool, the `end_service` mark of each runtime, the heap
+  request that a launched sidecar receives, and the capture pool used for
+  early renders in Serve.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
   and runs the capture window and Serve's early renders on its capture pool.

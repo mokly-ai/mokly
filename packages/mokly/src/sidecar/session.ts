@@ -104,6 +104,7 @@ export class Session {
           capture = "full",
           plan,
           preparation,
+          endService,
           ...params
         } = request.params;
         try {
@@ -161,6 +162,8 @@ export class Session {
           if (preparation)
             await this.workers.dispose(preparation.context).catch(() => {});
           throw error;
+        } finally {
+          if (endService && !params.vite) await this.kept.endIdleService();
         }
       }
       case "restoreGeneration": {
