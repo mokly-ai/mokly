@@ -149,8 +149,8 @@ The Testbox keeps the separate Mokly Node installation for report commands.
 `toolchain-pins` reads the cloud toolchain protocol and compares installed
 versions. It checks that the root Node range includes the cloud Node pin.
 It checks that `MIN_MOKLY_VERSION` names at most the next minor release of
-the workspace CLI. Published CLI consumers use npm `latest`, or the workspace
-CLI while `latest` is below that floor. Contract fixtures use fixed placeholder versions.
+the workspace CLI. Published CLI consumers use npm `latest`. The publication smoke chooses its CLI as
+[Live smoke](../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says. Contract fixtures use fixed placeholder versions.
 It also checks image pins and the documented
 minimum-version messages. `migration-immutability` validates SQL pairs and
 checksums against the append-only migration lock on `origin/main`.

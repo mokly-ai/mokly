@@ -68,7 +68,7 @@
       writes.
   - `RevisionFile::new` expects a numeric revision, at
     `crates/mokly-server/src/revision_file.rs:21-22`, with the message "Serve
-    indexes and current details always encode a numeric revision".
+    indexes always encode a numeric revision".
   - The encoder also splices the encode-time revision into the bytes, at
     `crates/mokly-model/src/detail_encoding.rs:134-140`.
     `RevisionFile::with_revision_range` cuts those digits out again, at

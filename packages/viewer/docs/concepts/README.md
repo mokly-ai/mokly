@@ -26,13 +26,9 @@ Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
 again, and `onError` reports it with code `catalogue`. A detail file that the
 [fail-closed rules](../../../../docs/protocol/mokly-shell-fences.md#fail-closed-rules) list fails only the route that
-needs it. An embedded viewer checks `mokly-viewer/deployment.json` only when
-its index came from a URL. It checks with each detail request of an in-shell navigation,
-on the first in-shell navigation to a screen whose family file arrived with
-another entry, and
-before a comparison or removed-entry request. An object index does not request
-the file. The standalone shell keeps the same check for static catalogues. A
-missing or unreadable file changes nothing. It
+needs it. The
+[fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
+say when the viewer checks `mokly-viewer/deployment.json`. The viewer
 fetches a URL with a plain GET, `credentials: "omit"`, and no custom header, and
 it rejects a redirect outside the origin. When another deployment replaces the
 files, the viewer emits one `onError` and keeps its state. A React host

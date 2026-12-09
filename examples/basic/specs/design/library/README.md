@@ -1,6 +1,6 @@
 # Shared Design Components
 
-Status: The Canvas artboards still copy Inspect's head, with its waiting and failed line, and the other parts of `@mokly/ui/inspect-panel`. The [design copies item](../../../../../plans/follow-ups/design-copies-of-package-parts.md) owns that fix.
+Status: The Canvas artboards still copy Inspect's head, with its waiting and failed line, and the other parts of `@mokly/ui/inspect-panel`. The [design copies item](../../../../../plans/follow-ups/design-copies-of-package-parts.md) owns that fix. The failed states of the Canvas stage still copy the title, the sentence, Try again and the noun of each entry kind of the shipped `StageFailure` through `DetailsCard`. The [state mockup item](../../../../../plans/follow-ups/ui-state-mockup-coverage.md) owns that fix.
 
 ## Scope
 

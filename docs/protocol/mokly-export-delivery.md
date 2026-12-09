@@ -125,15 +125,10 @@ MIME type.
 
 The stub is identical for every route; the shell reads the route from
 `location`, fetches `mokly-viewer/index.json`, resolves the route against the
-index, and fetches the route's details under the
-[fetch rules](./mokly-shell-fences.md#fetch-and-fences). A current component
+index, and fetches the route's details and requests the deployment file under
+the [fetch rules](./mokly-shell-fences.md#fetch-and-fences). A current component
 variant reads its parent's Used by and Affected lists from its family file. The
-shell fetches no other shell page for evidence. The first load does not request
-the deployment file. During in-shell navigation, each detail request also
-requests `mokly-viewer/deployment.json`, and the shell requests it on the first
-in-shell navigation to a screen whose family file arrived with another entry
-and before it
-opens a comparison or removed entry. Static mode with a missing, malformed, or
+shell fetches no other shell page for evidence. Static mode with a missing, malformed, or
 other-version index or detail fails closed instead of requesting a development
 endpoint. A static build never falls back to a live endpoint for any request.
 
@@ -151,8 +146,7 @@ and never invents a catch-all route.
 
 A removed entry resolves from the index's `removedEntries`; it needs no query
 when its path is unique, and a present `snapshot` must match the published
-record. The shell checks the deployment file before it opens the removed entry.
-Its historical file is fetched from the generation that `comparisonUrl` names
+record. Its historical file is fetched from the generation that `comparisonUrl` names
 and accepted only under the removed-entry fence. Unknown, stale, and
 mismatched identities stay unavailable.
 

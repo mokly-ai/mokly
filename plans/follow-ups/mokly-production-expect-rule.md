@@ -56,9 +56,9 @@
     range from the shared encoder. It builds the `RevisionFile` of a current
     family file from that range, with no search. A missing range returns
     `EncodeError::Slots`, not a panic.
-  - The message of the `expect` at `revision_file.rs:22` still says "Serve
-    indexes and current details always encode a numeric revision". Current
-    details no longer reach `RevisionFile::new`.
+  - Since 2026-12-09, the message of the `expect` at `revision_file.rs:22`
+    says "Serve indexes always encode a numeric revision". Each production
+    caller of `RevisionFile::new` passes an encoded Serve index.
   - `mokly-server` has five more production `expect` calls of the same
     kind: `response.rs:65-66`, `preview.rs:135-136`, and
     `render_request.rs:203-204`, `:209-210`, and `:221-222`.
@@ -127,9 +127,7 @@
 - **Options:**
   - **A.** Keep each `expect` with the invariant in its message, and change
     the shared `rust` skill to allow it for an impossible state of
-    same-version output, as the user said on 2026-11-03. Correct the message
-    at `revision_file.rs:22`, which still names current details. Effort:
-    Small.
+    same-version output, as the user said on 2026-11-03. Effort: Small.
   - **B.** Give the invariants types first, such as a record type that always
     holds a revision, and then deny `expect_used`, `unwrap_used`, and `panic`
     crate by crate, as `crates/mkc-mokly-contract/src/lib.rs:4` allows them
@@ -180,5 +178,5 @@
   - [folder-records-one-resolved-path.md](./folder-records-one-resolved-path.md): a weak link, the same rule. The cost of its option A counts a branch for a lookup result that cannot be missing, because the `rust` skill forbids `unwrap` and `expect`. A here allows `expect` for an impossible state of same-version output, which can remove that branch. Neither item waits for the other.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): a weak link, the same code. Its option C adds a size method to the `impl RevisionFile` block of `crates/mokly-server/src/revision_file.rs`, whose `RevisionFile::new` holds the `expect` at lines 21-22 that A here keeps. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
-  only the skill and one `expect` message. B best protects the codebase.
+  only the skill. B best protects the codebase.
 - **Action:** decide after merge, because A changes the shared `rust` skill, a rule that the user merged, on 2026-11-03 the user said that the user changes that skill, and a new lint is the user's choice.

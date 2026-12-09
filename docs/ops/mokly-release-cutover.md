@@ -25,9 +25,9 @@ database reset, and the cloud converts no stored publication.
    from a released CLI to fail with HTTP 426 `upload-unsupported-version`.
    An upload whose plan the old receiver accepted gets the same 426 at
    completion, and its attempt closes with `unsupported-version`. A cloud
-   build with such a CLI settles as rejected. The required publish smoke uses
-   the workspace CLI in this window, as
-   [Publish smoke](./publish-smoke.md) says.
+   build with such a CLI settles as rejected. The required publish smoke
+   chooses its CLI as
+   [Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
 4. Keep the ready publications from before the deploy as history. Their links
    open the viewer's version error. Their `listScreens` answers 503
    `operation-unavailable`, so the Share panel hides its Screen group. A

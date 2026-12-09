@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Frame adapter:** the object whose `mount` method loads a preview frame of `MoklyViewer` and inspects its document, under `docs/protocol/mokly-frame-adapter.md:80-82`.
-  - **Custom frame adapter:** a frame adapter that a host writes itself and passes as the `frameAdapter` prop, in place of the built-in `sameOriginAdapter()` or `postMessageAdapter({ frameOrigin })`, under `docs/protocol/mokly-viewer.md:92-94`.
+  - **Custom frame adapter:** a frame adapter that a host writes itself and passes as the `frameAdapter` prop, in place of the built-in `sameOriginAdapter()` or `postMessageAdapter({ frameOrigin })`, under `docs/protocol/mokly-viewer.md:88-90`.
   - **Frame probe:** the script that `mokly build` and `mokly publish` add only to the current documents that they write, not to unowned files, under `docs/protocol/mokly-frame-probe.md:11-12` and `:21-22`. Through it, `postMessageAdapter` inspects instances and reports catalogue links.
   - **Frame wire version:** the version number that each message between a frame adapter and the frame probe carries. A probe ignores a message of another version. A version 5 adapter offers version 5, then version 4, then version 3. A version 4 answer starts a version 4 session, and a version 3 answer rejects the pending mount with `version`, under the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md:203-215`.
 - **Background:**

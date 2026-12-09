@@ -46,8 +46,8 @@
     still reached the lookup.
   - Since #646, commit `a52bb078a` of 2026-12-02, the viewer gate reads
     only catalogue index version 10, and release v0.25.0 shipped it.
-    `docs/protocol/mokly-format-versions.md:53` says "Version 10 shipped in
-    Mokly 0.25.0." The gate is 10 on `main` at `0a83e6a0a` and 11 on the
+    The tag `v0.25.0` sets `CATALOGUE_INDEX_VERSION` to 10 in
+    `packages/viewer/src/catalogue/index_reader.ts`. The gate is 10 on `main` at `0a83e6a0a` and 11 on the
     branch `calummoore/json-optimisation-plan-4bg8`, at `packages/viewer/src/catalogue/index_reader.ts:11`.
     So no version-9 index reaches the lookup on `main`, in v0.25.0 and
     later, or on the branch `calummoore/json-optimisation-plan-4bg8`.
