@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-18, from PR #341, branch `calummoore/mokly-stamp-early-exit`, at the request of the follow-up orchestrator, which owns the flaky-test items.
 - **Location:** `tests/browser/hosts.ts:45-50`, `tests/browser/setup.ts:63` and `:147-153`, `tests/browser/example_setup.ts:32`, `tests/helpers/example_base.ts:1-8`, and `scripts/verification/serve-process.mjs:137-159`.
-- **Reason:** On 2026-11-26 the user chose option B, and the branch `calummoore/ci-speed-flaky-decisions-a` applied it. The fix waits for the next CI failure, which now names the exit code and the signal.
+- **Reason:** On 2026-11-26 the user chose option B, and the branch `calummoore/ci-speed-flaky-decisions-a` applied it. Two local failures of 2026-12-09 then named the signal, SIGKILL, but no source, so the fix still waits for the reproduction of option A.
 
 - **Source:** Implementation.
 - **Category:** Test.
@@ -72,7 +72,12 @@
   - The file watch failure was a separate machine prerequisite. The machine had 63,308 watches against a limit of 65,536. The Conductive runner owned 63,215 of those watches. Raising the machine limit to 1,048,576 changed no product, test, assertion, or workflow.
   - One narrow lifecycle check passed on `a177da3ca`, and one passed on the frozen main control `36cfd7cf7`. Both reached Browse readiness and Changes unavailable, kept exactly one expected Git diagnostic, and stopped with exit code 0 and no signal. These narrow checks did not reproduce the full Browser workload.
   - The unchanged full Browser rerun at `7f4220e7a` then passed all 2,305 cases, with zero failures, skips, or cancellations. Its strict reporter completed without errors. An ignored Node diagnostics-channel observer recorded the shared Example native binary, shim, and Node worker. All three exited with code 0 and no signal. The observer added no signal handler or stop policy. This pass identifies no cause for the earlier cleanup failure. No product, test, or workflow fix was made.
-- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. Since 2026-11-26 the error names the exit code and the signal, but no teardown failure has named them yet.
+  - On 2026-12-09, the local complete gate of the live presence branch hit the same cleanup failure twice in a row, at merge `5465f4cca` of `main` at `f3dadbacb` into that branch. It used Node 24.21.0, one Playwright worker, 4 cores and 7 GB of memory, with `cargo xtask check --executor local --suite browser`.
+    - Run 1, 18:37 to 19:32 UTC: 1,021 browser cases passed and none failed. Run 2, 19:47 to 20:35 UTC: the same 1,021 cases passed and none failed.
+    - In both runs, the global teardown failed for Example Serve worker 1 with "Example Serve did not stop cleanly, exit code null, signal SIGKILL". So the stop guard killed the Node worker, which was still alive 10 seconds after SIGINT.
+    - No Git reference changed during either run.
+    - A targeted check then started the same Example command, read five pages, and sent SIGINT. The process chain exited after 1.1 seconds. So the slow stop needs the full browser workload.
+- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. Since 2026-11-26 the error names the exit code and the signal. The two failures of 2026-12-09 name exit code null and signal SIGKILL: the Node worker stayed alive past the 10-second stop guard.
 - **Impact if no action:** Required CI fails on healthy pull requests, and each author must rerun the job or ask why. One rerun of PR #341 failed again.
 - **Root question:** Why does the Example Serve worker sometimes end with an exit code other than 0 when the global teardown stops it?
 - **Options:**

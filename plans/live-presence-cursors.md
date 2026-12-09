@@ -516,6 +516,14 @@ version 7, after a release ships version 6.
       `docs/protocol/mokly-frame-probe-wire-v6.md`.
 - [ ] Run the frame, viewer and app checks, the two-browser smoke test and
       the complete gate again on the merged tree.
+      Evidence so far, at `5465f4cca`: the frame, viewer and app checks
+      passed, and the two-replica smoke test passed all 15 checks
+      (`.context/live-presence-cursors/reports/smoke-m9.md`). Of the complete
+      gate, run suite by suite, 18 suites passed. The browser suite passed all
+      1,021 cases twice, but its global teardown failed both times with the
+      Serve stop failure of
+      `plans/follow-ups/flaky-example-serve-stop-git-revision.md`. The logs
+      are in `.context/live-presence-cursors/m9/gate/`.
 
 ## Post-merge follow-up (non-blocking)
 
