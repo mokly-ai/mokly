@@ -9,10 +9,10 @@
 - **Location:**
   - `crates/mokly-server/src/detail_encoding.rs:32-41`: the only Serve
     producer of the warning, in `EncodedDetails::encode`.
-  - `crates/mokly-server/src/detail_publication.rs:63-72`: the reuse branch
+  - `crates/mokly-server/src/detail_publication.rs:64-73`: the reuse branch
     of `RecentDetails::publish`.
   - `crates/mokly-server/src/changes_detail.rs:50-63` and
-    `crates/mokly-server/src/evidence.rs:135-157`: the record shortcuts of
+    `crates/mokly-server/src/evidence.rs:135-154`: the record shortcuts of
     the Changes publication and of usage completion.
   - `crates/mokly-cli/src/serve_warnings.rs:75-88`: `begin`, which clears the
     seen set after a successful attempt.
@@ -54,12 +54,12 @@
     Serve decides this before it encodes a file.
   - Three places share a family file with no encode:
     - The reuse branch of `RecentDetails::publish`, at
-      `crates/mokly-server/src/detail_publication.rs:63-72`. Rebuild, usage
+      `crates/mokly-server/src/detail_publication.rs:64-73`. Rebuild, usage
       completion and Changes all call it.
     - The record shortcut of the Changes publication, at
       `crates/mokly-server/src/changes_detail.rs:50-63`.
     - The record shortcut of usage completion, at
-      `crates/mokly-server/src/evidence.rs:135-157`.
+      `crates/mokly-server/src/evidence.rs:135-154`.
   - The warning comes only from the callback of one encode call. The shared
     encoder calls the callback when the encoded bytes pass `FILE_LIMIT / 2`,
     at `crates/mokly-model/src/detail_encoding.rs:104-106`.
@@ -114,7 +114,7 @@
     so that `build` and Serve keep one rule. Effort: Medium.
     - Each publication installs its family files in its next snapshot: the
       rebuild at `crates/mokly-server/src/replacement.rs:104`, usage
-      completion at `crates/mokly-server/src/evidence.rs:177`, and the Changes
+      completion at `crates/mokly-server/src/evidence.rs:174`, and the Changes
       publication at `crates/mokly-server/src/changes_detail.rs:84`.
     - Every snapshot then becomes public through `Delivery::new`, at
       `crates/mokly-server/src/publication.rs:49-54`. `SharedPublication::new`

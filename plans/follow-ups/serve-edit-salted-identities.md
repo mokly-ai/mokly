@@ -13,8 +13,8 @@
   - The render input key in `crates/mokly-render/src/graph.rs` and
     `crates/mokly-graph/src/graph.rs`
     (`Graph::prepare_generation`).
-  - `crates/mokly-server/src/changes_execution.rs:143` to line 151: the
-    classification id in `ChangesPass::prepare`, which starts at line 127.
+  - `crates/mokly-server/src/changes_execution.rs:142` to line 150: the
+    classification id in `ChangesPass::prepare`, which starts at line 126.
   - `crates/mokly-render/src/persistent_identity.rs:6`.
   - The section "Reuse And Identity" of
     `docs/protocol/mokly-sidecar-recipes.md`.

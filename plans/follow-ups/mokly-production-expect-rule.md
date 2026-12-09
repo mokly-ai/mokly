@@ -46,7 +46,7 @@
   - `RevisionFile::new` searches the encoded index for its `revision`. The
     three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
-    `crates/mokly-server/src/changes.rs:214`. On 2026-11-22, when this item
+    `crates/mokly-server/src/changes.rs:208`. On 2026-11-22, when this item
     was added, each current detail also went through it. Since commit
     `412ab3ff5` of 2026-12-02, `EncodedDetails::encode` at
     `crates/mokly-server/src/detail_encoding.rs:47-53` takes the revision

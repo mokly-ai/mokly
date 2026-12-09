@@ -11,7 +11,7 @@
   - `crates/mokly-server/src/background.rs:158-162`.
   - `crates/mokly-server/src/changes_background.rs:99-107` and `:199-206`.
   - `crates/mokly-server/src/changes_execution.rs:41-45`, `:88-90` and
-    `:208-210`.
+    `:207-209`.
   - `crates/mokly-server/src/changes_seed.rs:26-33`.
   - `crates/mokly-server/src/comparison_requests.rs:70-84` and `:123-128`.
   - `crates/mokly-server/src/json_delivery.rs:195-205`.
@@ -65,7 +65,7 @@
       - `application_evidence.rs:153-158` and `background.rs:158-162`, for
         `completed_many`.
       - `changes_background.rs:199-206`, for `source.references`.
-      - `changes_execution.rs:41-45`, `:88-90` and `:208-210`, and
+      - `changes_execution.rs:41-45`, `:88-90` and `:207-209`, and
         `changes_seed.rs:26-33`.
       - `comparison_requests.rs:123-128`, for the selected capture.
       - `json_delivery.rs:195-205`, for the gzip encoding.
@@ -117,7 +117,7 @@
     - `ChangesPass::execute` opens the `changes.classify` span at
       `changes_execution.rs:21-22`.
     - Its hop at `:41-45` runs `prepare`, which calls `source.classify` at
-      `:139`.
+      `:138`.
     - In the CLI, `Source::classify` at
       `crates/mokly-cli/src/serve_changes.rs:165-172` calls `classify_native`.
       It prepares and captures the base, or reuses the base that Serve kept
@@ -129,7 +129,7 @@
       scoped subscriber loses the classification at that first hop, before
       any of the 18 hops.
     - The error path records `status` on `tracing::Span::current()` inside
-      the blocking hop of `changes_execution.rs:88-90`, at line 99.
+      the blocking hop of `changes_execution.rs:88-90`, at line 98.
   - No test or run has checked which spans, events, and status records a
     scoped subscriber loses at these hops. This effect follows from the
     `tracing` rules above. Nobody reproduced it.

@@ -71,7 +71,7 @@
     path of `mokly-server`, and a test that cancels right after a real ready
     publication. Effort: Small.
   - **B.** Notify the Changes source from the successful state swap in
-    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:117`
+    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:116`
     (`state.publish`) inside `cancel.commit`. This puts the publication and its
     notification in one place. It adds work under the lock that every Changes
     publication takes. On 2026-11-22, this code was in `publication.rs`. That
@@ -100,13 +100,13 @@
     default. Effort: Small.
 - **Left out:**
   - Running the hook after classification: Serve can still reject the result
-    before its publication (`crates/mokly-server/src/changes_execution.rs:153-157`
-    and line 173), and only a ready result switches the delay.
+    before its publication (`crates/mokly-server/src/changes_execution.rs:154-165`
+    and line 180), and only a ready result switches the delay.
   - Running the completion for each ready publication, also after a later
     cancel: the terminal would report a comparison that Serve already replaced,
     and the staging and sidecar steps skip a replaced comparison on purpose.
 - **Wider fix:** None. `install_ready` is the only ready publisher
-  (`crates/mokly-server/src/changes_execution.rs:204`), so A and B are direct
+  (`crates/mokly-server/src/changes_execution.rs:198`), so A and B are direct
   fixes for this one switch. The `documentation` skill already requires the
   docs to match the code.
 - **Previous examples:** None found.

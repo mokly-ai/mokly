@@ -11,7 +11,7 @@
     `RevisionFile::new`, its `expect`, and the `revision_range` scan.
   - `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
-    `crates/mokly-server/src/changes.rs:214`: the three index sites that call
+    `crates/mokly-server/src/changes.rs:208`: the three index sites that call
     `RevisionFile::new`.
   - `crates/mokly-model/src/detail_slot.rs:21-40`: the parse that finds the
     `detailId` and `revision` slots of a family file.
@@ -183,7 +183,7 @@
     adapts.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same code, the index encode of `changes::project` at
-    `crates/mokly-server/src/changes.rs:212-215`, one of the three sites that
+    `crates/mokly-server/src/changes.rs:206-209`, one of the three sites that
     D here moves to the new writer. That item measured the index encoding as
     one of the two timed parts of `project`: 10.162 ms on 2026-11-21. Its
     option E aims at it. The change that lands second adapts.
