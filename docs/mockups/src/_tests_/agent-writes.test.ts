@@ -63,7 +63,7 @@ test("Open pull request keeps its place with its working word while its request 
     agentPath + "/pull-request",
   );
   const page = drawnPage(path);
-  const branch = only(page.main, "fo-agent-branch");
+  const branch = only(page.main, "mbk-agent-branch");
   const busy = busyControl(page, path);
   assert.deepEqual(buttonsIn(branch), [busy]);
   assert.equal(label(busy), agentCopy.openingPullRequest.label);
@@ -89,7 +89,7 @@ test("a message refused at the workspace's limit draws its cause above the compo
   // cause counts above the fragment, so that nothing parts the cause from
   // the composer.
   const order = childElements(fragment);
-  const composer = only(fragment, "fo-agent-composer");
+  const composer = only(fragment, "mbk-agent-composer-box");
   const details = only(fragment, "fo-error-details");
   assert.deepEqual(order, [cause, composer, details]);
   const refusal = fragment.parentNode as Element;
@@ -133,8 +133,8 @@ function signInOffers(
 test("in another member's session, the sign-in notice stands over the line that names the starter", () => {
   const path = pathOf(agentPanelSituations, "reader", agentPath + "/sign-in");
   const page = drawnPage(path);
-  const notice = only(page.main, "fo-agent-block");
-  const line = only(page.main, "fo-agent-aside");
+  const notice = only(page.main, "mbk-agent-notice");
+  const line = only(page.main, "mbk-agent-aside");
   assert.equal(label(line), agentCopy.runs(sessions.dark.starter));
   assert.equal(notice.parentNode, line.parentNode);
   const order = childElements(line.parentNode as Element);
@@ -154,7 +154,7 @@ test("each draft draws the sign-in notice in place of its composer, with no Open
     const page = drawnPage(path);
     assert.deepEqual(signInOffers(page), ["product/account/sign-in"], path);
     assert.deepEqual(byLabel(page, "mkc-agent-message-label"), [], path);
-    assert.deepEqual(byClassName(page, "fo-agent-starts"), [], path);
+    assert.deepEqual(byClassName(page, "mbk-agent-aside"), [], path);
     assert.deepEqual(
       actions(page).filter(([, name]) => name === agentCopy.openPullRequest),
       [],

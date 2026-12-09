@@ -71,6 +71,8 @@ export const agentCopy = {
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
   starting: "Starting the sandbox",
+  /** The name of a session's log, which a keyboard reader scrolls. */
+  log: "Conversation",
   /** The line that folds a turn's work. */
   work: (calls: number, messages: number) =>
     [

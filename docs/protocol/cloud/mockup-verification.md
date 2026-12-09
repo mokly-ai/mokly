@@ -195,12 +195,15 @@ on each page after its capture, so no capture shows a focus ring;
 fixtures. A target is an element that takes focus only through its `tabindex`.
 These are not targets: an element the browser focuses without one, such as a
 link, a button, a form field, a frame or a `summary`; an element Firna renders;
-and the `@mokly/ui` parts of a viewer drawing outside its host slots.
+the `@mokly/ui` parts of a viewer drawing outside its host slots; and a
+`@mokly/ui` part in a host slot, which the package's reset class `mbk-reset`
+marks.
 An inert or unrendered element takes no focus. Tab reaches each
 target in the tab order from the top of the page. For negative `tabindex`,
 transfer focus after keyboard input, as a keyboard action's focus handoff
 does. The build card's title and output region are included. Rejection fixtures fail a page without
-the shared rule and list only the targets above, and a fixture with the real
+the shared rule, also a cloud element in a host slot, and list only the
+targets above, and a fixture with the real
 `base.css` passes. The focus and shared button
 tests check their scheme-specific token values in both themes.
 Application browser tests also focus the output and prove that new output

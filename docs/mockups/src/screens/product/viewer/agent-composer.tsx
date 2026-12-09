@@ -1,6 +1,14 @@
 import { useDropdownSurfaceStyles } from "@firna/ui/dropdown";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ViewStyle } from "react-native";
+
+import {
+  AgentComposer,
+  AgentModelFace,
+  AgentPopoverStatus,
+} from "@mokly/ui/agent-composer";
+import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
 import { Textarea } from "../../../entries/design/textarea.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -8,8 +16,9 @@ import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
 /**
- * The composer of the Agent tab and of the New branch dialog: one box that
- * holds the message field over its foot, with the attach clip and its
+ * The composer of the Agent tab and the registered controls that the New
+ * branch dialog shares with it, in the slots of the package's composer
+ * frame: the message field over the foot, with the attach clip and its
  * popover, the model menu and the send controls. The field's placeholder
  * names it, so it draws no label row.
  */
@@ -61,41 +70,36 @@ export interface ClipState {
 }
 
 /**
- * Where the clip's popover opens: above the clip by the package's 6px
- * gutter, its start edge on the clip's, so that it stays over the field of
- * the composer or the dialog, whose foot holds the clip. The surface keeps
- * 4px above and below its one line, 2px less than its 6px around a menu's
- * rows, so that the popover stays clear of the composer's first line.
+ * The popover's surface keeps 4px above and below its one line, 2px less
+ * than its 6px around a menu's rows, so that it stays clear of the
+ * composer's first line. The package's frame places the popover over the
+ * clip, so the surface stands in the frame's flow, not at a place of its own.
  */
-const popoverPlacement: ViewStyle = {
-  bottom: "100%",
-  left: 0,
-  marginBottom: 6,
+const popoverSurface: ViewStyle = {
+  position: "relative",
   paddingVertical: 4,
 };
 
 /**
  * The clip's popover in the package's surface chrome, as the open select and
- * the session history draw it: "Coming soon" on one line, as a status that a
- * screen reader announces.
+ * the session history draw it, around the package's one-line status:
+ * "Coming soon".
  */
 function SoonPopover() {
   const chrome = useDropdownSurfaceStyles();
   return (
-    <View style={[chrome.surface, popoverPlacement]}>
-      <p className="fo-agent-soon" role="status">
-        {copy.attachSoon}
-      </p>
+    <View style={[chrome.surface, popoverSurface]}>
+      <AgentPopoverStatus>{copy.attachSoon}</AgentPopoverStatus>
     </View>
   );
 }
 
 /**
  * The attach clip, which attaches nothing: a press opens its popover, which
- * says "Coming soon", so no drawing shows an attached file. One wrapper
- * holds the clip in every drawing and anchors the popover.
+ * says "Coming soon", so no drawing shows an attached file. `clip` is the
+ * drawing's clip that leads to another drawing.
  */
-export function AttachClip({
+function AttachClip({
   instance,
   clip,
 }: {
@@ -103,26 +107,24 @@ export function AttachClip({
   clip?: ClipState;
 }) {
   return (
-    <span className="fo-agent-attach">
-      <Action
-        instance={instance}
-        label={copy.attach}
-        icon="attach"
-        iconOnly
-        tone="quiet"
-        size="sm"
-        {...(clip === undefined ? {} : { to: clip.to })}
-      />
-      {clip?.open === true && <SoonPopover />}
-    </span>
+    <Action
+      instance={instance}
+      label={copy.attach}
+      icon="attach"
+      iconOnly
+      tone="quiet"
+      size="sm"
+      {...(clip === undefined ? {} : { to: clip.to })}
+    />
   );
 }
 
 /**
- * The model menu: the model, its effort in muted ink and the menu's chevron,
- * named by the model and the effort, with Opus at High first.
+ * The model menu: the package's face of the model, its effort in muted ink
+ * and the menu's chevron, named by the model and the effort, with Opus at
+ * High first.
  */
-export function ModelMenu({ instance }: { instance: string }) {
+function ModelMenu({ instance }: { instance: string }) {
   return (
     <Action
       instance={instance}
@@ -131,12 +133,48 @@ export function ModelMenu({ instance }: { instance: string }) {
       size="sm"
       singleLine
       content={
-        <span className="fo-agent-model">
-          <span className="fo-agent-model-name">{copy.model}</span>
-          <span className="fo-agent-model-effort">{copy.effort}</span>
-          <AgentGlyph name="chevron" size={12} />
-        </span>
+        <AgentModelFace
+          chevron={<AgentGlyph name="chevron" size={12} />}
+          effort={copy.effort}
+          model={copy.model}
+        />
       }
+    />
+  );
+}
+
+/**
+ * The package's composer frame with the registered controls of one
+ * composer, whose instance keys start with `prefix`: the field, the clip
+ * with its popover while that shows, the model menu, and `end`, the send
+ * controls at the foot's end.
+ */
+export function ComposerFrame({
+  prefix,
+  frame,
+  field,
+  clip,
+  end,
+}: {
+  prefix: string;
+  frame: AgentComposerFrame;
+  field: ReactNode;
+  clip?: ClipState;
+  end: ReactNode;
+}) {
+  return (
+    <AgentComposer
+      frame={frame}
+      field={field}
+      attach={
+        <AttachClip
+          instance={prefix + "-attach"}
+          {...(clip === undefined ? {} : { clip })}
+        />
+      }
+      popover={clip?.open === true ? <SoonPopover /> : undefined}
+      model={<ModelMenu instance={prefix + "-model"} />}
+      end={end}
     />
   );
 }
@@ -150,7 +188,7 @@ export interface ComposerState {
   /** The clip of the drawing that draws its popover. */
   clip?: ClipState;
   /**
-   * Whether a refusal that the same send can pass stands above the
+   * Whether a refusal that the same send can pass stands around the
    * composer, so that Send reads Try again, as the Write failure rule asks.
    */
   retry?: boolean;
@@ -161,17 +199,22 @@ export interface ComposerState {
  * while it works" while a turn runs, over the foot with the clip, the model
  * menu, Stop while a turn runs, and Send, an up arrow, which reads Try again
  * after a refusal that the same send can pass. A message during a turn
- * steers it, so the field stays open while the agent works.
+ * steers it, so the field stays open while the agent works. Under the log
+ * the composer keeps the panel's inset, and inside a refusal that keeps the
+ * inset, `box` draws its box alone.
  */
-export function AgentComposer({
+export function SessionComposer({
   working = false,
   value,
   clip,
   retry = false,
-}: ComposerState) {
+  frame = "panel",
+}: ComposerState & { frame?: "panel" | "box" }) {
   return (
-    <div className="fo-agent-composer">
-      <div className="fo-agent-composer-box">
+    <ComposerFrame
+      prefix="agent"
+      frame={frame}
+      field={
         <MessageField
           instance="agent-message"
           labelId="mkc-agent-message-label"
@@ -179,33 +222,29 @@ export function AgentComposer({
           rows={2}
           {...(value === undefined ? {} : { value })}
         />
-        <div className="fo-agent-foot">
-          <AttachClip
-            instance="agent-attach"
-            {...(clip === undefined ? {} : { clip })}
-          />
-          <ModelMenu instance="agent-model" />
-          <span className="fo-agent-foot-end">
-            {working && (
-              <Action
-                instance="agent-stop"
-                label={copy.stop}
-                icon="stop"
-                tone="secondary"
-                size="sm"
-              />
-            )}
+      }
+      {...(clip === undefined ? {} : { clip })}
+      end={
+        <>
+          {working && (
             <Action
-              instance="agent-send"
-              label={retry ? copy.retry : copy.send}
-              icon="send"
-              iconOnly
+              instance="agent-stop"
+              label={copy.stop}
+              icon="stop"
               tone="secondary"
               size="sm"
             />
-          </span>
-        </div>
-      </div>
-    </div>
+          )}
+          <Action
+            instance="agent-send"
+            label={retry ? copy.retry : copy.send}
+            icon="send"
+            iconOnly
+            tone="secondary"
+            size="sm"
+          />
+        </>
+      }
+    />
   );
 }

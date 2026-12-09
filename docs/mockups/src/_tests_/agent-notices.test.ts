@@ -13,6 +13,7 @@ import { test } from "node:test";
 
 import { agentCopy } from "../fixtures/agent-copy";
 import { agentBranch } from "../fixtures/agent-session";
+import { creditCopy } from "../fixtures/agent-usage";
 import { causes, failureReference } from "../fixtures/product-states";
 import { agentPanes } from "../screens/product/settings/agents-pane";
 
@@ -77,19 +78,25 @@ function hasClass(element: Element, name: string): boolean {
   return (attribute(element, "class") ?? "").split(/\s+/).includes(name);
 }
 
-/** The words of a skipped login's line, which name the login. */
+/** The words of a line over the composer, such as those that name a login. */
 function named(line: Element): string {
-  const [words, ...more] = childElements(line).filter(
-    (element) => element.tagName === "span",
+  return label(only(line, "mbk-agent-line-text"));
+}
+
+/** The one line over the composer that names a skipped login. */
+function skippedLine(page: DrawnPage): Element {
+  const skipped = Object.values(agentCopy.skipped.login);
+  const [line, ...more] = byClass(page.main, "mbk-agent-line").filter((line) =>
+    skipped.includes(named(line)),
   );
-  assert.ok(words);
-  assert.equal(more.length, 0);
-  return label(words);
+  assert.ok(line, "no line of a skipped login");
+  assert.equal(more.length, 0, "more than one line of a skipped login");
+  return line;
 }
 
 test("the line of a turn that skipped the starter's own login names it, with Replace to his refused pane", () => {
   assert.ok(skippedOwn !== undefined && refusedPane !== undefined);
-  const line = only(drawnPage(skippedOwn).main, "fo-agent-skipped");
+  const line = skippedLine(drawnPage(skippedOwn));
   assert.equal(named(line), agentCopy.skipped.login.personal);
   assert.deepEqual(
     buttonsIn(line).map((control) => [label(control), destination(control)]),
@@ -100,19 +107,14 @@ test("the line of a turn that skipped the starter's own login names it, with Rep
 test("the line of a turn that skipped the workspace's login names it, with no Replace, over the credit line", () => {
   assert.ok(skippedWorkspace !== undefined);
   const page = drawnPage(skippedWorkspace);
-  const line = only(page.main, "fo-agent-skipped");
+  const line = skippedLine(page);
   assert.equal(named(line), agentCopy.skipped.login.workspace);
   assert.deepEqual(buttonsIn(line).map(label), []);
   assert.deepEqual(
-    elements(
-      page.main,
-      (element) =>
-        hasClass(element, "fo-agent-skipped") ||
-        hasClass(element, "fo-agent-credits"),
-    ).map((element) =>
-      hasClass(element, "fo-agent-skipped") ? "skipped login" : "credits",
+    byClass(page.main, "mbk-agent-line").map((element) =>
+      element === line ? "skipped login" : named(element),
     ),
-    ["skipped login", "credits"],
+    ["skipped login", creditCopy.inUse],
   );
 });
 
@@ -197,7 +199,7 @@ test("each refusal of Open pull request draws its cause directly above the branc
     assert.ok(cause, path + " draws no cause");
     assert.equal(more.length, 0, path + " draws more than one cause");
     assert.equal(label(cause), words, path);
-    const branch = only(page.main, "fo-agent-branch");
+    const branch = only(page.main, "mbk-agent-branch");
     const parent = cause.parentNode;
     assert.ok(parent !== null && "tagName" in parent, path);
     const order = childElements(parent);

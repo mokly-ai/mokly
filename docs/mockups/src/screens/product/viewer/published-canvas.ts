@@ -5,6 +5,7 @@ import type { CanvasRect, CanvasView } from "@mokly/ui/canvas-stage";
 
 import { frameSizes } from "./published-frames";
 import type { ScreenFrame } from "./published-frames";
+import { agentTabWidth } from "./published-panel";
 
 /** The top bar above the canvas. */
 const barHeight = 48;
@@ -18,12 +19,12 @@ const catalogueRoom = 268;
 
 /**
  * The room that the right panel takes at a desktop canvas's end: its 312px,
- * or the 440px that it takes while the Agent tab shows, its 8px margin and an
- * 8px gap, as the Canvas layout's end inset leaves it. Mokly's desktop frame
- * is wider than the package's 73.75rem panel step, where both panels
- * narrow by 28px, so the narrower widths take no room here.
+ * or the Agent tab's width while that tab shows, its 8px margin and an 8px
+ * gap, as the Canvas layout's end inset leaves it. Mokly's desktop frame is
+ * wider than the package's 73.75rem panel step, where both panels narrow by
+ * 28px, so the narrower widths take no room here.
  */
-const panelRooms = { inspect: 328, agent: 456 } as const;
+const panelRooms = { inspect: 312 + 16, agent: agentTabWidth + 16 } as const;
 
 /** Which width the right panel takes: Inspect's and Changes', or the Agent tab's. */
 export type PanelWidth = keyof typeof panelRooms;

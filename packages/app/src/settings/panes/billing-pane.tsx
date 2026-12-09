@@ -16,6 +16,7 @@ import {
   useAddressSearch,
   writeAddress,
 } from "../../navigation/address";
+import { addressedSection } from "../routes";
 import { alwaysSendable, nothingToDo, useWrite } from "../write";
 
 import { planSituation } from "./billing-facts";
@@ -254,6 +255,7 @@ export function BillingPane({
       pool={value.agentPool}
       manageable={value.manageable}
       onSaved={acceptPool}
+      opened={addressedSection(search) === "pool"}
     />
   );
   return value.plan === "free" ? (

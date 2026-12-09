@@ -1,7 +1,8 @@
+import { AgentNote, AgentPrompt } from "@mokly/ui/agent-log";
+
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { ChangedFile } from "../../../fixtures/agent-files";
 import {
-  agentName,
   alexTurn,
   runningTurn,
   sessions,
@@ -17,13 +18,11 @@ import { Action } from "../page-parts";
 
 import { TurnFoot } from "./agent-files";
 import {
-  AgentFailure,
-  AgentNote,
-  AgentPrompt,
-  AgentText,
-  AgentWork,
-  AgentWorking,
   StartSteps,
+  TurnFailure,
+  TurnReply,
+  TurnWork,
+  TurnWorking,
 } from "./agent-log";
 
 /**
@@ -58,8 +57,8 @@ export function FinishedTurn({
   return (
     <>
       <AgentPrompt who={who}>{facts.prompt}</AgentPrompt>
-      <AgentWork steps={facts.steps} open={false} />
-      <AgentText agent={agentName} text={facts.reply} points={facts.points} />
+      <TurnWork steps={facts.steps} open={false} />
+      <TurnReply text={facts.reply} points={facts.points} />
       <TurnFoot
         time={facts.time}
         files={facts.files}
@@ -77,9 +76,9 @@ export function RunningTurn() {
   return (
     <>
       <Prompt who="You" />
-      <AgentText agent={agentName} text={runningTurn.said} />
-      <AgentWork steps={runningTurn.steps} open />
-      <AgentWorking time={runningTurn.time} />
+      <TurnReply text={runningTurn.said} />
+      <TurnWork steps={runningTurn.steps} open />
+      <TurnWorking time={runningTurn.time} />
     </>
   );
 }
@@ -122,8 +121,8 @@ export function StoppedTurn({ by }: { by: TurnStop }) {
   return (
     <>
       <Prompt who="You" />
-      <AgentText agent={agentName} text={runningTurn.said} />
-      <AgentWork steps={readSteps} open={false} />
+      <TurnReply text={runningTurn.said} />
+      <TurnWork steps={readSteps} open={false} />
       <AgentNote>{stopNotes[by]}</AgentNote>
     </>
   );
@@ -134,8 +133,8 @@ export function FailedTurn() {
   return (
     <>
       <Prompt who="You" />
-      <AgentWork steps={readSteps} open={false} />
-      <AgentFailure
+      <TurnWork steps={readSteps} open={false} />
+      <TurnFailure
         title={agentCopy.failed.title}
         reference={failureReference}
         action={
@@ -173,9 +172,9 @@ export function AlexTurn() {
   return (
     <>
       <AgentPrompt who={sessions.dark.starter}>{alexTurn.prompt}</AgentPrompt>
-      <AgentText agent={agentName} text={alexTurn.said} />
-      <AgentWork steps={alexTurn.steps} open />
-      <AgentWorking time={alexTurn.time} />
+      <TurnReply text={alexTurn.said} />
+      <TurnWork steps={alexTurn.steps} open />
+      <TurnWorking time={alexTurn.time} />
     </>
   );
 }

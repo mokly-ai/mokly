@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
+import { AgentAside, AgentLine } from "@mokly/ui/agent-notices";
 
-import { ErrorDetails } from "../../../components/error-details";
 import { ContentList } from "../../../entries/design/content-list.mockup";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -12,7 +11,15 @@ import { AgentGlyph } from "../agent-icons";
 import { Icon } from "../icons";
 import { Action } from "../page-parts";
 
-import { AgentComposer } from "./agent-composer";
+import { SessionComposer } from "./agent-composer";
+
+/**
+ * The lines under the log of the Agent tab, in the package's line and aside
+ * frames, with the registered controls in their slots, and the refusal at
+ * the workspace's limit around the composer: the credit line, the line of a
+ * skipped login and the line that names a session's starter.
+ * `agent-stop-notices.tsx` draws the notices that stop the next message.
+ */
 
 /**
  * The credit lines over the composer: Team's credits in use, low and past
@@ -28,14 +35,12 @@ export type CreditLine = "inUse" | "low" | "overage" | "trial";
  */
 export function CreditNotice({ line }: { line: CreditLine }) {
   return (
-    <p
-      className="fo-agent-credits"
-      data-tone={line === "low" || line === "overage" ? "warning" : undefined}
-      role="status"
+    <AgentLine
+      glyph={<AgentGlyph name="credits" size={14} />}
+      {...(line === "low" || line === "overage" ? { tone: "warning" } : {})}
     >
-      <AgentGlyph name="credits" size={14} />
-      <span>{creditCopy[line]}</span>
-    </p>
+      {creditCopy[line]}
+    </AgentLine>
   );
 }
 
@@ -49,60 +54,31 @@ const refusedPane = "product/settings/agents/refused";
  * ink on its glyph, as a low pool's credit line does. Replace ends the line
  * of the starter's own login, which the starter can always replace. The
  * workspace's line has none: owners and admins replace that login in the
- * workspace's Agents pane, which shows the mark.
+ * workspace's Agents pane, which shows the mark. A credit line under it
+ * joins it as one group over the composer.
  */
 export function SkippedLoginNotice({ login }: { login: LoginScope }) {
   const copy = agentCopy.skipped;
-  const replace = login === "personal";
   return (
-    <div
-      className="fo-agent-skipped"
-      data-tone="warning"
-      data-action={replace ? "replace" : undefined}
-      role="status"
+    <AgentLine
+      glyph={<Icon name="problem" size={14} />}
+      tone="warning"
+      {...(login === "personal"
+        ? {
+            action: (
+              <Action
+                instance="agent-replace-login"
+                label={copy.action}
+                to={refusedPane}
+                tone="quiet"
+                size="sm"
+              />
+            ),
+          }
+        : {})}
     >
-      <Icon name="problem" size={14} />
-      <span>{copy.login[login]}</span>
-      {replace && (
-        <Action
-          instance="agent-replace-login"
-          label={copy.action}
-          to={refusedPane}
-          tone="quiet"
-          size="sm"
-        />
-      )}
-    </div>
-  );
-}
-
-/**
- * A notice under the log, for what stops the next message: its title, one
- * line of why where the title does not say it, and the way on, or the rows
- * that it names.
- */
-export function AgentBlock({
-  title,
-  detail,
-  action,
-  reference,
-  children,
-}: {
-  title: string;
-  detail?: string;
-  action?: ReactNode;
-  /** The reference Mokly answered with, where a failure stopped the turn. */
-  reference?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <section className="fo-agent-block" role="status">
-      <p className="fo-agent-block-title">{title}</p>
-      {detail && <p className="fo-agent-block-detail">{detail}</p>}
-      {children}
-      {action && <div className="fo-agent-block-action">{action}</div>}
-      <ErrorDetails reference={reference} />
-    </section>
+      {copy.login[login]}
+    </AgentLine>
   );
 }
 
@@ -137,128 +113,9 @@ export function LimitRefusal({ message }: { message: string }) {
         moklyInstance="agent-limit-failure"
         cause={copy.cause}
         reference={failureReference}
-        control={<AgentComposer value={message} retry />}
+        control={<SessionComposer value={message} retry frame="box" />}
       />
     </div>
-  );
-}
-
-/**
- * The notice that takes the composer's place when no login can run the next
- * turn, with the way to connect one: its line says what is spent. `billing`
- * adds an owner's way to Billing at the pool, where the owner raises the
- * overage limit.
- */
-export function NoLoginBlock({
-  detail,
-  billing = false,
-}: {
-  detail: string;
-  billing?: boolean;
-}) {
-  return (
-    <AgentBlock
-      title={agentCopy.noLogin.title}
-      detail={detail}
-      action={
-        <>
-          <Action
-            instance="agent-connect"
-            label={agentCopy.noLogin.action}
-            to="product/settings/agents"
-            tone="primary"
-            size="sm"
-          />
-          {billing && (
-            <Action
-              instance="agent-open-billing"
-              label={agentCopy.plan.action}
-              to="product/settings/billing/overage/limit"
-              tone="secondary"
-              size="sm"
-            />
-          )}
-        </>
-      }
-    />
-  );
-}
-
-/** The plans whose workspace can get no new sandbox time. */
-export type SpentPlan = "free" | "team";
-
-/**
- * The words of each plan's spent notice, and where its owner's one action
- * leads: on Free to Billing, where Upgrade to Team waits, and on Team to
- * Billing at the pool, at its limit, as the limit notice's Open billing
- * leads.
- */
-const spentNotices = {
-  free: { copy: creditCopy.spent, to: "product/settings/billing/empty" },
-  team: {
-    copy: creditCopy.teamSpent,
-    to: "product/settings/billing/overage/limit",
-  },
-} as const satisfies Record<SpentPlan, { copy: object; to: string }>;
-
-/**
- * The notice that takes the composer's place, or the message field's in the
- * New branch dialog, while the workspace gets no new sandbox time: when
- * sessions resume and the minutes that the workspace used. An owner gets
- * the one way on, in the primary tone, and every other starter reads the
- * sentence that asks an owner in its place.
- */
-export function SpentBlock({
-  plan,
-  owner = true,
-}: {
-  plan: SpentPlan;
-  /** Whether the reader is an owner, who can change the plan or the limit. */
-  owner?: boolean;
-}) {
-  const { copy, to } = spentNotices[plan];
-  return owner ? (
-    <AgentBlock
-      title={copy.title}
-      detail={copy.detail}
-      action={
-        <Action
-          instance={plan === "free" ? "agent-upgrade" : "agent-open-billing"}
-          label={copy.action}
-          to={to}
-          tone="primary"
-          size="sm"
-        />
-      }
-    />
-  ) : (
-    <AgentBlock title={copy.title} detail={copy.detail + " " + copy.askOwner} />
-  );
-}
-
-/**
- * The notice that takes the composer's place when Mokly holds no GitHub
- * token of the member's that a turn can use, or can no longer refresh it:
- * its title says that the sign-in ended, and its one action, Sign in with
- * GitHub, is the way on. In another member's session it stands over the
- * line that names the starter, because the reader still adds sessions and
- * opens the pull request with that token.
- */
-export function SignInBlock() {
-  return (
-    <AgentBlock
-      title={agentCopy.github.title}
-      action={
-        <Action
-          instance="agent-github-sign-in"
-          label={agentCopy.github.action}
-          to="product/account/sign-in"
-          tone="primary"
-          size="sm"
-          icon="github"
-        />
-      }
-    />
   );
 }
 
@@ -267,5 +124,5 @@ export function SignInBlock() {
  * session: only its starter sends its messages and stops its turns.
  */
 export function RunsLine({ starter }: { starter: string }) {
-  return <p className="fo-agent-aside">{agentCopy.runs(starter)}</p>;
+  return <AgentAside>{agentCopy.runs(starter)}</AgentAside>;
 }

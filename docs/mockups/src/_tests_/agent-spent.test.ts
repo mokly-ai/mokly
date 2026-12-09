@@ -50,11 +50,11 @@ const spentDetail = "This workspace used its 3,600 session minutes.";
  */
 function notice(path: string) {
   const page = drawnPage(path);
-  const block = only(page.main, "fo-agent-block");
+  const block = only(page.main, "mbk-agent-notice");
   const text = (name: string) => byClass(block, name).map(label);
   return {
-    title: text("fo-agent-block-title"),
-    detail: text("fo-agent-block-detail"),
+    title: text("mbk-agent-notice-title"),
+    detail: text("mbk-agent-notice-detail"),
     actions: buttonsIn(block).map((button) => [
       (attribute(button, "data-testid") ?? "").replace("firna-button-", ""),
       label(button),
@@ -62,7 +62,7 @@ function notice(path: string) {
     ]),
     fields: elements(page.main, (element) => element.tagName === "textarea")
       .length,
-    notes: byClass(page.main, "fo-agent-note").map(label),
+    notes: byClass(page.main, "mbk-agent-note").map(label),
   };
 }
 

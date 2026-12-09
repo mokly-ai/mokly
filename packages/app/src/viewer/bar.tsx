@@ -142,9 +142,10 @@ function PackageSlotEnd({ slots }: { slots: ViewerSlots }) {
 
 /**
  * Compose the cloud actions into the package's three documented top-bar
- * slots, and the Mokly check, when the publication has one, into the Changes
- * tab's `changesStart`. Without a check the package gets no `changesStart`,
- * so its slot takes no space.
+ * slots, the Mokly check, when the publication has one, into the Changes
+ * tab's `changesStart`, and the Agent tab, for a reader who has it, into
+ * `hostTab`. Without a check the package gets no `changesStart`, so its slot
+ * takes no space.
  */
 export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
   if (!slots) return undefined;
@@ -153,6 +154,7 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarCenter: <PackageSlotCenter slots={slots} />,
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
+    ...(slots.agent === undefined ? {} : { hostTab: slots.agent }),
   };
 }
 

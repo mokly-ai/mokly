@@ -2482,6 +2482,66 @@ and changed the recommendation from A to F. Its report is in
   answer, and the brief asks Cal to answer each change of the shipped sheet
   store and handle of `@mokly/viewer`.
 
+### 2715. Focus style of package parts in a host slot: A, a design call
+
+Decided 2026-12-09 by the plan's orchestrator: **A**, as a design call under
+rule 185, which Cal can reverse. Reason: nothing on `origin/main` places a
+package part in a host slot, so no shipped drawing or screen changes. A only
+states the case that the two sentences of `design-tokens.md` did not foresee,
+and it matches call 2701. Conditions: the exemption keys on the documented
+`mbk-reset` class only, `design-tokens.md` and `mockup-verification.md` state
+the rule once each, and the policy test keeps failing for a cloud element in
+a slot that lacks the shared outline, with a case that proves it. Not chosen:
+**B**. The item below stays as the record.
+
+Asked 2026-12-09 by Milestone 13. The redrawn Agent tab drawings found that
+the shared focus rule and the catalogue's focus policy want the cloud's
+outline on the package parts that the cloud now places in the `hostTab`
+slot. Until the answer, the drawings and the app keep the package's glow,
+and the mockup disk suite fails on the Agent tab pages.
+
+- **Severity:** High. **Effort:** Small.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/design-tokens.md` ("Radius, elevation
+  and focus"), `docs/protocol/cloud/mockup-verification.md` ("Disk and HTTP
+  smoke"), `docs/mockups/styles/base.css` (the shared focus rule),
+  `docs/mockups/src/_tests_/focus-policy.ts` and `responsive.spec.ts`.
+- **Background:**
+  - `design-tokens.md` on `origin/main` says that the viewer drawings'
+    `@mokly/ui` parts keep the package's focus treatment, and that the
+    content that the cloud places in their host slots takes the shared rule.
+  - The shared rule and the policy test identify package parts by place:
+    inside the viewer and outside every slot.
+  - Call 2701 put the Agent tab's parts in `@mokly/ui`, and the cloud places
+    them in the `hostTab` slot, so the two sentences conflict for the first
+    time. The log region, with `tabindex="0"`, draws the package's glow in
+    the drawings and in the app.
+  - Nothing on `origin/main` places a package part in a host slot.
+- **Problem:** The policy test wants the cloud outline on the package parts
+  in the Agent tab, and they draw the package's glow.
+- **Impact if no action:** The mockup disk and responsive suites fail on
+  every Agent tab page.
+- **Root question:** Which focus treatment does a package part take when the
+  cloud places it in a host slot?
+- **Options:**
+  - **A.** A package part keeps the package's glow everywhere, also in a
+    host slot. The shared rule and the policy test also exempt each element
+    with the package's documented reset class `mbk-reset`, and both pages
+    say so. Effort: Small.
+  - **B.** The cloud outline wins in a host slot. The cloud adds a stronger
+    rule that reaches into the package's elements by class and turns off
+    their glow, in the drawings and in the app. Effort: Small.
+- **Left out:** A focus prop on each package part, because the package draws
+  one look, and the prop only moves the rule of B into the package.
+- **Wider fix:** A, because it honours a marker that the package documents.
+- **Previous examples:** None found.
+- **Recommendation:** A. It matches call 2701 and what the app draws, and B
+  makes the host restyle the package's elements by class.
+- **Action:** ask the user, because the gate fails until the answer, and A
+  changes the wording of a requirement that `origin/main` ships, while no
+  shipped output changes.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -5022,6 +5082,19 @@ reverse each one. None of this is on `origin/main`.
   F. The drawings derive the height from the kind of what stands under the
   log, and a mockup test reads it, which applies options C and A of the
   follow-up item `agent-sheet-height-rule-untested.md`.
+- 2714: the app declares the workspace `@mokly/ui` as a direct dependency,
+  because it composes the Agent tab from the package's parts (call 2701).
+  The record:
+  - **Dependency:** `@mokly/ui` 0.26.0, an npm package of this workspace.
+  - **Need:** the Agent tab's parts, which call 2701 puts in the package.
+  - **Candidates:** none, because the parts live only there.
+  - **Signals:** a package of this repository, at the version that
+    `@mokly/viewer` already pins.
+  - **Brings:** no new package. `@mokly/viewer` already brings it into the
+    app's build, and npm links the one workspace copy.
+  - **Artifact needs:** none.
+  - **Licence:** MIT, already in the app's build through `@mokly/viewer`.
+  - **Consumers inherit:** none.
 
 **Replaced design calls**
 
@@ -5562,20 +5635,24 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       sheet that the app loads. Then remove the drawn-ahead text of the + in
       `docs/mockups/README.md`, `viewer-bar.css` and `viewer-new-branch.css`,
       and the `ahead` mark in `new-branch-trigger.tsx` (review finding 202).
-- [ ] Draw the Agent tab's strip, dock and body in the drawings with the
+- [x] Draw the Agent tab's strip, dock and body in the drawings with the
       host tab parts of `@mokly/ui` from Milestone 25 and the right panel
       width of Milestone 36. Then delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
-      `docs/mockups/styles/product/viewer-host-tab.css`.
+      `docs/mockups/styles/product/viewer-host-tab.css`. The drawings also draw
+      the panel's content from the `@mokly/ui` parts (call 2702). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
-- [ ] Settle as design calls, and state in `agent-usage-notices.md` and
+- [x] Settle as design calls, and state in `agent-usage-notices.md` and
       `viewer-chrome-agent.md`, what the pages leave open about the lines
       and notices over the composer: that only the starter reads the credit
       line, whether the credit line stays under a finished turn, and whether
       the line of a skipped login stands over a draft tab's composer. Found
       by the docs of Milestone 39 on 2026-12-05. Calls 2303 and 2311 of
-      Milestone 48 settled where the limit refusal stands.
+      Milestone 48 settled where the limit refusal stands. Call 2707, stated
+      in `agent-usage-notices.md` and `agent-logins.md`. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Propose, as one decision, how the app opens the Agent tab's phone sheet
       at its expanded height where a notice stands under the log, as
       `viewer-chrome-agent.md` requires: `@mokly/viewer` keeps the sheet's

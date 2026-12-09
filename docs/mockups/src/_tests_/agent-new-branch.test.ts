@@ -106,7 +106,7 @@ test("Create sends the dialog's message as the first message of the new branch",
   for (const viewport of viewports) {
     const [first] = byClass(
       drawnPage(loading, viewport).main,
-      "fo-agent-prompt",
+      "mbk-agent-prompt",
     );
     assert.ok(first, viewport + " " + loading + " shows no message");
     assert.equal(textContent(first), "You: " + turn.prompt, viewport);

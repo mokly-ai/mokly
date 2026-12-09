@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { settingsPath } from "../../navigation/paths";
-import { carrySettings, paneRoute } from "../../settings/routes";
+import {
+  addressedSection,
+  carrySettings,
+  pageBeneath,
+  paneQuery,
+  paneRoute,
+  queryWithoutSettings,
+} from "../../settings/routes";
 
 test("a pane whose scope lacks a slug that it needs has no address yet", () => {
   // A workspace's panes need its slug, and a project's need both slugs.
@@ -61,4 +68,27 @@ test("only the dialog goes along, and the address's own keys win", () => {
     "/install?workspaceId=w",
   );
   assert.equal(carrySettings("/install", "?installationId=4"), "/install");
+});
+
+test("Billing's address opens at the agent pool, and the key leaves with the pane", () => {
+  const search = "?branch=main";
+  const billing = paneQuery("/acme/website", "billing", search, "pool");
+  assert.equal(
+    billing,
+    "/acme/website?branch=main&settings=billing&settingsSection=pool",
+  );
+  assert.equal(addressedSection(billing.slice(billing.indexOf("?"))), "pool");
+  // Another pane drops the key, and the page beneath keeps none of it.
+  const after = billing.slice(billing.indexOf("?"));
+  assert.equal(
+    paneQuery("/acme/website", "members", after),
+    "/acme/website?branch=main&settings=members",
+  );
+  assert.equal(
+    pageBeneath("/acme/website", after),
+    "/acme/website?branch=main",
+  );
+  // The route form keeps the key below the breakpoint.
+  assert.equal(queryWithoutSettings(after), "branch=main&settingsSection=pool");
+  assert.equal(addressedSection("?settingsSection=other"), undefined);
 });

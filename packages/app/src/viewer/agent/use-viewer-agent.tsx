@@ -1,0 +1,212 @@
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
+
+import type { MoklyViewerHandle, ViewerHostTab } from "@mokly/viewer";
+
+import type { Project, Publication, Session, Workspace } from "../../api/types";
+import { AgentIcon } from "../../components/agent-icons";
+import type { AgentBranchCreated } from "../../data/agent-branches";
+import type { AgentFollowState } from "../../data/agent-follow-state";
+import type { PublicationRef } from "../../data/publications";
+import { useAgentBranchWatch } from "../../data/use-agent-branch-watch";
+import type { Resource } from "../../data/use-resource";
+import { useViewerConfiguration } from "../../data/viewer-configuration";
+import { branchPath } from "../../navigation/paths";
+import type { SurfaceId } from "../../settings/panes";
+import type { SettingsSection } from "../../settings/routes";
+import { agentAccess } from "../agent-access";
+import type { AgentAccess } from "../agent-access";
+import { AgentPanel } from "../agent-panel";
+
+import { agentCopy } from "./copy";
+import { handOffStart, takeStart } from "./start-handoff";
+import { agentView, sheetHeight } from "./state";
+import type { AgentView } from "./state";
+import { useAgentTab } from "./use-agent-tab";
+
+/** The Agent tab's name in the right panel's strip. */
+export const agentTabId = "agent";
+
+/** The right panel's width in CSS pixels while the Agent tab is current. */
+export const agentTabWidth = 440;
+
+/**
+ * The branch whose agent sessions the tab shows: the branch that the address
+ * names, or the branch of the publication that it names. A pull request's
+ * publication shows none.
+ */
+function shownBranch(
+  ref: PublicationRef | undefined,
+  publication: Publication | undefined,
+): string | undefined {
+  if (ref) return ref.kind === "branch" ? ref.name : undefined;
+  if (!publication || publication.pullRequest !== null) return undefined;
+  return publication.branch ?? undefined;
+}
+
+/** What the viewer screen passes on of the agents panel. */
+export interface ViewerAgent {
+  access: AgentAccess;
+  /** The followed agent branch, which the bar's pill also reads. */
+  follow: AgentFollowState | undefined;
+  /** The Agent tab, for a reader who has it. */
+  hostTab: ViewerHostTab | undefined;
+  /** The right panel's tab: the tab that the host names, and its choices. */
+  panel: { tab: string | undefined; onChange: (tab: string) => void };
+  viewerRef: RefObject<MoklyViewerHandle | null>;
+}
+
+/**
+ * The agents panel of the viewer: the access rule, the one follow of the
+ * shown branch, and the Agent tab in the right panel, 440px wide. After a
+ * start from a draft, the viewer of the new branch names the Agent tab and
+ * opens the right panel's sheet on a phone.
+ */
+export function useViewerAgent(input: {
+  session: Session;
+  project: Project;
+  workspace: Resource<Workspace>;
+  /** The reference that the viewer shows, whose branch the tab follows. */
+  publicationRef: PublicationRef | undefined;
+  /** The publication that the viewer shows, for an address that names it. */
+  publication: Publication | undefined;
+  /** Whether the viewer package shows a catalogue, which holds the tab. */
+  ready: boolean;
+  onRetryWorkspace: () => void;
+  openSettings: (
+    pane: SurfaceId,
+    opener: "stage-open-billing",
+    section?: SettingsSection,
+  ) => void;
+}): ViewerAgent {
+  const { session, project, ready, openSettings } = input;
+  const branch = shownBranch(input.publicationRef, input.publication);
+  const router = useRouter();
+  const configuration = useViewerConfiguration();
+  const access = agentAccess({
+    session,
+    project,
+    workspace: input.workspace,
+    configuration: configuration.state,
+  });
+  const tabAccess = access.kind === "hidden" ? undefined : access;
+  const shown = tabAccess !== undefined && branch !== undefined;
+  const [panelTab, setPanelTab] = useState<string>();
+  const [started, setStarted] = useState<AgentBranchCreated>();
+  const [naming, setNaming] = useState(false);
+  const [watched, setWatched] = useState<string>();
+  const viewerRef = useRef<MoklyViewerHandle>(null);
+
+  // The viewer of a branch that a start made takes the start's answer once.
+  useEffect(() => {
+    const taken = takeStart(project.id, branch);
+    if (!taken) return;
+    setStarted(taken);
+    setNaming(true);
+  }, [project.id, branch]);
+
+  const open = panelTab === agentTabId;
+  const tabFollow = useMemo(
+    () =>
+      open
+        ? { kind: "open" as const, sessionId: watched }
+        : { kind: "closed" as const },
+    [open, watched],
+  );
+  const watch = useAgentBranchWatch({
+    projectId: project.id,
+    branchName: shown ? branch : undefined,
+    tab: tabFollow,
+    initial: started,
+  });
+  const branchId = watch.state?.branchId;
+
+  const onStarted = useCallback(
+    (created: AgentBranchCreated) => {
+      handOffStart(created);
+      router.push(
+        branchPath(project.workspaceSlug, project.slug, created.branch.name),
+      );
+    },
+    [router, project.workspaceSlug, project.slug],
+  );
+  const tab = useAgentTab({
+    projectId: project.id,
+    branchId,
+    apply: watch.apply,
+    onStarted,
+  });
+  const choose = tab.select;
+  useEffect(() => {
+    if (started) choose(started.session.id);
+  }, [started, choose]);
+
+  const view: AgentView | undefined =
+    tabAccess === undefined || branch === undefined
+      ? undefined
+      : agentView({
+          access: tabAccess,
+          follow: watch.state,
+          branchName: branch,
+          readerId: session.user.id,
+          choice: tab.choice,
+          refusal: tab.refusal,
+        });
+  const current = view?.kind === "agent-branch" ? view.current : undefined;
+  const currentSession =
+    current && "session" in current ? current.key : undefined;
+  useEffect(() => setWatched(currentSession), [currentSession]);
+
+  const hostTab: ViewerHostTab | undefined =
+    view && tabAccess && branch !== undefined
+      ? {
+          id: agentTabId,
+          label: agentCopy.tab,
+          icon: <AgentIcon name="agent" size={16} />,
+          width: agentTabWidth,
+          sheetHeight:
+            view.kind === "agent-branch" || view.kind === "branch-draft"
+              ? sheetHeight(view.foot)
+              : "compact",
+          content: (
+            <AgentPanel
+              project={project}
+              branchName={branch}
+              readerId={session.user.id}
+              access={tabAccess}
+              view={view}
+              follow={watch.state}
+              apply={watch.apply}
+              refresh={watch.refresh}
+              onRetryWorkspace={input.onRetryWorkspace}
+              tab={tab}
+              exits={{
+                openBilling: (section) =>
+                  openSettings("billing", "stage-open-billing", section),
+                openAgents: () => openSettings("agents", "stage-open-billing"),
+              }}
+            />
+          ),
+        }
+      : undefined;
+
+  // After a start, the viewer of the new branch names the Agent tab once it
+  // holds the tab, and then opens the right panel's sheet on a phone.
+  const named =
+    naming && ready && hostTab !== undefined ? agentTabId : undefined;
+  useEffect(() => {
+    if (named === undefined) return;
+    setPanelTab(named);
+    setNaming(false);
+    viewerRef.current?.showPanel();
+  }, [named]);
+
+  return {
+    access,
+    follow: watch.state,
+    hostTab,
+    panel: { tab: named, onChange: setPanelTab },
+    viewerRef,
+  };
+}

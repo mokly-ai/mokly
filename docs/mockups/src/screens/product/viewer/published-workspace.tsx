@@ -50,8 +50,7 @@ export function shownTab(tab: PanelTab): PanelTab {
  * the dock.
  *
  * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
- * panel's place while the agents panel is open, 440px wide on desktop, or
- * 412px below the package's 73.75rem panel step, and
+ * panel's place while the agents panel is open, at the tab's width, and
  * `agentTab` says whether the strip lists that tab for a reader on Inspect.
  * `edited` draws the screens as an agent session changed them, and `tag`
  * follows the change status in the stage's tag row, such as Live while the

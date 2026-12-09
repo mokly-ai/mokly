@@ -1,182 +1,40 @@
-/* The agents panel, which only the drawings draw until the panel ships: the
-   Agent tab of the viewer's right panel or its sheet, with its tab row, its
-   branch line, the refusal of Open pull request around it and its log, and
-   what the panel adds to the stage.
-   `agents-composer.css` holds what stands under the log. The drawing modules
-   import this sheet, so Mokly bundles it into their own entries, and the
-   application never loads it. Every rule is scoped to the renderer's
-   wrapper, the element that carries `data-color-scheme`, and styles cloud
-   elements only, never a registered control or a package part. */
-
-/* The Agent tab's content: a column that fills the tab's host slot in the
-   right panel under its strip, or in the panel's sheet on a phone, so its
-   log scrolls and what stays under the log stays. */
-[data-color-scheme] .fo-agent-tab {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  color: var(--mk-color-text);
-}
-
-/* The tab row on the muted surface: the tabs, which scroll sideways when
-   they do not fit, then + and the session history at the row's end. */
-[data-color-scheme] .fo-agent-tabs {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--mk-space-1);
-  padding: 6px var(--mk-space-2);
-  border-bottom: 1px solid var(--mk-color-border);
-  background: var(--mk-color-surface-muted);
-}
-[data-color-scheme] .fo-agent-tab-list {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: none;
-}
-[data-color-scheme] .fo-agent-tabs-end {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-/* One tab: its glyph and title, muted, and the shown tab on the surface with
-   a hairline, in ink, with its ×. The other tabs shorten their titles before
-   the shown one does, so the shown tab and its × stay in view. */
-[data-color-scheme] .fo-agent-tab-item {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  max-width: 11rem;
-  min-width: 0;
-  min-height: 28px;
-  padding: 0 2px 0 0;
-  border: 1px solid transparent;
-  border-radius: var(--mk-radius-small);
-}
-[data-color-scheme] .fo-agent-tab-item[data-current] {
-  flex-shrink: 0;
-  border-color: var(--mk-color-border);
-  background: var(--mk-color-surface);
-  box-shadow: var(--mk-shadow-small);
-}
-[data-color-scheme] .fo-agent-tab-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: var(--mk-radius-small);
-  color: var(--mk-color-text-muted);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-  font-weight: var(--mk-font-medium);
-  text-decoration: none;
-}
-[data-color-scheme] .fo-agent-tab-item[data-current] .fo-agent-tab-link {
-  padding-inline-end: 2px;
-  color: var(--mk-color-text);
-  font-weight: var(--mk-font-semibold);
-}
-[data-color-scheme] .fo-agent-tab-link > svg {
-  flex: none;
-}
-[data-color-scheme] .fo-agent-tab-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The branch line: the start branch at its start, the commits and the pull
-   request at its end. */
-[data-color-scheme] .fo-agent-branch {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--mk-space-2);
-  min-height: 36px;
-  padding: 4px var(--mk-space-3);
-  border-bottom: 1px solid var(--mk-color-border);
-  color: var(--mk-color-text-muted);
-  font-size: var(--mk-type-ui-small-size);
-  line-height: var(--mk-type-ui-small-line);
-}
-[data-color-scheme] .fo-agent-branch-from,
-[data-color-scheme] .fo-agent-branch-end {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-/* The start branch's name is never shortened: a name wider than the line
-   wraps where it must, with the glyph beside its first line. The commits
-   and what the line offers of the pull request always stand on their own
-   row under it, at the line's end, so that no change of their words, such
-   as Open pull request's working word, a link or a new commit count, moves
-   them or the log. */
-[data-color-scheme] .fo-agent-branch-from {
-  flex: 1 1 auto;
-  align-items: flex-start;
-}
-[data-color-scheme] .fo-agent-branch-from > svg {
-  flex: none;
-  margin-block: calc((var(--mk-type-ui-small-line) - 14px) / 2);
-}
-[data-color-scheme] .fo-agent-branch-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-[data-color-scheme] .fo-agent-branch-end {
-  flex: 1 0 100%;
-  justify-content: flex-end;
-  gap: var(--mk-space-2);
-  white-space: nowrap;
-}
-/* A branch's name reads in mono at the line's own size, which the base
-   size of `code` would raise. */
-[data-color-scheme] .fo-agent-branch code {
-  color: var(--mk-color-text);
-  font-family: var(--mk-font-mono);
-  font-size: inherit;
-}
+/* What the drawings of the agents panel place around the package's Agent
+   tab parts and on the stage, which only the drawings draw until the panel
+   ships: the refusal of Open pull request around the branch line, the
+   refusal of a message at the workspace's limit around the composer, and
+   what the panel adds to the stage. The package's parts draw the tab, its
+   log, its lines, its notices and its composer with their own rules. The
+   drawing modules import this sheet, so Mokly bundles it into their own
+   entries, and the application never loads it. Every rule is scoped to the
+   renderer's wrapper, the element that carries `data-color-scheme`, and
+   styles cloud elements only, never a registered control's own parts or a
+   package part. */
 
 /* A refused Open pull request stands around the branch line, the control
-   that made the write: the cause directly above it, at the line's side
-   inset, and, through the write-failure fragment, Details directly beneath
-   it. The fragment's parts follow each other with no gap of their own, the
-   branch line spans the tab and no wider, so the start branch's name wraps
-   as it does at rest, and the hairline moves from the branch line to
-   the fragment's foot. A refused sign-in's cause stands alone above the
-   branch line, so the branch line keeps its own hairline. On a phone the
-   cause's link reaches the touch target, as the account family's inline
-   links do. */
-[data-color-scheme] .fo-agent-tab > .fo-write-failure {
-  flex: none;
+   that made the write, in the tab's head: the cause directly above it, at
+   the line's side inset, and, through the write-failure fragment, Details
+   directly beneath it. The fragment's parts follow each other with no gap
+   of their own, and the branch line spans the tab and no wider, so the
+   start branch's name wraps as it does at rest. The head's hairline closes
+   the fragment. A refused sign-in's cause stands alone above the branch
+   line. On a phone the cause's link reaches the touch target, as the
+   account family's inline links do. */
+[data-color-scheme] .mbk-agent-tab-head > .fo-write-failure {
   grid-template-columns: minmax(0, 1fr);
   justify-items: stretch;
   gap: 0;
   padding-bottom: var(--mk-space-1);
-  border-bottom: 1px solid var(--mk-color-border);
 }
-[data-color-scheme] .fo-agent-tab > .fo-write-failure > .fo-agent-branch {
-  border-bottom: 0;
-}
-[data-color-scheme] .fo-agent-tab > .fo-write-failure > [role="alert"],
+[data-color-scheme] .mbk-agent-tab-head > .fo-write-failure > [role="alert"],
 [data-color-scheme] .fo-agent-branch-cause {
   flex: none;
   max-width: none;
   padding: var(--mk-space-2) var(--mk-space-3) 0;
 }
-[data-color-scheme] .fo-agent-tab > .fo-write-failure > .fo-error-details {
+[data-color-scheme]
+  .mbk-agent-tab-head
+  > .fo-write-failure
+  > .fo-error-details {
   margin: 0;
   padding: 0 var(--mk-space-3);
 }
@@ -188,86 +46,69 @@
   }
 }
 
-/* The body: the log or a state scrolls between the head and what stays
-   under it. The log keeps its newest entries at its foot: one column,
-   reversed, so the scroll starts at the end while the entries keep their
-   reading order. */
-[data-color-scheme] .fo-agent-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-[data-color-scheme] .fo-agent-log {
-  display: flex;
-  flex: 1;
-  flex-direction: column-reverse;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* The entries fill the log, so a short log starts at its top. */
-[data-color-scheme] .fo-agent-entries {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  gap: var(--mk-space-3);
-  padding: var(--mk-space-4);
-}
-[data-color-scheme] .fo-agent-state {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 0;
-  padding: var(--mk-space-4) var(--mk-space-8);
-  overflow-y: auto;
-}
-/* The State composition stands in the tab's body with no card of its own,
-   because the right panel is already its surface. */
-[data-color-scheme] .fo-agent-state > .fo-state {
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-/* The member's message: an ink bubble at the log's end. */
-[data-color-scheme] .fo-agent-prompt {
-  align-self: flex-end;
-  max-width: 88%;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--mk-color-text);
-  color: var(--mk-color-surface);
-  font-size: var(--mk-type-ui-size);
-  line-height: var(--mk-type-ui-line);
-}
-[data-color-scheme="dark"] .fo-agent-prompt {
-  background: var(--mk-color-surface-raised);
-  color: var(--mk-color-text);
-}
-
-/* The agent's text, a stopped turn's note and the names in mono. */
-[data-color-scheme] .fo-agent-text {
+/* A refused send stands around the composer, through the write-failure
+   fragment, with the panel's inset around it: the cause directly above the
+   composer's box and Details beneath it. The rows that the cause counts
+   stand above the fragment. */
+[data-color-scheme] .fo-agent-refusal {
   display: grid;
-  gap: 6px;
-  font-size: var(--mk-type-ui-size);
-  line-height: var(--mk-type-ui-line);
+  flex: none;
+  gap: var(--mk-space-2);
+  padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-4);
 }
-[data-color-scheme] .fo-agent-text p,
-[data-color-scheme] .fo-agent-text ul {
+[data-color-scheme] .fo-agent-refusal > .fo-write-failure {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: var(--mk-space-2);
+}
+[data-color-scheme] .fo-agent-refusal .fo-error-details {
+  margin-top: 0;
+}
+
+/* Live in the stage's tag row, in the signal ink on its soft tint, the size
+   of the change status beside it. */
+[data-color-scheme] .fo-agent-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 1px solid var(--mk-color-signal-soft);
+  border-radius: var(--mk-radius-tight);
+  background: var(--mk-color-signal-soft);
+  color: var(--mk-color-signal-deep);
+  font-family: var(--mk-font-sans);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-agent-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* The start branch's screens, dimmed under their note while the sandbox
+   starts, over the preview pane and under the right panel and the dock. */
+[data-color-scheme] .fo-agent-stage-cover {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--mk-space-3);
+  background: color-mix(in srgb, var(--mk-color-surface) 60%, transparent);
+}
+[data-color-scheme] .fo-agent-stage-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-2);
   margin: 0;
-}
-[data-color-scheme] .fo-agent-text ul {
-  padding-left: 18px;
-}
-[data-color-scheme] .fo-agent-code-name {
-  font-family: var(--mk-font-mono);
-  font-size: var(--mk-type-ui-small-size);
-}
-[data-color-scheme] .fo-agent-note {
-  margin: 0;
-  color: var(--mk-color-text-muted);
+  padding: 6px 12px;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-pill);
+  background: var(--mk-color-surface);
+  box-shadow: var(--mk-shadow-small);
+  font-family: var(--mk-font-sans);
   font-size: var(--mk-type-ui-small-size);
   line-height: var(--mk-type-ui-small-line);
+  font-weight: var(--mk-font-medium);
 }

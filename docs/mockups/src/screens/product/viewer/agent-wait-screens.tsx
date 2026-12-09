@@ -5,7 +5,6 @@ import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
-import { SignInBlock } from "./agent-notices";
 import { AgentPage } from "./agent-page";
 import { mainBranch } from "./agent-screens";
 import { DraftTabPanel } from "./agent-session-panels";
@@ -141,7 +140,7 @@ export function AgentDraftSignInScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={screen}
-          next={{ footer: <SignInBlock /> }}
+          next={{ notice: { kind: "sign-in" } }}
           pullRequest="none"
         />
       }
@@ -168,7 +167,7 @@ export function AgentSignInDefaultBranchScreen({
         <BranchDraftPanel
           viewport={viewport}
           branch={defaultBranch.name}
-          notice={<SignInBlock />}
+          notice={{ kind: "sign-in" }}
         />
       }
     />

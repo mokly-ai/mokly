@@ -1,4 +1,7 @@
-import { MockLink } from "@mokly/mokly";
+import { mockLink } from "@mokly/mokly";
+import { AgentBranchLine } from "@mokly/ui/agent-branch-line";
+import { AgentSessionTabs } from "@mokly/ui/agent-session-tabs";
+import type { AgentSessionTab } from "@mokly/ui/agent-session-tabs";
 
 import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
@@ -7,10 +10,11 @@ import { AgentGlyph } from "../agent-icons";
 import { Action, ExternalLink } from "../page-parts";
 
 /**
- * The head of the Agent tab on an agent branch: the tab row, with one tab
- * for each session that the reader has not hidden, then + and the session
- * history at the row's end, and under it the branch line, with the start
- * branch, the commits and the branch's pull request.
+ * The head of the Agent tab on an agent branch, in the package's parts: the
+ * session tab row, with one tab for each session that the reader has not
+ * hidden, then + and the session history at the row's end, and under it the
+ * branch line, with the start branch, the commits and the branch's pull
+ * request. The registered controls stand in the parts' slots.
  */
 
 /** The folder of the agents panel's drawings. */
@@ -41,43 +45,22 @@ function tabFacts(tab: SessionTab): { id: string; title: string; to: string } {
 }
 
 /**
- * One tab: a link to its session with the chat glyph, or the running glyph
- * while its turn runs, and its title. The shown tab is the current page, on
- * the surface with a hairline, and holds its ×, which hides the tab for this
- * reader alone. The shown tab's link names the drawing itself.
+ * One tab of the row: a link to its session with the chat glyph, or the
+ * running glyph while its turn runs, and its title. The shown tab's link
+ * names the drawing itself.
  */
-function TabItem({
-  tab,
-  current,
-  screen,
-}: {
-  tab: SessionTab;
-  current: boolean;
-  screen: string;
-}) {
+function rowTab(
+  tab: SessionTab,
+  current: boolean,
+  screen: string,
+): AgentSessionTab {
   const { id, title, to } = tabFacts(tab);
-  return (
-    <li className="fo-agent-tab-item" data-current={current ? "" : undefined}>
-      <MockLink
-        to={current ? screen : to}
-        className="fo-agent-tab-link"
-        aria-current={current ? "page" : undefined}
-      >
-        <AgentGlyph name={tab.running ? "running" : "chat"} size={14} />
-        <span className="fo-agent-tab-title">{title}</span>
-      </MockLink>
-      {current && (
-        <Action
-          instance={"agent-tab-close-" + id}
-          label={agentCopy.close(title)}
-          icon="close"
-          iconOnly
-          tone="quiet"
-          size="sm"
-        />
-      )}
-    </li>
-  );
+  return {
+    key: id,
+    title,
+    glyph: <AgentGlyph name={tab.running ? "running" : "chat"} size={14} />,
+    href: mockLink(current ? screen : to),
+  };
 }
 
 /**
@@ -123,9 +106,11 @@ function HistoryControl({ open }: { open: boolean }) {
 }
 
 /**
- * The tab row: the reader's tabs, the shown one current, then + ("New
- * session"), which opens a draft tab on the same branch and sandbox, and the
- * session history. A reviewer starts nothing, so a reviewer's row has no +.
+ * The tab row: the reader's tabs, the shown one current, on the surface
+ * with a hairline, with its ×, which hides the tab for this reader alone,
+ * then + ("New session"), which opens a draft tab on the same branch and
+ * sandbox, and the session history. A reviewer starts nothing, so a
+ * reviewer's row has no +.
  */
 export function SessionTabs({
   tabs,
@@ -144,33 +129,42 @@ export function SessionTabs({
   /** Whether the session history is open. */
   history?: boolean;
 }) {
+  const shown = tabs[current];
+  const title = shown === undefined ? undefined : tabFacts(shown);
   return (
-    <nav className="fo-agent-tabs" aria-label={agentCopy.row}>
-      <ul className="fo-agent-tab-list">
-        {tabs.map((tab, index) => (
-          <TabItem
-            key={tabFacts(tab).id}
-            tab={tab}
-            current={index === current}
-            screen={screen}
-          />
-        ))}
-      </ul>
-      <span className="fo-agent-tabs-end">
-        {newSession && (
+    <AgentSessionTabs
+      label={agentCopy.row}
+      tabs={tabs.map((tab, index) => rowTab(tab, index === current, screen))}
+      current={title?.id ?? ""}
+      close={
+        title && (
           <Action
-            instance="agent-new-session"
-            label={agentCopy.newSession}
-            icon="start"
+            instance={"agent-tab-close-" + title.id}
+            label={agentCopy.close(title.title)}
+            icon="close"
             iconOnly
             tone="quiet"
             size="sm"
-            to={agentPath + "/draft"}
           />
-        )}
-        <HistoryControl open={history} />
-      </span>
-    </nav>
+        )
+      }
+      end={
+        <>
+          {newSession && (
+            <Action
+              instance="agent-new-session"
+              label={agentCopy.newSession}
+              icon="start"
+              iconOnly
+              tone="quiet"
+              size="sm"
+              to={agentPath + "/draft"}
+            />
+          )}
+          <HistoryControl open={history} />
+        </>
+      }
+    />
   );
 }
 
@@ -234,25 +228,21 @@ export function BranchLine({
   pullRequest: PullRequestOffer;
 }) {
   return (
-    <div className="fo-agent-branch">
-      <span className="fo-agent-branch-from">
-        <AgentGlyph name="branch" size={14} />
-        <span className="fo-agent-branch-name">
-          {agentCopy.from} <code>{agentBranch.from}</code>
-        </span>
-      </span>
-      <span className="fo-agent-branch-end">
-        <span>{agentCopy.commits(commits)}</span>
-        {pullRequest !== "none" && pullRequest !== "opened" && (
-          <OpenPullRequest offer={pullRequest} />
-        )}
-        {pullRequest === "opened" && (
+    <AgentBranchLine
+      glyph={<AgentGlyph name="branch" size={14} />}
+      from={agentCopy.from}
+      branch={agentBranch.from}
+      commits={agentCopy.commits(commits)}
+      end={
+        pullRequest === "none" ? undefined : pullRequest === "opened" ? (
           <ExternalLink
             to={agentBranch.pullRequest.url}
             label={agentCopy.pullRequest(agentBranch.pullRequest.number)}
           />
-        )}
-      </span>
-    </div>
+        ) : (
+          <OpenPullRequest offer={pullRequest} />
+        )
+      }
+    />
   );
 }

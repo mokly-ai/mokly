@@ -10,7 +10,9 @@ import { writeLastProject } from "../../navigation/last-opened";
 import { publicationPath } from "../../navigation/paths";
 import type { SurfaceId } from "../../settings/panes";
 import { paneQuery } from "../../settings/routes";
+import type { SettingsSection } from "../../settings/routes";
 import { useReaderScheme } from "../../theme/scheme";
+import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { useViewerEntry } from "../../viewer/entry";
@@ -25,7 +27,7 @@ import { viewerHref } from "../../viewer/selection";
 import type { PanelId } from "../../viewer/selection";
 import { stageView } from "../../viewer/stage-view";
 
-import { useViewerAddressState } from "./address-state";
+import { sharedScreen, useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
 import { carrierLookup, useSlotRefs } from "./carriers";
 import { MoreSheet } from "./more-menu";
@@ -163,10 +165,10 @@ export function ViewerScreen({
   // Settings is one entry over the viewer, and it changes only this page's
   // query, so it is written rather than routed like every other panel.
   const openSettings = useCallback(
-    (pane: SurfaceId, opener: OverlayOpener) => {
+    (pane: SurfaceId, opener: OverlayOpener, section?: SettingsSection) => {
       closeMenus();
       overlayOpening(opener);
-      writeAddress(paneQuery(pathname, pane, search), false);
+      writeAddress(paneQuery(pathname, pane, search, section), false);
     },
     [closeMenus, pathname, search],
   );
@@ -201,6 +203,16 @@ export function ViewerScreen({
       onCancelled: build.apply,
       onReload: () => window.location.reload(),
     },
+  });
+  const agent = useViewerAgent({
+    session,
+    project,
+    workspace,
+    publicationRef,
+    publication,
+    ready: view.status === "ready",
+    onRetryWorkspace,
+    openSettings,
   });
   // A build address shares its build's publication once there is one.
   const shared = publication?.id ?? build.publicationId;
@@ -241,7 +253,9 @@ export function ViewerScreen({
       status={view.status}
       holdReady={handoff.holdReady}
       stageMessage={view.message}
-      slots={viewerSlots(slots)}
+      slots={{ ...viewerSlots(slots), agent: agent.hostTab }}
+      panel={agent.panel}
+      viewerRef={agent.viewerRef}
     />
   );
 
@@ -274,16 +288,7 @@ export function ViewerScreen({
           onChoose={() => openPanel("switcher")}
           onSelectScreen={(screen?: string) =>
             go(
-              {
-                // A screen chosen to share is that screen's current content,
-                // so a previous version the reader was looking at ends here.
-                selection: {
-                  ...state.selection,
-                  screen,
-                  snapshotId: undefined,
-                },
-                panel,
-              },
+              { selection: sharedScreen(state.selection, screen), panel },
               false,
             )
           }

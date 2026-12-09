@@ -1,14 +1,16 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The application files that will draw the agents panel and the New branch
- * dialog. Until each exists, its drawings wait for it, so the label
- * comparison skips them. The bar of a member with no connected GitHub
- * account has no + and no Agent tab, which the application's bar already
- * draws, so the slot bar's files answer for it, as for the other drawings
- * whose subject is the bar.
+ * The application files that draw the agents panel and the New branch
+ * dialog. The Agent tab of `viewer/agent-panel.tsx` writes every label of its
+ * region in `viewer/agent/copy.ts`, so that file answers for the panel's
+ * drawings. Until the New branch dialog exists, its drawings wait for it, so
+ * the label comparison skips them. The bar of a member with no connected
+ * GitHub account has no + and no Agent tab, which the application's bar
+ * already draws, so the slot bar's files answer for it, as for the other
+ * drawings whose subject is the bar.
  */
-const panel = { region: "agent", pending: "viewer/agent-panel.tsx" } as const;
+const panel = { region: "agent", files: ["viewer/agent/copy.ts"] } as const;
 const dialog = {
   region: "panel",
   pending: "viewer/panels/new-branch.tsx",

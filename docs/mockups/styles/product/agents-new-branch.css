@@ -101,14 +101,21 @@
   overflow: visible;
   padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-3);
 }
+/* The body holds the package's composer frame, or its notice in place of
+   the field and the foot. The dialog stands outside the viewer's root, which
+   declares the Canvas roles that the package's parts read, so the body
+   declares those roles itself, from the same roles of the drawing's Canvas
+   palette, as the package asks of a host that renders its parts outside a
+   viewer root. */
 [data-color-scheme] .fo-new-branch-body {
+  --cv-border: var(--mk-color-border);
+  --cv-surface-muted: var(--mk-color-surface-muted);
+  --cv-text: var(--mk-color-text);
+  --cv-text-secondary: var(--mk-color-text-secondary);
+  --cv-text-muted: var(--mk-color-text-muted);
+  --cv-sans: var(--mk-font-sans);
   display: grid;
   gap: var(--mk-space-3);
-}
-/* On a spent pool, the spent notice stands in place of the field and the
-   foot, on the body's own padding. */
-[data-color-scheme] .fo-new-branch-body > .fo-agent-block {
-  margin: 0;
 }
 [data-color-scheme] .fo-new-branch-create {
   display: inline-flex;

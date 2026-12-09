@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import "../../../../styles/product/agents-composer.css";
 import "../../../../styles/product/agents-new-branch.css";
 import { ToneLabel } from "../../../components/button-parts";
 import { LayerBeneath } from "../../../components/layer-beneath";
@@ -10,9 +9,9 @@ import { turn } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
-import { AttachClip, MessageField, ModelMenu } from "./agent-composer";
+import { ComposerFrame, MessageField } from "./agent-composer";
 import { TopRow } from "./agent-new-branch-top";
-import { SignInBlock, SpentBlock } from "./agent-notices";
+import { StopNoticeBlock } from "./agent-stop-notices";
 import { agentPath } from "./agent-tabs";
 import { ViewerChrome } from "./chrome";
 
@@ -41,47 +40,46 @@ const spentPath = dialogPath + "/spent";
 const signInPath = dialogPath + "/sign-in";
 
 /**
- * The field with Cal's first message and the dialog's foot: the clip, which
- * leads to the drawing of its popover, or, while that popover shows, back to
- * the dialog at rest, the model menu and Create.
+ * The field with Cal's first message and the dialog's foot, in the
+ * package's composer frame without its box: the clip, which leads to the
+ * drawing of its popover, or, while that popover shows, back to the dialog
+ * at rest, the model menu and Create.
  */
 function FirstMessage({ attach }: { attach: boolean }) {
   return (
-    <>
-      <MessageField
-        instance="new-branch-message"
-        labelId="mkc-new-branch-message-label"
-        name={newBranchCopy.field}
-        rows={4}
-        value={turn.prompt}
-      />
-      <div className="fo-agent-foot">
-        <AttachClip
-          instance="new-branch-attach"
-          clip={{ open: attach, to: attach ? dialogPath : attachPath }}
+    <ComposerFrame
+      prefix="new-branch"
+      frame="plain"
+      field={
+        <MessageField
+          instance="new-branch-message"
+          labelId="mkc-new-branch-message-label"
+          name={newBranchCopy.field}
+          rows={4}
+          value={turn.prompt}
         />
-        <ModelMenu instance="new-branch-model" />
-        <span className="fo-agent-foot-end">
-          <Action
-            instance="new-branch-create"
-            label={newBranchCopy.create}
-            tone="primary"
-            size="sm"
-            to={agentPath + "/loading"}
-            content={
-              <span className="fo-new-branch-create">
-                <ToneLabel
-                  label={newBranchCopy.create}
-                  tone="primary"
-                  size="sm"
-                />
-                <AgentGlyph name="enter" size={14} />
-              </span>
-            }
-          />
-        </span>
-      </div>
-    </>
+      }
+      clip={{ open: attach, to: attach ? dialogPath : attachPath }}
+      end={
+        <Action
+          instance="new-branch-create"
+          label={newBranchCopy.create}
+          tone="primary"
+          size="sm"
+          to={agentPath + "/loading"}
+          content={
+            <span className="fo-new-branch-create">
+              <ToneLabel
+                label={newBranchCopy.create}
+                tone="primary"
+                size="sm"
+              />
+              <AgentGlyph name="enter" size={14} />
+            </span>
+          }
+        />
+      }
+    />
   );
 }
 
@@ -95,7 +93,14 @@ type DialogBody = "message" | "attach" | "spent" | "sign-in";
 
 /** What stands in place of the field and the foot, where a notice does. */
 function DialogNotice({ body }: { body: "spent" | "sign-in" }) {
-  return body === "spent" ? <SpentBlock plan="team" /> : <SignInBlock />;
+  return (
+    <StopNoticeBlock
+      frame="plain"
+      notice={
+        body === "spent" ? { kind: "spent", plan: "team" } : { kind: "sign-in" }
+      }
+    />
+  );
 }
 
 /**
