@@ -6,6 +6,7 @@ import type { CaptureHint } from "../generated/sidecar/CaptureHint.js";
 import type { Operation } from "../generated/sidecar/Operation.js";
 import type { Request } from "../generated/sidecar/Request.js";
 
+import { splitBundleRequest } from "./bundle-request.js";
 import { bundle } from "./bundle.js";
 import type { Generation } from "./bundle.js";
 import { CaptureDurability } from "./capture-durability.js";
@@ -100,12 +101,8 @@ export class Session {
       case "readStorybook":
         return readStorybook(request.params);
       case "bundle": {
-        const {
-          capture = "full",
-          plan,
-          preparation,
-          ...params
-        } = request.params;
+        const { params, capture, plan, preparation, endService } =
+          splitBundleRequest(request.params);
         try {
           let source: Generation | undefined;
           const previous = await reuse(
@@ -161,6 +158,8 @@ export class Session {
           if (preparation)
             await this.workers.dispose(preparation.context).catch(() => {});
           throw error;
+        } finally {
+          if (endService && !params.vite) await this.kept.endIdleService();
         }
       }
       case "restoreGeneration": {

@@ -10,8 +10,7 @@
   `plans/follow-ups/serve-edit-bundle-split.md:4`, and
   `plans/follow-ups/light-sidecar-entry.md:4`: the **Kind** line of each
   record.
-- **Reason:** The list of kinds is in the shared `plans` skill, outside this
-  repository, and the choice has real trade-offs.
+- **Reason:** No branch waits for the fix, and the list of kinds is in the shared `plans` skill, outside this repository, where the choice has real trade-offs.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -76,8 +75,12 @@
     the same template, whose option D changes its **Location** slot, so the
     same pull request to the skills repository can carry it too.
   - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md), [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md) and [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): weak links, the same template. Each of their B options changes other slots or placeholders of `skills/plans/templates/follow-up.md`, where option A here adds a kind. One pull request to the skills repository can carry them all. Neither side waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template, whose **Location** slot its option B changes, so the
+    same pull request to the skills repository can carry it too.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same template and script. Its option J adds a **Waits for** slot to `templates/follow-up.md` and `scripts/follow-ups.sh`, where A here adds a kind. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
-- **Action:** ask the user, because option A changes the shared `plans`
+- **Action:** decide after merge, because option A changes the shared `plans`
   skill, outside this repository, and options A and B differ in where the
   records live, with no option clearly best.

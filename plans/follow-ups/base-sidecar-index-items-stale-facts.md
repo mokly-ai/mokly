@@ -247,9 +247,7 @@
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same
     class. Its rules keep pointers and commits of items true when branches
     merge. Neither item waits for the other.
-  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md),
-    [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md),
-    and [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
     the same class and fix, stale facts in other items. Neither side waits for
     the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md): the same class
@@ -274,6 +272,20 @@
     and
     [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md):
     the same class and fix, text errors in other follow-up items. One branch can fix them all. None waits for another.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and fix, stale facts in other items: the pointers that
+    three branches moved. One branch can fix both, and neither item waits for
+    the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers. Its option B puts a symbol beside each code
+    pointer, and its option D proposes code pointers with no line. So the
+    **Left out** and the **Wider fix** here are no longer true.
+    `follow-up-text-errors-2026-12-03.md` corrects them. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same class and fix, stale facts in other items. Its option B corrects
+    the **Left out** and the **Wider fix** here on a rule for code pointers.
+    Neither item waits for the other.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
     the same class. Its option C lists the code pointers that a change moves
     at that change. Neither item waits for the other.

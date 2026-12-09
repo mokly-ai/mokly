@@ -1,7 +1,7 @@
 # Configuration keys hash written values, not effects
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-11-28, from the branch
   `calummoore/storybook-track-g-storybook-links-gkdf`, review round 1,
   finding 2. It is the wider fix D of the finding check, which the branch
@@ -24,7 +24,8 @@
     `bundle_inputs::cache_key` at
     `crates/mokly-render/src/bundle_inputs.rs:107`, and
     `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:46`,
-    which formats the projection at line 66.
+    which formats the projection at lines 64-66, with
+    `render_key_settings()` at line 66.
   - `crates/mokly-graph/src/planning.rs:154`, where each document key takes
     the configuration key.
   - `crates/mokly-catalogue/src/config_warnings.rs:104`,
@@ -34,17 +35,20 @@
     `selects_mokly`, which leaves out a field that selects Mokly's own
     compiler when serde serializes it. `CompilerOptions`, the object form of
     the field, is at `config_compiler.rs:44`.
-  - The line numbers of this item are those of the working tree of the
-    branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
-- **Reason:** The fix reaches every configuration field and all six key
-  sites, beyond the Storybook link work of the branch that found it.
+  - The line numbers of this item are those of commit `d18f307dc`, the
+    squash merge of #789 into `main` on 2026-12-08, except the pointers into
+    `bundle_inputs.rs`, `stylesheets.rs` and `planning.rs`, which hold on
+    2026-12-09.
+- **Reason:** The fix reaches every configuration field and all six key sites, and the open answer of `plans/follow-ups/rust-full-field-pattern-rule.md` decides whether D needs the user's approval.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
   - **Key site:** A function that hashes the configuration into a key. Mokly
     reuses earlier work while the key stays equal.
-  - **Document key:** The hash of the inputs of one rendered document.
+  - **Document key:** The hash of the inputs of one rendered document. Each
+    detail file carries it as `documentKey` for each view, and the catalogue
+    index reader rejects that field.
   - **Part:** One product of a catalogue, with its own base folder, roots,
     renderer, PostCSS module, stylesheet rules, and Storybook folder. A flat
     configuration is one part. A configuration with several products lists
@@ -74,9 +78,7 @@
     - `stylesheets::attempt` makes the settings string that starts each
       stylesheet record key. The same string identifies the configuration of
       a PostCSS context. It holds the `Debug` text of the projection below.
-  - Each site builds its own value from the configuration and serializes or
-    formats it. So each field enters each key in the form that the author
-    wrote.
+  - Four sites serialize the whole projection below, and `stylesheets::attempt` formats it. So each field enters those five keys in the form that the author wrote. `bundle_inputs::cache_key` hashes only the roots and the part folders of the projection, with the bundle params and the dependency roots, at `crates/mokly-render/src/bundle_inputs.rs:120-127`. Its params carry the compiler choice only as `vite: bool`, at `crates/mokly-sidecar/src/bundle_params.rs:19`.
   - The section "The Storybook URL" of
     `docs/protocol/mokly-storybook-links.md` says that `url` is not a render
     input. A change of `url` changes no document, view, or comparison.
@@ -104,12 +106,12 @@
     answer B of the decision on a generic field for the compiler. It replaced
     the `vite` field with no alias. Serde leaves the field out when it
     selects `"mokly"`, so no field, `"mokly"`, and `{ "name": "mokly" }` give
-    the same JSON bytes at the five sites that serialize the projection.
+    the same JSON bytes at the four sites that serialize the whole projection.
     `stylesheets::attempt` formats the projection with `{:?}` instead, at
     `stylesheets.rs:64-66`, and `Debug` ignores `skip_serializing_if`. So
     those three forms give three different settings strings there. `"vite"`
     and `{ "name": "vite" }` both turn the Vite adapter on with no optional
-    file, but they give different bytes at every site.
+    file, but they give different bytes at those four sites and at the stylesheet site. `bundle_inputs::cache_key` reads neither `compiler` nor `$schema`, so the two Vite forms and `$schema` move five keys, not six.
   - `$schema` is an editor schema reference. Mokly never fetches or runs it.
     Serde writes it as `null` when it is absent, so each change of `$schema`
     gives different bytes. `examples/basic/mokly.config.json` sets it to a
@@ -162,6 +164,21 @@
   - **E.** Map the known equal forms before each key site hashes. Examples
     are `{ "name": "vite" }` as `"vite"` and no `$schema`. Cost: a new field
     or a new written form passes the map unchanged. Effort: Small.
+  - **F.** Build the one identity of D with no exhaustive destructuring, so that no
+    open answer blocks it. The review of pull request #798 added this option
+    on 2026-12-09. Effort: Medium, because F still reaches all six key sites
+    and every field, as D does, and leaves out only the destructuring.
+    - The identity starts from the serde value of the configuration, as
+      `render_key_settings` and `config_key::resolved` do today.
+    - It maps the known equal forms, as E does at each site, and it removes
+      `url` and `$schema` by name.
+    - A field that the identity does not map enters every key in its written
+      form. So no input drops out, and F adds no compile check, no build
+      error and no test for the class.
+    - The exhaustive destructuring of D becomes a later step, under the answer of
+      `plans/follow-ups/rust-full-field-pattern-rule.md`.
+    - Cost: equal written forms of a later field still move every key, so F
+      loses the compile check that the **Recommendation** names.
 - **Left out:**
   - A, which maps the two Storybook forms to one value when Mokly removes
     `url`. B covers it, and A fixes no other field.
@@ -176,7 +193,8 @@
   - Change nothing after B. `compiler` and `$schema` then still move every
     key.
 - **Wider fix:** D. One identity with a compile check covers every field and
-  every key site. E is the same idea without the compile check.
+  every key site. E is the same idea without the compile check, and F is the
+  one identity without the compile check.
 - **Previous examples:**
   - The finding of this item: adding `url` moved every document key until
     the branch fix of 2026-11-28.
@@ -221,7 +239,29 @@
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md): a weak link, the same file. Its option D changes `validate` in `crates/mokly-catalogue/src/storybook_links.rs`, the file whose line 57 the **Location** here names, and which has `validate` at line 82. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. D here applies that pattern to the configuration types. Work that waits for the answer: under its option A, D here needs the user's approval as a new build error. Under its options B, C and D, D here needs no approval of its own. F here adds no pattern, so F does not wait.
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    the same text. Its line 52 records that the term "Document key" here put
+    `documentKey` in the index, which the index reader now rejects. That term
+    now says that each detail file carries the key. Neither item waits for
+    the other.
+  - [release-changes-contract-fixture-bytes.md](./release-changes-contract-fixture-bytes.md):
+    the same function and the same symptom. The release version enters
+    `config_key::resolved` in `crates/mokly-graph/src/config_key.rs`, so each
+    release moves every document key, as each written form here does. The
+    version is a separate argument of that function, beside the
+    configuration part that D here changes. Neither item waits for the other.
+  - A weak link, the same function `stylesheets::attempt`, which D here
+    gives a key from the identity:
+    [postcss-records-keyed-by-text-prefix.md](./postcss-records-keyed-by-text-prefix.md),
+    [mixed-postcss-parts-compile-serially.md](./mixed-postcss-parts-compile-serially.md)
+    and [vite-config-request-kind.md](./vite-config-request-kind.md). The
+    branch that lands second updates the line numbers. Neither item waits for
+    the other.
+  - [entry-changes-move-every-javascript-key.md](./entry-changes-move-every-javascript-key.md): a weak link, the same class and the same code. Its routing key enters each document key at `crates/mokly-graph/src/planning.rs:155`, beside the configuration key at `:154` that D here changes. An entry change moves every JavaScript key there, as each written form moves every key here. Neither item waits for the other.
 - **Recommendation:** D. It removes the class for every field and every key
   site, and a new field fails to compile until someone classifies it.
-- **Action:** fix after merge, apply D, because D reaches every
-  configuration field and all six key sites, beyond the branch purpose.
+- **Action:** decide after merge, because the answer of
+  `plans/follow-ups/rust-full-field-pattern-rule.md` decides whether D needs
+  the user's approval as a new build error, and no option is clearly best
+  before that answer.

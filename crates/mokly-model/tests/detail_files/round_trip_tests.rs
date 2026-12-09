@@ -3,12 +3,17 @@
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::canonical;
 use mokly_model::detail_encoding::{EncodeError, FamilyOutput, family};
+use mokly_model::public_detail::{EntryDetail, Workspace};
+use mokly_model::public_index::True;
 use mokly_model::read_contract::ContractViolation;
 use mokly_model::readers::{self, ReadError};
+use mokly_model::review::{EntryChangeReason, ReviewState};
 use mokly_model::usage::CatalogueUsage;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use super::family::{component, family_usage, owned, view, without_source};
+use super::family::{component, family_usage, view};
+use super::read_checks::{assert_reads_as, expected_read, table_records};
 
 #[test]
 fn family_table_keeps_distinct_records_and_expands_every_view_in_order() {
@@ -22,6 +27,7 @@ fn family_table_keeps_distinct_records_and_expands_every_view_in_order() {
         view(Viewport::Desktop, ColorScheme::Light, &differing),
     ];
     variant.views = vec![view(Viewport::Mobile, ColorScheme::Light, &variant_usage)];
+    distinguish(&mut parent, &mut variant);
     let encoded = family(&[&parent, &variant], FamilyOutput::Build, &|_| {}).unwrap();
     let text = std::str::from_utf8(&encoded.bytes).unwrap();
     let wire: Value = serde_json::from_str(text).unwrap();
@@ -76,7 +82,14 @@ fn family_table_keeps_distinct_records_and_expands_every_view_in_order() {
         ]
     );
     assert_eq!(encoded.detail_id, canonical::detail_id(&wire).unwrap());
-    let expected = usage.map(|usage| without_source(&usage));
+    parent.detail_id.clone_from(&encoded.detail_id);
+    variant.detail_id.clone_from(&encoded.detail_id);
+    let records = usage.each_ref().map(table_records);
+    let expected: Vec<_> = usage
+        .iter()
+        .zip(&records)
+        .map(|(usage, records)| expected_read(usage, records))
+        .collect();
     for read in [
         readers::detail(text).unwrap(),
         readers::detail_lenient(text).unwrap(),
@@ -97,9 +110,10 @@ fn family_table_keeps_distinct_records_and_expands_every_view_in_order() {
         let decoded: Vec<_> = entries
             .iter()
             .flat_map(|entry| entry.views())
-            .map(|view| owned(view.usage()))
+            .map(|view| view.usage())
             .collect();
         assert_eq!(decoded, expected);
+        assert_reads_as(&read, &[&parent, &variant]);
     }
     let mut invalid = wire;
     invalid["entries"][1]["views"][0]["usage"]["instances"][1] = json!(5);
@@ -147,4 +161,74 @@ fn a_reference_to_a_key_that_no_family_record_holds_is_not_encoded() {
         "{:?}",
         result.as_ref().map(|encoded| encoded.detail_id.as_str())
     );
+}
+
+/// Give each member and view of the round-trip family its own value of each field that a
+/// component family file carries, so that a dropped, swapped or misplaced field changes the
+/// read. Only the parent owns the schema, the controls and the usage lists of the head.
+fn distinguish(parent: &mut EntryDetail, variant: &mut EntryDetail) {
+    parent.details.description = "A card.".into();
+    parent.details.rationale = Some("It groups one action.".into());
+    variant.details.description = "A compact card.".into();
+    parent.reasons = Some(vec![EntryChangeReason::Material]);
+    variant.reasons = Some(vec![EntryChangeReason::Inputs]);
+    parent.before = decode(json!({"path":"card","title":"Card","suppliedSlots":["icon"]}));
+    variant.before = decode(json!({"path":"card/compact","title":"Compact",
+        "props":{"tone":["string","narrow"]}}));
+    parent.props = decode(json!({"tone":["string","wide"]}));
+    variant.props = decode(json!({"tone":["string","compact"]}));
+    parent.prop_schema = decode(json!({"type":"object","additionalProperties":false,
+        "properties":{"tone":{"type":"string"}}}));
+    parent.controls = decode(json!({"tone":{"kind":"text"}}));
+    parent.control_order = Some(vec!["tone".into()]);
+    parent.workspace = Some(Workspace {
+        comparison_eligible: true,
+        used_by: decode(
+            json!([{"entryPath":"screens/home","entryKind":"screen","title":"Home",
+            "viewport":"mobile","colorScheme":"light","instanceKey":"a1".repeat(32),
+            "direct":true,"removed":false,"comparisonEligible":true,"instances":1,"views":1}]),
+        ),
+        affected: Some(vec![]),
+        related_components: decode(json!([{"path":"icon","title":"Icon"}])),
+        input_changes: vec![],
+    });
+    variant.workspace = Some(Workspace {
+        comparison_eligible: false,
+        used_by: None,
+        affected: None,
+        related_components: vec![],
+        input_changes: decode(
+            json!([{"instanceId":"button","title":"Button","viewport":"mobile",
+            "colorScheme":"light","variantPath":"card/compact",
+            "before":{"label":["string","Open"]},"after":{"label":["string","Close"]}}]),
+        ),
+    });
+    for (number, view) in parent
+        .views
+        .iter_mut()
+        .chain(&mut variant.views)
+        .enumerate()
+    {
+        view.document_key = number.to_string().repeat(64);
+    }
+    let first = &mut parent.views[0];
+    first.state = Some(ReviewState::Changed);
+    first.ignored_ids = Some(vec!["action".into()]);
+    first.resource_evidence = decode(json!({"rules":[{"stylesheet":"styles/card.css",
+        "selector":".card","status":"matched","owner":{"kind":"entry"}}],"resources":[]}));
+    let third = &mut parent.views[2];
+    third.state = Some(ReviewState::Unchanged);
+    third.ignored_ids = Some(vec![]);
+    third.resource_evidence = decode(json!({"rules":[],"resources":[]}));
+    third.same_document = Some(True);
+    let compact = &mut variant.views[0];
+    compact.state = Some(ReviewState::IgnoredOnly);
+    compact.ignored_ids = Some(vec!["badge-1".into()]);
+    compact.resource_evidence = decode(json!({"rules":[],"resources":[{"path":"assets/dot.svg",
+        "owner":{"kind":"component","path":"icon"}}]}));
+}
+
+/// Decode a public value of a member from its JSON shape.
+fn decode<T: DeserializeOwned>(value: Value) -> T {
+    serde_json::from_value(value).unwrap()
 }

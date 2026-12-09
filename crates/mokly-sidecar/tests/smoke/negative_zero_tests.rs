@@ -47,6 +47,7 @@ fn negative_zero_survives_definitions_and_render_requests() {
                 repository_roots: Vec::new(),
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {

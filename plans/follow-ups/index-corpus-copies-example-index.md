@@ -240,6 +240,8 @@
     `docs/protocol/cloud/mokly-fixture-regeneration.md:143-144`, inside the
     lines 132-148 that C and D here rewrite. The change that lands second
     keeps the words of the first. Neither item waits for the other.
+  - [test-copy-source-check-rule.md](./test-copy-source-check-rule.md): the same class. Its option C adds a rule to the shared `testing` skill: one test compares each test copy with its source, or a generator under a drift check writes the copy. The hand copy of the example index in the corpus is one of its cases. B here is such a test, and C here is such a generator. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md): the same class, fixture ids that drift from their content. That item covers the two historical files of `docs/protocol/fixtures/entry-details.json`, whose ids no test recomputes. A generator under C here is the open generator question of that item too. Neither item waits for the other.
   - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
     a weak link, the same remedy. Its option D builds the tree records of
     the viewer tests from the example index, as C here builds the corpus
@@ -249,6 +251,7 @@
     a weak link, the same reader. It changes which fields
     `readers::index_lenient` refuses, the reader of the **Impact** here.
     Neither item waits for the other.
+  - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): a weak link, the same rule. Its option D writes the canonical bytes field by field, and it must keep the bytes of `canonical::detail_preimage`, which set each `detailId` that the corpus base copies from the example index. Neither item waits for the other.
   - A weak link, the same files at other lines:
     [fixture-doc-json-copies-claim.md](./fixture-doc-json-copies-claim.md)
     (`docs/protocol/cloud/mokly-fixture-regeneration.md`),

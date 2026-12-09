@@ -17,7 +17,7 @@
   repository, which forbids `expect` in production code.
 - **Reason:** Each listed `expect` guards a state that its encoded types
   cannot reach, so no user meets a panic while the choice of the rule
-  waits.
+  waits. No branch waits for the rule.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -168,6 +168,7 @@
   - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:47-53` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option A here changes the same skill. One skills pull request can carry both. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
-- **Action:** decide after merge, because A changes the shared `rust` skill, a rule that the user merged, and on 2026-11-03 the user said that the user changes that skill.
+- **Action:** decide after merge, because A changes the shared `rust` skill, a rule that the user merged, on 2026-11-03 the user said that the user changes that skill, and a new lint is the user's choice.

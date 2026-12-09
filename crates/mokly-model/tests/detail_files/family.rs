@@ -1,31 +1,52 @@
 //! In-memory family members and usage records with real keys for the family file tests.
 
+use std::collections::BTreeMap;
+
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::detail_usage_read::{UsageRead, ViewInstance};
-use mokly_model::public_detail::{DetailView, EntryDetail};
+use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::public_detail::{DetailEntry, DetailMetadata, DetailView, EntryDetail};
+use mokly_model::public_metadata::CatalogueIdentity;
 use mokly_model::usage::{
     CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord, ComponentRangeRecord,
     ComponentRangeTarget, ComponentSlotRecord, ComponentSourceLocation,
 };
+use mokly_model::versions::ENTRY_DETAIL;
 use mokly_model::wire_props::ComponentWireProps;
 use mokly_model::{material, wire_decode};
 use serde_json::json;
 
+/// A current screen at revision 17 with a closed object schema, no props and no view.
 pub(crate) fn screen(path: &str) -> EntryDetail {
-    serde_json::from_value(json!({
-        "schemaVersion": 5,
-        "identity": {"id": "a".repeat(64), "title": "Mokly"},
-        "revision": 17,
-        "detailId": "0".repeat(64),
-        "entry": {"path": path, "kind": "screen"},
-        "details": {"description": "", "relatedDocs": []},
-        "propSchema": {"type": "object", "additionalProperties": false},
-        "controls": {},
-        "controlOrder": [],
-        "props": {},
-        "views": []
-    }))
-    .unwrap()
+    EntryDetail {
+        schema_version: ENTRY_DETAIL,
+        identity: CatalogueIdentity {
+            id: "a".repeat(64),
+            title: "Mokly".into(),
+        },
+        detail_id: "0".repeat(64),
+        revision: Some(17),
+        entry: DetailEntry {
+            path: path.into(),
+            kind: EntryKind::Screen,
+            snapshot_id: None,
+        },
+        details: DetailMetadata::default(),
+        reasons: None,
+        before: None,
+        views: vec![],
+        props: Some(ComponentWireProps::new()),
+        prop_schema: Some(PropSchema {
+            types: Some(Types::Single(JsonType::Object)),
+            additional_properties: Some(false),
+            ..PropSchema::default()
+        }),
+        controls: Some(BTreeMap::new()),
+        control_order: Some(vec![]),
+        document_key: None,
+        document_keys: None,
+        resource_evidence: None,
+        workspace: None,
+    }
 }
 
 pub(crate) fn component(path: &str, owns_schema: bool) -> EntryDetail {
@@ -53,23 +74,6 @@ pub(crate) fn view(
         ignored_ids: None,
         resource_evidence: None,
         same_document: None,
-    }
-}
-
-/// The owned records of a read view, in the in-memory shape.
-pub(crate) fn owned(usage: UsageRead<'_>) -> CatalogueUsage {
-    match usage {
-        UsageRead::Pending => CatalogueUsage::Pending,
-        UsageRead::Unavailable => CatalogueUsage::Unavailable,
-        UsageRead::Ready {
-            instances,
-            slots,
-            ranges,
-        } => CatalogueUsage::Ready {
-            instances: instances.iter().map(ViewInstance::to_record).collect(),
-            slots: slots.into_iter().cloned().collect(),
-            ranges: ranges.into_iter().cloned().collect(),
-        },
     }
 }
 
@@ -192,15 +196,4 @@ pub(crate) fn family_usage() -> [CatalogueUsage; 4] {
             in_slot(at(&dot), at(&star)),
         ),
     ]
-}
-
-/// The usage with no invocation source, which a detail file never carries.
-pub(crate) fn without_source(usage: &CatalogueUsage) -> CatalogueUsage {
-    let mut usage = usage.clone();
-    if let CatalogueUsage::Ready { instances, .. } = &mut usage {
-        for instance in instances {
-            instance.source = None;
-        }
-    }
-    usage
 }

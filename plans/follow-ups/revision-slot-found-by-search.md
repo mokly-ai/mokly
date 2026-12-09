@@ -110,10 +110,10 @@
     at the slot, so `RevisionFile` stays the only writer of a Serve revision,
     as before commit `b513abd6d`. Build keeps the splice. Static output never
     runs it, but the round-trip test at
-    `crates/mokly-model/tests/detail_files/round_trip_tests.rs:25` encodes revision 17 and
+    `crates/mokly-model/tests/detail_files/round_trip_tests.rs:31` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
     `build` and a file without its revision in Serve. The 32 MiB check of
-    Serve must add the digits of the revision to stay exact. C removes no
+    Serve, at `crates/mokly-model/src/detail_encoding.rs:104-106`, must add the digits of the revision to stay exact. C removes no
     search. Effort: Small.
   - **D.** Record the slots while writing. Give `canonical` a writer that
     emits the top-level object field by field, in the same UTF-16 key order.
@@ -196,6 +196,24 @@
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same function, `detail` in `crates/mokly-model/src/projection_details.rs`. This item cites the revision that `detail` sets at line 98, and options C and D of that item change the fields that it writes at lines 124-133. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the
+    same file. Its line 33 names the test-only `bytes_at` at
+    `crates/mokly-server/src/revision_file.rs:42`, and D here changes
+    `RevisionFile` in that file. Neither item waits for the other.
+  - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md):
+    a weak link, the same file at other lines. It cites
+    `crates/mokly-model/src/detail_encoding.rs:113-127` and `:164-178`, and
+    D here changes the family encoder of that file. Neither item waits for
+    the other.
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md):
+    a weak link, the same rule. Its corpus base copies the `detailId` values
+    of the example index, which `detail_preimage` sets, and D here must keep
+    those bytes. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md):
+    the same rule. Its option A recomputes `canonical::detail_id` of each
+    file of `docs/protocol/fixtures/entry-details.json`, a third check that
+    catches an id drift beside the two that the cost of D here names.
+    Neither item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

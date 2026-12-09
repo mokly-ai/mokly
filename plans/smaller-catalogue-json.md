@@ -924,7 +924,7 @@ Depends on: 8
 
 Milestone 8 left `detail_expansion::expand` and `ViewInstance::to_record`, a converter from `DetailFileRead` to `EntryDetail` values for four test callers. The design call of 2026-12-09 deletes it with option C of `plans/follow-ups/test-only-detail-expansion.md`.
 
-- [ ] Apply option C of `plans/follow-ups/test-only-detail-expansion.md`: move each of the four test callers to the read API or to `EntryDetail` literals, with every assertion, and delete `expand`, `ViewInstance::to_record` and each part that only they use, among them the `test-support` feature of `mokly-model` when nothing else needs it. Apply option B of `plans/follow-ups/entry-detail-test-only-deserialize.md` in the same change. Delete both items, update each item that names the converter, and end with the checks of the rule in Implementation Order.
+- [x] Apply option C of `plans/follow-ups/test-only-detail-expansion.md`: move each of the four test callers to the read API or to `EntryDetail` literals, with every assertion, and delete `expand`, `ViewInstance::to_record` and each part that only they use, among them the `test-support` feature of `mokly-model` when nothing else needs it. Apply option B of `plans/follow-ups/entry-detail-test-only-deserialize.md` in the same change. Delete both items, update each item that names the converter, and end with the checks of the rule in Implementation Order. Branch: `calummoore/smaller-json-milestone-13-delete-the-hmpr`.
 
 ## Post-merge follow-up (non-blocking)
 

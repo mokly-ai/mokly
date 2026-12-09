@@ -42,6 +42,9 @@ type Hook = HookShape &
 /** Creates an esbuild build context; esbuild's own `context` outside tests. */
 export type CreateContext = (options: BuildOptions) => Promise<BuildContext>;
 
+/** Ends the esbuild service of the sidecar thread; esbuild's own `stop` outside tests. */
+export type StopService = () => Promise<void>;
+
 /**
  * One esbuild build context that a sidecar process keeps for its guarded
  * attempts. A compile with equal build options and an equal hook list rebuilds
@@ -58,7 +61,10 @@ export class KeptContext {
   private context: BuildContext | undefined;
   private key: string | undefined;
 
-  constructor(private readonly create: CreateContext = esbuild.context) {}
+  constructor(
+    private readonly create: CreateContext = esbuild.context,
+    private readonly stop: StopService = esbuild.stop,
+  ) {}
 
   /** Rebuild or replace the context for `options`; the result has the shape of `options`. */
   async compile<T extends BuildOptions>(options: T): Promise<BuildResult<T>> {
@@ -101,6 +107,32 @@ export class KeptContext {
     this.builds.length = 0;
     // A failed dispose leaves nothing to release: its service has ended.
     await context?.dispose().catch(() => undefined);
+  }
+
+  /**
+   * End the esbuild service of the sidecar thread when the process keeps no
+   * build context. The next esbuild call of the thread starts a new service.
+   * esbuild's `stop` kills the service at once, so a call in flight could fail
+   * or never settle. No call is in flight when `Session` calls this method at
+   * the end of a `bundle` request:
+   * - The request loop in `src/sidecar.ts` awaits each `Session.call` before it
+   *   reads the next request.
+   * - `bundle` in `bundle.ts` settles every compile attempt before it returns.
+   *   The nested esbuild calls of plugins, such as the build of
+   *   `resolveInPackage` in `package-directory.ts`, run inside a compile.
+   * - The Storybook `main.*` loader runs in a worker thread, which `runMain` in
+   *   `load-storybook-main.ts` awaits and terminates. The esbuild that it
+   *   reaches loads in another thread, as another module instance with its
+   *   own service.
+   * - The PostCSS modules `postcss-module.ts` and `postcss-resolution.ts` load
+   *   in the child processes that `PostcssWorkers` forks.
+   * - The Vite servers of `vite-setup.ts` run with no watcher, no dependency
+   *   optimizer, and no pre-transform requests, so no work outlives a request.
+   * - No module of the sidecar thread uses esbuild's sync API, whose worker
+   *   thread `stop` also ends.
+   */
+  async endIdleService(): Promise<void> {
+    if (!this.context) await this.stop();
   }
 }
 

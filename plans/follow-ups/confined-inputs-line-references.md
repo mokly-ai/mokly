@@ -71,6 +71,9 @@
     a shared wider fix. Its option B lists the items that cite a changed
     line range of a protocol page, such as the moved lines of
     `confined-postcss-inputs.md`. It names this item as a previous example.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class, moved line pointers in other items. Neither item waits
+    for the other.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.
