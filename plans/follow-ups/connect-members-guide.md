@@ -28,10 +28,10 @@
   - Two protocol pages hold that list as a requirement: the section "Published Protocol Documents" at `docs/protocol/mokly-guides.md:128-141`, and the section "Reference Section" at `docs/protocol/cloud/site-docs.md:82-117`. The second page says that a change of the list updates both tables and the test expectations in one change.
   - Two lists in the code hold the same pages. `allowedLink` of `tests/guides_structure.test.ts` reads `PUBLISHED_PROTOCOL_DOCUMENTS`. The site and `allowedLink` of `apps/site/tests/docs_package.test.ts` read `REFERENCE_DOCUMENTS`.
   - `docs/protocol/mokly-guides.md:124-126` forbids a link to an unversioned GitHub source, but not to a versioned one. Both `allowedLink` functions accept any absolute `http:` or `https:` URL. No guide links a protocol page that way yet.
-  - `docs/protocol/mokly-connect.md` is not a published page. So the guide can get the facts of that page in three ways:
+  - `docs/protocol/mokly-connect.md` and its output page `docs/protocol/mokly-connect-output.md` are not published pages. So the guide can get the facts of these pages in three ways:
     - It restates each fact that it needs.
-    - The change adds the page to both protocol pages, both code lists and the test expectations.
-    - It links the page on GitHub at a release tag. That link shows the page of one release, so a later change of the page needs a new link.
+    - The change adds the pages to both protocol pages, both code lists and the test expectations.
+    - It links the pages on GitHub at a release tag. That link shows the page of one release, so a later change of the page needs a new link.
   - `crates/mokly-cli/src/grammar.rs:176` hides `connect` from the top-level help. It is the only hidden command. `docs/protocol/mokly-terminal-help.md:16-45` requires the exact bytes of that help, which list only `serve`, `build` and `publish`.
   - The same page gives the exact help of each listed command: `## mokly serve` at line 47, `## mokly build` at line 70 and `## mokly publish` at line 91. It has no block for `mokly connect`.
   - `docs/protocol/mokly-package.md:75-84` lists the same public commands, and line 91 says "`serve` and `build` are the two verbs." The page has 249 lines, one below the cap of 250 lines for a protocol page.
@@ -43,7 +43,7 @@
   - So a listed `connect` changes that table. `connect` does not accept `--base`, `--base-install-scripts`, `--no-base-install-scripts` or `--sidecars`, which the table marks "all".
   - The `--endpoint` row then names `connect` too, and `--code` and `--name` need rows of their own.
   - `mokly connect --help` lists `--endpoint`, `--code`, `--config`, `--name` and `--debug-timings`, as `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap` shows.
-  - `docs/protocol/mokly-connect.md` gives the variables `MOKLY_ENDPOINT` and `MOKLY_CONNECT_CODE`, the start rules of its section "Secrets", the output lines, the ends and the platforms of the command.
+  - `docs/protocol/mokly-connect.md` gives the variables `MOKLY_ENDPOINT` and `MOKLY_CONNECT_CODE`, the start rules of its section "Secrets", the ends and the platforms of the command. `docs/protocol/mokly-connect-output.md` gives its output lines.
   - Design call D3 of the Mokly connect plan, 2026-12-02: members run `npx @mokly/mokly@latest connect` in the checkout. It starts the checkout's own `mokly serve`, so serve keeps the pinned version of the checkout. The call of 2026-12-08 under **Related** moves its start folder out of the work tree.
   - Design call D11, 2026-12-02: "Connect a machine" in the app gives a command with a one-use code that expires after 10 minutes.
 - **Problem:** No guide in the package describes `mokly connect`. No decision says whether the top-level help lists `connect`, and that choice decides how the guide tests and the guide rules read the options of the guide.
@@ -78,7 +78,7 @@
   - Write `docs/guides/cli/connect.md` in the change that lets members run `connect`.
   - Describe what a member runs: the command from "Connect a machine", its options and variables, the first two start rules of the section "Secrets" of `docs/protocol/mokly-connect.md`, the banner, the ends and the platforms.
   - Give the member's command as the later work builds it.
-  - Give the facts of `docs/protocol/mokly-connect.md` in one of the three ways that the Background gives.
+  - Give the facts of `docs/protocol/mokly-connect.md` and `docs/protocol/mokly-connect-output.md` in one of the three ways that the Background gives.
   - Give the guide an `order:` value that keeps the Next link of `cli/publish`, or update `apps/site/tests/browser/docs-scroll.spec.ts:56-62` with it.
   - Add the guide to both guide lists, and to the command lists of `README.md` and `packages/mokly/README.md`.
   - Apply the chosen option to the help, the guide tests, the guide rules, the protocol pages and the options page.

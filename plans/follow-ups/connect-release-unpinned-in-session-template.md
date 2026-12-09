@@ -7,7 +7,7 @@
   - The version of the CLI: `packages/mokly/package.json` and `.release-please-manifest.json`. Both say 0.26.0 at commit `74df4b87a`, a release without `connect`.
   - The release rules: the section "Release Management" of `docs/protocol/npm-release-management.md`, and the glibc floor of the Linux packages in `docs/protocol/npm-release.md:79` and `scripts/release/native_build.mjs:4`.
   - The pin of agent-runner: `Cargo.toml:36-40`.
-  - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:138-150`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:399-411`.
+  - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Lines" of `docs/protocol/mokly-connect-output.md:6-18`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:399-411`.
   - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
   - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:43` and `:61`.
   - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.
@@ -53,6 +53,5 @@
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link. It names the same host, the template that passes the code in `MOKLY_CONNECT_CODE`, and asks whether other processes of the user can read that code.
   - `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: a weak link. Its serve supervisor also needs the first release with `--host-origin`, and it can use the lifeline that the check here confirms.
   - `plans/follow-ups/connect-link-unproven-through-connect-service.md` and `plans/follow-ups/connect-deploy-checks-never-ran-on-main-preview.md`: the two other post-merge tasks of the same plan. They prove the cloud side of the link on main-preview, before production relies on it.
-  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md`, so it can move the line pointers here.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L2586-L2604), [design call D5](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L1142-L1143) and [decision 180](https://github.com/mokly-ai/mokly/blob/74df4b87af88f5df0821d04c7e929445c7e2c01f/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `74df4b87a`.

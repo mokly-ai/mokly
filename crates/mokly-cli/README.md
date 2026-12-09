@@ -1044,7 +1044,8 @@ changed.
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
-- [Mokly Connect](../../docs/protocol/mokly-connect.md), the
+- [Mokly Connect](../../docs/protocol/mokly-connect.md), its
+  [output](../../docs/protocol/mokly-connect-output.md), the
   [connect link](../../docs/protocol/mokly-connect-link.md), and the
   [connect agents](../../docs/protocol/mokly-connect-agents.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).
