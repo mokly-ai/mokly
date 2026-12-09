@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -13,7 +13,8 @@ GitHub token of a turn and the commit author.
 
 - Each agent branch has one Mokly sandbox. The sandbox holds the repository
   on the agent branch, `git`, `gh`, the Mokly MCP server, `mokly connect` with
-  the runner and Mokly serve, and Claude.
+  the runner and Mokly serve, and Claude. It also holds Chromium, for the
+  pictures of the MCP server.
 - Every session of the branch runs in that one sandbox, so the sessions of a
   branch share its files, its serve and its MCP server.
 - The sessions of several members share the sandbox of their branch. While a
@@ -22,10 +23,10 @@ GitHub token of a turn and the commit author.
 - Decision: one shared sandbox for each branch, rather than one member for
   each sandbox or one sandbox for each member, so that a branch stays shared
   work.
-- The sandbox's template pins the versions of the Mokly CLI, `claude`, `gh`
-  and Node. Git comes with the Debian packages of the build template, at the
-  version that Debian has when the release is built, so each template release
-  fixes its Git. That Git meets the
+- The sandbox's template pins the versions of the Mokly CLI, `claude`, `gh`,
+  Node and Chromium. Git comes with the Debian packages of the build template,
+  at the version that Debian has when the release is built, so each template
+  release fixes its Git. That Git meets the
   [floor of the build template](./cloud-build-template.md#tools). The runner
   never updates itself. Reason: a template rebuild then changes every version
   at once, as the build template does.
@@ -219,7 +220,7 @@ lost sandbox and the log line of each end of a sandbox.
 ## The Mokly MCP Server
 
 - The sandbox runs the Mokly MCP server for every agent process of the
-  sandbox. The server lists the catalogue's entries, renders a screen to a
+  sandbox. The server lists the catalogue's entries, renders an entry to a
   picture, and reads serve's build errors, so that Claude checks its work
   before it ends a turn.
 - `mokly connect` gives the server to its runner, so the turns that the API

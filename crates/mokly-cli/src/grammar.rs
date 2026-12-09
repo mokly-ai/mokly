@@ -164,6 +164,11 @@ pub struct Connect {
     pub name: Option<String>,
 }
 
+/// Options for the hidden MCP command, which takes none of its own.
+#[cfg(unix)]
+#[derive(Clone, Debug, Args)]
+pub struct Mcp {}
+
 /// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
@@ -176,6 +181,13 @@ pub enum Verb {
     #[command(hide = true, about = "Link this checkout to a host")]
     /// Link this checkout to a host.
     Connect(Connect),
+    #[cfg(unix)]
+    #[command(
+        hide = true,
+        about = "Serve the Mokly MCP tools on standard input and output"
+    )]
+    /// Serve the Mokly MCP tools on standard input and output.
+    Mcp(Mcp),
 }
 
 impl Verb {
@@ -186,6 +198,8 @@ impl Verb {
             Self::Build(_) => "build",
             Self::Publish(_) => "publish",
             Self::Connect(_) => "connect",
+            #[cfg(unix)]
+            Self::Mcp(_) => "mcp",
         }
     }
 }
@@ -198,6 +212,8 @@ impl Cli {
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
             Some(Verb::Connect(_)) | None => &self.common,
+            #[cfg(unix)]
+            Some(Verb::Mcp(_)) => &self.common,
         }
     }
 
@@ -208,6 +224,8 @@ impl Cli {
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
             Some(Verb::Connect(_)) | None => &mut self.common,
+            #[cfg(unix)]
+            Some(Verb::Mcp(_)) => &mut self.common,
         }
     }
 }
@@ -274,3 +292,7 @@ mod grammar_tests;
 #[cfg(test)]
 #[path = "_tests_/connect_grammar_tests.rs"]
 mod connect_grammar_tests;
+
+#[cfg(all(test, unix))]
+#[path = "_tests_/mcp_grammar_tests.rs"]
+mod mcp_grammar_tests;

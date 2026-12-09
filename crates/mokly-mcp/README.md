@@ -1,0 +1,227 @@
+# mokly-mcp
+
+Status: The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
+
+`mokly-mcp` is the Mokly MCP server. An agent uses its tools to check its
+work against a running `mokly serve`: `list_entries` lists the entries of the
+catalogue, and `render_entry` makes a PNG picture of one view. The hidden
+`mokly mcp` command of `mokly-cli` composes the crate with the system services
+and serves standard input and output. `mokly connect` registers that command
+for each agent process. Depend on the crate only to run or to test the server.
+
+The crate builds on Linux and macOS. On Windows it is empty, and `mokly mcp` is
+not a command.
+
+## Responsibilities
+
+- Speak MCP over stdio: one JSON-RPC 2.0 message on each LF-ended line, with
+  the protocol errors, the lifecycle, and the cancellation of a call.
+- Run the tool calls at the same time, and stop each running call when
+  standard input ends or the caller stops the server.
+- Read the catalogue index and the documents of serve at the origin of
+  `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
+- Choose the view of an entry, and make its picture with headless Chromium
+  over a DevTools pipe, in the sandbox of Chromium wherever that sandbox
+  starts, and with only the variables of the environment that the browser
+  needs.
+- Give each failure as a tool error with a fixed text.
+
+## What This Crate Does
+
+`StdioServer` reads one line at a time, with a limit of 1 MiB for each line,
+and writes only answers. `tools/list` and `tools/call` work after the
+`initialize` answer. Each tool call runs as its own task, so the answers come
+in the order in which the calls end. `notifications/cancelled` aborts its
+call, which then gets no answer. When standard input ends, the server aborts
+each running call, waits for each one to stop, and returns. It does the same
+when the stop future that its caller gives completes, such as at a signal.
+
+`McpTools` reads the index at each call through `ServeReader`. `HttpServe`
+reads with one `reqwest` client that follows no redirect and uses no proxy,
+with a limit of 30 seconds for the index and 180 seconds for a document. The
+index must have the index version of this build. Unknown fields are ignored,
+because the serve of a checkout can be another Mokly release. `list_entries`
+gives one compact JSON object with the current entries sorted by path. A
+screen gives its viewports and colour schemes, and a component its colour
+schemes only. While Changes is ready, an entry gives its `change`: `added`,
+`changed` or `unmodified`. A current entry with the change `removed`, which
+only an index that breaks its contract holds, gives no `change`. The JSON
+text holds at most 50,000 characters. When the entries do not fit, it keeps
+the first entries that fit, whole, and adds `omitted`, the number of the
+others, and a `hint` to give `query`.
+
+`render_entry` chooses the view, reads its document from serve, and then asks
+`BrowserCapture` for the picture. A screen takes the first view of the index
+that matches the given viewport and scheme. A component always takes its
+first desktop view that matches the scheme, light first, as its frame in the
+viewer does, so `viewport` has no effect on it. A page or a document lays out
+at the frame of the given viewport, or at the reading frame of the viewer,
+760 × 800, without one. At most two pictures run at a time, and a picture has
+a limit of 120 seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the
+origin error, and the server still starts.
+
+`ChromiumCapture` finds the browser at each picture through `BrowserLookup`:
+`MOKLY_BROWSER`, then each Chromium name in the absolute entries of `PATH`,
+name by name, then the app bundles on macOS. It starts the browser with a
+private profile folder, in its own process group, with the DevTools pipe on
+descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
+The browser gets only these variables of `ServerProcess::environment`, each
+when it is set: `HOME`, `PATH`, `TMPDIR`, `TZ`, `LANG`, `LANGUAGE`, the `LC_`,
+`XDG_` and `FONTCONFIG_` variables, `DISPLAY`, `WAYLAND_DISPLAY`, and the
+proxy variables in upper and lower case.
+
+The browser starts in the sandbox of Chromium. It has answered when it
+answers its first DevTools command, `Browser.getVersion`. When a browser in
+the sandbox stops before it answers, a browser with `--no-sandbox` starts in
+its place. When that browser answers, each later browser of the run also
+starts without the sandbox, and the server writes one `tracing` warning, "The
+picture browser runs without Chromium's sandbox: {cause}.", with the error
+line of the first browser as its cause. When it stops too, the picture fails
+with its error line, and the next picture tries the sandbox again. When
+`ServerProcess::root` is set, each browser starts with `--no-sandbox` at once,
+because Chromium refuses its sandbox as root, and the cause of the one
+warning is "the server runs as root". The error line of a browser is the last
+line of its error output that holds `:FATAL:`, or else its last line that
+holds text and does not end a stack trace. The server keeps the last 16 KiB of
+that output.
+
+Scripts are off in the document and in each of its frames: the browser switch
+`--blink-settings=…,scriptEnabled=false` turns them off in each renderer
+process from its start, and `Emulation.setScriptExecutionDisabled` stays on
+the page as a second guard. The device scale factor is 1, and the browser
+emulates the colour scheme of the view. A screen, a page and a document take
+their frame, or the content height with `fullPage`. A component first lays
+out at the desktop frame, where the server measures its content box. It then
+lays out again at its own frame, as the viewer sizes the frame of a
+component: on each axis twice the offset of the box plus its size, rounded
+up, each side from 1 to 4,000 pixels. The server waits again for the fonts and
+for each image, and takes that frame from the corner of the document. Without
+a content box, the picture is the desktop frame. The browser ends on every
+path: the server kills its process group, waits for its root, and then
+deletes the profile folder. A drop of the picture future does the same, so a
+cancelled or timed-out picture also ends its browser.
+
+## Quick Start
+
+```rust
+use std::future::pending;
+use std::sync::Arc;
+
+use mokly_mcp::BoxFuture;
+use mokly_mcp::browser::{BrowserLookup, ChromiumCapture, ServerProcess, SystemExecutables};
+use mokly_mcp::serve::{HttpServe, ServeOrigin};
+use mokly_mcp::server::{McpServer, StdioServer};
+use mokly_mcp::tools::McpTools;
+use mokly_platform::processes::SystemProcessGroups;
+use tokio::io::{BufReader, stdin, stdout};
+
+async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
+    let origin = ServeOrigin::from_setting(std::env::var_os("MOKLY_SERVE_ORIGIN").as_deref());
+    let lookup = BrowserLookup::new(
+        std::env::var_os("MOKLY_BROWSER"),
+        std::env::var_os("PATH"),
+        &[],
+        Arc::new(SystemExecutables),
+    );
+    // Each browser gets only the variables that it needs. Set `root` when the
+    // effective user is root, such as from `rustix::process::geteuid()`.
+    let server = ServerProcess {
+        environment: std::env::vars_os().collect(),
+        root: false,
+    };
+    let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups), server);
+    let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
+    let server = StdioServer::new(Arc::new(tools), "0.0.0");
+    // Serve until standard input ends. A future that a signal completes
+    // stops the server in the same way.
+    let stop: BoxFuture<'static, ()> = Box::pin(pending());
+    server.serve(&mut BufReader::new(stdin()), &mut stdout(), stop).await?;
+    Ok(())
+}
+```
+
+Run the command against a running serve:
+
+```bash
+MOKLY_SERVE_ORIGIN=http://127.0.0.1:4173 npx mokly mcp
+```
+
+## Development
+
+```bash
+cargo nextest run -p mokly-mcp
+cargo clippy -p mokly-mcp --all-targets -- -D warnings
+npm run test:browser -- tests/browser/mokly_mcp.spec.ts
+```
+
+The unit tests use unimock doubles and in-memory streams, with no disk,
+network, process, or real clock. The server tests drive `StdioServer` over
+`tokio::io::duplex`, and an ordered log shows that the end of the input and a
+stop each end every running call before the server returns. The DevTools tests
+answer from a scripted browser on an in-memory pipe. The tool tests read the
+small index under `src/tools/_tests_/fixtures/`. Before a test serves it, the
+strict index reader of `mokly-model` must accept it, so the tests read only
+an index that serve can give. The bound of the entry list runs on an index of
+1,000 pages that a test builds in memory. The limit of 120 seconds runs on the
+paused clock of Tokio.
+
+The integration tests under `tests/` run the real boundaries. `HttpServe`
+reads local listeners: a redirect gives its status after one request, and
+each read limit ends the read on the paused clock of Tokio. `ChromiumCapture`
+starts a fake browser, a shell script that records each start, its process,
+its profile folder, its environment and a child that it starts. It has one
+ending for a start in the sandbox and one for a start with `--no-sandbox`:
+it fails, waits, aborts with a FATAL line and a stack trace as Chromium does,
+or answers its first DevTools command. A browser that stops early and a
+dropped picture each leave no process and no profile folder. Each browser
+gets only the variables that it needs. A browser that aborts in the sandbox
+gets a start without it for the rest of the run, with one warning that the
+`tracing` capture of `mokly-test-support` reads. A browser that also aborts
+without the sandbox gives its FATAL line, and the next picture tries the
+sandbox again. As root, each start is without the sandbox. The browser spec
+starts `mokly mcp` with Playwright's Chromium. It reads the size of each PNG
+against the example catalogue, compares the picture of a component with its
+frame in the viewer, and checks against a small test server that no script
+of a document or of its frames runs. Use the `mock` feature to mock the
+traits of the crate in the tests of another crate.
+
+### Key Code
+
+- [`src/server/session.rs`](./src/server/session.rs) defines `McpServer` and
+  `StdioServer`, the loop of lines and calls.
+  [`protocol.rs`](./src/server/protocol.rs) reads one line as a message, and
+  [`answers.rs`](./src/server/answers.rs) holds the answers and the protocol
+  errors. [`lines.rs`](./src/server/lines.rs) reads the lines with their limit.
+- [`src/tools/set.rs`](./src/tools/set.rs) defines `Tools` and `McpTools`.
+  [`entries.rs`](./src/tools/entries.rs) is `list_entries`, and
+  [`entry_list.rs`](./src/tools/entry_list.rs) writes its JSON text within
+  the bound of one answer. [`render.rs`](./src/tools/render.rs) is
+  `render_entry` with the picture limits, and
+  [`view.rs`](./src/tools/view.rs) chooses the view.
+  [`schema.rs`](./src/tools/schema.rs) describes the tools for `tools/list`,
+  and [`errors.rs`](./src/tools/errors.rs) gives the text of each tool error.
+- [`src/serve/`](./src/serve/) holds `ServeOrigin`, the rules of
+  `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the tolerant index
+  decoder.
+- [`src/browser/capture.rs`](./src/browser/capture.rs) defines
+  `BrowserCapture`, `ChromiumCapture` and `ServerProcess`.
+  [`lookup.rs`](./src/browser/lookup.rs) finds the browser through
+  `Executables`. [`sandbox.rs`](./src/browser/sandbox.rs) starts each browser
+  in the sandbox first, starts it again without the sandbox, and writes the
+  one warning. [`launch.rs`](./src/browser/launch.rs) starts one browser with
+  the variables of [`environment.rs`](./src/browser/environment.rs), and owns
+  its process group and profile folder.
+  [`error_output.rs`](./src/browser/error_output.rs) keeps the end of its
+  error output and finds its error line. [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
+  connection, [`frames.rs`](./src/browser/frames.rs) reads its NUL-ended
+  messages, and [`picture.rs`](./src/browser/picture.rs) holds the steps of a
+  picture, the content box script and the frame of a component.
+- [`tests/boundaries/`](./tests/boundaries/) holds the integration tests, the
+  local listeners and the fake browser.
+
+### Related Docs
+
+- [Mokly MCP server](../../docs/protocol/mokly-mcp.md)
+- [Mokly MCP pictures](../../docs/protocol/mokly-mcp-pictures.md)
+- [Mokly Connect agents](../../docs/protocol/mokly-connect-agents.md)
+- [Frame content box](../../docs/protocol/mokly-frame-content-box.md)

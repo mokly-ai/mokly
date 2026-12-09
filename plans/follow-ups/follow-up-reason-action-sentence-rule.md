@@ -50,5 +50,6 @@
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
   - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a weak link, the same page. Its option A extends "Keeping an item current" to the live content of the plan.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same class. A writer who adds a fact or an option to an item leaves its other fields out of date. Its option B adds a rule to "Keeping an item current" and to the section "Options" of the `decisions-and-findings` skill, so one pull request to the skills repository can carry both.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
 - **Action:** ask the user, because B changes the shared skills of every repository that uses them.

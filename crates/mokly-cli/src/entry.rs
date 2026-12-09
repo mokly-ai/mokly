@@ -19,6 +19,8 @@ use mokly_cli::version::VERSION;
 use mokly_publish::redaction::Secret;
 use terminal_size::{Width, terminal_size};
 
+#[cfg(unix)]
+use crate::entry_mcp;
 use crate::serve_terminal::ServeTerminal;
 use crate::terminal::{SystemTerminal, Terminal};
 use crate::{entry_connect, entry_publish, entry_serve};
@@ -91,6 +93,10 @@ pub(super) fn main() -> ExitCode {
             redactor.as_ref(),
             terminal,
         );
+    }
+    #[cfg(unix)]
+    if let Some(Verb::Mcp(_)) = &cli.command {
+        return entry_mcp::run(terminal, &style, &redactor);
     }
     let environment = Environment {
         sidecars: env::var("MOKLY_SIDECARS").ok(),

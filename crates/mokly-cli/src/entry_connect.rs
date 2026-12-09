@@ -32,9 +32,10 @@ use {
     mokly_cli::connect::settings::{Settings, SystemHostName},
     mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
-    mokly_cli::connect::warnings::{WarningLayer, WarningSink},
+    mokly_cli::connect::warnings::WarningSink,
     mokly_cli::output::warning_line,
     mokly_cli::version::VERSION,
+    mokly_cli::warnings::WarningLayer,
     mokly_git::{control, system::SystemRunner},
     mokly_link::machine::LinkMachine,
     mokly_link::wire::CliVersion,
@@ -89,7 +90,7 @@ pub(super) fn run(
         redactor.clone(),
     )));
     let _ = tracing::subscriber::set_global_default(
-        Registry::default().with(WarningLayer::new(warnings.clone())),
+        Registry::default().with(WarningLayer::new(Arc::new(warnings.clone()))),
     );
     let settings = match Settings::new(options, endpoint.as_deref(), code_from_env, &SystemHostName)
     {

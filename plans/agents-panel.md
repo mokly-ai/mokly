@@ -90,7 +90,7 @@ Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
 Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
 Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
-reverse.
+reverse. Milestone 33 asked decision 2200 on 2026-12-09.
 
 ### 1. How the agent runs in every place: G
 
@@ -2111,6 +2111,214 @@ options E to H, and changed the recommendation from D to F. Its report is in
 - **Action:** ask the user, because each option adds a refusal at a new route,
   and the plan's TODO asks for this choice as a decision.
 
+### 2200. How the MCP server reads serve's build errors
+
+Asked 2026-12-09 by Milestone 33, whose TODO asks the server to read serve's
+build errors. Under rule 185 Cal answers it, because each option changes
+output that `origin/main` ships or a decision of Cal. Until the answer, the
+server has its other two tools. The options check of that day rewrote the
+root question, added two shared assumptions and options F to I, corrected the
+reasons of both left-out approaches, added three left-out approaches,
+changed the wider fix from none to F, and changed the recommendation from A to
+F. Its report is in `.context/agents-panel/m33/reports/options-check-2200.md`.
+Review finding 2243 of the same day added option J, a shared assumption, and
+the costs that several options share.
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:**
+  - `docs/protocol/mokly-mcp.md`: section "Build Errors", for each option; the
+    opening paragraph, for C, D, E, H and I; section "Entry List", for F and
+    J; section "Protocol", for H and I; section "Command", for I.
+  - `docs/protocol/mokly-mcp-pictures.md`: section "Answer", for F and J;
+    section "Browser", for I.
+  - `docs/protocol/mokly-connect-agents.md`, section "Mokly MCP Server", for
+    C, D, E, H and I.
+  - `docs/protocol/mokly-viewer-namespace.md`, the routes under
+    `mokly-viewer/`, for A, F, G, I and J.
+  - `docs/protocol/mokly-format-versions.md`, a row for the new route of A, F,
+    G and J.
+  - `docs/protocol/mokly-serve-host.md`, section "JSON Reporter", and
+    `docs/protocol/mokly-connect.md`, for B.
+  - `docs/protocol/cloud/agent-sessions-sandbox.md`, section "The Mokly MCP
+    Server", which C, D, E, H, I and J change.
+- **Terms:**
+  - **Serve origin:** the loopback address in `MOKLY_SERVE_ORIGIN`.
+    `mokly connect` opens it and forwards each request on it to the current
+    serve.
+  - **Watched rebuild:** the new catalogue that serve prepares after a source
+    edit. A failed rebuild leaves the last good catalogue in place.
+  - **Settled:** no rebuild waits for its delay or runs, and no view of the
+    current catalogue waits for its first render.
+  - **JSON reporter:** the stdout mode of serve that writes one JSON line for
+    each of its states. `mokly connect` reads it.
+  - **Shipped check:** the command of the guide "Validate a catalogue",
+    `npx mokly build --strict --no-changes --out {folder}`.
+- **Background:**
+  - Decision 176 A gives the server three abilities. It lists the catalogue's
+    entries, renders a screen to a picture, and reads serve's build errors,
+    so that Claude checks its work before it ends a turn. The section "The
+    Mokly MCP Server" of `docs/protocol/cloud/agent-sessions-sandbox.md`
+    records them as three tools, in the decision line that base commit
+    `8906201c2` wrote on 2026-12-04.
+  - `mokly-connect-agents.md` on `origin/main` says that the server reads the
+    entries, the pictures and the build errors from serve, through the serve
+    origin.
+  - Serve writes a failed rebuild only to its terminal, and `mokly connect`
+    copies that text to its own stderr. Over HTTP, serve keeps the index and
+    the documents of the last good catalogue.
+  - A document that fails to render answers 500 with the fixed text "The
+    document could not be rendered. Try again." The cause stays on the
+    terminal.
+  - After a file change, serve waits 75 ms by default, then rebuilds, and
+    then renders the changed views in the background. So a read soon after an
+    edit can see the catalogue before the edit.
+  - `mokly connect` runs the serve of the checkout's own CLI when that CLI
+    accepts `--host-origin`. No published release does yet: release 0.26.0
+    has no host-origin code.
+  - This branch reaches `origin/main` only with the agents panel branch. So
+    the serve part of A, B, F, G, I or J is in the next release only through
+    its own earlier pull request. Without it, a checkout that pins the next
+    release runs a serve without the new output. Only F and J then answer
+    that this serve cannot report build errors. Under I, that serve has no MCP
+    route.
+- **Problem:** No output of serve that the server can read holds a build
+  error, or tells whether serve has taken the newest edit. So the third tool
+  has nothing to read, and a picture of `render_entry` gives no sign of a
+  failed rebuild.
+- **Impact if no action:** Claude cannot see that an edit broke the build. Its
+  picture then shows the last good screen, which looks like a success.
+- **Root question:** Before Claude ends a turn, how does it learn whether
+  serve has taken its newest edit, and the cause when serve has not? The
+  options check rewrote the question, because the first question skipped
+  whether serve has finished with the edit.
+- **Shared assumptions:**
+  - The server reaches serve only through the serve origin. Source:
+    `mokly-connect-agents.md`. Its reason holds, because that origin outlives
+    each restart of serve. B, C, D, E and H drop it.
+  - The tool gives the diagnostic text that serve prints. Source: the
+    [terminal errors contract](../docs/protocol/mokly-terminal-errors.md).
+    Kept, because a second wording of each error would drift. C, D and H give
+    the same codes from another process, which can run another Mokly
+    release.
+  - The two other tools never report a failed rebuild. Source: the words
+    "three tools" of the decision line of decision 176 A in
+    `agent-sessions-sandbox.md`, and the Milestone 33 brief. Cal's answer
+    names three abilities, not three tools. Its reason
+    does not hold, because decision 176 A chose the purpose, "so that Claude
+    checks its work", and not that one tool alone reports a failure. F drops
+    it.
+  - Serve keeps serving the last good catalogue after a failed rebuild.
+    Source: `mokly-watch-runtime.md` and `mokly-shell-delivery.md`. Kept,
+    because a broken edit must not blank the live stage or Browse.
+  - Claude itself starts each read, by a tool call or by an instruction.
+    Source: the options. It is not a requirement, because decision 176 A
+    chose the purpose, not who starts the check. J drops it.
+- **Options:**
+  - **A.** Serve answers a new JSON route under `mokly-viewer/` with the state
+    of its newest rebuild and its diagnostics, and the failed renders of the
+    current catalogue with their diagnostics. The third tool reads it. It
+    changes serve's routes and the route list of
+    `mokly-viewer-namespace.md`, and the new route needs a row in
+    `mokly-format-versions.md`. The agents panel can show the same state
+    later. A read soon after an edit can still answer "no errors" for the
+    catalogue before the edit. Effort: Medium.
+  - **B.** Serve's JSON reporter writes a new state line for each failed
+    rebuild, as the reporter's contract lets a later version do.
+    `mokly connect` keeps the newest one and gives it to the server in a file
+    of its private run folder. It changes the stdout of serve and the
+    behaviour of `connect`, and it works only under `connect`. The reporter
+    caps a line at 1,024 bytes, so most diagnostics do not fit. Serve writes
+    nothing for a successful rebuild, so it also needs a line for each
+    rebuild, or `connect` keeps an old failure after the fix. Effort: Medium.
+  - **C.** The server prepares the catalogue itself at each call, as serve's
+    start does: the configuration, the discovery and the validation, with a
+    sidecar for a JavaScript catalogue. Serve does not change. Each call costs
+    seconds or more, it reports no failed render, and its errors can differ
+    from serve's own. It changes the rule that the server reads the build
+    errors from serve. Effort: Large.
+  - **D.** The tool runs the shipped check into a temporary folder and gives
+    its failure. Serve does not change. Each call renders every view, which
+    takes minutes and much memory for a large catalogue, beside serve. It
+    changes the same rule as C. Effort: Small.
+  - **E.** The server has no build errors tool in v1. It changes decision
+    176 A. Effort: Small.
+  - **F.** A, which cannot report a stale success. The route of A also gives
+    the number and the state of the newest rebuild, whether a rebuild waits
+    or runs, and the number of views of the current catalogue that have not
+    rendered yet. The tool waits until serve settles, up to a bound such as
+    60 seconds, and at the bound it answers with the work that still waits.
+    `render_entry` and `list_entries` add one line when the newest rebuild
+    failed: the picture shows the last good catalogue, with the diagnostic. A
+    404 from the route means a serve without it: the tool then says that this
+    serve cannot report build errors, never "no errors". While serve does not
+    run, the tool names the shipped check. It costs the serve change of A, a
+    version of the route in `mokly-format-versions.md`, and a little more
+    serve state. When the serve part reaches `origin/main` before the next
+    release, each serve that `connect` runs has it. Effort: Medium.
+  - **G.** An active check. Serve answers a POST under `mokly-viewer/` that
+    starts a rebuild through the watch queue, as the `r` shortcut does. It
+    waits for that rebuild and for the renders of the views that it moved,
+    then answers their result with the diagnostics. The answer covers each
+    edit before the call, also with a slow file watcher or lost
+    notifications. A route that starts work needs the guard of the render
+    route and a row in `mokly-format-versions.md`, and each call adds a
+    rebuild. Effort: Medium.
+  - **H.** No third tool. The `initialize` instructions tell Claude to run the
+    shipped check before it ends a turn that changed the catalogue. Serve and
+    `connect` do not change. Each check renders every view, as D does, and
+    `--strict` also fails on warnings that serve only prints. It changes
+    decision 176 A, as E does, and it depends on Claude following an
+    instruction. Effort: Small.
+  - **I.** Serve is the MCP server. Serve answers MCP over HTTP at a route
+    under `mokly-viewer/` and reads its build state in its own process, so
+    the state needs no JSON contract. `connect` registers that route. It
+    reverses the design calls of 2026-12-09 and the rule that the server is a
+    command of the `mokly` binary, brings Chromium into serve, needs the
+    guard of the render route, and ties each tool to the CLI that the
+    checkout pins. Effort: Large.
+  - **J.** F, with an end-of-turn hook. At the end of each turn, a Stop hook
+    of Claude reads the route of F. While serve has not taken the newest
+    edit, or its newest rebuild failed, the hook keeps the turn open with the
+    diagnostic, up to a bound. So the check does not depend on Claude
+    following an instruction. The pinned agent runner registers only its own
+    Stop hook, and its settings have no field for another one, so J needs a
+    change in `Firna-AI/agent-runner` or a hook in the checkout's own Claude
+    settings, which the runner loads. Effort: Large.
+- **Left out:**
+  - The copy of serve's stderr that `connect` writes. It fails the goal:
+    serve writes nothing for a successful rebuild in plain and JSON mode, so
+    the copy cannot show that a later edit fixed a failure, or that a rebuild
+    still runs. The first draft's reasons did not hold, because `connect`
+    already reads that stream and plain mode is the automation contract.
+  - A field in the catalogue index. It breaks a rule that stays: a failed
+    rebuild publishes nothing, so each failure would need a publication and
+    each reader would fetch the index and the details again. F is better on
+    every point. The first draft's reason did not hold, because an optional
+    field keeps index v10.
+  - The diagnostic in the 500 answer of a failed document. It fails the goal
+    alone, because a failed rebuild keeps serving the last good documents
+    with 200.
+  - The live descriptor `live.json`. F is better on every point: the
+    descriptor holds the render capability only, and the shell reads it
+    again only when the render generation changes, which a failed rebuild
+    does not change.
+  - A message on the event stream of serve. It suits a page that follows
+    serve, not a tool call that reads once. F can add one later for the live
+    stage.
+- **Wider fix:** F. Each reader of serve without a terminal, such as the MCP
+  tools and the live stage, sees the last good catalogue as current. One
+  serve route serves each such reader. B, C, D and H serve only the agent.
+- **Previous examples:** None found.
+- **Recommendation:** F. It is A with a wait until serve settles and the
+  failed state in each tool, so that no tool reports a success for an edit
+  that serve has not taken. The first draft recommended A. J best guards
+  against an agent that skips the check, at the cost of a runner change.
+- **Action:** ask the user, because a TODO of this branch waits for the
+  answer, and each option changes output that `origin/main` ships or a
+  decision of Cal.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -2188,7 +2396,9 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 - The sandbox template pins the Mokly CLI that runs `mokly connect`, `claude`,
   `git`, `gh` and Node. The runner inside `mokly connect` has
   `update.enabled = false`. Reason: a template rebuild then changes every
-  version at once, as the build template does.
+  version at once, as the build template does. Changed on 2026-12-09 by
+  Milestone 33: the template also pins Chromium, for the pictures of the
+  Mokly MCP server (review finding 2245).
 - Secret runs, backend tools, org skills and `skills.enabled` stay off.
   Reason: a source edit needs none of them.
 - `mokly connect` starts serve itself and knows its port, so the runner's
@@ -2316,6 +2526,129 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   embedded runner, so every agent process of the sandbox gets it and
   `mkc-api` sends no `mcpServers`. Reason: `connect` knows the port of serve,
   and the API does not. The plan `mokly-connect` makes the registration.
+- My calls of 2026-12-09, from Milestone 33, under rule 185:
+  - `mokly mcp` is a hidden command, as `connect` is, so the top-level help
+    and the guides that `origin/main` ships stay the same. It runs on Linux
+    and macOS, as `connect` does. On Windows `mcp` is not a command, so
+    `mokly mcp` keeps its `cli-invalid` failure there.
+  - The server is the new crate `mokly-mcp`, and the CLI composes it. It
+    implements the MCP stdio protocol itself, as the agent runner and
+    Conductive do. Not chosen: the `rmcp` crate, a second MCP stack beside
+    the runner's for three tools.
+  - The tools are `list_entries`, with an optional `query`, and
+    `render_entry`, with `path`, `viewport`, `colorScheme` and `fullPage`.
+    "Entry", not "screen", because both tools take every kind of entry.
+  - The server reads serve's catalogue index at each call and keeps no
+    catalogue state. It accepts only the index format version of its own
+    build, and it ignores unknown fields, as the viewer does, because the
+    serve of the checkout can be another Mokly release.
+  - A picture comes from headless Chromium, which loads the view's document
+    from serve as the viewer's frame shows it: page scripts off, the frame
+    sizes of the viewer, desktop 1280 × 800 and mobile 390 × 844, a
+    component's content box laid out at the desktop size, a device scale
+    factor of 1, and the view's colour scheme. `fullPage` takes up to
+    4,000 pixels of height. The render sidecar renders the document inside
+    serve. It returns HTML only, so a browser makes the picture.
+  - The server finds Chromium through `MOKLY_BROWSER`, then a Chromium name
+    on the absolute entries of `PATH`, then, on macOS, the Chrome and
+    Chromium app bundles. Mokly bundles no browser. The branch sandbox
+    template installs one (Milestone 9).
+  - Each picture starts its own browser with a private profile folder. The
+    server drives it over a DevTools pipe, not a port, so no other local
+    process can drive it, and it exits when the server dies. It runs without
+    Chromium's sandbox, as Playwright's default does, because serve already
+    runs the checkout's code as the same user.
+  - Without a valid `MOKLY_SERVE_ORIGIN`, the server still starts and lists
+    its tools, and each call answers an error that names the variable,
+    because `connect` leaves the variable out when it cannot open the origin.
+  - The `initialize` answer gives MCP instructions that tell the agent to
+    check each screen edit with the tools before it ends a turn, the purpose
+    of decision 176 A.
+  - When serve cannot render a document, the tool error names the check of
+    the guide "Validate a catalogue", because the agent cannot read the
+    terminal of serve. The options check of decision 2200 found the first
+    text, which pointed to that terminal.
+  - The browser gets its DevTools pipe on descriptors 3 and 4 through a new
+    function of `mokly-platform`, which holds the only `unsafe`, so that the
+    new crate keeps the workspace lints that forbid `unsafe`.
+  - The dependency record of the new crate:
+    - **Dependency:** the workspace crate `mokly-mcp`, and the `io-std`
+      feature of `tokio` in `mokly-cli`.
+    - **Need:** the MCP stdio protocol and the reads of serve. The standard
+      library has no HTTP client, and the runner's MCP code is private to
+      `runner-core`.
+    - **Candidates:** `rmcp`, the official Rust SDK, lost: it adds a second
+      MCP stack and its own dependencies for three tools, and the runner and
+      Conductive write the same protocol themselves.
+    - **Signals:** none, because no external crate is new.
+    - **Brings:** `mokly-cli` from 439 to 440 packages, the new crate only.
+      `mokly-mcp` has 154 packages, each of them already in the build of
+      `mokly-cli`. No native library.
+    - **Artifact needs:** Chromium on the machine for `render_entry`, found
+      at each call. Without it, that tool answers a tool error.
+    - **Licence:** MIT, as the other Mokly crates. No new notice.
+    - **Consumers inherit:** none.
+- My calls of 2026-12-09, from review round 1 of Milestone 33. They replace
+  parts of the calls above, which stay as the record:
+  - A component always shows its desktop view, as its frame in the viewer
+    does, and `viewport` has no effect on it. Its picture lays out at the
+    desktop frame for the measurement of its content box, and then again at
+    its own frame, twice the box's offset plus its size on each axis, rounded
+    up, as the viewer sizes a component's frame. It replaces "a component's
+    content box laid out at the desktop size", because a member never sees a
+    component's mobile document, and the frame keeps the margin around the
+    content (findings 2201 and 2241).
+  - A page or a document without a viewport lays out at the widest reading
+    frame of the viewer, 760 × 800, in place of the desktop frame, because the
+    viewer shows a page and a document in a reading frame of at most 760
+    pixels (the check of finding 2201).
+  - The browser turns scripts off in each of its renderer processes from
+    their start, with `scriptEnabled=false` in its Blink settings, and keeps
+    the page setting as a second guard. Reason: with the page setting alone,
+    a frame in another process, such as a frame from another site or a
+    sandboxed `srcdoc` frame, ran its scripts (finding 2202 and its check).
+  - The JSON text of one `list_entries` answer holds at most 50,000
+    characters. Past that, the answer keeps the first entries in path order
+    that fit and adds `omitted` and `hint`. Reason: the list of the example
+    catalogue alone is about 60,000 characters, and Claude Code refuses or
+    sets aside a tool result past its limit (finding 2205). Not chosen: one
+    budget for every tool answer, because one tool only has a growing answer
+    now.
+  - On SIGTERM, SIGINT or SIGHUP, the server ends as at the end of its input,
+    so each browser ends and each profile folder goes. A failed standard
+    input ends it with status 1, as a failed standard output does. Reason: an
+    MCP client can end a slow server with a signal (the check of finding
+    2204).
+- My calls of 2026-12-09, from review round 2 of Milestone 33. They replace
+  parts of the calls above, which stay as the record:
+  - The picture browser runs in Chromium's own sandbox. When a browser with
+    the sandbox stops before its first answer, the server starts it again
+    without the sandbox. When that browser answers, each later browser of
+    the run starts without the sandbox. As root, each browser starts without
+    it. The server writes one warning with the cause to standard error. A
+    browser that also fails without the sandbox turns nothing off, because
+    its cause is not the sandbox. It replaces "It runs without Chromium's
+    sandbox, as Playwright's default does". Reason: a document can load
+    images, fonts and frames from other sites, and the sandbox keeps their
+    parsers away from the rights of the server's user. Serve runs the
+    checkout's code, not content from other sites (finding 2250 and its
+    check). Not chosen: a refusal of the picture without the sandbox,
+    because the sandbox cannot start as root and on many hosts. Open: item
+    2279 asks Cal whether a browser without the sandbox blocks other sites,
+    or runs as a separate user as root, in
+    [its follow-up item](./follow-ups/mcp-unsandboxed-browser-loads-other-sites.md).
+  - The browser gets only the variables of the server's environment that it
+    needs, such as `HOME`, `PATH` and the locale, font and proxy variables,
+    so that content from other sites cannot read a credential of the agent
+    (the check of finding 2275).
+  - The error of a browser that stops before it answers names the `:FATAL:`
+    line of its error output, because Chromium ends that output with a long
+    stack trace (the probe of check 2250).
+  - `mokly mcp` writes each warning of the `mokly_` crates to standard error
+    through the warning layer of `connect`, which both commands now share,
+    because the server otherwise drops them (finding 2253). The warning of a
+    browser without the sandbox is one sentence with its cause, as each
+    warning in the list of `mokly-connect.md` is.
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -4577,6 +4910,17 @@ One sandbox for each agent branch (decision 180).
 - [x] Add the `sandbox` event kind and the branch read's `sandbox`, with
       their OpenAPI schema and the generated app types.
       Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
+- [ ] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
+      template, on `PATH` or in `MOKLY_BROWSER`, and pin its version as the
+      template pins its other tools, so that the Mokly MCP server can make
+      pictures. Make Chromium's own sandbox start there: run the agent as a
+      user other than root, and give the browser user namespaces, because
+      a template that remounts `/` with `nosuid`, as the build template at
+      `infra/e2b/build/build-template.mjs` does, stops Chromium's setuid
+      helper. Nobody has checked user namespaces in the E2B kernel yet. The
+      assertion test of the template starts one browser with the sandbox.
+      Milestone 33 found this on 2026-12-09, and its review finding 2250
+      added the sandbox.
 
 The briefs, the reports, the check logs and the test evidence are in
 `.context/agents-panel/m9/`.
@@ -4746,6 +5090,9 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       failure rule, and the sign-in notice in the New branch dialog, in each
       draft and over the line of another member's session (calls 2300 to
       2305, 2310 and 2311).
+- [ ] Propose, as one decision, how the live stage shows that serve's newest
+      rebuild failed. The stage then still says Live and shows the last good
+      screens. The options check of decision 2200 found this on 2026-12-09.
 
 ## Milestone 14: Publish to the branch
 
@@ -5208,11 +5555,24 @@ Decision 176 A. The server is MIT code of the Mokly CLI, because the cloud may
 depend on Mokly and Mokly never depends on the cloud.
 
 - [ ] Add the Mokly MCP server to the CLI: list the catalogue's entries,
-      render a screen to a picture with the render sidecar, and read serve's
-      build errors.
-- [ ] State it in a protocol doc under `docs/protocol/` and in the CLI
-      README.
+      render an entry to a picture, and read serve's build errors.
+  - [x] Add the `mokly-mcp` crate and the hidden `mokly mcp` command, with
+        the MCP stdio protocol, `list_entries` and `render_entry`, as the
+        design calls of 2026-12-09 say.
+        Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
+  - [ ] Read serve's build errors as decision 2200 answers. The serve pages
+        that the answer can change, `mokly-connect.md`, `mokly-serve-host.md`
+        and `mokly-terminal-errors.md`, changed on `origin/main` in #783 and
+        #790, so the primary branch merges `origin/main` before that work.
+- [x] State it in a protocol doc under `docs/protocol/` and in the CLI
+      README. Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
 - [ ] Test each tool against the example catalogue.
+  - [x] Test `list_entries` and `render_entry` against the example
+        catalogue. Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
+  - [ ] Test the build errors tool against the example catalogue.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m33/`.
 
 ## Milestone 34: Open pull request
 

@@ -74,6 +74,7 @@
     one that covers the `ThreadWorkers` link of the indexed tasks. A lost
     wrapper forward and a lost override have the same cause: the trait default
     runs every index on the calling thread.
+  - [cargo-test-commands-have-no-hang-limit.md](./cargo-test-commands-have-no-hang-limit.md): the same gap. Its answer decides whether a plain `cargo test` run of this test has a limit.
 - **Recommendation:** B. One deadline makes every series run fail with a
   cause, and the testing rules allow it.
 - **Action:** fix after merge, apply B, because the test predates the branch

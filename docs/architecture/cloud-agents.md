@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The API stores agent branches, their sessions and their branch sandboxes, serves their routes and serves the model gateway, but no session runs Claude yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the MCP server.
+Status: The API stores agent branches, their sessions and their branch sandboxes, serves their routes and serves the model gateway, but no session runs Claude yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns, with a GitHub token for each turn, the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the

@@ -27,6 +27,8 @@ mod dependency_source_support;
 mod entry;
 mod entry_build;
 mod entry_connect;
+#[cfg(unix)]
+mod entry_mcp;
 mod entry_publish;
 mod entry_serve;
 mod interrupts;

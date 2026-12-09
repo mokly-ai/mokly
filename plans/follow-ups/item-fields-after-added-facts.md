@@ -7,20 +7,33 @@
   11, 12, 14, 15, 16, 17, and 18. Widened on 2026-12-01 from the branch
   `calummoore/mokly-storybook-integration`, Milestone 38 review round 2 of
   `plans/storybook-support.md`: the wider fix D of finding 556, here option
-  C, for the status lines that link an item.
-- **Location:** `skills/plans/references/follow-up-items.md`, the sections
-  "Writing an item" and "Keeping an item current", and
-  `skills/documentation/SKILL.md`, the section "Status lines", in the
+  C, for the status lines that link an item. Widened on 2026-12-09 from the
+  branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 2
+  of Milestone 33: option D of the check of finding 2277, which widens the
+  class from follow-up items to each item in the layout of the
+  `decisions-and-findings` skill, a plan decision and a review finding
+  included.
+- **Location:** `skills/plans/references/follow-up-items.md`, the section
+  "Keeping an item current",
+  `skills/documentation/SKILL.md`, the section "Status lines", and
+  `skills/decisions-and-findings/SKILL.md`, the section "Options", in the
   `Firna-AI/skills` repository.
 - **Reason:** The fix is a new rule in the shared `plans` skill, the shared
-  `documentation` skill, or both, which changes the instructions of every
-  repository that uses the skills, so the user decides.
+  `documentation` skill, the shared `decisions-and-findings` skill, or
+  several of them, which changes the instructions of every repository that
+  uses the skills, so the user decides.
 
 - **Source:** Review.
 - **Category:** Process.
 - **Terms:**
+  - **Item:** a finding or a question in the layout of the
+    `decisions-and-findings` skill, with fields such as **Background**,
+    **Location**, **Options** and **Recommendation**. A follow-up item, a plan
+    decision and a review finding each use that layout.
   - **Follow-up item:** one Markdown file under `plans/follow-ups/` that holds
     every fact of work that waits until after a merge.
+  - **Plan decision:** an item in a plan under `plans/` that asks the user to
+    choose before the plan's work goes on.
   - **Status line:** one line directly below the title of a protocol page.
     It names the behaviour of the page that is not built yet, and it links
     the follow-up item that owns each missing behaviour.
@@ -109,20 +122,53 @@
     Serve requests, and the Kind, the Reason, and the Action of a question
     that the user had answered. It told the reader to check its options again
     in place of a fix. The same review rewrote every field of the item.
-- **Problem:** A change that adds facts to an item can leave its other fields,
-  its causes, and its links out of date, and no rule asks the writer to check
-  them. A status line can also drift from the cases of the item that it
+  - A case in a plan decision, from round 2 of the review of the branch
+    `calummoore/agents-panel-m33-mokly-mcp-server-kiaa` on 2026-12-09. The open
+    decision of `plans/agents-panel.md` that asks the user how the Mokly MCP
+    server reads the build errors of serve has options A to J.
+    - Commit `b1ba5a8c7` added option J, "F, with an end-of-turn hook", in the
+      fix of a review finding. The same commit wrote a **Background** line
+      that gives a release cost to "the serve part of A, B, F or G" and says
+      that "only F" then answers that serve cannot report build errors. It
+      wrote a **Location** row "a row for the new route of A, F and G". It
+      took both from an options
+      check that was written before J existed, and that also left out I,
+      which makes serve itself the server. The older **Location** row "for A,
+      F, G and I" did not get J either.
+    - A shared assumption cited "the words "three tools"" of the user's
+      answer of 2026-12-04, with no page, and the **Background** said
+      "Decision 176 A gives the server three tools." The user's recorded
+      answer names three abilities. The words come from the decision
+      line of "The Mokly MCP Server" in
+      `docs/protocol/cloud/agent-sessions-sandbox.md`, which commit
+      `8906201c2` wrote on 2026-12-04.
+    - The **Location** also left out the sections that option I reverses and
+      the opening paragraph of `docs/protocol/mokly-mcp.md`, which options C,
+      D, E and H change.
+    - The next review found these gaps, and its fix round corrected each
+      field of the decision against every option.
+    - The `plans` skill tells a writer to read "Keeping an item current" for a
+      follow-up item, or when a change replaces a decision or edits a
+      protocol section. A writer who adds an option to an open plan decision
+      does neither, so a rule in that section alone does not reach this case.
+      Every writer of options follows the section "Options" of the
+      `decisions-and-findings` skill.
+- **Problem:** A change that adds facts or options to an item, a plan decision
+  and a review finding included, can leave its other fields, its causes, and
+  its links out of date, and no rule asks the writer to check them. A status line can also drift from the cases of the item that it
   links, because no rule makes the writer take the line from the item.
 - **Impact if no action:** Each review of an item change finds these gaps
   again, and a later branch can start from a field that the item's own facts
   contradict. A reader of a protocol page can miss a gap that an item
   records, or think that a working case fails.
-- **Root question:** How does a change that adds facts to a follow-up item
-  keep every field, cause, and link of that item true, and each status line
-  that links the item?
+- **Root question:** How does a change that adds facts or options to an item
+  in the layout of the `decisions-and-findings` skill, a follow-up item, a
+  plan decision or a review finding, keep every field, cause, and link of that
+  item true, and each status line that links the item?
 - **Options:**
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
-    Effort: Small.
+    Cost: each review of an item change finds the same gaps again, and a gap
+    in a plan decision can reach the user before a review. Effort: Small.
   - **B.** Add a rule to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
     item that owns the same problem and gives both items a **Related** line,
@@ -131,26 +177,38 @@
     until a test, a run, or a read of the code shows it. The fresh check of
     "Checking new items" already finds part of this in a rewrite. B adds the
     change that adds one fact, the items that name or wait for the changed
-    item, and the suspected causes. Cost: it covers the item only, not the
-    status lines that link it. Effort: Small.
+    item, and the suspected causes. B puts the same rule for each field and
+    each option in the section "Options" of the shared
+    `decisions-and-findings` skill, which every writer of options follows, so
+    it also reaches a plan decision and a review finding. Cost: it covers the
+    item only, not the status lines that link it. Effort: Small.
   - **C.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: write the line from the **Problem** of each linked
     item, name each case that the item still owns, and check the line again
     in each change that edits the cases of the item. Cost: it covers the
     status lines only, not the other fields of the item. Effort: Small.
-  - **D.** Do B and C in one pull request to the skills repository. Cost: two
-    shared skills change. Effort: Small.
+  - **D.** Do B and C in one pull request to the skills repository. Cost:
+    three shared skills change, `plans`, `documentation` and
+    `decisions-and-findings`, not two. Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: a status line names each gap at the level of the
     page rule that it breaks, and it leaves the exact cases to the item.
     Cost: a reader must open the item to learn the cases. An edit of the
     cases then leaves the line true. Effort: Small.
-- **Left out:** A check over item text or over status lines, because the
-  `testing` skill says plans never get a test apart from the link check, and
-  no test asserts the words of a protocol page.
-- **Wider fix:** D. B gives every writer who adds a fact one rule to keep
-  the item current, so reviews need not find the same gaps again. C keeps
-  each status line that links the item true.
+- **Left out:**
+  - A check over item text or over status lines: it breaks requirements that
+    stay, because the `testing` skill says plans never get a test apart from
+    the link check, and no test asserts the words of a protocol page.
+  - A separate follow-up item for plan decisions beside this one: D is better
+    on every point, because one item then holds the class, and one pull
+    request to the skills repository carries its rules.
+  - A fresh options check of each plan decision after each added option: the
+    second-pass prompt checks the options and the recommendation, not the
+    **Location** or the facts of the **Background**, so it fails the goal.
+- **Wider fix:** D. B gives every writer who adds a fact or an option one
+  rule to keep the item current, in a follow-up item, a plan decision or a
+  review finding, so reviews need not find the same gaps again. C keeps each
+  status line that links the item true.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -158,7 +216,10 @@
   records missing **Related** lines. On 2026-12-01, the status lines of the
   commit `7d883475f` drifted from their items, as the **Background** says.
   The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
-  added decision contradicted on 2026-12-02, as the **Background** says.
+  added decision contradicted on 2026-12-02, as the **Background** says. On
+  2026-12-09, the decision of `plans/agents-panel.md` on the build errors of
+  serve kept a **Background** and a **Location** without its added option J,
+  as the **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -180,10 +241,30 @@
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
   - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" in the shared `plans` skill to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request to the skills repository can carry both.
+  - [partial-milestone-status-lines-unsearched.md](./partial-milestone-status-lines-unsearched.md): another rule for status lines in the shared skills. Its option C changes the section "Status lines" of the `documentation` skill, as C here does, so one pull request can carry both.
+  - [options-check-judgments-miss-plan-decisions.md](./options-check-judgments-miss-plan-decisions.md):
+    the same plan decision of 2026-12-09. That item covers approaches that an
+    options check drops, not fields that an added option leaves stale, so it
+    is no home for this class. Both change shared skills, so one pull request
+    to the skills repository can carry both.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same class. Its problem starts when a writer adds a fact to a
+    **Reason** or an **Action**, and its fix changes
+    `skills/decisions-and-findings/SKILL.md`, the follow-up template and the
+    prompt of "Checking new items", as B here changes that skill. One pull
+    request to the skills repository can carry both.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
+    the same section. Its option D adds a rule for lock updates to "Keeping
+    an item current", which B here also changes.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md),
+    [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and
+    [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
+    weak links, the same page, `skills/plans/references/follow-up-items.md`.
+    Each also changes that page, so one pull request can change it for all.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader
   of the page then needs the item.
-- **Action:** ask the user, because D changes the shared skills of every
-  repository that uses them, and no recorded user decision covers that
+- **Action:** decide after merge, because D changes the shared skills of
+  every repository that uses them, and no recorded user decision covers that
   change.

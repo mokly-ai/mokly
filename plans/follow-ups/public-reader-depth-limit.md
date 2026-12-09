@@ -86,6 +86,8 @@
     link, the same file. Its option A adds a `from_str` variant to
     `bounded_json`, which must keep the 256-level limit that D here makes the
     only depth limit of both reader modes. Neither item waits for the other.
+  - [mcp-index-version-gate-copy.md](./mcp-index-version-gate-copy.md): a weak link, the same lines. Its option D moves the parse and the version gate of `decode_with_mode` into one public function, beside the privacy walk that D here changes. The second fix to land adapts to the first.
+  - [mcp-index-read-refuses-prop-schema-keyword.md](./mcp-index-read-refuses-prop-schema-keyword.md): a weak link. One of its reasons to leave out `readers::index_lenient` is the depth limit that D here removes.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds
