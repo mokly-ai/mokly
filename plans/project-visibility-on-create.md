@@ -701,6 +701,21 @@ Design calls, made by the agent on 2026-12-09:
 - A refused or failed start shows its cause beside **Upgrade**, through the
   write-failure composition. Readers who are not owners keep "Ask an owner to
   upgrade to Team."
+- The Milestone 10 implementor's calls of 2026-12-09: the two Billing drawings
+  over the forms, `product/settings/billing/repository-step` and
+  `product/settings/billing/cli-form`, became the Checkout landings over the
+  forms, because no control on a form opens the free Billing pane any more.
+  **Upgrade** has a working drawing and a refused drawing on each form.
+- When billing is off, the API refuses Checkout with `operation-unavailable`.
+  The form then shows "Billing opens soon." with no retry, because the
+  billing copy table already gives that sentence for unavailable billing, and
+  the GitHub install refusal draws the same composition. The agent's call of
+  2026-12-09.
+- One desktop window drawing of the repository step shows **Upgrade** with
+  the external glyph, because the window opens Checkout in the system
+  browser. The agent's call of 2026-12-09.
+- Decision 6 asks Cal where a wide Checkout landing that **Upgrade** started
+  ends.
 
 ## Milestone 10: Mockups of the Upgrade button
 
@@ -708,9 +723,12 @@ Tags: mockup
 
 Depends on: none
 
-- [ ] Draw **Upgrade** in place of **Open billing** on the Private-on-Free
+- [x] Draw **Upgrade** in place of **Open billing** on the Private-on-Free
       drawings of both setup forms, with its working and refused states, and
       link it to the drawing of the Checkout landing over that form.
+- [ ] Draw the "Billing opens soon." notice after an `operation-unavailable`
+      refusal, and the desktop window drawing of the repository step.
+- [ ] Draw the wide landing that decision 6 chooses.
 - [ ] Draw the other buttons that decision 5 changes.
 - [ ] Run the mockup check. Update this plan for each problem that the
       mockups show.
