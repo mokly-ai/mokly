@@ -14,8 +14,11 @@
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
-  `docs/protocol/mokly-comparison-panes.md:36-39`, and
-  `docs/protocol/mokly-export-delivery.md:19-21`.
+  `docs/protocol/mokly-comparison-panes.md:36-39`,
+  `docs/protocol/mokly-export-delivery.md:19-21`,
+  `docs/protocol/mokly-shell-fences.md:15-24`,
+  `docs/protocol/mokly-comparison-serving.md:148-151`, and
+  `docs/protocol/mokly-selected-comparisons.md:46-49`.
 - **Reason:** On 2026-12-02 the user chose option C as its own change, which
   needs its own plan and two user decisions first.
 
@@ -65,8 +68,22 @@
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
     `docs/protocol/mokly-shell-fences.md:17-19`. An embedded viewer runs it
-    only when it fetched the index from a URL. An object index runs no check,
-    under `docs/protocol/mokly-viewer.md:69-73`.
+    only when it fetched the index from a URL, so an object index runs no
+    check, under `docs/protocol/mokly-shell-fences.md:21-22`.
+  - The section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`,
+    at lines 15-24, holds the deployment-file triggers. The viewer, export and
+    viewer guide pages link it and do not restate them. So the deployment
+    checks of A, D, and G here edit that section as new triggers.
+  - Of the comparison triggers, that section holds only the check "before it
+    opens a comparison", at `mokly-shell-fences.md:17-19`. The check on a
+    change of the shown views or the mode of an open comparison, at
+    `packages/viewer/src/shell/comparison_request.ts:81`, is stated only at
+    `docs/protocol/mokly-comparison-serving.md:148-151` and
+    `docs/protocol/mokly-selected-comparisons.md:46-49`. A new comparison
+    trigger edits those two pages too.
+    [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)
+    records them, and its option A moves those two statements into that
+    section.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
     under `static/`, under `docs/protocol/mokly-comparison-panes.md:36-39`.
@@ -117,9 +134,9 @@
       of two answers.
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
-        catalogue v11, under `docs/protocol/mokly-format-versions.md:93`.
+        catalogue v11, under `docs/protocol/mokly-format-versions.md:83`.
         Its receiver answers HTTP 426 to a version that it does not
-        support, under line 90 of that page. So its gate changes too.
+        support, under line 80 of that page. So its gate changes too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
         viewer then reads the new layout, and each request for a moved file
@@ -247,13 +264,6 @@
     option C, a document key in each preview page, is close to option E
     here. One change of C here also gives its option B. Neither item waits
     for the other.
-  - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md):
-    the same rule. The deployment checks of A, D, and G here are new
-    deployment-file triggers. Six pages state the triggers today, and the
-    rule is at `docs/protocol/mokly-shell-fences.md:15-24`. C here changes
-    `docs/protocol/mokly-export-delivery.md`, one of those pages. That item
-    gives the triggers one home. If it lands first, a new trigger edits one
-    page. Neither item waits for the other.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
     a weak link with the same cause. The pinned after pane and the before
     pane of a marked view read the current document from the origin root.
@@ -265,6 +275,12 @@
     `static-stage-frame-deployment-mix.md` and
     `static-tabs-mix-held-details.md`, so a branch asks the user before it
     applies either fix.
+  - [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md):
+    the same fact. Its option A states the comparison triggers once in the
+    section Fetch And Fences of `docs/protocol/mokly-shell-fences.md`, and
+    links that section from the two comparison pages. After it, a new
+    comparison trigger of A, D or G here edits only that section. Neither
+    item waits for the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

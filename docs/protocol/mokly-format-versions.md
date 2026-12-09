@@ -48,16 +48,6 @@ are strict unversioned authoring schemas: new authoring inputs, not a second
 interpretation of persisted catalogue data. No stored-state converter or
 fallback exists for any boundary.
 
-## Catalogue Index History
-
-- Version 10 shipped in Mokly 0.25.0. A folder with its own page stays a
-  folder, entry nodes hold only variants, and folder records can set a title.
-- Version 11 keeps those tree rules. It moves props, prop schemas, controls,
-  display text and document keys to entry detail 5. The parent record of
-  each current family holds the id of its family file. Storybook
-  [index fields](./mokly-storybook-links.md#the-story-field) and
-  [usage records](./mokly-component-usage-records.md) use these versions.
-
 ## Catalogue Model
 
 Entries carry path-based fields for screens, pages, documents, use cases,

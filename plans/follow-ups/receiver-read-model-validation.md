@@ -22,6 +22,10 @@
   - **`mokly-model`:** the Rust crate of the Mokly core that owns the public
     shapes, the format numbers, and their readers. It is a crate of the
     Cargo workspace of this repository, and it is not on crates.io.
+  - **CLI floor:** `MIN_MOKLY_VERSION` at
+    `crates/mkc-build-sandbox/src/versions.rs:6`, now 0.25.0, the oldest
+    repository CLI that the cloud build runner runs, as
+    `docs/protocol/cloud/cloud-build-runner.md:150` also states.
 - **Background:**
   - Since 2026-10-10, a cloud requirement said that the cloud never accepts
     an upload that the viewer refuses. For Mokly 0.14.0, the receiver had a
@@ -262,8 +266,12 @@
      of a project, and `MOKLY_TOKEN` to a publishing token of that project.
      The production API origin is `https://api.mokly.ai`, under
      `docs/ops/production.md:11`. Run `mokly publish` with the CLI from
-     `npm run build`, as `docs/ops/publish-smoke.md:9-13` does while the CLI
-     floor of the cloud runner stays at 0.25.0.
+     `npm run build` until the CLI floor rises to the first release that
+     writes index 11. After that, use the newest npm release when it meets the
+     CLI floor, and the workspace CLI otherwise. The required publish smoke,
+     the live smoke of the section "Live Smoke" of
+     `docs/protocol/cloud/mokly-fixture-regeneration.md`, makes the same
+     choice.
      - Publish a good catalogue, such as `examples/basic/mokly.config.json`.
        Cloud accepts it, and the embedded viewer shows it.
      - Publish a bad catalogue, for example one with `usage` in an index
@@ -303,7 +311,7 @@
     `crates/mokly-model/src/family_validation.rs:50`. After that change, the
     receiver accepts index version 11 only.
   - A Mokly CLI that writes index version 11 and entry detail version 5, for
-    the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4. So, as `docs/ops/publish-smoke.md:9-13` says, the smoke uses the workspace CLI from `npm run build` until the first release that writes index 11.
+    the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4. So the smoke test uses the workspace CLI from `npm run build` until the CLI floor rises to the first release that writes index 11. From then on, it uses the newest npm release when that release meets the CLI floor, and the workspace CLI otherwise. The required publish smoke, the live smoke of the section "Live Smoke" of `docs/protocol/cloud/mokly-fixture-regeneration.md`, makes the same choice.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines
@@ -370,11 +378,6 @@
     Plan archive. Step 6 here keeps that 426 version gate before the content
     check. Step 9 edits the status line of the same page, so one change can
     carry both edits.
-  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md):
-    the same code. Step 2 reads the index of each upload with
-    `readers::index_lenient`. Its relation checks scan a whole record list
-    for each variant, each use case path and each flow step. So on each
-    upload, their work grows with the square of the record count.
   - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
     changes the decode of tagged props in `mokly-model`, which the readers
     of this task run on every upload.
@@ -401,6 +404,7 @@
     branch that lands second keeps the change of the other. Neither item
     waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): code that this work runs. The receiver check of an upload would run `usage_references::validate`, whose slot name check scans the declared slots of each component. Neither item waits for the other.
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md): the same switch point. Step 8 and **Needs** here copy the point at which the required publish smoke changes from the workspace CLI to the newest npm release. Options B and C there move that point, so they also change those lines here. Neither item waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 120-136, 144-146 and 148-152. The branch that lands second updates the citations. Neither item waits for the other.
   - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items, and step 9 here removes only the receiver clause. Its option F adds a receiver check of each select in the Rust read-model reader, which this task would then run on each upload. This task treats select options as a producer rule. Neither item waits for the other.
   - [readers-build-checked-positions.md](./readers-build-checked-positions.md): code that this task runs. In `readers::detail` and `readers::detail_lenient`, each position site checks its own positions. That item makes each reader build checked positions, with the same refusals. Neither item waits for the other.

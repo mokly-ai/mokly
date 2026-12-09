@@ -27,16 +27,16 @@ improvements to the frozen coverage. The complete export archive stays under
 640 KiB, so the committed golden file stays small while it holds the frozen
 viewer client.
 
-The live smoke uses a separate producer-owned 0.19 fixture under
-`scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
-It must not consume the product catalogue or the contract fixture. The live
-smoke publishes with the workspace CLI until the first release that writes
-catalogue index 11, because every earlier release writes an index that the
-receiver refuses. The deployed proof, and the live smoke from that release on,
-use the newest npm release, `@mokly/mokly@latest`. They record the installed
-version. Decision: the proof of the published package moves past the merge of
-a format change, because no published release can pass the receiver before
-that change ships. See [Publish smoke](../../ops/publish-smoke.md).
+## Live Smoke
+
+The live smoke uses a separate producer-owned 0.19 fixture under `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
+It must not consume the product catalogue or the contract fixture. It publishes with the workspace CLI until the
+[CLI floor](./cloud-build-runner.md#steps) rises to the first release that writes catalogue index 11, because every earlier
+release writes an index that the receiver refuses. Then it uses the newest npm release, `@mokly/mokly@latest`, when that release
+meets the floor, and the workspace CLI otherwise. The deployed proof uses the newest npm release. Each records the version of its CLI.
+Decision: the smoke changes its CLI when the floor rises, and does not choose its CLI by the format that the newest release
+writes, because a short gap does not matter before launch. Decision: the proof of the published package moves past the merge
+of a format change, because no published release can pass the receiver before that change ships. See [Publish smoke](../../ops/publish-smoke.md).
 
 ## Frozen Viewer Client
 

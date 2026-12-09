@@ -12,7 +12,7 @@
     `CatalogueStory` at lines 43-50.
   - `crates/mokly-model/src/public_decode/records.rs:66`, where the component
     decoder reads `story`.
-  - `crates/mokly-model/src/public_validation.rs:61`, `validate`, the
+  - `crates/mokly-model/src/public_validation.rs:64`, `validate`, the
     content checks of the index readers, and `crates/mokly-model/src/read_contract.rs:7`,
     `ContractViolation`.
   - `crates/mokly-catalogue/src/storybook_links.rs`, `validate`, the check of
@@ -133,11 +133,6 @@
   - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):
     not a repeat. That item covers the configured `storybook.url` in the shipped
     schema.
-  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md):
-    the same function. Its option A rewrites the content checks of
-    `crates/mokly-model/src/public_validation.rs` with lookups, beside which
-    D here adds its check. The branch that lands second keeps the work of the
-    first. Neither item waits for the other.
   - [storybook-link-id-url-check.md](./storybook-link-id-url-check.md): a
     weak link, the same file. Its option C changes
     `crates/mokly-catalogue/src/storybook_links.rs`, whose `validate` D here

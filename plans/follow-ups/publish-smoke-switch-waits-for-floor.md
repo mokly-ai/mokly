@@ -1,0 +1,63 @@
+# Publish smoke switch waits for the floor change
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` at `4086b1f80`, in its fix pass on `calummoore/smaller-json-milestone-11-fix-pass-o7l5`: the two options of the review that move the switch point and need the user.
+- **Location:** The section "Live Smoke" of `docs/protocol/cloud/mokly-fixture-regeneration.md:30-39`, `scripts/cloud/publication_smoke_cli.py:121-127`, the CLI choice in `cli_smoke`, and `crates/mkc-build-sandbox/src/versions.rs:6`, `MIN_MOKLY_VERSION`. The helpers of the choice are in `scripts/cloud/publication_smoke_consumer.py:54-60`, `minimum_cli_version`, `:63-101`, `install_published_cli`, and `:104-112`, `workspace_cli`.
+- **Reason:** The smoke passes with the workspace CLI until the floor change, so the choice of the switch point can wait until after the merge.
+
+- **Terms:**
+  - **Publish smoke:** the required test `publish_tests` of `mkc-catalogue-server`, whose CLI part `scripts/cloud/publication_smoke_cli.py` publishes a frozen fixture with a real CLI to local cloud services.
+  - **CLI floor:** `MIN_MOKLY_VERSION` at `crates/mkc-build-sandbox/src/versions.rs:6`, now `"0.25.0"`, the oldest repository CLI that a cloud build runs.
+  - **Workspace CLI:** the `mokly` command that `npm run build` builds from `packages/mokly` of this repository, now version 0.26.0, not a release from npm.
+  - **426 text:** the fixed message "Update Mokly to a release newer than 0.26.0, then publish again." of the receiver's HTTP 426 `upload-unsupported-version`, at `crates/mkc-api/src/upload_error.rs:23`.
+  - **Capture recorder:** `infra/scripts/record-catalogue-capture.py`, which records the CLI outcomes under `infra/tests/fixtures/catalogue-capture/`.
+- **Background:**
+  - The receiver accepts only catalogue index 11. Releases 0.25.0, 0.25.1 and 0.26.0 write index 10, so the receiver refuses each of them. No release writes index 11 yet. `docs/protocol/cloud/rest-api-surface.md:148-151` says that the 426 text names the last release that the receiver refuses.
+  - The user's answer is item 6 of the plan of the workspace "combined optimisations", in `plans/large-catalogue-publication.md` on the branch `calummoore/catalogue-size-plan-to-fit-the-upload-pjqr`. On 2026-11-28 the user chose its option A: "Run the full smoke with the workspace CLI before the merge, and the published-package smoke after the release. The proof of package installation moves past the merge."
+  - The plan read that choice from the user's answer "we're not live yet": "A short gap in the proof of the published package does not matter before launch." The user did not choose its option D, "The smoke chooses its producer by format".
+  - Before 2026-12-09, the section "Live Smoke" on the branch `calummoore/json-optimisation-plan-4bg8` said that the live smoke uses the workspace CLI until the first release that writes index 11, and the newest npm release "from that release on". The code kept the workspace CLI until the CLI floor rises.
+  - On 2026-12-09 the fix pass of the final review of the smaller catalogue JSON change rewrote the section "Live Smoke" to the floor point. It read "after the release" as "after the cutover step that raises the floor". The section now says that the smoke uses the workspace CLI until the CLI floor rises to the first release that writes index 11. Then it uses the newest npm release when that release meets the floor, and the workspace CLI otherwise.
+  - Step 5 of the section "Index 11 Cutover" of `docs/ops/mokly-release-cutover.md` raises the floor, with its recovery texts, in a change of its own after that release ships. Cutover step 3, at lines 28-30, links the section "Live Smoke".
+  - `cli_smoke` reads the floor with `minimum_cli_version(root)`. While the floor is the literal `"0.25.0"`, it uses `workspace_cli(root)`. Otherwise it calls `install_published_cli(Path(scratch), floor=floor)`, which installs npm `latest` in an isolated prefix, or returns nothing when `latest` is below the floor. Then it uses `workspace_cli(root)`.
+  - On `origin/main` at `a9ce3cdfe`, the same code has no `"0.25.0"` condition: it installs `latest` when it meets the floor, and the workspace CLI otherwise. The floor there is also 0.25.0.
+  - Since #646 (`a52bb078a`), the `toolchain-pins` check lets the floor name the next minor release of the workspace CLI, at `xtask/src/policy/build_pins.rs:60-71`. Its comment says that a format change can raise the floor before that release exists.
+  - The capture recorder always calls `install_published_cli(workspace)` at line 23. It installs npm `latest` and reads no floor.
+- **Problem:** Between the first release that writes index 11 and the change that raises the floor, the publish smoke still runs the workspace CLI. So in that gap a smoke pass does not prove the published package, although the user's words say "the published-package smoke after the release". The literal `"0.25.0"` at `scripts/cloud/publication_smoke_cli.py:125` also copies the floor value.
+- **Impact if no action:** The gap lasts as long as the floor change waits after the release. In that time only the manual publish proof of `docs/ops/deploy.md` tests the published package against the receiver.
+- **Root question:** At which point should the required publish smoke change from the workspace CLI to the published release?
+- **Options:**
+  - **A.** Keep the floor point that the section "Live Smoke" now states. The smoke switches when step 5 of the cutover raises the floor. Effort: Small.
+    - No code or doc changes now.
+    - After the floor change, the `"0.25.0"` condition at `scripts/cloud/publication_smoke_cli.py:121-127` is always true, so it is dead code. The post-merge task of `plans/smaller-catalogue-json.md` that switches the smoke back to the published package removes it, with the sentence of the section "Live Smoke" that names the workspace CLI window. When that plan goes, the task becomes a follow-up item.
+    - Cost: a short extra gap from the release to the floor change, beyond the gap that the user accepted.
+  - **B.** Raise the floor now to the next minor release, and remove the literal. Effort: Medium.
+    - Before the first release that writes index 11 ships, raise `MIN_MOKLY_VERSION` to 0.27.0. `toolchain-pins` allows the next minor release, and Release Please cuts it for the breaking format change. When that release has already shipped, B is step 5 of the cutover and changes nothing else.
+    - Change each place that holds the floor value: `crates/mkc-publications/src/build_check_summary.rs:168`, `packages/app/src/viewer/build-copy.ts:31`, `docs/protocol/cloud/viewer-builds.md:64`, `docs/protocol/cloud/changes-check-builds.md:48`, `apps/site/src/content/docs/cloud/builds.md:47`, `docs/protocol/cloud/cloud-build-runner.md:150`, `crates/mkc-build-sandbox/README.md:31`, `crates/mkc-publications/README.md:172` and `scripts/cloud/README.md:40-42`.
+    - Change the tests that name it: `crates/mkc-build-sandbox/src/_tests_/runner/publish_tests.rs` at lines 18, 59-63, 186 and 219, `crates/mkc-publications/src/_tests_/build_checks/summary_tests.rs:64`, `docs/mockups/src/_tests_/builds.test.ts:37`, `packages/app/src/_tests_/build-cards.spec.ts:19` and `packages/app/src/_tests_/viewer/build-copy.test.ts:29`.
+    - Restore the choice of `origin/main` in `cli_smoke`, with no `"0.25.0"` condition. The smoke then switches at the first index 11 release. Change the section "Live Smoke", cutover steps 3 and 5, and the **Background** of `plans/follow-ups/cloud-version-gate-copies.md`, which says that the CLI floor stays at 0.25.0.
+    - Change the copies of the switch point in step 8 and **Needs** of `plans/follow-ups/receiver-read-model-validation.md`.
+    - This is the mechanism that #646 added for a format change.
+    - Cost: from the deploy to the release, a cloud build whose repository CLI is below 0.27.0 ends as `UnsupportedMoklyVersion`, not with the 426 of the receiver. The texts name 0.27.0 before it ships. B changes the CLI floor on `origin/main` and user-visible texts.
+  - **C.** Switch after the newest release that the receiver refuses. Effort: Medium.
+    - The smoke reads the release that the 426 text names, "newer than 0.26.0", as `minimum_cli_version` reads the floor from Rust source. It installs npm `latest` only when `latest` is newer than that release and meets the floor. Otherwise it uses the workspace CLI. Remove the `"0.25.0"` condition, and add a unit test of the choice to `scripts/cloud/_tests_/publication_smoke_cli_tests.py`.
+    - The switch then comes at the first index 11 release, with no user-visible change. At the next format change, it moves with the 426 text, which each format change updates.
+    - C reads no format and requires no 426 from the old release, so it is not option D of the user's answer.
+    - Change the section "Live Smoke" and its decision sentence, the Key Code entry of `publication_smoke_cli.py` at `scripts/cloud/README.md:40-42`, the `toolchain-pins` paragraph of `xtask/README.md`, and cutover step 3.
+    - Change the copies of the switch point in step 8 and **Needs** of `plans/follow-ups/receiver-read-model-validation.md`.
+    - Cost: the smoke parses a message from Rust source, and two inputs, the floor and the 426 text, then choose the CLI.
+- **Left out:**
+  - A smoke that installs `latest` only when its fixture build writes the index version that the receiver accepts. It adds one install and one build to each smoke run until the release. It is option D of the user's answer, which the user did not choose on 2026-11-28.
+  - The workspace CLI always, switched back by hand after the release. It has the same gap and the same doc changes as A, with a hand step in place of the automatic floor check.
+  - A capture recorder that follows the choice of the smoke. It breaks the requirement of `infra/tests/fixtures/README.md` that the recordings come from a real installed release.
+  - A test of the runbook words. The `testing` skill gives doc prose no test.
+- **Wider fix:** C. It moves the switch point with the 426 text at each later format change, so no later format change leaves a gap after its release.
+- **Previous examples:** #646 (`a52bb078a`) added the workspace CLI fallback to the smoke scripts while `docs/ops/publish-smoke.md` still said that the smoke installs `@mokly/mokly@latest`. The first design of the index 11 change, `c55ee81fd`, used the workspace CLI always.
+- **Related:**
+  - `plans/follow-ups/cloud-version-gate-copies.md`: the same floor. Its **Background** says that the CLI floor stays at 0.25.0, and B makes that line stale. Neither item waits for the other.
+  - `plans/follow-ups/infra-readme-misnames-recorded-cli.md`: the same script. It corrects the sentence that says the capture recorder records the workspace CLI. The recorder installs npm `latest` under every option here. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same switch point. Its step 8 and its **Needs** copy the switch point of the section "Live Smoke", so B and C here change those lines. Neither item waits for the other.
+  - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md): the same proof of the published package. Its publish proof of `docs/ops/deploy.md` with the first release that writes index 11 is the only test of the published package in the gap that A keeps. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link, the same script. Its entry "From the final review" corrects the runbook line `docs/ops/preview.md:209-210` about the capture recorder. Neither item waits for the other.
+- **Recommendation:** C. It runs the published-package smoke right after the release, as the user's words "after the release" say, with no user-visible change.
+- **Action:** decide after merge, because two options have real trade-offs and no option is clearly best, as A keeps a short gap at no cost and C closes it at the cost of a parsed Rust message, and the choice reads the user's answer of 2026-11-28 and can wait, because the smoke passes with the workspace CLI until the floor change.

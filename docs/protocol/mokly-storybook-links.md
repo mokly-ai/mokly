@@ -110,8 +110,8 @@ record carries it. The field holds these values:
   On a variant page, it is the story of the variant, such as `Expanded`.
 - `url`: the story URL of the page, only when the page has one.
 
-Index 11 includes this optional field. The field needs no separate version
-change under the [version rules](./mokly-catalogue-serialization.md#versions).
+The field is optional and additive, so the index keeps its version under the
+[version rules](./mokly-catalogue-serialization.md#versions).
 
 ## The Story And Storybook Rows
 

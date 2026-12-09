@@ -19,7 +19,6 @@ test(
       const ready = await build(root);
       assert.ok(ready.index.comparisonUrl);
       const prefix = ready.index.comparisonUrl.slice(0, -1);
-      assert.equal(ready.index.schemaVersion, 11);
       assert.deepEqual(
         [
           ...ready.index.screens,

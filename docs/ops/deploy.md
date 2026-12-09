@@ -770,9 +770,9 @@ rm -r -- "${PUBLISH_CONSUMER:?}"
 unset PUBLISH_CONSUMER
 ```
 
-This deployed proof and the automated smoke each resolve the newest npm release
-when they run. Record the installed version with each result.
-The automated smoke does not replace this deployed proof.
+This deployed proof resolves the newest npm release when it runs. Record the
+installed version with each result. The automated smoke chooses its CLI as
+[Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says. It does not replace this deployed proof.
 A current-only publication is viewable from its
 catalogue, while the cloud API
 continues to return `operation-unavailable` for current-screen listing and

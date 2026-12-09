@@ -17,7 +17,7 @@
   - On 2026-10-26, reset release 40253545142 recreated both stable databases from empty. That removed the 2026-09-20 publication. It does not show whether newer publications exist now.
   - `docs/ops/deploy.md` said to republish with the pinned 0.14.0 CLI after that rollout. No republish is recorded. An absent record does not prove that nobody republished.
   - The Mokly 0.18.0 upgrade of the cloud asks to reset each stable database that still holds 0.14.0 publications after its deploy. `plans/follow-ups/mokly-018-release-cutover.md` holds the check and those steps, from `docs/ops/mokly-release-cutover.md`. They deploy, reset, republish the dogfood catalogue and recreate the labelled PR previews. A later step of the same runbook runs the publish proof and records it.
-  - The Index 11 Cutover of `docs/ops/mokly-release-cutover.md:11-46` belongs to the change that raises the catalogue index to version 11. It keeps every publication. After that change deploys, every upload from a released CLI gets HTTP 426 until the first release that writes catalogue index 11 ships, at lines 25-26. Its last step runs the publish proof again with that release, at lines 45-46.
+  - The Index 11 Cutover of `docs/ops/mokly-release-cutover.md:11-46` belongs to the change that raises the catalogue index to version 11. It keeps every publication. After that change deploys, every upload from a released CLI gets HTTP 426 until the first release that writes catalogue index 11 ships, at lines 24-25. Its last step runs the publish proof again with that release, at lines 44-45.
   - On 2026-11-17 Mokly Cloud moved into this repository. It uses the workspace Mokly packages and has no Mokly pin of its own. The publish proof installs the published CLI `@mokly/mokly@latest`, at `docs/ops/deploy.md:738` and `:756`.
   - A repeat upload at the same revision returns early as already published. It does not prove that a publish of unchanged content uploads nothing.
 - **Task:** Wait until the first release that writes catalogue index 11 ships, so that `@mokly/mokly@latest` is that release. Then, on `main-preview`, run the publish proof of `docs/ops/deploy.md` with it, and record each result below in `docs/ops/deploy.md`.
@@ -39,5 +39,10 @@
     also publishes to main-preview. The check uses the workspace CLI while
     the receiver needs index 11 and npm releases still write index 10.
     Neither item waits for the other.
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md):
+    the same proof of the published package. That item asks when the
+    required publish smoke changes from the workspace CLI to the newest npm
+    release. Until then, the publish proof here is the only test of the
+    published package against the receiver. Neither item waits for the other.
 
 Source: [the initial scope post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-initial-scope.md?plain=1#L2824-L2856) and [the delta upload post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-delta-upload.md?plain=1#L514-L524) of the deleted plans.
