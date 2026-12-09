@@ -114,6 +114,8 @@ The command passes the configuration, port 0, and the `hostOrigin` of the exchan
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
 The command selects the [JSON reporter](./mokly-serve-host.md#json-reporter) of serve. It takes the loopback address of serve
 from the `listening` line. After the `ready` line, it reports serve as ready and sends screen requests to that address only.
+The command gives serve a [lifeline](./mokly-serve-host.md#lifeline) and keeps the write end of its pipe until it exits.
+So serve and its sidecars end with the command. Decision: no lifeline probe, because each CLI that accepts `--host-origin` holds it.
 
 When serve exits, the command sends a `stopped` status line and starts serve
 again after a delay. The first delay is 1 second. Each exit doubles it, up to

@@ -62,6 +62,7 @@ pub(super) fn command(root: &Path, cache: &Cache, output: &str, args: &[&str]) -
         .env_remove("MOKLY_SIDECARS")
         .env_remove("MOKLY_SIDECAR_TIMEOUT_MS")
         .env_remove("MOKLY_PROGRESS")
+        .env_remove("MOKLY_LIFELINE")
         .env_remove("CI")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
